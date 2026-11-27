@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Paiement — Sargasses</title>
+<link rel="stylesheet" href="/fonts/fonts.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="/fonts/fonts.css"></noscript>
+<link rel="stylesheet" href="/merci-pass/merci-pass.css">
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1 id="title">Paiement en cours de confirmation</h1>
+    <p id="body">Le paiement a été reçu. L'accès n'est ouvert qu'après confirmation du serveur — cette page se met à jour toute seule.</p>
+    <p id="extra"></p>
+
+    <!-- Email renvoye par le checkout (paiement avant email : le visiteur l'a
+         saisi au moment de payer, pas avant). Affiche apres confirmation. -->
+    <div id="emailBox" class="email-box" hidden>
+      <span class="email-label">Accès lié à</span>
+      <strong id="emailValue"></strong>
+    </div>
+
+    <a class="btn" id="back" href="/">Retour à la carte</a>
+  </div>
+
+  <div class="card">
+    <h2>Retrouver mon accès</h2>
+    <p class="hint">Vous avez fermé la page&nbsp;? Entrez l'email utilisé au moment du paiement&nbsp;: si l'accès est encore valable, il est rouvert.</p>
+    <form id="restore" class="restore" novalidate>
+      <input id="restoreEmail" type="email" inputmode="email" autocomplete="email" placeholder="vous@exemple.com" aria-label="Email utilisé au paiement">
+      <button class="btn btn-ghost" type="submit">Retrouver mon accès</button>
+    </form>
+    <p id="restoreMsg" class="restore-msg" role="status" aria-live="polite"></p>
+  </div>
+</main>
+<script src="/merci-pass/merci-pass.js"></script>
+</body>
+</html>
