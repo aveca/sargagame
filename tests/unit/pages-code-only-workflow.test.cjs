@@ -28,6 +28,7 @@ const conversionSurfaces = [
   "src/Sargasses_PROD.jsx",
   "src/BeachSheet.jsx",
   "src/WeekHub.jsx",
+  "src/HomeHeroV2.jsx",
 ]
 for (const p of conversionSurfaces) {
   assert.ok(workflow.includes("- '" + p + "'"), "Pages-only push trigger must include conversion surface " + p)

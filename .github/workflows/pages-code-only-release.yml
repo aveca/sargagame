@@ -24,6 +24,7 @@ on:
       - 'src/Sargasses_PROD.jsx'
       - 'src/BeachSheet.jsx'
       - 'src/WeekHub.jsx'
+      - 'src/HomeHeroV2.jsx'
       - 'src/lib/format-freshness.mjs'
   workflow_dispatch:
     inputs:
