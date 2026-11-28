@@ -1,3 +1,55 @@
+## 2026-11-28 · Mission PASS-STOREFRONT-V2-20261128 (checkout Mollie plus beau / plus convertissant) · Agent: coding_agent (OpenCode)
+
+### Travail effectué
+- **Résumé 1 ligne** : le paywall `PassStorefront` (écran d'AVANT la page hosted Mollie, seule surface personnalisable du checkout) est refondu en V2 — promesse avant les prix, €/jour CALCULÉS, économie chiffrée en exact, 3 cartes différenciées et toutes visibles sans scroll en 390×844, aria-label distinct par CTA — avec `?passui=0` en rollback et ZÉRO valeur d'argent touchée.
+- **Détails** :
+  - MANDAT fondateur = checkout plus beau / plus convertissant. Clarification obtenue : améliorer Mollie visuellement (retenu) OU passer sur Stripe (écarté — Stripe n'a jamais été retiré du code, bascule financière/prod interdite par `docs/stripe-live-catalog-2026-11-13.md`).
+  - STRATÉGIE : `checkout.mollie.com` n'est pas personnalisable → refonte du panneau d'avant (`PassStorefront`, `src/PremiumModal.jsx`), contrôlé à 100 %. Paiements/data/pipeline en lecture seule ; aucun prix, secret, webhook, worker ou PHP touché.
+  - DIAGNOSTIC AVANT (mesuré au DOM, mobile 390×844) : 3 passes dont 2 visibles sans scroll · « Toutes les plages » répété sur les 3 cartes · économie 30 j jamais chiffrée · réassurance faible (10,5 px gris rgba .4) · erreur antérieure corrigée : le reliquat abonnement « 4,99 €/mois » existe dans le DOM mais à `x:-760` (slide de carrousel parquée, hors écran) → NON visible, pas d'incohérence DOM à corriger.
+  - CORRECTIF CAUSE RACINE (valeur permanente) : les deep-links `?paywall=1` / `?pro=1` nettoient l'URL via `history.replaceState` (`src/Sargasses_PROD.jsx` l. 13806) AVANT le montage du chunk lazy `PremiumModal` → tout flag lu dans le composant était effacé avant lecture = rollback muet. Correctif : `src/main.jsx` pose `window.__SG_INITIAL_QS` au scope module ; `PassStorefront` lit ce snapshot avant `location.search`. `?passui`, `?sguxv2`, `?passcopy` survivent désormais tous au nettoyage.
+  - ROLLBACK : `?passui=0` sert la mise en page d'origine intacte (badge « Le plus populaire » conservé, carte saison mesurée à 857 px = sous le pli) → A/B honnête possible.
+  - CADRAGE vérifié avant de coder : aucun test ne fige le copy du storefront (`tests/unit/pass-offer-copy.test.cjs` porte sur `src/PassOffer.jsx`) ; `tests/e2e/funnel-payment.spec.ts:201` cible `button:has-text("Débloquer")` → libellé CTA conservé tel quel.
+
+### Fichiers modifiés
+- `src/PremiumModal.jsx` — V2 dans `PassStorefront` : IIFE de calcul (`pdCents`, `savingEur`, `bestRateKey`, `perDayLabel`), ordre de lecture repensé, 2 lignes compactes par carte pour loger les 3 passes au-dessus du pli, aria-label distinct par CTA, bande de réassurance unique + lien `/fiabilite/`, fond passOnly assombri (`rgba(6,3,14,.80)`) ; layout classique conservé derrière `if (!passUIV2)`.
+- `src/main.jsx` — snapshot `window.__SG_INITIAL_QS` au scope du module (avant `ReactDOM.createRoot`).
+- `scripts/paywall-rollback-check.mjs` — NOUVEAU (lecture seule, 390×844, variantes `""` vs `&passui=0`, assertions + exit non nul si régression).
+- `scripts/paywall-audit-shots.mjs` — NOUVEAU (captures mobile/desktop + facts `panelBox`, `visibleLeafCount`, `belowFoldCount`).
+- `tests/unit/paywall-pass-storefront-v2.test.cjs` — NOUVEAU (21 assertions : flag rollback, aucun centime en dur, calculs réels, chemin d'argent intact, a11y, réassurance).
+- `.ai/current_state.md`, `.ai/changelog.md`, `.ai/tasks.md` — mémoire de session.
+
+### Tests réalisés
+- [x] `node scripts/paywall-rollback-check.mjs` → exit 0 — défaut `variant:"v2"`, `hasPerDay:true`, `hasSaving:true`, `ariaLabels` 4 distincts, `cardTops` max 686 (sous le pli 844) ; `&passui=0` → `variant:"classic"`, `hasPerDay:false`, carte à 857 px
+- [x] `node scripts/paywall-audit-shots.mjs` → mobile `belowFoldCount=0`, `visibleLeafCount=21` ; desktop `29`
+- [x] `node tests/unit/paywall-pass-storefront-v2.test.cjs` → PASS (21 assertions)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208,9 Ko ≤ 210 Ko (exact 213942 / 215040 o)
+- [x] `node scripts/ux-smoke.mjs` → FUNNEL_REACHED=map+fiche+paywall / ERRORS=[] / WHITE_OR_TRANSPARENT_BUTTONS=[] / RM_INFINITE=[]
+- [x] `npm test` → 217/217 fichiers OK
+- [x] `npx playwright test tests/e2e/funnel-payment.spec.ts` → 4 passed (CTA « Débloquer » toujours trouvé)
+- [x] `git diff --check` → exit 0
+- [x] `git status` → untracked/modified préexistants conservés, NON commités (b2b-partners.json, copernicus/sargassum.json, scripts/fix*.py, reports/sargagame/*, ux-audit/, .ai de tiers)
+
+### Problèmes restants
+- [ ] PR #1536 : attendre `test-frontend` + `perf` VERTS sur le SHA exact avant merge (verrou de certification, contrat v3). Puis surveillance post-merge.
+- [ ] Sortie production du bundle : autorisation fondateur explicite requise (`Pages Code-Only Release` se déclenche car `src/PremiumModal.jsx` et `src/main.jsx` sont des surfaces de conversion depuis PR #1535).
+- [ ] Paiement réel NON vérifiable : Stripe legacy lecture seule, aucune transaction sans approbation.
+- [ ] Bascule Stripe complète : autorisation fondatrice explicite + plan clés/webhooks/config ; hors mandat.
+- [ ] PR #1529 (mémoire `.ai/`) : décision merge/close fondateur.
+- [ ] Factory V3 : intégration Windows / activation en attente d'autorisation fondatrice explicite.
+- [ ] Runs scheduled préexistants en échec sur `main` (Sales lifecycle emails, Live Production Sentinel) — non liés à cette mission.
+
+### Prochaine action recommandée
+1. Vérifier `gh pr checks 1536` jusqu'à vert sur le SHA exact, puis merge (verrou de certification) — Rôle : coding_agent.
+2. Après merge : confirmer que la release Pages code-only se déclenche sur `src/PremiumModal.jsx` + `src/main.jsx` (surfaces ajoutées en PR #1535) et NE publie rien d'autre ; surveiller `post-deploy-verify` — Rôle : devops_agent.
+3. Proposer au fondateur la mesure post-déploiement : taux de clic CTA par pass (`sg_pass_cta` / `sg_pass_offer_view`) AVANT/APRÈS, pour valider la promesse de conversion sans inventer de chiffre — Rôle : growth_agent.
+4. Option A/B honnête : exposer `?passui=0` dans un test de layout si le fondateur veut trancher V1 vs V2 par la donnée — Rôle : growth_agent.
+
+### Branche / PR
+- Branche : `agent/ui/pass-storefront-v2-20261128` (depuis `origin/main` `d4eaf686f`)
+- PR : **#1536** (head `1f3e049789d9a06a5cb1b16625f2b2450b028f7d`)
+- Push : effectué ; aucun déploiement, aucun secret, aucun fichier paiement touché
+
 ## 2026-11-28 · Mission UI-A11Y-CI-FIX-20261128 · Agent: coding_agent (OpenCode)
 
 ### Travail effectué
