@@ -4534,6 +4534,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   const trk=(n,p)=>{try{(trackProp||track)(n,p)}catch(_){}}
   const weather=useWeather(beach)
   const sheetRef=useRef(null), backdropRef=useRef(null), startY=useRef(0), dragY=useRef(0), closingRef=useRef(false)
+  const closeBtnRef=useRef(null), prevFocusRef=useRef(null)
   const [showProof,setShowProof]=useState(false)
   // Correction terrain : signalements approuvés de cette plage (appliquent leur sens au verdict).
   const [terrainEvents,setTerrainEvents]=useState(null)

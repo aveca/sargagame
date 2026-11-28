@@ -1,3 +1,44 @@
+## 2026-11-28 · Mission UI-A11Y-CI-FIX-20261128 · Agent: coding_agent (OpenCode)
+
+### Travail effectué
+- **Résumé 1 ligne** : la CI `test-frontend` de la PR #1531 échouait sur `scripts/homeaz-freshness-smoke.mjs` (timeout 15 s sur `.bsc-fiche` après clic `#ctaHero`) — cause racine trouvée : `prevFocusRef`/`closeBtnRef` utilisées sans déclaration dans `BeachSheetComic` → `ReferenceError` au montage de l'effet focus → arbre React démonté → fiche jamais affichée.
+- **Détails** :
+  - SYMPTÔME CI : `locator.waitFor: Timeout 15000ms exceeded` sur `.bsc-fiche` (smoke l. 180). Les 8 derniers runs `CI Tests` sur `main` = SUCCESS → régression introduite par la branche `agent/coding/ui-a11y-review-fixes-20261127`.
+  - CAUSE RACINE : le commit `585a711c6` (dialog a11y) avait ajouté l'effet focus/trap/restore dans `BeachSheetComic` (l. 4646-4661) en utilisant `closeBtnRef.current` et `prevFocusRef.current` SANS les déclarer — modules ESM = strict mode → `ReferenceError` au premier montage de la fiche. Le legacy `BeachSheet` (l. 5031-5032) avait, lui, ses déclarations.
+  - CORRECTIF : +1 ligne — `const closeBtnRef=useRef(null), prevFocusRef=useRef(null)` (l. 4537), à côté de `sheetRef/backdropRef/startY/dragY/closingRef`.
+  - REPRODUCTION LOCALE : `npm run build` + `vite preview :4173` + `node scripts/homeaz-freshness-smoke.mjs` → 12/12 PASS ( reproduit le timeout exact avant fix ).
+  - AUCUN contenu visible retiré, aucune autre réf manquante (grep `useRef` sur tout `Sargasses_PROD.jsx` vérifié), legacy `BeachSheet` intact.
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — +1 ligne : déclaration des deux refs manquantes dans `BeachSheetComic` (l. 4537)
+- `.ai/current_state.md`, `.ai/changelog.md`, `.ai/tasks.md` — mémoire de session
+
+### Tests réalisés
+- [x] `npx esbuild src/Sargasses_PROD.jsx --bundle=false` → exit 0
+- [x] `npm run build` → exit 0
+- [x] `npm test` → 216/216 fichiers OK
+- [x] `node scripts/check-bundle-budget.cjs` → 208,9 Ko ≤ 210 Ko gzip eager
+- [x] `node scripts/homeaz-freshness-smoke.mjs` (preview :4173) → 12/12 PASS + HOMEAZ_INTERACTIONS=PASS
+- [x] `node scripts/ux-smoke.mjs` → FUNNEL_REACHED=map+fiche+paywall / ERRORS=[] / WHITE_OR_TRANSPARENT_BUTTONS=[] / RM_INFINITE=[]
+- [x] `git status` → seule la modif trackée ; untracked préexistants conservés, NON commités
+
+### Problèmes restants
+- [ ] CI PR #1531 à re-vérifier sur le NOUVEAU SHA après push (verrou : `test-frontend` + `perf` verts sur le SHA exact avant merge).
+- [ ] Stripe = legacy dormant/read-only : aucune vérification de paiement réel possible.
+- [ ] Factory V3 : intégration Windows / activation en attente d'autorisation fondatrice explicite.
+
+### Prochaine action recommandée
+1. Push du fix sur `agent/coding/ui-a11y-review-fixes-20261127` → attendre la CI complète sur le SHA exact. — Rôle : coding_agent
+2. Si `test-frontend` + `perf` verts sur le SHA exact → merge autorisé par le verrou de certification (contrat v3). — Rôle : coding_agent
+3. Sinon : nouveau diagnostic ciblé depuis les logs du run concerné. — Rôle : coding_agent
+
+### Branche / PR
+- Branche : `agent/coding/ui-a11y-review-fixes-20261127` (depuis `3426a7cdc`)
+- PR : **#1531** (head avant fix `00a9c57522af439b640c03352d27f6f04d29f7f9`)
+- Push : après commit du fix
+- CI avant fix : `test-frontend` FAILURE (run 46060611354, homeaz-freshness-smoke) · `perf` / `lighthouse-report` / `GitGuardian` SUCCESS → `mergeStateStatus: UNSTABLE`, merge bloqué
+- Gate local complet AVANT push : build exit 0 · budget 208,9/210 Ko · `npm test` 216/216 · homeaz smoke 12/12 · ux-smoke 4 tokens · esbuild exit 0
+
 ## 2026-11-27 · Mission TRACK-RECORD-GLOBAL-ARTIFACT-20261127 · Agent: coding_agent (OpenCode)
 
 ### Travail effectué
