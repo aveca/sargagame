@@ -38,6 +38,10 @@
 - Push : après commit du fix
 - CI avant fix : `test-frontend` FAILURE (run 46060611354, homeaz-freshness-smoke) · `perf` / `lighthouse-report` / `GitGuardian` SUCCESS → `mergeStateStatus: UNSTABLE`, merge bloqué
 - Gate local complet AVANT push : build exit 0 · budget 208,9/210 Ko · `npm test` 216/216 · homeaz smoke 12/12 · ux-smoke 4 tokens · esbuild exit 0
+- **MERGÉE** le 28/11/2026 à 22:48:37Z — merge commit `02c2561fe248b0ecac4f5b9380adbfb27fcda5e5` (`gh pr merge 1531 --merge`, méthode identique aux PR #1525/#1526/#1528).
+- **CI VERTE SUR LE SHA EXACT AVANT MERGE** (`0d76f80335fa061a307faf73537fb1ab51df9cd9`) : `test-frontend` 46198115829 (run watch exit 0, 2m17s) · `perf` 46198115834 (exit 0) · `lighthouse-report` pass · `GitGuardian` pass → verrou de certification satisfait (`mergeStateStatus: CLEAN`, `mergeable: MERGEABLE`).
+- Runs post-merge observés sur `main` : CI Tests 46198496800 · Perf Budget 46198496803/46198496503 · Cloudflare Production 46198496507 (certification-gate → deploy) · Pages Code-Only Release 46198496828 · Daily Copernicus + Deploy 46198496535.
+- Sortie production UI : le fix est sur `main` → bundle servi seulement après release Pages/deploy effectif (même verrou que les missions conversion ; à vérifier en prod après déploiement, lecture seule).
 
 ## 2026-11-27 · Mission TRACK-RECORD-GLOBAL-ARTIFACT-20261127 · Agent: coding_agent (OpenCode)
 
