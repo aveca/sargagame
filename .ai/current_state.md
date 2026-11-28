@@ -1,3 +1,44 @@
+## 2026-11-28 · Mission UI-A11Y-CI-FIX-20261128 · Agent: coding_agent (OpenCode)
+
+### Travail effectué
+- **Résumé 1 ligne** : la CI `test-frontend` de la PR #1531 échouait sur `scripts/homeaz-freshness-smoke.mjs` (timeout 15 s sur `.bsc-fiche` après clic `#ctaHero`) — cause racine trouvée : `prevFocusRef`/`closeBtnRef` utilisées sans déclaration dans `BeachSheetComic` → `ReferenceError` au montage de l'effet focus → arbre React démonté → fiche jamais affichée.
+- **Détails** :
+  - SYMPTÔME CI : `locator.waitFor: Timeout 15000ms exceeded` sur `.bsc-fiche` (smoke l. 180). Les 8 derniers runs `CI Tests` sur `main` = SUCCESS → régression introduite par la branche `agent/coding/ui-a11y-review-fixes-20261127`.
+  - CAUSE RACINE : le commit `585a711c6` (dialog a11y) avait ajouté l'effet focus/trap/restore dans `BeachSheetComic` (l. 4646-4661) en utilisant `closeBtnRef.current` et `prevFocusRef.current` SANS les déclarer — modules ESM = strict mode → `ReferenceError` au premier montage de la fiche. Le legacy `BeachSheet` (l. 5031-5032) avait, lui, ses déclarations.
+  - CORRECTIF : +1 ligne — `const closeBtnRef=useRef(null), prevFocusRef=useRef(null)` (l. 4537), à côté de `sheetRef/backdropRef/startY/dragY/closingRef`.
+  - REPRODUCTION LOCALE : `npm run build` + `vite preview :4173` + `node scripts/homeaz-freshness-smoke.mjs` → 12/12 PASS ( reproduit le timeout exact avant fix ).
+  - AUCUN contenu visible retiré, aucune autre réf manquante (grep `useRef` sur tout `Sargasses_PROD.jsx` vérifié), legacy `BeachSheet` intact.
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — +1 ligne : déclaration des deux refs manquantes dans `BeachSheetComic` (l. 4537)
+- `.ai/current_state.md`, `.ai/changelog.md`, `.ai/tasks.md` — mémoire de session
+
+### Tests réalisés
+- [x] `npx esbuild src/Sargasses_PROD.jsx --bundle=false` → exit 0
+- [x] `npm run build` → exit 0
+- [x] `npm test` → 216/216 fichiers OK
+- [x] `node scripts/check-bundle-budget.cjs` → 208,9 Ko ≤ 210 Ko gzip eager
+- [x] `node scripts/homeaz-freshness-smoke.mjs` (preview :4173) → 12/12 PASS + HOMEAZ_INTERACTIONS=PASS
+- [x] `node scripts/ux-smoke.mjs` → FUNNEL_REACHED=map+fiche+paywall / ERRORS=[] / WHITE_OR_TRANSPARENT_BUTTONS=[] / RM_INFINITE=[]
+- [x] `git status` → seule la modif trackée ; untracked préexistants conservés, NON commités
+
+### Problèmes restants
+- [ ] CI PR #1531 à re-vérifier sur le NOUVEAU SHA après push (verrou : `test-frontend` + `perf` verts sur le SHA exact avant merge).
+- [ ] Stripe = legacy dormant/read-only : aucune vérification de paiement réel possible.
+- [ ] Factory V3 : intégration Windows / activation en attente d'autorisation fondatrice explicite.
+
+### Prochaine action recommandée
+1. Push du fix sur `agent/coding/ui-a11y-review-fixes-20261127` → attendre la CI complète sur le SHA exact. — Rôle : coding_agent
+2. Si `test-frontend` + `perf` verts sur le SHA exact → merge autorisé par le verrou de certification (contrat v3). — Rôle : coding_agent
+3. Sinon : nouveau diagnostic ciblé depuis les logs du run concerné. — Rôle : coding_agent
+
+### Branche / PR
+- Branche : `agent/coding/ui-a11y-review-fixes-20261127` (depuis `3426a7cdc`)
+- PR : **#1531** (head avant fix `00a9c57522af439b640c03352d27f6f04d29f7f9`)
+- Push : après commit du fix
+- CI avant fix : `test-frontend` FAILURE (run 46060611354, homeaz-freshness-smoke) · `perf` / `lighthouse-report` / `GitGuardian` SUCCESS → `mergeStateStatus: UNSTABLE`, merge bloqué
+- Gate local complet AVANT push : build exit 0 · budget 208,9/210 Ko · `npm test` 216/216 · homeaz smoke 12/12 · ux-smoke 4 tokens · esbuild exit 0
+
 ## 2026-11-27 · Mission TRACK-RECORD-GLOBAL-ARTIFACT-20261127 · Agent: coding_agent (OpenCode)
 
 ### Travail effectué
@@ -40,10 +81,13 @@
 
 ### Branche / PR
 - Branche : `agent/coding/track-record-global-overlay-20261127` (depuis origin/main 0b820f309)
-- PR : **#1528** — https://github.com/aveca/sargagame/pull/1528
+- PR : **#1528** — https://github.com/aveca/sargagame/pull/1528 — **MERGÉE** (merge commit `3bc19def2e39bcdf11aeb499d052e381e208552f`)
 - Commit head : `d722453e8279d549be23fb2afa81e5452a01e162` (« fix(packaging): preserve global copernicus artifacts in per-region purge », 5 fichiers, +144/−2)
 - Push : oui (17:40 UTC)
 - CI sur le SHA exact : `Regional Beach Index Validation` (run 46043655855) = **success** — build + packaging des 6 régions (mq, gp, florida, puntacana, rivieramaya, tulum) donc `prepare-ftp.cjs` exécuté pour chaque région sans déclencher le garde-fou ; `Perf Budget + Lighthouse` job `perf` = **pass** ; `GitGuardian Security Checks` = **pass** ; `CI Tests` (`test-frontend`) en cours au moment de l'écriture — à confirmer avant merge.
+- **MERGÉ** le 27/11 à 17:48:06Z par `gh pr merge 1528 --merge` → merge commit `3bc19def2e39bcdf11aeb499d052e381e208552f` (2 parents, méthode identique aux PR #1525/#1526 ; branche `agent/…` conservée sur le remote, conforme à la convention dépôt).
+- CI verte sur le **SHA exact de la PR après push** (`54c421beb`, commit de mémoire) : `Regional Beach Index Validation` 46044096134 (6/6 jobs ok) · `CI Tests` 46044096259 (`test-frontend` ok) · `Perf Budget + Lighthouse` 46044096150 (`perf` + `lighthouse-report` ok).
+- Après merge, les runs `push` sur `main` (`Cloudflare Production` 46044647822, `Daily Copernicus + Deploy` 46044647592, `CI Tests` 46044648039, `Perf Budget + Lighthouse` 46044647635, `Regional Beach Index Validation` 46044647770) ont été **observés puis leur issue relevée** — voir le point « Sortie production » ci-dessous : le correctif packaging ne corrige le 404 live que si un déploiement des régions concernées aboutit.
 - Gate local complet AVANT push : `npm test` = **216/216** fichiers `*.test.cjs` OK (dont `tests/track-record-packaging-global-artifact.test.cjs`) · `npx esbuild scripts/prepare-ftp.cjs --bundle=false` exit 0 · `check-bundle-budget.cjs` 207,6 Ko ≤ 210 Ko · `prepare-ftp.cjs` exit 0 · `CHECK_certification_status.cjs --mode pr` exit 0 · `check-production-trigger-scope.cjs` exit 0 · `check-github-actions-policy.cjs` exit 0 · `track-record-pricing-smoke.mjs` exit 0 · `ux-smoke.mjs` (build MQ) 4 tokens OK · `git diff --check` exit 0 · `php -l` hors périmètre : **aucun `.php` touché** (prouvé, pas supposé).
 
 ## 2026-11-27 · Mission PAGES-TRIGGER-CONVERSION-20261127 · Agent: devops_agent (devops_agent (OpenCode))
@@ -74,6 +118,7 @@
 
 ### Problèmes restants
 - [ ] SORTIE PRODUCTION DU CORRECTIF CONVERSION : NON DEMANDÉE. `wm-stale-offer` + `forecastgate` sont mergés sur main mais le bundle servi ne les contient toujours pas. La sortie nécessite soit (a) un `workflow_dispatch` de `pages-code-only-release.yml` avec `confirm_production=true`, soit (b) un push de démonstration touchant l'une des 5 surfaces de conversion — les deux sont des actions de production = autorisation explicite du fondateur requise (AGENTS.md / protocole dépôt).
+- [x] UI a11y fixes : BeachSheet dialog (role/dialog/aria-modal/tabIndex/-1, focus trap Escape/Tab, focus restore), HeroVerdict clavier-accessible (role/button/tabIndex/onKeyDown Enter/Space), HomeHeroV2 dead control retiré (label statique non interactif). 4 commits sur `agent/coding/ui-a11y-review-fixes-20261127` (depuis 3426a7cdc). Vérifications : esbuild OK, npm run build OK, check-bundle-budget 208.8 Ko ≤ 210 Ko, ux-smoke ERRORS=[], beachsheet-cadran-mount.test.cjs 11 assertions PASS. Aucun fichier paiement/API/secret touché. Builds régionaux non affectés. Non pushés/non mergés (attente fondateur ou auto-merge CI vert).
 - [ ] track-record.json 404 sur 4 régions sur 6 (cause identifiée : purge overlay dans prepare-ftp.cjs) — PR séparée à préparer
 - [ ] BOT-WOW #224 : 16 tentatives « Accès à vie » expirées, aucun encaissement ; à arbitrer côté offre
 - [ ] PR #1525 (watchdog maxAttempts) : CI verte, non mergée — décision de merge à consigner
