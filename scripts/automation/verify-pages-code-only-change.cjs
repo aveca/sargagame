@@ -15,10 +15,21 @@ const ALLOWED_PAGES_ONLY_PATHS = Object.freeze([
   'src/WeekHub.jsx',
   'src/HomeHeroV2.jsx',
   'src/lib/format-freshness.mjs',
+  // Point d'entrée du bundle (`main.jsx` → `dist/` servi sur les 6 domaines) :
+  // PR #1536 y posait le snapshot `window.__SG_INITIAL_QS` qui fait survivre les
+  // flags de rollback (?passui=0) au nettoyage d'URL des deep-links. Sans cette
+  // entrée, la release Pages refusait tout push touchant l'entrée (run
+  // 46202713137, job gate) → un correctif entry-module restait sur `main`.
+  'src/main.jsx',
+  // Outillage de vérification du paywall V2 (lecture seule, Playwright) : il
+  // accompagne systématiquement un changement de `src/PremiumModal.jsx`.
+  'scripts/paywall-audit-shots.mjs',
+  'scripts/paywall-rollback-check.mjs',
   'tests/unit/user-journey-stale-selector-contract.test.cjs',
   'tests/unit/user-journey-report.test.cjs',
   'tests/unit/b2b-hotel-form-contract.test.cjs',
   'tests/unit/bug-2026-015-offer-decoupling.test.cjs',
+  'tests/unit/paywall-pass-storefront-v2.test.cjs',
 ])
 
 // Fichiers hors allowlist qui n'ont AUCUN effet sur le bundle publie : la

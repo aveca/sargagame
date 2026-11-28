@@ -42,6 +42,34 @@ const {
 for (const p of conversionSurfaces) {
   assert.ok(ALLOWED_PAGES_ONLY_PATHS.includes(p), "Pages-only verify allowlist must include " + p)
 }
+// Non-regression (2026-11-28) : PR #1536 (paywall PassStorefront V2) posait le
+// snapshot `window.__SG_INITIAL_QS` dans `src/main.jsx` — le point d'entree du
+// bundle servi. Le push sur `main` a bien DECLENCHE la release (via
+// `src/PremiumModal.jsx`) mais le gate l'a REFUSEE (run 46202713137, job gate :
+// « changed files outside the allowlist: ... src/main.jsx,
+// tests/unit/paywall-pass-storefront-v2.test.cjs, scripts/paywall-*.mjs »).
+// Sans ces entrees, tout correctif touchant l'entree ou son outillage de
+// verification reste sur `main` sans jamais sortir sur les six domaines.
+const paywallV2Paths = [
+  'src/main.jsx',
+  'scripts/paywall-audit-shots.mjs',
+  'scripts/paywall-rollback-check.mjs',
+  'tests/unit/paywall-pass-storefront-v2.test.cjs',
+]
+for (const p of paywallV2Paths) {
+  assert.ok(workflow.includes("- '" + p + "'") || ALLOWED_PAGES_ONLY_PATHS.includes(p),
+    "Pages-only release must accept " + p + " (trigger path or verify allowlist)")
+  assert.ok(ALLOWED_PAGES_ONLY_PATHS.includes(p),
+    "Pages-only verify allowlist must include " + p + " (sinon la release est refusee)")
+}
+// Le point d'entree du bundle doit DEUX : declencher ET etre accepte.
+assert.ok(workflow.includes("- 'src/main.jsx'"),
+  "Pages-only push trigger must include src/main.jsx (bundle entry — a rollback fix there must reach production)")
+// Le garde-fou de perimetre reste ferme sur le chemin de l'argent.
+assert.equal(ALLOWED_PAGES_ONLY_PATHS.includes('public/api/mollie.php'), false,
+  'payment surface must never be Pages-only publishable')
+assert.equal(ALLOWED_PAGES_ONLY_PATHS.includes('workers/sg-payments/index.js'), false,
+  'payment worker must never be Pages-only publishable')
 assert.match(workflow, /CLOUDFLARE_DEPLOY_ENABLED == 'true'/)
 assert.match(workflow, /prepare-pages-code-only-payload\.cjs/)
 assert.match(workflow, /pages deploy/)
