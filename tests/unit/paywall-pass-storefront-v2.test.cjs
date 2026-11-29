@@ -65,5 +65,57 @@ check(storefront.includes('minHeight: 44'), 'touch targets stay >= 44px')
 check(storefront.includes('PAY_LABEL'), 'trust row reuses the shared payment label')
 check(/\/fiabilite\/|\/fiabilidad\/|\/reliability\//.test(storefront), 'third-party proof link still points to the public reliability page')
 
+// ── 7. BUG-2026-017 : le skin thème n'écrase plus le paywall ───────────────
+// DÉFAUT CONSTATÉ (sonde getComputedStyle, ?paywall=1&pass=trip7, thèmes comic
+// ET soft) : le catch-all `.theme-X button{…!important}` battait les styles
+// INLINE des CTA (dégradé or #FFE47A→#FFC72C, radius 12, minHeight 44) → CTA
+// « Débloquer » aplatis en BLANC 11 px, bordure encre 3 px ; pastille « Fermer »
+// (rayon 50%) devenue carrée blanche. L'ancre prix V-03 (hub → paywall) était
+// donc invisible sur le chemin de l'argent. Or `.sg-modal-panel` est
+// VOLONTAIREMENT exclu du thème (invariant Themes.css L52-53/L62/L109) : le
+// catch-all le contredisait.
+// CORRECTION : les descendants de `.sg-modal-panel` sont EXCLUS du sélecteur du
+// skin (`:not(:where(...))`) au lieu d'être écrasés. `:where()` pèse 0 →
+// spécificité inchangée (0,1,1) : les échappatoires hors panneau
+// (`html body .sg-paygold/.sg-wbtn/.sg-passcard` en 0,1,2) gardent leur
+// battage (sinon le skin les rebattrait en blanc = RÉGRESSION).
+// Périmètre du verrou : ces lignes vivent DANS ce fichier (déjà allowlisté par
+// scripts/automation/verify-pages-code-only-change.cjs) — un nouveau
+// tests/unit/*.test.cjs serait rejeté par le gate de la release Pages
+// (« changed files outside the allowlist ») et le correctif resterait bloqué
+// hors prod, exactement comme #1537.
+const themes = fs.readFileSync(path.join(ROOT, 'src', 'Themes.css'), 'utf8')
+
+// L'ancre de l'exclusion doit rester sur le panneau de paiement .
+check(modal.includes('className={"sg-modal-panel"'),
+  'BUG-2026-017: the payment panel still carries .sg-modal-panel (anchor of the exclusion)')
+for (const t of ['comic', 'soft']) {
+  check(themes.includes('.theme-' + t + ' button:not(:where(.sg-modal-panel *))'),
+    'BUG-2026-017: ' + t + ' button skin no longer paints the paywall descendants')
+  check(themes.includes('.theme-' + t + ' [role="button"]:not(:where(.sg-modal-panel *))'),
+    'BUG-2026-017: ' + t + ' [role=button] skin no longer paints the paywall descendants')
+  check(themes.includes('.theme-' + t + ' button:active:not(:where(.sg-modal-panel *))'),
+    'BUG-2026-017: ' + t + ' :active feedback no longer overrides the paywall press state')
+}
+// `:not(` NU ajouterait une classe à la spécificité (0,2,1) et rebattrait les
+// échappatoires `html body .sg-*` (0,1,2) HORS panneau = régression réelle.
+// `:not(:where(...))` seul est autorisé.
+const bareNot = (themes.match(/:not\((?!:where\()/g) || []).length
+check(bareNot === 0, 'every :not() in Themes.css is a :where() one (specificity stays 0,1,1 — no re-beating outside the panel)')
+// Les deux portes doivent exister : correctif si le moteur sait, sinon skin d'origine.
+check(/@supports selector\(:not\(:where\(\.sg-modal-panel \*\)\)\)/.test(themes),
+  'BUG-2026-017: the fixed skin is gated on real :not(:where()) support')
+check(/@supports not selector\(:not\(:where\(\.sg-modal-panel \*\)\)\)/.test(themes),
+  'BUG-2026-017: a fallback keeps the ORIGINAL skin (no browser ever loses the theme)')
+// Le fallback doit réellement redéclarer le skin d'origine (sinon thème perdu).
+const fb = themes.slice(themes.indexOf('@supports not selector(:not(:where(.sg-modal-panel *)))'))
+check(/\.theme-comic button\s*,\s*\.theme-comic \[role="button"\]\{/.test(fb),
+  'BUG-2026-017: the fallback re-declares the original comic button rule')
+// Le paywall doit rester hors skin INLINE aussi : aucune règle résiduelle
+// `.theme-X button{` sans exclusion ne doit traîner hors du fallback.
+const head = themes.slice(0, themes.indexOf('@supports selector(:not(:where(.sg-modal-panel *)))'))
+check(!/\.theme-(comic|soft)\s+button\s*,/.test(head),
+  'BUG-2026-017: no un-excluded .theme-X button rule survives before the @supports gate')
+
 console.log('\nPAYWALL_V2_TESTS', failures === 0 ? 'PASS' : 'FAIL')
 process.exit(failures ? 1 : 0)
