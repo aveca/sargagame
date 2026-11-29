@@ -97,9 +97,9 @@ function copy(island, email) {
   // Page « on publie nos erreurs » (le moat honnêteté), localisée.
   const [relPath, relWord] = ({ fr: ['/fiabilite/', 'on publie nos erreurs'], en: ['/reliability/', 'we publish our errors'], es: ['/fiabilidad/', 'publicamos nuestros errores'] }[lang] || ['/fiabilite/', 'on publie nos erreurs'])
   const relUrl = `https://${regionDomain(island)}${relPath}`
-  const btn = (label, href) => `<p style="text-align:center;margin:22px 0"><a href="${href}" style="display:inline-block;background:linear-gradient(158deg,#FFE47A,#FFC72C,#E89400);color:#190c2c;font-weight:800;text-decoration:none;padding:14px 30px;border-radius:12px">${label}</a></p>`
+  const btn = (label, href) => `<p style="text-align:center;margin:22px 0"><a href="${href}" style="display:inline-block;background:linear-gradient(158deg,#FFE47A,#FFC72C,#E89400);color:#0D0D0D;font-weight:800;text-decoration:none;padding:14px 30px;border-radius:12px">${label}</a></p>`
   // Encart suivi/accès en HAUT du corps (bien visible) — répond au « aucun tracking sur le site ».
-  const trackBox = (title, sub, label) => `<div style="background:#fff7e0;border:1px solid #FFC72C;border-radius:12px;padding:16px 18px;margin:0 0 6px"><p style="margin:0 0 4px;font-weight:800;color:#190c2c;font-size:14px">${title}</p><p style="margin:0 0 10px;font-size:13px;color:#5a4a1a">${sub}</p><p style="margin:0"><a href="${restore}" style="display:inline-block;background:#190c2c;color:#FFC72C;font-weight:700;text-decoration:none;padding:10px 22px;border-radius:10px;font-size:13px">${label}</a></p></div>`
+  const trackBox = (title, sub, label) => `<div style="background:#fff7e0;border:1px solid #FFC72C;border-radius:12px;padding:16px 18px;margin:0 0 6px"><p style="margin:0 0 4px;font-weight:800;color:#0D0D0D;font-size:14px">${title}</p><p style="margin:0 0 10px;font-size:13px;color:#5a4a1a">${sub}</p><p style="margin:0"><a href="${restore}" style="display:inline-block;background:#1A5852;color:#FFC72C;font-weight:700;text-decoration:none;padding:10px 22px;border-radius:10px;font-size:13px">${label}</a></p></div>`
   if (lang === 'es') return {
     from: `${brand} ${name} <alerte@sargasses-martinique.com>`,
     subject: 'Tu Vigía está vigilando — tu parte de la mañana 🌅',
@@ -110,7 +110,7 @@ function copy(island, email) {
         <p>¡Gracias! Tu Pase está activo. Cada mañana, el Vigía mira el mar mientras duermes — nunca a ti — y te da el veredicto de tu playa, su pronóstico de 7 días y la alerta la mañana en que cambia. Y cuando no estamos seguros, te lo decimos — nunca un número inventado.</p>
         <p><b>Para empezar:</b> abre el mapa, añade tus playas favoritas (♥) y activa las alertas para avisarte la mañana en que una cambia. Si una playa se llena, tu Plan B — las 3 playas limpias más cercanas — ya está ahí.</p>
         ${btn('Abrir mi mapa', open)}
-        <p style="font-size:13px;color:#5a4a1a">Antes de nada, mira lo que valemos: <a href="${relUrl}" style="color:#190c2c;font-weight:700">${relWord}</a> — previsiones fechadas vs realidad (~76% acertadas, hasta 79% en temporada).</p>
+        <p style="font-size:13px;color:#5a4a1a">Antes de nada, mira lo que valemos: <a href="${relUrl}" style="color:#0D0D0D;font-weight:700">${relWord}</a> — previsiones fechadas vs realidad (~76% acertadas, hasta 79% en temporada).</p>
         <p style="font-size:13px;color:#1a2b3c">¿Un amigo sufre con el sargazo? <b>Compártele El Vigía</b> — ayúdale a no perder un día de playa.</p>
         <p style="font-size:12px;color:#8a97a5">Pago único · sin suscripción · acceso inmediato.</p>
         <p style="font-size:10.5px;color:#aab4bd;margin-top:6px">Solicitaste el acceso inmediato a tu pase: al haberse abierto el contenido digital, el derecho de desistimiento de 14 días ya no se aplica.</p>
@@ -126,7 +126,7 @@ function copy(island, email) {
         <p>Thank you! Your Pass is active. Every morning, the Watchman watches the sea while you sleep — never you — and gives you your beach verdict, its 7-day forecast and the alert the morning it turns. And when we're not sure, we tell you straight — never a made-up number.</p>
         <p><b>To start:</b> open the map, add your favourite beaches (♥) and turn on alerts so we warn you the morning one turns. If a beach closes up, your Plan B — the 3 nearest clean beaches — is already there.</p>
         ${btn('Open my map', open)}
-        <p style="font-size:13px;color:#5a4a1a">First, see what we're really worth: <a href="${relUrl}" style="color:#190c2c;font-weight:700">${relWord}</a> — dated forecasts vs reality (~76% accurate all regimes, up to 79% in season).</p>
+        <p style="font-size:13px;color:#5a4a1a">First, see what we're really worth: <a href="${relUrl}" style="color:#0D0D0D;font-weight:700">${relWord}</a> — dated forecasts vs reality (~76% accurate all regimes, up to 79% in season).</p>
         <p style="font-size:13px;color:#1a2b3c">A friend struggling with sargassum? <b>Share the Watchman</b> — help them never waste a beach day.</p>
         <p style="font-size:12px;color:#8a97a5">One-time · no subscription · instant access.</p>
         <p style="font-size:10.5px;color:#aab4bd;margin-top:6px">You requested immediate access to your pass: as the digital content has been opened, the 14-day right of withdrawal no longer applies.</p>
@@ -142,7 +142,7 @@ function copy(island, email) {
         <p>Merci ! Ton Pass est actif. Chaque matin, Le Veilleur regarde la mer pendant que tu dors — jamais toi — et te livre le verdict de ta plage, sa prévision 7 jours et l'alerte le matin où ça bascule. Et quand on n'est pas sûrs, on te le dit franchement — jamais un chiffre inventé.</p>
         <p><b>Pour démarrer :</b> ouvre la carte, ajoute tes plages favorites (♥) et active les alertes pour qu'on te prévienne le matin où l'une tourne. Si une plage se ferme, ton Plan B — les 3 plages propres les plus proches — est déjà là.</p>
         ${btn('Ouvrir ma carte', open)}
-        <p style="font-size:13px;color:#5a4a1a">Avant tout, va voir ce qu'on vaut vraiment : <a href="${relUrl}" style="color:#190c2c;font-weight:700">${relWord}</a> — prévisions datées vs réalité (~76 % justes tous régimes, jusqu'à 79 % en saison).</p>
+        <p style="font-size:13px;color:#5a4a1a">Avant tout, va voir ce qu'on vaut vraiment : <a href="${relUrl}" style="color:#0D0D0D;font-weight:700">${relWord}</a> — prévisions datées vs réalité (~76 % justes tous régimes, jusqu'à 79 % en saison).</p>
         <p style="font-size:13px;color:#1a2b3c">Un ami galère avec les sargasses ? <b>Partage-lui Le Veilleur</b> — évite-lui de gâcher une journée plage.</p>
         <p style="font-size:12px;color:#8a97a5">Paiement unique · sans abonnement · accès immédiat.</p>
         <p style="font-size:10.5px;color:#aab4bd;margin-top:6px">Tu as demandé l'accès immédiat à ton pass : le contenu numérique étant ouvert, le droit de rétractation de 14 j ne s'applique plus.</p>

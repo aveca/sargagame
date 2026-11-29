@@ -35,7 +35,7 @@
   --b:rgba(255,255,255,.1); --bD:rgba(255,255,255,.06);
   --w:#EEF4FA; --mid:#7AAFC8; --mute:#3D6480;
   --cyan:#00D4C8; --cyanL:#00F0E4; --cyanD:#007A74;
-  --safe:#22C55E; --warn:#E8A800; --danger:#E8522A; --h2s:#CC28FF;
+  --safe:#22C55E; --warn:#E8A800; --danger:#E8522A; --h2s:#2a9d8f;
   --topbar-grad:rgba(6,13,20,.92);
   --item-hover:rgba(255,255,255,.04);
   --item-active:rgba(0,212,200,.07);
@@ -314,7 +314,7 @@ html.light #theme-btn{filter:none}
   <div class="leg-r"><div class="leg-d" style="background:#22C55E;box-shadow:0 0 5px #22C55E88"></div><span id="leg-low">Faible</span></div>
   <div class="leg-r"><div class="leg-d" style="background:#E8A800;box-shadow:0 0 5px #E8A80088"></div><span id="leg-moderate">Modéré</span></div>
   <div class="leg-r"><div class="leg-d" style="background:#E8522A;box-shadow:0 0 5px #E8522A88"></div><span id="leg-high">Élevé</span></div>
-  <div class="leg-r"><div class="leg-d" style="background:#CC28FF;box-shadow:0 0 5px #CC28FF88"></div>H2S</div>
+  <div class="leg-r"><div class="leg-d" style="background:#2a9d8f;box-shadow:0 0 5px #2a9d8f88"></div>H2S</div>
 </div>
 
 <div id="sheet">
@@ -759,7 +759,7 @@ BEACHES.forEach(b=>{ if(!PHOTOS[b.id]) PHOTOS[b.id]=FALLBACK[b.ile]; });
 
 const RISK_C = {safe:'#22C55E',warn:'#E8A800',danger:'#E8522A'};
 const RISK_BG= {safe:'rgba(34,197,94,.14)',warn:'rgba(232,168,0,.14)',danger:'rgba(232,82,42,.14)'};
-const col = b => b.h2s ? '#CC28FF' : (RISK_C[b.risk]||'#00D4C8');
+const col = b => b.h2s ? '#2a9d8f' : (RISK_C[b.risk]||'#00D4C8');
 
 // ── i18n FR / EN ──
 const I18N = {

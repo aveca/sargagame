@@ -150,8 +150,8 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               <button onClick={() => onBuy(key)} style={{
                 width: "100%", cursor: "pointer", fontFamily: "inherit",
                 font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", borderRadius: 12, padding: "12px",
-                background: highlighted ? "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)" : "linear-gradient(180deg,#2d1b4d,#1f0f36)",
-                color: highlighted ? "#190c2c" : "#fff", boxShadow: highlighted ? "0 2px 0 0 rgba(0,0,0,.20)" : "1px 1px 0 rgba(255,255,255,.09)",
+                background: highlighted ? "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)" : "linear-gradient(180deg,#0B2230,#08251F)",
+                color: highlighted ? "#0D0D0D" : "#fff", boxShadow: highlighted ? "0 2px 0 0 rgba(0,0,0,.20)" : "1px 1px 0 rgba(255,255,255,.09)",
                 border: highlighted ? "none" : "1px solid rgba(255,255,255,.12)"
               }}>
                 {_t(lang, "Débloquer →", "Unlock →", "Desbloquear →")}
@@ -231,8 +231,8 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
             <button onClick={() => onBuy(key)} aria-label={aria} data-pass={key} style={{
               cursor: "pointer", fontFamily: "inherit", minHeight: 44,
               font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", borderRadius: 12, padding: "13px 18px",
-              background: (highlighted || featured) ? "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)" : "linear-gradient(180deg,#2d1b4d,#1f0f36)",
-              color: (highlighted || featured) ? "#190c2c" : "#fff",
+              background: (highlighted || featured) ? "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)" : "linear-gradient(180deg,#1A5852,#3fd07f)",
+              color: (highlighted || featured) ? "#0D0D0D" : "#fff",
               boxShadow: (highlighted || featured) ? "0 3px 0 0 rgba(0,0,0,.30),0 8px 20px rgba(232,168,0,.22)" : "1px 1px 0 rgba(255,255,255,.09)",
               border: (highlighted || featured) ? "none" : "1px solid rgba(255,255,255,.14)"
             }}>
@@ -248,7 +248,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
             }}>
               <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
                 <div style={{ minWidth: 0 }}>
-                  <span style={{ display: "inline-block", font: "800 9px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".1em", textTransform: "uppercase", color: "#190c2c", background: "linear-gradient(135deg,#FFE47A,#FFC72C)", padding: "4px 9px", borderRadius: 999 }}>
+                  <span style={{ display: "inline-block", font: "800 9px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".1em", textTransform: "uppercase", color: "#0D0D0D", background: "linear-gradient(135deg,#FFE47A,#FFC72C)", padding: "4px 9px", borderRadius: 999 }}>
                     {_t(lang, "Notre recommandation", "Our recommendation", "Nuestra recomendación")}
                   </span>
                   <h3 style={{ margin: "7px 0 2px", font: "800 17px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff", letterSpacing: "-.005em" }}>{copy.title}</h3>
@@ -1445,22 +1445,22 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
             <div className="pwx-hero">
               <svg className="sc" viewBox="0 0 430 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                 <defs><linearGradient id="pwxSky" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#2e1a5e"/><stop offset=".5" stopColor="#6a2f9e"/>
+                  <stop offset="0" stopColor="#0B2230"/><stop offset=".5" stopColor="#155A5A"/>
                   <stop offset=".78" stopColor="#ffb267"/><stop offset="1" stopColor="#ff8a3d"/></linearGradient></defs>
                 <rect width="430" height="200" fill="url(#pwxSky)"/>
                 <circle cx="330" cy="120" r="46" fill="#ffe08a" opacity=".5"/>
                 <circle cx="330" cy="120" r="28" fill="#fff2c4"/>
                 <g stroke="#fff" strokeOpacity=".28" strokeWidth="1.6"><line x1="20" y1="36" x2="120" y2="31"/><line x1="14" y1="54" x2="96" y2="50"/></g>
-                <path d="M0 138 H430 V200 H0 Z" fill="#3e2470"/>
-                <path d="M0 138 q110 -10 215 0 t215 0 V160 H0 Z" fill="#3e2470" opacity=".6"/>
+                <path d="M0 138 H430 V200 H0 Z" fill="#1A5852"/>
+                <path d="M0 138 q110 -10 215 0 t215 0 V160 H0 Z" fill="#1A5852" opacity=".6"/>
                 <path d="M0 176 Q215 168 430 182 V200 H0 Z" fill="#f3d9a3"/>
                 <path d="M0 176 Q215 168 430 182" fill="none" stroke="#0d0b14" strokeWidth="1.6"/>
               </svg>
               <span className="pwx-veil">
                 <svg viewBox="0 0 120 120" width="72" height="72" aria-hidden="true">
                   <g stroke="#0d0b14" strokeWidth="2.5">
-                    <rect x="6" y="50" width="20" height="22" rx="2" fill="#5b3a8e"/>
-                    <rect x="94" y="50" width="20" height="22" rx="2" fill="#5b3a8e"/>
+                    <rect x="6" y="50" width="20" height="22" rx="2" fill="#C9971F"/>
+                    <rect x="94" y="50" width="20" height="22" rx="2" fill="#C9971F"/>
                     <line x1="26" y1="61" x2="40" y2="61"/><line x1="94" y1="61" x2="80" y2="61"/>
                   </g>
                   <circle cx="60" cy="62" r="34" fill="#fdf6e3" stroke="#0d0b14" strokeWidth="3"/>
@@ -1505,9 +1505,9 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
                 {_constel.map((p,i)=>(<circle key={i} className="pc-dot" style={{animationDelay:(i*38)+"ms"}} cx={p.x} cy={p.y} r={p.top?4:2.4} fill={p.col}/>))}
                 {guide&&<circle className="pc-star" cx={guide.x} cy={guide.y} r="9" fill={m.lens} opacity=".22"/>}
                 <g>{miVeil(200,48,m.wing,m.lens)}</g>
-                <g><rect x="128" y="120" width="144" height="18" rx="9" fill="#120821" opacity=".4"/><text x="200" y="133" fontFamily="ui-monospace,monospace" fontSize="11" fill="#9ADCD4" opacity=".92" textAnchor="middle">{cleanCount}/{totalCount} {propres}</text></g>
+                <g><rect x="128" y="120" width="144" height="18" rx="9" fill="#0D0D0D" opacity=".4"/><text x="200" y="133" fontFamily="ui-monospace,monospace" fontSize="11" fill="#9ADCD4" opacity=".92" textAnchor="middle">{cleanCount}/{totalCount} {propres}</text></g>
               </svg>
-              <div aria-hidden style={{position:"absolute",left:0,right:0,bottom:0,height:42,background:"linear-gradient(180deg,transparent,#190c2c)"}}/>
+              <div aria-hidden style={{position:"absolute",left:0,right:0,bottom:0,height:42,background:"linear-gradient(180deg,transparent,#0B2230)"}}/>
             </div>
           )
         }
@@ -1550,8 +1550,8 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
                   <span className="pwx-beat-veil">
                     <svg viewBox="0 0 120 120" width="56" height="56" aria-hidden="true">
                       <g stroke="#0d0b14" strokeWidth="2.5">
-                        <rect x="6" y="50" width="20" height="22" rx="2" fill="#5b3a8e"/>
-                        <rect x="94" y="50" width="20" height="22" rx="2" fill="#5b3a8e"/>
+                        <rect x="6" y="50" width="20" height="22" rx="2" fill="#C9971F"/>
+                        <rect x="94" y="50" width="20" height="22" rx="2" fill="#C9971F"/>
                         <line x1="26" y1="61" x2="40" y2="61"/><line x1="94" y1="61" x2="80" y2="61"/>
                       </g>
                       <circle cx="60" cy="62" r="34" fill="#fdf6e3" stroke="#0d0b14" strokeWidth="3"/>
@@ -2025,7 +2025,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   useEffect(()=>{
     if(!payStep||PAY_CAPTURE_ONLY||PAY_PROVIDER!=="mollie"||payMountedRef.current)return
     if(!mollieRef.current||!molNumberRef.current)return
-    const _molBg="#241837"
+    const _molBg="#0B2230"
     const styles={base:{color:"#eef2f7",backgroundColor:_molBg,fontSize:"16px",fontWeight:"500","::placeholder":{color:"rgba(255,255,255,.32)"}},valid:{color:"#7CE0B0",backgroundColor:_molBg},invalid:{color:"#FF8A66",backgroundColor:_molBg}}
     const M=mollieRef.current
     const holder=M.createComponent("cardHolder",{styles})
@@ -2738,7 +2738,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
       <div ref={panelRef} role="dialog" aria-modal="true" aria-label={_t(lang,"Alerte sargasses","Sargassum alert","Alerta de sargazo")} style={{position:"fixed",inset:0,zIndex:1100,overflow:"hidden"}}>
         <svg style={{position:"absolute",inset:0,width:"100%",height:"100%",display:"block"}} viewBox="0 0 390 720" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id="hiSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2e1a5e"/><stop offset=".46" stopColor="#6a2f9e"/><stop offset=".74" stopColor="#6a2f9e"/><stop offset="1" stopColor="#ff9b3d"/></linearGradient>
+            <linearGradient id="hiSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0B2230"/><stop offset=".46" stopColor="#155A5A"/><stop offset=".74" stopColor="#155A5A"/><stop offset="1" stopColor="#ff9b3d"/></linearGradient>
             <linearGradient id="hiSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1A5852"/><stop offset="1" stopColor="#08251F"/></linearGradient>
             <radialGradient id="hiSun" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#FFE6A8" stopOpacity=".95"/><stop offset=".4" stopColor="#FFD884" stopOpacity=".55"/><stop offset="1" stopColor="#FFD884" stopOpacity="0"/></radialGradient>
             <linearGradient id="hiLand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1C3138"/><stop offset="1" stopColor="#16242A"/></linearGradient>
@@ -2823,10 +2823,10 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         // est UNE scène continue, pas une feuille sombre. Holdout garde le sombre.
         /* halftone Ben-Day comic (réf Spider-Verse) par-dessus le dégradé — texte intact */
         background:passOnly
-          ? "linear-gradient(145deg,#190c2c,#120821)"
+          ? "linear-gradient(145deg,#0B2230,#08251F)"
           : pwComic
           ? "radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 0 0/9px 9px,radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 4.5px 4.5px/9px 9px,linear-gradient(170deg,#ff9b6b,#ff6f9d 30%,#ffb36b 68%,#ff8a3d)"
-          : "radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.3px) 0 0/8px 8px,radial-gradient(rgba(255,210,90,.06) 1.2px,transparent 1.3px) 4px 4px/8px 8px,"+(pwConstel?"linear-gradient(180deg,#2e1a5e 0%,#3a1f63 20%,#241246 52%,#160a26 100%)":"linear-gradient(145deg,#241246,#160a26)"),
+          : "radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.3px) 0 0/8px 8px,radial-gradient(rgba(255,210,90,.06) 1.2px,transparent 1.3px) 4px 4px/8px 8px,"+(pwConstel?"linear-gradient(180deg,#0B2230 0%,#123A34 20%,#08251F 52%,#061813 100%)":"linear-gradient(145deg,#08251F,#061813)"),
         borderRadius:"24px 24px 0 0",padding:"28px 24px 20px",
         color:(pwComic&&!passOnly)?"#0d0b14":"#e6edf3",maxHeight:"85vh",overflowX:"hidden",overflowY:"auto",
       }}>
@@ -2892,7 +2892,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               <circle cx="200" cy="116" r="56" fill="#FFD884" opacity=".22"/><circle cx="200" cy="116" r="30" fill="#FFD884" opacity=".42"/>
               {miVeil(200,52,"#2A6B66","#3fd07f")}
             </svg>
-            <div aria-hidden style={{position:"absolute",left:0,right:0,bottom:0,height:46,background:"linear-gradient(180deg,transparent,#190c2c)"}}/>
+            <div aria-hidden style={{position:"absolute",left:0,right:0,bottom:0,height:46,background:"linear-gradient(180deg,transparent,#0B2230)"}}/>
           </div>
           <div style={{textAlign:"center",margin:"6px 0 16px"}}>
             <div style={{fontSize:16,fontWeight:800,color:"#fff",lineHeight:1.3}}>{_t(lang,"Le Veilleur garde ta côte à l'œil.","The Watchman keeps an eye on your coast.","El Vigía vigila tu costa.")}</div>
@@ -2942,9 +2942,9 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                 {guide&&<circle className="pc-star" cx={guide.x} cy={guide.y} r="9" fill={m.lens} opacity=".22"/>}
                 {_constel.map((p,i)=>(<circle key={i} className="pc-dot" style={{animationDelay:(i*38)+"ms"}} cx={p.x} cy={p.y} r={p.top?4:2.4} fill={p.col}/>))}
                 <g>{miVeil(200,48,m.wing,m.lens)}</g>
-                <g><rect x="128" y="120" width="144" height="18" rx="9" fill="#120821" opacity=".4"/><text x="200" y="133" fontFamily="ui-monospace,monospace" fontSize="11" fill="#9ADCD4" opacity=".92" textAnchor="middle">{_cleanCount}/{_totalCount} {propres}</text></g>
+                <g><rect x="128" y="120" width="144" height="18" rx="9" fill="#0D0D0D" opacity=".4"/><text x="200" y="133" fontFamily="ui-monospace,monospace" fontSize="11" fill="#9ADCD4" opacity=".92" textAnchor="middle">{_cleanCount}/{_totalCount} {propres}</text></g>
               </svg>
-              <div aria-hidden style={{position:"absolute",left:0,right:0,bottom:0,height:42,background:"linear-gradient(180deg,transparent,#190c2c)"}}/>
+              <div aria-hidden style={{position:"absolute",left:0,right:0,bottom:0,height:42,background:"linear-gradient(180deg,transparent,#0B2230)"}}/>
             </div>
             <div style={{textAlign:"center",margin:"8px 0 16px"}}>
               <div style={{fontSize:15.5,fontWeight:800,color:"#fff",lineHeight:1.32}}>{promiseEl}</div>
@@ -2961,7 +2961,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             Back arrow returns to the paywall. Continue → actual redirect. */}
         {showPrelude&&(
         <div style={{position:"absolute",inset:0,zIndex:10,
-          background:"linear-gradient(145deg,#190c2c,#120821)",
+          background:"linear-gradient(145deg,#0B2230,#08251F)",
           borderRadius:"24px 24px 0 0",padding:"28px 24px 20px",overflowX:"hidden",overflowY:"auto",
           display:"flex",flexDirection:"column"}}>
           <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
@@ -3268,10 +3268,10 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         )}
 
         {/* CTA section — sticky so it's always visible even if user hasn't scrolled.
-            Solid #120821 bg + fade-in shadow ABOVE so card 03 doesn't bleed through
+            Solid #0B2230 bg + fade-in shadow ABOVE so card 03 doesn't bleed through
             (was: transparent→ink gradient that made WEEKEND card visible under the
             plan toggle per screenshot 05-paywall-control.png). */}
-        <div style={{position:"sticky",bottom:0,background:"#120821",
+        <div style={{position:"sticky",bottom:0,background:"#0B2230",
           paddingTop:12,paddingBottom:12,marginLeft:-24,marginRight:-24,paddingLeft:24,paddingRight:24,
           boxShadow:"0 -12px 16px -8px rgba(10,23,20,.85)"}}>
 
@@ -3579,7 +3579,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           design maison : email + Apple/Google Pay + Payment Element (carte).
           TOUJOURS rendu (caché) pour que les Elements montés persistent. */}
       <div ref={payScrollRef} onTouchStart={onTouchStartPay} onTouchMove={onTouchMovePay} onTouchEnd={onTouchEndPay}
-        style={{position:"fixed",inset:0,zIndex:1300,background:PAY_CAPTURE_ONLY?"linear-gradient(168deg,#0B2230 0%,#0D1E1C 58%,#0A1714 100%)":"linear-gradient(145deg,#190c2c,#120821)",
+        style={{position:"fixed",inset:0,zIndex:1300,background:PAY_CAPTURE_ONLY?"linear-gradient(168deg,#0B2230 0%,#0D1E1C 58%,#0A1714 100%)":"linear-gradient(145deg,#0B2230,#08251F)",
         display:"flex",flexDirection:"column",overflowX:"hidden",overflowY:"auto",
         // hors-écran (PAS visibility:hidden : les iframes Stripe ne bootent pas
         // dans un conteneur hidden — le pré-mount resterait gelé)

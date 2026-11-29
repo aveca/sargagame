@@ -3,7 +3,7 @@ import React,{useEffect,useState} from "react";
 /* ARENA SPLASH — écran de lancement comic fidèle à /themes-lab/arena.html (écran 1).
    Overlay plein cadre affiché brièvement au démarrage à froid (gated par sessionStorage,
    uniquement sur l'entrée app — pas les pages SEO). N'altère ni le moteur ni le paywall.
-   Palette : ink #0d0b14, yel #ffd23f, blu #5b3a8e, grn #27c46b, paper #fdf6e3. */
+   Palette : ink #0d0b14, yel #ffd23f, blu #1A5852, grn #27c46b, paper #fdf6e3. */
 export default function ArenaSplash({onDone,lang="fr",track,wordmark="SARGASSES MARTINIQUE"}){
   const [leaving,setLeaving]=useState(false);
   useEffect(()=>{
@@ -36,7 +36,7 @@ export default function ArenaSplash({onDone,lang="fr",track,wordmark="SARGASSES 
           color:#0d0b14;border:2px solid #0d0b14;border-radius:4px;padding:3px 8px;
           transform:rotate(-2deg);box-shadow:2px 2px 0 #0d0b14;text-transform:uppercase;letter-spacing:.4px}
         .arena-splash .orbe{position:relative;width:148px;height:148px;border-radius:50%;
-          border:5px solid #0d0b14;background:linear-gradient(160deg,#8a6cff,#5b3a8e);
+          border:5px solid #0d0b14;background:linear-gradient(160deg,#3FD07F,#1A5852);
           box-shadow:0 8px 0 rgba(0,0,0,.5),inset 0 0 0 4px #fff;transform:rotate(-3deg);
           display:grid;place-items:center;animation:arenaBob 2.4s ease-in-out infinite}
         .arena-splash .orbe .pow{position:absolute;top:-12px;right:-10px;background:#e8322a;

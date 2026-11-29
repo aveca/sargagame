@@ -193,3 +193,6 @@ scripts/local-factory/logs/
 scripts/automation/data/reconcile-sales.json
 scripts/automation/data/b2c-segmentation.json
 scripts/automation/data/fulfillment-diagnosis.json
+
+# Pass B2C (Stripe test) runtime state — ephemeral, never commit
+tests/pass-stripe/state/

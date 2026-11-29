@@ -8,7 +8,7 @@ import {conditionPages} from "./lib/conditions-filters.js"
 const COND_CSS = `
 :host{all:initial;position:fixed;inset:0;z-index:1050;overflow:hidden;
   font-family:"Bricolage Grotesque",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-  color:#0D0D0D;background:#190c2c}
+  color:#0D0D0D;background:#0B2230}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .anton{font-family:Anton,Impact,"Haettenschweiler","Arial Narrow",sans-serif;
   letter-spacing:-.02em;text-transform:uppercase}
@@ -88,11 +88,11 @@ const COND_CSS = `
 const SCENE_MARKUP = `<svg id="scene" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs>
     <linearGradient id="clSky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2e1a5e"/><stop offset=".42" stop-color="#6a2f9e"/>
+      <stop offset="0" stop-color="#0B2230"/><stop offset=".42" stop-color="#155A5A"/>
       <stop offset=".72" stop-color="#C97E3A"/><stop offset="1" stop-color="#F2B05E"/>
     </linearGradient>
     <linearGradient id="clSea" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1A5852"/><stop offset="1" stop-color="#190c2c"/>
+      <stop offset="0" stop-color="#1A5852"/><stop offset="1" stop-color="#0B2230"/>
     </linearGradient>
     <radialGradient id="clSunG" cx="50%" cy="50%" r="50%">
       <stop offset="0" stop-color="#FFF3CE"/><stop offset=".5" stop-color="#FFD884"/>
@@ -534,6 +534,6 @@ export default function Conditions(props) {
     ref: hostRef,
     role: "dialog",
     "aria-label": lang==="es" ? "Condiciones de las playas" : lang==="en" ? "Beach conditions" : "Conditions des plages",
-    style: {position:"absolute",inset:0,zIndex:1050,overflow:"hidden",background:"#190c2c"}
+    style: {position:"absolute",inset:0,zIndex:1050,overflow:"hidden",background:"#0B2230"}
   });
 }

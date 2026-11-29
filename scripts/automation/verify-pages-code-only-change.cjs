@@ -14,6 +14,12 @@ const ALLOWED_PAGES_ONLY_PATHS = Object.freeze([
   'src/BeachSheet.jsx',
   'src/WeekHub.jsx',
   'src/HomeHeroV2.jsx',
+  // Scene CSS extraite du chunk JS (SG-P1-002, D-03) : keyframes + regles d'animation de
+  // la carte, deplaces hors du JS pour repasser sous le budget eager (210 Ko gzip). Meme
+  // doctrine que src/main.jsx ci-dessous : sans cette entree, la release Pages refuse le
+  // push (« changed files outside the allowlist ») et le correctif reste sur main sans
+  // jamais sortir sur les six domaines.
+  'src/WorldMapView.css',
   'src/lib/format-freshness.mjs',
   // Point d'entrée du bundle (`main.jsx` → `dist/` servi sur les 6 domaines) :
   // PR #1536 y posait le snapshot `window.__SG_INITIAL_QS` qui fait survivre les
