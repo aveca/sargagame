@@ -20,11 +20,29 @@ const distBackup = path.join(ROOT, `.dist-prepare-ftp-region-backup-${process.pi
 const hadOriginalDist = fs.existsSync(dist)
 // This integration test replaces and removes dist/. Preserve a real build so
 // later CI gates (notably the gzip budget) and local development remain intact.
-if (hadOriginalDist) fs.renameSync(dist, distBackup)
-process.on('exit', () => {
-  if (fs.existsSync(dist)) fs.rmSync(dist, { recursive: true, force: true })
-  if (hadOriginalDist && fs.existsSync(distBackup)) fs.renameSync(distBackup, dist)
-})
+// COPIE, pas renameSync : sur Windows, renommer un repertoire immediatement
+// apres un rmSync recursif echoue en EPERM (suppression encore pendante) et le
+// rename initial egalement (verrou residuel). Consequence convenue a deux
+// reprises le 2026-11-29 : le dist/ REEL du depot restait bloque en backup
+// (.dist-prepare-ftp-region-backup-*), la preview servait du 404 et les gates
+// suivants (smoke, budget) tournaient dans le vide. fs.cpSync lit les fichiers
+// (jamais l'entree de repertoire) : deterministe et fiable.
+const restoreRealDist = (() => {
+  let done = false
+  return () => {
+    if (done) return
+    done = true
+    if (fs.existsSync(dist)) fs.rmSync(dist, { recursive: true, force: true })
+    if (hadOriginalDist && fs.existsSync(distBackup)) {
+      fs.cpSync(distBackup, dist, { recursive: true })
+      try { fs.rmSync(distBackup, { recursive: true, force: true }) } catch (_) {}
+    }
+  }
+})()
+if (hadOriginalDist) {
+  fs.cpSync(dist, distBackup, { recursive: true })
+}
+process.on('exit', restoreRealDist)
 fs.mkdirSync(dist, { recursive: true })
 
 // Fichiers de protection à CONSERVER dans le FTP (doivent survivre)
@@ -93,7 +111,7 @@ fs.rmSync(puFtp, { recursive: true, force: true })
 // ── 8. Nettoyage ──
 fs.rmSync(mqFtp, { recursive: true, force: true })
 if (fs.existsSync(puFtp)) fs.rmSync(puFtp, { recursive: true, force: true })
-fs.rmSync(dist, { recursive: true, force: true })
+restoreRealDist()
 
 console.log(`\n${passed}/14 assertions passed - packaging FTP préserve l'index régional et protège .htaccess / _private.\n`)
 process.exit(0)

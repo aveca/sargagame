@@ -10,7 +10,8 @@
 //  • Tout par plage, data 100% ERDDAP réelle, ZÉRO fabrication ; unknown jamais compté propre.
 //  • Saison (>7j) = pas de chiffre de risque fabriqué : stabilité-côte mesurée + engagement daté.
 // Lazy → hors budget eager. a11y plancher : role=dialog, Échap, focus piégé+restauré,
-// ruban clavier ←/→, prefers-reduced-motion (fallback statique). Flags ?weekhub=0 / ?weekhubseason=0.
+// ruban clavier ←/→, prefers-reduced-motion (fallback statique). Flags ?weekhub=0 / ?weekhubseason=0 /
+// ?whanchor=0 (V-03 : neutralise l'ancre prix hub → paywall, pas la porte).
 import React, { useEffect, useRef, useMemo, useState, useCallback } from "react"
 import { useSwipeClose } from "./useSwipeClose"
 // Prix d'entrée ANNONCÉ (V-01, revue CRO REV-3) : dérivé À L'EXÉCUTION de la source
@@ -201,7 +202,51 @@ export default function WeekHub({
   // bascule ») sans jamais offrir de bouton pour l'obtenir. Ce hook sobre relie la promesse à
   // la porte openPremium (feature #6 « Le Veilleur personnel »). Ferme le hub d'abord pour ne
   // pas empiler deux modales. Sobre, positif (jamais « débloque J+2-7 »), rollback ?whcta=0.
-  const goPremium = useCallback(()=>{ try{ track && track("sg_weekhub_premium_cta",{}) }catch(_){}; onClose && onClose(); if(onPremium) setTimeout(()=>{ try{ onPremium("weekhub_alert") }catch(_){} }, 60) },[onPremium, onClose, track])
+  const goPremium = useCallback(()=>{
+    try{ track && track("sg_weekhub_premium_cta",{}) }catch(_){}
+    // ── V-03 : ANCRAGE PRIX hub → paywall ──────────────────────────────────
+    // Le hub ANNONCE le prix d'entrée trip7 (« À partir de 7,99 € / $8,99 »,
+    // dérivé de src/lib/pricing.js — V-01). À l'ouverture, le paywall met en
+    // vedette p30 (14,99 € / $16,99, offre validée 2026-11-09) : le prix du
+    // clic sautait de 7,99 à 14,99 SANS l'avoir annoncé — le trad du moat
+    // d'honnêteté, sur le chemin de l'argent.
+    // On pose donc `?pass=trip7` AVANT l'ouverture : `_passFromUrl`
+    // (PremiumModal L1935) le résout et la carte trip7 reçoit le CTA surligné
+    // (`highlighted = key===highlightedKey && !featured` L131/223).
+    //   • PremiumModal.jsx n'est PAS touché (zone interdite SG-P1-002) ;
+    //   • p30 RESTE la vedette (`featuredKey` L70) : on surligne, on ne déloge
+    //     pas — les 3 passes restent listées, aucune fausse promesse ;
+    //   • `resolvePass` (pricing.js L116-119) retombe sur p30 si le pass
+    //     demandé n'était pas vendu dans la devise → trip7 l'est dans les deux
+    //     (799 eur / 899 usd, `PAY_CUR` dérivé de la région Sargasses_PROD
+    //     L1815) → jamais un prix non débitable affiché ;
+    //   • `replaceState` et non `pushState` : aucune entrée d'historique
+    //     parasite dans un modal de paiement (le back doit fermer, pas
+    //     naviguer). Vérifié : `?pass=trip7` NE ré-arme pas l'accueil
+    //     onboarding (Sargasses_PROD L11744 teste `trip` ou `^p\d{1,3}$`,
+    //     « trip7 » ne matche pas) ;
+    //   • `PassOffer.jsx` L33 consomme aussi `?pass=` avec la même règle
+    //     « vendu dans la devise » → effet de bord cohérent, documenté.
+    // Limite honnête : le paramètre reste dans l'URL (effacé au prochain
+    // chargement / deep-link, comme pour les pages de campagne). Le nettoyer
+    // après l'ouverture le ferait reperdre au render suivant (`_passFromUrl`
+    // est une IIFE au render, pas un état) → highlight perdu à l'écran.
+    // Rollback DÉDIÉ V-03 : `?whanchor=0` neutralise l'ANCRE (le paywall reprend
+    // son comportement d'avant V-03 : p30 en vedette, aucune carte surlignée) —
+    // JAMAIS la porte elle-même : on ne coupe pas la conversion pour annuler une
+    // surbrillance. Lecture (`__SG_INITIAL_QS || location.search`) : pattern du
+    // dépôt pour les chunks LAZY (main.jsx L14, PremiumModal L81) — le snapshot
+    // survit au replaceState de nettoyage des deep-links au boot, alors que
+    // `location.search` seul serait déjà vidé pour un pays de campagne.
+    const whAnchorOff = (()=>{ try{ const q=(window.__SG_INITIAL_QS||window.location.search)||""; return /[?&]whanchor=0(?:&|$)/.test(q) }catch(_){ return false } })()
+    if(!whAnchorOff){
+      try{
+        const u = new URL(window.location.href)
+        u.searchParams.set("pass","trip7")
+        window.history.replaceState({},"",""+u.pathname+u.search+u.hash)
+      }catch(_){}
+    }
+    onClose && onClose(); if(onPremium) setTimeout(()=>{ try{ onPremium("weekhub_alert") }catch(_){} }, 60) },[onPremium, onClose, track])
   const showWhCta = !!onPremium && !isPremium && !whctaOff
   // V-02 (REV-4) — HORIZON EFFECTIF : la fenêtre MESURÉE publique est J0/J+1 (le JSON
   // public ne porte rien de plus) ; les jours J+2..J+5 visibles sur la carte sont des
