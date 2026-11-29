@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Le Veilleur — hero cinématique</title>
 <style>
-  html,body{margin:0;height:100%;background:#0b0716;display:grid;place-items:center;font-family:"Arial Black",Impact,sans-serif}
+  html,body{margin:0;height:100%;background:#0B2230;display:grid;place-items:center;font-family:"Arial Black",Impact,sans-serif}
   .stage{width:390px;height:844px;position:relative;overflow:hidden}
   svg{position:absolute;inset:0;width:100%;height:100%;display:block}
   .grain{position:absolute;inset:0;opacity:.06;mix-blend-mode:overlay;pointer-events:none}
@@ -12,7 +12,7 @@
   .wm h1 b{color:#ffd27a}
   .wm p{margin:14px 0 0;font:800 12px/1 ui-monospace,monospace;letter-spacing:4px;color:#ffd9b0;opacity:.95}
   .cta{position:absolute;left:24px;right:24px;bottom:54px;z-index:5;text-align:center;
-    background:linear-gradient(180deg,#ffe07a,#ffb338);color:#2a1230;border:0;border-radius:16px;
+    background:linear-gradient(180deg,#ffe07a,#ffb338);color:#08251F;border:0;border-radius:16px;
     padding:16px;font:900 16px/1 system-ui;letter-spacing:.3px;box-shadow:0 10px 30px rgba(255,140,60,.45),0 2px 0 rgba(0,0,0,.25)}
 </style></head>
 <body>
@@ -20,7 +20,7 @@
   <svg viewBox="0 0 390 844" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#3a1f63"/><stop offset=".22" stop-color="#7a2f7e"/>
+        <stop offset="0" stop-color="#123A34"/><stop offset=".22" stop-color="#7a2f7e"/>
         <stop offset=".42" stop-color="#c34a83"/><stop offset=".60" stop-color="#ff7a5e"/>
         <stop offset=".74" stop-color="#ffaa4d"/><stop offset=".83" stop-color="#ffe2a0"/>
         <stop offset="1" stop-color="#ffd27a"/>
@@ -64,8 +64,8 @@
 
     <!-- SKYLINE/MONTAGNES lointaines (silhouette + rim doré) -->
     <g>
-      <path d="M0 470 L0 430 L26 432 L30 412 L48 414 L52 430 L92 426 L96 470Z" fill="#3a1c52" opacity=".7"/>
-      <path d="M300 470 L300 420 L322 422 L326 400 L344 402 L348 422 L390 418 L390 470Z" fill="#3a1c52" opacity=".7"/>
+      <path d="M0 470 L0 430 L26 432 L30 412 L48 414 L52 430 L92 426 L96 470Z" fill="#0B2230" opacity=".7"/>
+      <path d="M300 470 L300 420 L322 422 L326 400 L344 402 L348 422 L390 418 L390 470Z" fill="#0B2230" opacity=".7"/>
     </g>
 
     <!-- MER -->
@@ -102,15 +102,15 @@
       <path d="M0 700 q120 -70 230 -36 q90 28 160 6 L390 844 L0 844Z" fill="#1c0f30"/>
       <path d="M0 700 q120 -70 230 -36" fill="none" stroke="#ff9f5e" stroke-width="2.5" opacity=".7"/>
       <!-- palmiers silhouette + rim -->
-      <g stroke="#160a26" stroke-width="6" fill="none" stroke-linecap="round">
-        <path d="M70 720 q-6 -64 6 -96"/><g fill="#160a26" stroke="none">
+      <g stroke="#0d0b14" stroke-width="6" fill="none" stroke-linecap="round">
+        <path d="M70 720 q-6 -64 6 -96"/><g fill="#0d0b14" stroke="none">
           <path d="M76 624 q-44 -14 -58 4 q40 -2 58 14Z"/><path d="M76 624 q44 -14 58 4 q-40 -2 -58 14Z"/>
           <path d="M76 624 q-20 -40 -52 -44 q26 22 52 58Z"/><path d="M76 624 q20 -40 52 -44 q-26 22 -52 58Z"/>
         </g>
       </g>
       <path d="M76 624 q44 -14 58 4" stroke="#ffb24d" stroke-width="2.5" fill="none" opacity=".8"/>
-      <g stroke="#160a26" stroke-width="5" fill="none" stroke-linecap="round">
-        <path d="M330 740 q8 -54 -4 -82"/><g fill="#160a26" stroke="none">
+      <g stroke="#0d0b14" stroke-width="5" fill="none" stroke-linecap="round">
+        <path d="M330 740 q8 -54 -4 -82"/><g fill="#0d0b14" stroke="none">
           <path d="M326 658 q-38 -12 -50 4 q34 -2 50 12Z"/><path d="M326 658 q38 -12 50 4 q-34 -2 -50 12Z"/>
           <path d="M326 658 q-16 -34 -44 -38 q22 20 44 50Z"/><path d="M326 658 q16 -34 44 -38 q-22 20 -44 50Z"/>
         </g>
@@ -122,7 +122,7 @@
     <rect width="390" height="844" fill="url(#haze)" style="mix-blend-mode:screen"/>
     <!-- vignette -->
     <rect width="390" height="844" fill="url(#sky)" opacity="0"/>
-    <radialGradient id="vig" cx="50%" cy="46%" r="70%"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#0b0716" stop-opacity=".55"/></radialGradient>
+    <radialGradient id="vig" cx="50%" cy="46%" r="70%"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#0B2230" stop-opacity=".55"/></radialGradient>
     <rect width="390" height="844" fill="url(#vig)"/>
   </svg>
   <svg class="grain" viewBox="0 0 390 844" preserveAspectRatio="none"><rect width="390" height="844" filter="url(#grainF)"/></svg>

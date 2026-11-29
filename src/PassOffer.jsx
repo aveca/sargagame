@@ -93,7 +93,7 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
               </span>
               <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", flexShrink: 0 }}>
                 <span className="anton" style={{ fontSize: 36, color: "#FFC72C", lineHeight: .85, letterSpacing: "-.01em" }}>{money(effCents, cur, lang)}</span>
-                <span style={{ display: "inline-block", marginTop: 10, fontSize: 11, fontWeight: 800, color: "#190c2c", background: "linear-gradient(135deg,#FFE47A,#FFC72C)", padding: "4px 11px", borderRadius: 999, boxShadow: "0 2px 0 0 rgba(0,0,0,.20)" }}>{pd}</span>
+                <span style={{ display: "inline-block", marginTop: 10, fontSize: 11, fontWeight: 800, color: "#0D0D0D", background: "linear-gradient(135deg,#FFE47A,#FFC72C)", padding: "4px 11px", borderRadius: 999, boxShadow: "0 2px 0 0 rgba(0,0,0,.20)" }}>{pd}</span>
               </span>
             </span>
             <span style={{ display: "flex", flexDirection: "column", gap: 7, margin: "14px 0 0" }}>
@@ -112,7 +112,7 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
               display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", marginTop: 16, borderRadius: 14, padding: "16px",
               fontFamily: "inherit", fontSize: 16, fontWeight: 800,
               background: "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)",
-              color: "#190c2c",
+              color: "#0D0D0D",
               boxShadow: "0 4px 0 0 rgba(0,0,0,.30),0 8px 24px rgba(232,168,0,.28)",
               border: "none",
             }}>
@@ -169,7 +169,7 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
           <span style={{ flex: 1, fontSize: 11.5, fontWeight: 700, color: "#EAF7F4", lineHeight: 1.3 }}>
             {_t(lang, "Mollie · Sans engagement · 2 clics", "Mollie · No commitment · 2 clicks", "Mollie · Sin compromiso · 2 clics")}
           </span>
-          <button onClick={buy} style={{ flex: "0 0 auto", padding: "9px 18px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)", color: "#190c2c", fontWeight: 800, fontSize: 12.5, cursor: "pointer", fontFamily: "inherit", boxShadow: "0 2px 0 0 rgba(0,0,0,.20)" }}>
+          <button onClick={buy} style={{ flex: "0 0 auto", padding: "9px 18px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)", color: "#0D0D0D", fontWeight: 800, fontSize: 12.5, cursor: "pointer", fontFamily: "inherit", boxShadow: "0 2px 0 0 rgba(0,0,0,.20)" }}>
             {_t(lang, "Voir le prix →", "See price →", "Ver precio →")}
           </button>
           <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", fontSize: 9.5, fontWeight: 700, color: "rgba(234,247,244,.55)" }}>
