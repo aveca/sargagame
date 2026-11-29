@@ -1,3 +1,48 @@
+## 2026-11-29 — PAYWALL-V3-POLISH-20261129 : 3 défauts visuels mesurés du storefront corrigés + 2 bugs globaux documentés, aucun franc touché — Agent: ui_agent + devops_agent (OpenCode)
+
+### Travail effectué
+- **Résumé 1 ligne** : le paywall V2 (production) reçoit un polish MESURÉ dans `src/PremiumModal.jsx` seul — poignée 48×44 → 48×5, « Prévision 7 j » incassable, €/jour unifié sur les 3 cartes, lien `/fiabilite/` remonté au point de doute — et deux causes racines longtemps invisibles sont documentées dans `.ai/bugs.md` (BUG-2026-016 `.sheet-handle`, BUG-2026-017 le skin `.theme-comic` écrase tout style inline de bouton).
+- **Détails** :
+  - CORRECTIF 1 (poignée) : classe globale `.sheet-handle` RETIRÉE au profit d'une div inline 48×5 `aria-hidden`. Surclasser la classe est impossible : `Themes.css:89` met son `background` en `!important`. Mesuré : 48×44 → **48×5**.
+  - CORRECTIF 2 (unités) : helper `nbUnit` — espace insécable inséré avant l'unité (regex insensible à la casse). « Prévision 7 j » ne se coupe plus (sonde de wrapping : `scrollH === clientH` sur 390/768/1440).
+  - CORRECTIF 3 (€/jour) : les 3 cartes lisent la MÊME règle (sous-titre → « €/jour · durée », prix seul à droite) ; la carte recommandée gagne la méta-ligne qui lui manquait et un CTA pleine largeur (zone du pouce) ; preuve `/fiabilite/` AU-DESSUS de la bande de réassurance.
+  - ÉCARTS ASSUMÉS : P1-3 (ordre de lecture des prix) écarté — le correctif proposé produisait exactement `PASS_KEYS` (no-op) et l'ordre actuel est un ancrage volontaire ; P2-3 (paddings unifiés) écarté — le padding compact protège la contrainte de hauteur mesurée. Un polish inline de la pastille « Fermer » a été écrit puis RETIRÉ du diff après mesure (BUG-2026-017 : invisible en thème par défaut).
+  - ARGENT INTACT : `src/lib/pricing.js` non modifié, `onBuy(key)`, beacons, libellé « Débloquer » (sélecteur e2e), secrets, workers, PHP inchangés. Aucun clic sur un CTA dans les scripts de capture.
+  - CAPTURES : page de comparaison AVANT/APRÈS (390×844 + 1440×900 + rollback `?passui=0`) affichée dans le navigateur in-app pour le fondateur ; fichiers jetables sous `scripts/tmp-*` (gitignorés) supprimés après usage.
+
+### Fichiers modifiés
+- `src/PremiumModal.jsx` — seul fichier de code touché (+44/-17) ; seul fichier dans l'allowlist de release Pages (`scripts/automation/verify-pages-code-only-change.cjs`)
+- `.ai/bugs.md` — BUG-2026-016 (poignée, 3 feuilles touchées) + BUG-2026-017 (skin comic vs styles inline)
+- `.ai/changelog.md` — entrée datée + résultats de mesures
+- `.ai/tasks.md` — tâche d'itération UI marquée terminée
+
+### Tests réalisés
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208,9 Ko ≤ 210 Ko (213 933 / 215 040 octets)
+- [x] `npm test` → 217/217 fichiers de test OK
+- [x] `node tests/unit/paywall-pass-storefront-v2.test.cjs` → 23 assertions PASS
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens littéraux OK
+- [x] `npx playwright test tests/e2e/funnel-payment.spec.ts` → 4 passed (7,8 s)
+- [x] `node scripts/paywall-rollback-check.mjs` → OK : V2 `cardTops [268,523,659]` (plafond 700), classique `[206,518,830]`, 3 aria-labels distincts
+- [x] contraste WCAG 2.1 calculé (fonds dégradés bornés par leurs arrêts) → 0 échec AA, minimum 4,59:1
+- [x] `git diff --check` → exit 0
+
+### Problèmes restants
+- [ ] BUG-2026-017 (P2) : le skin `.theme-comic` (`Themes.css:74-78`) écrase tout style inline des boutons (`!important`) → la pastille « Fermer » et les CTA du paywall sont blancs à bordure noire, PAS ce que dit le JSX. Décision fondateur requise : garder le skin OU sortir le paywall du skin. Hors allowlist Pages aujourd'hui.
+- [ ] BUG-2026-016 (P2) : `app-runtime.css:95` + `Themes.css:89` gonflent la poignée des 3 feuilles modales ; corrigé localement dans le paywall seulement.
+- [ ] Ligne « Mollie · paiement sécurisé » du classique à 3,73:1 (échec AA) — visible derrière `?passui=0`.
+
+### Prochaine action recommandée
+1. PR + merge auto sous verrou de certification (`test-frontend` + `perf` verts SUR LE SHA EXACT) puis surveillance du déploiement automatique — Rôle : devops_agent
+2. Décision fondateur sur le skin comic (BUG-2026-017) puis correctif global des poignées dans une tâche UI dédiée — Rôle : ui_agent
+3. Critique détaillée du fondateur sur le rendu (toujours attendue) → itération suivante — Rôle : ui_agent
+
+### Branche / PR
+- Branche : `agent/ui/paywall-v3-polish-20261129`
+- Base : `origin/main` `265e07ed7`
+- Commit head : voir `git rev-parse HEAD` après commit (rapport de fin)
+- PR : à créer
+
 ## 2026-11-29 · PASS-STOREFRONT-V2 MERGÉ + LIVRÉ EN PRODUCTION + correctif du gate de release Pages (PR #1536, #1537) · Agent: devops_agent (OpenCode)
 
 ### Travail effectué

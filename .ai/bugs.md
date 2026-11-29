@@ -7,6 +7,25 @@
 
 ## 🟥 Non résolus
 
+### BUG-2026-017 — le skin comic écrase TOUT style inline des boutons (`!important`) : les styles inline du paywall sont morts en thème par défaut
+
+- **Date** : 2026-11-29 — **Sévérité** : **P2** (pas de casse, mais deux « correctifs » inline déjà écrits dans le code ne font RIEN)
+- **Fichiers** : `src/Themes.css:74-78` (`.theme-comic button, .theme-comic [role="button"]` — `background:var(--sg-card) !important; border:3px solid var(--sg-ink) !important; color:var(--sg-ink) !important; border-radius:11px !important; box-shadow:3px 3px 0 var(--sg-ink) !important`) · `src/Themes.css:81-84` (`.theme-comic .sg-cta, [class*="cta"], button[type="submit"]` → dégradé doré, **que le paywall n'atteint pas** : ses CTA n'ont ni classe `*cta*` ni `type="submit"`) · `src/PremiumModal.jsx` (pastille de fermeture l. 2844+, CTA du storefront)
+- **Description (mesurée, pas déduite)** : le `body` est en `theme-comic` par défaut. Sur `/?paywall=1`, `getComputedStyle` de la pastille « Fermer » ET des 3 CTA « Débloquer » renvoie `background: rgb(255,255,255)`, `border: 3px solid rgb(0,0,0)`, `color: rgb(0,0,0)`, `border-radius: 11px` — **aucune** des valeurs inline du JSX (`background:"rgba(255,255,255,.08)"`, `border:"none"`, `borderRadius:"50%"`, dégradé doré des CTA) ne survit. La feuille `.theme-comic button` gagne sur l'inline à cause de `!important`.
+- **Conséquence** : la pastille de fermeture est un carré blanc à coins 11 px avec bordure et ombre dure « sticker », **pas** la pastille ronde prévue ; les CTA du paywall sont blancs, pas dorés. Un agent qui « améliore » ces styles inline travaille dans le vide.
+- **Reproduction** : ouvrir `/?paywall=1`, puis `getComputedStyle(document.querySelector('.sg-modal-panel button')).backgroundColor` → `rgb(255, 255, 255)` quelle que soit la valeur inline.
+- **Contre-épreuve execécutée** : un polish inline de la pastille (fond `.10`, bordure 1 px, `backdrop-filter: blur(6px)`) a été écrit, mesuré (le blur s'applique bien, le fond non), puis **retiré du diff** : livrer du code invisible serait du bruit.
+- **Plan / décision fondateur** : soit le skin comic est le look voulu (alors il faut le dire et arriver d'écrire des styles inline concurrents), soit le paywall doit sortir du skin (classe dédiée sur le panneau + sélecteur de plus haute spécificité, ou retrait du `!important` sur les boutons du modal). **Hors périmètre du correctif polonais actuel** : `src/Themes.css` n'est pas dans l'allowlist de release Pages.
+
+### BUG-2026-016 — la « poignée » de feuille modale est un bloc noir de 48×44 (CSS global)
+
+- **Date** : 2026-11-29 — **Sévérité** : **P2** (défaut cosmétique, mais visible en haut de CHAQUE feuille modale)
+- **Fichiers** : `src/app-runtime.css:95` (`.sheet-handle` — `min-height` + padding, et `background-clip:borderbox` peint le padding comme du fond) · `src/Themes.css:89` (`.theme-comic .sheet-handle{background:var(--sg-ink) !important;opacity:.85}` — force le noir) · `src/PremiumModal.jsx` l. 2833 (corrigé localement) · `src/Sargasses_PROD.jsx:5095` et `:8777` (deux autres feuilles encore touchées)
+- **Description** : `.sheet-handle` est dimensionné pourUne barre de 48×5, mais le CSS global lui ajoute un `min-height` et du padding, et le fond est peint sur **toute** la boîte (padding inclu) → l'élément réel mesure **48×44**, soit un pavé gris de 44 px de haut au sommet du panneau. En thème comic (défaut), `Themes.css:89` le force en noir quasi opaque → « bloc noir » signalé par le fondateur.
+- **Reproduction** : `/?paywall=1` en 390×844 ; mesurer le premier enfant `aria-hidden` du panneau : **avant** `48×44`, **après** `48×5`.
+- **Correctif appliqué (périmètre paywall uniquement)** : dans `src/PremiumModal.jsx`, la classe a été **retirée** au profit d'une div inline `width:48;height:5;borderRadius:3;margin:"0 auto 12px"` + `aria-hidden`. Pourquoi pas surcharger la classe : son `background` est en `!important` (`Themes.css:89`), donc **aucun** style inline ne peut la combattre — seul le retrait de la classe marche. La couleur suit le thème (`rgba(13,11,20,.85)` en comic non-paywall, `rgba(255,255,255,.28)` sinon). Marge compensée pour que le contenu ne descende pas sous le pli.
+- **Pourquoi pas de correctif global ici** : `src/app-runtime.css` et `src/Themes.css` ne sont pas dans l'allowlist de release Pages (`scripts/automation/verify-pages-code-only-change.cjs`) ; un correctif global aurait fait refuser la release, comme en #1537. À faire dans une tâche UI dédiée, pour les 3 feuilles.
+
 ### BUG-2026-015 — Conversion B2C fermée hors fenêtre satellite : le CTA d'entrée paywall disparaît (6 domaines)
 
 - **Date** : 2026-11-10 · **Sévérité** : **P0** (la vente B2C est structurellement fermée pendant ~12 h sur 24 ; **aucun paiement n'est en cause**, c'est l'accès à l'offre qui manque)
