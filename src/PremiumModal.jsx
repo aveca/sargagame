@@ -301,7 +301,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       </div>
       {/* Preuve tiers AU-DESSUS de la bande de réassurance : le lien porte le
           moat (honnêteté) et doit être lu au point de doute, pas en footer. */}
-      <a href={lang === "en" ? "/reliability/" : lang === "es" ? "/fiabilidad/" : "/fiabilite/"} target="_blank" rel="noopener"
+      <a href={lang === "en" ? "/reliability/" : lang === "es" ? "/fiabilidad/" : "/fiabilite/"} rel="noopener"
         style={{ display: "block", textAlign: "center", margin: "12px 0 0", fontSize: 12, fontWeight: 800, color: "#FFC72C", textDecoration: "underline", textUnderlineOffset: 2 }}>
         {_t(lang, "Méthode, précision mesurée et limites →", "Method, measured accuracy & limitations →", "Método, precisión medida y límites →")}
       </a>
@@ -3761,8 +3761,8 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               </div>
               <div style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:12}}>
                 {["VISA","Mastercard","Apple Pay","Google Pay"].map(x=><span key={x} style={{fontSize:10.5,fontWeight:700,
-                  padding:"5px 8px",borderRadius:7,background:"rgba(255,255,255,.06)",
-                  border:"1px solid rgba(255,255,255,.08)",color:"rgba(255,255,255,.65)"}}>{x}</span>)}
+                  padding:"5px 8px",borderRadius:7,background:"rgba(255,255,255,.14)",
+                  border:"1px solid rgba(255,255,255,.28)",color:"#fff"}}>{x}</span>)}
               </div>
             </div>
           ):(
