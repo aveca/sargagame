@@ -1239,13 +1239,18 @@ export default function WorldMapView({
     }catch(_){}
   },[onShare,selected,lang,track,island])
 
-  // Verdict « ma semaine » (Premium) — agrégat île sur days[0..5], calcul PUR (zéro
+  // Verdict « ma semaine » — agrégat île sur days[0..5], calcul PUR (zéro
   // fabrication) : meilleur jour (max plages propres CONNUES) + « valeur sûre » = la plage
   // propre le plus de jours. Glanceable, 1 carte, affichée seulement hors sélection (pas
   // de superposition avec le tooltip). Rollback ?mapdecide=0 (couche décision).
+  // V-02 (REV-4) : entrée OUVERTE aux gratuits — l'agrégat reste borné à la fenêtre
+  // MESURÉE publique (J0/J+1 ; J+2..J+5 sont des reports de persistance, JAMAIS la vraie
+  // prévision) et le hub cadenasse J+2..J+5 pour un gratuit (effRel, WeekHub.jsx).
+  // UN SEUL flag couvre les deux côtés : ?weekhub=0 (déclaré L342, avant ce memo).
   const weekDigest = useMemo(()=>{
-    if(mapDecideOff||!mapPremium||!beachList.length) return null
-    const D=[0,1,2,3,4,5]
+    if(mapDecideOff||weekhubOff||!beachList.length) return null
+    // V-02 : premium → semaine complète (inchangé) ; gratuit → fenêtre mesurée J0/J+1.
+    const D=mapPremium?[0,1,2,3,4,5]:[0,1]
     let bestDay=-1,bestN=-1
     D.forEach(d=>{
       const known=beachList.filter(b=>{const s=b.days[d];return s==="clean"||s==="moderate"||s==="avoid"}).length
@@ -1269,12 +1274,14 @@ export default function WorldMapView({
     // PROACTIVITÉ (grief fondateur) : l'info vient à l'utilisateur. On résume le MOUVEMENT de la
     // semaine — combien de plages basculent en « à éviter » dans l'horizon fiable (J0-J3) et quel
     // jour la 1re bascule. Sert l'encart compact « rien ne bouge » / « N à surveiller, bascule X ».
-    const REL=3
+    // V-02 : même borne — un gratuit ne compte que les bascules MESURÉES (J0/J+1) ;
+    // pour un premium, `d<=REL` est équivalent à l'ancien `d<=5` (fh>3 est filtré après).
+    const REL=mapPremium?3:1
     let flips=0, flipDay=-1
     for(const b of beachList){
       let fh=null
       if(b.days[0]==="avoid") fh=0
-      else for(let d=1;d<=5;d++){ if(b.days[d]==="avoid"){ fh=d; break } }
+      else for(let d=1;d<=REL;d++){ if(b.days[d]==="avoid"){ fh=d; break } }
       if(fh!=null && fh<=REL){ flips++; if(flipDay<0||fh<flipDay) flipDay=fh }
     }
     return {bestDay,bestN,safe:safeK>=2?safe:null,safeK,calm,flips,flipDay}
@@ -2175,6 +2182,9 @@ export default function WorldMapView({
               + bascule. Le détail vit dans le hub (tap). Se cache derrière le hub quand il est ouvert.
               <div role=button> (PAS <button> : le skin .theme-comic button efface la pastille). */}
           {weekDigest&&!selected&&(()=>{
+            // V-02 : une SEULE ouverture (souris + clavier partagent le track) +
+            // dimension `premium` (C4 — pilote l'ouverture gratuite vs abonnée).
+            const openHub=()=>{setShowHub(true);try{track&&track("sg_weekhub_open_cta",{island,premium:!!mapPremium})}catch(_){}}
             const lbl = weekDigest.calm
               ? _t(lang,"Cette semaine : rien en vue","This week: nothing in sight","Esta semana: nada a la vista")
               : weekDigest.flips>0
@@ -2191,8 +2201,8 @@ export default function WorldMapView({
               role={weekhubOff?undefined:"button"} tabIndex={weekhubOff?undefined:0}
               aria-haspopup={weekhubOff?undefined:"dialog"} aria-expanded={weekhubOff?undefined:showHub}
               aria-label={weekhubOff?undefined:_t(lang,"Ouvrir le hub prévision de ta semaine","Open your week forecast hub","Abrir tu centro de pronóstico")}
-              onClick={weekhubOff?undefined:()=>{setShowHub(true);try{track&&track("sg_weekhub_open_cta",{island})}catch(_){}}}
-              onKeyDown={weekhubOff?undefined:(e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setShowHub(true);try{track&&track("sg_weekhub_open_cta",{island})}catch(_){}}}}
+              onClick={weekhubOff?undefined:openHub}
+              onKeyDown={weekhubOff?undefined:(e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openHub()}}}
               style={{
               pointerEvents:(weekhubOff||showHub)?"none":"auto",cursor:weekhubOff?"default":"pointer",
               opacity:showHub?0:1,transition:"opacity .2s ease",
