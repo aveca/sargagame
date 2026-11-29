@@ -1,0 +1,44 @@
+{
+  "capturedError": {
+    "timestamp": "2026-11-12T03:23:36.959Z",
+    "error": {
+      "message": "Worktree collision: EBUSY: resource busy or locked, rename 'C:\\Users\\user\\Documents\\GitHub\\sargagame-autopilot-wt' -> 'C:\\Users\\user\\Documents\\GitHub\\sargagame-autopilot-wt-stale-mwczgynt'",
+      "stack": "Error: Worktree collision: EBUSY: resource busy or locked, rename 'C:\\Users\\user\\Documents\\GitHub\\sargagame-autopilot-wt' -> 'C:\\Users\\user\\Documents\\GitHub\\sargagame-autopilot-wt-stale-mwczgynt'\n    at executeLocalAgentTask (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\autopilot\\local-agent-executor.cjs:361:13)\n    at executeCodeTask (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\local-factory\\factory-runner.cjs:573:26)\n    at executeTask (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\local-factory\\factory-runner.cjs:281:24)\n    at executeWithFallback (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\local-factory\\factory-runner.cjs:384:20)\n    at processQueue (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\local-factory\\factory-runner.cjs:774:15)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async runCycle (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\local-factory\\factory-runner.cjs:1030:21)\n    at async runContinuous (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\local-factory\\factory-runner.cjs:1075:9)\n    at async main (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\local-factory\\factory-runner.cjs:1136:5)",
+      "name": "Error"
+    },
+    "context": {
+      "phase": "factory-task",
+      "taskId": "UX-LOW-20261112-001",
+      "branch": null,
+      "worktree": null,
+      "command": "executeTask:code_task",
+      "exitCode": -1
+    },
+    "system": {
+      "platform": "win32",
+      "nodeVersion": "v24.14.0",
+      "cwd": "C:\\Users\\user\\Documents\\GitHub\\sargagame",
+      "memoryUsage": {
+        "rss": 29966336,
+        "heapTotal": 16580608,
+        "heapUsed": 14069400,
+        "external": 2505215,
+        "arrayBuffers": 355712
+      }
+    }
+  },
+  "startedAt": "2026-11-12T03:23:36.959Z",
+  "status": "failed",
+  "taskId": "UX-LOW-20261112-001",
+  "result": {
+    "success": false,
+    "reason": "Local agent failed: Local agent failed: [local-agent] Refusing cloud LLM credentials: local Ollama mode is required.\n",
+    "classification": {
+      "type": "worktree-collision",
+      "subsystem": "git",
+      "severity": "medium",
+      "recoverable": true
+    }
+  },
+  "completedAt": "2026-11-12T03:23:37.063Z"
+}

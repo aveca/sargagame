@@ -248,6 +248,113 @@
       "updatedAt": "2026-10-06T00:45:47.119Z",
       "blockReason": "[blocked] UX hypothesis invalid: Scope fichiers manquant",
       "parkedAt": "2026-10-06T00:45:47.119Z"
+    },
+    {
+      "id": "UX-LOW-20261112-000",
+      "type": "ux_task",
+      "title": "Improve paywall CTA conversion rate",
+      "description": "Paywall CTA click rate below 15%: Paywall CTA rate: 0.4% (91/24626)",
+      "finding": {
+        "type": "low_cta_rate",
+        "severity": "high",
+        "route": "paywall",
+        "viewport": "all",
+        "evidence": "Paywall CTA rate: 0.4% (91/24626)",
+        "revenueImpact": 0.9,
+        "userImpact": 0.7,
+        "confidence": 0.75,
+        "implementationCost": 0.4,
+        "score": 1.18125
+      },
+      "score": 1.181,
+      "severity": "high",
+      "route": "paywall",
+      "viewport": "all",
+      "files": [
+        "src/components/PaywallComic.jsx",
+        "src/PremiumModal.jsx",
+        "src/hooks/usePaywallVariants.js"
+      ],
+      "evidence": "Paywall CTA rate: 0.4% (91/24626)",
+      "expectedImpact": "Increase CTA clicks → more checkout entries",
+      "rollback": "revert",
+      "actionable": "agent",
+      "persona": "ui-ux",
+      "status": "new",
+      "createdAt": "2026-11-12T00:50:31.805Z"
+    },
+    {
+      "id": "UX-LOW-20261112-001",
+      "type": "ux_task",
+      "title": "Increase paywall reach rate",
+      "description": "Paywall reach rate below 8%: Paywall reach rate: 7.6% (24626/324247)",
+      "finding": {
+        "type": "low_paywall_reach",
+        "severity": "medium",
+        "route": "paywall",
+        "viewport": "all",
+        "evidence": "Paywall reach rate: 7.6% (24626/324247)",
+        "revenueImpact": 0.7,
+        "userImpact": 0.6,
+        "confidence": 0.65,
+        "implementationCost": 0.3,
+        "score": 0.9100000000000001
+      },
+      "score": 0.91,
+      "severity": "medium",
+      "route": "paywall",
+      "viewport": "all",
+      "files": [
+        "src/Sargasses_PROD.jsx",
+        "src/hooks/usePaywallTrigger.js",
+        "src/components/PaywallComic.jsx"
+      ],
+      "evidence": "Paywall reach rate: 7.6% (24626/324247)",
+      "expectedImpact": "More users see paywall → more conversion opportunities",
+      "rollback": "revert",
+      "actionable": "agent",
+      "persona": "ui-ux",
+      "status": "new",
+      "createdAt": "2026-11-12T00:50:31.805Z"
+    },
+    {
+      "id": "UX-VIS-20261112-002",
+      "type": "ux_task",
+      "title": "Fix visual regression on deep-1 (390)",
+      "description": "Visual diff detected: Visual diff: meanAbs=0.3352, pctHot=0.5174",
+      "finding": {
+        "type": "visual_regression",
+        "severity": "medium",
+        "region": "mq",
+        "route": "deep-1",
+        "viewport": "390",
+        "evidence": "Visual diff: meanAbs=0.3352, pctHot=0.5174",
+        "rawErrors": {
+          "meanAbs": 0.3352,
+          "pctHot": 0.5174,
+          "flagged": true
+        },
+        "revenueImpact": 0.4,
+        "userImpact": 0.7,
+        "confidence": 0.6,
+        "implementationCost": 0.4,
+        "score": 0.41999999999999993
+      },
+      "score": 0.42,
+      "severity": "medium",
+      "route": "deep-1",
+      "viewport": "390",
+      "region": "mq",
+      "files": [
+        "src/Sargasses_PROD.jsx"
+      ],
+      "evidence": "Visual diff: meanAbs=0.3352, pctHot=0.5174",
+      "expectedImpact": "Restore intended visual design",
+      "rollback": "revert",
+      "actionable": "human",
+      "persona": "ui-ux",
+      "status": "new",
+      "createdAt": "2026-11-12T00:50:31.805Z"
     }
   ]
 }
