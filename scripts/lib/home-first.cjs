@@ -55,9 +55,16 @@ function firstPaintInner(region, iso) {
   const stay = B2C[cur].find((o) => o.pass === 'p30')
   const obs = escapeHtml(formatObservation(iso, lang))
   const place = escapeHtml(name)
+  // ── CONTRAT DE PLAN DU DOCUMENT (SG-P1-002) ───────────────────────────────
+  // Ce premier peint (#sg-first) est un écran de chargement : React le retire
+  // au montage et l'app rend alors son propre <h1>. Il ne doit donc JAMAIS
+  // contenir de <h1>, sinon le document servi en compte deux (mesuré sur les
+  // 6 accueils : #sg-first + le <noscript> SEO). Le titre d'écran de chargement
+  // reste un <p> strictement identique à l'œil — aucune perte d'information.
+  // Test verrou : tests/unit/first-paint-document-outline.test.cjs
   if (lang === 'es') {
     return `<p style="margin:0 0 8px;font:800 13px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#FFC72C">Hoteles y clubs de playa</p>
-<h1 style="margin:0 0 8px;font:800 26px/1.05 system-ui,sans-serif;color:#f4efe4">El estado de cada playa de ${place}, con la hora del satélite.</h1>
+<p style="margin:0 0 8px;font:800 26px/1.05 system-ui,sans-serif;color:#f4efe4">El estado de cada playa de ${place}, con la hora del satélite.</p>
 <p style="margin:0 0 12px;font:600 15px/1.45 system-ui,sans-serif;color:#f4efe4">${obs} El veredicto del día es gratis cuando la observación es válida. El pronóstico de los días siguientes es un pase de pago único (${escapeHtml(stay.price)} / 30 días).</p>
 <p style="margin:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
 <a href="/offres/#pro" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;background:#FFC72C;color:#1a1408;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pro ${escapeHtml(pro.month)}/mes o ${escapeHtml(pro.year)}/año</a>
@@ -66,7 +73,7 @@ function firstPaintInner(region, iso) {
   }
   if (lang === 'en') {
     return `<p style="margin:0 0 8px;font:800 13px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#FFC72C">Hotels and beach clubs</p>
-<h1 style="margin:0 0 8px;font:800 26px/1.05 system-ui,sans-serif;color:#f4efe4">Every ${place} beach, with the satellite time on it.</h1>
+<p style="margin:0 0 8px;font:800 26px/1.05 system-ui,sans-serif;color:#f4efe4">Every ${place} beach, with the satellite time on it.</p>
 <p style="margin:0 0 12px;font:600 15px/1.45 system-ui,sans-serif;color:#f4efe4">${obs} Today's verdict is free when the observation is valid. Later days are a one-time pass (${escapeHtml(stay.price)} / 30 days).</p>
 <p style="margin:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
 <a href="/offres/#pro" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;background:#FFC72C;color:#1a1408;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pro ${escapeHtml(pro.month)}/mo or ${escapeHtml(pro.year)}/yr</a>
@@ -74,7 +81,7 @@ function firstPaintInner(region, iso) {
 </p>`
   }
   return `<p style="margin:0 0 8px;font:800 13px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#FFC72C">Hôtels et clubs de plage</p>
-<h1 style="margin:0 0 8px;font:800 26px/1.05 system-ui,sans-serif;color:#f4efe4">L'état de chaque plage de ${place}, avec l'heure du satellite.</h1>
+<p style="margin:0 0 8px;font:800 26px/1.05 system-ui,sans-serif;color:#f4efe4">L'état de chaque plage de ${place}, avec l'heure du satellite.</p>
 <p style="margin:0 0 12px;font:600 15px/1.45 system-ui,sans-serif;color:#f4efe4">${obs} Le verdict du jour est gratuit quand l'observation est valide. Les jours suivants sont un pass à paiement unique (${escapeHtml(stay.price)} / 30 jours).</p>
 <p style="margin:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
 <a href="/offres/#pro" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;background:#FFC72C;color:#1a1408;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pro ${escapeHtml(pro.month)}/mois ou ${escapeHtml(pro.year)}/an</a>
