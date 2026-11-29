@@ -13,6 +13,15 @@
 // ruban clavier ←/→, prefers-reduced-motion (fallback statique). Flags ?weekhub=0 / ?weekhubseason=0.
 import React, { useEffect, useRef, useMemo, useState, useCallback } from "react"
 import { useSwipeClose } from "./useSwipeClose"
+// Prix d'entrée ANNONCÉ (V-01, revue CRO REV-3) : dérivé À L'EXÉCUTION de la source
+// de vérité client (src/lib/pricing.js — miroir exact du worker de paiement
+// sg-payments, parité verrouillée par tests/unit/price-parity.test.cjs). AUCUN
+// montant figé ici : la grille serveur peut évoluer, le hub suit sans rebuild.
+// WeekHub est LAZY (chunk hors budget eager) → cet import est gratuit pour le
+// chemin critique (contrairement à Sargasses_PROD, eager : y importer pricing.js
+// tirait PassOffer + le module prix dans le chunk eager, +0,6 Ko gzip au-dessus
+// du budget CI de 210 Ko).
+import { passBaseCents, formatCents } from "./lib/pricing.js"
 
 const DAY_LBL = [["Auj","Today","Hoy"],["+1j","+1d","+1d"],["+2j","+2d","+2d"],["+3j","+3d","+3d"],["+4j","+4d","+4d"],["+5j","+5d","+5d"]]
 const ti = (lang, a) => lang === "en" ? a[1] : lang === "es" ? a[2] : a[0]
@@ -194,6 +203,15 @@ export default function WeekHub({
   // pas empiler deux modales. Sobre, positif (jamais « débloque J+2-7 »), rollback ?whcta=0.
   const goPremium = useCallback(()=>{ try{ track && track("sg_weekhub_premium_cta",{}) }catch(_){}; onClose && onClose(); if(onPremium) setTimeout(()=>{ try{ onPremium("weekhub_alert") }catch(_){} }, 60) },[onPremium, onClose, track])
   const showWhCta = !!onPremium && !isPremium && !whctaOff
+  // PRIX ANNONCÉ (V-01, REV-3) : le montant n'était découvert qu'après ouverture du
+  // paywall — le clic engageait avant de savoir. On annonce maintenant le prix
+  // d'ENTRÉE sur la carte : trip7, vendu dans les DEUX devises → « à partir de »
+  // est toujours un prix réellement débitable (les 3 passes sont listées au paywall,
+  // p30 en avant — une évolution de grille ne peut pas rendre cette ligne fausse).
+  // Dérivé à l'exécution de src/lib/pricing.js (source de vérité serveur) + devise
+  // de la région (MQ/GP = EUR, régions US = USD — même règle que la carte, WorldMapView).
+  const whCurrency = island === "mq" || island === "gp" ? "eur" : "usd"
+  const priceFrom = formatCents(passBaseCents("trip7", whCurrency), whCurrency, lang)
 
   // ── HERO « le coup sûr » : valeur sûre + meilleur jour, chiffre or BORNÉ aux jours ≤horizon ──
   const hero = useMemo(()=>{
@@ -589,6 +607,13 @@ export default function WeekHub({
                   "Sois prévenu la veille du jour où ta plage bascule — deviens celui qui ne se trompe jamais de crique.",
                   "Get warned the day before your beach turns — be the one who never picks the wrong cove.",
                   "Recibe el aviso la víspera del día en que tu playa cambia — sé quien nunca se equivoca de cala.")}</span>
+                {/* PRIX ANNONCÉ AVANT LE CLIC (V-01, REV-3) : sobre, DANS le bouton →
+                    dans le NOM ACCESSIBLE du CTA (lecteur d'écran inclus). Dérivé de
+                    src/lib/pricing.js (jamais un montant figé). Verrou :
+                    tests/unit/weekhub-premium-price.test.cjs. */}
+                <span data-testid="wk-premium-price" style={{display:"block", font:"700 12px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color:"#3a3548", marginTop:7}}>
+                  {_t(lang,`À partir de ${priceFrom} · paiement unique, sans abonnement`,`From ${priceFrom} · one-time payment, no subscription`,`Desde ${priceFrom} · pago único, sin suscripción`)}
+                </span>
                 <span style={{display:"inline-block", marginTop:8, font:"800 11.5px/1 'Bricolage Grotesque',system-ui,sans-serif", color:INK, background:GOLD, border:`2px solid ${INK}`, borderRadius:999, padding:"7px 12px", boxShadow:`2px 2px 0 ${INK}`}}>{_t(lang,"Activer mon alerte","Turn on my alert","Activar mi aviso")} →</span>
               </span>
             </button>
