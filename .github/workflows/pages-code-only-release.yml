@@ -17,13 +17,19 @@ on:
       # Surfaces de conversion livrées sur les six domaines (Pages only) :
       # un changement sur ces fichiers DOIT sortir en production, sinon la
       # correction reste sur main et le funnel vit sur un build périmé
-      # (ex. wm-stale-offer mergé le 2026-11-27, absent du bundle servi).
+      # (ex. wm-stale-offer mergé le 2026/11/27, absent du bundle servi).
+      # `src/main.jsx` = point d'entrée du bundle : PR #1536 y posait le
+      # snapshot `__SG_INITIAL_QS` (rollback ?passui=0). Non listé ici, le push
+      # déclenchait la release ET la faisait refuser par le gate (run
+      # 46202713137) — une correction d'entrée restait sur `main`.
+      - 'src/main.jsx'
       - 'src/ChasseHome.jsx'
       - 'src/WorldMapView.jsx'
       - 'src/PremiumModal.jsx'
       - 'src/Sargasses_PROD.jsx'
       - 'src/BeachSheet.jsx'
       - 'src/WeekHub.jsx'
+      - 'src/HomeHeroV2.jsx'
       - 'src/lib/format-freshness.mjs'
   workflow_dispatch:
     inputs:

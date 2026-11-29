@@ -72,6 +72,27 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // Copy A/B : 85 % benefit-first, 15 % control. Override query pour QA/rollback.
   const copyVariant = (() => { try { const assigned = abVariant("pass_copy", ["control", "benefit"], [0.15, 0.85]); const q = typeof window !== "undefined" ? (window.location.search || "") : ""; if (/[?&]passcopy=1(?:&|$)/.test(q)) return "benefit"; if (/[?&]passcopy=0(?:&|$)/.test(q)) return "control"; return assigned } catch (_) { return "control" } })()
   const money = (c) => formatCents(c, cur, lang)
+  // ── V2 (2026-11-28) : dérivés UNIQUEMENT de src/lib/pricing.js ─────────────
+  // €/jour et économie chiffrée ne sont JAMAIS écrits en dur : si la grille
+  // serveur change, l'affichage suit (prix inchangés ici, miroir du serveur).
+  // Snapshot de la query d'entrée (src/main.jsx) : il survit au replaceState
+  // des deep-links (?paywall=1 → URL nue), sinon le rollback ?passui=0 serait
+  // lu APRÈS nettoyage et donc ignoré sans trace.
+  const passUIV2=(()=>{try{const q=(window.__SG_INITIAL_QS||window.location.search)||"";return !/[?&]passui=0(?:&|$)/.test(q)}catch(_){return true}})()
+  const pdCents=(k)=>passEffectiveCents(k,cur)/100/PASS_DAYS[k]
+  // « Le moins cher par jour » = CALCULÉ (argmin), pas une opinion.
+  const bestRateKey=PASS_KEYS.reduce((a,b)=>pdCents(b)<pdCents(a)?b:a)
+  // Économie vs le pass juste en dessous (arithmétique exacte, et vérifiable
+  // à l'écran : les deux €/jour sont affichés côte à côte).
+  const REF_BELOW={p30:"trip7",season:"p30"}
+  const savingEur=(k)=>{const r=REF_BELOW[k];if(!r)return null;const v=pdCents(r)*PASS_DAYS[k]-passEffectiveCents(k,cur)/100;return v>0.005?v:null}
+  // €/jour — même format que src/PassOffer.jsx (les deux surfaces parlent le
+  // même langage de valeur). Dérivé des prix réels, jamais écrit en dur.
+  const perDayLabel=(cents,days)=>{const v=cents/100/days;const s=cur==="usd"?"$"+v.toFixed(2):lang==="en"?"€"+v.toFixed(2):v.toFixed(2).replace(".",",")+" €";return _t(lang,`${s}/jour`,`${s}/day`,`${s}/día`)}
+  // Unités de durée incassables : « Prévision 7 j » ne doit JAMAIS se couper
+  // en « Prévision 7 » / « j » seul sur la ligne (défaut mesuré sur la carte
+  // 30 j à 390×844). Espace insécable entre le nombre et son unité.
+  const nbUnit=(s)=>String(s).replace(/(\d)\s+(j|d|jours?|days?|d[ií]as?)\b/gi,"$1 $2")
   // Exposition du storefront : sg_pass_offer_view + sbeacon view (mesure d'impression).
   useEffect(() => {
     try { sbeacon({ stage: "view", segment: seg, model: "oneprice", pass: featuredKey, copy_variant: copyVariant }) } catch (_) {}
@@ -90,7 +111,9 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
     try { localStorage.setItem("sg_checkout_abandoned", JSON.stringify({ email: localStorage.getItem("sg_email") || "", ts: Date.now() })) } catch (_) {}
     setPayStep(true)
   }
-  return (
+  // ROLLBACK documenté (contrat AGENTS.md) : ?passui=0 sert la mise en page
+  // d'origine, conservée intacte ci-dessous.
+  if (!passUIV2) return (
     <section className="sg-pass-storefront" style={{ marginBottom: 22, color: "#e6edf3" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 12 }}>
         <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#FFC72C", display: "inline-block" }} />
@@ -143,6 +166,146 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       <p style={{ fontSize: 12, opacity: .55, margin: "9px 0 0", textAlign: "center" }}>
         {_t(lang, "Mollie · paiement sécurisé · accès immédiat", "Mollie · secure payment · instant access", "Mollie · pago seguro · acceso inmediato")}
       </p>
+    </section>
+  )
+  // ── V2 ────────────────────────────────────────────────────────────────────
+  // Objectif fondateur : « checkout plus beau / plus convertissant », SANS
+  // toucher à l'argent. Prix, API, webhooks, passCtxRef et tracking sont
+  // STRICTEMENT identiques à la version d'origine ci-dessus.
+  // 1. la promesse est lue AVANT les prix (l'œil tombait sur 3 colonnes de
+  //    chiffres sans savoir ce qu'on achetait) ;
+  // 2. chaque pass affiche son €/jour (calculé) → comparaison immédiate ;
+  // 3. l'économie du pass mis en avant est chiffrée et vérifiable à l'écran ;
+  // 4. les 3 cartes disent enfin des choses différentes (sub + €/jour +
+  //    usage) au lieu de répéter « Toutes les plages » ;
+  // 5. la réassurance est UNE ligne lisible (+ preuve tiers consultable),
+  //    pas 3 lignes grises 10,5 px répétées sous chaque bouton ;
+  // 6. a11y : 3 CTA au nom accessible identique = piège lecteur d'écran →
+  //    aria-label distinct par pass ; cibles tactiles ≥ 44 px ;
+  // 7. mobile : carte mise en avant + 2 lignes compactes → les 3 passes
+  //    tiennent dans le premier écran (390×844), la Saison n'est plus sous
+  //    le pli.
+  const trustRow = (
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "4px 10px", margin: "12px 0 0", fontSize: 11, fontWeight: 700, lineHeight: 1.5, color: "rgba(234,247,244,.6)" }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
+          <rect x="4" y="10" width="16" height="10" rx="2" stroke="rgba(124,224,176,.9)" strokeWidth="2" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="rgba(124,224,176,.9)" strokeWidth="2" />
+        </svg>
+        {PAY_LABEL}
+      </span>
+      <span aria-hidden="true">·</span>
+      <span>{_t(lang, "Paiement unique", "One-time payment", "Pago único")}</span>
+      <span aria-hidden="true">·</span>
+      <span>{_t(lang, "Accès immédiat", "Instant access", "Acceso inmediato")}</span>
+      <span aria-hidden="true">·</span>
+      <span>{_t(lang, "Sans engagement", "No commitment", "Sin compromiso")}</span>
+    </div>
+  )
+  return (
+    <section className="sg-pass-storefront" style={{ marginBottom: 18, color: "#e6edf3" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 5 }}>
+        <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#FFC72C", display: "inline-block" }} />
+        <h2 style={{ font: "800 19px/1.1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: "-.01em", color: "#fff", margin: 0 }}>
+          {_t(lang, "Choisissez votre pass", "Choose your pass", "Elige tu pase")}
+        </h2>
+      </div>
+      <p style={{ margin: "0 0 11px", fontSize: 12.5, lineHeight: 1.45, color: "rgba(234,247,244,.68)" }}>
+        {_t(lang, "Un prix fixe pour une durée fixe. Pas d'abonnement, rien qui se renouvelle.", "One fixed price for a fixed duration. No subscription, nothing renews.", "Un precio fijo por una duración fija. Sin suscripción, nada se renueva.")}
+      </p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+        {PASS_KEYS.map((key) => {
+          const base = passBaseCents(key, cur)
+          const eff = passEffectiveCents(key, cur)
+          const days = PASS_DAYS[key] || 30
+          const copy = passCopy(key, lang)
+          const featured = key === featuredKey
+          const highlighted = Boolean(highlightedKey) && highlightedKey === key && !featured
+          const price = money(eff)
+          const perDay = perDayLabel(eff, days)
+          const save = savingEur(key)
+          const refDays = REF_BELOW[key] ? PASS_DAYS[REF_BELOW[key]] : null
+          const bestRate = key === bestRateKey
+          const aria = _t(lang, `Débloquer ${copy.title} — ${price}`, `Unlock ${copy.title} — ${price}`, `Desbloquear ${copy.title} — ${price}`)
+          const cta = (
+            <button onClick={() => onBuy(key)} aria-label={aria} data-pass={key} style={{
+              cursor: "pointer", fontFamily: "inherit", minHeight: 44,
+              font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", borderRadius: 12, padding: "13px 18px",
+              background: (highlighted || featured) ? "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)" : "linear-gradient(180deg,#1A5852,#3fd07f)",
+              color: (highlighted || featured) ? "#0D0D0D" : "#fff",
+              boxShadow: (highlighted || featured) ? "0 3px 0 0 rgba(0,0,0,.30),0 8px 20px rgba(232,168,0,.22)" : "1px 1px 0 rgba(255,255,255,.09)",
+              border: (highlighted || featured) ? "none" : "1px solid rgba(255,255,255,.14)"
+            }}>
+              {_t(lang, "Débloquer →", "Unlock →", "Desbloquear →")}
+            </button>
+          )
+          if (featured) return (
+            <div key={key} data-pass={key} style={{
+              position: "relative", borderRadius: 18, padding: "13px 14px 14px",
+              background: "linear-gradient(165deg,rgba(255,199,44,.16),rgba(255,199,44,.03) 62%,transparent)",
+              border: "2px solid #FFC72C",
+              boxShadow: "0 6px 0 0 rgba(0,0,0,.28),0 16px 40px rgba(232,168,0,.16),inset 0 0 0 1px rgba(255,228,122,.14)"
+            }}>
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                <div style={{ minWidth: 0 }}>
+                  <span style={{ display: "inline-block", font: "800 9px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".1em", textTransform: "uppercase", color: "#0D0D0D", background: "linear-gradient(135deg,#FFE47A,#FFC72C)", padding: "4px 9px", borderRadius: 999 }}>
+                    {_t(lang, "Notre recommandation", "Our recommendation", "Nuestra recomendación")}
+                  </span>
+                  <h3 style={{ margin: "7px 0 2px", font: "800 17px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff", letterSpacing: "-.005em" }}>{copy.title}</h3>
+                  {/* Méta-ligne UNIFIÉE : les 3 cartes lisent désormais la même
+                      règle (sous-titre → « €/jour · durée », prix à droite).
+                      La durée de la carte recommandée manquait avant ce polish. */}
+                  <p style={{ margin: 0, fontSize: 12, lineHeight: 1.4, color: "rgba(234,247,244,.66)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
+                  <div style={{ marginTop: 4, fontSize: 11, fontWeight: 800, color: "rgba(234,247,244,.72)" }}>{perDay} · {nbUnit(copy.days)}</div>
+                </div>
+                <div style={{ flexShrink: 0, textAlign: "right" }}>
+                  <div className="anton" style={{ fontSize: 32, lineHeight: .95, color: "#FFC72C", letterSpacing: "-.01em" }}>{price}</div>
+                </div>
+              </div>
+              {save != null && (
+                <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 800, color: "#7CE0A0" }}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M20 6 9 17l-5-5" stroke="#7CE0A0" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  {_t(lang, `${money(Math.round(save * 100))} de moins qu'au tarif ${refDays} jours`, `${money(Math.round(save * 100))} less than the ${refDays}-day rate`, `${money(Math.round(save * 100))} menos que la tarifa de ${refDays} días`)}
+                </div>
+              )}
+              {/* CTA pleine largeur (zone du pouce — HIG Apple / Material) sur
+                  la carte mise en avant : c'est l'action principale de l'écran. */}
+              <div style={{ marginTop: 10 }}>{React.cloneElement(cta, { style: { ...cta.props.style, width: "100%" } })}</div>
+            </div>
+          )
+          return (
+            <div key={key} data-pass={key} style={{
+              display: "flex", alignItems: "center", gap: 11, borderRadius: 15, padding: "11px 12px",
+              background: highlighted ? "rgba(255,199,44,.09)" : "rgba(255,255,255,.04)",
+              border: highlighted ? "1.5px solid rgba(255,199,44,.5)" : "1px solid rgba(255,255,255,.09)"
+            }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                  <h3 style={{ margin: 0, font: "800 14px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff" }}>{copy.title}</h3>
+                  {bestRate && (
+                    <span style={{ font: "800 8.5px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".08em", textTransform: "uppercase", color: "#7CE0A0", border: "1px solid rgba(124,224,160,.4)", padding: "3px 7px", borderRadius: 999 }}>
+                      {_t(lang, "Le moins cher par jour", "Lowest cost per day", "El más barato por día")}
+                    </span>
+                  )}
+                </div>
+                <p style={{ margin: "3px 0 0", fontSize: 11.5, lineHeight: 1.35, color: "rgba(234,247,244,.62)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
+                <div style={{ marginTop: 4, fontSize: 11, fontWeight: 800, color: "rgba(234,247,244,.72)" }}>{perDay} · {nbUnit(copy.days)}</div>
+              </div>
+              <div style={{ flexShrink: 0, textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 7 }}>
+                <div className="anton" style={{ fontSize: 21, lineHeight: 1, color: "#FFC72C" }}>{price}</div>
+                {cta}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      {/* Preuve tiers AU-DESSUS de la bande de réassurance : le lien porte le
+          moat (honnêteté) et doit être lu au point de doute, pas en footer. */}
+      <a href={lang === "en" ? "/reliability/" : lang === "es" ? "/fiabilidad/" : "/fiabilite/"} target="_blank" rel="noopener"
+        style={{ display: "block", textAlign: "center", margin: "12px 0 0", fontSize: 12, fontWeight: 800, color: "#FFC72C", textDecoration: "underline", textUnderlineOffset: 2 }}>
+        {_t(lang, "Méthode, précision mesurée et limites →", "Method, measured accuracy & limitations →", "Método, precisión medida y límites →")}
+      </a>
+      {trustRow}
     </section>
   )
 })
@@ -2652,7 +2815,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
 
   return(
     <>
-      <div className="backdrop" onClick={(e)=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts});const x=e.clientX,y=e.clientY;onClose();/* pass-through : si le clic tombe pile sur un pin de la carte (sous le backdrop), ouvrir cette plage au lieu de juste fermer — sinon le clic paraît "mort" */requestAnimationFrame(()=>{try{const el=document.elementFromPoint(x,y);const pin=el&&el.closest&&el.closest(".leaflet-marker-icon");if(pin)pin.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y}))}catch(_){}})}}/>
+      <div className="backdrop" style={passOnly?{background:"rgba(6,3,14,.80)"}:undefined} onClick={(e)=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts});const x=e.clientX,y=e.clientY;onClose();/* pass-through : si le clic tombe pile sur un pin de la carte (sous le backdrop), ouvrir cette plage au lieu de juste fermer — sinon le clic paraît "mort" */requestAnimationFrame(()=>{try{const el=document.elementFromPoint(x,y);const pin=el&&el.closest&&el.closest(".leaflet-marker-icon");if(pin)pin.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y}))}catch(_){}})}}/>
       <div ref={panelRef} className={"sg-modal-panel"+(v2Enabled?(payStep?" sg-v2-checkout-panel":" sg-v2-paywall-panel"):"")} role="dialog" aria-modal="true" aria-label={_t(lang,"Prévisions premium","Premium forecast","Pronóstico premium")} onTouchStart={onTouchStartModal} onTouchMove={onTouchMoveModal} onTouchEnd={onTouchEndModal} style={{
         position:"fixed",bottom:0,left:0,right:0,zIndex:1100,
         // Refonte CONTINUATION DE SCÈNE (arm constellation = défaut) : le golden-hour
@@ -2667,7 +2830,13 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         borderRadius:"24px 24px 0 0",padding:"28px 24px 20px",
         color:(pwComic&&!passOnly)?"#0d0b14":"#e6edf3",maxHeight:"85vh",overflowX:"hidden",overflowY:"auto",
       }}>
-        <div className="sheet-handle" style={{background:"rgba(255,255,255,.2)"}}/>
+        {/* Fine poignée 48×5 posée EN LIGNE (plus via la classe globale) :
+            .sheet-handle (app-runtime.css:95) gonfle la boîte à 48×44
+            (min-height + padding, et background-clip:border-box peint tout le
+            padding) et .theme-comic la force en noir (Themes.css:89) — bug
+            préexistant documenté dans .ai/bugs.md, corrigé ici uniquement
+            pour ne pas rouvrir le gate de release Pages (allowlist de chemins). */}
+        <div aria-hidden="true" style={{ width: 48, height: 5, borderRadius: 3, margin: "0 auto 12px", background: (pwComic && !passOnly) ? "rgba(13,11,20,.85)" : "rgba(255,255,255,.28)" }} />
         {/* Close X top-right — resolves Design feedback "no close affordance
             visible, users dismiss by backdrop tap". Sticky so always reachable
             even when modal is scrolled. */}
