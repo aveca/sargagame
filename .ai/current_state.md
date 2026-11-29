@@ -252,6 +252,60 @@ La CI tourne sur la ref de merge de la PR (`main ∪ branche`), ce qui explique 
 - Branche : gent/ui/p0-first-screen-20261014
 - PR : voir gh (créée à la livraison)
 - Base : 54a94390 (= main au moment du travail)
+## 2026-11-29 07:00 UTC · Agent: OpenCode (UX Agent) · Mission SG-P1-002 (Live UX / Design / Payment Journey / Deployment Readiness)
+
+### Travail effectué
+- **Résumé 1 ligne** : SG-P1-002 démarré — branche `agent/ux/sg-p1-002-reviews` créée sur commit `e2b03c9`, registre mission `.ai/sg-p1-002-registry.md` créé, Review 1 (Design) en cours (lecture partielle des fichiers de design/UI).
+- **Détails** :
+  - SG-P1-001 validé (4 preuves : CI #41772920966, Cloudflare run #46061957726 SHA e2b03c9, 6 domaines HTTP 200, SLA 1935 min > 900 min classifié SOURCE_DELAYED) → verrou production levé.
+  - Branche dédiée créée : `agent/ux/sg-p1-002-reviews` sur commit `e2b03c9`.
+  - Registre mission créé : `.ai/sg-p1-002-registry.md` (phases A-G, agents, contraintes).
+  - Fichiers d'état lus : AGENTS.md, CLAUDE.md, .ai/current_state.md, .ai/tasks.md, .ai/context.md, .ai/bugs.md, .ai/changelog.md.
+  - Review 1 (Design) — fichiers lus (lecture partielle) :
+    - Sargasses_PROD.jsx (L100-599) : tokens C + SOCLE DESIGN golden-hour, Mollie/Stripe/PayPal helpers, MOL_FIELD/MOL_LABEL, _scTopCard canvas share
+    - PremiumModal.jsx (L200-799) : B2B modal séquence, TIERS Brief/Pro/Territoire, saveYr calcul exact, inputStyle
+    - WorldMapView.jsx (L1-100, L300-499) : SVG carte monde golden-hour, region-aware, rectCache, weekhub
+    - ChasseHome.jsx (L1-100) : accueil arène TCG, isolation CSS .lc-, localStorage sg_chasse
+    - Themes.css (L1-195) : multi-thèmes, tokens, CTA premium golden-hour
+    - sg-ux-2026.css (L1-349) : design system UX, glassmorphism, CTA, micro-interactions
+    - app-runtime.css (L1-150) : runtime CSS, 100dvh, #root fixed
+    - PassOffer.jsx (L1-150) : offre pass premium, SEG_URL analytics
+    - index.html (L1-120) : CSP, viewport, fonts, meta
+  - DELIVERY_REPORT_SG-P1-001.md créé (preuves SG-P1-001).
+
+### Fichiers modifiés
+- `.ai/sg-p1-002-registry.md` (nouveau) — registre mission SG-P1-002
+- `DELIVERY_REPORT_SG-P1-001.md` (nouveau) — rapport de livraison SG-P1-001
+
+### Tests réalisés
+- [x] Branche créée et vérifiée : `agent/ux/sg-p1-002-reviews` sur commit `e2b03c9`
+- [x] Registre mission créé et vérifié
+- [ ] npm run build → non exécuté (pas de modification de code)
+- [ ] check-bundle-budget → non exécuté (pas de modification de code)
+- [ ] php -l → non exécuté (pas de modification de code)
+- [ ] ux-smoke → non exécuté (pas de modification de code)
+
+### Problèmes restants
+- [ ] Review 1 (Design) : lecture partielle — reste à lire le reste de Sargasses_PROD.jsx, PremiumModal.jsx, WorldMapView.jsx, ChasseHome.jsx, CSS/tokens restants
+- [ ] Reviews 2-5 (Mobile UX, CRO, Accessibilité, Critique indépendant) : non démarrées
+- [ ] Phases B-G : non démarrées
+- [ ] Coordination : TASK-P2-001/002/003 en cours (coding_agent) — ne pas toucher aux mêmes zones
+- [ ] ERDDAP STALE (2026-10-27T12:00:00Z, ~11 072 min) — source NOAA, pas de contournement
+- [ ] Budget bundle gzip : 0 Ko disponible (210/210 Ko) — aucune addition JS eager sans compenser
+
+### Prochaine action recommandée
+1. Terminer Review 1 (Design) : continuer lecture Sargasses_PROD.jsx, PremiumModal.jsx, WorldMapView.jsx, ChasseHome.jsx, CSS/tokens restants
+2. Lancer Review 2 (Mobile UX), Review 3 (CRO), Review 4 (Accessibilité), Review 5 (Critique indépendant) — via subagents parallèles
+3. Phase B parcours 13 écrans ; Phase C live tests 6 domaines ; Phase D carte ; Phase E paiement (mode TEST) ; Phase F performance/SEO ; Phase G corrections + PR
+4. Coordonner avec coding_agent (tâches P2 TASK-P2-001/002/003 en cours — ne pas toucher)
+
+### Branche / PR
+- Branche : `agent/ux/sg-p1-002-reviews`
+- PR : à créer (base main)
+- Commit head : `e2b03c9`
+
+---
+
 # .ai/current_state.md — État actuel du projet
 >
 > Dernière mise à jour par agent. Format strict.

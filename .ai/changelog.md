@@ -61,6 +61,17 @@
 - Tests : 
 pm test 43/43 OK ; build exit 0 ; budget 209.1/210 Ko gzip ; esbuild OK ; parcours Playwright mobile+desktop (consentement→CTA→TrouvePlage→retour carte) 0 erreur JS.
 - Nouveau test de verrouillage 	ests/ux-first-screen-cta.test.cjs (CTA, i18n, rollback, --sg-consent-h, onClose, SOS).
+## 2026-11-29 07:00 UTC · Agent: OpenCode (UX Agent) · Mission SG-P1-002 démarré
+
+- **Résumé** : SG-P1-002 (LIVE UX / DESIGN / PAYMENT JOURNEY / DEPLOYMENT READINESS) démarré. Branche `agent/ux/sg-p1-002-reviews` créée sur commit `e2b03c9`. Registre mission `.ai/sg-p1-002-registry.md` créé. Review 1 (Design) en cours (lecture partielle des fichiers de design/UI). DELIVERY_REPORT_SG-P1-001.md créé (preuves SG-P1-001).
+- **Fichiers créés** : `.ai/sg-p1-002-registry.md`, `DELIVERY_REPORT_SG-P1-001.md`
+- **Fichiers mis à jour** : `.ai/current_state.md` (handoff SG-P1-002)
+- **Branche** : `agent/ux/sg-p1-002-reviews` (sur commit `e2b03c9`)
+- **SG-P1-001 validé** : 4 preuves (CI #41772920966, Cloudflare run #46061957726 SHA e2b03c9, 6 domaines HTTP 200, SLA 1935 min > 900 min classifié SOURCE_DELAYED)
+- **Prochaine action** : Terminer Review 1 (Design), lancer Reviews 2-5, Phases B-G
+
+---
+
 # .ai/changelog.md — Historique des changements agents
 
 > Chaque agent ajoute une entrée après toute modification du code côté produit.
