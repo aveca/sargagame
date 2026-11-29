@@ -177,7 +177,7 @@ export default function WeekHub({
   useEffect(()=>{ try{ reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches }catch(_){} },[])
 
   useEffect(()=>{
-    try{ track && track("sg_weekhub_open", {}) }catch(_){}
+    try{ track && track("sg_weekhub_open", {premium:!!isPremium}) }catch(_){}
     const t = setTimeout(()=>{ try{ closeRef.current && closeRef.current.focus() }catch(_){} }, 30)
     const onKey = (e)=>{
       if(e.key === "Escape"){ e.stopPropagation(); onClose && onClose(); return }
@@ -203,6 +203,13 @@ export default function WeekHub({
   // pas empiler deux modales. Sobre, positif (jamais « débloque J+2-7 »), rollback ?whcta=0.
   const goPremium = useCallback(()=>{ try{ track && track("sg_weekhub_premium_cta",{}) }catch(_){}; onClose && onClose(); if(onPremium) setTimeout(()=>{ try{ onPremium("weekhub_alert") }catch(_){} }, 60) },[onPremium, onClose, track])
   const showWhCta = !!onPremium && !isPremium && !whctaOff
+  // V-02 (REV-4) — HORIZON EFFECTIF : la fenêtre MESURÉE publique est J0/J+1 (le JSON
+  // public ne porte rien de plus) ; les jours J+2..J+5 visibles sur la carte sont des
+  // reports de persistance (dernier jour mesuré reconduit, confiance dégradée — jamais
+  // la vraie prévision premium). La porte teste isPremium AVANT la donnée : un abonné
+  // dont le fetch forecast complet a timeout (race 4 s, Sargasses_PROD L13043) garde
+  // J+3 actionnable — pas de régression premium silencieuse (panel, garde G1).
+  const effRel = isPremium ? REL : 1
   // PRIX ANNONCÉ (V-01, REV-3) : le montant n'était découvert qu'après ouverture du
   // paywall — le clic engageait avant de savoir. On annonce maintenant le prix
   // d'ENTRÉE sur la carte : trip7, vendu dans les DEUX devises → « à partir de »
@@ -219,12 +226,15 @@ export default function WeekHub({
     const safe = weekDigest.safe
     let confirmed=0, trend=0
     if(safe && safe.days){
-      for(const d of D){ if(safe.days[d]==="clean"){ if(d<=REL) confirmed++; else trend++ } }
+      // V-02 : la « tendance » ne compte QUE les jours MESURÉS — pour un gratuit,
+      // J+2..J+5 sont des reports de persistance : les afficher en « tendance »
+      // serait une promesse sur une donnée qu'on n'a pas (C1 stricte).
+      for(const d of D){ if(safe.days[d]==="clean"){ if(d<=effRel) confirmed++; else if(isPremium) trend++ } }
     }
     const bd = weekDigest.bestDay
-    const bestIsHorizon = bd>REL
-    return { safe, confirmed, trend, N: REL+1, bestDay: bd, bestN: weekDigest.bestN, bestIsHorizon, calm: weekDigest.calm }
-  },[weekDigest, REL])
+    const bestIsHorizon = bd>effRel
+    return { safe, confirmed, trend, N: effRel+1, bestDay: bd, bestN: weekDigest.bestN, bestIsHorizon, calm: weekDigest.calm }
+  },[weekDigest, REL, effRel, isPremium])
 
   // ── OÙ ALLER (jour actif) : top 3 plages propres, triées score puis distance si géoloc ──
   const goTo = useMemo(()=>{
@@ -237,17 +247,21 @@ export default function WeekHub({
     return list.slice(0,3)
   },[beachList, activeDay, pos])
   const activeIsHorizon = activeDay>REL
+  // V-02 : jour CADENASSÉ pour un gratuit (J+2..J+5 = reports, jamais la vraie série).
+  const activeLocked = !isPremium && activeDay>effRel
 
   // ── OÙ NE PAS ALLER : bascules. ≤horizon = actionable (jour + plan B) ; >horizon = à surveiller ──
   const avoidList = useMemo(()=>{
     const cleansToday = beachList.filter(b=>b.days && b.days[0]==="clean")
     const planB = (beach)=>{ let best=null,bd=Infinity; for(const c of cleansToday){ if(c.id===beach.id) continue; const dd=haversineKm(beach,c); if(dd<bd){bd=dd;best=c} } return best?{beach:best,km:bd}:null }
     return beachList
-      .filter(b=> b.days && (b.days[0]==="avoid" || (b.firstHit!=null && b.firstHit>=1)))
-      .map(b=>{ const flip=b.days[0]==="avoid"?0:b.firstHit; return { b, flip, actionable: flip<=REL, alt: flip<=REL?planB(b):null } })
+      // V-02 : gratuit → seules les bascules MESURÉES (J0/J+1) ; un report de persistance
+      // ne fait jamais naître une ligne « bascule J+X » chez un gratuit (C1 stricte).
+      .filter(b=> b.days && (b.days[0]==="avoid" || (b.firstHit!=null && b.firstHit>=1 && (isPremium || b.firstHit<=effRel))))
+      .map(b=>{ const flip=b.days[0]==="avoid"?0:b.firstHit; return { b, flip, actionable: flip<=effRel, alt: flip<=effRel?planB(b):null } })
       .sort((x,y)=> x.flip-y.flip)
       .slice(0,4)
-  },[beachList, REL])
+  },[beachList, REL, effRel, isPremium])
 
   // ── Ruban 6 jours (île) : nb propres connus + tier ──
   const strip = useMemo(()=> D.map(d=>{
@@ -257,7 +271,9 @@ export default function WeekHub({
     const cf = cfN?cfSum/cfN:0
     return { d, known, clean, tier: tierOf(d, cf) }
   }), [beachList])
-  const maxClean = Math.max(1, ...strip.map(w=>w.clean))
+  // V-02 : l'échelle des barres ne se mesure QUE sur les jours affichés — pour un
+  // gratuit, un report de persistance ne doit pas dicter la hauteur des barres.
+  const maxClean = Math.max(1, ...strip.filter(w=>isPremium||w.d<=effRel).map(w=>w.clean))
 
   // ── BLOC 5 stabilité-côte : combien de plages basculent par façade sur la fenêtre 6j (mesuré) ──
   const coastStab = useMemo(()=>{
@@ -265,9 +281,11 @@ export default function WeekHub({
     if(valid.length<4) return null
     const lngs=valid.map(b=>b.lng).sort((a,b)=>a-b); const med=lngs[Math.floor(lngs.length/2)]
     const east = valid.filter(b=>b.lng>=med), west = valid.filter(b=>b.lng<med)
-    const flips = arr => arr.filter(b=>b.firstHit!=null || (b.days&&b.days[0]==="avoid")).length
+    // V-02 : même borne — pour un gratuit, un report de persistance ne compte pas
+      // comme une bascule « mesurée » (la copie annonce la fenêtre mesurée).
+      const flips = arr => arr.filter(b=>b.firstHit!=null?(isPremium||b.firstHit<=effRel):(b.days&&b.days[0]==="avoid")).length
     return { eastFlips:flips(east), westFlips:flips(west), eastN:east.length, westN:west.length }
-  },[beachList])
+  },[beachList, effRel, isPremium])
 
   // Engagement daté planner — DIRECT, zéro email (décision fondateur) : la date choisie affiche
   // immédiatement l'estimation OBSERVÉE (planEstimate) sans rien demander. Pas de champ email,
@@ -451,7 +469,7 @@ export default function WeekHub({
           <div style={{flex:1, minWidth:0}}>
             <div style={{font:"400 22px/1.05 'Anton','Bricolage Grotesque',sans-serif"}}>{_t(lang,"Ta semaine","Your week","Tu semana")}</div>
             <div style={{font:"500 11px/1.2 'Bricolage Grotesque',system-ui,sans-serif", color:"#4a4458", marginTop:2}}>
-              {_t(lang,"Mesuré au satellite à J0, tendance jusqu'à J+3, incertain au-delà.","Satellite-measured at D0, trend to D+3, uncertain beyond.","Medido por satélite en D0, tendencia hasta D+3, incierto más allá.")}{fresh?` · ${fresh}`:""}
+              {isPremium?_t(lang,"Mesuré au satellite à J0, tendance jusqu'à J+3, incertain au-delà.","Satellite-measured at D0, trend to D+3, uncertain beyond.","Medido por satélite en D0, tendencia hasta D+3, incierto más allá."):_t(lang,"Mesuré au satellite à J0 et J+1 · J+2 et au-delà avec Le Veilleur.","Satellite-measured at D0 and D+1 · D+2 and beyond with the Watcher.","Medido por satélite en D0 y D+1 · D+2 en adelante con el Vigía.")}{fresh?` · ${fresh}`:""}
             </div>
           </div>
           <button ref={closeRef} className="wk-close" onClick={()=>onClose&&onClose()} aria-label={_t(lang,"Fermer","Close","Cerrar")}
@@ -497,9 +515,17 @@ export default function WeekHub({
           <div style={card}>
             <div style={{display:"flex", alignItems:"baseline", justifyContent:"space-between", gap:8, marginBottom:9}}>
               <span style={h2}>{_t(lang,"Où aller","Where to go","Adónde ir")}</span>
-              <span style={{font:"700 11px/1 'Bricolage Grotesque',system-ui,sans-serif", color:"#6b6478"}}>{ti(lang,DAY_LBL[activeDay])}{activeIsHorizon?` · ${_t(lang,"horizon incertain","uncertain horizon","horizonte incierto")}`:""}</span>
+              <span style={{font:"700 11px/1 'Bricolage Grotesque',system-ui,sans-serif", color:"#6b6478"}}>{ti(lang,DAY_LBL[activeDay])}{activeLocked?` · ${_t(lang,"verrouillé","locked","bloqueado")}`:activeIsHorizon?` · ${_t(lang,"horizon incertain","uncertain horizon","horizonte incierto")}`:""}</span>
             </div>
-            {goTo.length>0 ? (
+            {activeLocked ? (
+              <div data-testid="wk-day-locked" style={{display:"flex", alignItems:"center", gap:10, background:"#f4efe2", border:`2px dashed ${INK}`, borderRadius:10, padding:"10px 11px"}}>
+                <span aria-hidden="true" style={{flexShrink:0, display:"inline-flex"}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+                <span style={{flex:1, minWidth:0}}>
+                  <span style={{display:"block", font:"800 12.5px/1.2 'Bricolage Grotesque',system-ui,sans-serif"}}>{_t(lang,"Prévision détaillée J+2 à J+5","Detailed forecast D+2 to D+5","Pronóstico detallado D+2 a D+5")} · <span style={{color:"#9a5a00"}}>{_t(lang,"Le Veilleur","The Watcher","El Vigía")}</span></span>
+                  <span style={{display:"block", font:"600 10.5px/1.3 'Bricolage Grotesque',system-ui,sans-serif", color:"#4a4458", marginTop:3}}>{_t(lang,"La vraie série plage par plage, et l'alerte la veille d'une bascule.","The real beach-by-beach series, and an alert the day before a flip.","La serie real playa por playa, y el aviso la víspera de un cambio.")}</span>
+                </span>
+              </div>
+            ) : goTo.length>0 ? (
               <div style={{display:"flex", flexDirection:"column", gap:7}}>
                 {activeIsHorizon && <div style={{font:"600 10.5px/1.3 'Bricolage Grotesque',system-ui,sans-serif", color:"#9a5a00", marginBottom:2}}>{_t(lang,"Au-delà de J+3 : des pistes à reconfirmer, pas une destination sûre.","Beyond D+3: leads to reconfirm, not a sure bet.","Más allá de D+3: pistas por reconfirmar, no un destino seguro.")}</div>}
                 {goTo.map(b=>(
@@ -530,26 +556,25 @@ export default function WeekHub({
             <div style={{...h2, marginBottom:10}}>{_t(lang,"La semaine d'un coup d'œil","The week at a glance","La semana de un vistazo")}</div>
             <div style={{display:"flex", alignItems:"flex-end", justifyContent:"space-between", gap:3}}
               onKeyDown={(e)=>{ if(e.key==="ArrowRight"){e.preventDefault();setActiveDay(d=>Math.min(5,d+1))} else if(e.key==="ArrowLeft"){e.preventDefault();setActiveDay(d=>Math.max(0,d-1))} }}>
-              {strip.map(w=>(
+              {strip.map(w=>{const locked=!isPremium&&w.d>effRel;return(
                 <button key={w.d} className="wk-chip" onClick={()=>setActiveDay(w.d)} aria-pressed={activeDay===w.d}
-                  aria-label={`${ti(lang,DAY_LBL[w.d])} · ${w.known?w.clean+" "+_t(lang,"propres","clean","limpias"):_t(lang,"inconnu","unknown","desconocido")} · ${w.tier==="high"?_t(lang,"confiance forte","strong confidence","confianza alta"):w.tier==="med"?_t(lang,"tendance","trend","tendencia"):_t(lang,"horizon incertain","uncertain horizon","horizonte incierto")}`}
+                  aria-label={locked?`${ti(lang,DAY_LBL[w.d])} · ${_t(lang,"prévision verrouillée","forecast locked","pronóstico bloqueado")} · ${_t(lang,"Le Veilleur","The Watcher","El Vigía")}`:`${ti(lang,DAY_LBL[w.d])} · ${w.known?w.clean+" "+_t(lang,"propres","clean","limpias"):_t(lang,"inconnu","unknown","desconocido")} · ${w.tier==="high"?_t(lang,"confiance forte","strong confidence","confianza alta"):w.tier==="med"?_t(lang,"tendance","trend","tendencia"):_t(lang,"horizon incertain","uncertain horizon","horizonte incierto")}`}
                   style={{flex:1, minHeight:44, display:"flex", flexDirection:"column", alignItems:"center", gap:5, background:"none", border:"none", cursor:"pointer", padding:"2px 0"}}>
-                  <span style={{font:"800 11px/1 'Bricolage Grotesque',system-ui,sans-serif"}}>{w.known?w.clean:"—"}</span>
-                  <span style={{width:"80%", height:Math.max(8, Math.round(40*(w.known?w.clean:0)/maxClean)),
-                    background:w.known?"#22C55E":"transparent",
-                    backgroundImage:w.known?"none":"repeating-linear-gradient(45deg,#d2ccbd 0 3px,#efe9da 3px 6px)",
-                    border:activeDay===w.d?`3px solid ${GOLD}`:`2px solid ${INK}`, borderRadius:5, boxSizing:"border-box",
+                  <span style={{font:"800 11px/1 'Bricolage Grotesque',system-ui,sans-serif"}}>{(locked||!w.known)?"—":w.clean}</span>
+                  <span style={{width:"80%", height:locked?8:Math.max(8, Math.round(40*(w.known?w.clean:0)/maxClean)),
+                    background:w.known&&!locked?"#22C55E":"transparent",
+                    backgroundImage:w.known&&!locked?"none":"repeating-linear-gradient(45deg,#d2ccbd 0 3px,#efe9da 3px 6px)",
+                    border:`${activeDay===w.d?3:2}px ${locked?"dashed":"solid"} ${activeDay===w.d?GOLD:INK}`, borderRadius:5, boxSizing:"border-box",
                     boxShadow:activeDay===w.d?`0 0 0 1.5px ${INK}`:"none"}}/>
                   <span style={{font:"700 11px/1 'Bricolage Grotesque',system-ui,sans-serif", color:activeDay===w.d?INK:"#4a4458"}}>{ti(lang,DAY_LBL[w.d])}</span>
-                  <span aria-hidden="true" style={{width:5, height:5, borderRadius:"50%", boxSizing:"border-box",
+                  {!locked&&<span aria-hidden="true" style={{width:5, height:5, borderRadius:"50%", boxSizing:"border-box",
                     background:w.tier==="high"?INK:"transparent",
                     backgroundImage:w.tier==="med"?`linear-gradient(90deg,${INK} 0 50%,transparent 50%)`:"none",
-                    border:w.tier==="low"?`1px dotted ${INK}`:w.tier==="med"?`1px solid ${INK}`:"none"}}/>
-                </button>
-              ))}
+                    border:w.tier==="low"?`1px dotted ${INK}`:w.tier==="med"?`1px solid ${INK}`:"none"}}/>}
+                </button>)})}
             </div>
             <div style={{display:"flex", alignItems:"center", justifyContent:"space-between", gap:8, marginTop:9}}>
-              <span style={{font:"600 10.5px/1.3 'Bricolage Grotesque',system-ui,sans-serif", color:"#4a4458"}}>{_t(lang,"plein = mesuré · demi = tendance · pointillé = horizon","filled = measured · half = trend · dotted = horizon","lleno = medido · medio = tendencia · punteado = horizonte")}</span>
+              <span style={{font:"600 10.5px/1.3 'Bricolage Grotesque',system-ui,sans-serif", color:"#4a4458"}}>{_t(lang,"plein = mesuré · demi = tendance · pointillé = horizon","filled = measured · half = trend · dotted = horizon","lleno = medido · medio = tendencia · punteado = horizonte")}{isPremium?"":_t(lang," · hachuré = Le Veilleur"," · hatched = the Watcher"," · rallado = el Vigía")}</span>
               <button className="wk-gold" onClick={()=>seeOnMap(activeDay)} style={{flexShrink:0, font:"800 10.5px/1 'Bricolage Grotesque',system-ui,sans-serif", color:INK, background:GOLD, border:`2px solid ${INK}`, borderRadius:999, padding:"6px 10px", cursor:"pointer", minHeight:36, boxShadow:`2px 2px 0 ${INK}`}}>{_t(lang,"Voir sur la carte","See on map","Ver en el mapa")}</button>
             </div>
           </div>

@@ -1,23 +1,39 @@
 // weekhub-premium-harness.jsx — HARNESS DE RENDU (dev-only, hors build prod).
 //
-// Pourquoi : la carte « Ton Veilleur personnel » (src/WeekHub.jsx) est
-// INATTEIGNABLE en production pour un utilisateur réel — l'unique entrée du hub
-// (pastille digest, WorldMapView) est abonné-only, la carte est non-abonné-only
-// (chemin mort depuis b6211883b, cf. docs/mission-reviews/REV-V-01-weekhub-price.md).
-// Ce harness monte le VRAI composant WeekHub (même chunk lazy, mêmes props que
-// WorldMapView L2428-2436) avec isPremium=false — c'est-à-dire exactement l'état
-// qu'aurait un gratuit DANS le hub. Il sert de preuve visuelle « avant/après »
-// pour tout changement sur la carte (mission V-01 : prix annoncé).
+// HISTORIQUE : né pour la mission V-01 (prix ANNONCÉ sur la carte « Ton Veilleur
+// personnel ») alors que la carte était inatteignable en production — l'unique
+// entrée du hub (pastille digest, WorldMapView) était abonnée-only, la carte
+// non-abonnée-only : chemin mort depuis b6211883b (preuve : REV-V-01).
+//
+// V-02 (panel SG-P1-002) a OUVERT l'entrée du hub aux gratuits en bornant la
+// DONNÉE des deux côtés (carte : D = [0,1] ; hub : effRel = isPremium ? 3 : 1).
+// Ce harness est donc maintenant la preuve visuelle des DEUX profils, rendus par
+// le VRAI composant WeekHub (même chunk lazy, mêmes props que WorldMapView
+// L2436-2446) :
+//   • ?premium=0 (défaut) — le gratuit : J0/J+1 mesurés et actionnables,
+//     J+2..J+5 CADENASSÉS (chiffre → « — », barre hachurée, pastille de
+//     confiance retirée du DOM, BLOC 2 en état verrouillé sans aucun nom de
+//     plage) + la carte premium donc son prix annoncé (V-01) ;
+//   • ?premium=1 — l'abonné : semaine complète, aucun jour cadenassé, J+3
+//     actionnable → TÉMOIN que l'ouverture n'a rien enlevé aux abonnés (G1) ;
+//   • ?whcta=0 — rollback prod : la carte premium (prix compris) disparaît.
 //
 // Usage :
-//   npx vite --port 5173                       (serveur dev)
-//   http://127.0.0.1:5173/tests/harness/weekhub-premium-harness.html?lang=fr&island=mq
-//   node scripts/weekhub-audit-shots.mjs       (captures + styles calculés)
+//   npx vite --port 5199                        (serveur dev, port de mission)
+//   http://127.0.0.1:5199/tests/harness/weekhub-premium-harness.html?lang=fr&island=mq
+//   node scripts/weekhub-audit-shots.mjs        (captures + styles calculés)
+//   $env:SMOKE_BASE="http://127.0.0.1:5199"
 //
 // Paramètres : ?lang=fr|en|es · ?island=mq|gp|florida|puntacana|rivieramaya
 //              (dérive la devise : mq/gp → EUR, régions US → USD)
-//              · ?premium=1 (simule un abonné → la carte DISPARAÎT, preuve de contraste)
-//              · ?whcta=0 (même flag que la prod → carte + prix disparaissent, preuve rollback)
+//              · ?premium=1 (abonné → la carte DISPARÎT, preuve de contraste)
+//              · ?whcta=0 (même flag que la prod → carte + prix disparaissent)
+//
+// FIDÉLITÉ DES DONNÉES : les jours J+2..J+5 du gratuit sont, en production, des
+// REPORTS dérivés du JSON public (2 jours) — ils existent donc dans beachList,
+// exactement comme ici. Le verrou V-02 les neutralise à l'affichage : le harness
+// les laisse volontairement renseignés pour prouver que le CADENAS les neutralise
+// (si la donnée était vide, l'épreuve ne prouverait rien).
 //
 // AUCUN paiement n'est initié : onPremium est un no-op qui journalise seulement.
 import React from "react"
@@ -40,6 +56,9 @@ const beachList = [
 ]
 
 // Forme exacte de weekDigest (WorldMapView L1246-1281) : safe + meilleur jour.
+// bestDay=1 : un gratuit ne peut jamais avoir son meilleur jour au-delà de J+1
+// (l'agrégat carte est borné à D=[0,1] depuis V-02) → le hub s'ouvre donc sur
+// J+1 mesuré, jamais sur un jour cadenassé (pas de « cassé » apparent, C2).
 const weekDigest = {
   bestDay: 1,
   bestN: 3,
@@ -67,8 +86,11 @@ createRoot(root).render(
     onPremium={(src) => console.log("HARNESS_PREMIUM_CALLED source=" + src)}
     onSelectBeach={(b) => console.log("HARNESS_SELECT " + b.name)}
     onPickDay={(d) => console.log("HARNESS_PICK_DAY " + d)}
-    onPlannerOptin={(m) => console.log("HARNESS_PLANNER " + JSON.stringify(m))}
+    onPlannerOptin={(m) => console.log("HARNESS_PLANNER " + JSON.stringify(m || {}))}
     track={(e, p) => console.log("HARNESS_TRACK " + e + " " + JSON.stringify(p || {}))}
   />
 )
-document.title = "HARNESS WeekHub — " + lang + " / " + island + (isPremium ? " / premium" : " / gratuit")
+document.title = "HARNESS WeekHub — " + lang + " / " + island + (isPremium ? " / premium (témoin)" : " / gratuit (V-02)")
+// Marqueur lisible par le script d'audit : le profil réellement monté.
+document.documentElement.setAttribute("data-harness-premium", isPremium ? "1" : "0")
+document.documentElement.setAttribute("data-harness-whcta", whctaOff ? "0" : "1")
