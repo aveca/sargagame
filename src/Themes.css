@@ -71,20 +71,63 @@ body.theme-comic{
    doublé-classe .x.x (app-runtime.css ~L217-240, triple-classe .sg-mapnav) ·
    classe SANS "cta" dans le nom · html body .sg-paygold/.sg-wbtn/.sg-passcard
    (fin de ce fichier). */
-.theme-comic button,.theme-comic [role="button"]{
-  font-family:"Bricolage Grotesque",sans-serif !important;
-  border:3px solid var(--sg-ink) !important;border-radius:11px !important;
-  box-shadow:3px 3px 0 var(--sg-ink) !important;
-  color:var(--sg-ink) !important;background:var(--sg-card) !important;text-shadow:none !important;
+/* ⚠️ BUG-2026-017 — skin bouton vs PAYWALL (correction).
+   Le catch-all ci-dessous écrasait les styles INLINE des boutons du panneau de
+   paiement : `!important` bat l'inline, donc les CTA « Débloquer » (dégradé or
+   #FFE47A→#FFC72C, radius 12, minHeight 44) ressortaient BLANCS, 11 px,
+   bordure encre 3 px, ombre 3px — et l'ancre prix V-03 (hub → paywall, carte
+   trip7 surlignée en or) devenait invisible SUR LE CHEMIN DE L'ARGENT. Or
+   `.sg-modal-panel` (paywall + écran checkout, PremiumModal.jsx L2819) est
+   VOLONTAIREMENT exclu du thème — invariant écrit 4× ici (L52-53, L62, L109,
+   « skin paywall = phase port vérifiée ») : le catch-all le contredisait.
+   CORRECTION : le sélecteur EXCLUT les descendants de `.sg-modal-panel` au lieu
+   de les écraser. `:where()` pèse 0 → spécificité INCHANGÉE (0,1,1) : les
+   échappatoires hors panneau (`html body .sg-paygold/.sg-wbtn/.sg-passcard` en
+   0,1,2, doublé-classe `.x.x`, `.sg-onink-scope`) gardent leur battage, mesuré
+   identique avant/après (sonde getComputedStyle, thèmes comic + soft).
+   L'exclusion porte sur l'ANCÊTRE : les portails montés sur document.body sont
+   couverts aussi. L'overlay de paiement on-site (PremiumModal L3581, fixed
+   z1300) est rendu
+   HORS du panneau → hors périmètre, comportement inchangé, ses échappatoires
+   suffisent (fin de fichier).
+   ROLLBACK : `?theme=golden` = aucune classe = app d'origine (comic est le skin
+   à 100 % par décision fondateur, plus d'A/B). */
+@supports selector(:not(:where(.sg-modal-panel *))){
+  .theme-comic button:not(:where(.sg-modal-panel *)),.theme-comic [role="button"]:not(:where(.sg-modal-panel *)){
+    font-family:"Bricolage Grotesque",sans-serif !important;
+    border:3px solid var(--sg-ink) !important;border-radius:11px !important;
+    box-shadow:3px 3px 0 var(--sg-ink) !important;
+    color:var(--sg-ink) !important;background:var(--sg-card) !important;text-shadow:none !important;
+  }
+  /* CTA primaires → DORÉ golden-hour (plus de rouge, feedback fondateur). Encré + punchy. */
+  .theme-comic .sg-cta:not(:where(.sg-modal-panel *)),.theme-comic [class*="cta"]:not(:where(.sg-modal-panel *)),
+  .theme-comic button[type="submit"]:not(:where(.sg-modal-panel *)){
+    font-family:"Anton","Bricolage Grotesque",sans-serif !important;letter-spacing:.5px;
+    text-shadow:1px 1px 0 rgba(255,255,255,.45) !important;
+    color:#0d0b14 !important;background:linear-gradient(180deg,#ffe06a,#ffc72c 55%,#e8a800) !important;
+  }
+  .theme-comic button:active:not(:where(.sg-modal-panel *)),
+  .theme-comic .sg-cta:active:not(:where(.sg-modal-panel *)),
+  .theme-comic [role="button"]:active:not(:where(.sg-modal-panel *)){
+    box-shadow:0 0 0 var(--sg-ink) !important;transform:translate(3px,3px) !important}
 }
-/* CTA primaires → DORÉ golden-hour (plus de rouge, feedback fondateur). Encré + punchy. */
-.theme-comic .sg-cta,.theme-comic [class*="cta"],.theme-comic button[type="submit"]{
-  font-family:"Anton","Bricolage Grotesque",sans-serif !important;letter-spacing:.5px;
-  text-shadow:1px 1px 0 rgba(255,255,255,.45) !important;
-  color:#0d0b14 !important;background:linear-gradient(180deg,#ffe06a,#ffc72c 55%,#e8a800) !important;
+/* Fallback navigateurs sans `:not(:where(...))` (vieux moteur) : comportement
+   D'ORIGINE, bug conservé — mieux vaut pas de correctif qu'un skin perdu. */
+@supports not selector(:not(:where(.sg-modal-panel *))){
+  .theme-comic button,.theme-comic [role="button"]{
+    font-family:"Bricolage Grotesque",sans-serif !important;
+    border:3px solid var(--sg-ink) !important;border-radius:11px !important;
+    box-shadow:3px 3px 0 var(--sg-ink) !important;
+    color:var(--sg-ink) !important;background:var(--sg-card) !important;text-shadow:none !important;
+  }
+  .theme-comic .sg-cta,.theme-comic [class*="cta"],.theme-comic button[type="submit"]{
+    font-family:"Anton","Bricolage Grotesque",sans-serif !important;letter-spacing:.5px;
+    text-shadow:1px 1px 0 rgba(255,255,255,.45) !important;
+    color:#0d0b14 !important;background:linear-gradient(180deg,#ffe06a,#ffc72c 55%,#e8a800) !important;
+  }
+  .theme-comic button:active,.theme-comic .sg-cta:active,.theme-comic [role="button"]:active{
+    box-shadow:0 0 0 var(--sg-ink) !important;transform:translate(3px,3px) !important}
 }
-.theme-comic button:active,.theme-comic .sg-cta:active,.theme-comic [role="button"]:active{
-  box-shadow:0 0 0 var(--sg-ink) !important;transform:translate(3px,3px) !important}
 .theme-comic .sg-bottom-nav{background:var(--sg-card) !important;border-top:3px solid var(--sg-ink) !important}
 .theme-comic .sheet-handle{background:var(--sg-ink) !important;opacity:.85}
 
@@ -138,19 +181,47 @@ body.theme-soft{
   -webkit-backdrop-filter:none !important;backdrop-filter:none !important;color:var(--sg-ink);
 }
 .theme-soft .sg-l-card{border-radius:20px !important;border-left:4px solid #2fc6ae !important}
-.theme-soft button,.theme-soft [role="button"]{
-  font-family:"Bricolage Grotesque",sans-serif !important;font-weight:800 !important;
-  border:1.5px solid #cfeae3 !important;border-radius:14px !important;
-  box-shadow:0 4px 12px rgba(15,61,56,.08) !important;
-  color:var(--sg-ink) !important;background:#fff !important;text-shadow:none !important;
+/* ⚠️ BUG-2026-017 (bras soft) — MÊME exclusion que comic ci-dessus : le
+   catch-all `!important` écrasait les styles INLINE des CTA du panneau de
+   paiement (dégradé or/teal, radius, minHeight 44) → boutons aplatis en blanc,
+   donc ancre prix V-03 invisible sur le chemin de l'argent. `.sg-modal-panel`
+   est VOLONTAIREMENT exclu du thème (invariant L109, comme comic). Même
+   garantie : `:where()` pèse 0 → spécificité inchangée (0,1,1), échappatoires
+   hors panneau intacts, portails sur document.body couverts. */
+@supports selector(:not(:where(.sg-modal-panel *))){
+  .theme-soft button:not(:where(.sg-modal-panel *)),.theme-soft [role="button"]:not(:where(.sg-modal-panel *)){
+    font-family:"Bricolage Grotesque",sans-serif !important;font-weight:800 !important;
+    border:1.5px solid #cfeae3 !important;border-radius:14px !important;
+    box-shadow:0 4px 12px rgba(15,61,56,.08) !important;
+    color:var(--sg-ink) !important;background:#fff !important;text-shadow:none !important;
+  }
+  .theme-soft .sg-cta:not(:where(.sg-modal-panel *)),.theme-soft [class*="cta"]:not(:where(.sg-modal-panel *)),
+  .theme-soft button[type="submit"]:not(:where(.sg-modal-panel *)){
+    font-family:"Anton","Bricolage Grotesque",sans-serif !important;letter-spacing:.4px;
+    color:#fff !important;background:linear-gradient(180deg,#2fd0b4,#0fae9a 60%,#0a8e7e) !important;
+    border:none !important;box-shadow:0 8px 18px rgba(15,142,126,.30) !important;text-shadow:none !important;
+  }
+  .theme-soft button:active:not(:where(.sg-modal-panel *)),
+  .theme-soft .sg-cta:active:not(:where(.sg-modal-panel *)),
+  .theme-soft [role="button"]:active:not(:where(.sg-modal-panel *)){
+    transform:translateY(2px) !important;box-shadow:0 3px 8px rgba(15,61,56,.12) !important}
 }
-.theme-soft .sg-cta,.theme-soft [class*="cta"],.theme-soft button[type="submit"]{
-  font-family:"Anton","Bricolage Grotesque",sans-serif !important;letter-spacing:.4px;
-  color:#fff !important;background:linear-gradient(180deg,#2fd0b4,#0fae9a 60%,#0a8e7e) !important;
-  border:none !important;box-shadow:0 8px 18px rgba(15,142,126,.30) !important;text-shadow:none !important;
+/* Fallback navigateurs sans `:not(:where(...))` : comportement d'origine. */
+@supports not selector(:not(:where(.sg-modal-panel *))){
+  .theme-soft button,.theme-soft [role="button"]{
+    font-family:"Bricolage Grotesque",sans-serif !important;font-weight:800 !important;
+    border:1.5px solid #cfeae3 !important;border-radius:14px !important;
+    box-shadow:0 4px 12px rgba(15,61,56,.08) !important;
+    color:var(--sg-ink) !important;background:#fff !important;text-shadow:none !important;
+  }
+  .theme-soft .sg-cta,.theme-soft [class*="cta"],.theme-soft button[type="submit"]{
+    font-family:"Anton","Bricolage Grotesque",sans-serif !important;letter-spacing:.4px;
+    color:#fff !important;background:linear-gradient(180deg,#2fd0b4,#0fae9a 60%,#0a8e7e) !important;
+    border:none !important;box-shadow:0 8px 18px rgba(15,142,126,.30) !important;text-shadow:none !important;
+  }
+  .theme-soft button:active,.theme-soft .sg-cta:active,.theme-soft [role="button"]:active{
+    transform:translateY(2px) !important;box-shadow:0 3px 8px rgba(15,61,56,.12) !important}
 }
-.theme-soft button:active,.theme-soft .sg-cta:active,.theme-soft [role="button"]:active{
-  transform:translateY(2px) !important;box-shadow:0 3px 8px rgba(15,61,56,.12) !important}
 .theme-soft .sg-bottom-nav{background:#fff !important;border-top:1.5px solid #e0f1ec !important}
 .theme-soft .sheet-handle{background:#cfeae3 !important}
 
