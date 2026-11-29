@@ -2,16 +2,18 @@
 
 ### Travail effectué
 - **Résumé 1 ligne** : la PR #1478 (dialog « Mon accès » vide) était en conflit contre un `main` de dix jours plus récent et son CI échouait sur un test `factory-v3` propre à la branche ; le correctif fonctionnel est rejoué seul sur `main` dans une branche isolée.
-- **Détails** : branche `factory/job-cl-e32a672265c259d2-1` créée depuis le head de la PR puis réamorcée sur `origin/main` `19f9f6843` — les conflits de handoff (`.ai/*.md`, `.gitignore`) disparaissent par construction et le sous-système `factory-v3` (dont le test en échec) n'est pas réintroduit. `git cherry-pick -n 04856ab72` applique uniquement `src/Sargasses_PROD.jsx` : `showAccount` rend une feuille de chargement visible dans `Suspense` et un overlay dans `ErrBound`. `main` avait encore `Suspense fallback={null}` : aucun correctif existant n'est écrasé.
+- **Détails** : branche `factory/job-cl-e32a672265c259d2-1` créée depuis le head de la PR puis réamorcée sur `origin/main` `19f9f6843` — les conflits de handoff (`.ai/*.md`, `.gitignore`) disparaissent par construction et le sous-système `factory-v3` (dont le test en échec) n'est pas réintroduit. `git cherry-pick -n 04856ab72` applique le correctif ; `showAccount` rend une feuille de chargement visible dans `Suspense` et un scrim neutre dans `ErrBound`. Les styles et textes localisés (`data-l` = fr/en/es) vivent dans `src/app-runtime.css` pour garder le JS eager sous budget (215 003 / 215 040 octets gzip). `main` avait encore `Suspense fallback={null}` : aucun correctif existant n'est écrasé.
 
 ### Fichiers modifiés
-- `src/Sargasses_PROD.jsx` — fallbacks visibles du dialog « Mon accès » (18 + / 8 −)
+- `src/Sargasses_PROD.jsx` — fallbacks visibles du dialog « Mon accès »
+- `src/app-runtime.css` — feuille de chargement + textes localisés via `data-l`, hors budget JS
 - `.ai/changelog.md`, `.ai/current_state.md` — handoff de cette réparation
 
 ### Tests réalisés
 - [x] `npm run build` → exit 0
-- [x] `npm test` → 218/218 fichiers de test OK (après build, comme en CI)
-- [x] `git diff --check` → exit 0
+- [x] `npm test` → 218/218 fichiers de test OK, exit 0 (après build, comme en CI)
+- [x] `node scripts/check-bundle-budget.cjs` → exit 0 (215 003 / 215 040 octets gzip)
+- [x] `git diff HEAD --check` → exit 0
 - [ ] `gh pr checks` sur le SHA poussé → à faire après push
 
 ### Problèmes restants
