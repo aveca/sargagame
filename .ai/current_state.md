@@ -1,3 +1,32 @@
+## 2026-11-29 20:29 UTC · Agent: OpenCode (coding) — réparation conflit PR #1478
+
+### Travail effectué
+- **Résumé 1 ligne** : la PR #1478 (dialog « Mon accès » vide) était en conflit contre un `main` de dix jours plus récent et son CI échouait sur un test `factory-v3` propre à la branche ; le correctif fonctionnel est rejoué seul sur `main` dans une branche isolée.
+- **Détails** : branche `factory/job-cl-e32a672265c259d2-1` créée depuis le head de la PR puis réamorcée sur `origin/main` `19f9f6843` — les conflits de handoff (`.ai/*.md`, `.gitignore`) disparaissent par construction et le sous-système `factory-v3` (dont le test en échec) n'est pas réintroduit. `git cherry-pick -n 04856ab72` applique uniquement `src/Sargasses_PROD.jsx` : `showAccount` rend une feuille de chargement visible dans `Suspense` et un overlay dans `ErrBound`. `main` avait encore `Suspense fallback={null}` : aucun correctif existant n'est écrasé.
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — fallbacks visibles du dialog « Mon accès » (18 + / 8 −)
+- `.ai/changelog.md`, `.ai/current_state.md` — handoff de cette réparation
+
+### Tests réalisés
+- [x] `npm run build` → exit 0
+- [x] `npm test` → 218/218 fichiers de test OK (après build, comme en CI)
+- [x] `git diff --check` → exit 0
+- [ ] `gh pr checks` sur le SHA poussé → à faire après push
+
+### Problèmes restants
+- [ ] CI sur le SHA exact de la branche isolée — à vérifier après push
+
+### Prochaine action recommandée
+1. Vérifier `gh pr checks` sur le SHA poussé, puis merger la PR de réparation (le correctif P0 conversion n'est pas encore en production). — Rôle : release_agent
+
+### Branche / PR
+- Branche : `factory/job-cl-e32a672265c259d2-1`
+- PR : à ouvrir
+- Commit head : à renseigner après commit
+
+---
+
 ## 2026-11-29 — PAYWALL-V3-POLISH-20261129 : 3 défauts visuels mesurés du storefront corrigés + 2 bugs globaux documentés, aucun franc touché — Agent: ui_agent + devops_agent (OpenCode)
 
 ### Travail effectué
