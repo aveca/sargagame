@@ -98,7 +98,7 @@ hors d'atteinte. Le dire est la seule posture intègre.
 | **F-02** | P2 | `create-checkout.php` (Stripe) ne lie pas `cents` au `pass`, contrairement à `mollie.php` | Nécessite une PR dédiée sur zone paiement + revue indépendante |
 | **F-P6-02** | P2 | Marge de budget à **73 octets**, partagée par 4 PRs WeekHub à revalider empilées | Post-merge, pas de ma compétence ici |
 | **F-P6-03** | P3 | CLS 0,205 / 0,221 sur `cgv.html` / `confidentialite.html` | À traiter avec F-P6-01 |
-| **F-P6-04** | P3 | La page d'entrée `/` n'apparaît pas parmi les URL assertées du run LHCI | À faire trancher par le propriétaire |
+| **F-P6-04** | P3 | **La page d'entrée `/` n'est mesurée à aucun moment** — le run LHCI audite 5 pages (2 légales, 404, lore `noindex`, vérif Google) et **manque tout le parcours d'achat** ; la liste n'est écrite dans aucune config, donc instable d'un build à l'autre | **TRANCHÉ** par le log du job. La correction (ajouter `/` + parcours) est une décision propriétaire, à traiter avec F-P6-01 |
 
 ---
 

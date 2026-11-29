@@ -89,14 +89,58 @@ du seuil « bon »**.
 d'affectation et durcir une porte de qualité est une décision propriétaire (cela
 peut faire échouer des PRs tiers en cours). → **À soumettre au propriétaire.**
 
-### Question de couverture (à faire trancher par le propriétaire)
+### Finding **F-P6-04** (P3) — la page d'entrée n'est pas mesurée — **TRANCHÉ**
 
-Les URL assertées de ce run sont `404.html`, `cgv.html`,
-`confidentialite.html`, `comic-cartes.html` et la page de vérification Google.
-**La page d'entrée `/` n'y figure pas.** Si LHCI `autorun` audite normalement
-tout le HTML de `./dist`, cela demande une explication ; dans le cas contraire,
-**la page d'entrée — celle qui porte le parcours d'achat — n'est pas mesurée du
-tout**. À vérifier avant toute conclusion définitive.
+La question laissée ouverte dans la première rédaction est **résolue par le log
+du run** : LHCI liste explicitement les pages qu'il auditait.
+
+```
+Started a web server on port 42479...
+Running Lighthouse 3 time(s) on http://localhost:42479/404.html
+Running Lighthouse 3 time(s) on http://localhost:42479/cgv.html
+Running Lighthouse 3 time(s) on http://localhost:42479/comic-cartes.html
+Running Lighthouse 3 time(s) on http://localhost:42479/confidentialite.html
+Running Lighthouse 3 time(s) on http://localhost:42479/google22dbf19e7b743f5a.html
+Done running Lighthouse!
+```
+
+**Cinq pages, et `index.html` n'en fait pas partie.** Sur l'ensemble du log,
+`index.html` apparaît exactement **une fois** — comme ligne de sortie du build
+(`dist/index.html 38.15 kB │ gzip: 14.10 kB`), jamais comme cible Lighthouse.
+
+Le portail CWV mesure donc 2 pages légales, une page 404, une page de lore
+`noindex`, et le fichier de vérification Google. **Ne sont mesurés à aucun
+moment** : la page d'entrée `/`, `weekend.html`, `veilleur.html`, le paywall —
+c'est-à-dire **tout le parcours commercial**. Les deux seules pages qui portent
+une alerte sont des pages que l'acheteur ne voit jamais avant d'avoir payé.
+
+**Pourquoi ces 5 pages ?** `lighthouserc.json` ne déclare aucun `collect.url` :
+la liste n'est pas écrite dans le dépôt, elle est **produite par le build de
+l'époque** (`prepare-ftp` / ordre de génération). Elle est donc **instable d'un
+build à l'autre** : changer l'ordre de génération change silencieusement ce qui
+est mesuré, sans qu'aucun fichier de configuration ne le signale.
+
+**Non corrigé** : ajouter `index.html` (et le parcours d'achat) à la liste
+demande une décision propriétaire sur `lighthouserc.json` — voir F-P6-01.
+→ **À soumettre au propriétaire**, conjointement à F-P6-01.
+
+### Verrouillage de la porte — trois verrous indépendants, pas un
+
+Au-delà du niveau `warn`, le job Lighthouse est **verrouillé trois fois** :
+
+1. `lighthouserc.json` L12-21 — les 4 CWV et le score perf sont en `warn` ;
+   seule `unminified-javascript` est en `error`.
+2. `perf-budget.yml` **L55** — `continue-on-error: true` sur l'étape
+   `Lighthouse CI (mobile) — report-only` : même un échec **dur** de LHCI
+   (Chrome en panne, service externe HS) ne peut pas faire échouer le job.
+3. `perf-budget.yml` L40-41 — le commentaire le dit textuellement : le job est
+   séparé afin qu'une panne externe de LHCI « ne retarde jamais le check `perf`
+   utilisé par la certification de déploiement ».
+
+Le seul gate réellement bloquant du workflow est
+`node scripts/check-bundle-budget.cjs` (L38) — **le poids du bundle, pas la
+qualité perçue**. Une page peut passer de CLS 0,05 à 0,9 sans qu'aucun check ne
+bouge.
 
 ---
 
