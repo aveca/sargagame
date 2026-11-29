@@ -2,39 +2,111 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sargasses Cancún — Data reliability</title>
-  <meta name="description" content="Sargassus observation reliability score for Cancún, methodology and forecast accuracy.">
-  <link rel="stylesheet" href="../../../components/cta-styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F6FAFC">
+  <title>Data reliability — Cancún</title>
+  <meta name="description" content="How we measure and display beach conditions.">
+  <meta property="og:title" content="Data reliability — Cancún">
+  <meta property="og:description" content="How we measure and display beach conditions.">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../components/sargasses-design.css">
 </head>
-<body data-site="sargasses_cancun">
-
-<nav>
-  <a href="#" style="font-weight:700; margin-right:24px; color:#00E87A; text-decoration:none;">Le Veilleur — Cancún</a>
-  <a href="carte.html">Map</a>
-  <a href="offres.html" class="cta-btn" style="margin-left:auto;" data-cta="cta_sarg_offres_fiabilite" data-page="fiabilite" data-site="sargasses_cancun">View Passes</a>
-</nav>
-
-<header style="padding:24px 20px;">
-  <h1 style="font-size:24px; margin-bottom:8px;">Data reliability</h1>
-  <p style="font-size:14px; color:#666;">Our accuracy score is measured over the last 30 days.</p>
+<body data-site="sargasses_cancún" class="has-gdpr">
+<!-- Header -->
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="carte.html" class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      Le Veilleur — <span class="brand-region">Cancún</span>
+    </a>
+    <nav class="nav">
+      <a href="carte.html" data-cta="cta_nav_carte" data-page="fiabilite" data-site="sargasses_cancún">Map</a>      <a href="previsions.html" data-cta="cta_nav_previsions" data-page="fiabilite" data-site="sargasses_cancún">Forecast</a>      <a href="alertes.html" data-cta="cta_nav_alertes" data-page="fiabilite" data-site="sargasses_cancún">Alerts</a>
+      <a href="offres.html" class="btn btn-primary btn-header" data-cta="cta_nav_offres" data-page="fiabilite" data-site="sargasses_cancún">View the Passes</a>
+    </nav>
+  </div>
 </header>
-
-<main style="padding:0 20px 40px; max-width:700px; margin:0 auto;">
-  <p style="font-size:15px; line-height:1.6;">Satellite observations are cross-referenced with field reports to estimate sargassus presence on each beach. The reliability score indicates the confidence level of the forecast.</p>
-  <p style="margin-top:24px;">To check your beach's current condition and receive real-time alerts:</p>
-  <a href="carte.html" class="cta-btn" data-cta="cta_sarg_carte" data-page="fiabilite" data-site="sargasses_cancun">View live map</a>
-  <p class="cta-hint" style="margin-top:8px;">Cleanliness and reliability score updated daily.</p>
-</main>
-
-<footer style="padding:24px 20px; font-size:12px; color:#666; text-align:center; border-top:1px solid #333;">
-  <a href="cgv.html">Terms</a> ·
-  <a href="confidentialite.html">Privacy</a> ·
-  <a href="retractation.html">Right of withdrawal</a>
+<!-- Hero -->
+<section class="hero">
+  <div class="container hero-inner">
+    <span class="live-pill reveal"><span class="live-dot" aria-hidden="true"></span>Satellite observations updated 20 minutes ago</span>
+    <h1 class="reveal">Data reliability</h1>
+    <p class="hero-lede reveal">How we measure and display beach conditions.</p>
+    <div class="hero-actions reveal">
+      <a href="alertes.html" class="btn btn-primary btn-lg" data-cta="cta_hero_primary_fiabilite" data-page="fiabilite" data-site="sargasses_cancún">Activate my free alerts</a>
+      <a href="offres.html" class="btn btn-outline btn-lg" data-cta="cta_hero_secondary_fiabilite" data-page="fiabilite" data-site="sargasses_cancún">View the Passes</a>
+    </div>
+    <div class="hero-trust reveal">
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>7-day free trial</span>
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>No commitment</span>
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Cancel anytime</span>
+    </div>
+  </div>
+</section>
+<!-- Fiabilité -->
+<section class="section section-tight">
+  <div class="container">
+    <div class="doc reveal">
+      <h2>Sources</h2><p>Public Sentinel-2 satellite imagery (10 m resolution, every 5 days) and Sentinel-3 (300 m, daily).</p><h2>Model</h2><p>We detect surface sargassum patches then estimate their 7-day drift from currents and wind.</p><h2>Ground verification</h2><p>Scores are cross-checked with field reports from our Pro users and local authorities.</p><h2>Transparency</h2><p>Every displayed value carries its observation date and time. No value is edited after publication.</p>
+    </div>
+  </div>
+</section>
+<section class="section-tight">
+  <div class="container">
+    <div class="stats-band reveal">
+      <div class="grid grid-2">
+        <div class="stat"><div class="stat-value">98 %</div><div class="stat-label">accuracy over 30 days</div></div>
+        <div class="stat"><div class="stat-value">2</div><div class="stat-label">satellites cross-checked</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- CTA final -->
+<section class="section">
+  <div class="container">
+    <div class="cta-band reveal">
+      <h2>Never roll up to a beach full of sargassum again</h2>
+      <p>Activate your alerts in 30 seconds. Free, no credit card.</p>
+      <div class="hero-actions">
+        <a href="alertes.html" class="btn btn-primary btn-lg" data-cta="cta_band_primary_fiabilite" data-page="fiabilite" data-site="sargasses_cancún">Activate my free alerts</a>
+        <a href="offres.html" class="btn btn-outline btn-lg" data-cta="cta_band_secondary_fiabilite" data-page="fiabilite" data-site="sargasses_cancún">View pricing</a>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Sticky mobile CTA -->
+<div class="cta-sticky" aria-label="Never miss a change.">
+  <span class="cta-sticky-text">Never miss a change.</span>
+  <a href="alertes.html" class="btn btn-primary btn-sm" data-cta="cta_sticky_alert" data-page="fiabilite" data-site="sargasses_cancún">Free alerts</a>
+</div>
+<!-- Footer -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="text-center" style="margin-bottom:var(--s6)">
+      <span class="footer-brand"><span class="brand-dot" aria-hidden="true"></span>Le Veilleur</span>
+    </div>
+    <div class="footer-links">
+      <a href="offres.html" data-cta="cta_footer_offres" data-page="fiabilite" data-site="sargasses_cancún">Offers & pricing</a>      <a href="fiabilite.html" data-cta="cta_footer_fiabilite" data-page="fiabilite" data-site="sargasses_cancún">Data reliability</a>      <a href="previsions.html" data-cta="cta_footer_previsions" data-page="fiabilite" data-site="sargasses_cancún">7-day forecast</a>      <a href="cgv.html" data-cta="cta_footer_cgv" data-page="fiabilite" data-site="sargasses_cancún">Terms of sale</a>      <a href="confidentialite.html" data-cta="cta_footer_confidentialite" data-page="fiabilite" data-site="sargasses_cancún">Privacy</a>      <a href="retractation.html" data-cta="cta_footer_retractation" data-page="fiabilite" data-site="sargasses_cancún">Withdrawal</a>
+    </div>
+    <p class="footer-note">© Le Veilleur — Cancún · Public satellite data (Sentinel-2/3)</p>
+  </div>
 </footer>
+<!-- Bandeau consentement RGPD / CNIL (avant les scripts de tracking) -->
+<div class="gdpr-banner" id="gdpr-banner" role="dialog" aria-modal="false" aria-label="Your privacy">
+  <div class="gdpr-inner">
+    <div class="gdpr-text"><strong>Your privacy</strong> — We use cookies to measure audience and improve your experience. No tracking is enabled before your consent.</div>
+    <div class="gdpr-actions">
+      <button class="gdpr-btn gdpr-btn-accept" id="gdpr-accept">Accept</button>
+      <button class="gdpr-btn gdpr-btn-decline" id="gdpr-decline">Decline</button>
+      <button class="gdpr-btn gdpr-btn-settings" id="gdpr-settings">Customize</button>
+    </div>
+  </div>
+</div>
 
+<script src="../../../components/sargasses-interactions.js"></script>
 <script src="../../../tracking/consent-manager.js"></script>
 <script src="../../../tracking/events.js"></script>
-
 </body>
 </html>

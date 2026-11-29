@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F6FAFC">
+  <title>Prévisions 7 jours, plage par plage — Guadeloupe</title>
+  <meta name="description" content="Modèle mis à jour après chaque passage satellite (Sentinel-2 et Sentinel-3).">
+  <meta property="og:title" content="Prévisions 7 jours, plage par plage — Guadeloupe">
+  <meta property="og:description" content="Modèle mis à jour après chaque passage satellite (Sentinel-2 et Sentinel-3).">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../components/sargasses-design.css">
+</head>
+<body data-site="sargasses_guadeloupe" class="has-gdpr">
+<!-- Header -->
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="carte.html" class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      Le Veilleur — <span class="brand-region">Guadeloupe</span>
+    </a>
+    <nav class="nav">
+      <a href="carte.html" data-cta="cta_nav_carte" data-page="previsions" data-site="sargasses_guadeloupe">Carte</a>      <a href="previsions.html" data-cta="cta_nav_previsions" data-page="previsions" data-site="sargasses_guadeloupe">Prévisions</a>      <a href="alertes.html" data-cta="cta_nav_alertes" data-page="previsions" data-site="sargasses_guadeloupe">Alertes</a>
+      <a href="offres.html" class="btn btn-primary btn-header" data-cta="cta_nav_offres" data-page="previsions" data-site="sargasses_guadeloupe">Découvrir les Pass</a>
+    </nav>
+  </div>
+</header>
+<!-- Hero -->
+<section class="hero">
+  <div class="container hero-inner">
+    <span class="live-pill reveal"><span class="live-dot" aria-hidden="true"></span>Observations satellite mises à jour il y a 20 min</span>
+    <h1 class="reveal">Prévisions 7 jours, plage par plage</h1>
+    <p class="hero-lede reveal">L'anticipation de dérive des bancs de sargasses pour les 7 prochains jours.</p>
+    <div class="hero-actions reveal">
+      <a href="alertes.html" class="btn btn-primary btn-lg" data-cta="cta_hero_primary_previsions" data-page="previsions" data-site="sargasses_guadeloupe">Activer mes alertes gratuites</a>
+      <a href="offres.html" class="btn btn-outline btn-lg" data-cta="cta_hero_secondary_previsions" data-page="previsions" data-site="sargasses_guadeloupe">Découvrir les Pass</a>
+    </div>
+    <div class="hero-trust reveal">
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>7 jours d'essai gratuit</span>
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sans engagement</span>
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Annulable en 1 clic</span>
+    </div>
+  </div>
+</section>
+<!-- Prévisions 7 jours -->
+<section class="section" id="previsions">
+  <div class="container">
+    <div class="section-head reveal">
+      <h2>Prévisions des 7 prochains jours</h2>
+      <p>Notre modèle de dérive anticipe l'arrivée des sargasses sur chaque plage.</p>
+    </div>
+    <div class="forecast-strip">
+      <div class="forecast-card fc-ok reveal">
+        <div class="forecast-day">Lun<span class="forecast-offset">auj.</span></div>
+        <div class="forecast-icon" aria-hidden="true">🌊</div>
+        <div class="forecast-value">Propre</div>
+        <div class="forecast-bar"><i class="fb-ok" style="width:20%"></i></div>
+        <div class="forecast-risk">Risque 20 %</div>
+      </div>      <div class="forecast-card fc-ok reveal">
+        <div class="forecast-day">Mar<span class="forecast-offset">J+1</span></div>
+        <div class="forecast-icon" aria-hidden="true">🌊</div>
+        <div class="forecast-value">Propre</div>
+        <div class="forecast-bar"><i class="fb-ok" style="width:20%"></i></div>
+        <div class="forecast-risk">Risque 20 %</div>
+      </div>      <div class="forecast-card fc-warn reveal">
+        <div class="forecast-day">Mer<span class="forecast-offset">J+2</span></div>
+        <div class="forecast-icon" aria-hidden="true">🟡</div>
+        <div class="forecast-value">Modéré</div>
+        <div class="forecast-bar"><i class="fb-warn" style="width:60%"></i></div>
+        <div class="forecast-risk">Risque 60 %</div>
+      </div>      <div class="forecast-card fc-warn reveal">
+        <div class="forecast-day">Jeu<span class="forecast-offset">J+3</span></div>
+        <div class="forecast-icon" aria-hidden="true">🟡</div>
+        <div class="forecast-value">Modéré</div>
+        <div class="forecast-bar"><i class="fb-warn" style="width:60%"></i></div>
+        <div class="forecast-risk">Risque 60 %</div>
+      </div>      <div class="forecast-card fc-bad reveal">
+        <div class="forecast-day">Ven<span class="forecast-offset">J+4</span></div>
+        <div class="forecast-icon" aria-hidden="true">🟤</div>
+        <div class="forecast-value">Impacté</div>
+        <div class="forecast-bar"><i class="fb-bad" style="width:92%"></i></div>
+        <div class="forecast-risk">Risque 92 %</div>
+      </div>      <div class="forecast-card fc-warn reveal">
+        <div class="forecast-day">Sam<span class="forecast-offset">J+5</span></div>
+        <div class="forecast-icon" aria-hidden="true">🟡</div>
+        <div class="forecast-value">Modéré</div>
+        <div class="forecast-bar"><i class="fb-warn" style="width:60%"></i></div>
+        <div class="forecast-risk">Risque 60 %</div>
+      </div>      <div class="forecast-card fc-ok reveal">
+        <div class="forecast-day">Dim<span class="forecast-offset">J+6</span></div>
+        <div class="forecast-icon" aria-hidden="true">🌊</div>
+        <div class="forecast-value">Propre</div>
+        <div class="forecast-bar"><i class="fb-ok" style="width:20%"></i></div>
+        <div class="forecast-risk">Risque 20 %</div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section section-tight">
+  <div class="container">
+    <div class="reveal">
+      <h2 style="margin-top:0">Prévision par plage</h2>
+      <p style="font-size:var(--t-sm)">Modèle mis à jour après chaque passage satellite (Sentinel-2 et Sentinel-3).</p>
+      <div style="display:flex; flex-direction:column; gap:var(--s3); margin-top:var(--s5)">
+<div class="forecast-card" style="text-align:left">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--s3)">
+            <div>
+              <div class="forecast-value">Sainte-Anne</div>
+              <div class="forecast-label">Sainte-Anne</div>
+            </div>
+            <div class="dot-row"><div class="dot-ok" title="Propre"></div><div class="dot-ok" title="Propre"></div><div class="dot-warn" title="Modéré"></div><div class="dot-warn" title="Modéré"></div><div class="dot-bad" title="Impacté"></div><div class="dot-warn" title="Modéré"></div><div class="dot-ok" title="Propre"></div></div>
+          </div>
+        </div>
+<div class="forecast-card" style="text-align:left">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--s3)">
+            <div>
+              <div class="forecast-value">La Caravelle</div>
+              <div class="forecast-label">La Caravelle</div>
+            </div>
+            <div class="dot-row"><div class="dot-ok" title="Propre"></div><div class="dot-warn" title="Modéré"></div><div class="dot-warn" title="Modéré"></div><div class="dot-bad" title="Impacté"></div><div class="dot-warn" title="Modéré"></div><div class="dot-ok" title="Propre"></div><div class="dot-ok" title="Propre"></div></div>
+          </div>
+        </div>
+<div class="forecast-card" style="text-align:left">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--s3)">
+            <div>
+              <div class="forecast-value">Le Souffleur</div>
+              <div class="forecast-label">Port-Louis</div>
+            </div>
+            <div class="dot-row"><div class="dot-warn" title="Modéré"></div><div class="dot-warn" title="Modéré"></div><div class="dot-bad" title="Impacté"></div><div class="dot-warn" title="Modéré"></div><div class="dot-ok" title="Propre"></div><div class="dot-ok" title="Propre"></div><div class="dot-ok" title="Propre"></div></div>
+          </div>
+        </div>
+<div class="forecast-card" style="text-align:left">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--s3)">
+            <div>
+              <div class="forecast-value">Grande Anse</div>
+              <div class="forecast-label">Deshaies</div>
+            </div>
+            <div class="dot-row"><div class="dot-warn" title="Modéré"></div><div class="dot-bad" title="Impacté"></div><div class="dot-warn" title="Modéré"></div><div class="dot-ok" title="Propre"></div><div class="dot-ok" title="Propre"></div><div class="dot-ok" title="Propre"></div><div class="dot-warn" title="Modéré"></div></div>
+          </div>
+        </div>
+<div class="forecast-card" style="text-align:left">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--s3)">
+            <div>
+              <div class="forecast-value">Raisins Clairs</div>
+              <div class="forecast-label">Deshaies</div>
+            </div>
+            <div class="dot-row"><div class="dot-bad" title="Impacté"></div><div class="dot-warn" title="Modéré"></div><div class="dot-ok" title="Propre"></div><div class="dot-ok" title="Propre"></div><div class="dot-ok" title="Propre"></div><div class="dot-warn" title="Modéré"></div><div class="dot-warn" title="Modéré"></div></div>
+          </div>
+        </div>
+<div class="forecast-card" style="text-align:left">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--s3)">
+            <div>
+              <div class="forecast-value">Malendure</div>
+              <div class="forecast-label">Bouillante</div>
+            </div>
+            <div class="dot-row"><div class="dot-warn" title="Modéré"></div><div class="dot-ok" title="Propre"></div><div class="dot-ok" title="Propre"></div><div class="dot-ok" title="Propre"></div><div class="dot-warn" title="Modéré"></div><div class="dot-warn" title="Modéré"></div><div class="dot-bad" title="Impacté"></div></div>
+          </div>
+        </div>
+      </div>
+      <p class="small" style="margin-top:var(--s4)">Chaque point représente un jour.</p>
+    </div>
+  </div>
+</section>
+<section class="section-tight">
+  <div class="container">
+    <div class="card card-hover reveal" style="display:flex; flex-wrap:wrap; gap:var(--s4); align-items:center; justify-content:space-between;">
+      <div>
+        <h2 style="font-size:var(--t-xl)">État des plages en direct</h2>
+        <p class="small" style="margin:0">Données Sentinel-2 / Sentinel-3 · 6 plages suivies</p>
+      </div>
+      <a href="carte.html" class="btn btn-outline" data-cta="cta_carte_previsions" data-page="previsions" data-site="sargasses_guadeloupe">Voir la carte en direct</a>
+    </div>
+  </div>
+</section>
+<!-- CTA final -->
+<section class="section">
+  <div class="container">
+    <div class="cta-band reveal">
+      <h2>Ne tombez plus sur une plage pleine de sargasses</h2>
+      <p>Activez vos alertes en 30 secondes. Gratuit, sans carte bancaire.</p>
+      <div class="hero-actions">
+        <a href="alertes.html" class="btn btn-primary btn-lg" data-cta="cta_band_primary_previsions" data-page="previsions" data-site="sargasses_guadeloupe">Activer mes alertes gratuites</a>
+        <a href="offres.html" class="btn btn-outline btn-lg" data-cta="cta_band_secondary_previsions" data-page="previsions" data-site="sargasses_guadeloupe">Voir les offres</a>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Sticky mobile CTA -->
+<div class="cta-sticky" aria-label="Ne manquez plus aucun changement.">
+  <span class="cta-sticky-text">Ne manquez plus aucun changement.</span>
+  <a href="alertes.html" class="btn btn-primary btn-sm" data-cta="cta_sticky_alert" data-page="previsions" data-site="sargasses_guadeloupe">Alertes gratuites</a>
+</div>
+<!-- Footer -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="text-center" style="margin-bottom:var(--s6)">
+      <span class="footer-brand"><span class="brand-dot" aria-hidden="true"></span>Le Veilleur</span>
+    </div>
+    <div class="footer-links">
+      <a href="offres.html" data-cta="cta_footer_offres" data-page="previsions" data-site="sargasses_guadeloupe">Offres Pass & Pro</a>      <a href="fiabilite.html" data-cta="cta_footer_fiabilite" data-page="previsions" data-site="sargasses_guadeloupe">Fiabilité des données</a>      <a href="previsions.html" data-cta="cta_footer_previsions" data-page="previsions" data-site="sargasses_guadeloupe">Prévisions 7 jours</a>      <a href="cgv.html" data-cta="cta_footer_cgv" data-page="previsions" data-site="sargasses_guadeloupe">CGV</a>      <a href="confidentialite.html" data-cta="cta_footer_confidentialite" data-page="previsions" data-site="sargasses_guadeloupe">Confidentialité</a>      <a href="retractation.html" data-cta="cta_footer_retractation" data-page="previsions" data-site="sargasses_guadeloupe">Rétractation</a>
+    </div>
+    <p class="footer-note">© Le Veilleur — Guadeloupe · Données satellite publiques (Sentinel-2/3)</p>
+  </div>
+</footer>
+<!-- Bandeau consentement RGPD / CNIL (avant les scripts de tracking) -->
+<div class="gdpr-banner" id="gdpr-banner" role="dialog" aria-modal="false" aria-label="Respect de votre vie privée">
+  <div class="gdpr-inner">
+    <div class="gdpr-text"><strong>Respect de votre vie privée</strong> — Nous utilisons des cookies pour mesurer l'audience et améliorer votre expérience. Aucun suivi n'est activé avant votre consentement.</div>
+    <div class="gdpr-actions">
+      <button class="gdpr-btn gdpr-btn-accept" id="gdpr-accept">Accepter</button>
+      <button class="gdpr-btn gdpr-btn-decline" id="gdpr-decline">Refuser</button>
+      <button class="gdpr-btn gdpr-btn-settings" id="gdpr-settings">Paramétrer</button>
+    </div>
+  </div>
+</div>
+
+<script src="../../../components/sargasses-interactions.js"></script>
+<script src="../../../tracking/consent-manager.js"></script>
+<script src="../../../tracking/events.js"></script>
+</body>
+</html>

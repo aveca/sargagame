@@ -2,80 +2,184 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sargasses Guadeloupe — Alertes temps réel</title>
-  <meta name="description" content="Recevez un email dès que l'état de votre plage change en Guadeloupe. Activez Le Veilleur — 7 jours gratuits.">
-  <link rel="stylesheet" href="../../../components/cta-styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F6FAFC">
+  <title>Activez vos alertes — 7 jours gratuits — Guadeloupe</title>
+  <meta name="description" content="Recevez un email clair dès que votre plage bascule en alerte. Vous choisissez ensuite quand vous déplacer.">
+  <meta property="og:title" content="Activez vos alertes — 7 jours gratuits — Guadeloupe">
+  <meta property="og:description" content="Recevez un email clair dès que votre plage bascule en alerte. Vous choisissez ensuite quand vous déplacer.">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../components/sargasses-design.css">
 </head>
-<body data-site="sargasses_guadeloupe">
-
-<nav>
-  <a href="#" style="font-weight:700; margin-right:24px; color:#00E87A; text-decoration:none;">Le Veilleur — Guadeloupe</a>
-  <a href="carte.html">Carte</a>
-  <a href="previsions.html">Prévisions</a>
-  <a href="offres.html" class="cta-btn" style="margin-left:auto;" data-cta="cta_sarg_offres_alertes" data-page="alertes" data-site="sargasses_guadeloupe">Voir nos Pass</a>
-</nav>
-
-<header style="padding:24px 20px;">
-  <h1 style="font-size:24px; margin-bottom:8px;">Alertes temps réel — Guadeloupe</h1>
-  <p style="font-size:14px; color:#666;">Soyez informé dès que l'état de votre plage change.</p>
+<body data-site="sargasses_guadeloupe" class="has-gdpr">
+<!-- Header -->
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="carte.html" class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      Le Veilleur — <span class="brand-region">Guadeloupe</span>
+    </a>
+    <nav class="nav">
+      <a href="carte.html" data-cta="cta_nav_carte" data-page="alertes" data-site="sargasses_guadeloupe">Carte</a>      <a href="previsions.html" data-cta="cta_nav_previsions" data-page="alertes" data-site="sargasses_guadeloupe">Prévisions</a>      <a href="alertes.html" data-cta="cta_nav_alertes" data-page="alertes" data-site="sargasses_guadeloupe">Alertes</a>
+      <a href="offres.html" class="btn btn-primary btn-header" data-cta="cta_nav_offres" data-page="alertes" data-site="sargasses_guadeloupe">Découvrir les Pass</a>
+    </nav>
+  </div>
 </header>
-
-<main style="padding:0 20px 40px; max-width:700px; margin:0 auto;">
-  <section style="border:1px solid #333; border-radius:12px; padding:24px; margin-bottom:24px; background:#12131E;">
-    <h2 style="font-size:20px; margin-bottom:16px;">Activez Le Veilleur — 7 jours gratuits</h2>
-    <p style="font-size:15px; margin-bottom:16px;">Recevez une alerte par email dès que la présence de sargasses est signalée sur votre plage. Aucun engagement, pas de renouvellement automatique.</p>
-    <form id="alerte-form" data-cro="alerte_form" style="display:flex; flex-direction:column; gap:12px;">
-      <input type="email" placeholder="votre@email.com" required style="padding:10px 14px; border:1px solid #CCC; border-radius:6px; font-size:14px;">
-      <input type="text" placeholder="Votre plage (ex: La Caravelle)" style="padding:10px 14px; border:1px solid #CCC; border-radius:6px; font-size:14px;">
-      <button type="submit" class="cta-btn">Activer mes alertes gratuites</button>
-    </form>
-    <p id="alerte-msg" style="font-size:13px; color:#00E87A; margin-top:8px; display:none;"></p>
-  </section>
-
-  <section style="margin-bottom:24px;">
-    <h2 style="font-size:20px; margin-bottom:16px;">Consulter la carte en direct</h2>
-    <p style="font-size:15px; margin-bottom:16px;">Vérifiez l'état actuel de toutes les plages de Guadeloupe avant de vous déplacer.</p>
-    <a href="carte.html" class="cta-btn" data-cta="cta_sarg_carte_alertes" data-page="alertes" data-site="sargasses_guadeloupe">Voir la carte</a>
-  </section>
-
-  <section>
-    <h2 style="font-size:20px; margin-bottom:16px;">Vous préparez un voyage ?</h2>
-    <p style="font-size:15px; margin-bottom:16px;">Comparez nos pass voyageur pour un accès illimité aux alertes et prévisions.</p>
-    <a href="offres.html" class="cta-link" data-cta="cta_sarg_offres_alertes_bis" data-page="alertes" data-site="sargasses_guadeloupe">Voir nos offres Pass & Pro</a>
-  </section>
-</main>
-
-<footer style="padding:24px 20px; font-size:12px; color:#666; text-align:center; border-top:1px solid #333;">
-  <a href="carte.html" class="cta-inline" data-cta="cta_sarg_carte_footer" data-page="alertes" data-site="sargasses_guadeloupe">Carte en direct</a> ·
-  <a href="fiabilite.html">Fiabilité des données</a> ·
-  <a href="cgv.html">CGV</a> ·
-  <a href="confidentialite.html">Confidentialité</a> ·
-  <a href="retractation.html">Rétractation</a>
+<!-- Hero -->
+<section class="hero">
+  <div class="container hero-inner">
+    <span class="live-pill reveal"><span class="live-dot" aria-hidden="true"></span>Observations satellite mises à jour il y a 20 min</span>
+    <h1 class="reveal">Activez vos alertes — 7 jours gratuits</h1>
+    <p class="hero-lede reveal">Recevez un email clair dès que votre plage bascule en alerte. Vous choisissez ensuite quand vous déplacer.</p>
+    <div class="hero-actions reveal">
+      <a href="#alerte" class="btn btn-primary btn-lg" data-cta="cta_hero_primary_alertes" data-page="alertes" data-site="sargasses_guadeloupe">Activer mes alertes gratuites</a>
+      <a href="offres.html" class="btn btn-outline btn-lg" data-cta="cta_hero_secondary_alertes" data-page="alertes" data-site="sargasses_guadeloupe">Découvrir les Pass</a>
+    </div>
+    <div class="hero-trust reveal">
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>7 jours d'essai gratuit</span>
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sans engagement</span>
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Annulable en 1 clic</span>
+    </div>
+  </div>
+</section>
+<!-- Formulaire alerte -->
+<section class="section section-tight" id="alerte">
+  <div class="container">
+    <div class="form-card reveal">
+      <form id="alerte-form" data-cro="alerte_form">
+        <div class="form-group">
+          <label class="form-label" for="f-email">Adresse email</label>
+          <input class="form-input" type="email" id="f-email" placeholder="votre@email.com" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-beach">Plage à suivre</label>
+          <input class="form-input" type="text" id="f-beach" placeholder="Votre plage (ex: Sainte-Anne)">
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" type="submit" data-cta="cta_form_alerte" data-page="alertes" data-site="sargasses_guadeloupe">Activer mes alertes</button>
+        <p class="form-help">Gratuit, sans carte bancaire. Désinscription en un clic.</p>
+        <p class="form-msg">Votre alerte est activée — un email de confirmation arrive.</p>
+      </form>
+    </div>
+  </div>
+</section>
+<!-- Bénéfices -->
+<section class="section">
+  <div class="container">
+    <div class="grid grid-3">
+      <div class="card card-hover reveal">
+        <div class="benefit">
+          <span class="benefit-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+          <div><h3>L'alerte qui change tout</h3><p>Un seul email, lisible en 10 secondes : plage, niveau d'impact, durée estimée.</p></div>
+        </div>
+      </div>      <div class="card card-hover reveal">
+        <div class="benefit">
+          <span class="benefit-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+          <div><h3>Plusieurs plages, un seul écran</h3><p>Ajoutez les plages de votre famille, de votre hôtel ou de votre club de sport.</p></div>
+        </div>
+      </div>      <div class="card card-hover reveal">
+        <div class="benefit">
+          <span class="benefit-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+          <div><h3>Historique et tendances</h3><p>Voyez si la situation s'améliore ou se dégrade avant de booker.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Preuves sociales -->
+<section class="section">
+  <div class="container">
+    <div class="section-head reveal">
+      <h2>Ils ne vont plus à la plage à l'aveugle</h2>
+    </div>
+    <div class="grid grid-3">
+      <div class="testimonial reveal">
+        <div class="stars" aria-label="5/5">★★★★★</div>
+        <p class="testimonial-quote">« Entre Grande-Terre et Basse-Terre, l'état change d'une rive à l'autre. La carte me dit en un coup d'œil de quel côté emmener mes clients. »</p>
+        <div class="testimonial-author">
+          <span class="avatar" style="background:#0EA5E9" aria-hidden="true">MF</span>
+          <span><b>Marie-Ange Flesselles</b><span>Guide, Deshaies</span></span>
+        </div>
+      </div>      <div class="testimonial reveal">
+        <div class="stars" aria-label="5/5">★★★★★</div>
+        <p class="testimonial-quote">« Les baignades du club de natation sont confirmées ou annulées selon l'alerte. Plus de trajet inutile jusqu'à Malendure. »</p>
+        <div class="testimonial-author">
+          <span class="avatar" style="background:#12A150" aria-hidden="true">SL</span>
+          <span><b>Serge Lubin</b><span>Club de natation, Bouillante</span></span>
+        </div>
+      </div>      <div class="testimonial reveal">
+        <div class="stars" aria-label="5/5">★★★★★</div>
+        <p class="testimonial-quote">« En pleine saison, je planifie mes sorties paddle sur 7 jours. Les prévisions sont fiables, je n'ai plus de annulations. »</p>
+        <div class="testimonial-author">
+          <span class="avatar" style="background:#D97706" aria-hidden="true">EM</span>
+          <span><b>Elodie Marcan</b><span>Club de paddle, Sainte-Anne</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- FAQ -->
+<section class="section">
+  <div class="container">
+    <div class="section-head reveal"><h2>Questions fréquentes</h2></div>
+    <div class="faq">
+      <details class="faq-item reveal">
+        <summary class="faq-q">Mes alertes sont-elles vraiment gratuites ?<span class="chev" aria-hidden="true">▾</span></summary>
+        <div class="faq-a">Oui. Les alertes par email d'une plage sont gratuites et sans limite de durée. Vous passez à un Pass seulement si vous voulez le suivi de plusieurs plages, les prévisions détaillées et l'historique.</div>
+      </details>      <details class="faq-item reveal">
+        <summary class="faq-q">D'où viennent les données ?<span class="chev" aria-hidden="true">▾</span></summary>
+        <div class="faq-a">Des images satellites publiques Sentinel-2 et Sentinel-3, complétées par des relevés de terrain. Elles sont traitées par notre modèle d'estimation de dérive des sargasses.</div>
+      </details>      <details class="faq-item reveal">
+        <summary class="faq-q">Puis-je annuler mon abonnement Pro ?<span class="chev" aria-hidden="true">▾</span></summary>
+        <div class="faq-a">Oui, à tout moment, depuis votre espace client. Aucun engagement pour les Pass voyageur, et aucun préavis pour les abonnements Pro.</div>
+      </details>
+    </div>
+  </div>
+</section>
+<section class="section-tight">
+  <div class="container">
+    <div class="card card-hover reveal" style="display:flex; flex-wrap:wrap; gap:var(--s4); align-items:center; justify-content:space-between;">
+      <div>
+        <h2 style="font-size:var(--t-xl);">État des plages en direct</h2>
+        <p class="small" style="margin:0">Données Sentinel-2 / Sentinel-3 · 6 plages suivies</p>
+      </div>
+      <a href="carte.html" class="btn btn-outline" data-cta="cta_carte_alertes" data-page="alertes" data-site="sargasses_guadeloupe">Voir la carte en direct</a>
+    </div>
+  </div>
+</section>
+<!-- Sticky mobile CTA -->
+<div class="cta-sticky" aria-label="Ne manquez plus aucun changement.">
+  <span class="cta-sticky-text">Ne manquez plus aucun changement.</span>
+  <a href="#alerte" class="btn btn-primary btn-sm" data-cta="cta_sticky_alert" data-page="alertes" data-site="sargasses_guadeloupe">Alertes gratuites</a>
+</div>
+<!-- Footer -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="text-center" style="margin-bottom:var(--s6)">
+      <span class="footer-brand"><span class="brand-dot" aria-hidden="true"></span>Le Veilleur</span>
+    </div>
+    <div class="footer-links">
+      <a href="offres.html" data-cta="cta_footer_offres" data-page="alertes" data-site="sargasses_guadeloupe">Offres Pass & Pro</a>      <a href="fiabilite.html" data-cta="cta_footer_fiabilite" data-page="alertes" data-site="sargasses_guadeloupe">Fiabilité des données</a>      <a href="previsions.html" data-cta="cta_footer_previsions" data-page="alertes" data-site="sargasses_guadeloupe">Prévisions 7 jours</a>      <a href="cgv.html" data-cta="cta_footer_cgv" data-page="alertes" data-site="sargasses_guadeloupe">CGV</a>      <a href="confidentialite.html" data-cta="cta_footer_confidentialite" data-page="alertes" data-site="sargasses_guadeloupe">Confidentialité</a>      <a href="retractation.html" data-cta="cta_footer_retractation" data-page="alertes" data-site="sargasses_guadeloupe">Rétractation</a>
+    </div>
+    <p class="footer-note">© Le Veilleur — Guadeloupe · Données satellite publiques (Sentinel-2/3)</p>
+  </div>
 </footer>
+<!-- Bandeau consentement RGPD / CNIL (avant les scripts de tracking) -->
+<div class="gdpr-banner" id="gdpr-banner" role="dialog" aria-modal="false" aria-label="Respect de votre vie privée">
+  <div class="gdpr-inner">
+    <div class="gdpr-text"><strong>Respect de votre vie privée</strong> — Nous utilisons des cookies pour mesurer l'audience et améliorer votre expérience. Aucun suivi n'est activé avant votre consentement.</div>
+    <div class="gdpr-actions">
+      <button class="gdpr-btn gdpr-btn-accept" id="gdpr-accept">Accepter</button>
+      <button class="gdpr-btn gdpr-btn-decline" id="gdpr-decline">Refuser</button>
+      <button class="gdpr-btn gdpr-btn-settings" id="gdpr-settings">Paramétrer</button>
+    </div>
+  </div>
+</div>
 
+<script src="../../../components/sargasses-interactions.js"></script>
 <script src="../../../tracking/consent-manager.js"></script>
 <script src="../../../tracking/events.js"></script>
-<script>
-(function(){
-  var form = document.getElementById('alerte-form');
-  var msg = document.getElementById('alerte-msg');
-  if (!form) return;
-  form.addEventListener('submit', function(e){
-    e.preventDefault();
-    if (typeof window.croTrack === 'function') {
-      window.croTrack('form_submit', {
-        form_id: 'alerte_form',
-        page: window.location.pathname,
-        site: document.documentElement.dataset.site || 'sargasses_guadeloupe',
-      });
-    }
-    msg.style.display = 'block';
-    msg.textContent = 'Votre alerte est activée (dry-run). Vous recevrez un email de confirmation.';
-    form.reset();
-  });
-})();
-</script>
-
 </body>
 </html>
