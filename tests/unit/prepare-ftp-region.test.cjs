@@ -27,6 +27,39 @@ const hadOriginalDist = fs.existsSync(dist)
 // (.dist-prepare-ftp-region-backup-*), la preview servait du 404 et les gates
 // suivants (smoke, budget) tournaient dans le vide. fs.cpSync lit les fichiers
 // (jamais l'entree de repertoire) : deterministe et fiable.
+// Purge des reliquats des executions precedentes. Le backup porte le PID du
+// processus createur : un dossier dont le PID est MORT est un orphelin, un
+// dossier dont le PID VIT appartient a une execution EN COURS. On ne touche
+// JAMAIS a un backup vivant : un autre agent peut executer ce test dans le meme
+// worktree au meme moment. Processus termine = $LASTEXITCODE 259 sous Windows
+// (verrou residuel) ; le catch precedent avalait cet echec en silence, ce qui
+// laissait 126,7 Mo par execution ratee (mesure du 2026-11-29 : 380 Mo, trois
+// orphelins) sans qu'aucun gate ne le signale.
+const backupIsOrphan = (name) => {
+  const m = /^\.dist-prepare-ftp-region-backup-(\d+)$/.exec(name)
+  if (!m) return false
+  const pid = Number(m[1])
+  if (pid === process.pid) return false
+  try {
+    process.kill(pid, 0)
+    return false // PID vivant (0) OU protege (EPERM) : on n'y touche pas
+  } catch (err) {
+    return err.code === 'ESRCH' // seul un processus inexistant est un orphelin
+  }
+}
+const purgeOrphanBackups = () => {
+  for (const entry of fs.readdirSync(ROOT)) {
+    if (!backupIsOrphan(entry)) continue
+    try {
+      fs.rmSync(path.join(ROOT, entry), { recursive: true, force: true })
+      console.log('  + reliquat ' + entry + ' (PID mort) purge')
+    } catch (err) {
+      console.error('  ! reliquat ' + entry + ' non purgeable : ' + err.code + ' (a nettoyer a la main)')
+    }
+  }
+}
+purgeOrphanBackups()
+
 const restoreRealDist = (() => {
   let done = false
   return () => {
@@ -35,7 +68,11 @@ const restoreRealDist = (() => {
     if (fs.existsSync(dist)) fs.rmSync(dist, { recursive: true, force: true })
     if (hadOriginalDist && fs.existsSync(distBackup)) {
       fs.cpSync(distBackup, dist, { recursive: true })
-      try { fs.rmSync(distBackup, { recursive: true, force: true }) } catch (_) {}
+      try {
+        fs.rmSync(distBackup, { recursive: true, force: true })
+      } catch (err) {
+        console.error('  ! backup ' + path.basename(distBackup) + ' non supprimable : ' + err.code + ' (reliquat signale, pas avale)')
+      }
     }
   }
 })()
@@ -72,6 +109,11 @@ fs.writeFileSync(path.join(dist, '.htpasswd'), 'admin:FAKE_TEST_ENTRY_DO_NOT_USE
 execSync('node scripts/prepare-ftp.cjs', { cwd: ROOT, env: { ...process.env, VITE_REGION: 'mq' }, encoding: 'utf8' })
 
 const mqFtp = path.join(ROOT, 'martinique-ftp')
+// Region mq = build PARTAGE historique : prepare-ftp.cjs produit AUSSI
+// guadeloupe-ftp/ (miroir GP colle par-dessus). Le test doit le nettoyer, sinon
+// 114 Mo restent sur le disque a chaque execution (mesure du 2026-11-29).
+const gpFtp = path.join(ROOT, 'guadeloupe-ftp')
+if (fs.existsSync(gpFtp)) fs.rmSync(gpFtp, { recursive: true, force: true })
 
 // 3. Vérifications : protections FTP présentes
 check('.htaccess présent dans le FTP mq', fs.existsSync(path.join(mqFtp, '.htaccess')))
@@ -110,7 +152,9 @@ fs.rmSync(puFtp, { recursive: true, force: true })
 
 // ── 8. Nettoyage ──
 fs.rmSync(mqFtp, { recursive: true, force: true })
-if (fs.existsSync(puFtp)) fs.rmSync(puFtp, { recursive: true, force: true })
+for (const leftover of [gpFtp, puFtp]) {
+  if (fs.existsSync(leftover)) fs.rmSync(leftover, { recursive: true, force: true })
+}
 restoreRealDist()
 
 console.log(`\n${passed}/14 assertions passed - packaging FTP préserve l'index régional et protège .htaccess / _private.\n`)
