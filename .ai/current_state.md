@@ -31,6 +31,7 @@
 - [ ] BUG-2026-017 (P2) : le skin `.theme-comic` (`Themes.css:74-78`) écrase tout style inline des boutons (`!important`) → la pastille « Fermer » et les CTA du paywall sont blancs à bordure noire, PAS ce que dit le JSX. Décision fondateur requise : garder le skin OU sortir le paywall du skin. Hors allowlist Pages aujourd'hui.
 - [ ] BUG-2026-016 (P2) : `app-runtime.css:95` + `Themes.css:89` gonflent la poignée des 3 feuilles modales ; corrigé localement dans le paywall seulement.
 - [ ] Ligne « Mollie · paiement sécurisé » du classique à 3,73:1 (échec AA) — visible derrière `?passui=0`.
+- [ ] **BUG-2026-018 (P3 procédural)** : `post-deploy-verify` a échoué sur `satellite_freshness` seul (donnée ERDDAP en retard de 37 h, seuil 36 h) alors que les 6 déploiements et les 12 autres contrôles par domaine étaient verts. **Aucun lien avec le contenu du merge** (preuve arithmétique : 1 h 40 d'horloge séparent le verdict du déploiement précédent). Conséquence : l'état du run est `DEPLOYED_PENDING_VERIFICATION`, pas `PRODUCTION_VERIFIED` — **pas parce que le déploiement est douteux**, mais parce qu'une donnée tierce est hors délai. Tout merge arrivant entre 00:00Z et 03:00Z reproduira l'échec. Décision fondateur : distinguer « donnée amont périmée » de « déploiement douteux » dans le verdict de certification.
 
 ### Prochaine action recommandée
 1. PR + merge auto sous verrou de certification (`test-frontend` + `perf` verts SUR LE SHA EXACT) puis surveillance du déploiement automatique — Rôle : devops_agent
@@ -38,10 +39,12 @@
 3. Critique détaillée du fondateur sur le rendu (toujours attendue) → itération suivante — Rôle : ui_agent
 
 ### Branche / PR
-- Branche : `agent/ui/paywall-v3-polish-20261129`
-- Base : `origin/main` `265e07ed7`
-- Commit head : voir `git rev-parse HEAD` après commit (rapport de fin)
-- PR : à créer
+- Branche : `agent/ui/paywall-v3-polish-20261129` (poussée, mergée, supprimable)
+- Base : `origin/main` `265e07ed7` → **`main` est maintenant à `debadf9ff3`**
+- Commit head : `775798ee7a968e303a5fbf2e3fe8cf847caec458` — 5 fichiers, aucun préexistant non suivi dedans (`git show --name-only` vérifié)
+- PR : **#1539 — MERGÉE** sous verrou de certification (`test-frontend` + `perf` + `lighthouse-report` verts SUR LE SHA EXACT `775798ee7`, runs 46209743917 / 46209743948 ; GitGuardian + Devin verts ; `mergeStateStatus: CLEAN`) → merge commit **`debadf9ff3dd29fd8f1696d7632e92b75f6b8de0`**
+- **Déployé automatiquement** : `Cloudflare Production` run 46210671158 — 6 builds ✅, `mollie-live-gate` ✅, `certification-gate` ✅, 6 Workers ✅, 6 Pages ✅, `verify-fleet` ✅, `Pages Code-Only Release` ✅ (allowlist respectée). **Seul `post-deploy-verify` échoue, sur UN contrôle** : `satellite_freshness` (2244 min ≥ 2160 min). **Non-causalité prouvée par l'arithmétique** : observation ERDDAP `2026-11-27T12:00:00Z` ; le déploiement précédent (`8f3836248a`, 28/11 23:40Z) passait à 35,67 h < 36 h, le nôtre (29/11 01:19Z) est contrôlé à 37,33 h — **1 h 40 d'horloge** séparent les deux verdicts, pour un diff qui ne change que du JSX de paywall. Consigné **BUG-2026-018** ; le dépôt note déjà que « re-run ne corrige PAS (ERDDAP en retard) » → pas de re-run futile.
+- **PREUVE LIVE INDÉPENDANTE (lecture seule, hors CI)** : les 6 domaines en HTTP 200 ; chunk `PremiumModal-*.js` de chacun (`mq CExO5f7x`, `gp ByA5u-CZ`, `florida kLKIP8kA`, `puntacana C5yJgFAe`, `rivieramaya B-ot5JXl`, `tulum DVvnl28-`) contient **exactement 1 `U+00A0`** (dans `nbUnit`), **0 `sheet-handle`**, les marqueurs V2 `Le moins cher par jour` + `passui=0`, le libellé `Débloquer`, `sg_pass_offer_view`, 22 `aria-label`. Aucune requête de paiement émise.
 
 ## 2026-11-29 · PASS-STOREFRONT-V2 MERGÉ + LIVRÉ EN PRODUCTION + correctif du gate de release Pages (PR #1536, #1537) · Agent: devops_agent (OpenCode)
 
