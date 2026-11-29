@@ -2,65 +2,193 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sargasses Martinique — Offres & Pass</title>
-  <meta name="description" content="Pass voyageur 7j 7,99 €, 30j 14,99 €, saison 24,99 €. Abonnement Pro 79 €/mois ou 690 €/an. Paiement Stripe sécurisé.">
-  <link rel="stylesheet" href="../../../components/cta-styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F6FAFC">
+  <title>Nos offres Pass & Pro — Martinique</title>
+  <meta name="description" content="Accès immédiat après paiement. Aucune reconduction automatique pour les Pass voyageur.">
+  <meta property="og:title" content="Nos offres Pass & Pro — Martinique">
+  <meta property="og:description" content="Accès immédiat après paiement. Aucune reconduction automatique pour les Pass voyageur.">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../components/sargasses-design.css">
 </head>
-<body data-site="sargasses_martinique">
-
-<nav>
-  <a href="#" style="font-weight:700; margin-right:24px; color:#00E87A; text-decoration:none;">Le Veilleur — Martinique</a>
-  <a href="carte.html">Carte</a>
-  <a href="previsions.html">Prévisions</a>
-  <a href="alertes.html">Alertes</a>
-</nav>
-
-<header style="padding:24px 20px; text-align:center;">
-  <h1 style="font-size:24px; margin-bottom:8px;">Nos offres Pass & Pro</h1>
-  <p style="font-size:14px; color:#666;">Accès immédiat après paiement. Pas de reconduction automatique pour les pass voyageur.</p>
+<body data-site="sargasses_martinique" class="has-gdpr">
+<!-- Header -->
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="carte.html" class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      Le Veilleur — <span class="brand-region">Martinique</span>
+    </a>
+    <nav class="nav">
+      <a href="carte.html" data-cta="cta_nav_carte" data-page="offres" data-site="sargasses_martinique">Carte</a>      <a href="previsions.html" data-cta="cta_nav_previsions" data-page="offres" data-site="sargasses_martinique">Prévisions</a>      <a href="alertes.html" data-cta="cta_nav_alertes" data-page="offres" data-site="sargasses_martinique">Alertes</a>
+      <a href="offres.html" class="btn btn-primary btn-header" data-cta="cta_nav_offres" data-page="offres" data-site="sargasses_martinique">Découvrir les Pass</a>
+    </nav>
+  </div>
 </header>
-
-<section style="padding:0 20px 40px; max-width:700px; margin:0 auto;">
-  <div style="border:1px solid #333; border-radius:12px; padding:24px; margin-bottom:16px; background:#12131E;">
-    <h3 style="font-size:18px; margin-bottom:12px;">Pass Voyageur 7 jours</h3>
-    <p style="font-size:14px; margin-bottom:16px;">Accès aux alertes et prévisions pour 7 jours. Paiement unique.</p>
-    <a href="https://buy.stripe.com/TEST_PASS7_MQ" class="cta-btn" data-cta="cta_pass7" data-page="offres" data-site="sargasses_martinique">Acheter Pass 7 jours (7,99 €)</a>
+<!-- Hero -->
+<section class="hero">
+  <div class="container hero-inner">
+    <span class="live-pill reveal"><span class="live-dot" aria-hidden="true"></span>Observations satellite mises à jour il y a 20 min</span>
+    <h1 class="reveal">Nos offres Pass & Pro</h1>
+    <p class="hero-lede reveal">Accès immédiat après paiement. Aucune reconduction automatique pour les Pass voyageur.</p>
+    <div class="hero-actions reveal">
+      <a href="alertes.html" class="btn btn-primary btn-lg" data-cta="cta_hero_primary_offres" data-page="offres" data-site="sargasses_martinique">Activer mes alertes gratuites</a>
+      <a href="#offres" class="btn btn-outline btn-lg" data-cta="cta_hero_secondary_offres" data-page="offres" data-site="sargasses_martinique">Découvrir les Pass</a>
+    </div>
+    <div class="hero-trust reveal">
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>7 jours d'essai gratuit</span>
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sans engagement</span>
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Annulable en 1 clic</span>
+    </div>
   </div>
-
-  <div style="border:1px solid #333; border-radius:12px; padding:24px; margin-bottom:16px; background:#12131E;">
-    <h3 style="font-size:18px; margin-bottom:12px;">Pass Voyageur 30 jours</h3>
-    <p style="font-size:14px; margin-bottom:16px;">Accès aux alertes et prévisions pour 30 jours. Paiement unique.</p>
-    <a href="https://buy.stripe.com/TEST_PASS30_MQ" class="cta-btn" data-cta="cta_pass30" data-page="offres" data-site="sargasses_martinique">Acheter Pass 30 jours (14,99 €)</a>
-  </div>
-
-  <div style="border:1px solid #333; border-radius:12px; padding:24px; margin-bottom:16px; background:#12131E;">
-    <h3 style="font-size:18px; margin-bottom:12px;">Pass Saison</h3>
-    <p style="font-size:14px; margin-bottom:16px;">Accès pour toute la saison sargasses (avril-septembre). Paiement unique.</p>
-    <a href="https://buy.stripe.com/TEST_PASSSAISON_MQ" class="cta-btn" data-cta="cta_passSaison" data-page="offres" data-site="sargasses_martinique">Acheter Pass Saison (24,99 €)</a>
-  </div>
-
-  <h3 style="font-size:18px; margin:32px 0 12px;">Abonnement Pro</h3>
-  <div style="border:1px solid #00E87A; border-radius:12px; padding:24px; margin-bottom:16px; background:#12131E;">
-    <strong>Pro Mensuel — 79 €/mois</strong><br>
-    <a href="https://buy.stripe.com/TEST_PRO_M_MQ" class="cta-btn" data-cta="cta_proM" data-page="offres" data-site="sargasses_martinique">S'abonner Pro Mensuel (79 €/mois)</a>
-  </div>
-  <div style="border:1px solid #333; border-radius:12px; padding:24px; margin-bottom:16px; background:#12131E;">
-    <strong>Pro Annuel — 690 €/an</strong><br>
-    <a href="https://buy.stripe.com/TEST_PRO_A_MQ" class="cta-link" data-cta="cta_proA" data-page="offres" data-site="sargasses_martinique">S'abonner Pro Annuel (690 €/an)</a>
-  </div>
-
-  <h4 style="font-size:14px; margin:32px 0 12px;">Vous êtes un professionnel ?</h4>
-  <form data-cro="b2b_form" style="display:flex; gap:8px; flex-wrap:wrap;">
-    <input type="text" placeholder="Nom" style="padding:8px; flex:1; min-width:120px;">
-    <input type="email" placeholder="Email" style="padding:8px; flex:1; min-width:160px;">
-    <input type="text" placeholder="Plage" style="padding:8px; flex:1; min-width:120px;">
-    <button type="submit" class="cta-btn" style="padding:8px 16px; font-size:13px;">Contacter</button>
-  </form>
 </section>
+<!-- Offres -->
+<section class="section" id="offres">
+  <div class="container">
+    <div class="section-head reveal">
+      <h2>Nos offres</h2>
+      <p>Choisissez la formule qui correspond à votre séjour.</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="price-card reveal">
+        
+        <div class="price-name">Pass Voyageur 7 jours</div>
+        <div class="price-amount">€7,99</div>
+        <div class="price-per">paiement unique</div>
+        <ul class="price-features">
+<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Suivi d'1 plage pendant 7 jours</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Alertes email par email</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Prévisions 7 jours détaillées</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Historique de vos 7 derniers jours</span></li>
+        </ul>
+        <a href="https://buy.stripe.com/TEST_PASS7_MQ" class="btn btn-primary btn-block price-cta" data-cta="cta_pass7" data-page="offres" data-site="sargasses_martinique">Acheter le Pass 7 jours</a>
+        <p class="price-note">Lien Stripe en mode test</p>
+      </div>      <div class="price-card is-featured reveal">
+        <span class="price-badge">Le plus choisi</span>
+        <div class="price-name">Pass Voyageur 30 jours</div>
+        <div class="price-amount">€14,99</div>
+        <div class="price-per">paiement unique</div>
+        <ul class="price-features">
+<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Suivi de 3 plages pendant 30 jours</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Alertes email prioritaires</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Prévisions 7 jours par plage</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Historique complet du séjour</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Idéal pour un voyage de 2 à 4 semaines</span></li>
+        </ul>
+        <a href="https://buy.stripe.com/TEST_PASS30_MQ" class="btn btn-primary btn-block price-cta" data-cta="cta_pass30" data-page="offres" data-site="sargasses_martinique">Acheter le Pass 30 jours</a>
+        <p class="price-note">Lien Stripe en mode test</p>
+      </div>      <div class="price-card reveal">
+        
+        <div class="price-name">Pass Saison</div>
+        <div class="price-amount">€24,99</div>
+        <div class="price-per">paiement unique</div>
+        <ul class="price-features">
+<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Plages illimitées, avril à septembre</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Alertes illimitées</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Suppression des publicités</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Historique de toute la saison</span></li>
+        </ul>
+        <a href="https://buy.stripe.com/TEST_PASSSAISON_MQ" class="btn btn-primary btn-block price-cta" data-cta="cta_passSaison" data-page="offres" data-site="sargasses_martinique">Acheter le Pass Saison</a>
+        <p class="price-note">Lien Stripe en mode test</p>
+      </div>      <div class="price-card reveal">
+        
+        <div class="price-name">Pro Mensuel</div>
+        <div class="price-amount">€79</div>
+        <div class="price-per">par mois</div>
+        <ul class="price-features">
+<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Accès API et export de données</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Toutes les plages de la région</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Tableau de bord multi-plages</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Alertes webhook temps réel</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Support prioritaire</span></li>
+        </ul>
+        <a href="https://buy.stripe.com/TEST_PRO_M_MQ" class="btn btn-primary btn-block price-cta" data-cta="cta_proM" data-page="offres" data-site="sargasses_martinique">S'abonner — Pro Mensuel</a>
+        <p class="price-note">Lien Stripe en mode test</p>
+      </div>      <div class="price-card reveal">
+        
+        <div class="price-name">Pro Annuel</div>
+        <div class="price-amount">€690</div>
+        <div class="price-per">par an</div>
+        <ul class="price-features">
+<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Tout le Pro Mensuel, 2 mois offerts</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Facturation annuelle unique</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Export en masse illimité</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Support dédié</span></li>
+        </ul>
+        <a href="https://buy.stripe.com/TEST_PRO_A_MQ" class="btn btn-primary btn-block price-cta" data-cta="cta_proA" data-page="offres" data-site="sargasses_martinique">S'abonner — Pro Annuel</a>
+        <p class="price-note">Lien Stripe en mode test</p>
+      </div>
+    </div>
+    <div class="guarantee-band reveal" style="margin-top:var(--s8)">
+      <span class="g-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Paiement sécurisé Stripe</span>
+      <span class="g-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Accès immédiat après paiement</span>
+      <span class="g-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Satisfait ou remboursé 14 jours</span>
+    </div>
+  </div>
+</section>
+<!-- Formulaire Pro -->
+<section class="section section-tight">
+  <div class="container">
+    <div class="card reveal" style="max-width:640px; margin:0 auto;">
+      <h2 style="font-size:var(--t-xl);">Vous êtes un professionnel ?</h2>
+      <p class="small">Accès API, données en masse et tableau de bord multi-plages pour votre hôtel, club ou tour-opérateur.</p>
+      <form data-cro="b2b_form" style="display:grid; gap:var(--s3); margin-top:var(--s4)">
+        <input class="form-input" type="text" placeholder="Nom / Société">
+        <input class="form-input" type="email" placeholder="Email professionnel">
+        <button class="btn btn-outline btn-block" type="submit" data-cta="cta_b2b_offres" data-page="offres" data-site="sargasses_martinique">Être contacté par l'équipe Pro</button>
+        <p class="form-msg">Demande envoyée — l'équipe Pro vous répond sous 24 h.</p>
+      </form>
+    </div>
+  </div>
+</section>
+<!-- FAQ -->
+<section class="section">
+  <div class="container">
+    <div class="section-head reveal"><h2>Questions fréquentes</h2></div>
+    <div class="faq">
+      <details class="faq-item reveal">
+        <summary class="faq-q">Mes alertes sont-elles vraiment gratuites ?<span class="chev" aria-hidden="true">▾</span></summary>
+        <div class="faq-a">Oui. Les alertes par email d'une plage sont gratuites et sans limite de durée. Vous passez à un Pass seulement si vous voulez le suivi de plusieurs plages, les prévisions détaillées et l'historique.</div>
+      </details>      <details class="faq-item reveal">
+        <summary class="faq-q">D'où viennent les données ?<span class="chev" aria-hidden="true">▾</span></summary>
+        <div class="faq-a">Des images satellites publiques Sentinel-2 et Sentinel-3, complétées par des relevés de terrain. Elles sont traitées par notre modèle d'estimation de dérive des sargasses.</div>
+      </details>      <details class="faq-item reveal">
+        <summary class="faq-q">Puis-je annuler mon abonnement Pro ?<span class="chev" aria-hidden="true">▾</span></summary>
+        <div class="faq-a">Oui, à tout moment, depuis votre espace client. Aucun engagement pour les Pass voyageur, et aucun préavis pour les abonnements Pro.</div>
+      </details>
+    </div>
+  </div>
+</section>
+<!-- CTA final -->
+<section class="section">
+  <div class="container">
+    <div class="cta-band reveal">
+      <h2>Ne tombez plus sur une plage pleine de sargasses</h2>
+      <p>Activez vos alertes en 30 secondes. Gratuit, sans carte bancaire.</p>
+      <div class="hero-actions">
+        <a href="alertes.html" class="btn btn-primary btn-lg" data-cta="cta_band_primary_offres" data-page="offres" data-site="sargasses_martinique">Activer mes alertes gratuites</a>
+        <a href="#offres" class="btn btn-outline btn-lg" data-cta="cta_band_secondary_offres" data-page="offres" data-site="sargasses_martinique">Voir les offres</a>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Sticky mobile CTA -->
+<div class="cta-sticky" aria-label="Ne manquez plus aucun changement.">
+  <span class="cta-sticky-text">Ne manquez plus aucun changement.</span>
+  <a href="alertes.html" class="btn btn-primary btn-sm" data-cta="cta_sticky_alert" data-page="offres" data-site="sargasses_martinique">Alertes gratuites</a>
+</div>
+<!-- Footer -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="text-center" style="margin-bottom:var(--s6)">
+      <span class="footer-brand"><span class="brand-dot" aria-hidden="true"></span>Le Veilleur</span>
+    </div>
+    <div class="footer-links">
+      <a href="offres.html" data-cta="cta_footer_offres" data-page="offres" data-site="sargasses_martinique">Offres Pass & Pro</a>      <a href="fiabilite.html" data-cta="cta_footer_fiabilite" data-page="offres" data-site="sargasses_martinique">Fiabilité des données</a>      <a href="previsions.html" data-cta="cta_footer_previsions" data-page="offres" data-site="sargasses_martinique">Prévisions 7 jours</a>      <a href="cgv.html" data-cta="cta_footer_cgv" data-page="offres" data-site="sargasses_martinique">CGV</a>      <a href="confidentialite.html" data-cta="cta_footer_confidentialite" data-page="offres" data-site="sargasses_martinique">Confidentialité</a>      <a href="retractation.html" data-cta="cta_footer_retractation" data-page="offres" data-site="sargasses_martinique">Rétractation</a>
+    </div>
+    <p class="footer-note">© Le Veilleur — Martinique · Données satellite publiques (Sentinel-2/3)</p>
+  </div>
+</footer>
+<!-- Bandeau consentement RGPD / CNIL (avant les scripts de tracking) -->
+<div class="gdpr-banner" id="gdpr-banner" role="dialog" aria-modal="false" aria-label="Respect de votre vie privée">
+  <div class="gdpr-inner">
+    <div class="gdpr-text"><strong>Respect de votre vie privée</strong> — Nous utilisons des cookies pour mesurer l'audience et améliorer votre expérience. Aucun suivi n'est activé avant votre consentement.</div>
+    <div class="gdpr-actions">
+      <button class="gdpr-btn gdpr-btn-accept" id="gdpr-accept">Accepter</button>
+      <button class="gdpr-btn gdpr-btn-decline" id="gdpr-decline">Refuser</button>
+      <button class="gdpr-btn gdpr-btn-settings" id="gdpr-settings">Paramétrer</button>
+    </div>
+  </div>
+</div>
 
+<script src="../../../components/sargasses-interactions.js"></script>
 <script src="../../../tracking/consent-manager.js"></script>
 <script src="../../../tracking/events.js"></script>
-
 </body>
 </html>

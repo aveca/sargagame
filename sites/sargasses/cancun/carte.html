@@ -2,48 +2,430 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sargasses Cancún — Real-time beach map</title>
-  <meta name="description" content="Real-time sargassus conditions on Cancún beaches. Last satellite observation. Activate free alerts.">
-  <link rel="stylesheet" href="../../../components/cta-styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F6FAFC">
+  <title>Carte en temps réel — Cancún</title>
+  <meta name="description" content="Sargassum conditions in real time, beach by beach. See where it's clean today and get an alert the moment your beach changes.">
+  <meta property="og:title" content="Carte en temps réel — Cancún">
+  <meta property="og:description" content="Sargassum conditions in real time, beach by beach. See where it's clean today and get an alert the moment your beach changes.">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../components/sargasses-design.css">
 </head>
-<body data-site="sargasses_cancun">
-
-<nav>
-  <a href="#" style="font-weight:700; margin-right:24px; color:#00E87A; text-decoration:none;">Le Veilleur — Cancún</a>
-  <a href="previsions.html">7-day Forecast</a>
-  <a href="alertes.html">Alerts</a>
-  <a href="offres.html" class="cta-btn" style="margin-left:auto;" data-cta="cta_sarg_offres_carte" data-page="carte" data-site="sargasses_cancun">View Passes</a>
-</nav>
-
-<header style="padding:20px; text-align:center;">
-  <h1 style="font-size:24px; margin-bottom:8px;">Real-time map — Cancún</h1>
-  <p style="font-size:14px; color:#666;">Last satellite observation: 3 hours ago</p>
+<body data-site="sargasses_cancún" class="has-gdpr">
+<!-- Header -->
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="carte.html" class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      Le Veilleur — <span class="brand-region">Cancún</span>
+    </a>
+    <nav class="nav">
+      <a href="carte.html" data-cta="cta_nav_carte" data-page="carte" data-site="sargasses_cancún">Map</a>      <a href="previsions.html" data-cta="cta_nav_previsions" data-page="carte" data-site="sargasses_cancún">Forecast</a>      <a href="alertes.html" data-cta="cta_nav_alertes" data-page="carte" data-site="sargasses_cancún">Alerts</a>
+      <a href="offres.html" class="btn btn-primary btn-header" data-cta="cta_nav_offres" data-page="carte" data-site="sargasses_cancún">View the Passes</a>
+    </nav>
+  </div>
 </header>
-
-<div style="padding:20px; text-align:center; background:#12131E; color:#FFF; min-height:300px; display:flex; align-items:center; justify-content:center;">
-  [Interactive beach map — sargassus conditions]
-</div>
-
-<section style="padding:24px 20px; text-align:center; background:#0A0A0F;">
-  <a href="alertes.html" class="cta-btn" data-cta="cta_sarg_alert" data-page="carte" data-site="sargasses_cancun">Activate Le Veilleur — 7 days free</a>
-  <p class="cta-hint" style="margin-top:8px;">Receive an email as soon as your beach condition changes.</p>
+<!-- Hero -->
+<section class="hero">
+  <div class="container hero-inner">
+    <span class="live-pill reveal"><span class="live-dot" aria-hidden="true"></span>Satellite observations updated 20 minutes ago</span>
+    <h1 class="reveal">Know before<br>you drive to the <span class="hl">beach</span></h1>
+    <p class="hero-lede reveal">Sargassum conditions in real time, beach by beach. See where it's clean today and get an alert the moment your beach changes.</p>
+    <div class="hero-actions reveal">
+      <a href="alertes.html" class="btn btn-primary btn-lg" data-cta="cta_hero_primary_carte" data-page="carte" data-site="sargasses_cancún">Activate my free alerts</a>
+      <a href="offres.html" class="btn btn-outline btn-lg" data-cta="cta_hero_secondary_carte" data-page="carte" data-site="sargasses_cancún">View the Passes</a>
+    </div>
+    <div class="hero-trust reveal">
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>7-day free trial</span>
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>No commitment</span>
+      <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Cancel anytime</span>
+    </div>
+  </div>
 </section>
+<!-- État des plages en direct -->
+<section class="section section-tight" id="plages">
+  <div class="container">
+    <div class="status-band reveal">
+      <span class="status-chip"><strong>Today — Cancún</strong></span>
+      <span class="status-chip"><i class="chip-dot ok" aria-hidden="true"></i>3 clean beaches</span>
+      <span class="status-chip"><i class="chip-dot warn" aria-hidden="true"></i>2 to watch</span>
+      <span class="status-chip"><i class="chip-dot bad" aria-hidden="true"></i>1 impacted</span>
+    </div>
 
-<div class="cta-sticky" id="cta-sticky-mobile" aria-label="Quick action button">
-  <span class="cta-sticky-text">Never miss a change on your beach.</span>
-  <a href="alertes.html" class="cta-btn" data-cta="cta_sarg_alert_sticky" data-page="carte" data-site="sargasses_cancun">Free alerts</a>
+    <div class="map-grid" style="margin-top:var(--s10)">
+      <div class="map-panel reveal">
+<svg class="map-svg" viewBox="0 0 360 150" role="img"
+     aria-label="Live beach conditions — Cancún">
+  <defs>
+    <linearGradient id="mapLand-cancun" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E9F5EE"/><stop offset="1" stop-color="#CBE8DA"/>
+    </linearGradient>
+  </defs>
+  <g class="map-graticule-group" aria-hidden="true">
+  <line class="map-graticule" x1="40" y1="0" x2="40" y2="150"/>
+  <line class="map-graticule" x1="80" y1="0" x2="80" y2="150"/>
+  <line class="map-graticule" x1="120" y1="0" x2="120" y2="150"/>
+  <line class="map-graticule" x1="160" y1="0" x2="160" y2="150"/>
+  <line class="map-graticule" x1="200" y1="0" x2="200" y2="150"/>
+  <line class="map-graticule" x1="240" y1="0" x2="240" y2="150"/>
+  <line class="map-graticule" x1="280" y1="0" x2="280" y2="150"/>
+  <line class="map-graticule" x1="320" y1="0" x2="320" y2="150"/>
+  <line class="map-graticule" x1="0" y1="40" x2="360" y2="40"/>
+  <line class="map-graticule" x1="0" y1="80" x2="360" y2="80"/>
+  <line class="map-graticule" x1="0" y1="120" x2="360" y2="120"/>
+  </g>
+  <text class="map-water-label" x="150" y="26">Caribbean Sea</text>
+  <path class="map-surf" d="M0,104 C70,72 150,120 220,88 C280,62 330,92 360,70 L360,150 C320,168 260,140 210,160 C150,182 80,140 0,162 Z"/>
+  <path class="map-coast" fill="url(#mapLand-cancun)" d="M0,104 C70,72 150,120 220,88 C280,62 330,92 360,70 L360,150 C320,168 260,140 210,160 C150,182 80,140 0,162 Z"/>
+  <path class="map-shore" d="M0,104 C70,72 150,120 220,88 C280,62 330,92 360,70"/>
+  <ellipse class="map-islet" fill="url(#mapLand-cancun)" cx="150" cy="40" rx="17" ry="5"/>
+  <ellipse class="map-islet" fill="url(#mapLand-cancun)" cx="252" cy="36" rx="10" ry="4"/>
+  <g class="map-weed" transform="translate(150,138) rotate(-8)" aria-hidden="true"><ellipse rx="30" ry="6.0"/><ellipse rx="20.400000000000002" ry="4.5" cx="10.799999999999999" cy="-2.6999999999999997"/><ellipse rx="15.0" ry="3.3" cx="-13.2" cy="3.0"/><ellipse rx="6.6" ry="2.1" cx="23.400000000000002" cy="1.5"/></g>
+  <g class="map-weed" transform="translate(216,132) rotate(-3)" aria-hidden="true"><ellipse rx="34" ry="6.800000000000001"/><ellipse rx="23.12" ry="5.1" cx="12.24" cy="-3.06"/><ellipse rx="17.0" ry="3.74" cx="-14.96" cy="3.4000000000000004"/><ellipse rx="7.48" ry="2.3800000000000003" cx="26.52" cy="1.7000000000000002"/></g>
+  <g class="map-weed" transform="translate(286,120) rotate(8)" aria-hidden="true"><ellipse rx="26" ry="5.2"/><ellipse rx="17.68" ry="3.9" cx="9.36" cy="-2.34"/><ellipse rx="13.0" ry="2.86" cx="-11.44" cy="2.6"/><ellipse rx="5.72" ry="1.8200000000000003" cx="20.28" cy="1.3"/></g>
+  <text class="map-place-label" x="96" y="138" text-anchor="start">Zona Hotelera</text>
+  <g class="map-compass" transform="translate(326,46)" aria-hidden="true">
+    <circle class="map-compass-ring" r="17"/>
+    <path class="map-compass-needle" d="M0,-13 L4.5,5 L0,1.5 L-4.5,5 Z"/>
+    <text class="map-compass-n" y="-21">N</text>
+  </g>
+  <g class="map-scale" transform="translate(26,132)" aria-hidden="true">
+    <line x1="0" y1="0" x2="60" y2="0"/>
+    <line x1="0" y1="-4" x2="0" y2="4"/>
+    <line x1="60" y1="-4" x2="60" y2="4"/>
+    <text x="30" y="-8">20 km</text>
+  </g>
+  <g class="map-pin" data-beach="Playa Delfines" role="button" tabindex="0" aria-label="Playa Delfines">
+    <circle class="halo" cx="26" cy="92" r="14" fill="var(--ok)"/>
+    <circle class="pin-body" cx="26" cy="92" r="7" fill="var(--ok)"/>
+  </g>
+  <g class="map-pin" data-beach="Playa Caracol" role="button" tabindex="0" aria-label="Playa Caracol">
+    <circle class="halo" cx="12" cy="100" r="14" fill="var(--ok)"/>
+    <circle class="pin-body" cx="12" cy="100" r="7" fill="var(--ok)"/>
+  </g>
+  <g class="map-pin" data-beach="Playa Langosta" role="button" tabindex="0" aria-label="Playa Langosta">
+    <circle class="halo" cx="52" cy="100" r="14" fill="var(--warn)"/>
+    <circle class="pin-body" cx="52" cy="100" r="7" fill="var(--warn)"/>
+  </g>
+  <g class="map-pin" data-beach="Playa Gaviota Azul" role="button" tabindex="0" aria-label="Playa Gaviota Azul">
+    <circle class="halo" cx="128" cy="88" r="14" fill="var(--warn)"/>
+    <circle class="pin-body" cx="128" cy="88" r="7" fill="var(--warn)"/>
+  </g>
+  <g class="map-pin" data-beach="Playa Chac Mool" role="button" tabindex="0" aria-label="Playa Chac Mool">
+    <circle class="halo" cx="178" cy="82" r="14" fill="var(--ok)"/>
+    <circle class="pin-body" cx="178" cy="82" r="7" fill="var(--ok)"/>
+  </g>
+  <g class="map-pin" data-beach="Playa Nisuc" role="button" tabindex="0" aria-label="Playa Nisuc">
+    <circle class="halo" cx="292" cy="74" r="14" fill="var(--bad)"/>
+    <circle class="pin-body" cx="292" cy="74" r="7" fill="var(--bad)"/>
+  </g>
+</svg>
+        <div class="map-legend">
+          <span><i class="l-ok"></i>Clean beach</span>
+          <span><i class="l-warn"></i>Moderate presence</span>
+          <span><i class="l-bad"></i>Impacted beach</span>
+          <span><i class="l-weed"></i>Sargassum rafts</span>
+        </div>
+        <p class="map-caption">Sentinel-2 / Sentinel-3 data · 6 beaches tracked</p>
+      </div>
+
+      <div>
+        <h2 style="font-size:var(--t-xl); margin-bottom:var(--s5)">Beach by beach</h2>
+        <div class="beach-list">
+      <div class="beach-row reveal" data-beach="Playa Delfines">
+        <div>
+          <div class="beach-name">Playa Delfines</div>
+          <div class="beach-spot">Zona Hotelera</div>
+        </div>
+        <span class="badge badge-ok beach-status">Clean</span>
+        <div class="beach-meta">
+          <span class="trend flat"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>Stable</span>
+          <span>16 min ago</span>
+        </div>
+      </div>
+      <div class="beach-row reveal" data-beach="Playa Caracol">
+        <div>
+          <div class="beach-name">Playa Caracol</div>
+          <div class="beach-spot">Punta Cancún</div>
+        </div>
+        <span class="badge badge-ok beach-status">Clean</span>
+        <div class="beach-meta">
+          <span class="trend down"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M15 17h8V9"/></svg>Improving</span>
+          <span>19 min ago</span>
+        </div>
+      </div>
+      <div class="beach-row reveal" data-beach="Playa Langosta">
+        <div>
+          <div class="beach-name">Playa Langosta</div>
+          <div class="beach-spot">Zona Hotelera</div>
+        </div>
+        <span class="badge badge-warn beach-status">Moderate</span>
+        <div class="beach-meta">
+          <span class="trend up"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>Rising</span>
+          <span>15 min ago</span>
+        </div>
+      </div>
+      <div class="beach-row reveal" data-beach="Playa Gaviota Azul">
+        <div>
+          <div class="beach-name">Playa Gaviota Azul</div>
+          <div class="beach-spot">Zona Hotelera</div>
+        </div>
+        <span class="badge badge-warn beach-status">Moderate</span>
+        <div class="beach-meta">
+          <span class="trend up"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>Rising</span>
+          <span>18 min ago</span>
+        </div>
+      </div>
+      <div class="beach-row reveal" data-beach="Playa Chac Mool">
+        <div>
+          <div class="beach-name">Playa Chac Mool</div>
+          <div class="beach-spot">Chac Mool</div>
+        </div>
+        <span class="badge badge-ok beach-status">Clean</span>
+        <div class="beach-meta">
+          <span class="trend flat"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>Stable</span>
+          <span>21 min ago</span>
+        </div>
+      </div>
+      <div class="beach-row reveal" data-beach="Playa Nisuc">
+        <div>
+          <div class="beach-name">Playa Nisuc</div>
+          <div class="beach-spot">Isla Blanca</div>
+        </div>
+        <span class="badge badge-bad beach-status">Heavy</span>
+        <div class="beach-meta">
+          <span class="trend up"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>Rising</span>
+          <span>12 min ago</span>
+        </div>
+      </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Prévisions 7 jours -->
+<section class="section" id="previsions">
+  <div class="container">
+    <div class="section-head reveal">
+      <h2>Next 7 days forecast</h2>
+      <p>Our drift model anticipates sargassum arrival on every beach.</p>
+    </div>
+    <div class="forecast-strip">
+      <div class="forecast-card fc-ok reveal">
+        <div class="forecast-day">Mon<span class="forecast-offset">today</span></div>
+        <div class="forecast-icon" aria-hidden="true">🌊</div>
+        <div class="forecast-value">Clean</div>
+        <div class="forecast-bar"><i class="fb-ok" style="width:20%"></i></div>
+        <div class="forecast-risk">Risk 20%</div>
+      </div>      <div class="forecast-card fc-ok reveal">
+        <div class="forecast-day">Tue<span class="forecast-offset">+1d</span></div>
+        <div class="forecast-icon" aria-hidden="true">🌊</div>
+        <div class="forecast-value">Clean</div>
+        <div class="forecast-bar"><i class="fb-ok" style="width:20%"></i></div>
+        <div class="forecast-risk">Risk 20%</div>
+      </div>      <div class="forecast-card fc-warn reveal">
+        <div class="forecast-day">Wed<span class="forecast-offset">+2d</span></div>
+        <div class="forecast-icon" aria-hidden="true">🟡</div>
+        <div class="forecast-value">Moderate</div>
+        <div class="forecast-bar"><i class="fb-warn" style="width:60%"></i></div>
+        <div class="forecast-risk">Risk 60%</div>
+      </div>      <div class="forecast-card fc-warn reveal">
+        <div class="forecast-day">Thu<span class="forecast-offset">+3d</span></div>
+        <div class="forecast-icon" aria-hidden="true">🟡</div>
+        <div class="forecast-value">Moderate</div>
+        <div class="forecast-bar"><i class="fb-warn" style="width:60%"></i></div>
+        <div class="forecast-risk">Risk 60%</div>
+      </div>      <div class="forecast-card fc-bad reveal">
+        <div class="forecast-day">Fri<span class="forecast-offset">+4d</span></div>
+        <div class="forecast-icon" aria-hidden="true">🟤</div>
+        <div class="forecast-value">Heavy</div>
+        <div class="forecast-bar"><i class="fb-bad" style="width:92%"></i></div>
+        <div class="forecast-risk">Risk 92%</div>
+      </div>      <div class="forecast-card fc-warn reveal">
+        <div class="forecast-day">Sat<span class="forecast-offset">+5d</span></div>
+        <div class="forecast-icon" aria-hidden="true">🟡</div>
+        <div class="forecast-value">Moderate</div>
+        <div class="forecast-bar"><i class="fb-warn" style="width:60%"></i></div>
+        <div class="forecast-risk">Risk 60%</div>
+      </div>      <div class="forecast-card fc-ok reveal">
+        <div class="forecast-day">Sun<span class="forecast-offset">+6d</span></div>
+        <div class="forecast-icon" aria-hidden="true">🌊</div>
+        <div class="forecast-value">Clean</div>
+        <div class="forecast-bar"><i class="fb-ok" style="width:20%"></i></div>
+        <div class="forecast-risk">Risk 20%</div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Comment ça marche -->
+<section class="section">
+  <div class="container">
+    <div class="section-head reveal">
+      <h2>How it works</h2>
+      <p>Three steps, zero effort on your side.</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="step reveal">
+        <div class="step-num" aria-hidden="true">1</div>
+        <h3>The satellite watches</h3>
+        <p>Every morning Sentinel-2 and Sentinel-3 imagery covers the coastline. Our model detects sargassum patches and estimates their density.</p>
+      </div>      <div class="step reveal">
+        <div class="step-num" aria-hidden="true">2</div>
+        <h3>You get the alert</h3>
+        <p>When your beach switches to alert, you receive one clear email: beach, impact level, estimated duration.</p>
+      </div>      <div class="step reveal">
+        <div class="step-num" aria-hidden="true">3</div>
+        <h3>You pick your beach</h3>
+        <p>Check the map or the forecast and go swim where the water is clean.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Chiffres clés -->
+<section class="section-tight">
+  <div class="container">
+    <div class="stats-band">
+      <div class="grid grid-4">
+      <div class="stat reveal"><div class="stat-value">6</div><div class="stat-label">beaches tracked</div></div>      <div class="stat reveal"><div class="stat-value">3 h</div><div class="stat-label">satellite refresh</div></div>      <div class="stat reveal"><div class="stat-value">12,400</div><div class="stat-label">alerts sent</div></div>      <div class="stat reveal"><div class="stat-value">98 %</div><div class="stat-label">accuracy</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Preuves sociales -->
+<section class="section">
+  <div class="container">
+    <div class="section-head reveal">
+      <h2>They don't drive to the beach blind anymore</h2>
+    </div>
+    <div class="grid grid-3">
+      <div class="testimonial reveal">
+        <div class="stars" aria-label="5/5">★★★★★</div>
+        <p class="testimonial-quote">« Semana Santa is chaos. With this map I move my guests from the hotel zone north to Isla Blanca the day before the sargassum lands. »</p>
+        <div class="testimonial-author">
+          <span class="avatar" style="background:#0EA5E9" aria-hidden="true">RC</span>
+          <span><b>Roberto Cámara</b><span>Hotel manager, Zona Hotelera</span></span>
+        </div>
+      </div>      <div class="testimonial reveal">
+        <div class="stars" aria-label="5/5">★★★★★</div>
+        <p class="testimonial-quote">« Our group planned three days between three beaches. The alerts told us exactly which two to keep. »</p>
+        <div class="testimonial-author">
+          <span class="avatar" style="background:#12A150" aria-hidden="true">AC</span>
+          <span><b>Amanda Cole</b><span>Group traveler, Chicago</span></span>
+        </div>
+      </div>      <div class="testimonial reveal">
+        <div class="stars" aria-label="5/5">★★★★★</div>
+        <p class="testimonial-quote">« I run boat tours daily. The forecast is what decides my route. It has been right all season. »</p>
+        <div class="testimonial-author">
+          <span class="avatar" style="background:#D97706" aria-hidden="true">JN</span>
+          <span><b>Jorge Núñez</b><span>Boat tour operator, Cancún</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Offres -->
+<section class="section" id="offres">
+  <div class="container">
+    <div class="section-head reveal">
+      <h2>Pricing</h2>
+      <p>Pick the plan that fits your trip.</p>
+    </div>
+    <div class="grid grid-2">
+      <div class="price-card is-featured reveal">
+        <span class="price-badge">Most popular</span>
+        <div class="price-name">Traveler Pass — 30 days</div>
+        <div class="price-amount">$16.99</div>
+        <div class="price-per">one-time payment</div>
+        <ul class="price-features">
+<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Track up to 3 beaches for 30 days</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Priority email alerts</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>7-day forecast per beach</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Full trip history</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Perfect for a 2–4 week stay</span></li>
+        </ul>
+        <a href="https://buy.stripe.com/TEST_PASS30_CUN" class="btn btn-primary btn-block price-cta" data-cta="cta_pass30" data-page="carte" data-site="sargasses_cancún">Buy the 30-day Pass</a>
+        <p class="price-note">Stripe link in test mode</p>
+      </div>      <div class="price-card reveal">
+        
+        <div class="price-name">Pro Monthly</div>
+        <div class="price-amount">$89</div>
+        <div class="price-per">per month</div>
+        <ul class="price-features">
+<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>API access and data export</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>All beaches in the region</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Multi-beach dashboard</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Real-time webhook alerts</span></li><li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Priority support</span></li>
+        </ul>
+        <a href="https://buy.stripe.com/TEST_PRO_M_CUN" class="btn btn-primary btn-block price-cta" data-cta="cta_proM" data-page="carte" data-site="sargasses_cancún">Subscribe — Pro Monthly</a>
+        <p class="price-note">Stripe link in test mode</p>
+      </div>
+    </div>
+    <div class="guarantee-band reveal" style="margin-top:var(--s8)">
+      <span class="g-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Secure Stripe payment</span>
+      <span class="g-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Instant access after payment</span>
+      <span class="g-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>14-day money-back guarantee</span>
+    </div>
+  </div>
+</section>
+<!-- FAQ -->
+<section class="section">
+  <div class="container">
+    <div class="section-head reveal"><h2>Frequently asked questions</h2></div>
+    <div class="faq">
+      <details class="faq-item reveal">
+        <summary class="faq-q">Are the alerts really free?<span class="chev" aria-hidden="true">▾</span></summary>
+        <div class="faq-a">Yes. Email alerts for one beach are free with no time limit. You upgrade to a Pass only if you want multiple beaches, detailed forecasts and history.</div>
+      </details>      <details class="faq-item reveal">
+        <summary class="faq-q">Where does the data come from?<span class="chev" aria-hidden="true">▾</span></summary>
+        <div class="faq-a">Public Sentinel-2 and Sentinel-3 satellite imagery, cross-checked with field reports and processed by our sargassum drift model.</div>
+      </details>      <details class="faq-item reveal">
+        <summary class="faq-q">Can I cancel my Pro subscription?<span class="chev" aria-hidden="true">▾</span></summary>
+        <div class="faq-a">Yes, anytime from your account. No commitment on traveler Passes, and no notice period on Pro subscriptions.</div>
+      </details>
+    </div>
+  </div>
+</section>
+<!-- CTA final -->
+<section class="section">
+  <div class="container">
+    <div class="cta-band reveal">
+      <h2>Never roll up to a beach full of sargassum again</h2>
+      <p>Activate your alerts in 30 seconds. Free, no credit card.</p>
+      <div class="hero-actions">
+        <a href="alertes.html" class="btn btn-primary btn-lg" data-cta="cta_band_primary_carte" data-page="carte" data-site="sargasses_cancún">Activate my free alerts</a>
+        <a href="offres.html" class="btn btn-outline btn-lg" data-cta="cta_band_secondary_carte" data-page="carte" data-site="sargasses_cancún">View pricing</a>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Sticky mobile CTA -->
+<div class="cta-sticky" aria-label="Never miss a change.">
+  <span class="cta-sticky-text">Never miss a change.</span>
+  <a href="alertes.html" class="btn btn-primary btn-sm" data-cta="cta_sticky_alert" data-page="carte" data-site="sargasses_cancún">Free alerts</a>
+</div>
+<!-- Footer -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="text-center" style="margin-bottom:var(--s6)">
+      <span class="footer-brand"><span class="brand-dot" aria-hidden="true"></span>Le Veilleur</span>
+    </div>
+    <div class="footer-links">
+      <a href="offres.html" data-cta="cta_footer_offres" data-page="carte" data-site="sargasses_cancún">Offers & pricing</a>      <a href="fiabilite.html" data-cta="cta_footer_fiabilite" data-page="carte" data-site="sargasses_cancún">Data reliability</a>      <a href="previsions.html" data-cta="cta_footer_previsions" data-page="carte" data-site="sargasses_cancún">7-day forecast</a>      <a href="cgv.html" data-cta="cta_footer_cgv" data-page="carte" data-site="sargasses_cancún">Terms of sale</a>      <a href="confidentialite.html" data-cta="cta_footer_confidentialite" data-page="carte" data-site="sargasses_cancún">Privacy</a>      <a href="retractation.html" data-cta="cta_footer_retractation" data-page="carte" data-site="sargasses_cancún">Withdrawal</a>
+    </div>
+    <p class="footer-note">© Le Veilleur — Cancún · Public satellite data (Sentinel-2/3)</p>
+  </div>
+</footer>
+<!-- Bandeau consentement RGPD / CNIL (avant les scripts de tracking) -->
+<div class="gdpr-banner" id="gdpr-banner" role="dialog" aria-modal="false" aria-label="Your privacy">
+  <div class="gdpr-inner">
+    <div class="gdpr-text"><strong>Your privacy</strong> — We use cookies to measure audience and improve your experience. No tracking is enabled before your consent.</div>
+    <div class="gdpr-actions">
+      <button class="gdpr-btn gdpr-btn-accept" id="gdpr-accept">Accept</button>
+      <button class="gdpr-btn gdpr-btn-decline" id="gdpr-decline">Decline</button>
+      <button class="gdpr-btn gdpr-btn-settings" id="gdpr-settings">Customize</button>
+    </div>
+  </div>
 </div>
 
-<footer style="padding:24px 20px; font-size:12px; color:#666; text-align:center; border-top:1px solid #333;">
-  <a href="offres.html" class="cta-inline" data-cta="cta_sarg_offres" data-page="carte" data-site="sargasses_cancun">View our Pass & Pro offers</a> ·
-  <a href="fiabilite.html">Data reliability</a> ·
-  <a href="cgv.html">Terms</a> ·
-  <a href="confidentialite.html">Privacy</a>
-</footer>
-
+<script src="../../../components/sargasses-interactions.js"></script>
 <script src="../../../tracking/consent-manager.js"></script>
 <script src="../../../tracking/events.js"></script>
-
 </body>
 </html>
