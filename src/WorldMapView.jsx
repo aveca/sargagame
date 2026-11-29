@@ -14,6 +14,7 @@ import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { worldMapFreshness } from "./lib/world-map-freshness.mjs"
 import { formatObservationTimestamp } from "./lib/format-freshness.mjs"
 import { summarizeBeachStatuses } from "./lib/map-day-summary.mjs"
+import "./WorldMapView.css"
 
 // Hub prévision premium « Ma semaine » — lazy (hors budget eager) ; ouvert au tap sur l'encart digest.
 const LazyWeekHub = React.lazy(()=>import("./WeekHub"))
@@ -1447,49 +1448,6 @@ export default function WorldMapView({
       // Control = base teal froide (inchangée, ci-dessous).
       background: warm ? MAP_BG_WARM : MAP_BG_COLD,
     }}>
-      <style>{`
-        @keyframes wmSun{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
-        @keyframes wmHalo{0%,100%{opacity:.45}50%{opacity:.8}}
-        @keyframes wmAvoidPulse{0%{opacity:.55;transform:scale(.7)}70%{opacity:0;transform:scale(1.9)}100%{opacity:0;transform:scale(1.9)}}
-        
-        @keyframes wmSlide{from{opacity:0;transform:translateX(-50%) translateY(16px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
-        @keyframes wmTapPing{0%{opacity:.85;transform:translate(-50%,-50%) scale(.3)}65%{opacity:.16;transform:translate(-50%,-50%) scale(1.7)}100%{opacity:0;transform:translate(-50%,-50%) scale(2.1)}}
-        @keyframes wmTapCore{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}55%{opacity:.9;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
-        @keyframes wmTapPingStatic{0%{opacity:.75}100%{opacity:0}}
-
-        /* ══ ENTRÉE CARTE « Le Veilleur scanne » (une seule fois, ~1,3 s) ════════════════════
-           Toutes ces animations sont POSÉES uniquement quand mapScan est vrai ; sinon les
-           éléments n'ont AUCUN style d'animation → rendu historique identique. Elles ne
-           touchent QUE transform/opacity/clip-path (jamais la donnée, jamais la géométrie
-           SVG des pins : le pop-in vit sur un <g> interne SANS attribut transform, sinon le
-           CSS écraserait le positionnement du pin). */
-        @keyframes wmScanWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-        @keyframes wmScanBeam{from{transform:translateX(-120%)}to{transform:translateX(320%)}}
-        @keyframes wmScanBeamTicks{from{transform:translateX(0)}to{transform:translateX(-14%)}}
-        @keyframes wmPinPop{
-          0%{opacity:0;transform:scale(.34) translateY(4px)}
-          58%{opacity:1;transform:scale(1.14) translateY(-2px)}
-          78%{transform:scale(.97)}
-          100%{opacity:1;transform:scale(1)}
-        }
-        @keyframes wmIrisScan{0%{transform:translateX(-5px)}38%{transform:translateX(4px)}62%{transform:translateX(-2px)}100%{transform:translateX(0)}}
-        @keyframes wmScanRing{0%{opacity:0;transform:scale(.28)}26%{opacity:.85}100%{opacity:0;transform:scale(2.05)}}
-        @keyframes wmChromeIn{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
-        /* Pas de will-change ici : ~N pins animeraient en même temps sur mobile bas de gamme
-           (une couche GPU par pin). La séquence dure .5 s, le gain serait nul. */
-        .wmPinPop{transform-box:fill-box;transform-origin:center}
-        .wmIrisScan,.wmScanRing{transform-box:fill-box;transform-origin:center}
-        @keyframes driftL{0%{transform:translateX(0)}100%{transform:translateX(-200px)}}
-        @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
-        @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-        @keyframes boatPath{0%{transform:translate(-80px,540px)}100%{transform:translate(880px,260px)}}
-        .pulseAnim{animation:pulse 3s ease-in-out infinite}
-        .boatPath{animation:boatPath 120s linear infinite}
-        @media(prefers-reduced-motion:reduce){.drift{animation:none!important}.pulseAnim{animation:none!important}.boatPath{animation:none!important}
-        /* Plancher dur : AUCUNE animation d'entrée (balayage, pop-in, iris, chrome) ne doit
-           vivre en reduced-motion — les éléments restent peints à l'arrivée, sans mouvement. */
-        .wmScanWipe,.wmScanBeam,.wmScanBeamTicks,.wmPinPop,.wmIrisScan,.wmScanRing,.wmChromeIn{animation:none!important}}
-      `}</style>
 
       {/* Bande horizon doré (heure dorée sur la mer) */}
       <div style={{position:"absolute",top:0,left:0,right:0,height:"40%",pointerEvents:"none",zIndex:0,
@@ -1558,13 +1516,13 @@ export default function WorldMapView({
             : staticWorld}
 
           {/* Clouds drifting slowly across the map */}
-          <g className="drift" style={{pointerEvents:"none",animation:"driftL 130s cubic-bezier(.15,.65,.35,1) infinite"}} aria-hidden="true">
+          <g className="drift wmDrift130" style={{pointerEvents:"none"}} aria-hidden="true">
             <path d="M120 450 Q145 432 170 442 Q195 425 220 435 Q245 422 270 438 Q290 428 310 448 L310 468 Q120 468 120 450Z" fill="#fff" opacity=".12"/>
           </g>
-          <g className="drift" style={{pointerEvents:"none",animation:"driftL 160s cubic-bezier(.15,.65,.35,1) infinite 35s"}} aria-hidden="true">
+          <g className="drift wmDrift160" style={{pointerEvents:"none"}} aria-hidden="true">
             <path d="M460 200 Q490 178 520 190 Q545 172 570 185 Q600 172 625 188 L625 210 Q460 210 460 200Z" fill="#fff" opacity=".1"/>
           </g>
-          <g className="drift" style={{pointerEvents:"none",animation:"driftL 110s cubic-bezier(.15,.65,.35,1) infinite 70s"}} aria-hidden="true">
+          <g className="drift wmDrift110" style={{pointerEvents:"none"}} aria-hidden="true">
             <path d="M340 350 Q368 332 392 342 Q418 324 444 338 Q468 324 494 340 L494 362 Q340 362 340 350Z" fill="#fff" opacity=".08"/>
           </g>
 
@@ -1716,13 +1674,12 @@ export default function WorldMapView({
               globe oculaire. transform-box fill-box : le CSS ne touche QUE l'iris). */}
           <circle cx="60" cy="63" r="20" fill="#0d0b14"/>
           <circle cx="60" cy="63" r="14" fill={vant}
-            className={mapScan?"wmIrisScan":undefined}
-            style={mapScan?{animation:"wmIrisScan .82s cubic-bezier(.4,0,.2,1) .16s both"}:undefined}/>
+            className={mapScan?"wmIrisScan":undefined}/>
           {/* ONDE DE SCAN : un seul cercle teal qui part de l'œil et s'évapore (le Veilleur
               vient de mesurer). Parade sur UNE frame, décorative, masquée en reduced-motion
               car tout ce bloc n'est peint que si mapScan. */}
           {mapScan&&<circle cx="60" cy="63" r="17" fill="none" stroke="#1EC8A0" strokeWidth="2"
-            className="wmScanRing" style={{animation:"wmScanRing .92s cubic-bezier(.2,.7,.3,1) .2s both"}}/>}
+            className="wmScanRing"/>}
           <circle cx="60" cy="63" r="6"  fill="#0d0b14"/>
           <circle cx="55" cy="58" r="2.5" fill="#fff"/>
           {/* sourcil + sourire */}
@@ -1744,21 +1701,19 @@ export default function WorldMapView({
           Décoratif pur : pointer-events:none, aria-hidden, et RENDU NULL quand le scan est
           off (?mapscan=0) ou en reduced-motion → état historique identique. */}
       {mapScan&&<>
-        <div aria-hidden="true" style={{
+        <div aria-hidden="true" className="wmScanWipe" style={{
           position:"absolute",inset:0,pointerEvents:"none",zIndex:5.2,
           background:warm?MAP_BG_WARM:MAP_BG_COLD,
-          animation:"wmScanWipe .74s cubic-bezier(.36,.06,.2,1) both",
         }}/>
         {/* Faisceau : bande de lumière + ticks de grille satellite qui glissent avec lui. */}
-        <div aria-hidden="true" style={{
+        <div aria-hidden="true" className="wmScanBeam" style={{
           position:"absolute",top:0,bottom:0,left:0,width:"26%",pointerEvents:"none",zIndex:5.3,
           mixBlendMode:"screen",
           background:"linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,244,214,.16) 40%,rgba(255,250,232,.5) 76%,rgba(255,255,255,.82) 100%)",
-          animation:"wmScanBeam .74s cubic-bezier(.36,.06,.2,1) both",
         }}>
-          <div aria-hidden="true" style={{position:"absolute",inset:0,
+          <div aria-hidden="true" className="wmScanBeamTicks" style={{position:"absolute",inset:0,
             backgroundImage:"repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 1px,transparent 1px 26px)",
-            opacity:.45,animation:"wmScanBeamTicks .74s linear both"}}/>
+            opacity:.45}}/>
         </div>
       </>}
 
@@ -1827,12 +1782,11 @@ export default function WorldMapView({
             balayage (le balayage révèle la carte, le chrome se pose ensuite : une seule
             direction de lecture, pas de concours d'animations). Additif : pas de style
             d'animation quand mapScan est faux → rendu historique identique. */}
-        <div style={{
+        <div className={mapScan?"wmChromeIn":undefined} style={{
           position:"absolute",top:0,left:0,right:0,
           display:"flex",alignItems:"center",justifyContent:"space-between",
           padding:"calc(12px + env(safe-area-inset-top)) 16px 12px",
           maxWidth:560,margin:"0 auto",
-          ...(mapScan?{animation:"wmChromeIn .44s cubic-bezier(.2,.8,.3,1) .52s both"}:null),
         }}>
           {/* Pill de fraîcheur satellite — source et ÂGE explicites, sans alarme globale prématurée.
               Recette comic : papier crème, liseré encre, ombre dure. L'ÂGE est du texte sur
