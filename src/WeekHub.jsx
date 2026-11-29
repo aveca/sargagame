@@ -225,12 +225,25 @@ export default function WeekHub({
     //     naviguer). Vérifié : `?pass=trip7` NE ré-arme pas l'accueil
     //     onboarding (Sargasses_PROD L11744 teste `trip` ou `^p\d{1,3}$`,
     //     « trip7 » ne matche pas) ;
-    //   • `PassOffer.jsx` L33 consomme aussi `?pass=` avec la même règle
-    //     « vendu dans la devise » → effet de bord cohérent, documenté.
-    // Limite honnête : le paramètre reste dans l'URL (effacé au prochain
-    // chargement / deep-link, comme pour les pages de campagne). Le nettoyer
-    // après l'ouverture le ferait reperdre au render suivant (`_passFromUrl`
-    // est une IIFE au render, pas un état) → highlight perdu à l'écran.
+    //   • `PassOffer.jsx` ne lit PAS l'URL : `passKey` est une PROP (L20,
+    //     défaut "p30"), L36 fait `resolvePass(passKey, cur)` sans aucune
+    //     lecture d'URL, et le composant n'est rendu nulle part en JSX (les
+    //     2 occurrences de `<PassOffer` dans src/ sont des commentaires ;
+    //     Sargasses_PROD L16-19 documente l'import mort retiré — +0,6 Ko gzip
+    //     eager au-dessus du budget 210 Ko). Le SEUL lecteur de `?pass=` est
+    //     `_passFromUrl` (PremiumModal L1935) → `highlightedKey`.
+    // Limite honnête (P2.2, panel adverse 2026-11-29) : `pass` n'est effacé
+    // par AUCUN chemin de boot — les nettoyages de query sont TOUS
+    // conditionnés (paywall=1 / paywall=cancel → Sargasses_PROD L11762-11764
+    // et L13811-13817 ; pro=1 → L13818) et il n'existe aucun
+    // `searchParams.delete("pass")` dans src/. L'ancre est donc COLLANTE :
+    // réouvrir le paywall depuis un autre point d'entrée (Header, exit-cap,
+    // WorldMapView) resurligne trip7 ; une URL copiée-collée transmet l'ancre
+    // (le paywall ne s'auto-ouvre jamais sans `paywall=1` → aucune fausse
+    // promesse) ; un reload fait porter `pass=trip7` dans le `page_location`
+    // GA4. Le nettoyer après l'ouverture le ferait reperdre au render suivant
+    // (`_passFromUrl` est une IIFE au render, pas un état) → compromis assumé :
+    // une ancre visible vaut mieux qu'un prix annoncé non rappelé.
     // Rollback DÉDIÉ V-03 : `?whanchor=0` neutralise l'ANCRE (le paywall reprend
     // son comportement d'avant V-03 : p30 en vedette, aucune carte surlignée) —
     // JAMAIS la porte elle-même : on ne coupe pas la conversion pour annuler une

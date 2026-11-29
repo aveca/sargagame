@@ -39,9 +39,18 @@ bouton. Documenté, non corrigé (BUG-2026-017 existant, hors périmètre V-03).
 | Adversarial | **CORRIGER, MAIS sous 4 garde-fous** : (a) aucun prix non débitable affiché — trip7 doit être vendu dans les DEUX devises ; (b) `PremiumModal.jsx` NON touché (zone interdite) ; (c) p30 reste la vedette (on surligne, on ne déloge pas) ; (d) rollback dédié qui neutralise l'ancre seule. |
 | UX critic | **CORRIGER.** L'utilisateur doit retrouver au clic le prix qu'on lui a annoncé. Le prix ne doit jamais être une surprise après l'engagement. |
 
-Synthèse locale par le Principal (provider de sous-agents : statut à consulter au
-journal #34 — si HTTP 429, la conduite en direct s'applique, comme aux journaux
-#20/#31).
+**Panel adverse exécuté** (sous-agent lecture seule, session rejouée après un
+échec HTTP 429 — pattern des journaux #20/#31) — verdict : **GO avec réserves,
+aucun P0, aucun P1**.
+
+| Sévérité | Constat | Statut |
+|---|---|---|
+| **P2.1** | Affirmation fausse commitée en production : « `PassOffer.jsx` L33 consomme aussi `?pass=` ». Faux — `passKey` est une prop et le composant n'est rendu nulle part | **corrigé** (commit de suivi) + §4 |
+| **P2.2** | « effacé au prochain chargement ». Faux — l'ancre est collante, aucun nettoyage inconditionnel | **corrigé** (commit de suivi) + §8.2 |
+| **P2.3** | La seule preuve côté LECTEUR (e2e `weekhub-pass-anchor.spec.ts`) n'est pas un gate de merge : `ci-tests.yml` L36 ne lance que `npm test` ; `playwright` n'apparaît que dans `agent-handoff.yml` L218/L226, **avec `|| true`** | non retenu → arbitrage fondateur (toucher à la CI partagée sort du mandat, cf. journal #34) |
+| **P2.4** | Parité devise hub/paywall latente : `WeekHub` L265 (mq/gp → eur, sinon usd) vs `Sargasses_PROD` L1815 (`REGION.currency==="USD"`). Cohérent sur les régions livrées ; `regions/_schema.json` L15 autorise EUR et USD | documenté, résidu signalé |
+| **P2.5** | Le correctif `prepare-ftp-region.test.cjs` est hors périmètre V-03 (30 lignes) | assumé au §11 ; commit dédié recommandé |
+| **P3** | ancre visuellement faible face au saut 7,99 → 14,99 ; contrôles négatifs non reproductibles par un tiers ; en-tête du spec annonce 6 points pour 3 tests | signalés, non corrigés |
 
 ---
 
@@ -84,8 +93,17 @@ Points vérifiés un par un :
 - **Aucun effet de bord sur l'onboarding** : `Sargasses_PROD` L11744 arme
   l'accueil onboarding sur `trip` ou `^p\d{1,3}$` — « trip7 » ne matche aucun des
   deux (vérifié sur la source).
-- **Effet de bord cohérent** : `PassOffer.jsx` L33 consomme aussi `?pass=` avec la
-  même règle « vendu dans la devise » → comportement aligné, documenté.
+- **Correction d'une affirmation initiale fausse** (P2.1, panel adverse
+  2026-11-29) : `PassOffer.jsx` ne consomme **pas** `?pass=`. `passKey` est une
+  **prop** (L20, défaut `"p30"`), L36 fait `resolvePass(passKey, cur)` sans
+  aucune lecture d'URL, et le composant n'est rendu nulle part en JSX : les 2
+  occurrences de `<PassOffer` dans `src/` sont des commentaires, et
+  `Sargasses_PROD` L16-19 documente l'import mort retiré (il tirait PassOffer +
+  `src/lib/pricing.js` dans le chunk EAGER, +0,6 Ko gzip au-dessus du budget
+  210 Ko). Le commentaire L33-35 de `PassOffer.jsx` est donc obsolète (il décrit
+  un comportement que le code n'implémente pas) : **signalé, non corrigé** —
+  fichier hors périmètre V-03. Le **seul** lecteur de `?pass=` est `_passFromUrl`
+  (`PremiumModal` L1935) → `highlightedKey`.
 
 ---
 
@@ -163,10 +181,21 @@ le surlignage.
    l'URL en direct. Corriger demanderait de toucher `PremiumModal.jsx` (zone
    interdite SG-P1-002) ou le nettoyage de boot : **non retenu, verrouillé par un
    test** (le 3e test du spec échoue si le comportement change).
-2. **Le paramètre reste dans l'URL** après l'ouverture (effacé au prochain
-   chargement). Le nettoyer après l'ouverture le ferait reperdre au render
-   suivant (`_passFromUrl` est une IIFE au render, pas un état) → highlight
-   perdu à l'écran. Compromis assumé.
+2. **Le paramètre reste dans l'URL et n'est effacé par AUCUN chemin de boot**
+   (correction d'affirmation, P2.2 panel adverse 2026-11-29 — une première
+   rédaction disait à tort « effacé au prochain chargement »). Vérifié sur la
+   source : tous les nettoyages de query sont conditionnés (`paywall=1` /
+   `paywall=cancel` → `Sargasses_PROD` L11762-11764 et L13811-13817 ; `pro=1` →
+   L13818) et il n'existe aucun `searchParams.delete("pass")` dans `src/`.
+   L'ancre est donc **collante** — conséquences assumées : (i) toute réouverture
+   du paywall depuis un autre point d'entrée (Header, exit-cap, WorldMapView)
+   resurligne trip7, l'ancre déborde du hub ; (ii) une URL copiée-collée transmet
+   l'ancre — le paywall ne s'auto-ouvre jamais sans `paywall=1`, donc **aucune
+   fausse promesse** ; (iii) un reload fait porter `pass=trip7` dans le
+   `page_location` GA4. Nettoyer après l'ouverture ferait reperdre le highlight
+   au render suivant (`_passFromUrl` est une IIFE au render, pas un état) :
+   compromis assumé — une ancre visible vaut mieux qu'un prix annoncé non
+   rappelé.
 3. **Aucune mesure de conversion** : aucune donnée d'A/B, aucun taux de clic
    mesuré avant/après. Le lien affiché = lien annoncé, c'est une correction
    d'honnêteté, pas une optimisation chiffrée. **Aucun nombre de conversion
@@ -201,17 +230,32 @@ le surlignage.
 
 - **Branche** : `feat/cro-weekhub-price-anchor-20261129` (créée depuis le head
   courant `bbd8a541a`, stacked sur #1551 comme #1551 l'est sur #1550).
-- **Commit** : SÉLECTIF — `src/WeekHub.jsx`,
-  `tests/e2e/weekhub-pass-anchor.spec.ts`,
+- **Commit initial** : SÉLECTIF —
+  `7c578a4eb38db0d44451badcc8d56ffdefd36be5`
+  (`src/WeekHub.jsx`, `tests/e2e/weekhub-pass-anchor.spec.ts`,
   `tests/unit/weekhub-pass-anchor.test.cjs`,
+  `tests/unit/prepare-ftp-region.test.cjs` — correctif de gate, cf. §11,
   `docs/mission-reviews/REV-V-03-price-anchor.md`,
-  `docs/mission-registry/SG-P1-002.md`.
+  `docs/mission-registry/SG-P1-002.md`).
   **Exclus du commit** (artefacts d'un autre agent, non suivis/modifiés dans la
   working tree) : `public/api/b2b-partners.json`,
   `public/api/copernicus/sargassum.json`, `public/data/b2b-partners.json`,
   `public/version.json`.
-- **PR** : ouverte vers `main`, **NON mergée**.
-- **Ordre de merge recommandé** : #1550 (V-01) → #1551 (V-02) → #1553 (V-03).
+- **Commit de suivi** (panel adverse P2.1 / P2.2) : corrections d'affirmations
+  fausses dans `src/WeekHub.jsx` (commentaire `goPremium`) et dans ce fichier
+  (§2, §4, §8.2). Aucun comportement fonctionnel changé — le verrou unitaire
+  stripant les commentaires, aucune assertion n'est affectée.
+- **PR** : ouverte vers `main`, **NON mergée** — n° **#1552**
+  (`https://github.com/aveca/sargagame/pull/1552`), `mergeable=MERGEABLE`,
+  `mergeStateStatus=CLEAN`.
+- **CI sur `7c578a4eb`** : `CI Tests` **success**
+  (`https://github.com/aveca/sargagame/actions/runs/46291939089`) et
+  `Perf Budget + Lighthouse` **success**
+  (`https://github.com/aveca/sargagame/actions/runs/46291939051`, jobs `perf` et
+  `lighthouse-report` verts).
+- **Ordre de merge recommandé** : #1550 (V-01) → #1551 (V-02) → #1552 (V-03).
+  (Une première rédaction de cette revue indiquait « #1553 » : erreur factuelle
+  corrigée — la PR ouverte est bien #1552, vérifiée via `gh pr view`.)
 
 ---
 
