@@ -306,13 +306,6 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           )
         })}
       </div>
-      {/* Preuve tiers AU-DESSUS de la bande de réassurance : le lien porte le
-          moat (honnêteté) et doit être lu au point de doute, pas en footer. */}
-      <a href={lang === "en" ? "/reliability/" : lang === "es" ? "/fiabilidad/" : "/fiabilite/"} rel="noopener"
-        style={{ display: "block", textAlign: "center", margin: "12px 0 0", fontSize: 12, fontWeight: 800, color: "#FFC72C", textDecoration: "underline", textUnderlineOffset: 2 }}>
-        {_t(lang, "Méthode, précision mesurée et limites →", "Method, measured accuracy & limitations →", "Método, precisión medida y límites →")}
-      </a>
-      {trustRow}
       {/* ── ABONNEMENT MENSUEL RÉCURRENT (2026-11-30) ──────────────────────────
           UNE seule tuile, APRÈS les 3 passes : l'abonnement n'est pas une
           variante de pass, c'est une autre façon d'acheter. Libellé explicite
@@ -364,6 +357,12 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           </p>
         </div>
       )}
+      {/* Preuve tiers : en pied de liste, après toutes les options d'achat. */}
+      <a href={lang === "en" ? "/reliability/" : lang === "es" ? "/fiabilidad/" : "/fiabilite/"} rel="noopener"
+        style={{ display: "block", textAlign: "center", margin: "12px 0 0", fontSize: 12, fontWeight: 800, color: "#FFC72C", textDecoration: "underline", textUnderlineOffset: 2 }}>
+        {_t(lang, "Méthode, précision mesurée et limites →", "Method, measured accuracy & limitations →", "Método, precisión medida y límites →")}
+      </a>
+      {trustRow}
     </section>
   )
 })
@@ -2593,6 +2592,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   },[lang,source,onActivated,onClose,walletRedirect,consentFlag,consentOk])
   const startCheckout=useCallback(async(plan,via)=>{
     passCtxRef.current=null // entrée ABONNEMENT : ce n'est pas un pass one-time
+    if(PAY_PROVIDER==="mollie"){payPlanRef.current=plan;track("sg_checkout_redirect",{plan,source:source||"unknown",destination:"onsite",via,provider:PAY_PROVIDER,product:plan});setPayStep(true);return}
     if(PAY_PROVIDER==="paypal"){payPlanRef.current=plan;track("sg_checkout_redirect",{plan,source:source||"unknown",destination:"paypal",via,provider:PAY_PROVIDER,product:plan});setPayStep(true);return}
     if(PAY_CAPTURE_ONLY){payPlanRef.current=plan;track("sg_checkout_redirect",{plan,source:source||"unknown",destination:"capture",via,provider:PAY_PROVIDER,product:plan});setPayStep(true);return}
     // Checkout 100% ON-SITE — plus de redirect off-site buy.stripe.com. En cas

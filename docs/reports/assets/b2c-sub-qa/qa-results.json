@@ -1,0 +1,649 @@
+{
+ "steps": [
+  "mobile-context iphone12 390x844 DPR2 UA safari",
+  "carte mobile svg live=true",
+  "fiche plage mobile ouvert",
+  "paywall mobile : tuile abonnement présente=true, passes=6",
+  "états hover/focus capturés",
+  "clic CTA abonnement → étape paiement ouverte (aucun appel API)",
+  "rollback ?b2csub=0 : tuile absente=true, passes identiques=true"
+ ],
+ "defects": [],
+ "measurements": {
+  "tileMobile": {
+   "tag": "mobile",
+   "contrast": [
+    {
+     "text": "Abonnement",
+     "tag": "span",
+     "cls": "",
+     "color": "rgb(4, 20, 12)",
+     "fontSize": "9px",
+     "fontWeight": "800",
+     "fontFamily": "Bricolage Grotesque",
+     "box": [
+      93,
+      17
+     ],
+     "avgBg": "rgb(74,175,118)",
+     "ratio": 6.92,
+     "required": 4.5,
+     "pass": true
+    },
+    {
+     "text": "Abonnement mensuel",
+     "tag": "h3",
+     "cls": "",
+     "color": "rgb(255, 255, 255)",
+     "fontSize": "17px",
+     "fontWeight": "800",
+     "fontFamily": "Anton",
+     "box": [
+      227,
+      20
+     ],
+     "avgBg": "rgb(109,130,127)",
+     "ratio": 4.08,
+     "required": 4.5,
+     "pass": false
+    },
+    {
+     "text": "Toutes les plages, sans limite de durée · prév",
+     "tag": "p",
+     "cls": "",
+     "color": "rgba(234, 247, 244, 0.66)",
+     "fontSize": "15.6px",
+     "fontWeight": "400",
+     "fontFamily": "Bricolage Grotesque",
+     "box": [
+      227,
+      47
+     ],
+     "avgBg": "rgb(33,69,64)",
+     "ratio": 5.21,
+     "required": 4.5,
+     "pass": true
+    },
+    {
+     "text": "9,99 €",
+     "tag": "div",
+     "cls": "anton",
+     "color": "rgb(124, 224, 160)",
+     "fontSize": "31.2px",
+     "fontWeight": "400",
+     "fontFamily": "Anton",
+     "box": [
+      75,
+      34
+     ],
+     "avgBg": "rgb(63,128,96)",
+     "ratio": 2.92,
+     "required": 3,
+     "pass": false
+    },
+    {
+     "text": "par mois",
+     "tag": "div",
+     "cls": "",
+     "color": "rgba(234, 247, 244, 0.6)",
+     "fontSize": "10.5px",
+     "fontWeight": "800",
+     "fontFamily": "Bricolage Grotesque",
+     "box": [
+      75,
+      13
+     ],
+     "avgBg": "rgb(36,71,65)",
+     "ratio": 4.5,
+     "required": 4.5,
+     "pass": true
+    },
+    {
+     "text": "Reconduit automatiquement chaque mois. Résilia",
+     "tag": "p",
+     "cls": "",
+     "color": "rgba(234, 247, 244, 0.62)",
+     "fontSize": "15.6px",
+     "fontWeight": "400",
+     "fontFamily": "Bricolage Grotesque",
+     "box": [
+      312,
+      70
+     ],
+     "avgBg": "rgb(28,61,57)",
+     "ratio": 5.21,
+     "required": 4.5,
+     "pass": true
+    },
+    {
+     "text": "S'abonner →",
+     "tag": "button",
+     "cls": "",
+     "color": "rgb(0, 0, 0)",
+     "fontSize": "14px",
+     "fontWeight": "800",
+     "fontFamily": "Bricolage Grotesque",
+     "box": [
+      312,
+      46
+     ],
+     "avgBg": "rgb(211,212,212)",
+     "ratio": 14.14,
+     "required": 4.5,
+     "pass": true
+    },
+    {
+     "text": "Sans engagement de durée · annulation en un cl",
+     "tag": "p",
+     "cls": "",
+     "color": "rgba(234, 247, 244, 0.5)",
+     "fontSize": "15.6px",
+     "fontWeight": "400",
+     "fontFamily": "Bricolage Grotesque",
+     "box": [
+      312,
+      47
+     ],
+     "avgBg": "rgb(20,47,44)",
+     "ratio": 4.4,
+     "required": 4.5,
+     "pass": false
+    }
+   ],
+   "geo": {
+    "tile": {
+     "top": 474,
+     "left": 24,
+     "w": 342,
+     "h": 370
+    },
+    "btn": {
+     "w": 312,
+     "h": 46,
+     "top": 239
+    },
+    "passes": [
+     {
+      "pass": "p30",
+      "top": -78,
+      "left": 24,
+      "w": 342,
+      "h": 245
+     },
+     {
+      "pass": "p30",
+      "top": 105,
+      "left": 40,
+      "w": 310,
+      "h": 46
+     },
+     {
+      "pass": "trip7",
+      "top": 176,
+      "left": 24,
+      "w": 342,
+      "h": 127
+     },
+     {
+      "pass": "trip7",
+      "top": 245,
+      "left": 222,
+      "w": 131,
+      "h": 46
+     },
+     {
+      "pass": "season",
+      "top": 312,
+      "left": 24,
+      "w": 342,
+      "h": 147
+     },
+     {
+      "pass": "season",
+      "top": 392,
+      "left": 222,
+      "w": 131,
+      "h": 46
+     }
+    ]
+   },
+   "png": "docs/reports/assets/b2c-sub-qa/sub-tile-mobile.png"
+  },
+  "subCta": {
+   "hover": {
+    "transform": "none",
+    "boxShadow": "rgb(0, 0, 0) 3px 3px 0px 0px",
+    "background": "none"
+   },
+   "focus": {
+    "outline": "solid 3px rgb(255, 228, 122)",
+    "boxShadow": "rgb(0, 0, 0) 3px 3px 0px 0px",
+    "inViewport": true
+   }
+  },
+  "payStepMobile": {
+   "btns": [
+    {
+     "label": "Fermer",
+     "disabled": false,
+     "w": 44,
+     "h": 44,
+     "opacity": "1"
+    },
+    {
+     "label": "Débloquer Pass 30 jours — 14,99 €",
+     "disabled": false,
+     "w": 310,
+     "h": 46,
+     "opacity": "1"
+    },
+    {
+     "label": "Débloquer Pass 7 jours — 7,99 €",
+     "disabled": false,
+     "w": 131,
+     "h": 46,
+     "opacity": "1"
+    },
+    {
+     "label": "Débloquer Pass Saison — 24,99 €",
+     "disabled": false,
+     "w": 131,
+     "h": 46,
+     "opacity": "1"
+    },
+    {
+     "label": "S'abonner — 9,99 € par mois",
+     "disabled": false,
+     "w": 312,
+     "h": 46,
+     "opacity": "1"
+    }
+   ],
+   "txt": "× Choisissez votre pass Un prix fixe pour une durée fixe. Et si tu reviens souvent : l'abonnement mensuel, sans limite de durée. NOTRE RECOMMANDATION Pass 30 jours Toutes les plages · Prévision 7 j 0,50 €/jour · 30 jours 14,99 € 19,25 € de moins qu'au tarif 7 jours Débloquer → Pass 7 jours Une escapade · Toutes les plages 1,14 €/jour · 7 jours 7,99 € Débloquer → Pass Saison LE MOINS CHER PAR JOUR Toute la saison · Toutes les plages 0,12 €/jour · 210 jours 24,99 € Débloquer → ABONNEMENT Abonnement mensuel Toutes les plages, sans limite de durée · prévision 7 j 9,99 € par mois Reconduit automatiquement chaque mois. Résiliable à tout moment, en un clic, depuis ton espace. S'abonner → Sans engag"
+  },
+  "tileDesktop": {
+   "tag": "desktop",
+   "contrast": [
+    {
+     "text": "Abonnement",
+     "tag": "span",
+     "cls": "",
+     "color": "rgb(4, 20, 12)",
+     "fontSize": "9px",
+     "fontWeight": "800",
+     "fontFamily": "Bricolage Grotesque",
+     "box": [
+      93,
+      17
+     ],
+     "avgBg": "rgb(75,103,100)",
+     "ratio": 3.08,
+     "required": 4.5,
+     "pass": false
+    },
+    {
+     "text": "Abonnement mensuel",
+     "tag": "h3",
+     "cls": "",
+     "color": "rgb(255, 255, 255)",
+     "fontSize": "17px",
+     "fontWeight": "800",
+     "fontFamily": "Anton",
+     "box": [
+      326,
+      20
+     ],
+     "avgBg": "rgb(30,65,60)",
+     "ratio": 11.19,
+     "required": 4.5,
+     "pass": true
+    },
+    {
+     "text": "Toutes les plages, sans limite de durée · prév",
+     "tag": "p",
+     "cls": "",
+     "color": "rgba(234, 247, 244, 0.66)",
+     "fontSize": "21.6px",
+     "fontWeight": "400",
+     "fontFamily": "Bricolage Grotesque",
+     "box": [
+      326,
+      65
+     ],
+     "avgBg": "rgb(24,57,53)",
+     "ratio": 5.92,
+     "required": 4.5,
+     "pass": true
+    },
+    {
+     "text": "Reconduit automatiquement chaque mois. Résilia",
+     "tag": "p",
+     "cls": "",
+     "color": "rgba(234, 247, 244, 0.62)",
+     "fontSize": "21.6px",
+     "fontWeight": "400",
+     "fontFamily": "Bricolage Grotesque",
+     "box": [
+      442,
+      97
+     ],
+     "avgBg": "rgb(57,80,77)",
+     "ratio": 4.17,
+     "required": 4.5,
+     "pass": false
+    }
+   ],
+   "geo": {
+    "tile": {
+     "top": 467,
+     "left": 484,
+     "w": 472,
+     "h": 433
+    },
+    "btn": {
+     "w": 442,
+     "h": 46,
+     "top": 284
+    },
+    "passes": [
+     {
+      "pass": "p30",
+      "top": -80,
+      "left": 484,
+      "w": 472,
+      "h": 231
+     },
+     {
+      "pass": "p30",
+      "top": 89,
+      "left": 500,
+      "w": 440,
+      "h": 46
+     },
+     {
+      "pass": "trip7",
+      "top": 160,
+      "left": 484,
+      "w": 472,
+      "h": 142
+     },
+     {
+      "pass": "trip7",
+      "top": 244,
+      "left": 812,
+      "w": 131,
+      "h": 46
+     },
+     {
+      "pass": "season",
+      "top": 311,
+      "left": 484,
+      "w": 472,
+      "h": 142
+     },
+     {
+      "pass": "season",
+      "top": 395,
+      "left": 812,
+      "w": 131,
+      "h": 46
+     }
+    ]
+   },
+   "png": "docs/reports/assets/b2c-sub-qa/sub-tile-desktop.png",
+   "hover": {
+    "transform": "none",
+    "boxShadow": "rgb(0, 0, 0) 3px 3px 0px 0px",
+    "filter": "none"
+   }
+  },
+  "payStepDesktop": {
+   "txt": "× Choisissez votre pass Un prix fixe pour une durée fixe. Et si tu reviens souvent : l'abonnement mensuel, sans limite de durée. NOTRE RECOMMANDATION Pass 30 jours Toutes les plages · Prévision 7 j 0,50 €/jour · 30 jours 14,99 € 19,25 € de moins qu'au tarif 7 jours Débloquer → Pass 7 jours Une escapade · Toutes les plages 1,14 €/jour · 7 jours 7,99 € Débloquer → Pass Saison LE MOINS CHER PAR JOUR Toute la saison · Toutes les plages 0,12 €/jour · 210 jours 24,99 € Débloquer → ABONNEMENT Abonnement mensuel Toutes les plages, sans limite de durée · prévision 7 j 9,99 € par mois Reconduit automatiquement chaque mois. Résiliable à tout moment, en un clic, depuis ton espace. S'abonner → Sans engagement de durée · annulation en un clic · Mollie Méthode, précision mesurée et limites → Mollie · Paiement unique · Accès immédiat · Sans engagement",
+   "btns": [
+    {
+     "label": "Fermer",
+     "disabled": false,
+     "w": 44,
+     "h": 44,
+     "opacity": "1"
+    },
+    {
+     "label": "Débloquer Pass 30 jours — 14,99 €",
+     "disabled": false,
+     "w": 440,
+     "h": 46,
+     "opacity": "1"
+    },
+    {
+     "label": "Débloquer Pass 7 jours — 7,99 €",
+     "disabled": false,
+     "w": 131,
+     "h": 46,
+     "opacity": "1"
+    },
+    {
+     "label": "Débloquer Pass Saison — 24,99 €",
+     "disabled": false,
+     "w": 131,
+     "h": 46,
+     "opacity": "1"
+    },
+    {
+     "label": "S'abonner — 9,99 € par mois",
+     "disabled": false,
+     "w": 442,
+     "h": 46,
+     "opacity": "1"
+    }
+   ],
+   "mollieIframes": 0
+  }
+ },
+ "network": {
+  "mobile": {
+   "consoleErrors": [
+    "[sg] referral_claim Unexpected token '<', \"<?php\r\n/**\"... is not valid JSON"
+   ],
+   "failed": [
+    {
+     "url": "http://127.0.0.1:4173/.well-known/apple-developer-merchantid-domain-association",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za208zd9248042081xf1&_p=179604839",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za200zd9248042081xf1&_p=179604839",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "http://127.0.0.1:4173/.well-known/apple-developer-merchantid-domain-association",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za208zd9248042081xf1&_p=179604839",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za200zd9248042081xf1&_p=179604839",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za200zd9248042081xf1&_p=179604839",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za200zd9248042081xf1&_p=179604839",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "http://127.0.0.1:4173/.well-known/apple-developer-merchantid-domain-association",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za208zd9248042081xf1&_p=179604840",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za200zd9248042081xf1&_p=179604840",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za200zd9248042081xf1&_p=179604840",
+     "err": "net::ERR_ABORTED"
+    }
+   ],
+   "badStatus": [],
+   "moneyCalls": [
+    "http://127.0.0.1:4173/api/mollie.php"
+   ]
+  },
+  "desktop": {
+   "consoleErrors": [
+    "[sg] referral_claim Unexpected token '<', \"<?php\r\n/**\"... is not valid JSON"
+   ],
+   "failed": [
+    {
+     "url": "http://127.0.0.1:4173/.well-known/apple-developer-merchantid-domain-association",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za208zd9248042081xf1&_p=179604840",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za200zd9248042081xf1&_p=179604840",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "http://127.0.0.1:4173/.well-known/apple-developer-merchantid-domain-association",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za208zd9248042081xf1&_p=179604840",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za200zd9248042081xf1&_p=179604840",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za200zd9248042081xf1&_p=179604840",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "http://127.0.0.1:4173/.well-known/apple-developer-merchantid-domain-association",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za208zd9248042081xf1&_p=179604841",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za200zd9248042081xf1&_p=179604841",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za200zd9248042081xf1&_p=179604841",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "http://127.0.0.1:4173/.well-known/apple-developer-merchantid-domain-association",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za208zd9248042081xf1&_p=179604841",
+     "err": "net::ERR_ABORTED"
+    },
+    {
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&gtm=45je6bh1v9248042081za200zd9248042081xf1&_p=179604841",
+     "err": "net::ERR_ABORTED"
+    }
+   ],
+   "badStatus": [],
+   "moneyCalls": [
+    "http://127.0.0.1:4173/api/mollie.php"
+   ]
+  }
+ },
+ "console": {},
+ "rollback": {
+  "tilePresentWithFlag": true,
+  "tilePresentRollback": true,
+  "passesCountOn": 6,
+  "passesCountOff": 6,
+  "passesStrictlyIdentical": true,
+  "mobileOverflowOn": {
+   "scrollW": 390,
+   "clientW": 390,
+   "over": false
+  },
+  "mobileOverflowOff": {
+   "scrollW": 390,
+   "clientW": 390,
+   "over": false
+  },
+  "mobileClippedOn": [
+   {
+    "label": "S'abonner — 9,99 € par mois",
+    "rect": [
+     1082,
+     1128
+    ],
+    "dlg": [
+     127,
+     844
+    ]
+   },
+   {
+    "label": "Méthode, précision mesurée et limites →",
+    "rect": [
+     1226,
+     1242
+    ],
+    "dlg": [
+     127,
+     844
+    ]
+   }
+  ],
+  "mobileTinyTargetsOn": [
+   {
+    "label": "Méthode, précision mesurée et limites →",
+    "w": 342,
+    "h": 16
+   },
+   {
+    "label": "← Retour",
+    "w": 60,
+    "h": 35
+   },
+   {
+    "label": "CGV",
+    "w": 20,
+    "h": 12
+   },
+   {
+    "label": "Vous gérez un hôtel ?",
+    "w": 159,
+    "h": 26
+   }
+  ],
+  "mobileInvisibleOn": [],
+  "desktopPassesStrictlyIdentical": true,
+  "desktopPassesCountOn": 6,
+  "desktopOverflowOn": {
+   "scrollW": 1440,
+   "clientW": 1440,
+   "over": false
+  },
+  "desktopOverflowOff": {
+   "overflowX": false
+  }
+ },
+ "verdict": {
+  "noMoneyCall": false,
+  "noConsoleError": false
+ }
+}
