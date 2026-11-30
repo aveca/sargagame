@@ -233,6 +233,8 @@ export default function WorldMapView({
   // composite ERDDAP+forecast) ou absente (pin gris) — JAMAIS fabriquée (loi du moat).
   const mapForecastOff = (()=>{try{return /[?&]mapforecast=0/.test(window.location.search)}catch(_){return false}})()
   const mapPremium = !!isPremium && !mapForecastOff && wmDecisionAvailable
+  // AMÉLIORATION H1 : visibilité badge fraîcheur satellite
+  const mapFreshBadge = wmSatAge != null
   // Contrôles compte + notifications VISIBLES sur l'accueil-carte. Avant : le Header
   // standard (cloche + « Mon accès ») était rendu SOUS la chrome fixed de la carte
   // (zIndex 10) → invisible ; on ne pouvait ni activer les alertes ni gérer/résilier
@@ -290,6 +292,11 @@ export default function WorldMapView({
   // zone (loi plancher contraste). Posé sur un WRAPPER interne (l'outer .sg-maplabel est
   // force-strippé sans fond par le skin comic, cf. app-runtime.css:217). Rollback ?maplabelscrim=0.
   const mapLabelScrimOff = (()=>{try{return /[?&]maplabelscrim=0/.test(window.location.search)}catch(_){return false}})()
+  // AMÉLIORATION H1 : indicateur fraîcheur sur labels plages (mission #39)
+  // Affiche l'âge des données satellite directement sur le label de plage — aide
+  // les utilisateurs à comprendre la pertinence des prévisions avant de verrouiller.
+  // Rollback : ?mapfreshlabel=0 → retire l'âge du label (comportement antérieur).
+  const mapFreshLabelOff = (()=>{try{return /[?&]mapfreshlabel=0/.test(window.location.search)}catch(_){return false}})()
   // Anti dual-H1 (grief fondateur 2026-07-02) : quand une fiche plage est ouverte (selected), le
   // titre île « RÉGION NJ » + la jauge « N plages propres » se masquent → un seul titre dominant
   // à l'écran (la fiche). Réapparaissent dès qu'aucune plage n'est sélectionnée. La géoloc reste
@@ -1765,6 +1772,11 @@ export default function WorldMapView({
                 marginTop:2,
                 textShadow:`1px 1px 0 ${INK},0 0 4px ${INK}`,
               }}>{STATUS_LBL[st]?.[li]}</div>
+              {/* AMÉLIORATION H1 : badge fraîcheur satellite sur label plage */}
+               {mapFreshBadge && <div style={{marginTop:1,fontSize:9,fontWeight:400,color:"rgba(255,255,255,.7)",textShadow:"none"}}>
+                 {_t(lang,`Âge: ${wmSatAge}h`,`Age: ${wmSatAge}h`,`Edad: ${wmSatAge}h`)}{" "}
+               </div>
+              }}
               </div>
             </div>
           )

@@ -17,6 +17,10 @@ const perDay = (c, days, cur, lang) => { const v = c / 100 / days; const s = (cu
 
 const Ck = () => (<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#FFC72C" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>)
 
+// AMÉLIORATION H3 : indicateur fraîcheur satellite PassOffer — âge des données
+// satellite si disponibles et < 48h anciennes. Rollback : ?satfresh=0 → retire le badge.
+const satFreshOff = (()=>{try{return /[?&]satfresh=0/.test(window.location.search)}catch(_){return false}})()
+
 const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", community = 0, freshTs = null, onBuy, passKey = "p30", ctaSource = null }) {
   const v2Enabled=(()=>{try{return !/[?&]sguxv2=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()
   const cur = currency === "usd" ? "usd" : "eur"
@@ -95,7 +99,13 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
                 <span className="anton" style={{ fontSize: 36, color: "#FFC72C", lineHeight: .85, letterSpacing: "-.01em" }}>{money(effCents, cur, lang)}</span>
                 <span style={{ display: "inline-block", marginTop: 10, fontSize: 11, fontWeight: 800, color: "#0D0D0D", background: "linear-gradient(135deg,#FFE47A,#FFC72C)", padding: "4px 11px", borderRadius: 999, boxShadow: "0 2px 0 0 rgba(0,0,0,.20)" }}>{pd}</span>
               </span>
-            </span>
+              {/* AMÉLIORATION H3 : badge fraîcheur satellite PassOffer - montre l'âge des données
+                  satellite si disponibles et < 48h anciennes. Rollback : ?satfresh=0 → retire le badge. */}
+              {freshTs != null && !satFreshOff && (
+                <span style={{marginLeft:8,marginTop:2,fontSize:9,fontWeight:400,color:"rgba(255,255,255,.7)",textShadow:"none",background:"rgba(34,197,94,.18)",borderRadius:999,border:"1px solid rgba(34,197,94,.4)"}}>
+                  {_t(lang,`Âge: ${Math.max(1,Math.round((Date.now()-new Date(freshTs).getTime())/3.6e6))}h`,`Age: ${Math.max(1,Math.round((Date.now()-new Date(freshTs).getTime())/3.6e6))}h`,`Edad: ${Math.max(1,Math.round((Date.now()-new Date(freshTs).getTime())/3.6e6))}h`)}
+                </span>
+              )}</span>
             <span style={{ display: "flex", flexDirection: "column", gap: 7, margin: "14px 0 0" }}>
               {[
                 _t(lang, <><b style={{ color: "#fff", fontWeight: 800 }}>LA plage propre</b> chaque matin, 7h</>, <><b style={{ color: "#fff", fontWeight: 800 }}>THE clean beach</b> every morning, 7am</>, <><b style={{ color: "#fff", fontWeight: 800 }}>LA playa limpia</b> cada mañana, 7h</>),

@@ -16,6 +16,8 @@ import { selectB2bPaylink } from "./lib/b2b-paylink-offer.mjs"
 // statiques /pro/** (public/b2b-capture.js, PR #1412).
 import { submitB2BWithAck, b2bAckMessage } from "./lib/b2b-ack.js"
 import * as SG from "./Sargasses_PROD.jsx"
+// Rollback ?flag=0 : payfresh=0 → retire l'indicateur fraîcheur paywall
+const payFreshLabelOff = (()=>{try{return /[?&]payfresh=0/.test(window.location.search)}catch(_){return false}})()
 const {
   BEACHES_FALLBACK, BEACH_TO_SARG, C, COMIC, EUR_TRIP_CENTS, IS_NEW_REGION, LINK_ANNUAL, LINK_MONTHLY,
   LINK_PRO, MOLLIE_PROFILE, MOLLIE_TESTMODE, MOL_FIELD, MOL_LABEL, NO_TRIAL, PAYPAL_CLIENT_ID, PAYPAL_PLANS,
@@ -219,6 +221,12 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       </div>
       <p style={{ margin: "0 0 11px", fontSize: 12.5, lineHeight: 1.45, color: "rgba(234,247,244,.68)" }}>
         {_t(lang, "Un prix fixe pour une durée fixe. Et si tu reviens souvent : l'abonnement mensuel, sans limite de durée.", "One fixed price for a fixed duration. Coming back often? Take the monthly subscription, no time limit.", "Un precio fijo por una duración fija. ¿Vuelves a menudo? La suscripción mensual, sin límite de tiempo.")}
+        {/* AMÉLIORATION H2 : indicateur fraîcheur paywall - âge des données satellite */}
+        {typeof window !== "undefined" && !payFreshLabelOff && (
+          <span style={{fontSize:9,fontWeight:400,color:"rgba(255,255,255,.7)",marginLeft:8,textShadow:"none"}}>
+            {_t(lang,"Données MAJ <48h","Data updated <48h","Actualización de datos <48h")}
+          </span>
+        )}
       </p>
       <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
         {PASS_KEYS.map((key) => {
