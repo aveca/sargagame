@@ -78,6 +78,43 @@ function runCli(args, opts = {}) {
   };
 }
 
+/**
+ * Attend qu'un prédicat devienne vrai — attente RÉELLE et bornée, jamais un
+ * `sleep` deviné qui « laisse généralement assez de temps ». Retourne `false`
+ * à l'échéance : un test qui attend indéfiniment ne rend pas de verdict.
+ */
+function waitFor(pred, timeoutMs) {
+  const end = Date.now() + timeoutMs;
+  for (;;) {
+    let ok = false;
+    try { ok = !!pred(); } catch (_) { ok = false; }
+    if (ok) return true;
+    if (Date.now() >= end) return false;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+  }
+}
+
+/** Lance un runner Factory V3 en VRAI processus concurrent (spawn asynchrone). */
+function spawnRunner(args) {
+  const cp = require('child_process').spawn(process.execPath, [RUN, ...args],
+    {
+      cwd: ROOT, windowsHide: true,
+      env: { ...process.env, FACTORY_V3_STATE_DIR: STATE },
+    });
+  let out = '';
+  cp.stdout.on('data', (d) => { out += d.toString(); });
+  cp.stderr.on('data', (d) => { out += d.toString(); });
+  return { cp, done: new Promise((res) => cp.on('exit', (code, sig) => res({ code, sig, out }))) };
+}
+
+/** Le pid du runner qui a RÉELLEMENT pris le verrou global, lu dans le journal. */
+function lockOwnerPid() {
+  return journalEvents('runner.started')
+    .map(e => e.pid)
+    .filter(p => p != null)
+    .pop();
+}
+
 function readJson(f, fb = null) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (_) { return fb; } }
 function readLines(f) { try { return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean); } catch (_) { return []; } }
 function journalEvents(kind) {
@@ -350,19 +387,10 @@ console.log('=== 8. absence de double exécution (processus concurrents réels) 
 
   const args = ['--continuous', '--cycle-ms', '400', '--heartbeat-ms', '250',
     '--repo-path', REPO, '--test-cmd', 'git diff --check', '--agent-cmd', AGENT_SLOW];
-  const env = { ...process.env, FACTORY_V3_STATE_DIR: STATE };
   // VRAIE concurrence : `spawn` (asynchrone), sinon le second runner ne
   // démarrerait qu'après la mort du premier et le test ne prouverait rien.
-  const spawnRunner = () => {
-    const cp = require('child_process').spawn(process.execPath, [RUN, ...args],
-      { cwd: ROOT, windowsHide: true, env });
-    let out = '';
-    cp.stdout.on('data', (d) => { out += d.toString(); });
-    cp.stderr.on('data', (d) => { out += d.toString(); });
-    return { cp, done: new Promise((res) => cp.on('exit', (code, sig) => res({ code, sig, out }))) };
-  };
-  const a = spawnRunner();
-  const b = spawnRunner();
+  const a = spawnRunner(args);
+  const b = spawnRunner(args);
   // Laisse le temps au premier de prendre le verrou global et de démarrer la
   // mission, PUIS on demande l'arrêt : les deux processus doivent sortir.
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 8000);
@@ -380,16 +408,95 @@ console.log('=== 8. absence de double exécution (processus concurrents réels) 
   check('le refus est affiché à l\'utilisateur', allOut.includes('Runner déjà actif'), allOut.slice(0, 200));
   check('un seul processus a traité la mission', !!job && job.status !== 'started', String(job && job.status));
   check('une seule preuve créée', fs.readdirSync(path.join(STATE, 'evidence')).filter(f => f.includes('job-race')).length === 1);
-  // Contrat de sortie MESURÉ (pas supposé) : `run.cjs:1076` renvoie `code: 130`
-  // pour un arrêt demandé (fichier STOP) et `run.cjs:1037/1086` renvoie
+  // Contrat de sortie MESURÉ (pas supposé) : `run.cjs:1106` renvoie `code: 130`
+  // pour un arrêt demandé (fichier STOP) et `run.cjs:1067/1116` renvoie
   // `code: 3` pour un refus single-runner. Les deux sont DÉLIBÉRÉMENT non
   // nuls : un arrêt ou un refus ne doit jamais sortir en 0 (ce serait un succès
   // fabriqué). Une assertion « code !== null || sig !== null » serait toujours
   // vraie et ne prouverait rien.
-  check('runner A : arrêt demandé → code 130 SANS signal', ra.code === 130 && ra.sig === null, `a=${ra.code}/${ra.sig}`);
-  check('runner B : refus single-runner → code 3 SANS signal', rb.code === 3 && rb.sig === null, `b=${rb.code}/${rb.sig}`);
+  //
+  // Les rôles ne sont PAS fixés par l'ordre de lancement : les deux runners
+  // partent sans délai, et lequel des deux devient propriétaire du verrou
+  // global est une VRAIE course — constatée en CI, où c'est B qui gagnait et
+  // le test échouait pour la seule raison qu'il avait parié sur A. La preuve
+  // reste déterministe, et même plus forte : le journal porte le pid du runner
+  // qui a RÉELLEMENT pris le verrou (`runner.started`) — c'est celui-là, et lui
+  // seul, qui honore le STOP ; l'autre est refusé avant d'avoir rien fait.
+  const pids = { A: a.cp.pid, B: b.cp.pid };
+  const runnerStarted = journalEvents('runner.started');
+  const ownerPid = runnerStarted.map(e => e.pid).filter(p => p === pids.A || p === pids.B).pop();
+  const owner = ownerPid === pids.A ? ra : rb;
+  const refused = ownerPid === pids.A ? rb : ra;
+  const ownerIsA = ownerPid === pids.A;
+  check('un seul runner a pris le verrou global (pid journalisé)',
+    runnerStarted.length === 1 && ownerPid != null,
+    `events=${runnerStarted.length} owner=${ownerPid} A=${pids.A} B=${pids.B}`);
+  check('le propriétaire du verrou : arrêt demandé → code 130 SANS signal',
+    owner.code === 130 && owner.sig === null,
+    `owner=${ownerIsA ? 'A' : 'B'} code=${owner.code}/${owner.sig}`);
+  check('l\'autre runner : refus single-runner → code 3 SANS signal',
+    refused.code === 3 && refused.sig === null,
+    `refusé=${ownerIsA ? 'B' : 'A'} code=${refused.code}/${refused.sig}`);
+  const refusAffiche = (ra.out.match(/Runner déjà actif/g) || []).length
+    + (rb.out.match(/Runner déjà actif/g) || []).length;
+  check('exactement un runner a affiché le refus (l\'autre ne l\'a jamais vu)', refusAffiche === 1, `occurrences=${refusAffiche}`);
+  check('l\'arrêt du propriétaire est motivé par le fichier STOP',
+    journalEvents('runner.stopped').some(e => /STOP/.test(String(e.reason))),
+    JSON.stringify(journalEvents('runner.stopped')));
   check('aucun des deux ne sort en 0 (jamais de faux succès)', ra.code !== 0 && rb.code !== 0, `a=${ra.code} b=${rb.code}`);
   check('arrêt propre journalisé', journalEvents('runner.stopped').length >= 1, String(journalEvents('runner.stopped').length));
+
+  // --------------------------------------------------------------------------
+  // Contre-épreuve : ordre de lancement INVERSE. Ici le runner parti en SECOND
+  // est celui qui se fait refuser, parce que le premier a eu le temps de prendre
+  // le verrou AVANT. Si l'une des assertions ci-dessus dépendait de l'ordre de
+  // spawn, elle échouerait ici — or c'est exactement l'échec constaté en CI, où
+  // sur une machine plus lente c'est le second runner qui gagnait la course.
+  // Un test qui ne passe que dans un ordre ne prouve rien sur l'autre.
+  // --------------------------------------------------------------------------
+  {
+    resetState();
+    makeRepo(REPO, 'agent/test/T-8b');
+    fs.writeFileSync(path.join(STATE, 'queue.json'), `${JSON.stringify({
+      jobs: [{
+        jobId: 'job-race-2', repo: 'testrepo', branch: 'agent/test/T-8b', task: 'course',
+        severity: 1, maxAttempts: 3, status: 'pending', attempts: 0,
+        dedupeKey: 'testrepo|agent/test/T-8b|course',
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+        lastHeartbeatAt: null, pid: null, token: null, resumedFrom: null, reason: null,
+      }],
+      updatedAt: new Date().toISOString(),
+    }, null, 2)}\n`, 'utf8');
+
+    const first = spawnRunner(args);
+    // Le second ne part QUE lorsque le premier a RÉELLEMENT pris le verrou
+    // (preuve par le journal, pas par une attente « qui laisse assez de temps »).
+    const firstTook = waitFor(() => readLines(path.join(STATE, 'journal.jsonl'))
+      .map(l => { try { return JSON.parse(l); } catch (_) { return null; } })
+      .filter(Boolean)
+      .some(e => e.event === 'runner.started' && e.pid === first.cp.pid), 20000);
+    check('runner parti en premier : verrou pris avant le second départ', firstTook,
+      `pid attendu=${first.cp.pid} events=${JSON.stringify(journalEvents('runner.started'))}`);
+    const second = spawnRunner(args);
+    const r2nd = await second.done;
+    check('runner parti en SECOND : refusé (single-runner) malgré son ordre de départ',
+      r2nd.code === 3 && r2nd.sig === null, `code=${r2nd.code}/${r2nd.sig}`);
+    check('le runner refusé n\'a rien exécuté (UN SEUL démarrage de mission)',
+      journalEvents('job.started').filter(e => e.jobId === 'job-race-2').length === 1,
+      'démarrages=' + journalEvents('job.started').filter(e => e.jobId === 'job-race-2').length);
+    check('une seule preuve malgré les deux runners',
+      fs.readdirSync(path.join(STATE, 'evidence')).filter(f => f.includes('job-race-2')).length === 1);
+
+    fs.writeFileSync(path.join(STATE, 'STOP'), 'arrêt de test\n', 'utf8');
+    const r1st = await first.done;
+    check('runner parti en premier : honoré le STOP → code 130 SANS signal',
+      r1st.code === 130 && r1st.sig === null, `code=${r1st.code}/${r1st.sig}`);
+    check('l\'inversion de l\'ordre ne change rien au contrat de sortie',
+      r1st.code === 130 && r2nd.code === 3 && r1st.sig === null && r2nd.sig === null,
+      `premier=${r1st.code}/${r1st.sig} second=${r2nd.code}/${r2nd.sig}`);
+    check('le second parti n\'est jamais devenu propriétaire du verrou',
+      lockOwnerPid() === first.cp.pid, `owner=${lockOwnerPid()} attendu=${first.cp.pid}`);
+  }
 }
 
 // ============================================================================
