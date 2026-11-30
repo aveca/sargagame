@@ -1,4 +1,20 @@
-## 2026-11-30 — B2C-MONTHLY-SUB-20261130 : abonnement B2C mensuel 9,99 €/mois (b2c_monthly) vendu À CÔTÉ des 3 passes, aucun prix ni durée existant touché — Agent: revenue_agent (OpenCode)
+## 2026-11-30 — B2C-MONTHLY-SUB-QA : validation visuelle locale de la PR #1561 (captures PNG + vidéo MP4 + rapport) — Agent: qa_agent (OpenCode)
+
+### Travail effectué
+- **Résumé 1 ligne** : QA visuelle complète de l'abonnement `b2c_monthly` sur build de prod servi par `vite preview` (Playwright Chromium réel, mobile 390×844 + desktop 1440×900) — 17 captures PNG, 1 vidéo MP4 de navigation réelle (31 s), rapport `docs/reports/B2C-MONTHLY-VISUAL-QA.md`.
+- **Défauts découverts et corrigés** :
+  1. **`startCheckout` sans branche `mollie`** (bloquant) : avec `PAY_PROVIDER=mollie` (défaut prod), le CTA abonnement butait sur `Error: no prewarm` et n'ouvrait pas l'étape de paiement. Corrigé : ajout de la branche `PAY_PROVIDER==="mollie"` en tête de `startCheckout` (destination `onsite`, `setPayStep(true)` → étape hébergée Mollie, aucune transaction).
+  2. **Ordre DOM : tuile sous le pli** : la tuile `b2c_monthly` était rendue après le lien « Méthode » et `trustRow` (mobile top 794 > pli 717). Corrigé : déplacée juste après les 3 passes, avant le lien de preuve tiers et la réassurance.
+- **Fichiers modifiés** : `src/PremiumModal.jsx` (2 corrections), `docs/reports/B2C-MONTHLY-VISUAL-QA.md` (nouveau), `docs/reports/assets/b2c-sub-qa/` (17 PNG + 1 MP4 + qa-results.json).
+- **Gate local après correction** : `npm run build` exit 0 · `check-bundle-budget.cjs` 209,4/210 Ko · `php -l` 4/4 · `run-tests.cjs` 219/219 · `ux-smoke.mjs` 4 tokens · `git diff --check` exit 0.
+- **Résultats navigateur réel** : tuile présente avec `?paywall=1` / absente avec `?b2csub=0` (rollback ✅) · 6 passes strictement identiques on/off (mobile + desktop) · zéro appel `/api/mollie.php` transactionnel · zéro erreur console JS à l'ouverture du paywall.
+- **Défauts résiduels documentés** : contrastes WCAG marginaux sur « 9,99 € » (2.92) et badge « Abonnement » (3.08), tiny targets pied de paywall (préexistants, hors tuile abonnement).
+- **Commit** : `718ea0f3b` sur `agent/revenue/b2c-monthly-sub`, poussé (mise à jour de la PR #1561). Aucun push sur `main`, aucun déploiement.
+
+### Prochaine action recommandée
+- Go fondateur requis pour merge PR #1561 + déploiement production (PHP + bundle) — aucune transaction réelle, aucun prix touché.
+
+---
 
 ### Travail effectué
 - **Résumé 1 ligne** : une quatrième offre B2C auto-reconductible (`b2c_monthly`, 9,99 €/mois + 9,99 USD) est ajoutée au paywall, les 3 passes restant **strictement inchangées**, et le bundle eager tient à 209,4/210 Ko en sortant le handler de retour Mollie du chunk d'entrée.

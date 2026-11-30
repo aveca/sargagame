@@ -1,4 +1,16 @@
-## 2026-11-30 — B2C-MONTHLY-SUB-20261130 : abonnement B2C mensuel 9,99 €/mois (b2c_monthly) ajouté à côté des 3 passes, aucun prix ni durée existant touché (branche `agent/revenue/b2c-monthly-sub`, commit `3689a0d125e549d8ee2ecf51c1ebd8c0f2462f9b`, base `origin/main` `ab4444c1a`)
+## 2026-11-30 — B2C-MONTHLY-SUB-QA : validation visuelle locale de la PR #1561 (captures PNG + vidéo MP4 + rapport) (branche `agent/revenue/b2c-monthly-sub`, commit `718ea0f3b`, poussé → met à jour PR #1561)
+
+- **Mandat** : validation visuelle complète de l'abonnement `b2c_monthly` (9,99 €/mois) à côté des 3 passes, sur build de prod servi par `vite preview`, navigateur Playwright réel, mobile 390×844 et desktop 1440×900. Aucune transaction réelle, aucun prix/checkout/donnée financière modifié.
+- **Défauts découverts et corrigés** :
+  1. `startCheckout` sans branche `mollie` : avec `PAY_PROVIDER=mollie` (défaut prod), le CTA abonnement butait sur `Error: no prewarm` et n'ouvrait pas l'étape de paiement. Corrigé : branche `PAY_PROVIDER==="mollie"` ajoutée en tête de `startCheckout` (destination `onsite`, `setPayStep(true)` → étape hébergée Mollie, zéro transaction).
+  2. Ordre DOM : la tuile `b2c_monthly` était rendue après le lien « Méthode » et `trustRow`, donc sous le pli. Corrigé : déplacée juste après les 3 passes, avant le lien de preuve tiers et la réassurance.
+- **Résultats mesurés (navigateur réel)** : tuile présente avec `?paywall=1` / absente avec `?b2csub=0` (rollback ✅ mobile + desktop) · 6 passes `data-pass` strictement identiques on/off · zéro appel `/api/mollie.php` transactionnel · zéro erreur console JS à l'ouverture du paywall · CTA 312×46 mobile / 442×46 desktop (≥ 44 px) · aucun overflow horizontal.
+- **Défauts résiduels documentés (non bloquants)** : contraste « 9,99 € » 2.92 < 3.0 et badge « Abonnement » 3.08 < 4.5 (marge, spécifique à la tuile) ; contrastes sur textes blancs et tiny targets du pied de paywall (préexistants, identiques aux 3 passes).
+- **Gate local après correction** : `npm run build` exit 0 · `check-bundle-budget.cjs` 209,4/210 Ko · `php -l` 4/4 · `run-tests.cjs` 219/219 · `ux-smoke.mjs` 4 tokens · `git diff --check` exit 0.
+- **Preuves** : 17 captures PNG (`docs/reports/assets/b2c-sub-qa/01-*.png` à `17-*.png`, + `sub-tile-*.png`), 1 vidéo MP4 de navigation réelle (~31 s, 1280×720), rapport `docs/reports/B2C-MONTHLY-VISUAL-QA.md`, données brutes `qa-results.json`.
+- **Aucune modification** des 3 passes, du chemin de l'argent (`public/api/mollie*.php`, `supabase/schema.sql`), des artefacts de build (exclus du commit).
+
+---
 
 - **Mandat** : ajouter un abonnement B2C auto-reconductible **sans retirer ni altérer** les 3 pass à durée limitée, le serveur restant seul autorité sur prix/SKU/durée.
 - **Argent strictement inchangé pour l'existant** : trip7 7,99 €/$8,99 · p30 14,99 €/$16,99 · season 24,99 €/$27,99 — aucun montant, aucune durée, aucun SKU, aucun libellé CTA (« Débloquer », sélecteur e2e) modifiés. Mesuré au navigateur : les 6 cartes `data-pass` rendues sont identiques avec la tuile abonnement active ou rollbackée.
