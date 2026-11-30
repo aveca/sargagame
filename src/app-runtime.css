@@ -665,3 +665,16 @@ button.sg-fab,.sg-fab[role],.theme-comic .sg-fab,.theme-soft .sg-fab,.theme-mang
     padding-bottom:60px;
   }
 }
+
+/* Fallback visible du dialog « Mon accès » pendant le chargement du chunk lazy
+   AccountSheet (Sargasses_PROD.jsx) : plus jamais de dialog vide si le chunk
+   échoue ou si le composant lève une erreur. Le marqueur data-l porte la locale
+   et tout le texte est ici en CSS : le JS ajouté au chemin critique reste
+   minimal (budget ≤ 210 Ko gzip). Sans data-l (erreur) : scrim neutre seul. */
+.sg-al{position:fixed;inset:0;z-index:1440;background:rgba(10,11,20,.55)}
+.sg-al[data-l]::before{content:"Mon accès";position:fixed;left:0;right:0;bottom:0;z-index:1445;box-sizing:border-box;padding:20px clamp(14px,4.5vw,22px) 52px;background:#fdf6e3;color:#0d0b14;border-top:3px solid #0d0b14;border-radius:20px 20px 0 0;box-shadow:0 0 0 100vmax rgba(10,11,20,.55);font:400 clamp(20px,5.4vw,26px)/1.06 'Anton','Bricolage Grotesque',sans-serif;text-transform:uppercase}
+.sg-al[data-l]::after{content:"Chargement…";position:fixed;left:0;right:0;bottom:0;z-index:1446;box-sizing:border-box;padding:0 clamp(14px,4.5vw,22px) calc(20px + env(safe-area-inset-bottom));color:#4a4458;font:500 clamp(13px,3.6vw,14px)/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+.sg-al[data-l="en"]::before{content:"My access"}
+.sg-al[data-l="en"]::after{content:"Loading…"}
+.sg-al[data-l="es"]::before{content:"Mi acceso"}
+.sg-al[data-l="es"]::after{content:"Cargando…"}

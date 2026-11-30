@@ -14725,14 +14725,15 @@ export default function App(){
 
         {/* MON ACCÈS — feuille compte (email lié + alertes) ouverte par l'icône personnage.
             Restaurer/gérer réutilisent openAccessCheck (recurring → ?manage=1). */}
-        {showAccount&&<ErrBound><Suspense fallback={null}><LazyAccountSheet lang={lang} isPremium={isPremium}
-          onClose={()=>setShowAccount(false)}
-          alertsOn={alertsOn} onToggleAlerts={()=>toggleAlerts("account")}
-          onEnableNotif={()=>forceEnablePush("account")}
-          onRestore={()=>{setShowAccount(false);openAccessCheck("account")}}
-          onManage={()=>{setShowAccount(false);openAccessCheck("account")}}
-          onUpgrade={()=>{setShowAccount(false);openPremium("account")}}
-          supportEmail={SUPPORT_EMAIL} track={track}/></Suspense></ErrBound>}
+        {showAccount&&<ErrBound fallback={<div className="sg-al"/>}>
+          <Suspense fallback={<div className="sg-al" role="dialog" data-l={lang}/>}><LazyAccountSheet lang={lang} isPremium={isPremium}
+            onClose={()=>setShowAccount(false)}
+            alertsOn={alertsOn} onToggleAlerts={()=>toggleAlerts("account")}
+            onEnableNotif={()=>forceEnablePush("account")}
+            onRestore={()=>{setShowAccount(false);openAccessCheck("account")}}
+            onManage={()=>{setShowAccount(false);openAccessCheck("account")}}
+            onUpgrade={()=>{setShowAccount(false);openPremium("account")}}
+            supportEmail={SUPPORT_EMAIL} track={track}/></Suspense></ErrBound>}
 
         {/* JOURNAL DU VEILLEUR — nouveautés pour visiteurs qui reviennent (gated wn1).
             Garde-fous : jamais par-dessus le hero/onboarding/paywall/fiche ouverte. */}
