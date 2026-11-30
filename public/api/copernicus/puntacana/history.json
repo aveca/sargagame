@@ -1,71 +1,6 @@
 {
   "history": [
     {
-      "date": "2026-10-30",
-      "levels": [
-        {
-          "id": "pc001",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "pc002",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "pc003",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "pc004",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "pc005",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "pc006",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "pc007",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "pc008",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "pc009",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "pc010",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "pc011",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "pc012",
-          "afai": 0.05,
-          "status": "clean"
-        }
-      ]
-    },
-    {
       "date": "2026-11-03",
       "levels": [
         {
@@ -1326,6 +1261,71 @@
         {
           "id": "pc005",
           "afai": 0.12,
+          "status": "clean"
+        },
+        {
+          "id": "pc006",
+          "afai": 0.15,
+          "status": "moderate"
+        },
+        {
+          "id": "pc007",
+          "afai": 0.12,
+          "status": "clean"
+        },
+        {
+          "id": "pc008",
+          "afai": 0.15,
+          "status": "moderate"
+        },
+        {
+          "id": "pc009",
+          "afai": 0.14,
+          "status": "clean"
+        },
+        {
+          "id": "pc010",
+          "afai": 0.14,
+          "status": "clean"
+        },
+        {
+          "id": "pc011",
+          "afai": 0.12,
+          "status": "clean"
+        },
+        {
+          "id": "pc012",
+          "afai": 0.12,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "levels": [
+        {
+          "id": "pc001",
+          "afai": 0.12,
+          "status": "clean"
+        },
+        {
+          "id": "pc002",
+          "afai": 0.12,
+          "status": "clean"
+        },
+        {
+          "id": "pc003",
+          "afai": 0.12,
+          "status": "clean"
+        },
+        {
+          "id": "pc004",
+          "afai": 0.13,
+          "status": "clean"
+        },
+        {
+          "id": "pc005",
+          "afai": 0.11,
           "status": "clean"
         },
         {
