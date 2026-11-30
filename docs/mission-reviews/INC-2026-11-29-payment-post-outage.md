@@ -2,7 +2,10 @@
 
 > **Statut : OUVERT.** Aucune action corrective appliquée. Ce document est un
 > constat de lecture seule ; la remise en état relève du propriétaire.
-> Registre lié : `docs/mission-registry/SG-P1-002.md` journaux **#42 → #45**.
+> Registre lié : `docs/mission-registry/SG-P1-002.md` journaux **#42 → #46**.
+> **Mise à jour du 2026-11-30 (journal #46)** : la conclusion d'impact de ce
+> rapport (« panne totale ») était **sur-évaluée** — elle ne valait que pour le
+> protocole HTTP/1.1. Voir **§2 bis** pour la divergence mesurée.
 
 ## 1. Chronologie
 
@@ -16,10 +19,13 @@
 | 20:58 | 12 jobs déjà terminés avec succès (6 régions + 6 `deploy-pages`) ; `post-deploy-verify` **exécuté et passé** |
 | 21:00 → 21:05 | Mesures : `POST /api/mollie.php` en 500 `error code: 1101` sur les 6 domaines |
 | 22:45 | Re-mesure : **tous** les POST en 500, y compris `create_payment` et `payment_status` |
+| 2026-11-30 ~00:00 | **Contre-mesure multi-protocoles (journal #46)** : les mêmes POST via HTTP/2 (navigateur in-app sur les 6 domaines + `Invoke-WebRequest` .NET) répondent normalement (400 métier / 401). Vérifications complémentaires : `sw.js` sans handler `fetch`, en-têtes de navigateur forcés sur `curl` sans effet → le discriminant est le **protocole**. Conclusion d'impact révisée (§2 bis) |
 
 ## 2. Périmètre mesuré (lecture seule, aucune transaction)
 
 Sondes exécutées avec `curl.exe`, 3 à 6 exécutions par domaine.
+**⚠️ Caveat de méthode ajouté a posteriori (journal #46) : `curl.exe` négocie
+en HTTP/1.1 sur cette machine** — cf. §2 bis, la portée réelle diffère.
 
 | Sonde | Avant merge | Après merge |
 |---|---|---|
@@ -34,9 +40,62 @@ Sondes exécutées avec `curl.exe`, 3 à 6 exécutions par domaine.
 | `POST /api/mollie-webhook` | 403 `invalid_signature` | 403 `invalid_signature` (inchangé) |
 | `GET /api/jev-intent` | 404 `api_route_not_migrated` | 404 `api_route_not_migrated` (inchangé) |
 
-**Conclusion d'impact : le chemin d'achat est hors service sur les 6 domaines.**
-Aucune transaction réalisée, aucune création de paiement, aucun montant faux,
-aucun secret exposé, aucune donnée personnelle lue.
+**Conclusion d'impact (v1, journal #45 — RÉVISÉE au §2 bis) : le chemin d'achat
+est hors service sur les 6 domaines.** Aucune transaction réalisée, aucune
+création de paiement, aucun montant faux, aucun secret exposé, aucune donnée
+personnelle lue.
+
+## 2 bis. Divergence de mesure : HTTP/1.1 vs HTTP/2 (journal #46)
+
+Le tableau §2 est **exact mais incomplet** : toutes ses mesures ont été prises
+avec `curl.exe`, qui est **HTTP/1.1** (ce build ne supporte ni `--http2` ni
+`--http3`). Une contre-mesure avec des clients **HTTP/2** — le navigateur in-app
+sur les 6 domaines réels, plus `Invoke-WebRequest` (.NET, HTTP/2 natif) — donne
+un résultat **différent pour la même URL, la même colo (MIA), la même minute** :
+
+| Sonde `POST /api/mollie.php` | HTTP/1.1 (`curl.exe`) | HTTP/2 (navigateur + .NET) |
+|---|---|---|
+| action inconnue | 500 `error code: 1101` | **400 `action_inconnue`** |
+| `create_payment` offre invalide | 500 `error code: 1101` | **400 `Prix invalide` / `unknown_offer`** |
+| `payment_status` + `paymentId` | 500 `error code: 1101` | **400 `invalid_payment_id`** |
+| `verify_subscription` | 500 `error code: 1101` | **400 `Missing email`** |
+| `auth_session` | 500 `error code: 1101` | **401** |
+
+Contrôles faits pour écarter les explications faciles :
+
+- **Service worker** : `/sw.js` téléchargé et inspecté (8 828 o) — **aucun
+  `addEventListener('fetch')`**, donc ce n'est pas une réponse de cache.
+- **En-têtes** : le 500 emprunte le chemin Assets/Pages (`X-Frame-Options:
+  SAMEORIGIN`), le 400 porte `access-control-allow-origin` — c'est bien le
+  worker de paiement qui répond en HTTP/2.
+- **En-têtes de navigateur simulés** (`Origin`, `Sec-Fetch-Site`, `Referer`,
+  UA Chrome complet) forcés sur `curl` : **toujours 500** → le discriminant est
+  le **protocole**, pas les en-têtes de requête.
+- **Répétabilité** : identique sur les **6/6 domaines**, 3 exécutions chacune.
+
+Le champ qu'envoie réellement le client est `paymentId` (camelCase) —
+`src/PremiumModal.jsx` L2273, L2424, L2495, L2502 et `src/Sargasses_PROD.jsx`
+L11843. Avec ce champ, `payment_status` répond 400 `invalid_payment_id` en
+HTTP/2. (Le nom `payment_id` en snake_case n'est pas reconnu : 500
+`paymentId requis` — défaut de code de statut réel, cf. §5.)
+
+**Conclusion d'impact RÉVISÉE.**
+Le comportement HTTP/2 est **identique à l'état d'avant merge** (journal #37) :
+le parcours d'achat d'un utilisateur réel n'est **pas** hors service. Ce qui est
+réellement cassé se réduit à deux points :
+
+1. **Le chemin HTTP/1.1** : 500 `error code: 1101` sur **toutes** les actions,
+   sur les 6/6 domaines. Tout appelant en HTTP/1.1 (certains webhooks, SDKs,
+   intégrations B2B) est en panne.
+2. **Un défaut de code de statut** : `payment_status` appelé sans le champ
+   `paymentId` renvoie **500 `paymentId requis`** au lieu de 400 — un client
+   tiers qui enverrait `payment_id` (snake_case) croirait à une panne serveur.
+
+La cause racine (§3) reste **valable et inchangée** : handler vide
+`workers/sargagame/index.js` L530-533. Seule la **conclusion d'impact** des
+journaux #42-#45 était sur-évaluée. Aucune transaction réalisée, aucune création
+de paiement, aucun montant faux, aucun secret exposé, aucune donnée
+personnelle lue — y compris dans les nouvelles sondes.
 
 ## 3. Cause racine (dans le dépôt, pas dans l'environnement)
 
@@ -70,8 +129,13 @@ if(u.pathname.startsWith("/api/")) {
 
 Le POST retombe alors sur `env.ASSETS.fetch(request)`, qui **lève une exception
 non capturée** pour une méthode non-asset → erreur runtime Cloudflare
-`error code: 1101`, indépendamment de l'action demandée. Ceci explique la
-panne **totale** (et non partielle) observée en fin d'incident.
+`error code: 1101`, indépendamment de l'action demandée.
+
+**Nuancé au journal #46** : ce chemin explique bien le 500 observé en
+**HTTP/1.1** (toutes les actions, 6/6 domaines). En **HTTP/2**, le POST atterrit
+sur le worker de paiement qui répond normalement (400/401 métier). Le mécanisme
+de la panne partielle ci-dessus est donc confirmé, mais son **étendue** dépend
+du protocole — voir §2 bis.
 
 ### Origine du défaut
 
@@ -117,6 +181,17 @@ Deux voies, **décision propriétaire**, cette mission ne déployant rien :
 Dans les deux cas : **ne rien pousser sur `main` avant décision** — tout push
 sur `main` redéclenche un déploiement de production.
 
+### Second défaut à traiter, indépendant du déploiement (journal #46)
+
+`payment_status` renvoie **500 `paymentId requis`** lorsque le champ attendu
+(`paymentId`, camelCase) est absent ou nommé autrement (`payment_id` snake_case).
+Un 500 laisse croire à une panne serveur là où c'est une erreur client : le
+statut devrait être **400**. La cause est probablement à chercher dans
+`workers/sg-payments/index.js` (worker qui répond en HTTP/2 — zone sous PRs
+tierces ouvertes : à vérifier avant toute modification) et/ou dans
+`workers/sargagame/index.js`. **Non corrigé, non testé — décision propriétaire.**
+Aucune modification de prix, de règle de facturation ou de secret n'est engagée.
+
 ## 6. Vérifications faites pour éviter une récidive immédiate
 
 | Constat | Détail |
@@ -131,4 +206,7 @@ sur `main` redéclenche un déploiement de production.
 - Job workers : `deploy-sg-payments` `141492055760` (annulé), `post-deploy-verify` `141492321024` (passé)
 - Merge : `2777eda4` (PR #1557)
 - Fichier défectueux : `workers/sargagame/index.js` L530-533, origine `c5ac306c`
-- Registre : `docs/mission-registry/SG-P1-002.md` journaux #42, #43, #44, #45
+- Registre : `docs/mission-registry/SG-P1-002.md` journaux #42, #43, #44, #45, #46
+- Contre-mesures du journal #46 : sondes `curl.exe` (HTTP/1.1) vs
+  `Invoke-WebRequest` (.NET, HTTP/2) et navigateur in-app sur les 6/6 domaines ;
+  inspection de `sw.js` ; `grep payment_status src/`
