@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <title>Cookies & stockage local | Sargasses</title>
+  <meta name="description" content="Inventaire des cookies et du stockage local des sites Sargasses, et gestion de votre consentement (accepter, refuser, retirer)." />
+  <meta name="robots" content="index,follow" />
+  <style>
+    :root,.theme-light{--sg-bg:#FFFFFF;--sg-bgD:#F7F7F8;--sg-card:#FFFFFF;--sg-ink:#000000;--sg-mute:#333333;--sg-border:rgba(0,0,0,.08);--sg-gold:#B87A00}
+    .theme-dark{--sg-bg:#0d1117;--sg-bgD:#161b22;--sg-card:#161b22;--sg-ink:#e6edf3;--sg-mute:#8b949e;--sg-border:rgba(255,255,255,.08);--sg-gold:#FFC72C}
+    *{margin:0;padding:0;box-sizing:border-box}
+    html{font-size:clamp(14px,2.2vw + 12px,16px);-webkit-text-size-adjust:100%}
+    html,body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--sg-ink);background:var(--sg-bg);min-height:100vh;line-height:1.6}
+    body{display:flex;flex-direction:column;align-items:center;padding:24px 20px}
+    .card{max-width:760px;width:100%;background:var(--sg-card);border:1px solid var(--sg-border);border-radius:18px;padding:32px 28px}
+    .brand{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+    .logo{width:30px;height:30px;border-radius:50%;background:conic-gradient(from -10deg,#FFE898 0deg 25deg,#E8A800 25deg 65deg,#FFD040 65deg 110deg,#B87A00 110deg 155deg,#FFE07A 155deg 195deg,#E89000 195deg 240deg,#FFC72C 240deg 360deg);flex-shrink:0}
+    .brand-name{font-weight:800;letter-spacing:.06em}
+    h1{font-size:1.7rem;line-height:1.15;margin-bottom:10px}
+    h2{font-size:1.05rem;margin:26px 0 8px}
+    p{margin:0 0 10px}
+    .lead{color:var(--sg-mute)}
+    table{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:.86rem}
+    th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--sg-border);vertical-align:top}
+    th{color:var(--sg-mute);font-weight:700}
+    .panel{margin-top:22px;padding:16px;border:1px solid var(--sg-border);border-radius:14px;background:var(--sg-bgD)}
+    .state{font-size:.9rem;margin-bottom:12px;color:var(--sg-mute)}
+    .state b{color:var(--sg-ink)}
+    .row{display:flex;gap:8px;flex-wrap:wrap}
+    button{font:inherit;font-weight:700;font-size:.86rem;border-radius:10px;padding:10px 14px;min-height:40px;cursor:pointer}
+    .b-acc{background:#FFC72C;color:#0B2230;border:none}
+    .b-ref{background:transparent;color:var(--sg-mute);border:1.5px solid rgba(128,128,128,.35)}
+    .b-cus{background:transparent;color:var(--sg-gold);border:1.5px solid rgba(255,199,44,.45)}
+    .b-wd{background:transparent;color:#e5534b;border:1.5px solid rgba(229,83,75,.4)}
+    label{display:flex;gap:9px;align-items:center;font-size:.86rem;margin:10px 0;cursor:pointer}
+    .foot{margin-top:22px;font-size:.78rem;color:var(--sg-mute)}
+    .foot a{color:var(--sg-gold)}
+    a{color:var(--sg-gold)}
+  </style>
+  <script>
+  /* Module de consentement PARTAGÉ avec l'app (même état, même comportement) :
+     sgConsent lit/écrit localStorage `sg_cookie_consent` ("granted"|"denied").
+     « accepted » est un alias historique lu comme « granted ». */
+  window.sgConsent=(function(){
+    var KEY="sg_cookie_consent",subs=[];
+    function norm(v){return v==="granted"||v==="accepted"?"granted":(v==="denied"?"denied":null)}
+    function get(){try{return norm(localStorage.getItem(KEY))}catch(_){return null}}
+    function granted(){return get()==="granted"}
+    function purge(){try{window.dataLayer=(window.dataLayer||[]).filter(function(a){return Array.isArray(a)&&a[0]==="consent"})}catch(_){}}
+    function notify(){for(var i=0;i<subs.length;i++){try{subs[i](get())}catch(_){}}}
+    function dropCookies(){
+      try{
+        var re=/^(_ga$|_ga_|_gid$|_gac_|_clck$|_clsk$)/,cs=document.cookie?document.cookie.split(';'):[];
+        for(var i=0;i<cs.length;i++){
+          var n=cs[i].split('=')[0].replace(/^\s+|\s+$/g,'');
+          if(!re.test(n))continue;
+          document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
+        }
+      }catch(_){}
+    }
+    function set(v){v=norm(v);if(!v)return;
+      try{localStorage.setItem(KEY,v)}catch(_){}
+      purge();
+      if(v==="denied")dropCookies();
+      try{if(window.gtag)gtag('consent','update',{analytics_storage:v==="granted"?"granted":"denied",ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'})}catch(_){}
+      notify();
+    }
+    function subscribe(fn){if(typeof fn==="function")subs.push(fn);return fn}
+    function reset(){try{localStorage.removeItem(KEY)}catch(_){}notify()}
+    return{get:get,granted:granted,set:set,subscribe:subscribe,reset:reset,purge:purge,dropCookies:dropCookies,KEY:KEY};
+  })();
+  </script>
+</head>
+<body>
+  <main class="card">
+    <div class="brand"><span class="logo"></span><span class="brand-name">SARGASSES</span></div>
+    <h1>Cookies & stockage local</h1>
+    <p class="lead">Cette page liste ce qui est stocké sur votre appareil quand vous utilisez les sites Sargasses, et vous permet de changer ou de retirer votre consentement à tout moment.</p>
+
+    <h2>1. Ce qui ne demande aucun consentement</h2>
+    <p>Ces éléments sont nécessaires au fonctionnement du site (préférences d'affichage, session, sécurité). Ils ne servent à aucune mesure d'audience et ne sont jamais transmis à des régies publicitaires.</p>
+    <table>
+      <tr><th>Élément</th><th>Rôle</th><th>Durée</th></tr>
+      <tr><td>Thème clair/sombre (<code>localStorage sg_theme</code>)</td><td>Mémoriser votre choix d'affichage</td><td>Jusqu'à effacement</td></tr>
+      <tr><td>Choix de consentement (<code>localStorage sg_cookie_consent</code>)</td><td>Mémoriser votre réponse cookies</td><td>Jusqu'à effacement</td></tr>
+      <tr><td>Données techniques de l'hébergeur (Cloudflare)</td><td>Sécurité et acheminement des requêtes</td><td>Durée technique</td></tr>
+    </table>
+
+    <h2>2. Ce qui dépend de votre consentement</h2>
+    <p><strong>Tant que vous n'avez pas accepté, rien n'est chargé :</strong> aucun script Google Analytics, aucun script Microsoft Clarity, aucune requête de mesure n'est émise. Si vous refusez, ces services ne sont jamais contactés. Si vous acceptez puis retirez votre consentement, la mesure s'arrête immédiatement et les cookies listés ci-dessous sont effacés.</p>
+    <table>
+      <tr><th>Service</th><th>Élément</th><th>Rôle</th></tr>
+      <tr><td>Google Analytics 4</td><td><code>_ga</code>, <code>_ga_*</code>, <code>_gid</code>, <code>_gac_*</code></td><td>Mesure d'audience anonyme (pages vues, origines des visites)</td></tr>
+      <tr><td>Microsoft Clarity</td><td><code>_clck</code>, <code>_clsk</code></td><td>Compréhension des parcours (clics sans issue, zones de friction) — admissible 13 mois</td></tr>
+    </table>
+    <p>Ces données servent uniquement à améliorer le service. Elles ne sont ni vendues, ni utilisées pour de la publicité, ni recoupées avec des régies tierces.</p>
+
+    <h2>3. Mesure technique de l'hébergeur</h2>
+    <p>L'hébergeur (Cloudflare) peut déposer une balise de mesure d'audience <em>cookieless</em> (Web Analytics) injectée par la plateforme d'hébergement, sans identifiant publicitaire. Elle est décrite ici à titre d'information ; elle est indépendante du choix cookies ci-dessus, car elle ne dépose aucun cookie et ne permet pas de vous suivre entre les sites.</p>
+
+    <div class="panel" id="sg-cookie-panel">
+      <div class="state">Votre choix actuel : <b id="sg-state">—</b></div>
+      <label><input type="checkbox" id="sg-analytics" checked /> Mesure d'audience (Google Analytics, Microsoft Clarity) — facultative</label>
+      <div class="row">
+        <button class="b-acc" id="sg-accept">Tout accepter</button>
+        <button class="b-ref" id="sg-refuse">Tout refuser</button>
+        <button class="b-cus" id="sg-save">Enregistrer mon choix</button>
+        <button class="b-wd" id="sg-withdraw">Retirer mon consentement</button>
+      </div>
+    </div>
+
+    <h2>4. Effacer les données locales</h2>
+    <p>Vous pouvez à tout moment effacer manuellement les données stockées depuis les réglages de votre navigateur (« effacer les données de site »). Le choix « Retirer mon consentement » ci-dessus efface immédiatement les cookies de mesure déposés par ce site.</p>
+
+    <p class="foot">
+      <a href="/confidentialite/">Politique de confidentialité</a> ·
+      <a href="/mentions-legales.html">Mentions légales</a> ·
+      <a href="/">Retour à l'application</a><br>
+      Dernière mise à jour : novembre 2026 — © 2026 97TECH.
+    </p>
+  </main>
+  <script>
+    (function(){
+      try { var v = localStorage.getItem("sg_theme"); if (v === "dark") document.documentElement.classList.add("theme-dark"); else if (v !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.classList.add("theme-dark"); } catch (e) {}
+      var S=window.sgConsent,el=document.getElementById("sg-state");
+      function paint(){
+        var g=S.get();
+        el.textContent = g==="granted" ? "accepté (mesure d'audience active)" : (g==="denied" ? "refusé (aucune mesure d'audience)" : "aucun choix enregistré");
+      }
+      document.getElementById("sg-accept").onclick=function(){S.set("granted");paint()};
+      document.getElementById("sg-refuse").onclick=function(){S.set("denied");paint()};
+      document.getElementById("sg-save").onclick=function(){S.set(document.getElementById("sg-analytics").checked?"granted":"denied");paint()};
+      document.getElementById("sg-withdraw").onclick=function(){S.set("denied");paint()};
+      S.subscribe(paint);
+      paint();
+    })();
+  </script>
+</body>
+</html>

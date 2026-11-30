@@ -2030,6 +2030,18 @@ function sgCorrelation(){
     return String(id).slice(0,80)
   }catch(_){return "local"}
 }
+/* RGPD : GA4/Clarity ne sont chargés (index.html / prepare-ftp.cjs) qu'après
+   consentement explicite. `track()` ne pousse donc vers gtag QUE si le choix
+   « granted »/« accepted » existe — sinon les events s'empileraient en file et
+   partiraient à l'acceptation (mesure rétroactive sans consentement = interdite).
+   `sgConsent` vient de index.html ; repli lecture directe (tests/SSR sûr). */
+function sgAnalyticsGranted(){
+  try{
+    if(window.sgConsent&&window.sgConsent.granted)return !!window.sgConsent.granted()
+    const v=localStorage.getItem("sg_cookie_consent")
+    return v==="granted"||v==="accepted"
+  }catch(_){return false}
+}
 export function track(event,params={}){
   const ab=g("sg_ab",{})
   const p={...params}
@@ -2039,7 +2051,7 @@ export function track(event,params={}){
   // pour le beacon Apps Script ci-dessous. N'altère JAMAIS le flux track() existant.
   
   // Primary: GA4 (gtag.js — may 503 in EU/DMA regions)
-  if(remoteEnabled)try{window.gtag("event",event,p)}catch(e){}
+  if(remoteEnabled&&sgAnalyticsGranted())try{window.gtag("event",event,p)}catch(e){}
   // Measurement Protocol credentials are private and must never ship to browsers.
   // Keep the configured Google tag and first-party Supabase funnel as client analytics paths.
   // Backup: queue critical conversion events to localStorage + beacon to Apps Script
@@ -2077,7 +2089,7 @@ export function track(event,params={}){
 // Flush queued events on next session if GA4 is available
 function flushTrackQueue(){
   try{
-    if(!isRemoteAnalyticsEnabled()||!window.gtag)return
+    if(!isRemoteAnalyticsEnabled()||!window.gtag||!sgAnalyticsGranted())return
     const q=JSON.parse(localStorage.getItem(TRACK_QUEUE_KEY)||"[]")
     if(!q.length)return
     // Send top 50 oldest events, clear them
@@ -13917,9 +13929,24 @@ export default function App(){
 
   // GDPR Cookie Consent — banner affiché si pas de choix enregistré.
   // GA4 consent par défaut DENIED (index.html) ; l'acceptation grant analytics_storage.
+  // `?cookies=1` ROUVRE le bandeau (retrait du consentement depuis les pages légales
+  // ou la préférence utilisateur) : l'état persisté est ignoré le temps du nouveau choix.
   const[cookieConsent,setCookieConsent]=useState(()=>{
-    try{return localStorage.getItem("sg_cookie_consent")||null}catch(_){return null}
+    try{
+      if(typeof window!=="undefined"&&/[?&]cookies=1(?:&|$)/.test(window.location.search))return null
+      return localStorage.getItem("sg_cookie_consent")||null}catch(_){return null}
   })
+  // Panneau « Personnaliser » (catégories) + catégorie facultative unique ici.
+  const[cookiePanel,setCookiePanel]=useState(false)
+  const[cookieAnalytics,setCookieAnalytics]=useState(true)
+  // Applique le choix : `granted` charge GA4+Clarity (sgConsent.boot), `denied` ne charge
+  // rien, purge la file dataLayer et neutralise les cookies analytics déjà posés.
+  const applyCookieChoice=useCallback(v=>{
+    try{if(window.sgConsent&&window.sgConsent.set)window.sgConsent.set(v)}catch(_){}
+    try{localStorage.setItem("sg_cookie_consent",v)}catch(_){}
+    setCookieConsent(v)
+    setCookiePanel(false)
+  },[])
   // Mission P0 refonte UX (2026-10-14) : la bannière cookies (~100px) recouvrait la chrome basse
   // de l'accueil (CTA compris) → --sg-consent-h remonte CTA/chat/découverte tant qu'elle est affichée.
   useEffect(()=>{try{
@@ -15094,10 +15121,11 @@ export default function App(){
         {/* Success celebrations — confettis dorés (Wow Effect 3) */}
         <SuccessCelebration/>
 
-        {/* GDPR Cookie Consent Banner — affiché si pas de choix enregistré.
-            Accepter → grant analytics_storage via gtag consent update.
-            Refuser → analytics reste denied (comportement par défaut index.html).
-            Rollback ?cookiebanner=0. */}
+        {/* GDPR Cookie Consent Banner — affiché si pas de choix enregistré (?cookies=1 le rouvre).
+            Tout accepter → sgConsent.set("granted") charge GA4 + Clarity (index.html).
+            Tout refuser → rien ne se charge + purge dataLayer + cookies neutralisés.
+            Personnaliser → mesure d'audience activable/désactivable ; « Retirer mon
+            consentement » = refus effectif (track only, pas de rechargement). */}
         {!cookieConsent&&!showHero&&!showPremium&&!showSplash&&!showArenaOnb&&(
           <div className={v2UiEnabled?"sg-cookie-banner sg-v2-cookie-banner":"sg-cookie-banner"} style={{position:"fixed",bottom:0,left:0,right:0,zIndex:1600,
             background:"linear-gradient(180deg,rgba(13,17,23,.96),rgba(13,17,23,.99))",
@@ -15113,24 +15141,58 @@ display:"flex",flexDirection:"column",gap:8,backdropFilter:"blur(12px)",WebkitBa
             </div>
             <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
               <button onClick={()=>{
-                try{localStorage.setItem("sg_cookie_consent","accepted")}catch(_){}
-                setCookieConsent("accepted")
-                try{if(window.gtag)gtag('consent','update',{analytics_storage:'granted'})}catch(_){}
+                applyCookieChoice("granted")
                 try{track("sg_cookie_accept",{island})}catch(_){}
 }} style={{flex:"1 1 120px",background:"#FFC72C",color:"#0B2230",border:"none",borderRadius:10,
 padding:"9px 14px",fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:"inherit",
 boxShadow:"2px 2px 0 rgba(0,0,0,.35)",minHeight:40}}>
-                {_t(lang,"Accepter","Accept","Aceptar")}
+                {_t(lang,"Tout accepter","Accept all","Aceptar todo")}
               </button>
               <button onClick={()=>{
-                try{localStorage.setItem("sg_cookie_consent","denied")}catch(_){}
-                setCookieConsent("denied")
+                applyCookieChoice("denied")
                 try{track("sg_cookie_deny",{island})}catch(_){}
 }} style={{flex:"1 1 120px",background:"transparent",color:"rgba(255,255,255,.6)",border:"1.5px solid rgba(255,255,255,.2)",borderRadius:10,
 padding:"9px 14px",fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:"inherit",minHeight:40}}>
-                {_t(lang,"Refuser","Decline","Rechazar")}
+                {_t(lang,"Tout refuser","Decline all","Rechazar todo")}
+              </button>
+              <button onClick={()=>{setCookiePanel(p=>!p)}} style={{flex:"1 1 120px",background:"transparent",color:"rgba(255,255,255,.8)",border:"1.5px solid rgba(255,199,44,.45)",borderRadius:10,
+padding:"9px 14px",fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:"inherit",minHeight:40}}>
+                {_t(lang,cookiePanel?"Masquer":"Personnaliser",cookiePanel?"Hide":"Customize",cookiePanel?"Ocultar":"Personalizar")}
               </button>
             </div>
+            {cookiePanel&&(
+              <div style={{display:"flex",flexDirection:"column",gap:8}}>
+                <label style={{display:"flex",gap:9,alignItems:"center",fontSize:11.5,lineHeight:1.35,color:"rgba(255,255,255,.72)",cursor:"pointer"}}>
+                  <input type="checkbox" checked={cookieAnalytics} onChange={e=>setCookieAnalytics(e.target.checked)}
+                    style={{accentColor:"#FFC72C",width:15,height:15,flex:"0 0 auto"}}/>
+                  <span>{_t(lang,"Mesure d'audience (Google Analytics, Microsoft Clarity) — facultative",
+                    "Audience measurement (Google Analytics, Microsoft Clarity) — optional",
+                    "Medición de audiencia (Google Analytics, Microsoft Clarity) — opcional")}</span>
+                </label>
+                <div style={{fontSize:10.5,lineHeight:1.3,color:"rgba(255,255,255,.45)"}}>
+                  {_t(lang,"Les cookies strictement nécessaires (thème, session, sécurité) restent actifs dans tous les cas.",
+                    "Strictly necessary cookies (theme, session, security) stay active in all cases.",
+                    "Las cookies estrictamente necesarias (tema, sesión, seguridad) permanecen activas en todos los casos.")}
+                </div>
+                <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                  <button onClick={()=>{
+                    applyCookieChoice(cookieAnalytics?"granted":"denied")
+                    try{track(cookieAnalytics?"sg_cookie_accept":"sg_cookie_deny",{island})}catch(_){}
+                  }} style={{flex:"1 1 120px",background:"#FFC72C",color:"#0B2230",border:"none",borderRadius:10,
+                    padding:"9px 14px",fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:"inherit",minHeight:40}}>
+                    {_t(lang,"Enregistrer mon choix","Save my choice","Guardar mi elección")}
+                  </button>
+                  <button onClick={()=>{
+                    // RETRAIT effectif : rien ne se recharge + cookies analytics neutralisés.
+                    applyCookieChoice("denied")
+                    try{track("sg_cookie_withdraw",{island})}catch(_){}
+                  }} style={{flex:"1 1 120px",background:"transparent",color:"rgba(255,199,44,.85)",border:"1.5px solid rgba(255,199,44,.35)",borderRadius:10,
+                    padding:"9px 14px",fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:"inherit",minHeight:40}}>
+                    {_t(lang,"Retirer mon consentement","Withdraw consent","Retirar mi consentimiento")}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
