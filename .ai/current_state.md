@@ -1,3 +1,43 @@
+## 2026-11-30 · SG-P1-002 ÉTAPE 2 — correction deep-link ?paywall=1 (rollback flags) — Agent: coding_agent (OpenCode) — worktree `agent/coding/SG-P1-002-wt` sur `main@ae80a021`
+
+### Travail effectué
+- **Résumé 1 ligne** : correction du défaut de rollback des flags UI sur deep-link `?paywall=1` dans `src/PremiumModal.jsx` (source déployée `main@ae80a021`), sans toucher prix/offres/paiements. Tulum conservé en mode `PAY_CAPTURE_ONLY` (choix métier, rollback `?pay_capture=0` prouvé en LIVE) — **pas de modification d'offre commerciale**.
+- **Détails** :
+  - Cause racine : `Sargasses_PROD.jsx` nettoie l'URL via `history.replaceState` AVANT le montage du chunk lazy `PremiumModal` → les flags lus sur `window.location.search` étaient effacés avant lecture (rollback muet, ex. `?paywall=1&pwpass=0` inopérant en LIVE).
+  - Correctif : helper `SG_QS()` lisant `window.__SG_INITIAL_QS` (capturé par `src/main.jsx:14` avant tout `replaceState`) en priorité, fallback `location.search`. Appliqué à toutes les lectures de flags UI du paywall (`pwpass`, `passonsite`, `pwseason`, `pwtrip`, `pwtripeur`, `pwhot`, `pwheader`, `pwrel`, `pwproof`, `pwsocial`, `pwfresh`, `sguxv2`, `passui`, `passcopy`, `pwcalm`).
+  - Aucun prix, offre, caisse, webhook ou secret touché. `src/lib/pricing.js` intact.
+  - Décision produit : tulum `PAY_CAPTURE_ONLY` conservé (pas de modification d'offre sans autorisation explicite fondateur).
+- **Démonstration du défaut (avant)** : en LIVE, `?paywall=1&pwpass=0` → `location.search` vidé + storefront 6 pass (rollback inopérant).
+- **Preuve de correction (après)** : sur `http://localhost:5173/?paywall=1&pwpass=0` → `__SG_INITIAL_QS="?paywall=1&pwpass=0"` préservé, `store=false` (paywall abo affiché, rollback opérant).
+
+### Fichiers modifiés
+- `src/PremiumModal.jsx` — helper `SG_QS()` + bascule de toutes les lectures de flags (`+35/-25`)
+- `tests/unit/sg-p1-002-deeplink-rollback.test.cjs` — nouveau test de contrat (reproduction du défaut)
+
+### Tests réalisés (Gate de ship)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 209,9 Ko ≤ 210 Ko (214 971 / 215 040 octets)
+- [x] `npx esbuild src/PremiumModal.jsx --bundle=false` → exit 0
+- [x] `node tests/unit/sg-p1-002-deeplink-rollback.test.cjs` → SG_P1_002_DEEPLINK_ROLLBACK=PASS
+- [x] `git diff --check` → exit 0
+- [x] `node scripts/ux-smoke.mjs` → `FUNNEL_REACHED=map+fiche+paywall`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]` (STALE_MAP_DECISION_LEAK pré-existant sur ae80a021, WorldMapView non touché par ce correctif)
+
+### Problèmes restants
+- [ ] STALE_MAP_DECISION_LEAK dans ux-smoke (pré-existant sur ae80a021, WorldMapView, hors périmètre SG-P1-002)
+- [ ] Tulum offre commerciale : décision en attente d'autorisation fondateur (pas de modification appliquée)
+- [ ] Aucun merge ni déploiement — PR à créer, rollback = `git revert` du commit
+
+### Prochaine action recommandée
+1. PR documentée sur branche `agent/coding/SG-P1-002-wt` — Rôle : coding_agent
+2. Aucun merge ni déploiement sans autorisation explicite fondateur — Rôle : release_agent / fondateur
+
+### Branche / PR
+- Branche : `agent/coding/SG-P1-002-wt` (worktree sur `main@ae80a021`)
+- Commit head : `4e41383e5` (branche `agent/coding/SG-P1-002-wt`, poussée sur origin)
+- PR : #1562 (https://github.com/aveca/sargagame/pull/1562) — pas de merge, pas de déploiement (autorisation fondateur requise)
+
+---
+
 ## 2026-11-29 — PAYWALL-V3-POLISH-20261129 : 3 défauts visuels mesurés du storefront corrigés + 2 bugs globaux documentés, aucun franc touché — Agent: ui_agent + devops_agent (OpenCode)
 
 ### Travail effectué
