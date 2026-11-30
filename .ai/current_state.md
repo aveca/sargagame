@@ -33,8 +33,8 @@
 
 ### Branche / PR
 - Branche : `agent/coding/SG-P1-002-wt` (worktree sur `main@ae80a021`)
-- Commit head : à renseigner après commit
-- PR : à créer (pas de merge, pas de déploiement)
+- Commit head : `4e41383e5` (branche `agent/coding/SG-P1-002-wt`, poussée sur origin)
+- PR : #1562 (https://github.com/aveca/sargagame/pull/1562) — pas de merge, pas de déploiement (autorisation fondateur requise)
 
 ---
 
