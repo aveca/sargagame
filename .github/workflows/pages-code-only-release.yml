@@ -31,6 +31,11 @@ on:
       - 'src/WeekHub.jsx'
       - 'src/HomeHeroV2.jsx'
       - 'src/lib/format-freshness.mjs'
+      # RGPD — bandeau de consentement (CookieBanner.jsx, chunk lazy du bundle) :
+      # même doctrine que les surfaces de conversion. Un correctif qui ne touche
+      # que ce fichier doit sortir en production (verrou run 46202713137 : un
+      # correct resté sur main n'a jamais atteint les six domaines).
+      - 'src/CookieBanner.jsx'
   workflow_dispatch:
     inputs:
       confirm_production:
