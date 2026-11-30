@@ -194,8 +194,8 @@ create table if not exists public.payment_grants (
   id          bigint generated always as identity primary key,
   created_at  timestamptz not null default now(),
   payment_id  text,           -- B2C : paymentId Mollie (pay_once)
-  subscription_id text,       -- B2B mensuel : subscriptionId
-  type        text not null,  -- 'b2c_pass' | 'b2b_pro'
+  subscription_id text,       -- B2B mensuel + B2C abonnement mensuel : subscriptionId
+  type        text not null,  -- 'b2c_pass' | 'b2b_pro' | 'b2c_sub'
   pass        text,           -- B2C : 'p30' | 'trip7' | 'season'
   plan        text,           -- B2B : 'pro_monthly' | 'brief_monthly' | 'pro_annual' (one-time)
   email       text,           -- B2C : email payeur

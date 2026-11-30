@@ -11810,64 +11810,44 @@ export default function App(){
   // (source de vérité), pose le premium en localStorage, puis reload propre.
   // Statut pending : on relance 3× avec 2 s d'espace, car Mollie peut retourner
   // pending (paiement en cours de confirmation) avant le webhook. ────────────
+  // ⚠️ LE HANDLER EST EN CHUNK LAZY (`src/lib/mollie-return.js`) : il ne sert
+  // QU'AU retour d'un paiement, pas au premier paint. Motif identique aux vues
+  // chargées par `lazyWithRetry` ci-dessus (budget CI du chemin critique = 210 Ko
+  // gzip, cf. `scripts/check-bundle-budget.cjs`). Bénéfice secondaire : le
+  // handler est désormais testable en unitaire sans monter React. Le test de
+  // garde `tests/unit/mollie-payment-logic.test.cjs` audite AUSSI ce fichier :
+  // tout appel `payment_status` doit porter l'email (contrôle propriétaire).
   useEffect(()=>{
+    if(new URLSearchParams(window.location.search).get("mollie_return")!=="1")return
     const ac=new AbortController()
-    const{signal}=ac
-    const run=async()=>{
-      try{
-        if(new URLSearchParams(window.location.search).get("mollie_return")!=="1")return
-        let ctx=null
-        try{ctx=JSON.parse(sessionStorage.getItem("sg_mollie_pending")||"null")}catch(_){}
-        if(!ctx||!ctx.paymentId){
-          // sessionStorage vidé (iOS Safari ou bfcache) → lire localStorage
-          try{const ls=JSON.parse(localStorage.getItem("sg_mollie_pending")||"null");if(ls&&ls.paymentId){ctx=ls}}catch(_){}
-        }
-        if(!ctx||!ctx.paymentId){
-          // localStorage aussi vide → fallback email via sgVerifySub
-          const storedEmail=localStorage.getItem("sg_email")||""
-          if(storedEmail){ctx={paymentId:null,email:storedEmail}}
-        }
-        // Anti-replay + purge complète : un même paymentId ne grante UNE seule fois,
-        // et le pending est purgé des DEUX stockages (sinon revisite de l'URL =
-        // re-grant + re-track sg_conversion + extension indéfinie du pass). Contrat
-        // verrouillé par tests/e2e/money-path-regression.spec.ts (T5 2026-08-23).
-        const clean=()=>{try{sessionStorage.removeItem("sg_mollie_pending")}catch(_){}try{localStorage.removeItem("sg_mollie_pending")}catch(_){}try{window.location.replace(window.location.pathname)}catch(_){}}
-        if(ctx&&ctx.paymentId){try{if(localStorage.getItem("sg_mollie_done_"+ctx.paymentId)==="1"){clean();return}}catch(_){}}
-        if(!ctx||!ctx.paymentId){
-          if(ctx&&ctx.email){try{const v=await sgVerifySub(ctx.email);if(v&&v.active){localStorage.setItem("sg_premium","1");localStorage.setItem("sg_premium_email",ctx.email);localStorage.setItem("sg_premium_welcome","1");track("sg_conversion",{session_id:ctx.email,method:"email_fallback"})}}catch(_){}clean();return}
-          clean();return
-        }
-        let paid=null
-        for(let attempt=0;attempt<3;attempt++){
-          if(signal.aborted)break
-          try{const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:ctx.paymentId,email:ctx.email||""}),signal});const d=await r.json()
-            if(d&&d.terminal&&d.status){
-              // Handle terminal failure status immediately (canceled, expired, failed)
-              const terminalMsg={canceled:_t("Paiement annulé","Payment canceled","Pago cancelado"),expired:_t("Paiement expiré","Payment expired","Pago expirado"),failed:_t("Paiement échoué","Payment failed","Pago fallido")}
-              const failUrl="/?payment_failed=1"+(ctx.email?"&email="+encodeURIComponent(ctx.email):"")+(ctx.plan?"&plan="+encodeURIComponent(ctx.plan):"")+(d.status?"&status="+encodeURIComponent(d.status):"")+(terminalMsg[d.status]||"")
-              try{window.location.replace(failUrl);return}catch(_){}
-            }
-            if(d&&d.paid){paid=true;break}
-            if(d&&d.status==="paid"){paid=true;break}
-            paid=false;if(attempt<2)await new Promise(r=>setTimeout(r,2000))
-          }catch(_){paid=false}
-        }
-        if(signal.aborted)return
-        if(paid===true){
-          try{localStorage.setItem("sg_email",ctx.email||"")
-            if(ctx.pass){localStorage.setItem("sg_premium_pass_end",String(Date.now()+((ctx.days||7)*86400000)))}
-            else{localStorage.setItem("sg_premium","1");if(ctx.email)localStorage.setItem("sg_premium_email",ctx.email)}
-            localStorage.setItem("sg_premium_welcome","1")
-            localStorage.setItem("sg_mollie_done_"+ctx.paymentId,"1")}catch(_){}
-          track("sg_conversion",{session_id:ctx.paymentId,method:ctx.pass?"mollie_pass":"mollie_plan",plan:ctx.pass||ctx.plan})
-        } else {
-          try{sessionStorage.removeItem("sg_mollie_pending");const failUrl="/?payment_failed=1"+(ctx.email?"&email="+encodeURIComponent(ctx.email):"")+(ctx.plan?"&plan="+encodeURIComponent(ctx.plan):"");window.location.replace(failUrl);return}catch(_){}
-        }
-        clean()
-      }catch(_){}
-    }
-    run()
+    import("./lib/mollie-return.js")
+      .then(m=>m.handleMollieReturn(sgVerifySub,track,_t,ac.signal))
+      .catch(()=>{})
     return()=>ac.abort()
+  },[])
+  // ── FIN du handler inline (déplacé dans src/lib/mollie-return.js) ──────────
+  // Le corps historique (anti-replay, purge, relance 3×, statuts terminaux,
+  // fallback email + parcours abonnement B2C récurrent) est conservé À
+  // L'IDENTIQUE dans ce module — seules l'indentation et les dépendances
+  // (`sgVerifySub`, `track`, `_t`) ont changé (injection au lieu du closure).
+  // ── Reprise d'un ABONNEMENT B2C en attente (?mollie_return=1 perdu) ────────
+  // L'utilisateur a payé son abonnement mensuel puis fermé l'onglet avant le
+  // retour `?mollie_return=1` (ou Safari a vidé le sessionStorage) : le pending
+  // `sub:true` reste en localStorage. Au boot suivant, sur N'IMPORTE QUELLE
+  // page (pas seulement l'accueil), on revérifie une fois l'abonnement par email
+  // et on pose l'accès. Coût : 1 POST, une seule fois (purge après succès).
+  // Sans `?mollie_return=1` et sans premium déjà posé → rien à faire.
+  // ⚠️ CHARGÉ EN `import()` (chunk LAZY) : cette reprise est un filet asynchrone,
+  // elle n'a rien à faire dans le chemin critique (budget CI 210 Ko gzip —
+  // `scripts/check-bundle-budget.cjs`, cf. l'avertissement L16-19 ci-dessus).
+  // Logique complète dans `src/lib/b2c-sub-recover.js`, qui reçoit
+  // `sgVerifySub`/`track` en paramètre : AUCUN import circulaire. Best-effort :
+  // un échec de chargement ou de requête ne casse rien (l'accès sera posé au
+  // prochain essai, ou via « Mon accès »).
+  useEffect(()=>{
+    import("./lib/b2c-sub-recover.js")
+      .then(m=>m.recoverPendingSub(sgVerifySub,track))
+      .catch(()=>{})
   },[])
   // Handle ?payment_failed=1 → relance automatique (email retry link)
   // Le client revient ici depuis l'email de relance (ou après un retour 3DS échoué).

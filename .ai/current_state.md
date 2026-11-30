@@ -1,4 +1,51 @@
-## 2026-11-29 — PAYWALL-V3-POLISH-20261129 : 3 défauts visuels mesurés du storefront corrigés + 2 bugs globaux documentés, aucun franc touché — Agent: ui_agent + devops_agent (OpenCode)
+## 2026-11-30 — B2C-MONTHLY-SUB-20261130 : abonnement B2C mensuel 9,99 €/mois (b2c_monthly) vendu À CÔTÉ des 3 passes, aucun prix ni durée existant touché — Agent: revenue_agent (OpenCode)
+
+### Travail effectué
+- **Résumé 1 ligne** : une quatrième offre B2C auto-reconductible (`b2c_monthly`, 9,99 €/mois + 9,99 USD) est ajoutée au paywall, les 3 passes restant **strictement inchangées**, et le bundle eager tient à 209,4/210 Ko en sortant le handler de retour Mollie du chunk d'entrée.
+- **Détails** :
+  - **Offre** : tuile « Abonnement mensuel » dans `PassStorefront` (`src/PremiumModal.jsx` l. 324-366), badge vert, prix 9,99 € par mois, mention de résiliation en un clic. Recap pay-step + soumission `doSubscribe` (l. 2235-2343) avec état `pending`, et les deux sites d'appel de `PassStorefront` (l. 2926 / 2957) passent `onSubscribe`.
+  - **Serveur seul autorité** : `public/api/mollie-lib.php` expose `mol_b2c_plans()` / `mol_b2c_sub_days()` (32 j) / `mol_b2c_sub_amount_check()` / `mol_b2c_sub_grant()` / `mol_b2c_sub_revoke()` ; `public/api/mollie.php` branche `create_subscription` + `verify_subscription` (deux requêtes, `kind:'sub'`) ; `public/api/mollie-webhook.php` branche `b2c_monthly`. Le client **ne peut pas** choisir `offer_kind` / `pass` / `plan` / `source`.
+  - **Réutilise l'infra récurrence existante** : Mollie `create_subscription` + table `payment_grants` type `b2c_sub`, ligne clée sur `subscription_id` (`payment_id` NULL, permis par `unique(payment_id)`). Aucun nouveau système d'abonnement, aucune nouvelle migration RPC (écriture REST idempotente avant-only).
+  - **Budget** : le handler `?mollie_return=1` (money path, ~50 lignes) sort du chunk eager vers `src/lib/mollie-return.js` (**NOUVEAU**, 8 109 o) avec dépendances injectées (`sgVerifySub`, `track`, `_t`, `signal`) — pas d'import circulaire, pas d'import de `src/lib/pricing.js` dans `Sargasses_PROD.jsx`. Ajout de `src/lib/b2c-sub-recover.js` (**NOUVEAU**) : récupération d'un abonnement resté `pending` au boot. Mesure d'un stub avant extraction : 209,4 Ko avec, > 210 Ko sans.
+  - **Interdits respectés** : zéro mot-clé « essai / gratuit / sans carte » sur les surfaces de paiement (vérifié par script dans le navigateur, `freeWords: false` sur les 3 langues).
+  - **Release Pages (défaut de publication évité)** : les 3 nouveaux modules de bundle + 4 fichiers de test manquaient dans `ALLOWED_PAGES_ONLY_PATHS` et dans les paths du trigger de `pages-code-only-release.yml` → un push sur `main` aurait **déclenché la release puis se la fait refuser** (« changed files outside the allowlist »), donc l'abonnement serait resté sur `main` sans jamais sortir sur les 6 domaines. Corrigé + verrouillé par 14 assertions dans `tests/unit/pages-code-only-workflow.test.cjs`. Le chemin de l'argent (`public/api/mollie*.php`, `supabase/schema.sql`) reste **hors** allowlist, garde-fou négatif réaffirmé.
+- **Quirke historique laissé tel quel** : au statut terminal, `handleMollieReturn` appelle `_t("Paiement annulé","Payment canceled","Pago cancelado")` en passant la chaîne FR comme `lang` → le texte rendu est l'anglais. Comportement **identique à HEAD** (l. 11846), porté fidèlement, documenté dans le nouveau test — pas « corrigé » pour ne pas toucher la money path pour un cosmétique.
+
+### Fichiers modifiés
+- `public/api/mollie-lib.php` (+256) — grille `mol_b2c_plans`, intervalle, montant, jours d'abonnement (32), contrôle de montant, grant, révocation.
+- `public/api/mollie.php` (+106/-34) — branche `create_subscription` B2C + `verify_subscription` deux requêtes `kind:'sub'` ; la requête littérale `'type' => 'eq.b2c_pass'` est conservée.
+- `public/api/mollie-webhook.php` (+68/-1) — branche `b2c_monthly`.
+- `public/api/mollie-config.example.php` (+13/-6) — documentation des clés d'abonnement.
+- `supabase/schema.sql` (+2/-2) — commentaires `payment_grants` type `b2c_sub`.
+- `src/PremiumModal.jsx` (+98/-17) — tuile abonnement, `b2cSubOn` (`?b2csub=0`), `consentGate`, `doSubscribe`, copie pay-step, 2 sites `onSubscribe`.
+- `src/Sargasses_PROD.jsx` (+35/-55) — l'inline handler (31 lignes orphelines retirées) est remplacé par le `import()` lazy + `AbortController` ; import lazy de `b2c-sub-recover`.
+- `src/lib/pricing.js` (+20/-1) — `SUB_MONTHLY_CENTS` / `SUB_MONTHLY_PLAN` (miroir du serveur, jamais écrit en dur dans l'UI).
+- `src/lib/mollie-return.js`, `src/lib/b2c-sub-recover.js` (**NOUVEAUX**) — modules lazy.
+- `tests/unit/mollie-return-handler.test.cjs` (**NOUVEAU**, 62 assertions) — 11 scénarios comportementaux du handler de retour.
+- `tests/unit/mollie-payment-logic.test.cjs`, `mollie-verify-subscription.test.cjs`, `price-parity.test.cjs` — contrats prix/SKU/kind étendus.
+- `scripts/automation/verify-pages-code-only-change.cjs`, `.github/workflows/pages-code-only-release.yml`, `tests/unit/pages-code-only-workflow.test.cjs` — allowlist + trigger + garde-fous.
+
+### Tests réalisés
+- [x] `npm run build` → exit 0
+- [x] `check-bundle-budget.cjs` → **209,4/210 Ko** gzip (214 458 / 215 040 o exacts)
+- [x] `php -l` → 4/4 fichiers sans erreur
+- [x] `ux-smoke.mjs` → 4 tokens (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
+- [x] `node scripts/run-tests.cjs` → **219/219** fichiers de test OK (218 avant + le nouveau)
+- [x] `assertAllRegionsValid()` → REGIONS_OK
+- [x] Mesure navigateur réelle (iPhone 12 390×844) : tuile présente avec `?paywall=1`, **absente** avec `?paywall=1&b2csub=0` (rollback prouvé), 3 passes toujours rendues (6 cartes `data-pass` inchangées), `freeWords: false`, `ERRORS=[]`
+
+### Problèmes restants
+- Aucun bloquant. `?b2csub=0` est le rollback de la tuile ; le rollback d'une récurrence déjà créée côté Mollie passe par l'espace client Mollie (documenté dans `mollie-config.example.php`).
+
+### Prochaine action recommandée
+1. Vérifier la CI sur le SHA exact `3689a0d125e549d8ee2ecf51c1ebd8c0f2462f9b`, puis merger — Rôle : devops_agent.
+2. Après merge, **un déploiement production reste requis** (PHP + bundle) : le worker `sg-payments`/`public/api/*` doit être déployé avant que la vente d'abonnement ne fonctionne — autorisation explicite fondateur. Rôle : devops_agent.
+3. Surveiller les 14 abonnements Stripe legacy (run-off) et le futur MRR `b2c_sub`. Rôle : growth_agent.
+
+### Branche / PR
+- Branche : `agent/revenue/b2c-monthly-sub`
+- PR : à ouvrir après vérification CI
+- Commit head : `3689a0d125e549d8ee2ecf51c1ebd8c0f2462f9b`
 
 ### Travail effectué
 - **Résumé 1 ligne** : le paywall V2 (production) reçoit un polish MESURÉ dans `src/PremiumModal.jsx` seul — poignée 48×44 → 48×5, « Prévision 7 j » incassable, €/jour unifié sur les 3 cartes, lien `/fiabilite/` remonté au point de doute — et deux causes racines longtemps invisibles sont documentées dans `.ai/bugs.md` (BUG-2026-016 `.sheet-handle`, BUG-2026-017 le skin `.theme-comic` écrase tout style inline de bouton).

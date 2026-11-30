@@ -65,6 +65,33 @@ for (const p of paywallV2Paths) {
 // Le point d'entree du bundle doit DEUX : declencher ET etre accepte.
 assert.ok(workflow.includes("- 'src/main.jsx'"),
   "Pages-only push trigger must include src/main.jsx (bundle entry — a rollback fix there must reach production)")
+// Non-regression (abonnement B2C mensuel `b2c_monthly`) : les modules lazy
+// sortis de `src/Sargasses_PROD.jsx` / `src/PremiumModal.jsx` pour rester sous
+// le budget eager de 210 Ko sont dans le bundle servi. Sans ces entrees, le
+// push sur `main` declenche la release ET le gate la refuse
+// (« changed files outside the allowlist ») — l'abonnement resterait sur
+// `main` sans jamais sortir sur les six domaines.
+const b2cSubPagesFiles = [
+  'src/lib/pricing.js',
+  'src/lib/mollie-return.js',
+  'src/lib/b2c-sub-recover.js',
+  'tests/unit/mollie-return-handler.test.cjs',
+  'tests/unit/price-parity.test.cjs',
+  'tests/unit/mollie-payment-logic.test.cjs',
+  'tests/unit/mollie-verify-subscription.test.cjs',
+]
+for (const p of b2cSubPagesFiles) {
+  assert.ok(workflow.includes("- '" + p + "'"),
+    'Pages-only push trigger must include ' + p + ' (B2C monthly subscription bundle module)')
+  assert.ok(ALLOWED_PAGES_ONLY_PATHS.includes(p),
+    'Pages-only verify allowlist must include ' + p + ' (sinon la release est refusee)')
+}
+// Le chemin de l'argent reste ferme : un module de bundle front n'ouvre jamais
+// la publication d'une surface de paiement.
+for (const p of ['public/api/mollie-lib.php', 'public/api/mollie.php', 'public/api/mollie-webhook.php', 'public/api/mollie-config.example.php', 'supabase/schema.sql']) {
+  assert.equal(ALLOWED_PAGES_ONLY_PATHS.includes(p), false,
+    'payment surface ' + p + ' must never be Pages-only publishable')
+}
 // Le garde-fou de perimetre reste ferme sur le chemin de l'argent.
 assert.equal(ALLOWED_PAGES_ONLY_PATHS.includes('public/api/mollie.php'), false,
   'payment surface must never be Pages-only publishable')

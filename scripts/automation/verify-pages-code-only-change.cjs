@@ -36,6 +36,22 @@ const ALLOWED_PAGES_ONLY_PATHS = Object.freeze([
   'tests/unit/b2b-hotel-form-contract.test.cjs',
   'tests/unit/bug-2026-015-offer-decoupling.test.cjs',
   'tests/unit/paywall-pass-storefront-v2.test.cjs',
+  // Abonnement B2C mensuel (`b2c_monthly`, 9,99 €/mois) : les modules lazy
+  // sortis de `src/Sargasses_PROD.jsx` et `src/PremiumModal.jsx` pour rester
+  // sous le budget eager de 210 Ko. Le handler de retour Mollie
+  // (`src/lib/mollie-return.js`) et le miroir prix (`src/lib/pricing.js`)
+  // sont dans le bundle servi : sans ces entrees, le push sur `main` declenche
+  // la release et le gate la REFUSE (« changed files outside the allowlist »)
+  // — l'abonnement resterait sur `main` sans jamais sortir sur les six
+  // domaines. Le chemin de l'argent (`public/api/mollie*.php`) reste hors
+  // allowlist : il n'est jamais publishable en Pages-only.
+  'src/lib/pricing.js',
+  'src/lib/mollie-return.js',
+  'src/lib/b2c-sub-recover.js',
+  'tests/unit/mollie-return-handler.test.cjs',
+  'tests/unit/price-parity.test.cjs',
+  'tests/unit/mollie-payment-logic.test.cjs',
+  'tests/unit/mollie-verify-subscription.test.cjs',
 ])
 
 // Fichiers hors allowlist qui n'ont AUCUN effet sur le bundle publie : la

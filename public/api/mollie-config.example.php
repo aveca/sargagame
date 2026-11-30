@@ -18,13 +18,20 @@ return [
     'supabase_url'         => 'https://rswdmjtdzrucqzzukfmd.supabase.co',  // PUBLIC — Project Ref
     'supabase_service_key' => '',                                           // SECRET service_role — vide = désactivé
 
-    // Abonnements récurrents : map défini par mol_b2b_plans() dans mollie-lib.php
-    // (pro_monthly 79.00 EUR / mois, brief_monthly 29.00 EUR / mois) et NON par ce fichier.
-    // mollie.php create_subscription lit mol_b2b_plans() : un plan absent de cette map
-    // est rejeté ("Plan mensuel inconnu"). Il n'existe AUCUN abonnement B2C à 4,99 €/mois
-    // ni à 49 €/an : l'offre B2C est un PASS à paiement unique.
+    // Abonnements récurrents : montants définis par mol_b2b_plans() (B2B) et
+    // mol_b2c_plans() (B2C) dans mollie-lib.php, et NON par ce fichier.
+    // mollie.php create_subscription lit ces maps : un plan absent est rejeté
+    // ("Plan mensuel inconnu" côté B2B, "Plan B2C inconnu ou devise non vendue"
+    // côté B2C).
+    //   • B2B  : pro_monthly 79.00 EUR / mois · brief_monthly 29.00 EUR / mois.
+    //   • B2C  : b2c_monthly 9.99 EUR / mois · 9.99 USD / mois (ajouté
+    //            2026-11-30), reconduction explicite côté client ("résiliable à
+    //            tout moment"), AUCUN essai gratuit. Livraison = payment_grants
+    //            (type b2c_sub, clé subscription_id) pour 30 j + 2 j de grâce.
+    // Il n'existe AUCUN abonnement B2C à 4,99 €/mois ni à 49 €/an : ces montants
+    // (legacy workers/sg-payments B2C_SUB_PLANS) n'ont JAMAIS été vendables.
     // (Les valeurs 'monthly' => 4.99 / 'annual' => 49.00 qui figuraient ici étaient
-    //  inertes ET fantêmes : aucun plan correspondant n'a jamais été vendable.)
+    //  inertes et fantômes : aucun plan correspondant n'a jamais été vendable.)
     //
     // Passes one-time (SANS abonnement) — DOCUMENTATION SEULE.
     // Les clés et montants ci-dessous sont ceux que le serveur accepte ; la source

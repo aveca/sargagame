@@ -205,9 +205,21 @@ try {
     }
 
     if ($action === 'create_subscription') {
-        // Hosted checkout for B2B monthly subscriptions
-        $planKey = $data['plan'] ?? '';          // 'pro_monthly' | 'brief_monthly'
+        // Hosted checkout for recurring subscriptions (B2B mensuel + B2C mensuel)
+        $planKey = $data['plan'] ?? '';          // 'pro_monthly' | 'brief_monthly' | 'b2c_monthly'
         $hosted = $data['hosted'] ?? true;       // hosted checkout page (default true)
+        // ⚠️ P0 2026-11-30 — B2C MENSUEL : même endpoint, catalogue distinct.
+        // `b2c_monthly` résout ses montants dans mol_b2c_plans() (jamais dans
+        // le corps client) et son retour va sur le SITE (/?mollie_return=1),
+        // pas sur /pro/espace/. Le client ne choisit ni la classe de
+        // livraison (`offer_kind`), ni le plan, ni la source.
+        $isB2cSubscription = ($planKey === 'b2c_monthly');
+        $subCurrency = 'EUR';
+        if ($isB2cSubscription) {
+            $rawCur = strtoupper(trim((string)($data['cur'] ?? $data['currency'] ?? 'EUR')));
+            if ($rawCur !== 'EUR' && $rawCur !== 'USD') $rawCur = 'EUR';
+            $subCurrency = $rawCur;
+        }
         // RÉSOLUTION DU CONFLIT #1406 + #1411 : les URL de retour et de webhook
         // de l'abonnement sont construites par le SERVEUR plus bas (allowlist
         // flotte, anti open-redirect). On écarte donc la variante #1411 qui
@@ -224,25 +236,46 @@ try {
             if (in_array($mk, $reservedMeta, true)) continue;
             $metadata[$mk] = $mv;
         }
-        $metadata['source'] = 'b2b_monthly';
-        $metadata['offer_kind'] = 'b2b_monthly';
+        $metadata['source']     = $isB2cSubscription ? 'b2c_monthly' : 'b2b_monthly';
+        $metadata['offer_kind'] = $isB2cSubscription ? 'b2c_monthly' : 'b2b_monthly';
         $metadata['plan'] = $planKey;
+        if ($isB2cSubscription) {
+            $metadata['currency'] = $subCurrency;
+            $metadata['mode'] = 'b2c_monthly';
+        }
         // URL de retour et webhook : construits par le serveur (jamais client).
         $scheme = 'https';
         $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
         $host = explode(':', $host)[0];
         $fleet = ['sargasses-martinique.com', 'sargasses-guadeloupe.com', 'sargassumpuntacana.com', 'sargassummiami.com', 'sargassumcancun.com', 'sargazotulum.com'];
         if (!in_array($host, $fleet, true)) $host = 'sargasses-martinique.com';
-        $redirectUrl = "$scheme://$host/pro/espace/";
+        // B2C : retour SITE (le paywall, `?mollie_return=1`), JAMAIS /pro/espace/.
+        $redirectUrl = $isB2cSubscription
+            ? "$scheme://$host/?mollie_return=1"
+            : "$scheme://$host/pro/espace/";
         // Chemin réel du webhook public : `/api/mollie-webhook.php`
         // (`public/` est la racine du site déployé — voir #1411).
         $webhookUrl = "$scheme://$host/api/mollie-webhook.php";
 
-        $plans = mol_b2b_plans();
-        if (!isset($plans[$planKey])) {
-            throw new Exception("Plan mensuel inconnu: $planKey. Disponibles: " . implode(', ', array_keys($plans)));
+        if ($isB2cSubscription) {
+            $plans = mol_b2c_plans();
+            $planAmount = mol_b2c_plan_amount($planKey, $subCurrency);
+            if ($planAmount === null) {
+                throw new Exception("Plan B2C inconnu ou devise non vendue: $planKey/$subCurrency");
+            }
+            $plan = [
+                'amount' => $planAmount,
+                'currency' => $subCurrency,
+                'interval' => mol_b2c_plan_interval($planKey),
+                'description' => mol_b2c_plan_description($planKey, $subCurrency),
+            ];
+        } else {
+            $plans = mol_b2b_plans();
+            if (!isset($plans[$planKey])) {
+                throw new Exception("Plan mensuel inconnu: $planKey. Disponibles: " . implode(', ', array_keys($plans)));
+            }
+            $plan = $plans[$planKey];
         }
-        $plan = $plans[$planKey];
 
         $customer = null;
         if (!empty($data['customerId'])) {
@@ -257,7 +290,7 @@ try {
                 $customer = $mollie->customers->create([
                     'email' => $data['email'],
                     'name' => $data['name'] ?? '',
-                    'metadata' => ['source' => 'b2b_monthly_signup'],
+                    'metadata' => ['source' => $isB2cSubscription ? 'b2c_monthly_signup' : 'b2b_monthly_signup'],
                 ]);
             }
         } else {
@@ -284,6 +317,9 @@ try {
             'subscriptionId' => $subscription->id,
             'customerId' => $customer->id,
             'status' => $subscription->status,
+            'plan' => $planKey,
+            'currency' => $plan['currency'],
+            'amount' => ['value' => number_format($plan['amount'], 2, '.', ''), 'currency' => $plan['currency']],
         ];
 
         if ($hosted && isset($subscription->_links->checkout)) {
@@ -409,9 +445,39 @@ try {
             echo json_encode(['active' => false, 'reason' => 'lookup_failed']);
             exit;
         }
+        // Deux formes d'accès B2C Mollie, interrogées dans l'ordre :
+        //   1. type=b2c_pass → pass one-time (durée fixe, kind 'pass')
+        //   2. type=b2c_sub  → abonnement mensuel récurrent (kind 'sub')
+        // Le front traite kind='pass' via passEnd (temps limité) et tout autre
+        // kind comme accès RÉCURRENT (sg_premium="1"), cf. ?premium_email=.
+        $fetchGrants = static function (array $qs) use ($supabaseUrl, $serviceKey): array {
+            $url = rtrim($supabaseUrl, '/') . '/rest/v1/payment_grants?' . http_build_query($qs);
+            $ch = curl_init();
+            curl_setopt_array($ch, [
+                CURLOPT_URL            => $url,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HTTPHEADER     => [
+                    'apikey: ' . $serviceKey,
+                    'Authorization: Bearer ' . $serviceKey,
+                    'Accept: application/json',
+                ],
+                CURLOPT_TIMEOUT        => 10,
+            ]);
+            $resp = curl_exec($ch);
+            $err  = curl_errno($ch);
+            $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            if ($err || $code >= 400) {
+                error_log("[mollie.php] verify_subscription: Supabase err=$err code=$code");
+                echo json_encode(['active' => false, 'reason' => 'lookup_failed']);
+                exit;
+            }
+            $rows = json_decode((string)$resp, true);
+            return is_array($rows) ? $rows : [];
+        };
         // Select le grant le plus récent pour cet email, type=b2c_pass, non expiré.
         // select=pass,expires_at,payment_id — ne remonte pas PII inutile (customer_id).
-        $qs = http_build_query([
+        $rows = $fetchGrants([
             'select' => 'pass,expires_at,payment_id',
             'type'   => 'eq.b2c_pass',
             'email'  => 'eq.' . $email,
@@ -419,29 +485,35 @@ try {
             'order'  => 'expires_at.desc',
             'limit'  => '1',
         ]);
-        $url = rtrim($supabaseUrl, '/') . '/rest/v1/payment_grants?' . $qs;
-        $ch = curl_init();
-        curl_setopt_array($ch, [
-            CURLOPT_URL            => $url,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER     => [
-                'apikey: ' . $serviceKey,
-                'Authorization: Bearer ' . $serviceKey,
-                'Accept: application/json',
-            ],
-            CURLOPT_TIMEOUT        => 10,
-        ]);
-        $resp  = curl_exec($ch);
-        $err   = curl_errno($ch);
-        $code  = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-        if ($err || $code >= 400) {
-            error_log("[mollie.php] verify_subscription: Supabase err=$err code=$code");
-            echo json_encode(['active' => false, 'reason' => 'lookup_failed']);
-            exit;
-        }
-        $rows = json_decode($resp, true) ?? [];
-        if (!is_array($rows) || empty($rows)) {
+        if (empty($rows)) {
+            // 2) Pas de pass actif → abonnement mensuel récurrent (b2c_sub).
+            $rows = $fetchGrants([
+                'select' => 'plan,expires_at,subscription_id,currency',
+                'type'   => 'eq.b2c_sub',
+                'email'  => 'eq.' . $email,
+                'expires_at' => 'gt.now()',
+                'order'  => 'expires_at.desc',
+                'limit'  => '1',
+            ]);
+            if (!empty($rows)) {
+                $subRow = $rows[0];
+                $subIso = $subRow['expires_at'] ?? null;
+                $subEnd = $subIso ? strtotime($subIso) : false;
+                if ($subEnd !== false && $subEnd > time()) {
+                    echo json_encode([
+                        'active'        => true,
+                        'kind'          => 'sub',
+                        'plan'          => $subRow['plan'] ?? 'b2c_monthly',
+                        'currency'      => $subRow['currency'] ?? null,
+                        'subscriptionId' => $subRow['subscription_id'] ?? null,
+                        // passEnd n'est PAS renvoyé : un abonnement n'est pas
+                        // time-boxé côté front (accès récurrent, pas une date
+                        // de fin à poser en localStorage).
+                        'status'  => 'paid',
+                    ]);
+                    exit;
+                }
+            }
             echo json_encode(['active' => false, 'reason' => 'no_pass_grant']);
             exit;
         }
