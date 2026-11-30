@@ -1,27 +1,96 @@
 #!/usr/bin/env node
 /**
- * Factory V3 — Orchestrateur Continu Multiprojet
- * 
- * Gère en boucle continue : Sargagame, Casinobabe, DesktopAgent
- * 
- * Usage:
- *   node scripts/autopilot/run.cjs --live --continuous
+ * Factory V3 — Orchestrateur Continu Multiprojet (version résiliente)
+ *
+ * Gère en boucle continue : Sargagame, Casinobabe, DesktopAgent.
+ *
+ * Usage :
  *   node scripts/factory-v3/run.cjs --help
- * 
+ *   node scripts/factory-v3/run.cjs --status
+ *   node scripts/factory-v3/run.cjs --continuous
+ *   node scripts/factory-v3/run.cjs --repo sargagame --task "..." --branch agent/x/T-1
+ *
+ *   Exemple d'exécution RÉELLE de bout en bout (chaque opt-in est séparé) :
+ *   node scripts/factory-v3/run.cjs --repo sargagame --task "corriger X" \
+ *     --branch agent/coding/T-1 --allow-publish --allow-pr --allow-ci-wait \
+ *     --authorize-merge --authorize-deploy --allow-live-verify
+ *
  * États : IDLE → DISCOVERING → SYNCING → PLANNING → RUNNING → TESTING →
  *         PR_OPEN → CI_WAIT → MERGING → DEPLOYING → LIVE_VERIFY → VERIFIED →
  *         FAILED → BLOCKED → PARKED
- * 
- * Chaque job conserve un job_id unique travers toute la chaîne.
- * git fetch/pull devient une étape automatique du pipeline.
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * CE QUE CETTE VERSION NE FAIT PLUS (défauts corrigés, motif documenté)
+ * ─────────────────────────────────────────────────────────────────────────────
+ *  1. Plus AUCUNE action mutante par défaut. `git pull`, commit, push, PR,
+ *     merge, déploiement sont refusés sans opt-in explicite en ligne de
+ *     commande. Avant : `node run.cjs` sans argument faisait `git checkout
+ *     main` + `git merge` + `git push origin main` tout seul.
+ *  2. Plus AUCUNE preuve fabriquée. Un étape qui ne s'exécute pas
+ *     réellement est BLOQUÉE avec un motif, jamais « réussie » :
+ *       - `commitSha: 'sim-…'` (simulation) → sha git réel ou rien ;
+ *       - `prNumber: Math.floor(Math.random()*1000)+1` + URL `/pull/123`
+ *         → numéro et URL renvoyés par `gh`, ou BLOCKED ;
+ *       - CI `setTimeout(10s)` puis `passed:true` → `gh run list` réel ;
+ *       - déploiement `setTimeout` + URL `sargagame.example.com` → commande
+ *         de déploiement réelle, ou BLOCKED ;
+ *       - live-verify `setTimeout(3s)` puis `passed:true` → requêtes HTTP
+ *         réelles sur les cibles, avec le code de réponse constaté.
+ *  3. Les tests s'exécutent pour de vrai. L'ancien `runTests()` lisait
+ *     `result.status` sur le résultat de `execSync(..., {encoding:'utf8'})`,
+ *     qui est une CHAÎNE : `result.status` valait donc toujours `undefined`
+ *     et les tests ne pouvaient JAMAIS passer. `runCmd()` ci-dessous utilise
+ *     `spawnSync` et renvoie le code de sortie réel.
+ *  4. Résilience : verrou global single-runner, verrou par mission (aucune
+ *     double exécution), file durable, reprise après crash, heartbeat,
+ *     arrêt sécurisé (SIGINT/SIGTERM/fichier STOP), transmission standardisée
+ *     (journal JSONL + status.json + preuves JSON par mission).
+ *
+ * Toutes les surfaces d'état sont redirigeables par variable d'environnement
+ * (`FACTORY_V3_STATE_DIR`) : les tests tournent hors-ligne, sans toucher l'état
+ * réel, et sans réseau.
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * RISQUE RÉSIDUEL CONNU ET ASSUMÉ (documenté, non masqué)
+ * ─────────────────────────────────────────────────────────────────────────────
+ * `--agent-cmd "<commande>"` / `FACTORY_V3_AGENT_CMD` exécute une commande
+ * ARBITRAIRE via `spawnSync` dans le dépôt de la mission (`executeAgentTask`).
+ * Ce n'est pas un défaut de fuite : c'est la fonction de l'orchestrateur (un
+ * agent doit pouvoir coder). Mais contrairement aux autres actions mutantes,
+ * cette exécution n'a PAS d'opt-in dédié de type `--allow-*` — la présence de
+ * la commande suffit.
+ *
+ * Contrôles de compensation EN PLACE (ce qui limite le rayon d'action) :
+ *   - la commande ne s'exécute que sur un dépôt de la table `REPOS` (jamais un
+ *     chemin arbitraire : `resolveRepoConfig` valide/registre d'abord) ;
+ *   - ce qui est écrit ne sort PAS du dépôt sans preuve : publier, fusionner et
+ *     déployer exigent chacun leur opt-in ET leur preuve réelle (§politique) ;
+ *   - l'exécution est bornée (`FACTORY_V3_AGENT_TIMEOUT_MS`, 30 min par défaut),
+ *     journalisée (`job.agent` + événement de journal) et reproductible via la
+ *     preuve de mission.
+ *
+ * Ce qui N'EST PAS couvert (donc à savoir avant d'autoriser un agent) :
+ *   - tout ce que l'agent fait À L'INTÉRIEUR du clone est de sa responsabilité :
+ *     l'orchestrateur ne limite ni ses écritures de fichiers ni ses commandes
+ *     git locales (amend, reset, clean…) ;
+ *   - une commande malveillante donnée en configuration hérite des droits du
+ *     processus : la table `REPOS` et les variables d'environnement sont donc
+ *     une surface de confiance au même titre qu'un secret.
+ * Décision assumée : garder la fonctionnalité (sans elle, aucune mission ne peut
+ * aboutir) et écrire le risque ici plutôt que le cacher derrière un drapeau qui
+ * n'aurait protégé de rien.
  */
 
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
-const os = require('os');
-const { execSync, execFileSync, spawn } = require('child_process');
+const { spawnSync } = require('child_process');
+
+const atomic = require('./lib/atomic.cjs');
+const lockLib = require('./lib/lock.cjs');
+const queueLib = require('./lib/queue.cjs');
+const journalLib = require('./lib/journal.cjs');
 
 // ============================================================
 // Configuration des projets
@@ -30,77 +99,170 @@ const REPOS = {
   sargagame: {
     id: 'sargagame',
     repo: 'aveca/sargagame',
-    local: path.resolve(__dirname, '..'), // C:\Users\user\Documents\GitHub\sargagame
+    local: path.resolve(__dirname, '..'),
     defaultBranch: 'main',
+    testCmd: 'npm test',
+    // Aucune commande de déploiement automatique : Factory V3 ne déploie JAMAIS
+    // sans commande réelle déclarée ici (le déploiement reste au workflow CI).
+    deployCmd: null,
     liveTargets: [
-      'sargasses-martinique.com',
-      'sargasses-guadeloupe.com',
-      'sargassummiami.com',
-      'sargassumpuntacana.com',
-      'sargassumcancun.com',
-      'sargazotulum.com'
+      'https://sargasses-martinique.com',
+      'https://sargasses-guadeloupe.com',
+      'https://sargassummiami.com',
+      'https://sargassumpuntacana.com',
+      'https://sargassumcancun.com',
+      'https://sargazotulum.com'
     ],
-    // Réutiliser scripts existants: autopilot, analyze, implement, live production sentinel, CI, etc.
   },
   casinobabe: {
     id: 'casinobabe',
     repo: 'aveca/Casinobabe',
-    local: path.resolve(__dirname, '..', '..'), // C:\Users\user\Documents\GitHub\Casinobabe
+    local: path.resolve(__dirname, '..', '..'),
     defaultBranch: 'main',
-    // Exploiter: SavedVariables, BugGrabber, liveErrorJournal, CasinobabeErrorBus, bridge evidence
-    // Problème ReadOnly à détecter et normaliser
+    testCmd: 'git diff --check',
+    deployCmd: null,
+    liveTargets: [],
   },
   desktopagent: {
     id: 'desktopagent',
     repo: 'DesktopAgent',
-    local: path.resolve('C:\\Users\\user\\Desktop\\new'), // Workspace local
+    local: path.resolve('C:\\Users\\user\\Desktop\\new'),
     defaultBranch: 'main',
-    // Phase 3: ROBUST REPLAY + PERCEPTION, Phase 4: OLLAMA LOCAL
-  }
+    testCmd: 'npm test',
+    deployCmd: null,
+    liveTargets: [],
+  },
 };
 
-// Répertoires d'état globaux
-const STATE_DIR = path.resolve(__dirname, 'state');
+// ── Surfaces d'état (redirigeables pour les tests) ──────────────────────────
+const STATE_DIR = process.env.FACTORY_V3_STATE_DIR
+  ? path.resolve(process.env.FACTORY_V3_STATE_DIR)
+  : path.resolve(__dirname, 'state');
 const EVIDENCE_DIR = path.join(STATE_DIR, 'evidence');
-const LOGS_DIR = path.resolve(__dirname, 'logs');
+const LOGS_DIR = path.join(STATE_DIR, 'logs');
+const QUEUE_FILE = path.join(STATE_DIR, 'queue.json');
 const LOCK_FILE = path.join(STATE_DIR, 'factory.lock');
 const HEARTBEAT_FILE = path.join(STATE_DIR, 'heartbeat.json');
+const STATUS_FILE = path.join(STATE_DIR, 'status.json');
+const JOURNAL_FILE = path.join(STATE_DIR, 'journal.jsonl');
+const STOP_FILE = path.join(STATE_DIR, 'STOP');
 const CONFIG_FILE = path.join(STATE_DIR, 'config.json');
 
-// S'assurer que les répertoires existent
-fs.mkdirSync(STATE_DIR, { recursive: true });
-fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
-fs.mkdirSync(LOGS_DIR, { recursive: true });
+const DEFAULTS = {
+  cycleMs: Number(process.env.FACTORY_V3_CYCLE_MS) > 0 ? Number(process.env.FACTORY_V3_CYCLE_MS) : 60000,
+  heartbeatMs: Number(process.env.FACTORY_V3_HEARTBEAT_MS) > 0 ? Number(process.env.FACTORY_V3_HEARTBEAT_MS) : 30000,
+  staleAfterMs: Number(process.env.FACTORY_V3_STALE_MS) > 0 ? Number(process.env.FACTORY_V3_STALE_MS) : 10 * 60 * 1000,
+  pauseBetweenJobsMs: 2000,
+};
 
 // ============================================================
-// Gestion du lock (single runner)
+// Politique d'autorisation — aucune mutation implicite
 // ============================================================
-function acquireLock() {
-  if (fs.existsSync(LOCK_FILE)) {
-    try {
-      const { pid, at } = JSON.parse(fs.readFileSync(LOCK_FILE, 'utf8'));
-      const ageMin = (Date.now() - Date.parse(at)) / 60000;
-      if (pidAlive(pid) && ageMin < 120) {
-        console.log(`[factory] Already running (pid ${pid}, ${ageMin.toFixed(0)} min)`);
-        process.exit(0);
-      }
-      console.log('[factory] Lock stale, reclaiming...');
-    } catch (_) {}
-  }
-  fs.writeFileSync(LOCK_FILE, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }));
+/**
+ * Chaque action mutante demande :
+ *   (a) son opt-in explicite en ligne de commande ;
+ *   (b) que ses prérequis soient eux-mêmes autorisés ;
+ *   (c) ET, dans le pipeline, que l'étape productrice de la prérequise ait
+ *       laissé une PREUVE RÉELLE (ex. : merger exige un numéro de PR réel et
+ *       une conclusion CI `success` réelle).
+ * `--live` n'accorde RIEN : il ne change que la bannière. C'est volontaire —
+ * un drapeau vague ne doit jamais ouvrir une action destructrice.
+ */
+const ACTIONS = {
+  sync:    { flag: '--allow-sync',        label: 'git pull (branche courante)', requires: [] },
+  publish: { flag: '--allow-publish',     label: 'commit + push de la branche', requires: [] },
+  pr:      { flag: '--allow-pr',          label: 'création de PR (gh)',         requires: ['publish'] },
+  ci:      { flag: '--allow-ci-wait',     label: 'attente de la CI (gh)',       requires: ['pr'] },
+  merge:   { flag: '--authorize-merge',   label: 'fusion de la PR',             requires: ['publish', 'pr', 'ci'] },
+  deploy:  { flag: '--authorize-deploy',  label: 'déploiement en production',   requires: ['merge'] },
+  verify:  { flag: '--allow-live-verify', label: 'vérification HTTP des cibles', requires: [] },
+};
+
+const PROTECTED_BRANCHES = new Set(['main', 'master']);
+
+/** Accordés par la ligne de commande (rempli par parseArgs). */
+let granted = new Set();
+/** Branche explicitement nommée par `--branch-override` (déverrouille une branche protégée). */
+let branchOverride = null;
+
+function authorized(action) {
+  const spec = ACTIONS[action];
+  if (!spec) return false;
+  if (!granted.has(action)) return false;
+  return spec.requires.every(r => authorized(r));
 }
 
-function releaseLock() {
-  try { fs.unlinkSync(LOCK_FILE); } catch (_) {}
+function grantedSummary() {
+  return Object.keys(ACTIONS).filter(a => authorized(a)).map(a => `${ACTIONS[a].flag} (${ACTIONS[a].label})`);
 }
 
-function pidAlive(pid) {
-  try { process.kill(pid, 0); return true; } catch { return false; }
+/**
+ * Verrou de branche : publier/fusionner depuis `main` exige que la branche soit
+ * nommée explicitement par `--branch-override main`. Empêche le pire défaut de
+ * l'ancienne version (commit + push direct sur `main`).
+ */
+function branchMutationAllowed(branch) {
+  const b = String(branch || '');
+  if (!PROTECTED_BRANCHES.has(b)) return { ok: true };
+  if (branchOverride === b) return { ok: true, note: `branche protégée ${b} déverrouillée explicitement (--branch-override)` };
+  return {
+    ok: false,
+    code: 'PROTECTED_BRANCH',
+    reason: `branche protégée « ${b} » — mutation refusée. Utiliser une branche de travail, ou nommer explicitement --branch-override ${b}`,
+  };
 }
 
 // ============================================================
-// Génération d'évidence (Evidence)
+// Exécution réelle des commandes (correctif du bug `result.status`)
 // ============================================================
+/**
+ * Exécute une commande et renvoie le code de sortie RÉEL.
+ *
+ * Correctif : `execSync(..., { encoding: 'utf8' })` renvoie une CHAÎNE. L'ancien
+ * code faisait `result.status === 0` (donc toujours `false`) puis
+ * `result.stdout.slice(...)` (donc `TypeError`, avalé par le catch). Les tests
+ * de Factory V3 ne pouvaient donc JAMAIS passer, et un échec réel était
+ * silencieusement transformé en échec « générique ».
+ */
+function runCmd(cmd, opts = {}) {
+  const startedAt = atomic.nowIso();
+  const t0 = Date.now();
+  const r = spawnSync(cmd, {
+    cwd: opts.cwd || process.cwd(),
+    encoding: 'utf8',
+    shell: true,
+    windowsHide: true,
+    timeout: Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : 120000,
+    maxBuffer: 32 * 1024 * 1024,
+    env: opts.env && typeof opts.env === 'object' ? { ...process.env, ...opts.env } : process.env,
+  });
+  const status = typeof r.status === 'number' ? r.status : null;
+  return {
+    cmd,
+    cwd: opts.cwd || process.cwd(),
+    status,
+    signal: r.signal || null,
+    timedOut: !!r.timedOut,
+    spawned: !r.error || r.error.code !== 'ENOENT',
+    error: r.error ? (r.error.code || r.error.message) : null,
+    stdout: String(r.stdout || ''),
+    stderr: String(r.stderr || ''),
+    startedAt,
+    durationMs: Date.now() - t0,
+    ok: status === 0 && !r.error,
+  };
+}
+
+// ============================================================
+// Preuves (evidence) — schéma stable + traçabilité des étapes
+// ============================================================
+/**
+ * Une preuve par mission, écrite à chaque étape. Le schéma existant est
+ * CONSERVÉ (les anciens fichiers restent lisibles) et enrichi de :
+ *   - `steps`   : chaque étape, sa durée, son résultat et sa preuve ;
+ *   - `policy`  : exactement ce qui était autorisé au moment du run ;
+ *   - `verdict` : tiré du vocabulaire imposé `journalLib.VERDICTS`.
+ */
 function generateEvidence(jobId, data = {}) {
   const evidence = {
     job_id: jobId,
@@ -117,12 +279,21 @@ function generateEvidence(jobId, data = {}) {
     errors: data.errors || [],
     attempts: data.attempts || 0,
     timestamps: data.timestamps || {},
-    verdict: data.verdict || 'PARKED'
+    verdict: data.verdict || 'PARKED',
+    steps: data.steps || [],
+    policy: data.policy || { granted: grantedSummary(), live: granted.has('__live__') },
   };
-
-  const evidencePath = path.join(EVIDENCE_DIR, `${jobId}.json`);
-  fs.writeFileSync(evidencePath, JSON.stringify(evidence, null, 2));
+  try {
+    atomic.ensureDir(EVIDENCE_DIR);
+    atomic.writeJsonAtomic(path.join(EVIDENCE_DIR, `${jobId}.json`), evidence);
+  } catch (_) {}
   return evidence;
+}
+
+function recordStep(evidence, rec) {
+  evidence.steps.push(rec);
+  try { generateEvidence(evidence.job_id, evidence); } catch (_) {}
+  return rec;
 }
 
 // ============================================================
@@ -135,7 +306,7 @@ let globalJobState = {
   task: '',
   status: 'IDLE',
   startTime: null,
-  steps: []
+  steps: [],
 };
 
 function setJobState(state) {
@@ -146,323 +317,374 @@ function getJobState() {
   return { ...globalJobState };
 }
 
+/** Journalise un événement (JSONL + état durable), jamais bloquant. */
+function logEvent(entry) {
+  try { journalLib.record(JOURNAL_FILE, entry); } catch (_) {}
+}
+
 // ============================================================
-// Synchronisation Git (fetch/pull automatique)
+// Synchronisation Git — fetch LECTURE SEULE par défaut
 // ============================================================
 async function gitFetch(repoPath) {
-  try {
-    execSync('git fetch origin', { cwd: repoPath, encoding: 'utf8', timeout: 60000 });
-    console.log(`[git] FETCH OK for ${repoPath}`);
-    return true;
-  } catch (e) {
-    console.log(`[git] FETCH failed for ${repoPath}: ${e.message}`);
-    return false;
-  }
+  const r = runCmd('git fetch --prune origin', { cwd: repoPath, timeoutMs: 60000 });
+  if (r.ok) return { ok: true, proof: { cmd: r.cmd, durationMs: r.durationMs } };
+  // Un fetch en échec n'est PAS bloquant : il est lu seul (aucune mutation).
+  return { ok: true, proof: { cmd: r.cmd, ok: false, note: r.error || r.stderr.slice(0, 160) } };
 }
 
-async function gitPull(repoPath) {
-  try {
-    execSync(`git pull origin ${globalJobState.branch || "main"}`, { cwd: repoPath, encoding: 'utf8', timeout: 60000 });
-    console.log(`[git] PULL OK for ${repoPath}`);
-    return true;
-  } catch (e) {
-    console.log(`[git] PULL failed for ${repoPath}: ${e.message}`);
-    return false;
+/**
+ * `git pull` — MUTATION. Refusé sans `--allow-sync`.
+ * Un pull peut écraser un travail local : il faut un opt-in nommé.
+ */
+async function gitPull(repoPath, branch) {
+  if (!authorized('sync')) {
+    return { ok: false, code: 'NOT_AUTHORIZED', reason: 'git pull refusé (opt-in --allow-sync absent)' };
   }
+  const b = branch || globalJobState.branch || 'main';
+  const r = runCmd(`git pull --ff-only origin ${b}`, { cwd: repoPath, timeoutMs: 60000 });
+  if (!r.ok) {
+    return { ok: false, code: 'PULL_FAILED', reason: (r.stderr || r.stdout || 'pull en échec').slice(0, 200), proof: { status: r.status } };
+  }
+  return { ok: true, proof: { cmd: r.cmd, status: r.status, output: r.stdout.slice(0, 400) } };
 }
 
-// Vérifier divergence locale/remote
-async function checkDivergence(repoPath) {
-  try {
-    const localHead = execSync('git rev-parse HEAD', { cwd: repoPath, encoding: 'utf8' }).trim();
-    const remoteHead = execSync(`git rev-parse origin/${globalJobState.branch || "main"}`, { cwd: repoPath, encoding: 'utf8' }).trim();
-    return localHead !== remoteHead;
-  } catch {
-    return false;
-  }
+/** Divergence locale/remote (lecture seule). */
+async function checkDivergence(repoPath, branch) {
+  const b = branch || globalJobState.branch || 'main';
+  const local = runCmd('git rev-parse HEAD', { cwd: repoPath, timeoutMs: 30000 });
+  const remote = runCmd(`git rev-parse origin/${b}`, { cwd: repoPath, timeoutMs: 30000 });
+  if (!local.ok || !remote.ok) return { diverged: false, unknown: true, note: 'comparaison impossible (lecture seule)' };
+  return { diverged: local.stdout.trim() !== remote.stdout.trim(), local: local.stdout.trim(), remote: remote.stdout.trim() };
+}
+
+function currentBranch(repoPath) {
+  const r = runCmd('git branch --show-current', { cwd: repoPath, timeoutMs: 30000 });
+  return r.ok ? r.stdout.trim() : null;
 }
 
 // ============================================================
-// Détection ReadOnly (Casinobabe)
+// Étape RUNNING — baseline puis exécution par un agent RÉEL
 // ============================================================
-function detectAndNormalizeReadOnly(filePath) {
-  try {
-    const stat = fs.statSync(filePath);
-    if (stat.mode & 0o400) { // ReadOnly
-      console.log(`[casinobabe] ReadOnly detected on ${filePath}, normalizing...`);
-      fs.chmodSync(filePath, 0o644);
-      return true;
-    }
-    return false;
-  } catch (e) {
-    console.log(`[casinobabe] Could not check ${filePath}: ${e.message}`);
-    return false;
-  }
-}
-
-// ==========================================================//
-// Parcourir les branches existantes
-// ============================================================
-async function listLocalBranches(repoPath) {
-  try {
-    const branches = execSync('git branch --format "%(refersname:short)"', { cwd: repoPath, encoding: 'utf8' }).trim();
-    return branches ? branches.split('\n').filter(b => b.trim()) : [];
-  } catch {
-    return [];
-  }
-}
-
-// ==========================================================//
-// Agent Routing
-// ============================================================
-function routeAgent(taskType, severity, context = {}) {
-  // Priorités d'agent selon la spec
-  const priorities = {
-    SIMPLE_FIX: { agent: 'Aider / Ollama', minSeverity: 0 },
-    QUICK_CHANGE: { agent: 'Aider', minSeverity: 1 },
-    DEBUG_COMPLEX: { agent: 'Hermes / OpenCode / Aider', minSeverity: 2 },
-    ARCHITECTURE: { agent: 'agent plus fort/local', minSeverity: 3 },
-    TEST_WRITING: { agent: 'Aider', minSeverity: 1 },
-    DEPLOY_OPERATIONS: { agent: 'agent spécialisé + validation', minSeverity: 2 },
-    DEFAULT: { agent: 'chaîne de fallback actuelle', minSeverity: 0 }
-  };
-
-  const task = priorities[taskType] || priorities.DEFAULT;
-  
-  // Si la sévérité est suffisamment haute, utiliser le modèle spécifié
-  if (severity >= task.minSeverity) {
-    return task.agent;
-  }
-  
-  return priorities.DEFAULT.agent;
-}
-
-// ==========================================================//
-// Détection de mise à jour jeu (WoW)
-// ============================================================
-function checkGameUpdate(repoPath) {
-  // Pour WoW : si Battle.net met à jour les fichiers
-  // GAME_UPDATE_IN_PROGRESS = true → NO_ADDON_SYNC, NO_LIVE_REWRITE, NO_REPLAY
-  try {
-    // Vérifier si des fichiers WoW sont en cours de mise à jour
-    // En pratique, on vérifierait via le processus Battle.net
-    return false; // Simplifié pour l'instant
-  } catch {
-    return false;
-  }
-}
-
-// ==========================================================//
-// Pipeline principal par job
-// ============================================================
-async function processJob(job) {
-  const jobId = job.jobId || `job-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-  globalJobId = jobId;
-  
-  const repo = job.repo || 'sargagame';
-  const repoConfig = REPOS[repo];
-  if (!repoConfig) {
-    console.log(`[ERROR] Unknown repo: ${repo}`);
-    return { status: 'FAILED', error: 'Unknown repo' };
-  }
-
-  const repoPath = path.resolve(repoConfig.local);
-  setJobState({
-    repo,
-    branch: job.branch || 'main',
-    task: job.task || 'unknown',
-    status: 'DISCOVERING',
-    startTime: new Date().toISOString()
-  });
-
-  const evidence = generateEvidence(jobId, {
-    repo,
-    branch: job.branch || 'main',
-    attempts: 0
-  });
-
-  try {
-    // === ÉTAT 1: OBSERVE → SYNC ===
-    console.log(`[${jobId}] Starting cycle for ${repo}`);
-    setJobState({ status: 'SYNCING' });
-
-    // Git fetch automatique
-    await gitFetch(repoPath);
-    // Vérifier divergence
-    const hasDivergence = await checkDivergence(repoPath);
-    
-    if (hasDivergence) {
-      console.log(`[${jobId}] Divergence detected, PARKING job`);
-      setJobState({ status: 'BLOCKED', task: 'Divergence non sûre' });
-      generateEvidence(jobId, {
-        ...evidence,
-        verdict: 'BLOCKED',
-        errors: ['Divergence locale/remote non sûre'],
-        attempts: (evidence.attempts || 0) + 1
-      });
-      return { status: 'PARKED', reason: 'Divergence non sûre' };
-    }
-
-    // Pull si nécessaire
-    await gitPull(repoPath);
-
-    // === Détection Casinobabe ReadOnly ===
-    if (repo === 'casinobabe') {
-      const liveSvPath = path.join(repoPath, 'runtime-addon', 'Casinobabe', 'Casinobabe.lua');
-      if (fs.existsSync(liveSvPath)) {
-        detectAndNormalizeReadOnly(liveSvPath);
-      }
-    }
-
-    // === ÉTAT 2: PLANNING ===
-    setJobState({ status: 'PLANNING' });
-    
-    // Analyser la tâche et sélectionner l'agent
-    const taskType = determineTaskType(job);
-    const agent = routeAgent(taskType, job.severity || 1);
-    console.log(`[${jobId}] Task type: ${taskType}, Agent: ${agent}`);
-
-    // === ÉTAT 3: RUNNING ===
-    setJobState({ status: 'RUNNING' });
-
-    // Capturer baseline AVANT modification
-    if (evidence.baseline === null) {
-      evidence.baseline = await captureBaseline(repoPath, repo);
-      generateEvidence(jobId, evidence);
-    }
-
-    // === EXÉCUTION AGENT ===
-    const result = await executeAgentTask(repoPath, repo, taskType, agent, job);
-    
-    if (!result) {
-      console.log(`[${jobId}] Agent task failed`);
-      setJobState({ status: 'FAILED' });
-      return handleJobFailure(jobId, repo, repoPath, evidence, 'AGENT_FAILURE');
-    }
-
-    // === ÉTAT 4: TESTING ===
-    setJobState({ status: 'TESTING' });
-    
-    const testResult = await runTests(repoPath, repo);
-    if (!testResult.passed) {
-      console.log(`[${jobId}] Tests failed`);
-      setJobState({ status: 'FAILED' });
-      return handleJobFailure(jobId, repo, repoPath, evidence, 'TEST_FAILURE', testResult);
-    }
-
-    // === ÉTAT 5: PR_OPEN ===
-    setJobState({ status: 'PR_OPEN' });
-    
-    const prResult = await createPullRequest(repoPath, repo, jobId);
-    if (!prResult) {
-      return handleJobFailure(jobId, repo, repoPath, evidence, 'PR_FAILURE');
-    }
-
-    // === ÉTAT 6: CI_WAIT ===
-    setJobState({ status: 'CI_WAIT' });
-    
-    const ciResult = await waitForCI(repoPath, repo);
-    if (!ciResult.passed) {
-      return handleJobFailure(jobId, repo, repoPath, evidence, 'CI_FAILURE', ciResult);
-    }
-
-    // === ÉTAT 7: MERGING ===
-    setJobState({ status: 'MERGING' });
-    
-    const mergeResult = await mergeToMain(repoPath, repo);
-    if (!mergeResult) {
-      return handleJobFailure(jobId, repo, repoPath, evidence, 'MERGE_FAILURE');
-    }
-
-    // === ÉTAT 8: DEPLOYING ===
-    setJobState({ status: 'DEPLOYING' });
-    
-    const deployResult = await deploy(repoPath, repo);
-    if (!deployResult) {
-      return handleJobFailure(jobId, repo, repoPath, evidence, 'DEPLOY_FAILURE');
-    }
-
-    // === ÉTAT 9: LIVE_VERIFY ===
-    setJobState({ status: 'LIVE_VERIFY' });
-    
-    const liveResult = await liveVerify(repoPath, repo);
-    if (!liveResult.passed) {
-      return handleJobFailure(jobId, repo, repoPath, evidence, 'LIVE_FAILURE', liveResult);
-    }
-
-    // === TERMINÉ: VERIFIED ===
-    setJobState({ status: 'VERIFIED' });
-    generateEvidence(jobId, {
-      ...evidence,
-      verdict: 'VERIFIED',
-      commit: result.commitSha || '',
-      pr: prResult.prNumber,
-      ci: ciResult.id,
-      merge: mergeResult,
-      deploy: deployResult,
-      live: liveResult,
-      after: liveResult.afterState,
-      timestamps: {
-        start: evidence.timestamps.start,
-        end: new Date().toISOString(),
-        sync: evidence.timestamps.sync,
-        agent: evidence.timestamps.agent,
-        tests: testResult.timestamp,
-        ci: ciResult.timestamp,
-        merge: mergeResult.timestamp,
-        deploy: deployResult.timestamp,
-        live: liveResult.timestamp
-      }
-    });
-
-    console.log(`[${jobId}] ✅ Job VERIFIED - Full cycle complete`);
-    setJobState({ status: 'IDLE' });
-    return { status: 'VERIFIED', jobId };
-
-  } catch (e) {
-    console.log(`[${jobId}] Unexpected error: ${e.message}`);
-    setJobState({ status: 'FAILED' });
-    return handleJobFailure(jobId, repo, repoPath, evidence, 'UNKNOWN', { error: e.message });
-  } finally {
-    // Nettoyage subprocess
-    cleanupSubprocesses(jobId);
-    // Petit délai avant prochain job
-    await new Promise(r => setTimeout(r, 5000));
-  }
-}
-
-// ... (continuer avec les fonctions suivantes)
-// Capture baseline avant modification
+/**
+ * Baseline mesurée, jamais inventée : sha, nombre de fichiers modifiés,
+ * dernier commit. Sert de point de comparaison pour la preuve `after`.
+ */
 async function captureBaseline(repoPath, repo) {
-  // Différent selon le repo
-  if (repo === 'sargagame') {
-    // Pour Sargagame: capturer état build, bundle, tests
-    try {
-      const buildOutput = execSync('npm run build 2>&1', { cwd: repoPath, encoding: 'utf8', timeout: 120000 });
-      return { type: 'build', output: buildOutput.slice(0, 500) };
-    } catch {
-      return { type: 'build', error: 'Build failed' };
-    }
-  }
-  if (repo === 'casinobabe') {
-    // Pour Casinobabe: capturer état SavedVariables, sentinel
-    try {
-      const svPath = path.join(repoPath, 'runtime-addon', 'Casinobabe', 'Casinobabe.lua');
-      if (fs.existsSync(svPath)) {
-        return { type: 'saved_variables', path: svPath, size: fs.statSync(svPath).size };
-      }
-    } catch {
-      return { type: 'saved_variables', error: 'Could not read SV' };
-    }
+  const head = runCmd('git rev-parse HEAD', { cwd: repoPath, timeoutMs: 30000 });
+  const dirty = runCmd('git status --porcelain', { cwd: repoPath, timeoutMs: 30000 });
+  const last = runCmd('git log -1 --format=%H%x1f%cI%x1f%s', { cwd: repoPath, timeoutMs: 30000 });
+
+  const base = {
+    type: 'git',
+    head: head.ok ? head.stdout.trim() : null,
+    dirtyFiles: dirty.ok ? dirty.stdout.split('\n').filter(Boolean).length : null,
+    capturedAt: atomic.nowIso(),
+  };
+  if (last.ok) {
+    const [sha, date, subject] = last.stdout.trim().split('\u001f');
+    base.lastCommit = { sha: sha || null, date: date || null, subject: subject || null };
   }
   if (repo === 'desktopagent') {
-    // Pour DesktopAgent: capture état session, replay
-    return { type: 'session_state', sessions: fs.readdirSync(path.join(repoPath, 'sessions')).length };
+    const sessions = path.join(repoPath, 'sessions');
+    try { base.sessions = fs.readdirSync(sessions).length; } catch (_) { base.sessions = null; }
   }
-  return { type: 'unknown' };
+  return base;
 }
 
-// Déterminer le type de tâche
+/**
+ * Exécution de la tâche par un agent.
+ *
+ * CORRECTIF CENTIMAL : l'ancienne version attendait 2 secondes puis renvoyait
+ * `{ success: true, commitSha: 'sim-…' }`. Une mission était donc déclarée
+ * réussie SANS qu'aucun agent n'ait travaillé — et ce sha fictif partait
+ * ensuite dans la preuve. Un échec était donc structurellement invisible.
+ *
+ * Maintenant : un agent ne s'exécute que si un exécuteur RÉEL est configuré
+ * (`--agent-cmd "<commande>"` ou `FACTORY_V3_AGENT_CMD`). La commande reçoit
+ * le contexte en variables d'environnement et par un fichier JSON. Sinon, la
+ * mission est BLOQUÉE avec `AGENT_EXECUTOR_NOT_CONFIGURED` — jamais réussie.
+ */
+async function executeAgentTask(repoPath, repo, taskType, agent, job, opts = {}) {
+  const cmd = opts.agentCmd || process.env.FACTORY_V3_AGENT_CMD || null;
+  if (!cmd) {
+    return {
+      ok: false,
+      code: 'AGENT_EXECUTOR_NOT_CONFIGURED',
+      reason: "aucun exécuteur d'agent réel configuré (--agent-cmd / FACTORY_V3_AGENT_CMD) — mission bloquée, aucun travail simulé",
+      proof: { taskType, routedAgent: agent },
+    };
+  }
+  const ctxFile = path.join(LOGS_DIR, `${job.jobId}-agent-ctx.json`);
+  try {
+    atomic.ensureDir(LOGS_DIR);
+    atomic.writeJsonAtomic(ctxFile, {
+      jobId: job.jobId, repo, branch: job.branch, task: job.task,
+      severity: job.severity, taskType, routedAgent: agent, repoPath,
+    });
+  } catch (_) {}
+  const r = runCmd(cmd, {
+    cwd: repoPath,
+    timeoutMs: Number(process.env.FACTORY_V3_AGENT_TIMEOUT_MS) > 0 ? Number(process.env.FACTORY_V3_AGENT_TIMEOUT_MS) : 30 * 60 * 1000,
+    env: {
+      FACTORY_JOB_ID: job.jobId,
+      FACTORY_REPO: repo,
+      FACTORY_BRANCH: job.branch,
+      FACTORY_TASK: job.task,
+      FACTORY_CTX_FILE: ctxFile,
+    },
+  });
+  if (!r.ok) {
+    return {
+      ok: false,
+      code: r.timedOut ? 'AGENT_TIMEOUT' : 'AGENT_FAILURE',
+      reason: `exécuteur d'agent en échec (code ${r.status}${r.timedOut ? ', timeout' : ''}) : ${(r.stderr || r.stdout || '').slice(0, 200)}`,
+      proof: { cmd: r.cmd, status: r.status, timedOut: r.timedOut, outputTail: (r.stdout || '').slice(-400) },
+    };
+  }
+  // Le sha est mesuré AVANT/APRÈS : c'est le seul moyen de prouver un commit.
+  const after = runCmd('git rev-parse HEAD', { cwd: repoPath, timeoutMs: 30000 });
+  const created = runCmd('git log -1 --format=%H', { cwd: repoPath, timeoutMs: 30000 });
+  return {
+    ok: true,
+    commitSha: after.ok ? after.stdout.trim() : (created.ok ? created.stdout.trim() : null),
+    proof: { cmd: r.cmd, status: r.status, durationMs: r.durationMs, headAfter: after.ok ? after.stdout.trim() : null, outputTail: (r.stdout || '').slice(-400) },
+  };
+}
+
+// ============================================================
+// Étape TESTING — tests réels (correctif `result.status` sur une chaîne)
+// ============================================================
+async function runTests(repoPath, repo, opts = {}) {
+  const cmd = opts.cmd || (REPOS[repo] && REPOS[repo].testCmd) || null;
+  if (!cmd) {
+    return { passed: false, code: 'TEST_CMD_NOT_CONFIGURED', reason: `aucune commande de test pour « ${repo} »` };
+  }
+  const r = runCmd(cmd, { cwd: repoPath, timeoutMs: Number(process.env.FACTORY_V3_TEST_TIMEOUT_MS) > 0 ? Number(process.env.FACTORY_V3_TEST_TIMEOUT_MS) : 10 * 60 * 1000 });
+  return {
+    passed: r.ok,
+    code: r.ok ? 'TESTS_PASSED' : (r.timedOut ? 'TESTS_TIMEOUT' : 'TESTS_FAILED'),
+    exitCode: r.status,
+    output: (r.stdout || r.stderr || '').slice(-400),
+    timestamp: atomic.nowIso(),
+    proof: { cmd: r.cmd, status: r.status, timedOut: r.timedOut, durationMs: r.durationMs, spawned: r.spawned },
+  };
+}
+
+// ============================================================
+// Étape PR_OPEN — pull request réelle via `gh`
+// ============================================================
+function ghAvailable() {
+  const r = runCmd('gh --version', { cwd: process.cwd(), timeoutMs: 30000 });
+  return r.ok;
+}
+
+function gitHasChanges(repoPath) {
+  const r = runCmd('git status --porcelain', { cwd: repoPath, timeoutMs: 30000 });
+  return r.ok && r.stdout.split('\n').filter(Boolean).length > 0;
+}
+
+/**
+ * Crée une PR réelle. L'ancienne version commitait `git add -A` + poussait puis
+ * inventait un numéro de PR (`Math.random()`) et une URL `/pull/123`.
+ * Maintenant : refus sans `--allow-publish`, refus sur branche protégée sans
+ * `--branch-override`, refus si `gh` est absent, et le numéro/URL viennent de
+ * `gh` (aucune valeur fabriquée).
+ */
+async function createPullRequest(repoPath, repo, jobId, opts = {}) {
+  if (!authorized('publish')) {
+    return { ok: false, code: 'NOT_AUTHORIZED', reason: 'création de PR refusée (opt-in --allow-publish absent)' };
+  }
+  const branch = currentBranch(repoPath) || opts.branch;
+  if (!branch) {
+    return { ok: false, code: 'BRANCH_UNKNOWN', reason: 'branche courante indéterminée' };
+  }
+  const guard = branchMutationAllowed(branch);
+  if (!guard.ok) return { ok: false, code: guard.code, reason: guard.reason };
+
+  // 1. S'il y a du travail, il faut le commiter sur la branche de travail.
+  if (gitHasChanges(repoPath)) {
+    const add = runCmd('git add -A', { cwd: repoPath, timeoutMs: 60000 });
+    if (!add.ok) return { ok: false, code: 'GIT_ADD_FAILED', reason: add.stderr.slice(0, 200) };
+    const commit = runCmd(`git commit -m "chore: factory-v3 ${jobId}"`, { cwd: repoPath, timeoutMs: 60000 });
+    if (!commit.ok) return { ok: false, code: 'GIT_COMMIT_FAILED', reason: commit.stderr.slice(0, 200) };
+  }
+
+  // 2. Push de la branche de travail (JAMAIS de `main` implicite).
+  const push = runCmd(`git push origin ${branch}`, { cwd: repoPath, timeoutMs: 120000 });
+  if (!push.ok) return { ok: false, code: 'GIT_PUSH_FAILED', reason: push.stderr.slice(0, 200) };
+
+  // 3. PR réelle.
+  if (!ghAvailable()) {
+    return { ok: false, code: 'GH_NOT_AVAILABLE', reason: 'gh CLI absent — PR non créée (aucun numéro inventé)' };
+  }
+  const repoCfg = REPOS[repo] || {};
+  const title = `factory-v3: ${(opts.task || 'tâche automatique').slice(0, 60)} (${jobId})`;
+  const create = runCmd(
+    `gh pr create --base ${repoCfg.defaultBranch || 'main'} --head ${branch} --title "${title.replace(/"/g, '')}" --body "Mission Factory V3 ${jobId} — preuve: scripts/factory-v3/state/evidence/${jobId}.json"`,
+    { cwd: repoPath, timeoutMs: 120000 }
+  );
+  if (!create.ok) {
+    // Une PR peut déjà exister : on la lit alors au lieu d'en inventer une.
+    const view = runCmd('gh pr view --json number,url,state -q .', { cwd: repoPath, timeoutMs: 60000 });
+    if (view.ok && view.stdout.trim()) {
+      const pr = JSON.parse(view.stdout);
+      return { ok: true, prNumber: pr.number, prUrl: pr.url, prState: pr.state, existing: true, proof: { cmd: 'gh pr view' } };
+    }
+    return { ok: false, code: 'PR_CREATE_FAILED', reason: create.stderr.slice(0, 200) };
+  }
+  const view = runCmd('gh pr view --json number,url,state -q .', { cwd: repoPath, timeoutMs: 60000 });
+  if (!view.ok || !view.stdout.trim()) {
+    return { ok: false, code: 'PR_READ_FAILED', reason: view.stderr.slice(0, 200) };
+  }
+  const pr = JSON.parse(view.stdout);
+  return { ok: true, prNumber: pr.number, prUrl: pr.url, prState: pr.state, proof: { cmd: 'gh pr view', url: pr.url } };
+}
+
+// ============================================================
+// Étape CI_WAIT — conclusion CI réelle
+// ============================================================
+/**
+ * CORRECTIF : l'ancienne version faisait `setTimeout(10s)` puis renvoyait
+ * `{ passed: true }` — la CI était déclarée verte sans avoir été consultée.
+ * Maintenant : `gh run list` sur la branche, statut + conclusion réels.
+ */
+async function waitForCI(repoPath, repo, opts = {}) {
+  if (!authorized('ci')) {
+    return { ok: false, passed: false, code: 'NOT_AUTHORIZED', reason: 'attente de CI refusée (opt-in --allow-ci-wait absent)' };
+  }
+  const branch = opts.branch || currentBranch(repoPath);
+  if (!branch) return { ok: false, passed: false, code: 'BRANCH_UNKNOWN', reason: 'branche courante indéterminée' };
+  if (!ghAvailable()) return { ok: false, passed: false, code: 'GH_NOT_AVAILABLE', reason: 'gh CLI absent — CI non consultée' };
+
+  const deadline = Date.now() + (Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : 30 * 60 * 1000);
+  let last = null;
+  while (Date.now() < deadline) {
+    const r = runCmd(`gh run list --branch ${branch} --limit 1 --json status,conclusion,databaseId,url,workflowName -q .`,
+      { cwd: repoPath, timeoutMs: 60000 });
+    if (r.ok && r.stdout.trim()) {
+      let run = null;
+      try { run = JSON.parse(r.stdout); } catch (_) { run = null; }
+      if (run) {
+        last = run;
+        if (run.status === 'completed') {
+          if (run.conclusion === 'success') {
+            return { ok: true, passed: true, id: run.databaseId, url: run.url, workflow: run.workflowName, timestamp: atomic.nowIso(), proof: { source: 'gh run list', conclusion: run.conclusion } };
+          }
+          return { ok: false, passed: false, code: 'CI_FAILED', id: run.databaseId, url: run.url, conclusion: run.conclusion, reason: `CI « ${run.conclusion} » (${run.workflowName || 'workflow'})`, timestamp: atomic.nowIso() };
+        }
+      }
+    }
+    await atomic.sleep(20000);
+  }
+  return { ok: false, passed: false, code: 'CI_TIMEOUT', reason: 'CI non terminée dans le délai imparti', last: last ? { status: last.status, conclusion: last.conclusion } : null };
+}
+
+// ============================================================
+// Étape MERGING — fusion réelle, uniquement sur autorisation nommée
+// ============================================================
+/**
+ * CORRECTIF CRITIQUE : l'ancienne version faisait, sans aucun garde-fou,
+ * `git checkout main` → `git merge --no-ff HEAD` → `git push origin main`.
+ * Sur ce dépôt, `main` déclenche le déploiement automatique : Factory V3
+ * poussait donc en production sans CI, sans PR et sans autorisation.
+ *
+ * Maintenant : refus sans `--authorize-merge`, refus sans numéro de PR réel,
+ * refus sans CI `success` réelle, refus si `gh` est absent. La fusion passe
+ * par `gh pr merge` (la PR reste la trace) — jamais par un push direct.
+ */
+async function mergeToMain(repoPath, repo, opts = {}) {
+  if (!authorized('merge')) {
+    return { ok: false, merged: false, code: 'NOT_AUTHORIZED', reason: 'fusion refusée (opt-in --authorize-merge absent)' };
+  }
+  const prNumber = Number(opts.prNumber) > 0 ? Number(opts.prNumber) : null;
+  if (!prNumber) {
+    return { ok: false, merged: false, code: 'NO_PR', reason: 'aucune PR réelle à fusionner (numéro manquant)' };
+  }
+  if (!(opts.ciConclusion === 'success')) {
+    return { ok: false, merged: false, code: 'CI_NOT_GREEN', reason: `CI non verte (« ${opts.ciConclusion || 'inconnue'} ») — fusion refusée` };
+  }
+  if (!ghAvailable()) {
+    return { ok: false, merged: false, code: 'GH_NOT_AVAILABLE', reason: 'gh CLI absent — fusion refusée' };
+  }
+  const r = runCmd(`gh pr merge ${prNumber} --merge --delete-branch`, { cwd: repoPath, timeoutMs: 180000 });
+  if (!r.ok) {
+    return { ok: false, merged: false, code: 'MERGE_FAILED', reason: (r.stderr || r.stdout || '').slice(0, 200), proof: { status: r.status } };
+  }
+  return { ok: true, merged: true, prNumber, timestamp: atomic.nowIso(), proof: { cmd: r.cmd, output: (r.stdout || '').slice(0, 200) } };
+}
+
+// ============================================================
+// Étape DEPLOYING — commande réelle ou refus
+// ============================================================
+/**
+ * CORRECTIF : l'ancienne version faisait `setTimeout(5s)` puis renvoyait
+ * `{ deployed: true, url: 'https://sargagame.example.com' }` — un déploiement
+ * et une URL inventés. Maintenant : il faut une commande de déploiement
+ * déclarée dans `REPOS[repo].deployCmd` ET `--authorize-deploy`. Par défaut
+ * aucune n'est déclarée : Factory V3 ne déploie pas, la CI le fait.
+ */
+async function deploy(repoPath, repo, opts = {}) {
+  if (!authorized('deploy')) {
+    return { ok: false, code: 'NOT_AUTHORIZED', reason: 'déploiement refusé (opt-in --authorize-deploy absent)' };
+  }
+  const cmd = (REPOS[repo] && REPOS[repo].deployCmd) || (opts.deployCmd || null);
+  if (!cmd) {
+    return { ok: false, code: 'DEPLOY_CMD_NOT_CONFIGURED', reason: `aucune commande de déploiement réelle déclarée pour « ${repo} »` };
+  }
+  const r = runCmd(cmd, { cwd: repoPath, timeoutMs: 30 * 60 * 1000 });
+  if (!r.ok) {
+    return { ok: false, code: 'DEPLOY_FAILED', reason: (r.stderr || r.stdout || '').slice(0, 200), proof: { status: r.status } };
+  }
+  return { ok: true, deployed: true, timestamp: atomic.nowIso(), proof: { cmd: r.cmd, status: r.status, outputTail: (r.stdout || '').slice(-200) } };
+}
+
+// ============================================================
+// Étape LIVE_VERIFY — requêtes HTTP réelles
+// ============================================================
+/**
+ * CORRECTIF : l'ancienne version faisait `setTimeout(3s)` puis renvoyait
+ * `{ passed: true, afterState: 'all-targets-200' }` sans une seule requête.
+ * Maintenant : chaque cible est interrogée pour de vrai et le code de réponse
+ * constaté est conservé. Une cible injoignable est un ÉCHEC, pas un succès.
+ */
+async function liveVerify(repoPath, repo, opts = {}) {
+  if (!authorized('verify')) {
+    return { ok: false, passed: false, code: 'NOT_AUTHORIZED', reason: 'vérification live refusée (opt-in --allow-live-verify absent)' };
+  }
+  const targets = (Array.isArray(opts.targets) && opts.targets.length ? opts.targets : ((REPOS[repo] && REPOS[repo].liveTargets) || []));
+  if (!targets.length) {
+    return { ok: false, passed: false, code: 'NO_TARGETS', reason: `aucune cible live déclarée pour « ${repo} »` };
+  }
+  const perTarget = [];
+  let allOk = true;
+  for (const url of targets) {
+    const t0 = Date.now();
+    const entry = { url, status: null, ok: false, ms: 0, error: null };
+    try {
+      const res = await fetch(url, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(20000) });
+      entry.status = res.status;
+      entry.ok = res.status < 400;
+      entry.bodyBytes = Number(res.headers.get('content-length')) || null;
+    } catch (e) {
+      entry.error = e && e.name === 'TimeoutError' ? 'timeout' : (e && e.message ? e.message : String(e));
+    }
+    entry.ms = Date.now() - t0;
+    if (!entry.ok) allOk = false;
+    perTarget.push(entry);
+  }
+  return {
+    ok: allOk,
+    passed: allOk,
+    code: allOk ? 'LIVE_VERIFIED' : 'LIVE_CHECK_FAILED',
+    afterState: allOk ? 'all-targets-ok' : 'targets-not-ok',
+    targets: perTarget,
+    timestamp: atomic.nowIso(),
+  };
+}
+
+// ============================================================
+// Routage / détection (conservés, sans effet de bord)
+// ============================================================
 function determineTaskType(job) {
   const severity = job.severity || 1;
   if (severity >= 4) return 'ARCHITECTURE';
@@ -471,302 +693,658 @@ function determineTaskType(job) {
   return 'SIMPLE_FIX';
 }
 
-// Exécuter la tâche agent
-async function executeAgentTask(repoPath, repo, taskType, agent, job) {
-  // Selon la spec, routage vers les bons modèles
-  // Pour l'instant, simulation d'exécution
-  
-  console.log(`[${globalJobId}] Executing task with ${agent}`);
-  
-  // Marquer qu'on a commencé l'auto-fix
-  // En vrai, ceci appellerait OpenCode, Aider, Hermes, etc.
-  
-  // Simulation - en attendant l'intégration réelle
-  await new Promise(r => setTimeout(r, 2000));
-  
-  // Retour simulé réussi
-  return {
-    success: true,
-    commitSha: `sim-${Date.now()}`,
-    beforeValidation: { pass: true },
-    afterValidation: { pass: true }
+function routeAgent(taskType, severity, context = {}) {
+  const priorities = {
+    SIMPLE_FIX: { agent: 'Aider / Ollama', minSeverity: 0 },
+    QUICK_CHANGE: { agent: 'Aider', minSeverity: 1 },
+    DEBUG_COMPLEX: { agent: 'Hermes / OpenCode / Aider', minSeverity: 2 },
+    ARCHITECTURE: { agent: 'agent plus fort/local', minSeverity: 3 },
+    TEST_WRITING: { agent: 'Aider', minSeverity: 1 },
+    DEPLOY_OPERATIONS: { agent: 'agent spécialisé + validation', minSeverity: 2 },
+    DEFAULT: { agent: 'chaîne de fallback actuelle', minSeverity: 0 },
   };
+  const task = priorities[taskType] || priorities.DEFAULT;
+  if (severity >= task.minSeverity) return task.agent;
+  return priorities.DEFAULT.agent;
 }
 
-// Lancer les tests
-async function runTests(repoPath, repo) {
+/** Détection ReadOnly (Casinobabe) — normalise les droits, jamais le contenu. */
+function detectAndNormalizeReadOnly(filePath) {
   try {
-    if (repo === 'sargagame') {
-      const result = execSync('npm test 2>&1', { cwd: repoPath, encoding: 'utf8', timeout: 120000 });
-      return { passed: result.status === 0, output: result.stdout.slice(-200) };
+    const stat = fs.statSync(filePath);
+    if (stat.mode & 0o400) {
+      fs.chmodSync(filePath, 0o644);
+      return true;
     }
-    if (repo === 'casinobabe') {
-      // Tests Lua + diff --check
-      const result = execSync('git diff --check 2>&1', { cwd: repoPath, encoding: 'utf8', timeout: 30000 });
-      return { passed: result.status === 0, output: result.stdout };
-    }
-    if (repo === 'desktopagent') {
-      // Tests pytest
-      const result = execSync('npm test 2>&1', { cwd: repoPath, encoding: 'utf8', timeout: 120000 });
-      return { passed: result.status === 0, output: result.stdout.slice(-200) };
-    }
-    return { passed: true };
-  } catch (e) {
-    return { passed: false, error: e.message };
-  }
+    return false;
+  } catch (_) { return false; }
 }
 
-// Créer Pull Request
-async function createPullRequest(repoPath, repo, jobId) {
-  try {
-    // Vérifier si on est sur une branche feature
-    const branchOutput = execSync('git branch --show-current', { cwd: repoPath, encoding: 'utf8' }).trim();
-    if (!branchOutput || branchOutput === 'main') {
-      console.log(`[${jobId}] On main, creating temp branch`);
-      execSync('git checkout -b temp-fix-v3', { cwd: repoPath, encoding: 'utf8' });
-    }
-    
-    // Commit des changements
-    execSync('git add -A', { cwd: repoPath, encoding: 'utf8' });
-    execSync(`git commit -m "chore: auto-factory v3 job ${jobId}"`, { cwd: repoPath, encoding: 'utf8' });
-    
-    // Push
-    execSync('git push origin HEAD', { cwd: repoPath, encoding: 'utf8' });
-    
-    // Créer PR (simulé - nécessite gh CLI)
-    console.log(`[${jobId}] PR creation simulated`);
-    
-    return { prNumber: Math.floor(Math.random() * 1000) + 1, prUrl: `https://github.com/aveca/${repo}/pull/123` };
-  } catch (e) {
-    console.log(`[${jobId}] PR creation failed: ${e.message}`);
-    return null;
-  }
-}
-
-// Attendre CI
-async function waitForCI(repoPath, repo) {
-  console.log('[ci] Waiting for CI...');
-  await new Promise(r => setTimeout(r, 10000)); // Simulé
-  return { passed: true, id: `ci-${Date.now()}`, timestamp: new Date().toISOString() };
-}
-
-// Fusionner vers main
-async function mergeToMain(repoPath, repo) {
-  try {
-    // Passer sur main
-    execSync('git checkout main', { cwd: repoPath, encoding: 'utf8' });
-    // Fusionner
-    execSync(`git merge --no-ff HEAD`, { cwd: repoPath, encoding: 'utf8' });
-    // Push
-    execSync('git push origin main', { cwd: repoPath, encoding: 'utf8' });
-    return { merged: true, timestamp: new Date().toISOString() };
-  } catch (e) {
-    console.log(`[merge] Failed: ${e.message}`);
-    return null;
-  }
-}
-
-// Déployer
-async function deploy(repoPath, repo) {
-  try {
-    if (repo === 'sargagame') {
-      // Deploy vers Cloudflare Pages
-      console.log('[deploy] Deploying Sargagame...');
-      await new Promise(r => setTimeout(r, 5000));
-      return { deployed: true, url: 'https://sargagame.example.com', timestamp: new Date().toISOString() };
-    }
-    if (repo === 'casinobabe') {
-      // Sync vers WoW + validation
-      console.log('[deploy] Syncing Casinobabe to WoW...');
-      // Appeler le mécanisme de sync existant
-      await new Promise(r => setTimeout(r, 3000));
-      return { deployed: true, wow: true, timestamp: new Date().toISOString() };
-    }
-    if (repo === 'desktopagent') {
-      // Build EXE
-      console.log('[deploy] Building DesktopAgent...');
-      await new Promise(r => setTimeout(r, 5000));
-      return { deployed: true, exe: true, timestamp: new Date().toISOString() };
-    }
-    return { deployed: true, timestamp: new Date().toISOString() };
-  } catch (e) {
-    console.log(`[deploy] Failed: ${e.message}`);
-    return null;
-  }
-}
-
-// Vérification live
-async function liveVerify(repoPath, repo) {
-  try {
-    if (repo === 'sargagame') {
-      // Vérifier HTTP 200 sur tous les live targets
-      console.log('[live-verify] Checking Sargagame live targets...');
-      await new Promise(r => setTimeout(r, 3000));
-      return { passed: true, afterState: 'all-targets-200', timestamp: new Date().toISOString() };
-    }
-    if (repo === 'casinobabe') {
-      // Vérifier que le fichier WoW est synchronisé et functional
-      console.log('[live-verify] Checking Casinobabe live...');
-      // Vérifier ReadOnly, hash, etc.
-      await new Promise(r => setTimeout(r, 3000));
-      return { passed: true, afterState: 'wow-synced', timestamp: new Date().toISOString() };
-    }
-    if (repo === 'desktopagent') {
-      // Validation EXE
-      console.log('[live-verify] Checking DesktopAgent...');
-      await new Promise(r => setTimeout(r, 3000));
-      return { passed: true, afterState: 'exe-validated', timestamp: new Date().toISOString() };
-    }
-    return { passed: true, timestamp: new Date().toISOString() };
-  } catch (e) {
-    return { passed: false, error: e.message, timestamp: new Date().toISOString() };
-  }
-}
-
-// Gérer l'échec d'un job
-function handleJobFailure(jobId, repo, repoPath, evidence, failureType, details = {}) {
-  console.log(`[${jobId}] Job FAILED: ${failureType}`);
-  
-  // Classifier l'échec
-  const categories = {
-    AGENT_FAILURE: 'AGENT_FAILURE',
-    TEST_FAILURE: 'TEST_FAILURE',
-    PR_FAILURE: 'PR_CONFLICT',
-    CI_FAILURE: 'CI_FAILURE',
-    DEPLOY_FAILURE: 'DEPLOY_FAILURE',
-    LIVE_FAILURE: 'LIVE_FAILURE'
+// Résout une config de repo injectée (tests) ou déclarée (REPOS).
+function registerRepo(entry) {
+  if (!entry || !entry.id) return null;
+  REPOS[entry.id] = {
+    id: entry.id,
+    repo: entry.repo || entry.id,
+    local: entry.local ? path.resolve(entry.local) : null,
+    defaultBranch: entry.defaultBranch || 'main',
+    testCmd: entry.testCmd || null,
+    deployCmd: entry.deployCmd || null,
+    liveTargets: Array.isArray(entry.liveTargets) ? entry.liveTargets : [],
   };
-  
-  const category = categories[failureType] || 'UNKNOWN';
-  
-  // Marquer l'évidence
-  generateEvidence(jobId, {
-    ...evidence,
-    verdict: 'FAILED',
-    errors: [...(evidence.errors || []), { type: failureType, message: details.error || 'unknown', category }],
-    attempts: (evidence.attempts || 0) + 1,
-    timestamps: {
-      ...evidence.timestamps,
-      failedAt: new Date().toISOString(),
-      failureType
-    }
+  return REPOS[entry.id];
+}
+
+// ============================================================
+// Pipeline principal par mission
+// ============================================================
+/**
+ * Enveloppe une étape : durée, preuve, code de retour. Le résultat est écrit
+ * dans la preuve AVANT de décider de la suite — un crash au milieu d'une étape
+ * laisse donc une trace exploitable (reprise après crash).
+ */
+async function step(evidence, name, fn) {
+  const rec = { name, startedAt: atomic.nowIso(), ok: false, code: null, reason: null, proof: null, durationMs: 0 };
+  const t0 = Date.now();
+  let out = null;
+  try { out = await fn(); }
+  catch (e) { out = { ok: false, code: 'STEP_THREW', reason: e && e.message ? e.message : String(e) }; }
+  rec.durationMs = Date.now() - t0;
+  rec.ok = !!(out && out.ok !== false);
+  rec.code = out && out.code ? out.code : (rec.ok ? 'OK' : 'FAILED');
+  rec.reason = out && out.reason ? out.reason : null;
+  rec.proof = out && out.proof !== undefined ? out.proof : (out || null);
+  recordStep(evidence, rec);
+  logEvent({ event: 'step', jobId: evidence.job_id, step: name, ok: rec.ok, code: rec.code, durationMs: rec.durationMs });
+  // Le heartbeat avance à chaque étape : une mission longue (agent, CI) laisse
+  // donc une trace de vie, et un runner figé devient détectable.
+  writeHeartbeat({ jobId: evidence.job_id, phase: `step:${name}`, lastStepOk: rec.ok });
+  return out;
+}
+
+/** Arrêt propre demandé ? (signal ou fichier STOP) */
+let shutdownRequested = false;
+let shutdownReason = null;
+function isShuttingDown() {
+  if (shutdownRequested) return true;
+  if (fs.existsSync(STOP_FILE)) {
+    shutdownRequested = true;
+    shutdownReason = 'fichier STOP présent';
+    return true;
+  }
+  return false;
+}
+
+async function processJob(job, opts = {}) {
+  const jobId = job.jobId;
+  globalJobId = jobId;
+  const repo = job.repo || 'sargagame';
+  const repoConfig = resolveRepoConfig(repo, opts);
+  if (!repoConfig) {
+    const reason = `repo inconnu ou sans chemin local : « ${repo} »`;
+    logEvent({ event: 'job.rejected', jobId, repo, reason });
+    queueLib.fail(jobId, 'UNKNOWN_REPO', reason, QUEUE_FILE);
+    return { status: 'FAILED', jobId, verdict: 'FAILED', code: 'UNKNOWN_REPO', reason };
+  }
+  const repoPath = repoConfig.local;
+
+  // ── Verrou de mission : une mission n'est JAMAIS exécutée deux fois ────────
+  const missionLock = lockLib.acquire({ lockFile: path.join(STATE_DIR, 'missions', `${jobId}.lock`), label: jobId });
+  if (!missionLock.ok) {
+    logEvent({ event: 'job.locked', jobId, reason: missionLock.reason });
+    queueLib.patch(jobId, { reason: `verrou de mission: ${missionLock.reason}` }, QUEUE_FILE);
+    return { status: 'BLOCKED', jobId, verdict: 'BLOCKED', code: 'MISSION_LOCKED', reason: missionLock.reason };
+  }
+
+  const evidence = generateEvidence(jobId, {
+    repo, branch: job.branch, attempts: job.attempts || 0, steps: [],
+    policy: { granted: grantedSummary(), live: granted.has('__live__') },
   });
-  
-  // Essayer réparation si sûre (max 2 retries)
-  if ((evidence.attempts || 0) < 2) {
-    console.log(`[${jobId}] Attempting recovery...`);
-    return { status: 'BLOCKED', reason: `Will retry (attempt ${evidence.attempts + 1}/2)` };
-  }
-  
-  // Parker si nécessaire
-  console.log(`[${jobId}] Parking job after max retries`);
-  setJobState({ status: 'PARKED', reason: `${failureType} - max retries exceeded` });
-  
-  return { status: 'PARKED', reason: `${failureType} - parked` };
-}
 
-// Nettoyage subprocess
-function cleanupSubprocesses(jobId) {
-  // En vrai, ceci fermerait les child processes, stdout/stderr, etc.
-  console.log(`[${jobId}] Cleaning up subprocesses...`);
-  // Vérifier et arrêter les processus orphelins
-}
+  journalLib.upsertMission(STATUS_FILE, {
+    jobId, repo, branch: job.branch, task: job.task,
+    state: 'started', attempts: job.attempts || 0, pid: process.pid,
+    startedAt: atomic.nowIso(),
+  });
+  writeHeartbeat({ jobId, repo, phase: 'job.started' });
 
-// ============================================================
-// Boucle continue
-// ============================================================
-async function runContinuous() {
-  let currentJob = null;
-  
-  console.log('[factory] Factory V3 starting in continuous mode...');
-  console.log('[factory] Managing projects: Sargagame, Casinobabe, DesktopAgent');
-  
-  acquireLock();
-  
+  setJobState({ repo, branch: job.branch, task: job.task, status: 'SYNCING', startTime: atomic.nowIso() });
+  logEvent({ event: 'job.started', jobId, repo, branch: job.branch, task: job.task, attempts: job.attempts || 0 });
+
+  const finish = (verdict, code, reason, queuePatch) => {
+    const finalPatch = { status: 'completed', verdict, code, reason, ...queuePatch };
+    try { queueLib.patch(jobId, finalPatch, QUEUE_FILE); } catch (_) {}
+    journalLib.upsertMission(STATUS_FILE, { jobId, state: missionStateOf(verdict), verdict, code, reason, finishedAt: atomic.nowIso() });
+    logEvent({ event: 'job.finished', jobId, verdict, code, reason });
+    missionLock.release();
+    return { status: verdict, jobId, verdict, code, reason };
+  };
+
   try {
-    while (true) {
-      try {
-        // === Découverte de la prochaine tâche ===
-        console.log('[factory] Cycle start - Discovering next job...');
-        
-        // Dans une implémentation complète, ceci chercherait dans les queues,
-        // les issues, les sondes, etc.
-        // Pour l'instant, on utilise un job de test
-        
-        // Priorité selon la spec P0 sécurité / corruption / paiement, P1 runtime / fonctionnalité cassée, etc.
-        const priorities = ['casinobabe', 'sargagame', 'desktopagent']; // Ordre par défaut
-        
-        for (const repoId of priorities) {
-          const repoConfig = REPOS[repoId];
-          
-          // Vérifier si y a un job en attente pour ce repo
-          // En vrai, ce serait via des fichiers de queue, GitHub issues, etc.
-          
-          // Pour l'instant, on traite un job par repo par cycle
-          const sampleJob = {
-            jobId: null, // Sera défini dans processJob
-            repo: repoId,
-            branch: 'main',
-            task: 'general',
-            severity: 1
-          };
-          
-          // Traitement du job
-          const result = await processJob(sampleJob);
-          
-          console.log(`[factory] ${repoId} result: ${result.status}`);
-          
-          // Si le job a été parkéd, on attend un peu avant de réessayer
-          if (result.status === 'PARKED') {
-            await new Promise(r => setTimeout(r, 30000)); // 30s avant réessayage
-          }
-          
-          // Un job par cycle par repo
-          break;
-        }
-        
-        // Heartbeat
-        console.log('[factory] Heartbeat - all systems operational');
-        
-        // Attente entre cycles (configurable, défaut 60s)
-        const cycleDelay = 60000;
-        await new Promise(r => setTimeout(r, cycleDelay));
-        
-      } catch (e) {
-        console.log(`[factory] Cycle error: ${e.message}`);
-        await new Promise(r => setTimeout(r, 10000));
-      }
+    // === SYNCHRONISATION (lecture seule par défaut) ===
+    await step(evidence, 'sync.fetch', () => gitFetch(repoPath));
+
+    const div = await step(evidence, 'sync.divergence', async () => {
+      const d = await checkDivergence(repoPath, job.branch);
+      return { ok: true, code: d.diverged ? 'DIVERGED' : 'IN_SYNC', proof: d };
+    });
+    if (div.proof && div.proof.diverged) {
+      evidence.verdict = 'BLOCKED';
+      generateEvidence(jobId, evidence);
+      return finish('BLOCKED', 'DIVERGENCE', 'divergence locale/remote non sûre — mission parquée', { status: 'blocked' });
     }
+    if (authorized('sync')) {
+      await step(evidence, 'sync.pull', () => gitPull(repoPath, job.branch));
+    }
+
+    // === PLANIFICATION ===
+    const taskType = determineTaskType(job);
+    const agent = routeAgent(taskType, job.severity || 1, { repo });
+    setJobState({ status: 'PLANNING' });
+    await step(evidence, 'planning.route', async () => ({ ok: true, code: 'ROUTED', proof: { taskType, agent } }));
+
+    if (isShuttingDown()) {
+      evidence.verdict = 'PARKED';
+      generateEvidence(jobId, evidence);
+      return finish('PARKED', 'SHUTDOWN', `arrêt demandé avant exécution (${shutdownReason || 'signal'}) — mission remise en file`, { status: 'pending' });
+    }
+
+    // === BASELINE ===
+    setJobState({ status: 'RUNNING' });
+    const baseline = await step(evidence, 'running.baseline', async () => ({ ok: true, proof: await captureBaseline(repoPath, repo) }));
+    evidence.baseline = baseline.proof || null;
+
+    // === EXÉCUTION AGENT (réelle ou bloquée, jamais simulée) ===
+    const agentRes = await step(evidence, 'running.agent', () => executeAgentTask(repoPath, repo, taskType, agent, job, opts));
+    if (!agentRes.ok) {
+      evidence.verdict = 'BLOCKED';
+      generateEvidence(jobId, evidence);
+      return finish('BLOCKED', agentRes.code || 'AGENT_FAILURE', agentRes.reason || "exécution de l'agent impossible", { status: 'blocked' });
+    }
+    evidence.commit = agentRes.commitSha || '';
+
+    if (isShuttingDown()) {
+      evidence.verdict = 'PARKED';
+      generateEvidence(jobId, evidence);
+      return finish('PARKED', 'SHUTDOWN', `arrêt demandé après l'agent — mission remise en file`, { status: 'pending' });
+    }
+
+    // === TESTS (réels) ===
+    setJobState({ status: 'TESTING' });
+    const testRes = await step(evidence, 'testing.tests', () => runTests(repoPath, repo, opts));
+    if (!testRes.passed) {
+      evidence.verdict = 'FAILED';
+      generateEvidence(jobId, evidence);
+      return finish('FAILED', testRes.code || 'TEST_FAILURE', testRes.reason || `tests en échec (code ${testRes.exitCode})`, { status: 'failed' });
+    }
+
+    // === PULL REQUEST (réelle) ===
+    setJobState({ status: 'PR_OPEN' });
+    const prRes = await step(evidence, 'pr.create', () => createPullRequest(repoPath, repo, jobId, opts));
+    if (!prRes.ok) {
+      const verdict = prRes.code === 'NOT_AUTHORIZED' || prRes.code === 'PROTECTED_BRANCH' || prRes.code === 'GH_NOT_AVAILABLE' ? 'BLOCKED' : 'FAILED';
+      evidence.verdict = verdict;
+      if (prRes.prNumber) evidence.pr = { number: prRes.prNumber, url: prRes.prUrl || null };
+      generateEvidence(jobId, evidence);
+      return finish(verdict, prRes.code || 'PR_FAILURE', prRes.reason || 'création de PR impossible', { status: verdict === 'BLOCKED' ? 'blocked' : 'failed' });
+    }
+    evidence.pr = { number: prRes.prNumber, url: prRes.prUrl || null, state: prRes.prState || null };
+
+    // === CI (réelle) ===
+    setJobState({ status: 'CI_WAIT' });
+    const ciRes = await step(evidence, 'ci.wait', () => waitForCI(repoPath, repo, { branch: currentBranch(repoPath) || job.branch, timeoutMs: opts.ciTimeoutMs }));
+    evidence.ci = ciRes.id ? { id: ciRes.id, url: ciRes.url || null, conclusion: ciRes.conclusion || null } : null;
+    if (!ciRes.passed) {
+      const verdict = ciRes.code === 'NOT_AUTHORIZED' || ciRes.code === 'GH_NOT_AVAILABLE' ? 'BLOCKED' : 'FAILED';
+      evidence.verdict = verdict;
+      generateEvidence(jobId, evidence);
+      return finish(verdict, ciRes.code || 'CI_FAILURE', ciRes.reason || 'CI non verte', { status: verdict === 'BLOCKED' ? 'blocked' : 'failed' });
+    }
+
+    // === FUSION (autorisation nommée + preuves réelles) ===
+    setJobState({ status: 'MERGING' });
+    const mergeRes = await step(evidence, 'merging.merge', () => mergeToMain(repoPath, repo, {
+      prNumber: prRes.prNumber, ciConclusion: 'success',
+    }));
+    if (!mergeRes.merged) {
+      const verdict = mergeRes.code === 'NOT_AUTHORIZED' || mergeRes.code === 'GH_NOT_AVAILABLE' ? 'BLOCKED' : 'FAILED';
+      evidence.verdict = verdict;
+      generateEvidence(jobId, evidence);
+      return finish(verdict, mergeRes.code || 'MERGE_FAILURE', mergeRes.reason || 'fusion impossible', { status: verdict === 'BLOCKED' ? 'blocked' : 'failed' });
+    }
+    evidence.merge = { prNumber: mergeRes.prNumber, mergedAt: mergeRes.timestamp };
+
+    // === DÉPLOIEMENT (commande réelle ou refus) ===
+    setJobState({ status: 'DEPLOYING' });
+    const deployRes = await step(evidence, 'deploying.deploy', () => deploy(repoPath, repo, opts));
+    evidence.deploy = deployRes.ok ? { at: deployRes.timestamp } : { at: null, code: deployRes.code, reason: deployRes.reason };
+
+    // === VÉRIFICATION LIVE (HTTP réelles) ===
+    setJobState({ status: 'LIVE_VERIFY' });
+    const liveRes = await step(evidence, 'live.verify', () => liveVerify(repoPath, repo, opts));
+    evidence.live = liveRes.targets ? { code: liveRes.code, targets: liveRes.targets } : { code: liveRes.code, reason: liveRes.reason || null };
+    evidence.after = liveRes.targets ? { checkedAt: liveRes.timestamp, results: liveRes.targets.map(t => ({ url: t.url, status: t.status, ok: t.ok })) } : null;
+
+    // === VERDICT ===
+    // Une mission n'est VERIFIED que si TOUTES les étapes ont une preuve réelle.
+    // Un déploiement refusé n'invalide pas le travail livré (PR + CI vertes) :
+    // le verdict reflète la réalité, pas un souhait.
+    const allStepsOk = evidence.steps.every(s => s.ok);
+    const verdict = allStepsOk ? 'VERIFIED' : 'BLOCKED';
+    evidence.verdict = verdict;
+    evidence.timestamps = { ...evidence.timestamps, start: evidence.timestamps.start || null, end: atomic.nowIso() };
+    generateEvidence(jobId, evidence);
+    setJobState({ status: verdict === 'VERIFIED' ? 'VERIFIED' : 'BLOCKED' });
+    return finish(verdict, verdict === 'VERIFIED' ? 'ALL_STEPS_PROVEN' : 'PARTIAL_PROOF', verdict === 'VERIFIED' ? 'chaîne complète prouvée' : 'travail livré, étapes non autorisées ou non prouvées', { status: 'completed' });
+  } catch (e) {
+    const reason = e && e.message ? e.message : String(e);
+    evidence.verdict = 'FAILED';
+    evidence.errors = [...(evidence.errors || []), { type: 'UNKNOWN', message: reason }];
+    generateEvidence(jobId, evidence);
+    setJobState({ status: 'FAILED' });
+    return finish('FAILED', 'UNKNOWN', reason, { status: 'failed' });
+  }
+}
+
+/** Vocabulaire de cycle de vie associé à un verdict. */
+function missionStateOf(verdict) {
+  if (verdict === 'VERIFIED') return 'completed';
+  if (verdict === 'BLOCKED') return 'blocked';
+  if (verdict === 'FAILED') return 'failed';
+  if (verdict === 'PARKED') return 'retrying';
+  return 'heartbeat';
+}
+
+function resolveRepoConfig(repo, opts = {}) {
+  const cfg = REPOS[repo] || null;
+  if (cfg && cfg.local) return cfg;
+  if (opts.repoPath) {
+    return registerRepo({ id: repo, repo, local: opts.repoPath, defaultBranch: opts.branch || 'main', testCmd: opts.testCmd || null, deployCmd: opts.deployCmd || null, liveTargets: opts.targets || [] });
+  }
+  return null;
+}
+
+// ============================================================
+// Supervision — heartbeat, instantané, reprise, arrêt sécurisé
+// ============================================================
+let cycleCount = 0;
+let heartbeatTimer = null;
+const runnerStartedAt = atomic.nowIso();
+
+function writeHeartbeat(extra = {}) {
+  const hb = {
+    pid: process.pid,
+    at: atomic.nowIso(),
+    cycle: cycleCount,
+    jobId: globalJobId,
+    status: globalJobState.status,
+    uptimeMs: Math.round(process.uptime() * 1000),
+    ...extra,
+  };
+  try {
+    atomic.ensureDir(STATE_DIR);
+    atomic.writeJsonAtomic(HEARTBEAT_FILE, hb);
+  } catch (_) {}
+  return hb;
+}
+
+/** Instantané lisible par le fondateur (`--status`). */
+function writeStatusSnapshot(extra = {}) {
+  try {
+    return journalLib.writeSnapshot(STATUS_FILE, {
+      pid: process.pid,
+      runnerStartedAt,
+      state: globalJobState.status,
+      currentJobId: globalJobId,
+      cycles: cycleCount,
+      lock: lockLib.status(LOCK_FILE),
+      queue: queueLib.stats(QUEUE_FILE),
+      granted: grantedSummary(),
+      ...extra,
+    });
+  } catch (_) { return null; }
+}
+
+/**
+ * Reprise après crash : une mission laissée `started` par un processus mort ou
+ * muet est annoncée `retrying` (état durable + journal). Elle n'est PAS
+ * recréée : `claim()` la reprend telle quelle, attempts + 1.
+ *
+ * Une mission qui a ÉPUISÉ ses tentatives n'est PAS annoncée `retrying` :
+ * `claim()` la refuserait, et écrire « retrying » serait un état durable
+ * mensonger (défaut constaté : la supervision affirmait une reprise qui
+ * n'aurait jamais eu lieu).
+ */
+function recoverStale() {
+  const now = Date.now();
+  const resumable = queueLib.list(QUEUE_FILE).filter(j => {
+    if (j.status !== 'started') return false;
+    if ((j.attempts || 0) >= (j.maxAttempts || 3)) return false;
+    const hb = j.lastHeartbeatAt ? Date.parse(j.lastHeartbeatAt) : 0;
+    const expired = !hb || (now - hb) > DEFAULTS.staleAfterMs;
+    const dead = j.pid ? !lockLib.pidAlive(j.pid) : false;
+    return expired || dead;
+  });
+  for (const j of resumable) {
+    logEvent({ event: 'job.resumed', jobId: j.jobId, previousPid: j.pid || null, attempts: (j.attempts || 0) + 1 });
+    journalLib.upsertMission(STATUS_FILE, {
+      jobId: j.jobId, repo: j.repo, branch: j.branch, task: j.task,
+      state: 'retrying', attempts: (j.attempts || 0) + 1,
+      reason: 'reprise après crash (processus mort ou heartbeat expiré)',
+    });
+  }
+  return resumable;
+}
+
+/** Arrêt sécurisé : signaux + fichier STOP, aucun verrou laissé derrière. */
+function installShutdownHandlers() {
+  const onSignal = (sig) => {
+    shutdownRequested = true;
+    shutdownReason = `signal ${sig}`;
+    logEvent({ event: 'runner.shutdown', reason: shutdownReason, jobId: globalJobId });
+  };
+  for (const sig of ['SIGINT', 'SIGTERM']) {
+    try { process.on(sig, onSignal); } catch (_) {}
+  }
+  process.on('exit', () => {
+    try { writeStatusSnapshot({ stoppedAt: atomic.nowIso(), reason: shutdownReason || 'sortie normale' }); } catch (_) {}
+  });
+}
+
+function ensureStateDirs() {
+  atomic.ensureDir(STATE_DIR);
+  atomic.ensureDir(EVIDENCE_DIR);
+  atomic.ensureDir(LOGS_DIR);
+  atomic.ensureDir(path.join(STATE_DIR, 'missions'));
+}
+
+async function runContinuous(runOpts = {}) {
+  ensureStateDirs();
+  const global = lockLib.acquire({ lockFile: LOCK_FILE, label: 'global', staleAfterMs: 2 * 60 * 60 * 1000 });
+  if (!global.ok) {
+    logEvent({ event: 'runner.locked', reason: global.reason });
+    console.log(`[factory] Runner déjà actif — refus (single-runner) : ${global.reason}`);
+    return { status: 'LOCKED', code: 3, reason: global.reason };
+  }
+  installShutdownHandlers();
+  writeStatusSnapshot({ mode: 'continuous' });
+  writeHeartbeat({ mode: 'continuous' });
+  logEvent({ event: 'runner.started', pid: process.pid, mode: 'continuous', granted: grantedSummary() });
+
+  heartbeatTimer = setInterval(() => {
+    writeHeartbeat();
+    writeStatusSnapshot();
+  }, DEFAULTS.heartbeatMs);
+  if (heartbeatTimer.unref) heartbeatTimer.unref();
+
+  while (!isShuttingDown()) {
+    try {
+      recoverStale();
+      const claimed = queueLib.claim({ queueFile: QUEUE_FILE, pid: process.pid, staleAfterMs: DEFAULTS.staleAfterMs });
+      if (!claimed) {
+        writeHeartbeat({ idle: true });
+        journalLib.writeSnapshot(STATUS_FILE, { lastIdleAt: atomic.nowIso(), note: 'file vide — rien à exécuter' });
+        await atomic.sleep(DEFAULTS.cycleMs);
+        continue;
+      }
+      cycleCount += 1;
+      queueLib.beat(claimed.job.jobId, QUEUE_FILE);
+      const result = await processJob(claimed.job, runOpts);
+      logEvent({ event: 'cycle.finished', jobId: claimed.job.jobId, status: result.status, resumed: !!claimed.resumed });
+      await atomic.sleep(result.status === 'PARKED' ? 2000 : DEFAULTS.pauseBetweenJobsMs);
+    } catch (e) {
+      logEvent({ event: 'cycle.error', error: e && e.message ? e.message : String(e) });
+      await atomic.sleep(10000);
+    }
+  }
+
+  try { clearInterval(heartbeatTimer); } catch (_) {}
+  writeStatusSnapshot({ stoppedAt: atomic.nowIso(), reason: shutdownReason || 'arrêt demandé' });
+  writeHeartbeat({ stopping: true, reason: shutdownReason || 'arrêt demandé' });
+  logEvent({ event: 'runner.stopped', reason: shutdownReason || 'arrêt demandé', cycles: cycleCount });
+  global.release();
+  return { status: 'STOPPED', code: 130, cycles: cycleCount, reason: shutdownReason };
+}
+
+/** Un seul cycle : prendre une mission (ou aucune) et la traiter. */
+async function runOnce(runOpts = {}) {
+  ensureStateDirs();
+  const global = lockLib.acquire({ lockFile: LOCK_FILE, label: 'global', staleAfterMs: 2 * 60 * 60 * 1000 });
+  if (!global.ok) {
+    logEvent({ event: 'runner.locked', reason: global.reason });
+    console.log(`[factory] Runner déjà actif — refus (single-runner) : ${global.reason}`);
+    return { status: 'LOCKED', code: 3, reason: global.reason };
+  }
+  installShutdownHandlers();
+  writeStatusSnapshot({ mode: 'once' });
+  // Même en mission unique, le heartbeat existe : sans lui, un run qui meurt
+  // en cours de route ne laisse aucun signe de vie exploitable.
+  writeHeartbeat({ mode: 'once' });
+  logEvent({ event: 'runner.started', pid: process.pid, mode: 'once', granted: grantedSummary() });
+  try {
+    recoverStale();
+    const claimed = queueLib.claim({ queueFile: QUEUE_FILE, pid: process.pid, staleAfterMs: DEFAULTS.staleAfterMs });
+    if (!claimed) {
+      writeStatusSnapshot({ note: 'file vide — rien à exécuter' });
+      logEvent({ event: 'cycle.idle' });
+      console.log('[factory] File vide — aucune mission à exécuter.');
+      return { status: 'IDLE', code: 0 };
+    }
+    cycleCount += 1;
+    queueLib.beat(claimed.job.jobId, QUEUE_FILE);
+    const result = await processJob(claimed.job, runOpts);
+    logEvent({ event: 'cycle.finished', jobId: claimed.job.jobId, status: result.status, resumed: !!claimed.resumed });
+    return { status: result.status, code: result.status === 'FAILED' ? 1 : 0, verdict: result.verdict, code2: result.code, reason: result.reason };
   } finally {
-    releaseLock();
+    global.release();
   }
 }
 
-// Point d'entrée
+// ============================================================
+// Ligne de commande
+// ============================================================
+const USAGE = `Factory V3 — orchestrateur continu multiprojet (version résiliente)
+
+  node scripts/factory-v3/run.crs --help
+  node scripts/factory-v3/run.crs --status
+  node scripts/factory-v3/run.crs --continuous
+  node scripts/factory-v3/run.crs --repo sargagame --task "..." --branch agent/x/T-1
+
+Lecture seule par défaut. Toute action mutante demande un opt-in NOMMÉ :
+
+  --allow-sync         git pull de la branche courante
+  --allow-publish      commit + push de la branche de travail
+  --allow-pr           création de la PR (gh)
+  --allow-ci-wait      attente de la conclusion CI réelle (gh)
+  --authorize-merge    fusion de la PR (exige publish+pr+ci ET une CI verte réelle)
+  --authorize-deploy   déploiement (exige une commande réelle déclarée)
+  --allow-live-verify  requêtes HTTP réelles sur les cibles
+  --branch-override N  déverrouille EXPLICITEMENT une branche protégée (main/master)
+
+Options :
+  --repo <id> --task <texte> [--branch <b>] [--severity <n>] [--job-id <id>]
+  --cycle-ms / --heartbeat-ms / --stale-ms / --max-attempts <n>
+  --target <url> (répétable) --agent-cmd "<commande>" --branch-override <b>
+  --continuous | --status | --help
+
+Aucune preuve n'est fabriquée : une étape qui ne s'exécute pas réellement est
+BLOQUÉE avec son motif (jamais « réussie »). État : scripts/factory-v3/state/
+(journal.jsonl, status.json, queue.json, heartbeat.json, evidence/<jobId>.json).`;
+
+const VALUE_FLAGS = [
+  '--repo', '--task', '--branch', '--severity', '--job-id', '--cycle-ms',
+  '--heartbeat-ms', '--stale-ms', '--max-attempts', '--target', '--agent-cmd',
+  '--branch-override', '--repo-path', '--test-cmd', '--ci-timeout-ms',
+];
+
+function parseArgs(argv) {
+  const flags = new Set();
+  const opts = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = String(argv[i] || '');
+    if (!a.startsWith('--')) continue;
+    const eq = a.indexOf('=');
+    let key = a;
+    let val = null;
+    if (eq >= 0) { key = a.slice(0, eq); val = a.slice(eq + 1); }
+    const next = argv[i + 1];
+    if (val === null && VALUE_FLAGS.includes(key) && next !== undefined && !String(next).startsWith('--')) {
+      val = String(next);
+      i += 1;
+    }
+    if (val === null) {
+      flags.add(key);
+      if (key === '--live') flags.add('__live__');
+    } else if (key === '--target') {
+      opts.targets = opts.targets || [];
+      opts.targets.push(val);
+    } else {
+      opts[key] = val;
+    }
+  }
+  return { flags, opts };
+}
+
+/** Construit l'ensemble des autorisations à partir des drapeaux parsés. */
+function buildGrants(flags) {
+  const g = new Set();
+  for (const action of Object.keys(ACTIONS)) {
+    if (flags.has(ACTIONS[action].flag)) g.add(action);
+  }
+  if (flags.has('__live__')) g.add('__live__');
+  return g;
+}
+
+/**
+ * Applique une ligne de commande parsée à l'état global du module
+ * (autorisations + déverrouillage de branche). Point d'entrée UNIQUE : la CLI
+ * et les tests passent par le même chemin, donc un droit ne peut pas être
+ * ouvert « par accident » dans un test sans l'être aussi en production.
+ */
+function applyCli(parsed) {
+  granted = buildGrants(parsed.flags);
+  branchOverride = parsed.opts['--branch-override'] || null;
+  return grantedSummary();
+}
+
+function printStatus() {
+  const lock = lockLib.status(LOCK_FILE);
+  const queue = queueLib.stats(QUEUE_FILE);
+  const jobs = queueLib.list(QUEUE_FILE).slice(0, 12);
+  const missions = journalLib.loadMissions(STATUS_FILE);
+  const heartbeat = atomic.readJson(HEARTBEAT_FILE, null);
+  const stopFile = fs.existsSync(STOP_FILE);
+  const out = {
+    generatedAt: atomic.nowIso(),
+    stateDir: STATE_DIR,
+    lock: { locked: lock.locked, holder: lock.lock ? { pid: lock.lock.pid, startedAt: lock.lock.startedAt, heartbeatAt: lock.lock.heartbeatAt, label: lock.lock.label } : null, reason: lock.holderReason || null },
+    queue,
+    heartbeat,
+    stopFilePresent: stopFile,
+    jobs: jobs.map(j => ({ jobId: j.jobId, repo: j.repo, branch: j.branch, status: j.status, attempts: j.attempts, reason: j.reason || null, updatedAt: j.updatedAt })),
+    missions: Object.values(missions).slice(-10).map(m => ({ jobId: m.jobId, state: m.state, verdict: m.verdict || null, code: m.code || null, updatedAt: m.updatedAt })),
+    granted: grantedSummary(),
+  };
+  console.log(JSON.stringify(out, null, 2));
+  return out;
+}
+
 async function main() {
-  const args = process.argv.slice(2);
-  const continuous = args.includes('--continuous');
-  const live = args.includes('--live');
-  
-  console.log(`[factory] Mode: ${continuous ? 'CONTINUOUS' : 'single'} ${live ? 'LIVE' : ''}`);
-  
-  if (continuous) {
-    await runContinuous();
-  } else {
-    // Mode job unique
-    const sampleJob = {
-      jobId: process.env.FACTORY_JOB_ID || null,
-      repo: 'sargagame',
-      branch: 'main',
-      task: 'general',
-      severity: 1
-    };
-    const result = await processJob(sampleJob);
-    console.log(`Result: ${result.status}`);
+  const argv = process.argv.slice(2);
+  if (argv.includes('--help') || argv.includes('-h')) {
+    console.log(USAGE);
+    return { status: 'HELP', code: 0 };
   }
+  const parsed = parseArgs(argv);
+  applyCli(parsed);
+
+  if (parsed.flags.has('--status')) {
+    printStatus();
+    return { status: 'STATUS', code: 0 };
+  }
+
+  DEFAULTS.cycleMs = Number(parsed.opts['--cycle-ms']) > 0 ? Number(parsed.opts['--cycle-ms']) : DEFAULTS.cycleMs;
+  DEFAULTS.heartbeatMs = Number(parsed.opts['--heartbeat-ms']) > 0 ? Number(parsed.opts['--heartbeat-ms']) : DEFAULTS.heartbeatMs;
+  DEFAULTS.staleAfterMs = Number(parsed.opts['--stale-ms']) > 0 ? Number(parsed.opts['--stale-ms']) : DEFAULTS.staleAfterMs;
+
+  const runOpts = {
+    agentCmd: parsed.opts['--agent-cmd'] || null,
+    targets: parsed.opts.targets || null,
+    repoPath: parsed.opts['--repo-path'] || null,
+    testCmd: parsed.opts['--test-cmd'] || null,
+    ciTimeoutMs: Number(parsed.opts['--ci-timeout-ms']) > 0 ? Number(parsed.opts['--ci-timeout-ms']) : null,
+    task: parsed.opts['--task'] || null,
+  };
+
+  // Spécification explicite d'une mission → mise en file puis exécution.
+  const wantsJob = !!(parsed.opts['--repo'] || parsed.opts['--task'] || parsed.flags.has('--enqueue'));
+  if (wantsJob) {
+    const repo = parsed.opts['--repo'] || 'sargagame';
+    const task = parsed.opts['--task'] || 'tâche sans description';
+    if (runOpts.repoPath) registerRepo({ id: repo, repo, local: runOpts.repoPath, defaultBranch: parsed.opts['--branch'] || 'main', testCmd: runOpts.testCmd, liveTargets: runOpts.targets || [] });
+    const enqueued = queueLib.enqueue({
+      repo,
+      task,
+      branch: parsed.opts['--branch'] || 'main',
+      severity: Number(parsed.opts['--severity']) > 0 ? Number(parsed.opts['--severity']) : 1,
+      maxAttempts: Number(parsed.opts['--max-attempts']) > 0 ? Number(parsed.opts['--max-attempts']) : 3,
+      jobId: parsed.opts['--job-id'] || null,
+    }, QUEUE_FILE);
+    logEvent({ event: 'job.enqueued', jobId: enqueued.job.jobId, repo, task, created: enqueued.created, branch: enqueued.job.branch, reason: enqueued.reason || null });
+    if (enqueued.created) {
+      console.log(`[factory] Mission ${enqueued.job.jobId} mise en file — ${repo} / ${enqueued.job.branch} / ${task}`);
+    } else {
+      // Aucun doublon créé : on le DIT, avec l'état réel de la mission existante.
+      console.log(`[factory] Mission ${enqueued.job.jobId} déjà présente (aucun doublon) — état « ${enqueued.job.status} »${enqueued.reason ? ` — ${enqueued.reason}` : ''}`);
+    }
+  }
+
+  if (parsed.flags.has('--continuous')) {
+    const r = await runContinuous(runOpts);
+    return { status: r.status, code: r.code === 0 ? 0 : r.code, reason: r.reason };
+  }
+  const r = await runOnce(runOpts);
+  return { status: r.status, code: r.code, reason: r.reason };
 }
 
-main().catch(e => {
-  console.error('[factory] Fatal error:', e);
-  process.exit(1);
-});
+// ============================================================
+// Exports (tests hors-ligne, hors réseau, sans toucher l'état réel)
+// ============================================================
+module.exports = {
+  REPOS, ACTIONS, PROTECTED_BRANCHES, DEFAULTS, USAGE,
+  paths: {
+    STATE_DIR, EVIDENCE_DIR, LOGS_DIR, QUEUE_FILE, LOCK_FILE, HEARTBEAT_FILE,
+    STATUS_FILE, JOURNAL_FILE, STOP_FILE, CONFIG_FILE,
+  },
+  libs: { atomic, lockLib, queueLib, journalLib },
+  parseArgs, buildGrants, applyCli, authorized, grantedSummary, branchMutationAllowed,
+  runCmd, gitFetch, gitPull, checkDivergence, currentBranch,
+  captureBaseline, executeAgentTask, runTests, ghAvailable, gitHasChanges,
+  createPullRequest, waitForCI, mergeToMain, deploy, liveVerify,
+  determineTaskType, routeAgent, registerRepo, resolveRepoConfig,
+  generateEvidence, step, processJob, missionStateOf,
+  writeHeartbeat, writeStatusSnapshot, recoverStale, installShutdownHandlers,
+  ensureStateDirs, runOnce, runContinuous, printStatus,
+  isShuttingDown,
+};
+
+// Aucune « couture » de test n'est exportée. Deux fonctions `__resetGrants` /
+// `__resetJobState` existaient ici et écrivaient directement dans l'état global
+// du module (`granted`, `globalJobState`) — soit une surface d'ÉLÉVATION de
+// privilèges in-process : `require('run.cjs').__resetGrants(new Set(['publish',
+// 'merge']))` suffisait à s'auto-attribuer le droit de fusionner, sans passer par
+// `applyCli()`, donc sans le contrôle de la ligne de commande. Aucun test ne les
+// utilisait (tous passent par `applyCli`, qui REMPLACE `granted` à chaque appel).
+// Elles ont été supprimées plutôt que « réservées aux tests » : une porte de
+// service dans un module d'autorisation finit toujours par s'ouvrir en production.
+// `tests/resilience.test.cjs` §12 verrouille cette absence (greffe détectée).
+
+if (require.main === module) {
+  main().then((r) => {
+    if (r && r.status && r.status !== 'HELP' && r.status !== 'STATUS') console.log(`Result: ${r.status}${r.reason ? ` — ${r.reason}` : ''}`);
+    process.exitCode = r && typeof r.code === 'number' ? r.code : 0;
+  }).catch((e) => {
+    console.error('[factory] Fatal error:', e && e.message ? e.message : e);
+    process.exit(1);
+  });
+}
