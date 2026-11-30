@@ -23,7 +23,11 @@
 // serveur facture 16,99 $… mais 19,54 $ pour un ancien build : le montant
 // affiché DOIT être exactement celui débité. Donc : base = montant facturé.
 //
-// Offre B2C : AUCUN abonnement. Un pass = une durée fixe = un paiement unique.
+// Offre B2C : les 3 passes (durée fixe, paiement unique) + UN abonnement
+// mensuel récurrent `b2c_monthly` (9,99 € / $9.99 par mois), ajouté le
+// 2026-11-30. Aucun essai gratuit, aucune reconduction cachée : chaque
+// surface de paiement dit explicitement ce qui est facturé et que
+// l'abonnement est résiliable à tout moment.
 
 /**
  * Clés de pass acceptées par le serveur (mollie.php $passPrices).
@@ -53,6 +57,21 @@ export const PASS_BASE_CENTS = Object.freeze({
   trip7: Object.freeze({ eur: 799, usd: 899 }),
   season: Object.freeze({ eur: 2499, usd: 2799 }),
 })
+
+/**
+ * ABONNEMENT MENSUEL RÉCURRENT (ajouté 2026-11-30) — miroir du catalogue
+ * serveur `mol_b2c_plans()` (public/api/mollie-lib.php).
+ *
+ * ⚠️ Même règle que les passes : le montant affiché DOIT être le montant
+ * débité. `b2c_monthly` n'est ni choisissable, ni contournable côté client :
+ * la clé de plan est écrite par le serveur, la devise est déduite de la
+ * région, et le prix vient d'ici (affichage) contre `mol_b2c_plan_amount()`
+ * (facturation). `tests/unit/price-parity.test.cjs` vérifie la parité.
+ */
+export const SUB_MONTHLY_CENTS = Object.freeze({ eur: 999, usd: 999 })
+
+/** Clé de plan B2C récurrent (create_subscription côté mollie.php). */
+export const SUB_MONTHLY_PLAN = "b2c_monthly"
 
 /**
  * Montant EFFECTIF débité (centimes).

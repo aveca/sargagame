@@ -283,6 +283,262 @@ function mol_b2b_plans(): array {
  * (`tests/unit/b2b-paylink-grid-parity.test.cjs`) verrouille l'égalité et
  * signale toute divergence nouvelle de montant.
  */
+/**
+ * B2C plans — ABONNEMENT MENSUEL RÉCURRENT (montants EN REPO, jamais en
+ * config gitignored : le serveur reste seul autorité sur le prix).
+ *
+ * ⚠️ P0 2026-11-30 — OFFRE B2C ÉTENDUE, passes INTACTES :
+ *   • trip7 / p30 / season restent les 3 passes one-time (mol_pass_prices()).
+ *   • `b2c_monthly` est un abonnement mensuel récurrent, distinct, créé
+ *     UNIQUEMENT par `create_subscription` (mollie.php) avec un libellé
+ *     explicite côté client ("Abonnement mensuel", "résiliable à tout
+ *     moment"). Aucun essai gratuit, aucune reconduction cachée.
+ * Devises : EUR 9,99 / USD 9,99 (même famille de montants que les passes,
+ * grille alignée sur workers/sg-payments en production).
+ * Renouvellement : Mollie facture à la date anniversaire et émet
+ * `subscription.paid` → mol_b2c_sub_grant() roule l'échéance AVANT
+ * uniquement (jamais en arrière).
+ */
+function mol_b2c_plans(): array {
+    return [
+        'b2c_monthly' => [
+            'amount' => ['EUR' => 9.99, 'USD' => 9.99],
+            'interval' => '1 month',
+            'description' => [
+                'EUR' => 'Sargasses Premium — abonnement mensuel (9,99 €/mois, résiliable à tout moment)',
+                'USD' => 'Sargasses Premium — monthly subscription ($9.99/month, cancel anytime)',
+            ],
+        ],
+    ];
+}
+
+/** Intervalle d'un plan B2C récurrent ('1 month' par défaut). */
+function mol_b2c_plan_interval(string $planKey): string {
+    $plans = mol_b2c_plans();
+    return $plans[$planKey]['interval'] ?? '1 month';
+}
+
+/**
+ * Montant attendu d'un plan B2C pour une devise. null = devise non vendue.
+ */
+function mol_b2c_plan_amount(string $planKey, string $currency): ?float {
+    $plans = mol_b2c_plans();
+    if (!isset($plans[$planKey])) return null;
+    $c = strtoupper(trim($currency));
+    $v = $plans[$planKey]['amount'][$c] ?? null;
+    return $v === null ? null : (float)$v;
+}
+
+/**
+ * Libellé Mollie d'un plan B2C (description du mandat / de l'abonnement).
+ */
+function mol_b2c_plan_description(string $planKey, string $currency): string {
+    $plans = mol_b2c_plans();
+    $c = strtoupper(trim($currency));
+    return $plans[$planKey]['description'][$c] ?? ($plans[$planKey]['description']['EUR'] ?? 'Sargasses Premium');
+}
+
+/**
+ * Durée accordée par échéance B2C récurrente (jours).
+ * 30 j (mois) + 2 j de grâce : un renouvellement en retard de quelques
+ * heures (webhook rejoué, fuseau, week-end bancaire) ne coupe JAMAIS un
+ * accès payé. En cas de résiliation, la ligne durable est expirée
+ * immédiatement (mol_b2c_sub_revoke) : la grâce ne s'applique qu'aux
+ * échéances normales.
+ */
+function mol_b2c_sub_days(): int {
+    return 32;
+}
+
+/**
+ * Anti-tampering du montant d'un abonnement B2C.
+ *
+ * Même discipline que le chemin Pass (mol_validate_pass_amount) : le plan
+ * ne suffit pas, on relit le montant RÉELLEMENT facturé. `$subscription`
+ * peut être un tableau associatif OU un objet (cf. mol_payment_amount).
+ */
+function mol_b2c_sub_amount_check($subscription, string $planKey): array {
+    $expected = mol_b2c_plan_amount($planKey, (string)($subscription->amount->currency ?? (is_array($subscription->amount ?? null) ? ($subscription->amount['currency'] ?? '') : '')));
+    if ($expected === null) {
+        return ['ok' => false, 'error' => 'unsupported_currency'];
+    }
+    $a = mol_payment_amount($subscription);
+    $currency = strtoupper(trim((string)($a['currency'] ?? '')));
+    $expected = mol_b2c_plan_amount($planKey, $currency);
+    if ($expected === null) {
+        return ['ok' => false, 'error' => 'unsupported_currency'];
+    }
+    $value = (float)($a['value'] ?? 0);
+    if (abs($value - $expected) >= 0.02) {
+        return ['ok' => false, 'error' => 'amount_mismatch', 'expected' => $expected, 'value' => $value];
+    }
+    return ['ok' => true, 'currency' => $currency, 'value' => $value];
+}
+
+/**
+ * Grant B2C RÉCURRENT — CLÉ = subscription_id (table payment_grants,
+ * contrainte `unique (subscription_id)`).
+ *
+ * Pourquoi pas la RPC `sg_upsert_payment_grant` : elle résout les conflits
+ * sur `payment_id` et code `type='b2c_pass'` en dur. Un abonnement n'a pas
+ * de `payment_id` (ses paiements sont des `tr_*` internes au mandat) : sa
+ * clé naturelle est `subscription_id`.
+ *
+ * Idempotence + échéance AVANT-UNIQUEMENT, sans migration SQL :
+ *   1. PATCH ciblé `subscription_id=eq.X&type=eq.b2c_sub&expires_at=lt.<nouvelle>`
+ *      → la condition `lt.` est évaluée PAR LA BASE : deux webhooks de
+ *      renouvellement simultanés ne peuvent PAS repousser l'échéance en
+ *      arrière, quoi qu'il arrive.
+ *   2. 0 ligne patchée = pas encore de ligne (ou échéance déjà plus lointaine)
+ *      → INSERT. Conflit `unique(subscription_id)` (409) = toujours pas de
+ *      ligne → on repasse par le PATCH, qui fait alors le roll avant.
+ *
+ * `payment_id` reste NULL : il n'existe pas d'identifiant de paiement unique
+ * pour un abonnement, et `unique(payment_id)` accepte plusieurs NULL.
+ *
+ * Ne lève jamais. Retourne ['granted'=>bool, ...] — l'appelant décide
+ * (fail-closed sur le chemin argent : webhook → 500 → Mollie rejoue).
+ */
+function mol_b2c_sub_grant(string $subscriptionId, string $email, string $currency, array $metadata = []): array {
+    global $cfg;
+    $supabaseUrl = ($cfg['supabase_url'] ?? '') ?: getenv('SUPABASE_URL') ?: 'https://rswdmjtdzrucqzzukfmd.supabase.co';
+    $serviceKey = ($cfg['supabase_service_key'] ?? '') ?: getenv('SUPABASE_SERVICE_KEY') ?: '';
+    if (!$subscriptionId) return ['granted' => false, 'reason' => 'missing_subscription_id'];
+    if (!$serviceKey) return ['granted' => false, 'reason' => 'no_service_key'];
+
+    $expiresAt = time() + (mol_b2c_sub_days() * 86400);
+    $iso = gmdate('c', $expiresAt);
+    $base = rtrim($supabaseUrl, '/') . '/rest/v1/payment_grants';
+    $row = [
+        'subscription_id' => $subscriptionId,
+        'type'            => 'b2c_sub',
+        'plan'            => 'b2c_monthly',
+        'email'           => $email,
+        'currency'        => strtoupper(trim($currency)) ?: 'EUR',
+        'expires_at'      => $iso,
+        'granted_at'      => gmdate('c'),
+        'metadata'        => $metadata,
+    ];
+    $headers = [
+        'apikey: ' . $serviceKey,
+        'Authorization: Bearer ' . $serviceKey,
+        'Content-Type: application/json',
+        'Prefer: return=representation',
+    ];
+
+    // 1) Roll avant-uniquement (la condition lt. est évaluée par la base).
+    $patchUrl = $base
+        . '?subscription_id=eq.' . rawurlencode($subscriptionId)
+        . '&type=eq.b2c_sub'
+        . '&expires_at=lt.' . rawurlencode($iso);
+    $ch = curl_init($patchUrl);
+    curl_setopt_array($ch, [
+        CURLOPT_CUSTOMREQUEST  => 'PATCH',
+        CURLOPT_POSTFIELDS     => json_encode($row),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 10,
+        CURLOPT_HTTPHEADER     => $headers,
+    ]);
+    $resp = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    if (curl_errno($ch)) {
+        error_log('[mol_b2c_sub_grant] cURL error (patch): ' . curl_error($ch));
+        curl_close($ch);
+        return ['granted' => false, 'reason' => 'curl_error'];
+    }
+    curl_close($ch);
+    if ($code >= 200 && $code < 300) {
+        $rows = json_decode((string)$resp, true);
+        if (is_array($rows) && count($rows) > 0) {
+            return ['granted' => true, 'renewed' => true, 'expires_at' => $expiresAt];
+        }
+    } else {
+        error_log("[mol_b2c_sub_grant] patch HTTP $code");
+    }
+
+    // 2) Aucune ligne (ou échéance déjà plus lointaine) → INSERT.
+    $ch = curl_init($base);
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => json_encode($row),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 10,
+        CURLOPT_HTTPHEADER     => $headers,
+    ]);
+    $resp = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    if (curl_errno($ch)) {
+        error_log('[mol_b2c_sub_grant] cURL error (insert): ' . curl_error($ch));
+        curl_close($ch);
+        return ['granted' => false, 'reason' => 'curl_error'];
+    }
+    curl_close($ch);
+    if ($code >= 200 && $code < 300) {
+        return ['granted' => true, 'created' => true, 'expires_at' => $expiresAt];
+    }
+    if ($code === 409 || $code === 400) {
+        // Doublon concurrent (unique(subscription_id)) : la ligne existe,
+        // on la fait avancer via le PATCH avant-uniquement ci-dessus.
+        $ch = curl_init($patchUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_CUSTOMREQUEST  => 'PATCH',
+            CURLOPT_POSTFIELDS     => json_encode($row),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 10,
+            CURLOPT_HTTPHEADER     => $headers,
+        ]);
+        $resp = curl_exec($ch);
+        $code2 = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($code2 >= 200 && $code2 < 300) {
+            $rows = json_decode((string)$resp, true);
+            if (is_array($rows) && count($rows) > 0) {
+                return ['granted' => true, 'renewed' => true, 'expires_at' => $expiresAt];
+            }
+            // Échéance déjà plus lointaine : rien à faire, accès intact.
+            return ['granted' => true, 'renewed' => false, 'reason' => 'already_newer'];
+        }
+        error_log("[mol_b2c_sub_grant] retry-patch HTTP $code2");
+        return ['granted' => false, 'reason' => 'patch_after_conflict_failed'];
+    }
+    error_log("[mol_b2c_sub_grant] insert HTTP $code");
+    return ['granted' => false, 'reason' => 'insert_failed'];
+}
+
+/**
+ * Révoque l'accès B2C récurrent (résiliation / expiration Mollie).
+ *
+ * Même sémantique que mol_b2c_pass_revoke() : `payment_grants` n'a pas de
+ * colonne `status`, on EXPIRE la ligne (conservée pour l'audit) au lieu de
+ * la supprimer. Best-effort, jamais bloquant.
+ */
+function mol_b2c_sub_revoke(string $subscriptionId): void {
+    global $cfg;
+    if (!$subscriptionId) return;
+    $supabaseUrl = ($cfg['supabase_url'] ?? '') ?: getenv('SUPABASE_URL') ?: 'https://rswdmjtdzrucqzzukfmd.supabase.co';
+    $serviceKey = ($cfg['supabase_service_key'] ?? '') ?: getenv('SUPABASE_SERVICE_KEY') ?: '';
+    if (!$serviceKey) return;
+    $url = rtrim($supabaseUrl, '/') . '/rest/v1/payment_grants'
+        . '?subscription_id=eq.' . rawurlencode($subscriptionId)
+        . '&type=eq.b2c_sub';
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_CUSTOMREQUEST  => 'PATCH',
+        CURLOPT_POSTFIELDS     => json_encode(['expires_at' => gmdate('c')]),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 10,
+        CURLOPT_HTTPHEADER     => [
+            'apikey: ' . $serviceKey,
+            'Authorization: Bearer ' . $serviceKey,
+            'Content-Type: application/json',
+            'Prefer: return=minimal',
+        ],
+    ]);
+    @curl_exec($ch);
+    @curl_close($ch);
+    error_log("[mol_b2c_sub_revoke] sub=$subscriptionId");
+}
+
 function mol_paylink_grid(): array {
     return [
         // B2B annuel (prépaiement) — EUR

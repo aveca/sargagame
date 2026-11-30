@@ -1,6 +1,6 @@
 <?php
 /**
- * Mollie webhook handler — payments + subscriptions (B2B mensuel + annuel)
+ * Mollie webhook handler — payments (B2C passes) + subscriptions (B2B mensuel/annuel + B2C mensuel récurrent)
  * Config dans mollie-config.php (gitignored) — template mollie-config.example.php
  *
  * ══ CONTRAT P0 2026-11-09 (retrait du parcours SOS + webhook LIVE fiable) ══
@@ -282,6 +282,73 @@ try {
         $customerId = $subscription->customerId ?? '';
 
         error_log("[mollie-webhook] subscription.$event id=$id status=$status plan=$planKey customer=$customerId");
+
+        // ── B2C MENSUEL (2026-11-30) : abonnement récurrent côté SITE ──
+        // Plan distinct des plans B2B (catalogue mol_b2c_plans). Livraison
+        // CLÉ = subscription_id (payment_grants.unique), vérification CLÉ =
+        // email payeur (verify_subscription interroge par email).
+        // Le comportement B2B ci-dessous reste STRICTEMENT inchangé.
+        if ($planKey === 'b2c_monthly') {
+            // Résiliation / expiration : l'accès est retiré IMMÉDIATEMENT
+            // (ligne durable expirée, conservée pour l'audit) — pas de grâce.
+            if (in_array($event, ['subscription.canceled', 'subscription.expired'], true)) {
+                mol_b2c_sub_revoke($subscription->id);
+                error_log("[mollie-webhook] subscription.$event B2C REVOKED id=$id customer=$customerId");
+                http_response_code(200);
+                echo json_encode(['received' => true, 'type' => 'subscription', 'status' => $status, 'event' => $event, 'plan' => $planKey, 'grant' => 'revoked']);
+                exit;
+            }
+            // Anti-tampering : le montant RÉELLEMENT facturé doit être celui du
+            // plan. Toute divergence = AUCUNE livraison (fail-closed), tracée
+            // pour intervention manuelle. On répond 200 (un 400/500 ferait
+            // rejouer Mollie en boule sans jamais débloquer la situation).
+            $amt = mol_b2c_sub_amount_check($subscription, $planKey);
+            if (!$amt['ok']) {
+                sg_payment_rejected($id, [
+                    'error' => 'b2c_sub_' . ($amt['error'] ?? 'invalid'),
+                    'plan'  => $planKey,
+                    'value' => $amt['value'] ?? null,
+                    'expected' => $amt['expected'] ?? null,
+                ]);
+                error_log("[mollie-webhook] subscription.$event B2C AMOUNT REJECTED id=$id error=" . ($amt['error'] ?? 'invalid'));
+                http_response_code(200);
+                echo json_encode(['received' => true, 'type' => 'subscription', 'status' => $status, 'event' => $event, 'plan' => $planKey, 'grant' => 'refused_amount']);
+                exit;
+            }
+            // Email payeur : la clé de vérification côté front. Le client est
+            // créé par le serveur avec son email (create_subscription l'exige),
+            // on relit donc l'email du customer Mollie (metadata en repli).
+            $subEmail = (string)($metadata['email'] ?? '');
+            if ($subEmail === '' && $customerId) {
+                try { $subEmail = (string)($mollie->customers->get($customerId)->email ?? ''); } catch (Throwable $e) { $subEmail = ''; }
+            }
+            if ($subEmail === '' || strpos($subEmail, '@') === false) {
+                error_log("[mollie-webhook] subscription.$event B2C grant SKIPPED (email absent) id=$id customer=$customerId");
+                http_response_code(200);
+                echo json_encode(['received' => true, 'type' => 'subscription', 'status' => $status, 'event' => $event, 'plan' => $planKey, 'grant' => 'skipped_no_email']);
+                exit;
+            }
+            if (in_array($event, ['subscription.created', 'subscription.updated', 'subscription.paid'], true)
+                && in_array($status, ['active', 'pending', 'paid'], true)) {
+                $grant = mol_b2c_sub_grant($subscription->id, $subEmail, $amt['currency'], [
+                    'source'      => $metadata['source'] ?? 'b2c_monthly',
+                    'offer_kind'  => 'b2c_monthly',
+                    'plan'        => $planKey,
+                    'currency'    => $amt['currency'],
+                    'event'       => $event,
+                ]);
+                if (empty($grant['granted'])) {
+                    // Miroir en échec : 500 → Mollie rejoue (idempotent).
+                    http_response_code(500);
+                    echo json_encode(['error' => 'mirror_failed', 'retry' => true, 'reason' => $grant['reason'] ?? 'unknown']);
+                    exit;
+                }
+                error_log("[mollie-webhook] subscription.$event B2C GRANTED id=$id email=$subEmail currency=" . $amt['currency'] . " expires=" . gmdate('c', $grant['expires_at'] ?? time()));
+            }
+            http_response_code(200);
+            echo json_encode(['received' => true, 'type' => 'subscription', 'status' => $status, 'event' => $event, 'plan' => $planKey, 'grant' => 'ok']);
+            exit;
+        }
 
         // Grant Pro token for B2B monthly subscriptions (active/pending)
          if (in_array($event, ['subscription.created', 'subscription.updated'], true)) {

@@ -355,8 +355,8 @@ check(/sg_price_mismatch/.test(premiumModal),
 check(/"sg_price_mismatch"/.test(prod),
   'sg_price_mismatch est dans l’allowlist des événements de funnel (mesurable)');
 
-// ── 11. Aucun abonnement B2C fantôme dans le modèle documenté ─────────────────
-console.log('\n11. Modèle B2C = pass unique, pas d’abonnement');
+// ── 11. Modèle documenté : 3 passes + 1 abonnement réel, aucun fantôme ───────
+console.log('\n11. Modèle B2C documenté (passes + abonnement b2c_monthly)');
 const configExample = read('public/api/mollie-config.example.php');
 check(!/'\s*p7'\s*=>/.test(configExample), 'le template de config ne documente plus le pass legacy « p7 »');
 check(!/'\s*sos'\s*=>/.test(configExample), 'le template de config ne documente plus le pass « sos » (retrait 2026-11-09)');
@@ -365,6 +365,94 @@ check(configExample.includes("'cents' => 799"), 'le template de config documente
 check(configExample.includes("'cents' => 2499"), 'le template de config documente season = 2499¢');
 check(!/'monthly'\s*=>\s*\[\s*'amount'\s*=>\s*'4\.99'/.test(configExample),
   'le template de config ne documente plus l’abonnement B2C fantôme 4,99 €/mois');
+check(/b2c_monthly/.test(configExample),
+  'le template de config documente l’abonnement B2C réel b2c_monthly (2026-11-30)');
+// Les anciennes valeurs 4,99 €/mois et 49,00 €/an ne doivent PLUS apparaître
+// que comme NOTE de commentaire (jamais comme offre, jamais vendables).
+const phantomLines = configExample.split(/\r?\n/).filter((l) => /4\.99|49\.00/.test(l));
+check(phantomLines.length > 0 && phantomLines.every((l) => /^\s*\/\//.test(l)),
+  'les anciennes valeurs 4,99 / 49,00 ne figurent QU’en commentaire (inertes, jamais vendables)');
+
+// ── 12. ABONNEMENT B2C MENSUEL (b2c_monthly) — ajouté 2026-11-30 ──────────────
+// Le serveur reste SEUL autorité : `mol_b2c_plans()` (mollie-lib.php) porte le
+// montant facturé, `SUB_MONTHLY_CENTS` (pricing.js) n'en est que le miroir
+// d'affichage. Le client envoie le plan + la devise déduite de la région :
+// jamais un montant, jamais une durée.
+console.log('\n12. Abonnement B2C mensuel (b2c_monthly) — parité + serveur autoritaire');
+
+// 12-a. Miroir client
+const subClientRe = /SUB_MONTHLY_CENTS\s*=\s*Object\.freeze\(\{\s*eur:\s*(\d+),\s*usd:\s*(\d+)\s*\}\)/;
+const subClient = subClientRe.exec(pricingSrc);
+check(!!subClient, 'pricing.js déclare SUB_MONTHLY_CENTS (abonnement mensuel)');
+check(!!subClient && Number(subClient[1]) === 999 && Number(subClient[2]) === 999,
+  'SUB_MONTHLY_CENTS = 999¢ EUR / 999¢ USD (9,99 € / $9.99 par mois)');
+check(/SUB_MONTHLY_PLAN\s*=\s*"b2c_monthly"/.test(pricingSrc),
+  'pricing.js expose SUB_MONTHLY_PLAN = "b2c_monthly" (clé serveur)');
+
+// 12-b. Catalogue serveur (source autoritaire du montant facturé)
+const subPlanRe = /'b2c_monthly'\s*=>\s*\[\s*'amount'\s*=>\s*\[\s*'EUR'\s*=>\s*([\d.]+),\s*'USD'\s*=>\s*([\d.]+)\s*\],\s*'interval'\s*=>\s*'([^']+)'/;
+const subPlan = subPlanRe.exec(mollieLibSrc);
+check(!!subPlan, 'mollie-lib.php déclare le plan b2c_monthly (amount EUR/USD + interval)');
+if (subPlan) {
+  check(Math.round(Number(subPlan[1]) * 100) === 999 && Math.round(Number(subPlan[2]) * 100) === 999,
+    'plan serveur b2c_monthly = 9,99 EUR / 9,99 USD (identique au miroir client)');
+  check(subPlan[3] === '1 month', 'plan serveur b2c_monthly : interval = 1 month (mensuel)');
+}
+
+// 12-c. Anti-tampering : le montant est RELU depuis le catalogue, jamais accepté du client
+check(/function mol_b2c_plans/.test(mollieLibSrc), 'mol_b2c_plans() est exposée (catalogue B2C serveur)');
+check(/function mol_b2c_plan_amount/.test(mollieLibSrc), 'mol_b2c_plan_amount() existe (montant attendu)');
+check(/function mol_b2c_sub_amount_check/.test(mollieLibSrc), 'mol_b2c_sub_amount_check() existe (anti-tampering)');
+check(/amount_mismatch/.test(mollieLibSrc) && /unsupported_currency/.test(mollieLibSrc),
+  'un montant ou une devise hors catalogue est REFUSÉ (amount_mismatch / unsupported_currency)');
+check(/function mol_b2c_sub_days\(\):\s*int\s*\{\s*return 32;/.test(mollieLibSrc),
+  'une échéance accorde 32 jours (30 j de mois + 2 j de grâce)');
+check(/function mol_b2c_sub_grant/.test(mollieLibSrc), 'mol_b2c_sub_grant() existe (écriture payment_grants)');
+check(/function mol_b2c_sub_revoke/.test(mollieLibSrc), 'mol_b2c_sub_revoke() existe (résiliation / expiration)');
+check(/expires_at=lt\./.test(mollieLibSrc),
+  'un renouvellement roule l’échéance AVANT uniquement (condition lt. évaluée par la base)');
+
+// 12-d. Le client n’envoie aucun prix : plan + devise seulement
+check(/action:"create_subscription",plan,email,cur:_isB2cSub\?PAY_CUR:_pcCur/.test(premiumModal),
+  'PremiumModal n’envoie NI cents NI montant pour l’abonnement (plan + cur seulement)');
+check(/SUB_MONTHLY_PLAN/.test(premiumModal),
+  'PremiumModal sélectionne l’abonnement via la constante SUB_MONTHLY_PLAN (pas de chaîne libre)');
+check(/SUB_MONTHLY_CENTS\[cur\]/.test(premiumModal),
+  'PremiumModal affiche SUB_MONTHLY_CENTS (montant = montant débité)');
+
+// 12-e. mollie.php : fail-closed sur plan/devise, redirection SITE pour le B2C
+check(/mol_b2c_plan_amount\(\$planKey,\s*\$subCurrency\)/.test(molliePhp),
+  'mollie.php résout le montant B2C via mol_b2c_plan_amount() (catalogue serveur)');
+check(/Plan B2C inconnu ou devise non vendue/.test(molliePhp),
+  'plan B2C inconnu ou devise non vendue → exception (fail-closed)');
+check(/\$isB2cSubscription\s*\?\s*"\$scheme:\/\/\$host\/\?mollie_return=1"/.test(molliePhp),
+  'retour B2C = le site (/?mollie_return=1), construit par le serveur (allowlist)');
+check(/\/pro\/espace\/"/.test(molliePhp), 'retour B2B = /pro/espace/ (inchangé)');
+
+// 12-f. Contrat de livraison : type b2c_sub, clé subscription_id
+check(/'type'\s*=>\s*'b2c_sub'/.test(mollieLibSrc),
+  'le grant B2C est typé « b2c_sub » (distinct de b2c_pass)');
+check(/'subscription_id'\s*=>\s*\$subscriptionId/.test(mollieLibSrc),
+  'le grant B2C est adossé à subscription_id (un abonnement n’a pas de payment_id)');
+
+// 12-g. Zéro essai gratuit : la description vendue dit la reconduction et
+//        promet explicitement la résiliation.
+const b2cPlansBlock = mollieLibSrc.slice(mollieLibSrc.indexOf('function mol_b2c_plans'), mollieLibSrc.indexOf('function mol_b2c_plan_interval'));
+const subDesc = /'EUR'\s*=>\s*'(Sargasses Premium[^']*)'/.exec(b2cPlansBlock);
+check(!!subDesc, 'le plan B2C porte une description lisible par devise');
+check(!!subDesc && /résiliable à tout moment/.test(subDesc[1]) && !/gratuit|essai|free trial/i.test(subDesc[1]),
+  'la description dit « résiliable à tout moment » et ne promet AUCUN essai gratuit');
+check(!/\/mois\s*gratuit/.test(mollieLibSrc), 'aucune mention d’un premier mois gratuit');
+
+// 12-h. Les 3 passes restent intactes : l'abonnement ne les remplace pas
+check((pricingSrc.match(/trip7:\s*Object\.freeze\(\{\s*eur:\s*799,\s*usd:\s*899\s*\}\)/) || []).length === 1,
+  'trip7 = 7,99 € / 8,99 $ (inchangé par l’ajout de l’abonnement)');
+check((pricingSrc.match(/p30:\s*Object\.freeze\(\{\s*eur:\s*1499,\s*usd:\s*1699\s*\}\)/) || []).length === 1,
+  'p30 = 14,99 € / 16,99 $ (inchangé par l’ajout de l’abonnement)');
+check((pricingSrc.match(/season:\s*Object\.freeze\(\{\s*eur:\s*2499,\s*usd:\s*2799\s*\}\)/) || []).length === 1,
+  'season = 24,99 € / 27,99 $ (inchangé par l’ajout de l’abonnement)');
+check((molliePhp.match(/'trip7'\s*=>\s*\['EUR'\s*=>\s*7\.99,\s*'USD'\s*=>\s*8\.99\]/) || []).length === 1,
+  'mollie.php garde trip7 à 7,99 € / 8,99 $ (source de création)');
 
 console.log('\nPRICE_PARITY_TESTS', failures === 0 ? 'PASS' : 'FAIL');
 process.exit(failures ? 1 : 0);

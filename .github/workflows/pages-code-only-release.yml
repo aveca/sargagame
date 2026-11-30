@@ -31,6 +31,21 @@ on:
       - 'src/WeekHub.jsx'
       - 'src/HomeHeroV2.jsx'
       - 'src/lib/format-freshness.mjs'
+      # Modules de l'abonnement B2C mensuel (`b2c_monthly`, 9,99 €/mois) :
+      # chunks lazy sortis de `src/Sargasses_PROD.jsx` / `src/PremiumModal.jsx`
+      # pour rester sous le budget eager de 210 Ko. Non listes ici, un push qui
+      # ne toucherait qu'eux ne declencherait aucune release ; et presents dans
+      # le diff d'une release declenchee par ailleurs, le gate les refuserait
+      # (« changed files outside the allowlist », cf. run 46202713137).
+      # `public/api/mollie*.php` (chemin de l'argent) n'est volontairement PAS
+      # ici : il n'est jamais publishable en Pages-only.
+      - 'src/lib/pricing.js'
+      - 'src/lib/mollie-return.js'
+      - 'src/lib/b2c-sub-recover.js'
+      - 'tests/unit/mollie-return-handler.test.cjs'
+      - 'tests/unit/price-parity.test.cjs'
+      - 'tests/unit/mollie-payment-logic.test.cjs'
+      - 'tests/unit/mollie-verify-subscription.test.cjs'
   workflow_dispatch:
     inputs:
       confirm_production:

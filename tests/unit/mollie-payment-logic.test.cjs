@@ -149,7 +149,12 @@ const assert = require("node:assert/strict");
     // porter un champ email.
     const fsMod = require("node:fs");
     const pathMod = require("node:path");
-    const clientFiles = ["src/PremiumModal.jsx", "src/Sargasses_PROD.jsx"];
+    // ⚠️ 2026-11-30 — le handler de retour (`?mollie_return=1`) est passé en
+    // chunk LAZY (`src/lib/mollie-return.js`, budget du chemin critique). Il
+    // reste le SEUL endroit du front qui confirme un paiement par
+    // `payment_status` : il DOIT rester dans cette liste, sinon l'audit
+    // perdrait le garde-fou de l'appel le plus sensible.
+    const clientFiles = ["src/PremiumModal.jsx", "src/Sargasses_PROD.jsx", "src/lib/mollie-return.js"];
     let auditedCalls = 0;
     for (const rel of clientFiles) {
       const src = fsMod.readFileSync(pathMod.resolve(__dirname, "..", "..", rel), "utf8");
