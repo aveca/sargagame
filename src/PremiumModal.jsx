@@ -26,6 +26,16 @@ const {
   track, walletAvail
 } = SG
 
+/* SG-P1-002 — query ORIGINE, capturée par main.jsx:14 AVANT les replaceState qui
+   nettoient l'URL des deep-links (?paywall=1 → pathname nu, Sargasses_PROD.jsx:11764
+   et 13817). PremiumModal est un chunk LAZY monté APRÈS ce nettoyage : lire
+   window.location.search ici rendait les ?flag=0 silencieusement inopérants sur
+   un deep-link (ex. ?paywall=1&passui=0). `passUIV2` (l.81) utilisait déjà ce
+   pattern ; on le généralise à tous les flags de rollback UI du paywall. Le
+   fallback location.search préserve le comportement historique des parcours
+   par clic (URL jamais nettoyée). Aucun prix, offre, caisse ou webhook touché. */
+const SG_QS = () => { try { return (window.__SG_INITIAL_QS || window.location.search || "") } catch (_) { return "" } }
+
 // Simple media query hook (no deps)
 function useMediaQuery(query){
   const [matches, setMatches] = useState(false)
@@ -70,7 +80,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   const featuredKey = "p30" // produit mis en avant (offre validée 2026-11-09)
   const seg = getSegment()
   // Copy A/B : 85 % benefit-first, 15 % control. Override query pour QA/rollback.
-  const copyVariant = (() => { try { const assigned = abVariant("pass_copy", ["control", "benefit"], [0.15, 0.85]); const q = typeof window !== "undefined" ? (window.location.search || "") : ""; if (/[?&]passcopy=1(?:&|$)/.test(q)) return "benefit"; if (/[?&]passcopy=0(?:&|$)/.test(q)) return "control"; return assigned } catch (_) { return "control" } })()
+  const copyVariant = (() => { try { const assigned = abVariant("pass_copy", ["control", "benefit"], [0.15, 0.85]); const q = typeof window !== "undefined" ? SG_QS() : ""; if (/[?&]passcopy=1(?:&|$)/.test(q)) return "benefit"; if (/[?&]passcopy=0(?:&|$)/.test(q)) return "control"; return assigned } catch (_) { return "control" } })()
   const money = (c) => formatCents(c, cur, lang)
   // ── V2 (2026-11-28) : dérivés UNIQUEMENT de src/lib/pricing.js ─────────────
   // €/jour et économie chiffrée ne sont JAMAIS écrits en dur : si la grille
@@ -78,7 +88,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // Snapshot de la query d'entrée (src/main.jsx) : il survit au replaceState
   // des deep-links (?paywall=1 → URL nue), sinon le rollback ?passui=0 serait
   // lu APRÈS nettoyage et donc ignoré sans trace.
-  const passUIV2=(()=>{try{const q=(window.__SG_INITIAL_QS||window.location.search)||"";return !/[?&]passui=0(?:&|$)/.test(q)}catch(_){return true}})()
+  const passUIV2=(()=>{try{const q=SG_QS();return !/[?&]passui=0(?:&|$)/.test(q)}catch(_){return true}})()
   const pdCents=(k)=>passEffectiveCents(k,cur)/100/PASS_DAYS[k]
   // « Le moins cher par jour » = CALCULÉ (argmin), pas une opinion.
   const bestRateKey=PASS_KEYS.reduce((a,b)=>pdCents(b)<pdCents(a)?b:a)
@@ -438,7 +448,7 @@ function B2BModal({lang,onClose,sargData=null,island=null,beach=null,source=""})
   // Querystring EFFECTIVE : le handler deeplink ?pro=1 fait replaceState AVANT le mount
   // lazy de ce chunk → location.search est déjà vidé. Il stashe search dans
   // sessionStorage sg_b2b_qs (pattern sg_deep_plan) : flags + ?beach= y survivent.
-  const QS=(()=>{try{return (window.location.search||"")+" "+(sessionStorage.getItem("sg_b2b_qs")||"")}catch(_){try{return window.location.search||""}catch(_2){return ""}}})()
+  const QS=(()=>{try{return (SG_QS()||"")+" "+(sessionStorage.getItem("sg_b2b_qs")||"")}catch(_){try{return window.location.search||""}catch(_2){return ""}}})()
   // Flag rollback ?b2bseq=0 → écran unique d'origine (la séquence est le défaut).
   const seqOn=!/[?&]b2bseq=0/.test(QS)
   // Flag rollback : ?b2btrial=0 → retombe sur l'ancien comportement (capture lead + « on
@@ -1236,7 +1246,7 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
             ADDITIF du bloc .pwx-record de ComicPaywall pour restaurer la preuve-moat sur
             l'écran de décision de l'arm World (capture/rollback). Gate lien = ?pwrel=0. */}
         {recordProof
-          ?<div className="pww-record"><span className="pww-rdot">●</span><span><b>{recordProof}</b><em>{_t(lang,"La seule carte qui publie aussi ses erreurs.","The only map that also publishes its misses.","El único mapa que también publica sus errores.")}</em>{(typeof window==="undefined"||!/[?&]pwrel=0/.test(window.location.search))&&<a href={_relHref(lang)} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_reliability_open",{from:"paywall_world_record"})}catch(_){}}}>{_t(lang,"Vérifier le registre →","Check the record →","Ver el registro →")}</a>}</span></div>
+          ?<div className="pww-record"><span className="pww-rdot">●</span><span><b>{recordProof}</b><em>{_t(lang,"La seule carte qui publie aussi ses erreurs.","The only map that also publishes its misses.","El único mapa que también publica sus errores.")}</em>{(typeof window==="undefined"||!/[?&]pwrel=0/.test(SG_QS()))&&<a href={_relHref(lang)} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_reliability_open",{from:"paywall_world_record"})}catch(_){}}}>{_t(lang,"Vérifier le registre →","Check the record →","Ver el registro →")}</a>}</span></div>
           :totalCount>0&&<div className="pww-proof"><span className="pls"></span>{cleanCount>0
           ?_t(lang,`${cleanCount}/${totalCount} plages propres en ce moment · dernière observation satellite`,`${cleanCount}/${totalCount} beaches clean right now · latest satellite observation`,`${cleanCount}/${totalCount} playas limpias ahora · última observación satelital`)
           :_t(lang,`${totalCount} plages suivies · dernière observation satellite`,`${totalCount} beaches tracked · latest satellite observation`,`${totalCount} playas seguidas · última observación satelital`)}</div>}
@@ -1624,7 +1634,7 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
         {/* Preuve au point de décision : le PALMARÈS auditable (note + volume +
             registre public) > snapshot du jour. « mesuré au satellite, pas deviné ». */}
         {recordProof
-          ?<div className="pwx-record"><span className="pwx-rdot">●</span><span><b>{recordProof}</b><em>{_t(lang,"La seule carte qui publie aussi ses erreurs.","The only map that also publishes its misses.","El único mapa que también publica sus errores.")}</em>{(typeof window==="undefined"||!/[?&]pwrel=0/.test(window.location.search))&&<a href={_relHref(lang)} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_reliability_open",{from:"paywall_record"})}catch(_){}}} style={{display:"inline-block",marginTop:4,fontSize:10.5,fontWeight:800,color:"var(--grn)",textDecoration:"underline"}}>{_t(lang,"Vérifier le registre →","Check the record →","Ver el registro →")}</a>}</span></div>
+          ?<div className="pwx-record"><span className="pwx-rdot">●</span><span><b>{recordProof}</b><em>{_t(lang,"La seule carte qui publie aussi ses erreurs.","The only map that also publishes its misses.","El único mapa que también publica sus errores.")}</em>{(typeof window==="undefined"||!/[?&]pwrel=0/.test(SG_QS()))&&<a href={_relHref(lang)} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_reliability_open",{from:"paywall_record"})}catch(_){}}} style={{display:"inline-block",marginTop:4,fontSize:10.5,fontWeight:800,color:"var(--grn)",textDecoration:"underline"}}>{_t(lang,"Vérifier le registre →","Check the record →","Ver el registro →")}</a>}</span></div>
           :totalCount>0&&<div className="pwx-proof">{cleanCount>0
             ?_t(lang,`${cleanCount}/${totalCount} plages propres en ce moment · dernière observation satellite`,`${cleanCount}/${totalCount} beaches clean right now · latest satellite observation`,`${cleanCount}/${totalCount} playas limpias ahora · última observación satelital`)
             :_t(lang,`${totalCount} plages suivies · dernière observation satellite · prévision 7 jours`,`${totalCount} beaches tracked · latest satellite observation · 7-day forecast`,`${totalCount} playas · última observación satelital · pronóstico 7 días`)}</div>}
@@ -1682,7 +1692,7 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
  }
 
 function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
-  const v2Enabled=(()=>{try{return !/[?&]sguxv2=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()
+  const v2Enabled=(()=>{try{return !/[?&]sguxv2=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
   const LL=T[lang]||T.fr
   // Capture B2B (hôtels/collectivités) — porte discrète vers le drip B2B existant.
   const [showB2B,setShowB2B]=useState(false)
@@ -1695,17 +1705,17 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   // par plage (descend à 23% en saison calme = self-harm, cf reliability-badge).
   const[_trackRec,_setTrackRec]=useState(null)
   useEffect(()=>{let ok=true;fetch("/api/copernicus/track-record.json").then(r=>r.json()).then(d=>{if(ok)_setTrackRec(d)}).catch(()=>{});return()=>{ok=false}},[])
-  const pwProof=(()=>{try{const q=window.location.search;if(/[?&]pwproof=1/.test(q))return true;if(/[?&]pwproof=0/.test(q))return false;return abVariant("pw_proof",["control","record"],[.5,.5])==="record"}catch(_){return false}})()
+  const pwProof=(()=>{try{const q=SG_QS();if(/[?&]pwproof=1/.test(q))return true;if(/[?&]pwproof=0/.test(q))return false;return abVariant("pw_proof",["control","record"],[.5,.5])==="record"}catch(_){return false}})()
   // A/B preuve sociale (PassOffer) : badge communauté HONNÊTE (__COMM = plancher leads email).
   // PROMU EN DÉFAUT — preuve sociale honnête toujours visible. Rollback ?pwsocial=0.
-  const pwSocial=(()=>{try{if(/[?&]pwsocial=0/.test(window.location.search))return false;if(/[?&]pwsocial=1/.test(window.location.search))return true;return true}catch(_){return true}})()
+  const pwSocial=(()=>{try{if(/[?&]pwsocial=0/.test(SG_QS()))return false;if(/[?&]pwsocial=1/.test(SG_QS()))return true;return true}catch(_){return true}})()
   // A/B fraîcheur (PassOffer) : "Données mises à jour il y a Xh" — récence réelle du pipeline.
   // PROMU EN DÉFAUT — fraîcheur toujours visible. Rollback ?pwfresh=0.
-  const pwFresh=(()=>{try{if(/[?&]pwfresh=0/.test(window.location.search))return false;if(/[?&]pwfresh=1/.test(window.location.search))return true;return true}catch(_){return true}})()
+  const pwFresh=(()=>{try{if(/[?&]pwfresh=0/.test(SG_QS()))return false;if(/[?&]pwfresh=1/.test(SG_QS()))return true;return true}catch(_){return true}})()
   const _passUpdatedAt=sargData?.updatedAt||sargData?.erddapTimestamp||null
   // Preuve du moat au point de décision : lien /fiabilite/ à l'écran « Avant de
   // payer » (doctrine storytelling temps #5). Défaut ON, rollback ?pwrel=0.
-  const pwRel=(()=>{try{return !/[?&]pwrel=0/.test(window.location.search)}catch(_){return true}})()
+  const pwRel=(()=>{try{return !/[?&]pwrel=0/.test(SG_QS())}catch(_){return true}})()
   // Régime au plus gros échantillon « mer propre » = nombre fort ET honnête.
   const _recordProof=(()=>{
     try{
@@ -1740,7 +1750,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   const _allCalm=_totalCount>0&&(_cleanCount/_totalCount)>=0.8
   // PROMU EN DÉFAUT (cohérence élévation premium) : la value-prop POSITIVE en saison
   // calme (« Sache où sera la mer demain ») est le défaut 85%, 15% holdout mesurable.
-  const pwCalm=(()=>{try{const q=window.location.search;if(/[?&]pwcalm=1/.test(q))return true;if(/[?&]pwcalm=0/.test(q))return false;return abVariant("pw_calm",["control","calm"],[.15,.85])==="calm"}catch(_){return false}})()
+  const pwCalm=(()=>{try{const q=SG_QS();if(/[?&]pwcalm=1/.test(q))return true;if(/[?&]pwcalm=0/.test(q))return false;return abVariant("pw_calm",["control","calm"],[.15,.85])==="calm"}catch(_){return false}})()
   const _topBeach=[..._islandLvls].sort((a,b)=>b.score-a.score)[0]
   // Nouvelles régions : ids opaques (pc001…) → nom réel depuis REGION.beaches.
   // MQ/GP : derivation slug historique inchangée.
@@ -1934,7 +1944,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   // le CTA de PassOffer (onBuy), qui transmet la clé et les centimes résolus.
   const _passFromUrl=(()=>{
     try{
-      const q=new URLSearchParams(window.location.search)
+      const q=new URLSearchParams(SG_QS())
       const p=q.get("pass")
       return p?resolvePass(p,PAY_CUR):"p30"
     }catch(_){return "p30"}
@@ -1967,7 +1977,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   const[payRedirecting,setPayRedirecting]=useState(false)
   const[paySuccess,setPaySuccess]=useState(false)
   // Copy variant A/B
-  const copyVariant = (()=>{try{const q=window.location.search;if(/[?&]pwcopy=/.test(q))return q.match(/pwcopy=([^&]+)/)[1];return abVariant("pw_copy",["urgency","value","trust"],[.33,.34,.33])}catch(_){return "value"}})()
+  const copyVariant = (()=>{try{const q=SG_QS();if(/[?&]pwcopy=/.test(q))return q.match(/pwcopy=([^&]+)/)[1];return abVariant("pw_copy",["urgency","value","trust"],[.33,.34,.33])}catch(_){return "value"}})()
   // Error messages actionables
   const errorMsg = (code)=>({
     card_declined: _t(lang,"Votre banque a refusé le paiement. Essayez une autre carte ou contactez-la.","Your bank declined the payment. Try another card or contact them.","Tu banco rechazó el pago. Prueba otra tarjeta o contacta con ellos."),
@@ -1980,7 +1990,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   // Pass B2C. DORMANTE par défaut : #250 a retenu le consentement IMPLICITE (« en validant
   // l'achat, vous demandez l'exécution immédiate », CGV) sans case → on n'ajoute pas de
   // friction money-path. Opt-in explicite via ?consent=1 si on veut afficher la case.
-  const consentFlag=(()=>{try{return /[?&]consent=1/.test(window.location.search)}catch(_){return false}})()
+  const consentFlag=(()=>{try{return /[?&]consent=1/.test(SG_QS())}catch(_){return false}})()
   const[consentOk,setConsentOk]=useState(false)
   const stripeRef=useRef(null)
   const elementsRef=useRef(null)
@@ -2574,12 +2584,12 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // A/B pw_scene : le paywall comme CONTINUATION du monde (en-tête golden-hour + Veilleur +
   // promesse) au lieu d'un mur sombre plat — cible la fuite modal→CTA 2%. N'habille QUE le
   // shell, AUCUN changement à la logique de paiement. Mesurable (modal_open/cta identiques).
-  const scenePay=(()=>{try{const s=window.location.search;if(/[?&]pwscene=1/.test(s))return true;if(/[?&]pwscene=0/.test(s))return false;return abVariant("pw_scene",["control","scene"],[.5,.5])==="scene"}catch(_){return false}})()
+  const scenePay=(()=>{try{const s=SG_QS();if(/[?&]pwscene=1/.test(s))return true;if(/[?&]pwscene=0/.test(s))return false;return abVariant("pw_scene",["control","scene"],[.5,.5])==="scene"}catch(_){return false}})()
   // pw_constel : le paywall-constellation golden-hour (niveau home) remplace le hero
   // scenePay. PROMU EN DÉFAUT (verdict design fondateur : la premium DOIT être au niveau
   // home, pas un mur sombre A/B-gaté à une minorité) → 85% voient la scène golden-hour,
   // 15% holdout (mur sombre) = filet sécurité-revenu mesurable. ?pwconstel=0 force le holdout.
-  const pwConstel=(()=>{try{const q=window.location.search;if(/[?&]pwconstel=1/.test(q))return true;if(/[?&]pwconstel=0/.test(q))return false;return abVariant("pw_constel",["control","constel"],[.15,.85])==="constel"}catch(_){return false}})()
+  const pwConstel=(()=>{try{const q=SG_QS();if(/[?&]pwconstel=1/.test(q))return true;if(/[?&]pwconstel=0/.test(q))return false;return abVariant("pw_constel",["control","constel"],[.15,.85])==="constel"}catch(_){return false}})()
   // A/B pw_comic — REFONTE PAYWALL « COMIC-BOOK / BD » (PRODUCT.md §6, pivot 19/06).
   // Tue « le paywall blanc générique » (cards translucides sur vert sombre) : remplace
   // TOUT le pitch + l'action par une scène golden-hour comic + cases BD paper/ink (mêmes
@@ -2589,14 +2599,14 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // PROMU EN DÉFAUT 2026-06-19 (rendu WebKit mobile vérifié OK, 0 erreur JS, smoke) : tous
   // les visiteurs ont le paywall comic — un seul monde, fin de la roulette. Override debug
   // ?pwcomic=0 = revient au PremiumModal legacy (rollback revenu instantané si besoin).
-  const pwComic=(()=>{try{return !/[?&]pwcomic=0/.test(window.location.search)}catch(_){return true}})()
+  const pwComic=(()=>{try{return !/[?&]pwcomic=0/.test(SG_QS())}catch(_){return true}})()
   // A/B pw_world — skin « CONTINUITÉ DU MONDE SVG » (gagnant jury). Quand actif, REMPLACE
   // ComicPaywall par WorldPaywall (mêmes props, ZÉRO logique de paiement touchée : le CTA
   // appelle startCheckout(effectivePlan,"world") inchangé). PUBLIÉ 100% (GO fondateur 22/06
   // « passe direct à 100% ») : WorldPaywall = LE paywall par défaut, remplace ComicPaywall pour
   // tous. ROLLBACK INSTANTANÉ = ?pwworld=0 (force le contrôle ComicPaywall) ; surveiller le MRR
   // Stripe (daily-metrics). Asset : design/wow-candidates/paywall-world-continuity.html.
-  const pwWorld=(()=>{try{if(/[?&]pwworld=0/.test(window.location.search))return false}catch(_){}; return true})()
+  const pwWorld=(()=>{try{if(/[?&]pwworld=0/.test(SG_QS()))return false}catch(_){}; return true})()
   // Vérif d'abo existant (PWA installée après paiement) — extraite en callback pour
   // que les deux skins (comic + classique) la partagent sans dupliquer la logique.
   const verifyExistingSub=useCallback(()=>{
@@ -2622,11 +2632,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // (zéro lien buy.stripe.com) → il rend correctement sur TOUTES les régions, EUR comme USD.
   // pwPass défaut = ON (100% pass). ?pwpass=0 = échappe vers l'ancien paywall abo (secours).
   // DÉCIDÉ 2026-06-26 : 100% pass → abVariant retiré, hardcodé true. Rollback : ?pwpass=0
-  const pwPass=(()=>{try{const q=window.location.search;if(/[?&]pwpass=0/.test(q))return false;return true}catch(_){return true}})()
+  const pwPass=(()=>{try{const q=SG_QS();if(/[?&]pwpass=0/.test(q))return false;return true}catch(_){return true}})()
   // Paiement on-site one-time des passes — FORCÉ ON (2026-06-24) : Stripe est mort → les liens off-site buy.stripe.com
   // de PassOffer redirigeaient vers un checkout cassé en sautant la capture.
   // DÉCIDÉ 2026-06-24 : 100% on-site → abVariant retiré, hardcodé true. Rollback : ?passonsite=0
-  const passOnsite=(()=>{try{const q=window.location.search;if(/[?&]passonsite=0/.test(q))return false;return true}catch(_){return true}})()
+  const passOnsite=(()=>{try{const q=SG_QS();if(/[?&]passonsite=0/.test(q))return false;return true}catch(_){return true}})()
   // Mode PASS-ONLY effectif : on n'affiche QUE PassOffer (sombre) et on masque tout l'UI
   // abo (WorldPaywall/ComicPaywall + bloc plans). En capture (PAY_CAPTURE_ONLY) on garde
   // l'ancien flux email-offert (passOnly=false → l'UI abo/capture s'affiche normalement).
@@ -2649,7 +2659,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // 6 mois d'accès, sans abo) comme alternative dans ComicPaywall. EUR uniquement
   // (allowlist serveur pay_once = [799, 1499, 2499]¢ ; 2499 OK). Cash d'avance + zéro churn.
   // Réversible ?pwseason=0 ; ?pwseason=1 force. Chemin pay_once on-site déjà éprouvé (p30).
-  const pwSeason=!IS_NEW_REGION&&(()=>{try{const q=window.location.search;if(/[?&]pwseason=1/.test(q))return true;if(/[?&]pwseason=0/.test(q))return false;return abVariant("pw_season",["control","season"],[.5,.5])==="season"}catch(_){return false}})()
+  const pwSeason=!IS_NEW_REGION&&(()=>{try{const q=SG_QS();if(/[?&]pwseason=1/.test(q))return true;if(/[?&]pwseason=0/.test(q))return false;return abVariant("pw_season",["control","season"],[.5,.5])==="season"}catch(_){return false}})()
   // A/B pw_trippass (USD only) : propose un accès UNIQUE 7 jours (one-time,
   // aligné séjour, sans abonnement) EN PLUS de l'abo — répond au mismatch
   // abo-mensuel/touriste-5-jours (verdict chantier USA). Inerte si pas de
@@ -2663,7 +2673,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // n'affichent jamais ce bloc (PRICE_TRIP null → tripAB false).
   const tripAB=(()=>{try{
     if(!(IS_NEW_REGION&&REGION.currency==="USD"&&TRIP_CENTS>0))return false
-    const q=window.location.search
+    const q=SG_QS()
     if(/[?&]pwtrip=1/.test(q))return true
     if(/[?&]pwtrip=0/.test(q))return false
     return true
@@ -2689,7 +2699,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // A/B pw_trippass_eur_ab (override ?pwtripeur=1/0). 50/50 control vs trip.
   // Rollback QA : ?pwtripeur=0 force control, ?pwtripeur=1 force trip.
   const tripEurAB=!IS_NEW_REGION&&(()=>{try{
-    const q=window.location.search
+    const q=SG_QS()
     if(/[?&]pwtripeur=1/.test(q))return true
     if(/[?&]pwtripeur=0/.test(q))return false
     return abVariant("pw_trippass_eur_ab",["control","trip"],[.5,.5])==="trip"
@@ -2725,7 +2735,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // est hot-intent ET que beach est disponible dans le contexte courant.
   const HOT_INTENT_SRCS=["forecast_lock","forecast_cta","forecast_scrub","forecast_beat","urgency_banner","list_forecast_lock","rel_hot_cta","beach_dive_footer"]
   const _isHot=!!(beach&&HOT_INTENT_SRCS.includes(source||""))
-  const pwHot=_isHot&&(()=>{try{const q=window.location.search;if(/[?&]pwhot=1/.test(q))return true;if(/[?&]pwhot=0/.test(q))return false;return abVariant("pw_hot_intent",["control","hot"],[.5,.5])==="hot"}catch(_){return false}})()
+  const pwHot=_isHot&&(()=>{try{const q=SG_QS();if(/[?&]pwhot=1/.test(q))return true;if(/[?&]pwhot=0/.test(q))return false;return abVariant("pw_hot_intent",["control","hot"],[.5,.5])==="hot"}catch(_){return false}})()
   if(pwHot&&beach){
     const _st=beach.status||"clean"
     const _stCol=_st==="clean"?"#22C55E":_st==="moderate"?"#E8A800":"#E8522A"
@@ -2869,7 +2879,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           recordProof={_recordProof} allCalm={_allCalm} pwCalm={pwCalm}
           seasonMsg={seasonMsg} plan={plan} setPlan={setPlan} effectivePlan={effectivePlan} hasAnnual={hasAnnual}
           captureMode={PAY_CAPTURE_ONLY}
-          headerVariant={(typeof window!=="undefined"&&/[?&]pwheader=constel/.test(window.location.search))?"constel":(typeof window!=="undefined"&&/[?&]pwheader=beat/.test(window.location.search))?"beat":"scene"}
+          headerVariant={(typeof window!=="undefined"&&/[?&]pwheader=constel/.test(SG_QS()))?"constel":(typeof window!=="undefined"&&/[?&]pwheader=beat/.test(SG_QS()))?"beat":"scene"}
           onStart={()=>{track("sg_premium_modal_cta",{plan:effectivePlan,source:source||"unknown",skin:"comic"});startCheckout(effectivePlan,"comic")}}
           onAlready={verifyExistingSub}
           onB2B={()=>{try{track("sg_b2b_open",{source:source||"unknown"})}catch(_){}; setShowB2B(true)}}

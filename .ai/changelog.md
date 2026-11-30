@@ -1,3 +1,14 @@
+## 2026-11-30 — SG-P1-002 ÉTAPE 2 : correction du rollback des flags UI sur deep-link `?paywall=1` (branche `agent/coding/SG-P1-002-wt`, sur `main@ae80a021`)
+
+- **Défaut corrigé** : les deep-links `?paywall=1` nettoient l'URL via `history.replaceState` (`Sargasses_PROD.jsx`) avant le montage du chunk lazy `PremiumModal` → tous les flags UI lus sur `window.location.search` étaient effacés (rollback muet, ex. `?paywall=1&pwpass=0` inopérant en LIVE).
+- **Correctif** : helper `SG_QS()` dans `src/PremiumModal.jsx` lisant `window.__SG_INITIAL_QS` (capturé par `src/main.jsx:14` avant tout `replaceState`) en priorité, fallback `location.search`. Appliqué à toutes les lectures de flags UI du paywall.
+- **Décision produit** : tulum `PAY_CAPTURE_ONLY` conservé (choix métier, rollback `?pay_capture=0` prouvé en LIVE) — **pas de modification d'offre commerciale**.
+- **Périmètre respecté** : aucun prix, offre, caisse, webhook ou secret touché. `src/lib/pricing.js` intact.
+- **Preuves** : build exit 0 · budget 209,9/210 Ko · esbuild exit 0 · test de contrat `SG_P1_002_DEEPLINK_ROLLBACK=PASS` · `git diff --check` exit 0 · ux-smoke 4 tokens OK · preuve bout-en-bout localhost (`?paywall=1&pwpass=0` → `__SG_INITIAL_QS` préservé, storefront masqué).
+- **Rollback** : `git revert` du commit (aucun merge, aucun déploiement — PR à créer, autorisation fondateur requise pour merger/déployer).
+
+---
+
 ## 2026-11-29 — PAYWALL-V3-POLISH-20261129 : 3 défauts visuels mesurés du storefront corrigés, aucun franc touché (branche `agent/ui/paywall-v3-polish-20261129`)
 
 - **Mandat fondateur** : « améliore en local avec plusieurs agents et fait les tests et déploie quand c'est beau ou mieux ou meilleur, fait des screen à chaque étape pour comparer ». Les 3 défauts établis par investigation restaient le point de départ (sa critique détaillée n'est jamais arrivée) : bloc noir 48×44 en haut, coupure « Prévision 7 » / « j », incohérence de placement du €/jour.
