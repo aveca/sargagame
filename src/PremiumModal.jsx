@@ -56,12 +56,44 @@ function useMediaQuery(query){
   return matches
 }
 
-// CompareRow for Gratuit vs Premium table
-const CompareRow=({label,free,pro})=>(
-  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",alignItems:"center",borderTop:"1px solid rgba(255,255,255,.04)",padding:"7px 4px",gap:4}}>
-    <div style={{color:"rgba(255,255,255,.5)",fontSize:12}}>{label}</div>
-    <div style={{textAlign:"center",color:free?"#22C55E":"#E8522A",fontSize:14}}>{free?"✓":"✗"}</div>
-    <div style={{textAlign:"center",color:pro?"#22C55E":"#E8522A",fontSize:14}}>{pro?"✓":"✗"}</div>
+// CompareRow for Gratuit vs Premium table. `ink` = variante peau CLAIRE
+// (skins comic WorldPaywall/ComicPaywall : fond doré, texte encre) ; défaut =
+// peaux sombres (PassStorefront, flux classique, overlay capture).
+const CompareRow=({label,free,pro,ink})=>(
+  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",alignItems:"center",borderTop:`1px solid ${ink?"rgba(13,11,20,.12)":"rgba(255,255,255,.04)"}`,padding:"7px 4px",gap:4}}>
+    <div style={{color:ink?"rgba(13,11,20,.75)":"rgba(255,255,255,.5)",fontSize:12}}>{label}</div>
+    <div style={{textAlign:"center",color:free?(ink?"#15803D":"#22C55E"):(ink?"#B42318":"#E8522A"),fontSize:14}}>{free?"✓":"✗"}</div>
+    <div style={{textAlign:"center",color:pro?(ink?"#15803D":"#22C55E"):(ink?"#B42318":"#E8522A"),fontSize:14}}>{pro?"✓":"✗"}</div>
+  </div>
+)
+
+// Comparatif Gratuit/Premium — DÉFINITION UNIQUE (TASK-P1-014).
+// Une seule source de vérité pour les 4 lignes, réutilisée par CHAQUE surface du
+// paywall (PassStorefront, skins classiques, overlay capture) : impossible
+// qu'une surface raconte autre chose qu'une autre. Rollback : ?premiumcompare=0.
+// Chaque ligne est vérifiée contre le code, jamais contre l'envie de vendre :
+// · « Verdict jour » gratuit ✓ : verdict servi à tous (payload public).
+// · « Prévision 7 jours » gratuit ✗ : J+0 net, J1..J6 floutés (BeachSheet.jsx:541
+//   `gated=!isPremium&&i>0`, CTA « Débloquer les 7 jours » :430).
+// · « Alerte si ta plage bascule » gratuit ✓ : primer statut gratuit
+//   (Sargasses_PROD.jsx:7696 « On te prévient si ta plage change de statut. Gratuit. »).
+// · « Détail complet de la plage » gratuit ✗ : réservé Premium (ChasseHome.jsx:851).
+// SUPPRIMÉ car non honnête : « Historique 30j » (fonctionnalité inexistante —
+// aucune vue/export/API dans src/), « Sans pub » (aucune pub servie dans l'app),
+// « Prévision 3j » (palier fictif). En mode capture (PAY_CAPTURE_ONLY, ex. Tulum),
+// l'offre = « 7 jours premium offerts, email seul » : les 4 lignes restent
+// exactes (le pass offert débloque ce que la colonne Premium promet).
+const CompareTable=({lang,ink})=>(
+  <div style={{marginTop:12,fontSize:11.5,color:ink?"rgba(13,11,20,.75)":"rgba(234,247,244,.72)",border:`1px solid ${ink?"rgba(13,11,20,.18)":"rgba(255,255,255,.08)"}`,borderRadius:10,overflow:"hidden"}}>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",textAlign:"center",background:ink?"rgba(13,11,20,.05)":"rgba(255,255,255,.03)"}}>
+      <div style={{padding:"8px 4px",color:ink?"rgba(13,11,20,.4)":"rgba(255,255,255,.4)"}}></div>
+      <div style={{padding:"8px 4px",fontWeight:600,color:ink?"#5A3A00":"#FFC72C"}}>{_t(lang,"Gratuit","Free","Gratis")}</div>
+      <div style={{padding:"8px 4px",fontWeight:600,color:ink?"#0d0b14":"#fff"}}>{_t(lang,"Premium","Premium","Premium")}</div>
+    </div>
+    <CompareRow ink={ink} label={_t(lang,"Verdict jour","Daily verdict","Veredicto diario")} free={true} pro={true}/>
+    <CompareRow ink={ink} label={_t(lang,"Prévision 7 jours","7-day forecast","Pronóstico 7 días")} free={false} pro={true}/>
+    <CompareRow ink={ink} label={_t(lang,"Alerte si ta plage bascule","Alert when your beach flips","Alerta si tu playa cambia")} free={true} pro={true}/>
+    <CompareRow ink={ink} label={_t(lang,"Détail complet de la plage","Full beach detail","Detalle completo de la playa")} free={false} pro={true}/>
   </div>
 )
 
@@ -334,19 +366,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           SUPPRIMÉ car non honnête : « Historique 30j » (fonctionnalité inexistante —
           aucune vue/export/API dans src/), « Sans pub » (aucune pub servie dans l'app),
           « Prévision 3j » (palier fictif). Rollback : ?premiumcompare=0. */}
-      {compareTableOn && (
-        <div style={{marginTop:12,fontSize:11.5,color:"rgba(234,247,244,.72)",border:"1px solid rgba(255,255,255,.08)",borderRadius:10,overflow:"hidden"}}>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",textAlign:"center",background:"rgba(255,255,255,.03)"}}>
-            <div style={{padding:"8px 4px",color:"rgba(255,255,255,.4)"}}></div>
-            <div style={{padding:"8px 4px",fontWeight:600,color:"#FFC72C"}}>{_t(lang,"Gratuit","Free","Gratis")}</div>
-            <div style={{padding:"8px 4px",fontWeight:600,color:"#fff"}}>{_t(lang,"Premium","Premium","Premium")}</div>
-          </div>
-          <CompareRow label={_t(lang,"Verdict jour","Daily verdict","Veredicto diario")} free={true} pro={true}/>
-          <CompareRow label={_t(lang,"Prévision 7 jours","7-day forecast","Pronóstico 7 días")} free={false} pro={true}/>
-          <CompareRow label={_t(lang,"Alerte si ta plage bascule","Alert when your beach flips","Alerta si tu playa cambia")} free={true} pro={true}/>
-          <CompareRow label={_t(lang,"Détail complet de la plage","Full beach detail","Detalle completo de la playa")} free={false} pro={true}/>
-        </div>
-      )}
+      {compareTableOn && <CompareTable lang={lang}/>}
     </section>
   )
 })
@@ -1313,6 +1333,13 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
           <div className="pww-tc"><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><b>{captureMode?_t(lang,"Sans engagement","No strings","Sin compromiso"):_t(lang,"2 clics","2 clicks","2 clics")}</b><em>{captureMode?_t(lang,"stop quand tu veux","stop anytime","para cuando quieras"):_t(lang,"Annule quand tu veux","Cancel anytime","Cancela cuando quieras")}</em></div>
         </div>
 
+        {/* Comparatif Gratuit/Premium honnête — MÊME table que PassStorefront
+            (CompareTable, définition unique des 4 lignes). Rendu AUSSI en mode
+            capture (ex. Tulum, région sans caisse Mollie) : les 4 lignes y
+            restent exactes — le pass 7 j offert débloque exactement ce que la
+            colonne Premium promet. Rollback : ?premiumcompare=0. */}
+        {compareTableOn&&<CompareTable lang={lang} ink/>}
+
         {/* Garantie « satisfait ou remboursé » RETIRÉE (décision 2026-06-29) : modèle pass
             one-time, accès numérique consommé immédiatement → pas de garantie de remboursement
             volontaire. Réassurance honnête portée par le CTA + les 3 badges ci-dessus. */}
@@ -1697,6 +1724,8 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
             <div className="pwx-tc"><span className="ic">{captureMode?"✉️":"⏱"}</span><b>{captureMode?_t(lang,"Sans carte","No card","Sin tarjeta"):_t(lang,"Paiement unique","One-time","Pago único")}</b><em>{captureMode?_t(lang,"juste ton email","just your email","solo tu email"):_t(lang,"Sans abonnement","No subscription","Sin suscripción")}</em></div>
             <div className="pwx-tc"><span className="ic">✕</span><b>{captureMode?_t(lang,"Sans engagement","No strings","Sin compromiso"):_t(lang,"2 clics","2 clicks","2 clics")}</b><em>{captureMode?_t(lang,"stop quand tu veux","stop anytime","para cuando quieras"):_t(lang,"Annule quand tu veux","Cancel anytime","Cancela cuando quieras")}</em></div>
           </div>
+          {/* Comparatif Gratuit/Premium honnête (définition unique CompareTable). */}
+          {compareTableOn&&<CompareTable lang={lang} ink/>}
           {/* Garantie « satisfait ou remboursé » RETIRÉE (décision 2026-06-29) : pass one-time,
               accès numérique immédiat → pas de garantie de remboursement volontaire. */}
           {/* A/B pw_season : alternative pass saison 24,99 € (paiement unique 6 mois,
@@ -3678,6 +3707,13 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               {_t(lang,`Déjà ${__COMM}+ qui suivent leurs plages`,`${__COMM}+ people track their beaches`,`${__COMM}+ personas rastrean sus playas`)}
             </div>
           )}
+          {/* Comparatif honnête sur l'étape CAPTURE (Tulum) : en capture, le
+              storefront PassStorefront n'est PAS rendu → sans ce rendu,
+              l'utilisateur Tulum ne verrait JAMAIS le comparatif honnête.
+              Même table, mêmes 4 lignes (définition unique CompareTable) ; le
+              pass 7 j offert débloque exactement la colonne Premium.
+              Rollback : ?premiumcompare=0. */}
+          {PAY_CAPTURE_ONLY&&compareTableOn&&<CompareTable lang={lang}/>}
           {/* E-mail EN PREMIER (avant les wallets) : notre abo est lié à l'email
               (livraison de l'accès + reçu), donc Apple/Google Pay en a besoin. Le poser
               en tête + expliquer pourquoi → plus de "tape Apple Pay → erreur surprise". */}
@@ -3754,19 +3790,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                     (aucune vue, export ou API d'historique dans src/ — fonctionnalité
                     inexistante), « Sans pub » (aucune publicité n'est servie dans l'app).
                     Rollback : ?premiumcompare=0 (compareTableOn, module level). */}
-                {compareTableOn && (
-                <div style={{marginTop:16,fontSize:11.5,color:"rgba(255,255,255,.7)",border:"1px solid rgba(255,255,255,.08)",borderRadius:10,overflow:"hidden"}}>
-                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",textAlign:"center",background:"rgba(255,255,255,.03)"}}>
-                    <div style={{padding:"8px 4px",color:"rgba(255,255,255,.4)"}}></div>
-                    <div style={{padding:"8px 4px",fontWeight:600,color:"#ffc72c"}}>{_t(lang,"Gratuit","Free","Gratis")}</div>
-                    <div style={{padding:"8px 4px",fontWeight:600,color:"#fff"}}>{_t(lang,"Premium","Premium","Premium")}</div>
-                  </div>
-                  <CompareRow label={_t(lang,"Verdict jour","Daily verdict","Veredicto diario")} free={true} pro={true}/>
-                  <CompareRow label={_t(lang,"Prévision 7 jours","7-day forecast","Pronóstico 7 días")} free={false} pro={true}/>
-                  <CompareRow label={_t(lang,"Alerte si ta plage bascule","Alert when your beach flips","Alerta si tu playa cambia")} free={true} pro={true}/>
-                  <CompareRow label={_t(lang,"Détail complet de la plage","Full beach detail","Detalle completo de la playa")} free={false} pro={true}/>
-                </div>
-                )}
+                {compareTableOn && <CompareTable lang={lang}/>}
                 {/* Email preview accordion */}
                 <details style={{marginTop:12,fontSize:11,color:"rgba(255,255,255,.55)"}}>
                   <summary style={{cursor:"pointer",display:"flex",alignItems:"center",gap:6}}>

@@ -1,3 +1,11 @@
+## 2026-12-01 - coding_agent / qa (OpenCode) · TASK-P1-014 (suite 2) : comparatif honnête rendu sur les surfaces CAPTURE (Tulum) + preuve rendu des 2 étapes · branche agent/ux/task-p1-014-compare-honesty (PR #1574)
+
+- **Défaut identifié** : le comparatif honnête livré en P2 n'était PAS rendu sur les régions en mode capture (Tulum). Preuve prod : `COMPARE_ROWS=[]` sur sargazotulum.com. Cause : `PAY_CAPTURE_ONLY` (Sargasses_PROD.jsx:1815) masque PassStorefront (`passOnly`, PremiumModal.jsx:2703) ; la table du flux classique est dans un bloc `!PAY_CAPTURE_ONLY` (IIFE Mollie l.3738-3812). Aucune ligne honnête rendue = tâche non tenue (règle du moat).
+- **Correction** : définition UNIQUE `CompareTable`/`CompareRow` (variante peau claire `ink`) ; table rendue sur `WorldPaywall` (l.1341) + `ComicPaywall` (l.1728) — capture ET hors capture — et sur l'étape email de l'overlay capture (l.3716). Non-simultanéité vérifiée (overlay `translateX(-200vw)` tant que `payStep=false`).
+- **Preuve rendu réelle** (émulation iPhone 12, `scripts/premium-compare-render-check.mjs`) : nominal 4 lignes · capture 4/4 sur l'écran paywall ET 4/4 sur l'étape email (CTA cliqué) · ComicPaywall (`?pwcomic=1`) 4/4 · rollback `?premiumcompare=0` absent sur les trois surfaces · ERRORS=[] · COMPARE_PROD=PASS.
+- **Tests** : esbuild exit 0 · build OK · budget 208.1 ≤ 210 Ko · smoke 4 tokens verts.
+- **Hors périmètre** : aucun prix, offre, caisse, webhook, secret ou donnée scientifique touché.
+
 ## 2026-12-01 - data_agent (OpenCode) - SG-P1-002 suite : Sentinel false-positive structurel corrigé (cause cadence) - PR #1576, branche agent/data/SG-SENTINEL-cadence, mergée sur main (merge commit 9d6d2aa29)
 
 **BUG-2026-015 / #1117 — le Sentinel `live-production-sentinel` n'est plus structurellement rouge.** NOAA AOML publie 1 composite AFAI par jour (libellé (N-1)T12:00Z) : l'âge dépasse donc structurellement les 900 min de ~03:00Z jusqu'au dépôt suivant (~19 h/nuit). Le SLA 900 min n'est **jamais abaissé** ; seule la CAUSE du dépassement est nommée.

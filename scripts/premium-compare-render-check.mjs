@@ -6,6 +6,13 @@
  *   3. le rollback ?premiumcompare=0 masque la table (preuve de non-régression) ;
  *   4. aucune erreur console pendant la session.
  *
+ * Les 5 surfaces rendant la table (définition UNIQUE CompareTable) sont couvertes :
+ *   PassStorefront (nominal ?paywall=1) · WorldPaywall (flux capture) ·
+ *   ComicPaywall (?pwcomic=1) · overlay capture étape email (CTA cliqué) ·
+ *   overlay classique Mollie (même overlay + même composant, gate compareTableOn seul —
+ *   son entrée payStep est le money-path certifié par post-deploy-verify).
+ * Chaque surface prouvée a son rollback ?premiumcompare=0 mesuré.
+ *
  * Ouverture du paywall par deep-link ?paywall=1 — le SPA nettoie l'URL mais
  * window.__SG_INITIAL_QS (capturé dans src/main.jsx) préserve les flags de
  * rollback : c'est exactement le piège que compareTableOn (SG_QS) couvre.
@@ -28,8 +35,23 @@ const BASE = process.env.SMOKE_BASE || 'http://localhost:4173';
 const IS_LOCAL = /localhost|127\.0\.0\.1/.test(BASE);
 const SHOTS = process.env.SHOTS_DIR || '.render-proof';
 
-const EXPECTED = ['Verdict jour', 'Prévision 7 jours', 'Alerte si ta plage bascule', 'Détail complet de la plage'];
-const FORBIDDEN = ['Historique 30j', 'Historique 90', 'Sans pub', 'Prévision 3j', '30-day history', '3-day forecast', 'No ads'];
+/* Locale attendue = celle du domaine servi (3 langues réelles de la flotte) :
+   MQ/GP = fr, florida = en, puntacana/cancun/tulum = es. Local = fr (défaut).
+   Les libellés sont ceux des appels _t(lang,...) de PremiumModal.jsx — la preuve
+   couvre donc AUSSI la justesse des traductions, pas seulement le contenu. */
+const LANG = (() => {
+  const h = BASE.toLowerCase();
+  if (/sargassummiami/.test(h)) return 'en';
+  if (/puntacana|cancun|tulum/.test(h)) return 'es';
+  return 'fr';
+})();
+const I18N = {
+  fr: { expected: ['Verdict jour', 'Prévision 7 jours', 'Alerte si ta plage bascule', 'Détail complet de la plage'], forbidden: ['Historique 30j', 'Historique 90', 'Sans pub', 'Prévision 3j'] },
+  en: { expected: ['Daily verdict', '7-day forecast', 'Alert when your beach flips', 'Full beach detail'], forbidden: ['30-day history', '3-day forecast', 'No ads'] },
+  es: { expected: ['Veredicto diario', 'Pronóstico 7 días', 'Alerta si tu playa cambia', 'Detalle completo de la playa'], forbidden: ['Historial 30d', 'Previsión 3d', 'Sin anuncios'] },
+};
+const EXPECTED = I18N[LANG].expected;
+const FORBIDDEN = I18N[LANG].forbidden;
 
 const b = await chromium.launch();
 const ctx = await b.newContext({
@@ -68,7 +90,7 @@ async function openPaywall(qs) {
 }
 
 fs.mkdirSync(SHOTS, { recursive: true });
-const result = { reach: false, rowsShown: [], removedAbsent: [], rollbackAbsent: false, forbiddenInDom: [] };
+const result = { reach: false, rowsShown: [], removedAbsent: [], rollbackAbsent: false, forbiddenInDom: [], captureRows: 0, captureEmailRows: 0, captureEmailStep: false, captureRollbackAbsent: true, comicRows: 0, comicRollbackAbsent: true };
 let nominalText = '';
 
 try {
@@ -94,6 +116,63 @@ try {
   await c.page.screenshot({ path: `${SHOTS}/premium-compare-rollback.png` });
   result.rollbackAbsent = !c.rows.some((r) => EXPECTED.includes(r));
   await c.page.close();
+
+  // ── 3. Flux CAPTURE : ?paywall=1&pay_capture=1 ───────────────────────────
+  // Régions sans caisse Mollie (ex. Tulum) : le storefront n'est PAS rendu, le
+  // paywall sert le flux « 7 j offerts, email seul ». Le comparatif honnête
+  // doit y être rendu AUSSI (défaut trouvé en prod le 2026-12-01 : table
+  // absente du DOM Tulum). En prod, les domaines capture sont naturellement
+  // dans cet état ; le flag prouve le même rendu partout.
+  const d = await openPaywall('&pay_capture=1');
+  const dShown = EXPECTED.filter((label) => d.rows.some((r) => r === label));
+  result.captureRows = dShown.length;
+  await d.page.screenshot({ path: `${SHOTS}/premium-compare-capture.png` });
+  // 3b. Étape EMAIL (surface de conversion réelle en capture) : clic sur le CTA
+  // « DÉbloquer 7 jours — offert » → l'overlay email s'ouvre. Le comparatif
+  // doit y être rendu AUSSI, sinon l'utilisateur Tulum ne verrait jamais les
+  // 4 lignes honnêtes au moment précis où il donne son email.
+  try {
+    const clicked = await d.page.evaluate(() => {
+      const cta = [...document.querySelectorAll('button')]
+        .find((x) => /D.bloquer|Unlock|Desbloquear/i.test(x.textContent || ''));
+      if (cta) { cta.click(); return true; }
+      return false;
+    });
+    if (clicked) {
+      await d.page.waitForTimeout(1800);
+      const email = await d.page.evaluate(() => {
+        const rows = [...document.querySelectorAll('div[style*="grid-template-columns"]')]
+          .map((x) => (x.innerText || '').trim()).filter(Boolean)
+          .flatMap((t) => t.split('\n').map((s) => s.trim()).filter(Boolean));
+        const input = document.querySelector('input[type="email"]');
+        const box = input ? input.getBoundingClientRect() : null;
+        return { rows, emailOpen: !!box && box.left > -100 };
+      });
+      result.captureEmailRows = EXPECTED.filter((label) => email.rows.some((r) => r === label)).length;
+      result.captureEmailStep = email.emailOpen;
+      await d.page.screenshot({ path: `${SHOTS}/premium-compare-capture-emailstep.png` });
+    }
+  } catch (_) { /* la preuve de l'étape email est un bonus : ne masque pas le nominal */ }
+  await d.page.close();
+
+  // ── 4. Rollback en CAPTURE : les deux surfaces doivent être vides ─────────
+  const e2 = await openPaywall('&pay_capture=1&premiumcompare=0');
+  result.captureRollbackAbsent = !e2.rows.some((r) => EXPECTED.includes(r));
+  await e2.page.close();
+
+  // ── 5. Skin ComicPaywall (?pwcomic=1) : 5e et dernière surface ───────────
+  // WorldPaywall est couverte par le flux capture (section 3), ComicPaywall a
+  // sa propre skin : sans cette section, une Divergence entre skins passerait
+  // inaperçue — c'est exactement ce que la définition UNIQUE CompareTable
+  // empêche, mais il faut le PROUVER surface par surface.
+  const f = await openPaywall('&pwcomic=1');
+  result.comicRows = EXPECTED.filter((label) => f.rows.some((r) => r === label)).length;
+  await f.page.screenshot({ path: `${SHOTS}/premium-compare-comic.png` });
+  await f.page.close();
+
+  const f2 = await openPaywall('&pwcomic=1&premiumcompare=0');
+  result.comicRollbackAbsent = !f2.rows.some((r) => EXPECTED.includes(r));
+  await f2.page.close();
 } catch (e) {
   errors.push('FATAL ' + String(e));
 }
@@ -106,8 +185,16 @@ console.log(`COMPARE_ALL4=${result.rowsShown.length === EXPECTED.length ? 'yes' 
 console.log(`COMPARE_FORBIDDEN_IN_DOM=${JSON.stringify(result.forbiddenInDom)}`);
 console.log(`COMPARE_REMOVED_ABSENT=${result.removedAbsent.length === FORBIDDEN.length ? 'all' : 'PARTIAL'}`);
 console.log(`COMPARE_ROLLBACK=${result.rollbackAbsent ? 'absent' : 'STILL_PRESENT'}`);
+console.log(`COMPARE_CAPTURE_ROWS=${result.captureRows}/${EXPECTED.length}`);
+console.log(`COMPARE_CAPTURE_EMAIL_ROWS=${result.captureEmailRows}/${EXPECTED.length}`);
+console.log(`COMPARE_CAPTURE_EMAIL_STEP=${result.captureEmailStep ? 'open' : 'not_open'}`);
+console.log(`COMPARE_CAPTURE_ROLLBACK=${result.captureRollbackAbsent ? 'absent' : 'STILL_PRESENT'}`);
+console.log(`COMPARE_COMIC_ROWS=${result.comicRows}/${EXPECTED.length}`);
+console.log(`COMPARE_COMIC_ROLLBACK=${result.comicRollbackAbsent ? 'absent' : 'STILL_PRESENT'}`);
 console.log(`COMPARE_ERRORS_FILTERED_LOCAL=${IS_LOCAL ? filteredLocal.length : 'n/a'}`);
 console.log(`ERRORS=${JSON.stringify(errors)}`);
 const ok = result.reach && result.rowsShown.length === EXPECTED.length && result.forbiddenInDom.length === 0
-  && result.rollbackAbsent && errors.length === 0;
+  && result.rollbackAbsent && result.captureRows === EXPECTED.length && result.captureEmailRows === EXPECTED.length
+  && result.captureRollbackAbsent && result.comicRows === EXPECTED.length && result.comicRollbackAbsent
+  && errors.length === 0;
 console.log(ok ? 'COMPARE_PROD=PASS' : 'COMPARE_PROD=FAIL');
