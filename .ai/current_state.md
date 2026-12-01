@@ -1,3 +1,38 @@
+## 2026-12-01 — TASK-P1-014 (suite 2) : comparatif honnête rendu sur les surfaces CAPTURE (Tulum) + preuve rendu des 2 étapes — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty — PR #1574
+
+### Travail effectué
+- **Résumé 1 ligne** : le comparatif honnête n'était PAS rendu sur les régions en mode capture (Tulum) — rendu ajouté sur les skins paywall ET sur l'étape email de l'overlay capture, avec preuve rendu des deux étapes.
+- **Détails** :
+  - Défaut prouvé en prod : `COMPARE_ROWS=[]` sur sargazotulum.com (es). Cause : `PAY_CAPTURE_ONLY` (Sargasses_PROD.jsx:1815, régions hors caisse Mollie USD = tulum) masque PassStorefront (`passOnly`, PremiumModal.jsx:2703) et la table du flux classique vit dans un bloc `!PAY_CAPTURE_ONLY` (IIFE Mollie, l.3738-3812).
+  - Factorisation en définition UNIQUE `CompareTable`/`CompareRow` (variante peau claire `ink`) : 5 surfaces, une seule source de vérité — aucune divergence possible entre surfaces.
+  - Table rendue sur `WorldPaywall` (l.1341) et `ComicPaywall` (l.1728) — capture ET hors capture — et sur l'étape email de l'overlay capture (l.3716, gate `PAY_CAPTURE_ONLY && compareTableOn`).
+  - Vérifié : les deux surfaces capture ne sont jamais affichées simultanément (overlay en `translateX(-200vw)` tant que `payStep=false`, preuve par mesure computed transform avant/après clic CTA) — pas de duplication visuelle.
+  - Preuve rendu navigateur (`scripts/premium-compare-render-check.mjs`, émulation iPhone 12) : nominal 4 lignes · capture 4/4 écran paywall ET 4/4 étape email (CTA cliqué) · rollback `?premiumcompare=0` absent sur les DEUX surfaces capture · ERRORS=[].
+  - Captures : `.render-proof/premium-compare-{default,rollback,capture,capture-emailstep}.png`.
+
+### Fichiers modifiés
+- `src/PremiumModal.jsx` — CompareTable/CompareRow factorisés (définition unique, variante `ink`) ; table rendue sur WorldPaywall, ComicPaywall et l'overlay capture (étape email).
+- `scripts/premium-compare-render-check.mjs` — preuve étendue : étape email capture (clic CTA + recompte des lignes) + rollback capture (deux surfaces).
+
+### Tests réalisés
+- [x] esbuild src/PremiumModal.jsx → exit 0
+- [x] npm run build → OK
+- [x] check-bundle-budget.cjs → 208.1 ≤ 210 Ko
+- [x] ux-smoke → 4 tokens verts (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] preuve rendu → COMPARE_PROD=PASS (tous tokens, capture comprise)
+- [ ] Vérification prod après merge (6 domaines) — à compléter au déploiement
+
+### Problèmes restants
+- Aucun blocage.
+- Les 4 fichiers de données modifiés dans le worktree (public/api/b2b-partners.json, public/api/copernicus/sargassum.json, public/data/b2b-partners.json, public/version.json) sont des artefacts de build/pipeline — NON committés dans cette PR (volontaire).
+
+### Prochaine action recommandée
+1. Merge PR #1574 (CI verte) → déploiement auto → post-deploy-verify.
+2. Preuve prod comparatif sur les 6 domaines (MQ fr, GP fr, Miami en, puntacana/cancun/tulum es — tulum = région capture, DOIT afficher 4/4).
+3. Re-preuve Plan B prod (non-régression money-path).
+
+---
+
 ## 2026-12-01 — TASK-P1-014 (suite) : table déplacée sur la surface RÉELLEMENT affichée (PassStorefront) + preuve rendu navigateur PASS — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty
 
 ### Travail effectué

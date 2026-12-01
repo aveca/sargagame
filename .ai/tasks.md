@@ -190,7 +190,7 @@
 ## P2 ÔÇö Backlog normal
 
 ### TASK-P1-014 Comparatif Gratuit / Premium dans le paywall
-- [x] done — P2 (TASK-P1-014) — Livré 2026-12-01 (audit honnêteté ligne par ligne, rollback ?premiumcompare=0, surface corrigée = PassStorefront flux réel, preuve rendu COMPARE_PROD=PASS) — Comparatif honnête Gratuit vs Premium dans le paywall, 4 lignes vérifiées dans le code : Verdict jour ✓/✓ · Prévision 7 jours ✗/✓ · Alerte si ta plage bascule ✓/✓ · Détail complet de la plage ✗/✓. Contraintes respectées : aucune promesse non tenue (moat = honnêteté), aucun changement de prix/checkout, rollback `?premiumcompare=0`, budget 208.1 ≤ 210 Ko (`check-bundle-budget.cjs`), preuve rendu navigateur + smoke 4 tokens avant merge.
+- [x] done — P2 (TASK-P1-014) — Livré 2026-12-01 (audit honnêteté ligne par ligne, rollback ?premiumcompare=0, surface corrigée = PassStorefront flux réel, preuve rendu COMPARE_PROD=PASS) — Comparatif honnête Gratuit vs Premium dans le paywall, 4 lignes vérifiées dans le code : Verdict jour ✓/✓ · Prévision 7 jours ✗/✓ · Alerte si ta plage bascule ✓/✓ · Détail complet de la plage ✗/✓. Contraintes respectées : aucune promesse non tenue (moat = honnêteté), aucun changement de prix/checkout, rollback `?premiumcompare=0`, budget 208.1 ≤ 210 Ko (`check-bundle-budget.cjs`), preuve rendu navigateur + smoke 4 tokens avant merge. SUITE : surfaces capture (Tulum) couvertes — WorldPaywall/ComicPaywall (ink) + étape email overlay capture, définition unique CompareTable, preuve rendu 2 étapes (PR #1574) ; vérif prod 6 domaines à faire après merge.
 
 ### TASK-P2-001 Spliter PremiumModal.jsx (~3 352, lignes)
 - **Priorit├®** : P2
