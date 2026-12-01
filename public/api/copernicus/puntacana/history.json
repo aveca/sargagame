@@ -1415,7 +1415,7 @@
         },
         {
           "id": "pc010",
-          "afai": 0.16,
+          "afai": 0.17,
           "status": "moderate"
         },
         {
@@ -1542,7 +1542,7 @@
       "beach": "pc010",
       "from": "clean",
       "to": "moderate",
-      "afai": 0.16
+      "afai": 0.17
     }
   ]
 }
