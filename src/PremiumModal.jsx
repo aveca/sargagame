@@ -36,6 +36,12 @@ const {
    par clic (URL jamais nettoyée). Aucun prix, offre, caisse ou webhook touché. */
 const SG_QS = () => { try { return (window.__SG_INITIAL_QS || window.location.search || "") } catch (_) { return "" } }
 
+// Comparatif Gratuit/Premium — rollback ?premiumcompare=0 (même pattern SG_QS
+// que passUIV2 : survit au nettoyage des deep-links ?paywall=1). Table auditée
+// 2026-12-01 : chaque ligne vérifiée contre le code réel (voir commentaire dans
+// PremiumModal). Aucune offre, prix ou caisse touchée.
+const compareTableOn=(()=>{try{return !/[?&]premiumcompare=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
+
 // Simple media query hook (no deps)
 function useMediaQuery(query){
   const [matches, setMatches] = useState(false)
@@ -3710,7 +3716,20 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                   🔒 {_t(lang,"Paiement sécurisé par Mollie (PCI-DSS Level 1) · ","Payment secured by Mollie (PCI-DSS Level 1) · ","Pago seguro por Mollie (PCI-DSS Level 1) · ")}
                   <a href="/fiabilite/" target="_blank" rel="noopener" style={{color:"#ffc72c",textDecoration:"underline"}}>{_t(lang,"Pourquoi on est transparents","Why we're transparent","Por qué somos transparentes")}</a>
                 </div>
-                {/* Compare table Gratuit vs Premium */}
+                {/* Compare table Gratuit vs Premium — AUDIT HONNÊTETÉ 2026-12-01 (SG-CRO-AHA-002 / TASK-P1-014).
+                    Chaque ligne est vérifiée contre le code, jamais contre l'envie de vendre :
+                    · « Verdict jour » gratuit = vrai (verdict servi à tous, payload public).
+                    · « Prévision 7 jours » gratuit ✗ : J+0 net, J1..J6 floutés
+                      (BeachSheet.jsx:541 `gated=!isPremium&&i>0`, CTA « Débloquer les 7 jours » :430).
+                    · « Alerte si ta plage bascule » gratuit ✓ : le primer de statut est gratuit
+                      (Sargasses_PROD.jsx:7696 « On te prévient si ta plage change de statut. Gratuit. »).
+                    · « Détail complet de la plage » gratuit ✗ : réservé Premium (ChasseHome.jsx:851).
+                    SUPPRIMÉ car non honnête : « Prévision 3j » (tiers inexistant : le gratuit
+                    n'a pas de palier 3j, il a J+0 + jours floutés), « Historique 30j »
+                    (aucune vue, export ou API d'historique dans src/ — fonctionnalité
+                    inexistante), « Sans pub » (aucune publicité n'est servie dans l'app).
+                    Rollback : ?premiumcompare=0 (compareTableOn, module level). */}
+                {compareTableOn && (
                 <div style={{marginTop:16,fontSize:11.5,color:"rgba(255,255,255,.7)",border:"1px solid rgba(255,255,255,.08)",borderRadius:10,overflow:"hidden"}}>
                   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",textAlign:"center",background:"rgba(255,255,255,.03)"}}>
                     <div style={{padding:"8px 4px",color:"rgba(255,255,255,.4)"}}></div>
@@ -3718,12 +3737,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                     <div style={{padding:"8px 4px",fontWeight:600,color:"#fff"}}>{_t(lang,"Premium","Premium","Premium")}</div>
                   </div>
                   <CompareRow label={_t(lang,"Verdict jour","Daily verdict","Veredicto diario")} free={true} pro={true}/>
-                  <CompareRow label={_t(lang,"Prévision 3j","3-day forecast","Previsión 3d")} free={false} pro={true}/>
-                  <CompareRow label={_t(lang,"Prévision 7j","7-day forecast","Previsión 7d")} free={false} pro={true}/>
-                  <CompareRow label={_t(lang,"Alertes push","Push alerts","Alertas push")} free={false} pro={true}/>
-                  <CompareRow label={_t(lang,"Historique 30j","30-day history","Historial 30d")} free={false} pro={true}/>
-                  <CompareRow label={_t(lang,"Sans pub","No ads","Sin anuncios")} free={false} pro={true}/>
+                  <CompareRow label={_t(lang,"Prévision 7 jours","7-day forecast","Pronóstico 7 días")} free={false} pro={true}/>
+                  <CompareRow label={_t(lang,"Alerte si ta plage bascule","Alert when your beach flips","Alerta si tu playa cambia")} free={true} pro={true}/>
+                  <CompareRow label={_t(lang,"Détail complet de la plage","Full beach detail","Detalle completo de la playa")} free={false} pro={true}/>
                 </div>
+                )}
                 {/* Email preview accordion */}
                 <details style={{marginTop:12,fontSize:11,color:"rgba(255,255,255,.55)"}}>
                   <summary style={{cursor:"pointer",display:"flex",alignItems:"center",gap:6}}>
