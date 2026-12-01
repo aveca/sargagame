@@ -812,7 +812,15 @@ async function processJob(job, opts = {}) {
   logEvent({ event: 'job.started', jobId, repo, branch: job.branch, task: job.task, attempts: job.attempts || 0 });
 
   const finish = (verdict, code, reason, queuePatch) => {
-    const finalPatch = { status: 'completed', verdict, code, reason, ...queuePatch };
+    // Une mission remise en file (PARKED après un arrêt) CONSOMME une tentative.
+    // Sans cela `attempts` ne compterait que les reprises après crash, et un
+    // arrêt répété ferait réexécuter la même mission sans aucune borne —
+    // `maxAttempts` ne protégerait plus, et chaque exécution écraserait la
+    // preuve `<jobId>.json` de la précédente (défaut mesuré : 8 reprises
+    // successives, `attempts` resté à 0). Borne appliquée dans `queue.claim()`.
+    const parkedBack = queuePatch && queuePatch.status === 'pending';
+    const bumped = parkedBack ? { ...queuePatch, attempts: (job.attempts || 0) + 1 } : queuePatch;
+    const finalPatch = { status: 'completed', verdict, code, reason, ...bumped };
     try { queueLib.patch(jobId, finalPatch, QUEUE_FILE); } catch (_) {}
     journalLib.upsertMission(STATUS_FILE, { jobId, state: missionStateOf(verdict), verdict, code, reason, finishedAt: atomic.nowIso() });
     logEvent({ event: 'job.finished', jobId, verdict, code, reason });

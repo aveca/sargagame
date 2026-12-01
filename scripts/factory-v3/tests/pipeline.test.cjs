@@ -366,6 +366,56 @@ console.log('=== 7. arrêt sécurisé (fichier STOP) ===');
   check('l\'agent a cette fois été exécuté', journalEvents('step').some(e => e.step === 'running.agent'), JSON.stringify(journalEvents('step').slice(-1)));
 }
 
+// ============================================================
+// 7bis. Arrêt RÉPÉTÉ : la mission n’est pas réexécutée sans borne
+// ============================================================
+console.log('=== 7bis. arret repete : la borne de tentatives sapplique ===');
+{
+  resetState();
+  makeRepo(REPO, 'agent/test/T-7bis');
+  const mk = (attempts, status) => ({
+    jobId: 'job-repeat', repo: 'testrepo', branch: 'agent/test/T-7bis', task: 'repeter',
+    severity: 1, maxAttempts: 3, status, attempts,
+    dedupeKey: 'testrepo|agent/test/T-7bis|repeter',
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    lastHeartbeatAt: null, pid: null, token: null, resumedFrom: null, reason: null,
+  });
+  fs.writeFileSync(path.join(STATE, 'queue.json'), `${JSON.stringify({ jobs: [mk(0, 'pending')] }, null, 2)}\n`, 'utf8');
+  // Le STOP reste posé : chaque cycle parcourt la mission puis la remet en file.
+  fs.writeFileSync(path.join(STATE, 'STOP'), "demande d'arrêt de test\n", 'utf8');
+  const ARGS = ['--repo-path', REPO, '--test-cmd', 'git diff --check'];
+
+  const started = () => journalEvents('job.started').filter(e => e.jobId === 'job-repeat').length;
+  const attemptsNow = () => {
+    const j = (readJson(path.join(STATE, 'queue.json'), { jobs: [] }).jobs || []).find(x => x.jobId === 'job-repeat');
+    return j ? j.attempts : null;
+  };
+
+  const r1 = runCli(ARGS);
+  check('1er arrêt : mission parcourue puis parquée', /PARKED/.test(r1.out), r1.out.trim());
+  check('tentative 1 consommée', attemptsNow() === 1, String(attemptsNow()));
+
+  const r2 = runCli(ARGS);
+  check('2e arrêt : tentative 2 consommée', /PARKED/.test(r2.out) && attemptsNow() === 2, String(attemptsNow()));
+
+  const r3 = runCli(ARGS);
+  check('3e arrêt : tentative 3 consommée', /PARKED/.test(r3.out) && attemptsNow() === 3, String(attemptsNow()));
+
+  const r4 = runCli(ARGS);
+  check('au-delà de la borne : la mission nest PAS réexécutée', /File vide/.test(r4.out), r4.out.trim());
+  check('exactement 3 exécutions, pas 4', started() === 3, String(started()));
+  const last = (readJson(path.join(STATE, 'queue.json'), { jobs: [] }).jobs || []).find(x => x.jobId === 'job-repeat');
+  check('mission conservée en file (non perdue, non dupliquée)',
+    !!last && last.status === 'pending' && last.attempts === 3, JSON.stringify({ s: last && last.status, a: last && last.attempts }));
+  check('motif du parcage conservé (historique intact)',
+    !!last && /arrêt demandé/.test(String(last.reason || '')) && last.code === 'SHUTDOWN',
+    JSON.stringify({ reason: last && last.reason, code: last && last.code }));
+  check('aucun doublon dans la file',
+    (readJson(path.join(STATE, 'queue.json'), { jobs: [] }).jobs || []).filter(j => j.jobId === 'job-repeat').length === 1);
+
+  fs.unlinkSync(path.join(STATE, 'STOP'));
+}
+
 // ============================================================================
 // 8. Double exécution : deux runners simultanés → UNE seule exécution
 // ============================================================================

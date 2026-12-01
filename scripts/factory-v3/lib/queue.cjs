@@ -14,6 +14,8 @@
  *   - une mission `started` dont le processus est mort ou dont le heartbeat a
  *     expiré redevient prenable (`resumed`, attempts + 1) : c'est la reprise
  *     après crash. `attempts >= maxAttempts` ⇒ plus jamais prenable ;
+ *   - une mission remise en file après un arrêt (`PARKED` → `pending`) consomme
+ *     AUSSI une tentative : sinon aucun arrêt répété ne serait jamais borné ;
  *   - une mission terminale (`completed` / `blocked` / `failed`) n'est JAMAIS
  *     relancée : pas de boucle infinie, pas de seconde exécution ;
  *   - l'historique est borné (les missions terminées les plus vieilles partent).
@@ -163,6 +165,12 @@ function claim(opts = {}) {
       const dead = j.pid ? !pidAlive(j.pid) : false;
       if (!(expired || dead)) return false;
       if ((j.attempts || 0) >= (j.maxAttempts || 3)) return false;
+    } else if ((j.attempts || 0) >= (j.maxAttempts || 3)) {
+      // Mission DÉJÀ EXÉCUTÉE puis remise en file (arrêt → PARKED → `pending`).
+      // Sans cette borne, `attempts` ne compterait que les reprises : un arrêt
+      // répété ferait réexécuter la mission à l'infini, `maxAttempts` ne
+      // bornant plus rien (défaut mesuré : 8 reprises, `attempts` bloqué à 0).
+      return false;
     }
     return true;
   });
