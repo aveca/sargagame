@@ -1,0 +1,15 @@
+{
+  "mission": "SG-P1-001",
+  "proof": "SLA 900 min — freshness breach demonstrated exclusively on erddapTimestamp",
+  "archivedAt": "2026-12-01T13:40:00Z",
+  "slaMinutes": 900,
+  "uiThresholdMinutes": 720,
+  "publicStaleThresholdMinutes": 2160,
+  "erddapTimestamp": "2026-11-30T12:00:00Z",
+  "dataAgeMinutes": 1765,
+  "stale": false,
+  "slaBreach": true,
+  "slaBreachMinutes": 865,
+  "publicStaleBreach": false,
+  "note": "SLA age 1765 min exceeds the 900 min SLA by 865 min (breach confirmed per P0.67, based exclusively on erddapTimestamp). Public stale threshold is 2160 min — not breached (stale: false is correct). SLA of 900 min will never be lowered (P0.67). UI threshold 720 min — also exceeded. Publication of fresh data already deployed to Cloudflare Production (CI run 46699590319, SHA 3f95bbbef...)."
+}

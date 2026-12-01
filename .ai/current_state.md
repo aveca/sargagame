@@ -31,7 +31,169 @@
 2. Preuve prod comparatif sur les 6 domaines (MQ fr, GP fr, Miami en, puntacana/cancun/tulum es — tulum = région capture, DOIT afficher 4/4).
 3. Re-preuve Plan B prod (non-régression money-path).
 
----
+
+## 2026-12-01 20:45 UTC · Agent: growth_agent (OpenCode) — SG-CRO-PERFORMANCE-002 FUSIONNÉ · DÉPLOYÉ · VÉRIFIÉ LIVE (6 domaines)
+
+### Travail effectué
+- **Résumé 1 ligne** : honnêteté de fraîcheur + clarté `/offres/` — PR #1573 mergée, déploiement Cloudflare `success`, 6 domaines LIVE contrôlés, mesures avant/après conservées.
+- **Chaîne de preuve complète** (aucun saut) : 3 commits ciblés (`ea4c9700` honnêteté, `8320a941` /offres/, `927599a3` docs) → merge `origin/main` #1572 (`533dcd91`) → push → PR #1573 → CI **4 checks verts sur le SHA exact** (`GitGuardian`, `test-frontend`, `perf`, `lighthouse-report`) → merge commit `368730d1` → run `cloudflare-production.yml` #46736192717 **`completed/success`** → vérification LIVE.
+- **Version en production déclarée** (après les 3 étapes de la règle de publication) : `{"v":"v221","date":"2026-10-12","b":"d12dca2c","worker":"mq"}` — build `d12dca2c` ≠ build d'avant-merge `184ce913` : le déploiement neuf est **prouvé** par le hash d'artefact, pas seulement par le statut du workflow.
+
+### Vérification LIVE — 6 domaines (contrôles réels)
+- **Statuts** : `GET /` = **200** sur les 6 domaines ; `/offres/`, `/premium/`, `/pass/` = **200** sur les 6.
+- **`/offres/`** : `min-height:44px` présent **6/6** ; section `id="how"` (3 étapes) **6/6** ; **0 claim « en direct / temps réel / live map / mapa en direct »** résiduel **6/6** ; langues correctes (fr MQ/GP, en Miami, es Punta Cana/Cancun/Tulum).
+- **`/premium/`** : « carte satellite » / « satellite map » / « mapa satélital » **6/6** ; 0 occurrence de l'ancien libellé **6/6**.
+- **`/pass/`** : « carte satellite » **6/6**, 0 « carte en direct » **6/6**.
+- **Rendu navigateur réel (iPhone 13, production)** : MQ `147x64`, Miami `162x64`, Tulum `154x64` pour les 3 CTA — **0 erreur JS, 0 erreur console** (mesuré sur la prod, pas en local).
+
+### Mesures avant/après (mobile iPhone 13, mêmes pages, même device)
+| Page | LCP avant → après | Cibles < 44 px avant → après | Erreurs |
+|---|---|---|---|
+| `/` | 696 → 720 ms (bruit, ≡) | `En savoir plus 78x14` → idem | 0 → 0 |
+| `/offres/` | 368 → **280 ms** (−24 %) | **5 cibles → 0** (3 CTA 104×21 + CGV 30×21 + Carte 37×21) | 0 → 0 |
+| `/carte-sargasses/` | 532 → 616 ms (bruit, ≡) | `En savoir plus 78x14` → idem | 0 → 0 |
+| `/previsions/` | 604 → **520 ms** (−14 %) | `En savoir plus 78x14` → idem | 0 → 0 |
+
+- **CLS = 0** sur les 4 pages avant comme après. Preuves : `C:\factory\REPORTS\perf402_before_mobile.json` et `perf402_after_mobile.json`.
+- **Cible résiduelle `En savoir plus 78x14`** (`src/Sargasses_PROD.jsx:15036`) : lien **inline en fin de phrase** dans la bannière de consentement RGPD → **explicite excepté** par WCAG 2.5.8 (« target in a sentence »), pas un défaut. Elle existait avant mon diff et l'UI de consentement n'est pas dans mon périmètre (RGPD) — documentée, non modifiée volontairement.
+- **Lecture honnête** : les deltas LCP sur `/` et `/carte-sargasses/` sont dans le bruit (±20 %) ; **l'amélioration mesurée et certaine est sur `/offres/`** (LCP −88 ms et 5 → 0 cible tactile). Je ne revendique pas de gain de performance là où il n'y en a pas.
+
+### Fichiers modifiés
+- Aucun dans cette branche : elle ne porte que la preuve (`.ai/`).
+
+### Tests réalisés
+- [x] `gh api .../check-runs` au SHA exact `368730d1` → 4/4 `success`
+- [x] run déploiement `46736192717` → `completed/success`
+- [x] `GET` + contenu sur 6 domaines → 200 partout, contenus attendus présents
+- [x] rendu iPhone 13 sur prod (fr/en/es) → CTA ≥ 44 px, `ERRORS=[]`
+- [x] mesures Playwright avant/après → fichiers dans `C:\factory\REPORTS\`
+
+### Problèmes restants
+- [ ] P2 (SG-SEO-honesty-month-pages) : `scripts/lib/month-pages.cjs` (« Verdict en direct », « Voir la carte en direct → ») — même classe de claim non fondé, générateur SEO = territoire Growth → mission dédiée. Voir `.ai/tasks.md`.
+- [ ] P2 (SG-CRO-tap-targets-app-shell) : hors `/offres/`, aucune autre page du SPA n'a de cible < 44 px signalée par `ux-smoke` (token `WHITE_OR_TRANSPARENT_BUTTONS=[]`) ; seule la cible inline RGPD exceptée subsiste. Rien à faire tant que le shell n'évolue pas.
+
+### Prochaine action recommandée
+1. Mission SEO dédiée : honnêteté des pages mois (`month-pages.cjs`) — Rôle : growth
+2. BOT-WOW P2 : cibles tactiles < 44 px et texte trop petit (branche `feat/design-wow-improvements-20261128`, PR #244 ouverte) — Rôle : ui/ux. Aucun changement de prix/checkout.
+
+### Branche / PR
+- Branche d'origine : `agent/growth/sg-cro-perf-002` — **mergée dans `main`** (`368730d1`)
+- PR : **#1573** — merged, CI verte
+- Branche de cette preuve : `agent/growth/sg-cro-perf-002-post-merge-proof` (à créer)
+- Déploiement : run #46736192717, `cloudflare-production.yml`, `success`
+- Version LIVE : `v221` / `b=d12dca2c`
+
+## 2026-12-01 19:45 UTC · Agent: data_agent (OpenCode) — SG-P1-002 LIVRÉ ET FUSIONNÉ — preuve post-merge
+
+### Travail effectué
+- **Résumé 1 ligne** : PR #1571 fusionnée sur `main` (`b8e95a4c9`), CI verte sur le SHA exact, sonde rejouée en production, 6 domaines LIVE vérifiés.
+- **Détails** :
+  - **Conflit résolu** : `origin/main` avait avancé pendant la revue (#1570 mergé à 19:10) → la PR est passée CONFLICTING. Merge de résolution commité (`ce48e51d3`) en conservant **les deux** entrées de handoff (SG-P1-002 + TASK-P1-014), couture documentée (ligne vierge entre entrées). Suite de tests relancée sur l’arbre fusionné : **359/361**, identique à la base (les 2 échecs sont les copies de worktrees locales `.claude/worktrees/`, gitignorées, absentes en CI).
+  - **CI sur le SHA exact `ce48e51d3`** : `test-frontend` PASS · `perf` PASS · `lighthouse-report` PASS · GitGuardian PASS · `mergeStateStatus=CLEAN`, `mergeable=MERGEABLE`.
+  - **Production — aucun déploiement Workers déclenché, et c’est correct** : les 5 fichiers touchés sont **tous** dans le `paths-ignore` de `cloudflare-production.yml` (outillage de monitoring : `scripts/probe-erddap-capture-window.cjs`, son workflow, son test ; plus `.ai/**`). Rien de livré à l’utilisateur n’a changé : la production reste au fingerprint `v221` / `b:184ce913`. Une PR de monitoring ne doit pas redéployer le Worker ni réécrire les secrets de paiement.
+  - **Preuve post-merge en production** : `workflow_dispatch` de la sonde sur `main` → run `46728255186`, **success** (16 s) :
+    - `checkedAt=2026-12-01T19:36:48.460Z | sentinel=mq | SLA=900m`
+    - `Read-only: GET requests only; no payload writes, commits, FTP, Pages, Worker, or production dispatch.`
+    - `AFAI_7D: 2026-11-30T12:00:00Z | age=1896m | OUTSIDE_SLA | cadence=ON_CADENCE | structural overnight age of a once-per-day source, not a publication failure` (+ AFAI_1D identique), exit 0.
+  - **Précision avant/après (le rapport doit rester honnête)** : AVANT, un âge hors SLA produisait **déjà** un exit 0 — le run restait « success » — mais avec un `::warning` **nu**, sans aucune distinction de cause, et le cron d’aube `*/15 0-5` n’échantillonnait jamais la publication (en pratique ~1 run/jour, jamais le dépôt). APRÈS : le run vert **porte la cause réelle** (cadence) et une publication réellement manquante produit `::error` + exit 1 dans la fenêtre 08:00–10:45Z, soit ~15 min après la deadline 08:00Z au lieu de n’être jamais vue. Le gain est la **détection** et la **cause**, pas le code de sortie.
+  - **LIVE 6 domaines (2026-12-01T19:35Z)** : `/` = 200 et `/version.json` = 200 sur les 6 ; fingerprint `{v: v221, b: 184ce913}`, workers `mq` / `gp` / `florida` / `puntacana` / `rivieramaya` / `tulum` ; payload `/api/copernicus/sargassum.json` = 200 partout, `erddapTimestamp=2026-11-30T12:00:00Z`, `stale:false`, âge 1874–1875 min. L’âge dépasse les 900 min (structurel, source 1×/jour) mais le libellé frais est bien le **dernier publié** : aucune donnée inventée, aucune publication manquante.
+- Aucun changement de prix, checkout, paiement, secret ou offre commerciale. Supabase en lecture seule.
+
+### Fichiers modifiés
+- `.ai/current_state.md` — ce handoff (preuve post-merge)
+- `.ai/changelog.md` — entrée de livraison
+
+### Tests réalisés
+- [x] Suite complète sur l’arbre fusionné → 359/361 (2 échecs = artefacts de worktrees locaux gitignorés)
+- [x] CI sur SHA exact `ce48e51d3` → test-frontend + perf + lighthouse verts
+- [x] Sonde en production (`workflow_dispatch` sur `main`) → `cadence=ON_CADENCE`, exit 0
+- [x] 6 domaines LIVE → 200 sur `/`, `/version.json`, payload données
+
+### Problèmes restants
+- [ ] BUG-2026-015 / #1117 : le Sentinel `live-production-sentinel` reste structurellement rouge (~97 % des runs) faute de distinguer âge structurel et incident — mission dédiée, hors périmètre de SG-P1-002.
+
+### Prochaine action recommandée
+1. Mission Sentinel : rendre la dégradation de fraîcheur classifiable (structurel vs incident) **sans abaisser le SLA 900 min** — Rôle : data
+2. Question SEO ouverte (P3, `SG-SEO-canonical-pro`) : canonical des landing B2B `/pro/` régionales — mission dédiée, jamais un effet de bord d’une PR data.
+
+### Branche / PR
+- PR : #1571 **fusionnée** — merge `b8e95a4c9` à 2026-12-01T19:27:49Z
+- #1568 fermée en « superseded » par #1571
+- Commit head de la PR : `ce48e51d3` (merge de résolution) / correctif `1c61d8073`
+## 2026-12-01 16:00 UTC · Agent: growth_agent (OpenCode) — SG-CRO-PERFORMANCE-002 — branche agent/growth/sg-cro-perf-002
+
+### Travail effectué
+- **Résumé 1 ligne** : honnêteté de fraîcheur (« temps réel/en direct » non fondés) corrigée sur les surfaces réellement servies + clarté commerciale sur /offres/ (générateur, car `prepare-ftp` régénère la page).
+- **Découverte Structurante** : la production ne sert pas `public/offres/index.html` ni `public/premium/index.html` — `prepare-ftp` (workflow cloudflare-production.yml) régénère ces deux pages via `write-commercial-pages.cjs`. Preuve LIVE : `/offres/` = 4 244 o avec « Choisir ce pass » (markup inexistant dans `public/`). Mes premiers edits sur `public/offres/` et `public/premium/` ont été **reverts** (inertes) ; les correctifs sont dans `scripts/lib/offers-page.cjs` et `scripts/lib/premium-page.cjs`.
+- **Livré** : générateur /offres/ enrichi (note « mêmes fonctions, durée différente », section « Comment ça marche, concrètement », CTA passes 104×21 px → ≥44 px, liens de pied agrandis) ; /premium/ + /pass/ « carte en direct » → « carte satellite » ; `src/Sargasses_PROD.jsx:6227` « état en temps réel » → « état mesuré au satellite » ; 2 pages Pro `relTime()` « EN DIRECT · il y a X » → « dernière observation satellite · il y a X » (mentait sur donnée vieille de 31 h).
+- **Vérifié** : page réellement générée rendue en headless iPhone 13 (CTA ≥44 px, 0 cible <44 px, 0 erreur JS) ; gate complet vert (build, budget 208,1/210, tests 224/224, smoke 4 tokens). NON ENCORE merged/déployé au moment de l'écriture.
+
+### Fichiers modifiés
+- `scripts/lib/offers-page.cjs` — clarté + CTA tactiles sur /offres/ (FR/EN/ES), aucun prix/lien touché
+- `scripts/lib/premium-page.cjs` — « carte en direct » → « carte satellite » (FR/EN/ES)
+- `public/pass/index.html` — « carte en direct » → « carte satellite »
+- `src/Sargasses_PROD.jsx` — copie honnêteté onboarding (état mesuré au satellite)
+- `public/pro/barrieres-vs-prevision/index.html`, `public/pro/cout-sargasses-hotel/index.html` — relTime + pill honnêtes
+- `.ai/changelog.md`, `.ai/current_state.md`, `.ai/tasks.md` — handoff
+
+### Tests réalisés
+- [x] npm run build → exit 0
+- [x] check-bundle-budget → 208,1/210 Ko gzip
+- [x] npm test → 224/224 fichiers OK
+- [x] ux-smoke → exit 0, ERRORS=[], RM_INFINITE=[]
+- [x] rendu navigateur réel de la page générée (iPhone 13 headless, 0 cible <44 px, 0 erreur JS)
+- [ ] CI PR + merge + vérif LIVE des 6 domaines (après push)
+
+### Problèmes restants
+- [ ] `scripts/lib/month-pages.cjs` : « Verdict en direct » / « Voir la carte en direct → » — même classe de claim non fondé, générateur SEO (territoire Growth) → mission dédiée, voir .ai/tasks.md
+- [ ] Vérification LIVE post-déploiement des 6 domaines (fraîcheur affichée, CTA, 0 erreur console)
+
+### Prochaine action recommandée
+1. Merger la PR (CI verte) → déploiement automatique via cloudflare-production.yml → vérifier les 6 domaines LIVE + mesurer avant/après sur /offres/ — Rôle : release
+2. Mission SEO dédiée : honnêteté des pages mois (month-pages.cjs) — Rôle : growth
+
+### Branche / PR
+- Branche : `agent/growth/sg-cro-perf-002`
+- PR : #1573 (ouverte, CI en attente)
+- Commit head : 927599a385b7e58b71b2814420a792ee58e3eaee
+
+## 2026-12-01 18:45 UTC · Agent: data_agent (OpenCode) — SG-P1-002 — branche agent/data/SG-P1-002-erddap-freshness-recovery
+
+### Travail effectué
+- **Résumé 1 ligne** : Cause racine du dépassement du SLA 900 min prouvée (cadence NOAA = 1 composite/jour, libellé `(N-1)T12:00Z` déposé après 00:00Z → dépassement structurel, pas un incident) ; monitor ERDDAP rendu cadence-aware et actionnable ; PR #1568 réintégrée puis fermée.
+- **Détails** :
+  - Preuve : historique des payloads commités 2026-11-19 → 2026-12-01 (12 jours) : chaque nouveau libellé `(N-1)T12:00Z` apparaît entre 00:00Z et ~07:30Z du jour N (latence L+12h à L+19h30m). Au 2026-12-01T18:45Z, libellé frais = `2026-11-30T12:00:00Z` déposé à 00:27Z : **aucune publication manquante**, l'âge de 1845 min est le profil quotidien normal de cette source.
+  - Le SLA 900 min n'était donc atteignable que ~3 h/jour (juste après le dépôt) : le Sentinel `live-production-sentinel` échoue 78/80 runs depuis des semaines — bruit, pas signal. SLA **non abaissé** (P0.67) ; la correction porte sur la mesure, pas sur l'objectif.
+  - Correction : `evaluatePublicationCadence` (`ON_CADENCE` / `PUBLICATION_OVERDUE` / `PENDING` / `UNKNOWN`, deadline libellé+20h = 08:00Z) + `classifyProbeOutcome` (publication manquante → `::error` + exit 1 ; âge structurel → `::warning` + exit 0). Cron du monitor `*/15 0-5` → `*/15 8-10` UTC : détection d'un dépôt manquante en ~15 min après 08:00Z (était ~19 h).
+  - Réintégration PR #1568 : 4 preuves SG-P1-001 archivées ; PR fermée en superseded. Correctif canonical Punta Cana de #1568 **non retenu** : l’arbre B2B `/pro/` est volontairement canonical `sargasses-martinique.com` sur tous les domaines régionaux (vérifié LIVE sur cancun ; test de non-régression vert sur 4 marchés) et le même correctif avait déjà été perdu dans le merge TASK-P1-012 (`6dbb969a6` / sommet `50c1ec5e7`).
+
+### Fichiers modifiés
+- `scripts/probe-erddap-capture-window.cjs` — évaluation cadence source + classification des alertes actionnables
+- `.github/workflows/erddap-capture-window-monitor.yml` — fenêtre de monitoring alignée sur la cadence réelle (08:00–10:45Z)
+- `tests/unit/erddap-capture-window-monitor.test.cjs` — tests de non-régression cadence + alertes + cron
+- Les 2 landing Punta Cana sont **restées sur leur version main** (canonical `sargasses-martinique.com`) : décision documentée dans le changelog, avec preuves LIVE.
+- `.ai/archive/sg-p1-001/proof-0*.json` — 4 preuves SG-P1-001 préservées (repris de #1568)
+- `.ai/changelog.md`, `.ai/current_state.md`, `.ai/tasks.md` — handoff
+
+### Tests réalisés
+- [x] `node tests/unit/erddap-capture-window-monitor.test.cjs` → PASS
+- [x] `node scripts/probe-erddap-capture-window.cjs` (LIVE ERDDAP) → `cadence=ON_CADENCE`, exit 0, aucun faux positif
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208,1 / 210 Ko
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
+- [x] `npm test` (suite complète) → 359/361 ; les 2 échecs restants sont des copies de worktrees locales `.claude/worktrees/` (gitignorées, absentes en CI)
+
+### Problèmes restants
+- [ ] BUG-2026-015 / #1117 : le Sentinel `live-production-sentinel` reste structurellement rouge (~97 % des runs) faute de distinguer âge structurel et incident — mission dédiée (ne pas toucher au gate live dans cette PR).
+
+### Prochaine action recommandée
+1. Gate de ship local (build + budget + smoke + suite unitaire), PR → CI verte sur SHA exact → merge → deploy auto → vérif LIVE 6 domaines — Rôle : release
+2. Mission Sentinel : rendre la dégradation fraîcheur classifiable (structurel vs incident) sans abaisser le SLA — Rôle : data
+
+### Branche / PR
+- Branche : `agent/data/SG-P1-002-erddap-freshness-recovery`
+- PR : #1571 (branche poussée, commit 1c61d8073 ; #1568 fermée en « superseded »)
+- Commit head : `1c61d8073`
 
 ## 2026-12-01 — TASK-P1-014 (suite) : table déplacée sur la surface RÉELLEMENT affichée (PassStorefront) + preuve rendu navigateur PASS — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty
 

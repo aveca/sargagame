@@ -5,6 +5,56 @@
 - **Preuve rendu réelle** (émulation iPhone 12, `scripts/premium-compare-render-check.mjs`) : nominal 4 lignes · capture 4/4 sur l'écran paywall ET 4/4 sur l'étape email (CTA cliqué) · rollback `?premiumcompare=0` absent sur les deux surfaces · ERRORS=[] · COMPARE_PROD=PASS.
 - **Tests** : esbuild exit 0 · build OK · budget 208.1 ≤ 210 Ko · smoke 4 tokens verts.
 - **Hors périmètre** : aucun prix, offre, caisse, webhook, secret ou donnée scientifique touché.
+## 2026-12-01 - growth_agent (OpenCode) - SG-CRO-PERFORMANCE-002 - FUSIONNÉ · DÉPLOYÉ · VÉRIFIÉ LIVE - PR #1573, branche agent/growth/sg-cro-perf-002 (+ post-merge-proof)
+
+**Chaîne de preuve complète, sans saut : merge commit `368730d1` → run `cloudflare-production.yml` #46736192717 `success` → 6 domaines LIVE contrôlés.**
+
+- **CI sur le SHA exact** (`gh api .../commits/<sha>/check-runs`) : `GitGuardian Security Checks` success · `test-frontend` success · `perf` success · `lighthouse-report` success — 4/4.
+- **Déploiement canonique** : workflow `cloudflare-production.yml`, run `46736192717`, `status=completed conclusion=success`, déclenché par le push de `368730d1` sur `main`.
+- **Version LIVE déclarée** (règle de publication : CI ✓ → déploiement ✓ → 6 domaines ✓) : `{"v":"v221","date":"2026-10-12","b":"d12dca2c","worker":"mq"}`. Le hash d'artefact `d12dca2c` diffère du build antérieur `184ce913` : déploiement neuf **prouvé par l'artefact**, pas par le seul statut du workflow.
+- **6 domaines** (MQ, GP, Florida, Punta Cana, Riviera Maya, Tulum) : `/` = 200 partout ; `/offres/`, `/premium/`, `/pass/` = 200 partout.
+  - `/offres/` : `min-height:44px` **6/6**, section `id="how"` 3 étapes **6/6**, **0 occurrence** de « en direct / temps réel / live map / mapa en direct » **6/6**, langues fr/en/es correctes.
+  - `/premium/` : « carte satellite / satellite map / mapa satelital » **6/6**, ancien libellé **0/6**.
+  - `/pass/` : « carte satellite » **6/6**, « carte en direct » **0/6**.
+- **Rendu navigateur réel sur la production** (iPhone 13) : CTA `147x64` (MQ) · `162x64` (Miami) · `154x64` (Tulum) ; `pageerror`/`console.error` = **[]** sur les 3.
+- **Mesures avant/après** (`C:\factory\REPORTS\perf402_before_mobile.json` vs `perf402_after_mobile.json`, iPhone 13, mêmes pages) : `/offres/` LCP **368 → 280 ms** et cibles tactiles **5 → 0** ; `/previsions/` LCP **604 → 520 ms** ; `/` et `/carte-sargasses/` dans le bruit (696→720, 532→616) — **non revendiqué** ; CLS 0 partout.
+- **Cible résiduelle assumée** : `En savoir plus 78x14` (`src/Sargasses_PROD.jsx:15036`) est un lien **inline en fin de phrase** de la bannière RGPD → excepté par WCAG 2.5.8 ; hors périmètre consentement, non modifié.
+- **Rollback disponible** : `git revert ea4c9700 8320a941` sur `main` → redéploiement auto < 15 min. Aucun ajout de feature, donc aucun flag runtime nécessaire.
+- **Hors périmètre, suivi ajouté** : `scripts/lib/month-pages.cjs` (« Verdict en direct », « Voir la carte en direct → ») — P2 SG-SEO-honesty-month-pages dans `.ai/tasks.md`.
+
+## 2026-12-01 - growth_agent (OpenCode) - SG-CRO-PERFORMANCE-002 - honnêteté fraîcheur + clarté /offres/ - branche agent/growth/sg-cro-perf-002
+
+**Livré : corrections d'honnêteté visibles (claims « temps réel / en direct » non fondés) + clarté commerciale sur /offres/ — déployées là où la page est RÉELLEMENT servie.**
+
+- **Constat build (preuve)** : la production ne sert NI `public/offres/index.html` NI `public/premium/index.html`. Tout déploiement passe par `scripts/prepare-ftp.cjs` (workflow `cloudflare-production.yml` l.310/468/690/696 → `wrangler deploy` du dossier ftp), qui **RÉGÉNÈRE** `/offres/` et `/premium/` via `scripts/lib/write-commercial-pages.cjs`. Vérifié LIVE : `https://sargasses-martinique.com/offres/` (4 244 o) contient « Choisir ce pass » — markup absent du dépôt, sortie de `buildOffersPage`. Éditer `public/offres/` ou `public/premium/` aurait eu **aucun effet en production** : mes premiers correctifs sur ces deux fichiers ont été reverts, les vrais le sont dans les générateurs.
+- **`scripts/lib/offers-page.cjs`** (générateur /offres/, FR+EN+ES) :
+  - « Les trois passes ouvrent exactement les mêmes fonctions — seule la durée change » (vérifié : trip7/p30/season débloquent les mêmes fonctions, seules les durées diffèrent — `src/lib/pricing.js`, `PASS_DAYS`).
+  - Section « Comment ça marche, concrètement » : choix du pass → paiement **UNIQUE**, aucun abonnement ni renouvellement automatique → accès ouvert avec l'email saisi au paiement (parcours réel : checkout Mollie/Stripe → accès lié à l'email).
+  - CTA des passes à `min-height:44px` : en production ils mesuraient **104×21 px** (sous la cible tactile, mesuré iPhone 13 sur la page live) → 44 px minimum + padding ; liens de pied agrandis (`padding:8px 6px`).
+  - Aucun prix modifié (montants toujours lus depuis `commercial-catalog.cjs`, miroir serveur) ; aucun lien de paiement touché (`STRIPE_LIVE_LINKS` inchangé).
+- **`scripts/lib/premium-page.cjs`** (/premium/, FR+EN+ES) : « carte en direct / live map / mapa en directo » → « carte satellite / satellite map / mapa satelital ». Le satellite livre ~1 composite/jour (N-1 12:00Z) : « en direct » est un claim de fraîcheur faux.
+- **`public/pass/index.html`** : « carte en direct » → « carte satellite » (servi tel quel, non régénéré).
+- **`src/Sargasses_PROD.jsx:6227`** (onboarding partagé `/` + routes carte) : « son état en temps réel » → « son état mesuré au satellite » (+ EN/ES alignés).
+- **`public/pro/barrieres-vs-prevision/index.html`, `public/pro/cout-sargasses-hotel/index.html`** : `relTime()` affichait « EN DIRECT · il y a X » **même à 31 h de retard** (l'âge est affiché, mais le mot « EN DIRECT » dément l'âge) → « dernière observation satellite · il y a X » ; pill par défaut « données satellite en direct » → « données satellite » (+ 2 fallbacks JS identiques).
+- **Preuve rendu réelle** (page réellement générée par `buildOffersPage` pour MQ, rendu headless iPhone 13) : CTA 3× ≥44 px, **0 cible <44 px**, section « comment ça marche » = 3 étapes, 0 erreur JS. Comparaison possible : la mesure AVANT a été prise sur la page de production actuelle (mêmes métriques, même device).
+- **Non fait, périmètre respecté** : `scripts/lib/month-pages.cjs` (pages SEO mensuelles, plugin vite, 5 domaines) contient encore « Verdict en direct » / « Voir la carte en direct → » — générateur SEO = territoire Growth, suivi ajouté dans `.ai/tasks.md` plutôt qu'un élargissement silencieux de ce diff.
+- **Gate de ship** : `npm test` **224/224** · `npm run build` exit 0 · `check-bundle-budget.cjs` **208,1/210 Ko gzip** · `ux-smoke.mjs` exit 0 (`ERRORS=[]`, `RM_INFINITE=[]`) · `tests/unit/commercial-offers-pages.test.cjs` PASS (5 régions harmonisées FR/EN/ES).
+- **Rollback** : changements de copy purs, `git revert <commit>` → redéploiement < 15 min. Aucun flag runtime nécessaire (pas d'ajout de feature, pas de surface interactive nouvelle).
+- Aucune modification de prix, checkout, paiement, secret, `dist/`, ni des fichiers des PR #1107 / #1561 / #1564 / #1565 / #1568 / #559.
+
+## 2026-12-01 - data_agent (OpenCode) - SG-P1-002 - ERDDAP freshness recovery - branche agent/data/SG-P1-002-erddap-freshness-recovery
+
+**SG-P1-002 livré : cause racine revue et prouvée, monitor ERDDAP corrigé et testé, aucun faux positif, SLA 900 min jamais abaissé (P0.67).**
+
+- **Cause racine (preuve)** : cadence NOAA AOML AFAI = 1 composite par jour ; le libellé `(N-1)T12:00:00Z` devient lisible sur ERDDAP peu après 00:00Z du jour N (latence observée L+12h à L+19h30m, historique des payloads commités du 2026-11-19 au 2026-12-01). L'âge dépasse donc **structurellement** les 900 min de ~03:00Z jusqu'au prochain dépôt : la « brisure de SLA » est structurelle (source 1×/jour), pas un incident. Vérifié au 2026-12-01T18:45Z : aucune publication manquante (libellé `2026-11-30T12:00:00Z` déposé à 00:27Z le 12-01, dans la fenêtre normale ; âge 1845 min = profil quotidien normal de la source).
+- **Correction code** (`scripts/probe-erddap-capture-window.cjs`) :
+  - Nouveau `evaluatePublicationCadence()` : `ON_CADENCE` / `PUBLICATION_OVERDUE` / `PENDING` / `UNKNOWN`, deadline libellé+20h (08:00Z), fail-closed sur tout timestamp involu/futur (aucune invention d'âge).
+  - Nouveau `classifyProbeOutcome()` : publication manquante → `::error` + exit 1 (actionnable) ; âge hors SLA mais `ON_CADENCE` → `::warning` + exit 0 (plus de faux positif) ; échec fetch/parse → `::error` + exit 1.
+  - `SLA_MINUTES` reste **900** (P0.67 : jamais abaissé). Probe strictement read-only (aucune écriture, aucun secret, aucun déclenchement de production).
+- **Workflow** (`.github/workflows/erddap-capture-window-monitor.yml`) : fenêtre `*/15 0-5` → `*/15 8-10` UTC. L'ancienne fenêtre aube n'échantillonnait que les heures où une source saine est brièvement dans le SLA et ne voyait jamais la publication ; en pratique GitHub ne la tirait que ~1×/jour (~06:47Z). La détection d'un dépôt manquant passe de ~19 h à ~15 min après la deadline 08:00Z.
+- **Tests** : `tests/unit/erddap-capture-window-monitor.test.cjs` étendu (cadence, classification des alertes, exit codes, verrou de la fenêtre cron 08:00Z). Tous les contrats existants conservés (SLA 900, read-only, paths-ignore, aucun secret). PASS. Vérification LIVE du probe : `age=1845m | OUTSIDE_SLA | cadence=ON_CADENCE` → exit 0, aucun faux positif.
+- **Réintégration PR #1568** (14 commits derrière main, CONFLICTING) : les 4 preuves SG-P1-001 sont archivées ; #1568 fermée en « superseded ». Le correctif canonical Punta Cana de #1568 n’est **pas** retenu (preuve ci-dessous) — décision documentée, pas une omission.
+- Aucun changement de prix, checkout, paiement, secret ou offre commerciale. Aucun timestamp inventé : `erddapTimestamp` reste la seule source de l'âge publié.
 
 ## 2026-12-01 - coding_agent / qa (OpenCode) · TASK-P1-014 (suite) : comparatif déplacé sur la surface RÉELLEMENT affichée (PassStorefront) + preuve rendu PASS · branche agent/ux/task-p1-014-compare-honesty
 
@@ -586,3 +636,14 @@ PR: #810 (auto-merged)
 - Agent name (code, QA, product, etc.)
 - List of changes with file names
 - Never delete previous entries Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« they satisfy AI pi├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½e memory.
+
+- **Canonical Punta Cana — décision (non retenu, avec preuves)** : #1568 voulait passer canonical/hreflang/og des landing `/pro/` Punta Cana de `sargasses-martinique.com` vers `sargassumpuntacana.com`. Contre-preuves : (1) convention délibérée et testée de tout l’arbre B2B `/pro/` = canonical `sargasses-martinique.com` (`tests/unit/regional-b2b-landing-freshness.test.cjs` verrouille 4 marchés, cancun inclus) ; (2) vérifié LIVE à l’identique : `https://sargassumcancun.com/pro/es/pronostico-sargazo-cancun-hoteles/` = HTTP 200, corps identique (43 304 octets) à la copie servie sur `sargasses-martinique.com`, canonical martinique — les pages `/pro/` sont donc volontairement servies sur chaque domaine régional avec un canonical martinique unique, alors que les pages racines régionales utilisent leur propre domaine (`https://sargassumpuntacana.com/` → canonical `https://sargassumpuntacana.com/`) ; (3) le même correctif avait déjà été tenté dans TASK-P1-012 (merge `6dbb969a6`, message « Canonical Punta Cana corrigé ») et n’a jamais atteint main : au sommet de branche `50c1ec5e7`, le fichier portait encore le canonical martinique. À rouvrir seulement si l’architecture SEO du B2B change — mission dédiée, pas un effet de bord d’une PR data.
+## 2026-12-01 19:45 UTC - data_agent (OpenCode) - SG-P1-002 LIVRÉ ET FUSIONNÉ (preuve post-merge)
+
+- **PR #1571 fusionnée** sur `main` (`b8e95a4c9`, 2026-12-01T19:27:49Z) ; #1568 fermée en « superseded ».
+- **Conflit traité** : `main` avait avancé pendant la revue (#1570, 19:10) → merge de résolution `ce48e51d3`, les deux entrées de handoff conservées, suite de tests relancée sur l’arbre fusionné (359/361, identique à la base).
+- **CI sur le SHA exact** : `test-frontend`, `perf`, `lighthouse-report` verts ; `mergeStateStatus=CLEAN`.
+- **Production : aucun déploiement Workers, volontairement** — les 5 fichiers touchés sont tous dans le `paths-ignore` de `cloudflare-production.yml` (outillage de monitoring + `.ai/**`). Rien de livré à l’utilisateur ne change ; production toujours au fingerprint `v221` / `b:184ce913`.
+- **Preuve post-merge** : `workflow_dispatch` de la sonde sur `main` (run `46728255186`, success, 16 s) → `checkedAt=2026-12-01T19:36:48.460Z | sentinel=mq | SLA=900m`, `Read-only: GET requests only`, `AFAI_7D: 2026-11-30T12:00:00Z | age=1896m | OUTSIDE_SLA | cadence=ON_CADENCE | structural overnight age of a once-per-day source, not a publication failure`, exit 0.
+- **Honnêteté du rapport** : avant comme après, un âge hors SLA sort en exit 0 — le gain n’est **pas** le code de sortie. Avant : `::warning` nu sans distinction de cause, et cron d’aube qui ne voyait jamais la publication (~1 run/jour). Après : la cause est nommée (cadence) et une publication réellement manquante produit `::error` + exit 1 dans la fenêtre 08:00–10:45Z, détectée ~15 min après la deadline 08:00Z.
+- **LIVE 6 domaines** : 200 sur `/`, `/version.json`, `/api/copernicus/sargassum.json` ; `erddapTimestamp=2026-11-30T12:00:00Z`, `stale:false`, âge 1874–1875 min (dépassement structurel d’une source 1×/jour, dernière publication présente).

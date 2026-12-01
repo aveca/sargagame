@@ -59,6 +59,85 @@ function parseErddapTable(payload) {
   return { ok: false, reason: 'missing-time-value' };
 }
 
+// PROVEN source cadence (committed payload history 2026-11-19 -> 2026-12-01):
+// NOAA AOML serves ONE AFAI composite per day. The grid labeled (N-1)T12:00:00Z
+// becomes ERDDAP-readable shortly after 00:00Z on day N (observed landing latency
+// L+12h to L+19h30m). The observation age therefore exceeds the 900-minute SLA from
+// ~03:00Z until the next landing: a structural window of the source, never an
+// incident. The probe must judge the source on its own cadence, not on the SLA
+// alone, or it cannot tell an overnight age from a missing daily publication.
+const PUBLICATION_LABEL_HOUR_UTC = 12; // every observation label is 12:00:00Z
+const PUBLICATION_DEADLINE_MINUTES = 20 * 60; // (N-1)T12:00Z must be live by 08:00Z on day N
+
+/**
+ * Judge the observation against the source's own daily cadence.
+ * Returns ON_CADENCE when the freshest observation is the latest label whose
+ * publication deadline (label + PUBLICATION_DEADLINE_MINUTES) has passed,
+ * PUBLICATION_OVERDUE when at least one expected daily publication is missing,
+ * PENDING inside the landing window (no label is due yet), UNKNOWN on invalid input.
+ */
+function evaluatePublicationCadence(timestamp, nowMs = Date.now(), options = {}) {
+  const deadlineMinutes = Number.isFinite(options.deadlineMinutes)
+    ? options.deadlineMinutes
+    : PUBLICATION_DEADLINE_MINUTES;
+  const labelHour = Number.isInteger(options.labelHourUtc) ? options.labelHourUtc : PUBLICATION_LABEL_HOUR_UTC;
+
+  const timestampMs = typeof timestamp === 'number'
+    ? timestamp
+    : Date.parse(String(timestamp ?? ''));
+
+  if (!Number.isFinite(timestampMs) || timestampMs <= 0) {
+    return { ok: false, status: 'UNKNOWN', reason: 'invalid-or-missing-timestamp', missedPublications: null, minutesPastDeadline: null, latestDueLabel: null };
+  }
+  if (!Number.isFinite(nowMs) || nowMs <= 0 || timestampMs > nowMs) {
+    return { ok: false, status: 'UNKNOWN', reason: 'invalid-clock-or-future-timestamp', missedPublications: null, minutesPastDeadline: null, latestDueLabel: null };
+  }
+
+  const nowDate = new Date(nowMs);
+  const boundaryToday = Date.UTC(
+    nowDate.getUTCFullYear(),
+    nowDate.getUTCMonth(),
+    nowDate.getUTCDate(),
+    labelHour,
+    0,
+    0,
+    0,
+  );
+
+  let latestDueLabel = null;
+  for (let step = 0; step < 2; step += 1) {
+    const candidate = boundaryToday - step * 86400000;
+    if (candidate + deadlineMinutes * 60000 <= nowMs) {
+      latestDueLabel = candidate;
+      break;
+    }
+  }
+
+  if (latestDueLabel === null) {
+    return { ok: true, status: 'PENDING', missedPublications: 0, minutesPastDeadline: null, latestDueLabel: null };
+  }
+
+  const missedPublications = Math.floor((latestDueLabel - timestampMs) / 86400000);
+  const latestDueLabelIso = new Date(latestDueLabel).toISOString();
+  if (missedPublications >= 1) {
+    return {
+      ok: true,
+      status: 'PUBLICATION_OVERDUE',
+      missedPublications,
+      minutesPastDeadline: Math.floor((nowMs - (timestampMs + deadlineMinutes * 60000)) / 60000),
+      latestDueLabel: latestDueLabelIso,
+    };
+  }
+
+  return {
+    ok: true,
+    status: 'ON_CADENCE',
+    missedPublications: 0,
+    minutesPastDeadline: null,
+    latestDueLabel: latestDueLabelIso,
+  };
+}
+
 function evaluateObservation(timestamp, nowMs = Date.now()) {
   const timestampMs = typeof timestamp === 'number'
     ? timestamp
@@ -119,6 +198,7 @@ async function probeDataset(dataset, region, options = {}) {
       dataset: dataset.id,
       region: region.id,
       timestamp: parsed.timestamp,
+      nowMs,
       ...evaluateObservation(parsed.timestamp, nowMs),
     };
   } catch (error) {
@@ -133,24 +213,63 @@ async function probeDataset(dataset, region, options = {}) {
   }
 }
 
+/**
+ * Pure alert classification over probe results.
+ * - UNKNOWN (fetch/parse failure)  -> error annotation, exit 1.
+ * - PUBLICATION_OVERDUE           -> error annotation, exit 1 (actionable: a daily
+ *                                    NOAA publication expected by 08:00Z is missing).
+ * - OUTSIDE_SLA but ON_CADENCE    -> warning only, exit 0 (the structural overnight
+ *                                    age of a once-per-day source: expected, not an
+ *                                    incident).
+ * - WITHIN_SLA                    -> plain log line.
+ */
+function classifyProbeOutcome(results, options = {}) {
+  const nowMs = options.nowMs ?? Date.now();
+  const errors = [];
+  const warnings = [];
+  const notes = [];
+
+  for (const result of Array.isArray(results) ? results : []) {
+    if (!result || typeof result !== 'object') continue;
+    if (!result.ok) {
+      errors.push(result.dataset + ': UNKNOWN (' + result.reason + ')');
+      continue;
+    }
+
+    const cadence = evaluatePublicationCadence(result.timestamp, result.nowMs ?? nowMs);
+    const line = result.dataset + ': ' + result.timestamp + ' | age=' + result.ageMinutes + 'm | ' + result.status + ' | cadence=' + cadence.status;
+
+    if (cadence.status === 'PUBLICATION_OVERDUE') {
+      errors.push(
+        result.dataset + ': PUBLICATION_OVERDUE | freshest observation ' + result.timestamp
+        + ' | age=' + result.ageMinutes + 'm | missed daily publications=' + cadence.missedPublications
+        + ' | the label due since ' + cadence.latestDueLabel + ' never landed (NOAA AOML AFAI publishes (N-1)T12:00Z shortly after 00:00Z on day N)',
+      );
+    } else if (!result.withinSla) {
+      warnings.push(line + ' | structural overnight age of a once-per-day source, not a publication failure');
+    } else {
+      notes.push(line);
+    }
+  }
+
+  return { exitCode: errors.length > 0 ? 1 : 0, errors, warnings, notes };
+}
+
 async function main() {
   const region = getRegion('mq');
   const checkedAt = new Date().toISOString();
-  const results = await Promise.all(DATASETS.map((dataset) => probeDataset(dataset, region)));
+  const nowMs = Date.now();
+  const results = await Promise.all(DATASETS.map((dataset) => probeDataset(dataset, region, { nowMs })));
 
   console.log('ERDDAP capture-window monitor | checkedAt=' + checkedAt + ' | sentinel=' + region.id + ' | SLA=' + SLA_MINUTES + 'm');
   console.log('Read-only: GET requests only; no payload writes, commits, FTP, Pages, Worker, or production dispatch.');
-  for (const result of results) {
-    if (!result.ok) {
-      console.error(result.dataset + ': UNKNOWN (' + result.reason + ')');
-      continue;
-    }
-    const line = result.dataset + ': ' + result.timestamp + ' | age=' + result.ageMinutes + 'm | ' + result.status;
-    console.log(line);
-    if (!result.withinSla) console.log('::warning title=' + result.dataset + ' outside SLA::' + line);
-  }
 
-  if (results.some((result) => !result.ok)) process.exitCode = 1;
+  const outcome = classifyProbeOutcome(results, { nowMs });
+  for (const note of outcome.notes) console.log(note);
+  for (const warning of outcome.warnings) console.log('::warning title=ERDDAP outside SLA::' + warning);
+  for (const error of outcome.errors) console.error('::error title=ERDDAP freshness::' + error);
+
+  process.exitCode = outcome.exitCode;
 }
 
 if (require.main === module) {
@@ -163,9 +282,13 @@ if (require.main === module) {
 module.exports = {
   SLA_MINUTES,
   DATASETS,
+  PUBLICATION_LABEL_HOUR_UTC,
+  PUBLICATION_DEADLINE_MINUTES,
   dataBboxFor,
   buildErddapUrl,
   parseErddapTable,
   evaluateObservation,
+  evaluatePublicationCadence,
+  classifyProbeOutcome,
   probeDataset,
 };
