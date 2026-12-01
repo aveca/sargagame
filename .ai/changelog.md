@@ -2,7 +2,7 @@
 
 - **Défaut identifié** : le comparatif honnête livré en P2 n'était PAS rendu sur les régions en mode capture (Tulum). Preuve prod : `COMPARE_ROWS=[]` sur sargazotulum.com. Cause : `PAY_CAPTURE_ONLY` (Sargasses_PROD.jsx:1815) masque PassStorefront (`passOnly`, PremiumModal.jsx:2703) ; la table du flux classique est dans un bloc `!PAY_CAPTURE_ONLY` (IIFE Mollie l.3738-3812). Aucune ligne honnête rendue = tâche non tenue (règle du moat).
 - **Correction** : définition UNIQUE `CompareTable`/`CompareRow` (variante peau claire `ink`) ; table rendue sur `WorldPaywall` (l.1341) + `ComicPaywall` (l.1728) — capture ET hors capture — et sur l'étape email de l'overlay capture (l.3716). Non-simultanéité vérifiée (overlay `translateX(-200vw)` tant que `payStep=false`).
-- **Preuve rendu réelle** (émulation iPhone 12, `scripts/premium-compare-render-check.mjs`) : nominal 4 lignes · capture 4/4 sur l'écran paywall ET 4/4 sur l'étape email (CTA cliqué) · rollback `?premiumcompare=0` absent sur les deux surfaces · ERRORS=[] · COMPARE_PROD=PASS.
+- **Preuve rendu réelle** (émulation iPhone 12, `scripts/premium-compare-render-check.mjs`) : nominal 4 lignes · capture 4/4 sur l'écran paywall ET 4/4 sur l'étape email (CTA cliqué) · ComicPaywall (`?pwcomic=1`) 4/4 · rollback `?premiumcompare=0` absent sur les trois surfaces · ERRORS=[] · COMPARE_PROD=PASS.
 - **Tests** : esbuild exit 0 · build OK · budget 208.1 ≤ 210 Ko · smoke 4 tokens verts.
 - **Hors périmètre** : aucun prix, offre, caisse, webhook, secret ou donnée scientifique touché.
 ## 2026-12-01 - growth_agent (OpenCode) - SG-CRO-PERFORMANCE-002 - FUSIONNÉ · DÉPLOYÉ · VÉRIFIÉ LIVE - PR #1573, branche agent/growth/sg-cro-perf-002 (+ post-merge-proof)

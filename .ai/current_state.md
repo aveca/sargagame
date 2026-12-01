@@ -7,7 +7,7 @@
   - Factorisation en définition UNIQUE `CompareTable`/`CompareRow` (variante peau claire `ink`) : 5 surfaces, une seule source de vérité — aucune divergence possible entre surfaces.
   - Table rendue sur `WorldPaywall` (l.1341) et `ComicPaywall` (l.1728) — capture ET hors capture — et sur l'étape email de l'overlay capture (l.3716, gate `PAY_CAPTURE_ONLY && compareTableOn`).
   - Vérifié : les deux surfaces capture ne sont jamais affichées simultanément (overlay en `translateX(-200vw)` tant que `payStep=false`, preuve par mesure computed transform avant/après clic CTA) — pas de duplication visuelle.
-  - Preuve rendu navigateur (`scripts/premium-compare-render-check.mjs`, émulation iPhone 12) : nominal 4 lignes · capture 4/4 écran paywall ET 4/4 étape email (CTA cliqué) · rollback `?premiumcompare=0` absent sur les DEUX surfaces capture · ERRORS=[].
+  - Preuve rendu navigateur (`scripts/premium-compare-render-check.mjs`, émulation iPhone 12) : nominal 4 lignes · capture 4/4 écran paywall ET 4/4 étape email (CTA cliqué) · ComicPaywall (`?pwcomic=1`) 4/4 · rollback `?premiumcompare=0` absent sur les TROIS surfaces · ERRORS=[].
   - Captures : `.render-proof/premium-compare-{default,rollback,capture,capture-emailstep}.png`.
 
 ### Fichiers modifiés
