@@ -1,63 +1,108 @@
 {
-  "generatedAt": "2026-11-02T21:03:51.081Z",
-  "comparedTo": "2026-10-26",
+  "generatedAt": "2026-12-01T00:19:14.412Z",
+  "comparedTo": "2026-11-23",
   "alerts": {
     "drops": [
       {
-        "site": "florida",
-        "page": "https://sargassummiami.com/es/playas-sin-sargazo-hoy/",
-        "prevPos": 9.7,
-        "currPos": 15.8,
-        "delta": 6.1,
-        "impressions": 35
+        "site": "rivieramaya",
+        "page": "https://sargassumcancun.com/en/seaweed-map/",
+        "prevPos": 53.1,
+        "currPos": 59.8,
+        "delta": 6.7,
+        "impressions": 99
+      },
+      {
+        "site": "rivieramaya",
+        "page": "https://sargassumcancun.com/en/cancun-seaweed-today/",
+        "prevPos": 42.1,
+        "currPos": 52.9,
+        "delta": 10.8,
+        "impressions": 43
       },
       {
         "site": "mq",
-        "page": "https://sargasses-martinique.com/en/sargassum-map/",
-        "prevPos": 20,
-        "currPos": 25.1,
-        "delta": 5.1,
-        "impressions": 21
-      }
-    ],
-    "gains": [
+        "page": "https://sargasses-martinique.com/plages/anse-michel/",
+        "prevPos": 9.5,
+        "currPos": 15.9,
+        "delta": 6.4,
+        "impressions": 57
+      },
+      {
+        "site": "mq",
+        "page": "https://sargasses-martinique.com/en/best-beaches-martinique/",
+        "prevPos": 17.7,
+        "currPos": 21.8,
+        "delta": 4.1,
+        "impressions": 88
+      },
       {
         "site": "gp",
         "page": "https://sargasses-guadeloupe.com/plages/plage-de-malendure/",
-        "prevPos": 39.2,
-        "currPos": 29.7,
-        "delta": -9.5,
+        "prevPos": 20.8,
+        "currPos": 26.4,
+        "delta": 5.6,
+        "impressions": 62
+      },
+      {
+        "site": "mq",
+        "page": "https://sargasses-martinique.com/plages/pointe-faula/",
+        "prevPos": 10.4,
+        "currPos": 13.5,
+        "delta": 3.1,
+        "impressions": 103
+      },
+      {
+        "site": "florida",
+        "page": "https://sargassummiami.com/is-there-sargassum-in-miami-today/",
+        "prevPos": 18.4,
+        "currPos": 25.7,
+        "delta": 7.3,
+        "impressions": 35
+      },
+      {
+        "site": "florida",
+        "page": "https://sargassummiami.com/seaweed-map/",
+        "prevPos": 19,
+        "currPos": 23,
+        "delta": 4,
         "impressions": 55
       },
       {
         "site": "rivieramaya",
-        "page": "https://sargassumcancun.com/en/",
-        "prevPos": 32.4,
-        "currPos": 26.6,
-        "delta": -5.8,
-        "impressions": 221
+        "page": "https://sargassumcancun.com/en/cancun-seaweed-map-2026/",
+        "prevPos": 27.4,
+        "currPos": 31,
+        "delta": 3.6,
+        "impressions": 60
+      }
+    ],
+    "gains": [
+      {
+        "site": "rivieramaya",
+        "page": "https://sargassumcancun.com/en/sargassum-forecast/",
+        "prevPos": 60.4,
+        "currPos": 49.5,
+        "delta": -10.9,
+        "impressions": 74
+      },
+      {
+        "site": "rivieramaya",
+        "page": "https://sargassumcancun.com/semaforo-del-sargazo/",
+        "prevPos": 32.3,
+        "currPos": 26.9,
+        "delta": -5.4,
+        "impressions": 49
       }
     ],
     "appeared": [],
     "vanished": [
       {
         "site": "mq",
-        "page": "https://sargasses-martinique.com/plages/plage-de-sinai/",
-        "prevImpressions": 131
+        "page": "https://sargasses-martinique.com/meteo-sargasses-guadeloupe/",
+        "prevImpressions": 59
       }
     ],
     "queryDrops": [],
-    "queryGains": [
-      {
-        "site": "mq",
-        "page": "https://sargasses-martinique.com/",
-        "query": "sargasses en martinique",
-        "prevPos": 6,
-        "currPos": 3.8,
-        "delta": -2.2,
-        "impressions": 58,
-        "clicks": 9
-      }
-    ]
+    "queryGains": []
   }
 }

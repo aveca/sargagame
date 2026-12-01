@@ -38,7 +38,7 @@ export default function ArenaOnboarding({onDone,onSkip,lang="fr",track,region=nu
     welcome:{fr:["BIENVENUE,","CHASSEUR DE PLAGES"],en:["WELCOME,","BEACH HUNTER"],es:["BIENVENIDO,","CAZADOR DE PLAYAS"]},
     p1a:{fr:"Le Veilleur scrute la côte martiniquaise depuis l'espace.",en:"The Watcher scans the Martinique coast from space.",es:"El Vigía escruta la costa de Martinica desde el espacio."},
     p1b:{fr:"Chaque plage devient une <b>carte</b>. Son score sur 100, ce sont ses <b>points de vie</b>. Collectionne les plages PROPRES, fuis les ⚠️ À ÉVITER.",en:"Each beach becomes a <b>card</b>. Its score out of 100 is its <b>hit points</b>. Collect CLEAN beaches, flee the ⚠️ AVOID ones.",es:"Cada playa es una <b>carta</b>. Su puntuación sobre 100 son sus <b>puntos de vida</b>. Colecciona las playas LIMPIAS, huye de las ⚠️ EVITAR."},
-    r1a:{fr:"<b>136+ plages</b> lues au satellite, 4×/jour — Copernicus &amp; NOAA. Mesuré, pas deviné.",en:"<b>136+ beaches</b> read by satellite, 4×/day — Copernicus &amp; NOAA. Measured, not guessed.",es:"<b>136+ playas</b> leídas por satélite, 4×/día — Copernicus y NOAA. Medido, no adivinado."},
+    r1a:{fr:"<b>136+ plages</b> suivies à partir des dernières observations AFAI disponibles — NOAA/AOML. Heure de mesure affichée.",en:"<b>136+ beaches</b> tracked from the latest available NOAA/AOML AFAI observations. Observation time shown.",es:"<b>136+ playas</b> seguidas con las últimas observaciones AFAI disponibles de NOAA/AOML. Hora de observación visible."},
     r1b:{fr:"<b>Le verdict du matin</b> sur ta plage — et le Plan B des 3 plages propres les plus proches.",en:"<b>The morning verdict</b> on your beach — plus a Plan B: the 3 nearest clean beaches.",es:"<b>El veredicto de la mañana</b> en tu playa — y un Plan B: las 3 playas limpias más cercanas."},
     cta1:{fr:"Commencer l'aventure",en:"Start the adventure",es:"Empezar la aventura"},
     cta1s:{fr:"Gratuit · aucune carte demandée",en:"Free · no card required",es:"Gratis · sin tarjeta"},
@@ -86,7 +86,7 @@ export default function ArenaOnboarding({onDone,onSkip,lang="fr",track,region=nu
         .arena-onb.bg-sky{background:
           radial-gradient(rgba(13,11,20,.13) 1.2px,transparent 1.3px) 0 0/8px 8px,
           radial-gradient(rgba(13,11,20,.13) 1.2px,transparent 1.3px) 4px 4px/8px 8px,
-          linear-gradient(170deg,#2e1a5e,#6a2f9e 34%,#ffc187 72%,#ff944a)}
+          linear-gradient(170deg,#0B2230,#155A5A 34%,#ffc187 72%,#ff944a)}
         .arena-onb.bg-night{background:
           radial-gradient(rgba(255,255,255,.06) 1.2px,transparent 1.3px) 0 0/8px 8px,
           linear-gradient(180deg,#10202b,#0c2a3a 60%,#3a2a18)}
@@ -232,7 +232,7 @@ export default function ArenaOnboarding({onDone,onSkip,lang="fr",track,region=nu
         <div className="sub">{L(t.terrainSub,lang)}</div>
         <div className="stack">
           <div className="panel" style={{padding:0,overflow:"hidden",position:"relative",borderWidth:4}}>
-            <div style={{background:"linear-gradient(90deg,#3e2470,#0f7d72)",padding:"10px 12px",display:"flex",alignItems:"center",gap:8,borderBottom:"3px solid #0d0b14"}}>
+            <div style={{background:"linear-gradient(90deg,#1A5852,#0f7d72)",padding:"10px 12px",display:"flex",alignItems:"center",gap:8,borderBottom:"3px solid #0d0b14"}}>
               <span style={{fontSize:30}}>🏝️</span>
               <span style={{flex:1}}>
                 <span style={{display:"block",fontFamily:"Anton",color:"#fff",fontSize:18,textShadow:"1.5px 1.5px 0 #0d0b14"}}>{RL?RL.toUpperCase():"MARTINIQUE"}</span>

@@ -15,6 +15,9 @@ on:
       - 'AGENTS.md'
       - '.github/workflows/daily-copernicus.yml'
       - '.github/workflows/cloudflare-production.yml'
+      - '.github/workflows/erddap-capture-window-monitor.yml'
+      - 'scripts/probe-erddap-capture-window.cjs'
+      - 'tests/unit/erddap-capture-window-monitor.test.cjs'
 
 # Gating par événement — un push de code doit être RAPIDE :
 #   • push            → build des 6 régions + health-check UNIQUEMENT.
@@ -94,7 +97,10 @@ jobs:
           set +e
           node scripts/verify-ftp-ready.cjs 2>&1 | tee "$RUNNER_TEMP/verify-ftp-ready.log"
           rc=${PIPESTATUS[0]}
-          if grep -q 'observation hors SLA' "$RUNNER_TEMP/verify-ftp-ready.log"; then
+          # Le code de sortie tranche. Une publication autorisée (observation
+          # plus récente, hors des 900 min) ne doit pas être classée bloquée
+          # juste parce qu'un avertissement mentionne le SLA.
+          if [ "$rc" -ne 0 ] && grep -q 'observation hors SLA' "$RUNNER_TEMP/verify-ftp-ready.log"; then
             echo "gate_status=BLOCKED_STALE_SOURCE" >> "$GITHUB_OUTPUT"
           elif [ "$rc" -ne 0 ]; then
             echo "gate_status=FAILED_VALIDATION" >> "$GITHUB_OUTPUT"
@@ -224,7 +230,7 @@ jobs:
       # un déploiement de production.
       - name: Déclenche la chaîne CI + déploiement
         id: dispatch
-        if: steps.publish.outcome == 'success' && steps.publish.outputs.branch == 'main' && steps.verify.outcome == 'success' && steps.erddap.outcome == 'success'
+        if: steps.publish.outcome == 'success' && steps.publish.outputs.changed == 'true' && steps.publish.outputs.branch == 'main' && steps.verify.outcome == 'success' && steps.erddap.outcome == 'success'
         env:
           # `GITHUB_TOKEN` n'est PAS une variable d'environnement par défaut
           # dans GitHub Actions : sans elle, l'API dispatch est refusée (le
@@ -345,11 +351,65 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # ── 2. EMAIL AUTOMATION (parallèle, non-bloquant) ──────────────────────────
-  email-automation:
+  # ── 1b. MESURE REVENU (INDÉPENDANTE de la fraîcheur satellite) ────────────
+  # Le tracker MRR mesure l'ARGENT, pas la DONNÉE satellite. Il était placé
+  # dans `email-automation`, job conditionné (depuis #1265) à une publication
+  # fraîche. Conséquence mesurée : quand la donnée satellite est périmée — donc
+  # quand la donnée est dégradée — le tracker MRR ne tournait PLUS et le
+  # rapport `scripts/automation/data/mollie-mrr.json` se figeait. La mesure du
+  # revenu s'éteignait au moment exact où elle compte le plus.
+  #
+  # Ce job est donc AUTONOME : pas de `needs`, conditionné au seul
+  # `schedule`. Lecture seule de l'API Mollie + écriture du rapport de mesure.
+  # Aucun email client, aucun prix, aucun paiement, aucun remboursement.
+  revenue-metrics:
     permissions:
       contents: write
     if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: '24' }
+      - name: Mollie MRR tracker
+        continue-on-error: true
+        env:
+          MOLLIE_API_KEY: ${{ secrets.MOLLIE_API_KEY }}
+        run: node scripts/automation/mollie-mrr.cjs --send
+      - name: B2B funnel snapshot (essais / conversions / paiements refusés)
+        continue-on-error: true
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: node scripts/automation/funnel-b2b-from-supabase.cjs --days=90
+      - name: Commit measurement reports (les rapports de mesure ne doivent pas se figer)
+        if: always() && github.event_name != 'push'
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for M in scripts/automation/data/mollie-mrr.json scripts/automation/data/funnel-b2b-snapshot.json; do
+            [ -f "$M" ] && git add "$M"
+          done
+          if git diff --cached --quiet; then echo "Measurement reports unchanged."; exit 0; fi
+          git commit -m "chore: measurement reports $(date -u +'%Y-%m-%d %H:%M UTC')" || exit 0
+          # Push best-effort : un push GITHUB_TOKEN ne déclenche AUCUN workflow.
+          git push || echo "Push ignoré (conflit ou rights) : les rapports restent dans les logs du run."
+
+  # ── 2. EMAIL AUTOMATION (parallèle, non-bloquant) ──────────────────────────
+  email-automation:
+    needs: [fetch-data]
+    permissions:
+      contents: write
+    if: >-
+      github.event_name == 'schedule' &&
+      needs.fetch-data.result == 'success' &&
+      needs.fetch-data.outputs.gate_outcome == 'success' &&
+      (needs.fetch-data.outputs.publication_status == 'FRESH_AND_PUBLISHED' ||
+       needs.fetch-data.outputs.publication_status == 'NO_NEW_OBSERVATION')
     runs-on: ubuntu-latest
     # 24 étapes réseau en série : le job tourne normalement ~28 min. Le budget
     # était de 30 min — trop juste : un seul appel bloqué annulait le job, donc
@@ -433,13 +493,6 @@ jobs:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
         run: node scripts/automation/revenue-watch.cjs --send
 
-      - name: Mollie MRR tracker
-        if: github.event_name == 'schedule'
-        continue-on-error: true
-        env:
-          MOLLIE_API_KEY: ${{ secrets.MOLLIE_API_KEY }}
-        run: node scripts/automation/mollie-mrr.cjs --send
-
       - name: UX watch (alerte criticals rage/dead-click)
         if: github.event_name == 'schedule'
         continue-on-error: true
@@ -476,7 +529,7 @@ jobs:
         timeout-minutes: 10
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-        run: node scripts/automation/purge-analytics.cjs
+        run: node scripts/automation/purge-analytics.cjs --dry
 
       - name: Funnel from Supabase (complementary)
         if: github.event_name == 'schedule'
@@ -601,7 +654,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          for f in scripts/automation/data/welcome-sent.json scripts/automation/data/drip-sent.json scripts/automation/data/drip-b2b-sent.json scripts/automation/data/weekend-sent.json scripts/automation/data/bounced-emails.json scripts/automation/data/notifications-sent.json scripts/automation/data/welcome-paid-sent.json scripts/automation/data/dunning-sent.json scripts/automation/data/pass-expiry-winback-sent.json scripts/automation/data/cold-reengage-sent.json scripts/automation/data/weather-reengage-state.json scripts/automation/data/weather-reengage-sent.json scripts/automation/data/welcome-paid-mollie-sent.json scripts/automation/data/revenue-watch-seen.json scripts/automation/data/ux-watch-seen.json scripts/automation/data/deliverability-watch-seen.json scripts/automation/data/factory-heartbeat-watch-seen.json scripts/automation/data/widget-hosts-seen.json scripts/automation/data/widget-converted-sent.json scripts/automation/data/b2b-cold-sent.json scripts/automation/data/b2b-followup-sent.json scripts/automation/data/b2b-funnel.json scripts/automation/data/daily-brief-sent.json scripts/automation/data/ux-daily-sent.json scripts/automation/data/push-winback-sent.json scripts/automation/data/blast-mollie-offer-sent.json scripts/automation/data/mollie-mrr.json scripts/automation/data/funnel-snapshot.json scripts/automation/data/funnel-daily-report.json public/api/b2b-paylinks.json public/api/mollie-passlinks.json; do
+          for f in scripts/automation/data/welcome-sent.json scripts/automation/data/drip-sent.json scripts/automation/data/drip-b2b-sent.json scripts/automation/data/weekend-sent.json scripts/automation/data/bounced-emails.json scripts/automation/data/notifications-sent.json scripts/automation/data/welcome-paid-sent.json scripts/automation/data/dunning-sent.json scripts/automation/data/pass-expiry-winback-sent.json scripts/automation/data/cold-reengage-sent.json scripts/automation/data/weather-reengage-state.json scripts/automation/data/weather-reengage-sent.json scripts/automation/data/welcome-paid-mollie-sent.json scripts/automation/data/revenue-watch-seen.json scripts/automation/data/ux-watch-seen.json scripts/automation/data/deliverability-watch-seen.json scripts/automation/data/factory-heartbeat-watch-seen.json scripts/automation/data/widget-hosts-seen.json scripts/automation/data/widget-converted-sent.json scripts/automation/data/b2b-cold-sent.json scripts/automation/data/b2b-followup-sent.json scripts/automation/data/b2b-funnel.json scripts/automation/data/daily-brief-sent.json scripts/automation/data/ux-daily-sent.json scripts/automation/data/push-winback-sent.json scripts/automation/data/blast-mollie-offer-sent.json scripts/automation/data/funnel-snapshot.json scripts/automation/data/funnel-daily-report.json public/api/b2b-paylinks.json public/api/mollie-passlinks.json; do
             [ -f "$f" ] && git add "$f"
           done
           # NOTE : la publication du snapshot métrique quotidien est désormais une

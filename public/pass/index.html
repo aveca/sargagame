@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Prévisions sargasses complètes, plage par plage, à Martinique. J+1 à J+7, alertes. Accès à durée fixe, sans abonnement.">
+<link rel="canonical" href="https://sargasses-martinique.com/pass/">
+<title>Pass Voyageur & Pass Séjour — Prévisions sargasses Martinique</title>
+<link rel="stylesheet" href="/fonts/fonts.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="/fonts/fonts.css"></noscript>
+<link rel="stylesheet" href="/pass/pass.css">
+</head>
+<body>
+<header class="sg-head">
+  <div class="logo">Sargasses Martinique</div>
+  <nav><a href="/">Retour à la carte</a></nav>
+</header>
+
+<!-- Bandeau MODE TEST : visible tant que le circuit n'est pas passé en production.
+     Il disparaît de lui-meme quand /api/pass-offers.json annonce mode != "test". -->
+<div class="sg-testbar" id="testbar" hidden>
+  <strong>Mode test</strong> — aucun paiement réel n'est encaissé. Page de démonstration du circuit Pass.
+</div>
+
+<main>
+  <section class="hero">
+    <h1>Voyez l'état de chaque plage de Martinique avant d'y aller</h1>
+    <p class="sub">Prévisions 7 jours · alertes quand ça change · carte en direct · sans publicité</p>
+  </section>
+
+  <!-- Kill switch : si paywall_enabled est false, on n'affiche AUCUN prix ni CTA.
+       Valeur par defaut OFF : rien ne peut etre vendu tant que le GO n'est pas donne. -->
+  <div id="paywall-off" class="notice" hidden>
+    <p><strong>Offre en préparation.</strong></p>
+    <p>Le circuit d'accès Premium n'est pas encore ouvert. Vous pouvez d'ici là consulter gratuitement l'état du jour sur la carte.</p>
+    <a class="btn-ghost" href="/">Voir la carte</a>
+  </div>
+
+  <section id="offers" class="offers" hidden></section>
+
+  <p class="flat-note" id="flat-note" hidden>Accès à durée fixe — <strong>sans reconduction automatique, sans abonnement</strong>. L'accès expire de lui-même à la fin de la durée.</p>
+
+  <!-- AUCUN formulaire email ici : le paiement passe avant l'email.
+       L'email est demande par le checkout lui-meme (et renvoye par le webhook),
+       ce qui supprime une etape avant le paiment. -->
+  <div id="msg" class="msg" role="status" aria-live="polite"></div>
+
+  <!-- Comparatif : contient des prix, il est donc MASQUE par defaut et ne
+       s'affiche que si l'offre est ouverte (kill switch). -->
+  <section class="compare" id="compare" hidden>
+    <h2>Pourquoi le Pass Séjour</h2>
+    <p class="compare-lead">Deux durées, un même accès. La question est simple : de combien de jours avez-vous besoin&nbsp;?</p>
+    <table class="compare-table">
+      <thead>
+        <tr><th scope="col"></th><th scope="col">Pass Voyageur</th><th scope="col">Pass Séjour</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Durée d'accès</th><td>7 jours</td><td>30 jours</td></tr>
+        <tr><th scope="row">Prévisions par plage</th><td>Oui</td><td>Oui</td></tr>
+        <tr><th scope="row">Alertes email</th><td>Oui</td><td>Oui</td></tr>
+        <tr><th scope="row">Historique & tendances</th><td>—</td><td>Oui</td></tr>
+        <tr class="compare-price"><th scope="row">Prix</th><td>14,90 €</td><td>19,90 €</td></tr>
+        <tr class="compare-unit"><th scope="row">Coût par jour</th><td>2,13 €</td><td>0,66 €</td></tr>
+      </tbody>
+    </table>
+    <p class="compare-foot">30 jours coûtent 5 € de plus qu'une semaine : soit 4,3× plus de jours pour 0,34× le prix du Voyageur.</p>
+  </section>
+
+  <section class="faq">
+    <h2>Questions fréquentes</h2>
+    <details>
+      <summary>Est-ce un abonnement&nbsp;?</summary>
+      <p>Non. C'est un achat unique, à durée fixe. Rien ne se reconduit, aucun prélèvement automatique n'est jamais créé.</p>
+    </summary>
+    <details>
+      <summary>Quand mon accès commence-t-il&nbsp;?</summary>
+      <p>Juste après le paiement confirmé. Le compte à rebours court à partir de la confirmation, pas à partir de votre première visite.</p>
+    </details>
+    <details>
+      <summary>Comment retrouver mon accès plus tard&nbsp;?</summary>
+      <p>Avec l'email utilisé au moment du paiement : la page « Retrouver mon accès » le redemande, et l'accès encore valide est rouvert automatiquement.</p>
+    </details>
+    <details>
+      <summary>Que se passe-t-il à l'expiration&nbsp;?</summary>
+      <p>L'accès Premium se ferme tout seul et vous revenez à la vue gratuite de la carte. Vous pouvez racheter un Pass à tout moment.</p>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <p>Sargasses Martinique · Données satellite Copernicus / NOAA AOML · <a href="/">Retour à la carte</a></p>
+</footer>
+
+<script src="/pass/pass.js"></script>
+</body>
+</html>

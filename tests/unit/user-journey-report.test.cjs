@@ -54,6 +54,25 @@ t(!isKnownOutOfScopeResponse(200, 'https://sargassummiami.com/api/b2b-partners.j
 t(!isKnownOutOfScopeResponse(500, 'https://sargassummiami.com/api/b2b-partners.json'),
   'une erreur serveur sur le chemin legacy reste signalée')
 
+// 1ter. Le contrôle DOM doit détecter l'ancien HTML de production, pas seulement les test IDs du nouveau build.
+const auditSource = fs.readFileSync(path.join(ROOT, 'scripts', 'automation', 'user-journey-audit.cjs'), 'utf8')
+t(/data-testid="lc-detail-score"/.test(auditSource) && /\.lc-detail-score/.test(auditSource),
+  'l’audit détecte le score dans le build legacy et le build instrumenté')
+t(/VOIR LES 7 PROCHAINS JOURS\|SEE THE NEXT 7 DAYS\|VER LOS 7 DÍAS/.test(auditSource),
+  'l’audit détecte le CTA prévision legacy réellement visible')
+t(/!decisionUi\.hasForecastCta/.test(auditSource),
+  'le contrat stale exige aussi la disparition du CTA prévision')
+
+t(/if \(!observation\.ok \|\| !observation\.current\)/.test(auditSource),
+  'l’audit branche le parcours selon la fraîcheur réelle de l’observation')
+t(/data-testid="wm-stale-offer"/.test(auditSource) && /data-testid="wm-stale-offer-cta"/.test(auditSource) &&
+  /data-testid="wm-stale-offer-last-observation"/.test(auditSource),
+  'l’état satellite suspendu expose la porte d’offre WorldMapView et la date de mesure')
+t(/waitForSelector\('\.pww-wrap, \.sg-modal-panel'/.test(auditSource) && /step: 'paywall-open'/.test(auditSource),
+  'l’audit clique la porte stale et vérifie l’ouverture réelle du paywall')
+t(/step: 'beach-selection', ok: true, skipped: true/.test(auditSource),
+  'la sélection de plage est explicitement ignorée lorsque le verdict est suspendu')
+
 // 2. Classification bloquant/ux.
 const cls = classify([
   { type: 'fatal-js' }, { type: 'blank-page' }, { type: 'nav-broken' },
@@ -83,6 +102,18 @@ if (fs.existsSync(wfPath)) {
   t(/workflow_run/.test(wf), 'workflow : déclenchement post-déploiement (workflow_run)')
   t(/user-journey-audit\.cjs/.test(wf), 'workflow : exécute le script de parcours')
   t(/actions\/upload-artifact/.test(wf), 'workflow : rapport/ Screenshots uploadés en artefact')
+  t(/push:[\s\S]*paths:[\s\S]*scripts\/automation\/user-journey-audit\.cjs/.test(wf),
+    'workflow : relance ciblée après modification de l’audit')
+}
+
+const productionWorkflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'cloudflare-production.yml'), 'utf8')
+for (const file of [
+  'scripts/automation/user-journey-audit.cjs',
+  'tests/unit/user-journey-report.test.cjs',
+  '.github/workflows/user-journey-audit.yml'
+]) {
+  t(productionWorkflow.includes("- '" + file + "'"),
+    'un changement audit-only sur ' + file + ' ne déclenche pas le déploiement financier')
 }
 
 console.log(`\nUSER_JOURNEY_REPORT_TESTS PASS (${n} assertions)`)

@@ -369,7 +369,7 @@ export default function DemoReel({ lang = "fr", src = "lobby", partner = null, a
         @media (prefers-reduced-motion:no-preference){.sgd-scene{animation:sgdIn .4s ease both}}
         @keyframes sgdIn{from{opacity:0}to{opacity:1}}
         .sgd-bg{position:absolute;inset:0;background-size:cover;background-position:center;z-index:0}
-        .sgd-goldbg{background:radial-gradient(120% 90% at 50% 8%,#ffd77a 0%,#ff9e5e 34%,#7e2f8e 74%,#241246 100%)}
+        .sgd-goldbg{background:radial-gradient(120% 90% at 50% 8%,#ffd77a 0%,#ff9e5e 34%,#155A5A 74%,#0B2230 100%)}
         @media (prefers-reduced-motion:no-preference){.sgd-kb{animation:sgdKB 12s ease-in-out both}.sgd-back{animation:sgdBack .35s ease both}}
         @keyframes sgdKB{from{transform:scale(1.08)}to{transform:scale(1)}}
         @keyframes sgdBack{from{transform:scale(1)}to{transform:scale(.92)}}

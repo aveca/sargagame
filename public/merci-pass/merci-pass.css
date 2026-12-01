@@ -1,0 +1,52 @@
+/* Page de confirmation Pass — mode test.
+   Reprend le cadre sombre et l'or du site. */
+:root {
+  --sg-bg: #14110e;
+  --sg-card: #1b1a18;
+  --sg-ink: #f4efe4;
+  --sg-mut: #a8a29a;
+  --sg-gold: #FFC72C;
+  --sg-gold-ink: #1a1408;
+  --sg-line: rgba(255, 255, 255, 0.1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--sg-bg); color: var(--sg-ink);
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif; line-height: 1.5;
+  -webkit-font-smoothing: antialiased; padding: 24px 16px 40px;
+}
+main { max-width: 520px; margin: 0 auto; display: grid; gap: 16px; }
+.card { background: var(--sg-card); border: 1px solid var(--sg-line); border-radius: 16px; padding: 22px 20px; }
+h1 { font-family: 'Anton', system-ui, sans-serif; font-weight: 400; text-transform: uppercase; font-size: 28px; line-height: 1.1; margin: 0 0 12px; }
+h2 { font-size: 1.1rem; margin: 0 0 8px; }
+p { color: var(--sg-mut); margin: 0 0 12px; }
+.hint { font-size: 0.88rem; }
+#extra a { color: var(--sg-gold); font-weight: 700; }
+.email-box {
+  display: none; align-items: center; gap: 8px;
+  background: rgba(255, 199, 44, 0.08); border: 1px solid rgba(255, 199, 44, 0.35);
+  border-radius: 10px; padding: 12px 14px; margin: 4px 0 14px;
+  font-size: 0.92rem;
+}
+.email-box.on { display: flex; }
+.email-label { color: var(--sg-mut); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px; padding: 12px 18px; border-radius: 12px;
+  background: var(--sg-gold); color: var(--sg-gold-ink);
+  font-weight: 800; text-decoration: none; border: 0; cursor: pointer;
+  font-family: inherit; font-size: 1rem;
+}
+.btn-ghost { background: transparent; color: var(--sg-gold); border: 2px solid var(--sg-gold); }
+.restore { display: grid; gap: 10px; }
+.restore input {
+  width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--sg-line); background: rgba(255, 255, 255, 0.04);
+  color: var(--sg-ink); font-family: inherit; font-size: 1rem;
+}
+.restore input:focus { outline: 2px solid var(--sg-gold); outline-offset: 1px; }
+.restore-msg { min-height: 1.2em; font-size: 0.88rem; margin: 10px 0 0; }
+.restore-msg.err { color: #fecaca; }
+.restore-msg.ok { color: #a7f3d0; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

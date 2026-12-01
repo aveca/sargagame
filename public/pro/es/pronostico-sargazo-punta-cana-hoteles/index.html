@@ -38,7 +38,7 @@
   .hero{position:relative;overflow:hidden;color:#fff;
     padding:calc(34px + env(safe-area-inset-top)) 22px 40px;
     background:radial-gradient(130% 72% at 78% 2%,rgba(255,224,160,.18),transparent 50%),
-               linear-gradient(158deg,#2e1a5e 0%,#6a2f9e 46%,#241246 100%);}
+               linear-gradient(158deg,#0B2230 0%,#155A5A 46%,#08251F 100%);}
   .hero .wrap{position:relative;z-index:2}
   .sun{position:absolute;top:-24%;right:-10%;width:74%;height:74%;pointer-events:none;z-index:1;
     background:radial-gradient(closest-side,rgba(255,243,214,.40),rgba(255,216,132,.16) 46%,transparent 72%);
@@ -53,7 +53,7 @@
   .ctas{display:flex;flex-wrap:wrap;gap:12px}
   .btn{display:inline-flex;align-items:center;gap:8px;border-radius:var(--sg-r-lg);
     padding:14px 22px;font-weight:800;font-size:15px;text-decoration:none;border:0;cursor:pointer;font-family:var(--sg-font-sans)}
-  .btn-gold{background:var(--sg-gold);color:#241246;box-shadow:var(--sg-shadow-gold)}
+  .btn-gold{background:var(--sg-gold);color:#08251F;box-shadow:var(--sg-shadow-gold)}
   .btn-gold:hover{background:var(--sg-gold-l)}
   .btn-ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.22)}
   .btn-ghost:hover{background:rgba(255,255,255,.15)}
@@ -69,7 +69,7 @@
   /* lang switch */
   .langs{position:absolute;top:18px;left:18px;z-index:4;display:flex;gap:6px;font-family:var(--sg-font-mono);font-size:10px;font-weight:700}
   .langs a{display:inline-block;padding:4px 9px;border-radius:999px;text-decoration:none;color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.18)}
-  .langs a.on{background:var(--sg-gold);color:#241246;border-color:transparent}
+  .langs a.on{background:var(--sg-gold);color:#08251F;border-color:transparent}
 
   /* ---------- SECTIONS ---------- */
   section{padding:46px 0}
@@ -80,7 +80,7 @@
   .prose p.muted{color:var(--sg-mid)}
 
   /* live-forecast band */
-  .live{background:radial-gradient(120% 90% at 82% -8%,rgba(255,199,44,.14),transparent 56%),linear-gradient(158deg,#2e1a5e,#6a2f9e 60%,#241246);color:#fff;text-align:center}
+  .live{background:radial-gradient(120% 90% at 82% -8%,rgba(255,199,44,.14),transparent 56%),linear-gradient(158deg,#0B2230,#155A5A 60%,#08251F);color:#fff;text-align:center}
   .live h2{color:#fff}
   .live p{color:rgba(255,255,255,.82);font-size:15px;line-height:1.6;max-width:52ch;margin:0 auto 24px}
   .live .ctas{justify-content:center}
@@ -93,7 +93,7 @@
   .card p{font-size:13.5px;line-height:1.55;color:var(--sg-mid);margin:0}
 
   /* proof / moat */
-  .proof{background:linear-gradient(168deg,#2e1a5e,#190c2c 62%,#160a26);color:#fff}
+  .proof{background:linear-gradient(168deg,#0B2230,#0B2230 62%,#0d0b14);color:#fff}
   .proof h2{color:#fff}
   .proof .sec-eyebrow{color:#3fd07f}
   .proof .sub{color:rgba(255,255,255,.78)}
@@ -381,13 +381,15 @@
       lang:'es',
       date:new Date().toISOString()
     };
-    fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)}).catch(function(){});
     try{if(window.gtag)gtag('event','sg_b2b_signup',{vertical:'hotels',zone:'puntacana',lang:'es'});}catch(_){}
-    form.style.display='none';
-    document.getElementById('form-ok').style.display='block';
-    document.getElementById('form-ok').scrollIntoView({behavior:'smooth',block:'center'});
+    sgB2BCapture(ENDPOINT,payload,{form:form,lang:'es',source:'b2b',onSuccess:function(){
+      form.style.display='none';
+      document.getElementById('form-ok').style.display='block';
+      document.getElementById('form-ok').scrollIntoView({behavior:'smooth',block:'center'});
+    }});
   });
 })();
 </script>
+  <script src="/b2b-capture.js"></script>
 </body>
 </html>

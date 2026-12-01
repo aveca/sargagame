@@ -1,94 +1,24 @@
 {
-  "generatedAt": "2026-11-02T21:03:51.246Z",
+  "generatedAt": "2026-12-01T00:19:14.652Z",
   "kind": "delta",
   "changes": [
     {
-      "site": "florida",
-      "formFactor": "combined",
-      "metric": "LCP",
-      "from": 2280,
-      "to": 1483,
-      "delta": -797,
-      "kind": "improvement",
-      "crossesThreshold": false
-    },
-    {
-      "site": "gp",
-      "formFactor": "combined",
-      "metric": "LCP",
-      "from": 2444,
-      "to": 1790,
-      "delta": -654,
-      "kind": "improvement",
-      "crossesThreshold": false
-    },
-    {
       "site": "mq",
       "formFactor": "combined",
-      "metric": "LCP",
-      "from": 2220,
-      "to": 1667,
-      "delta": -553,
-      "kind": "improvement",
-      "crossesThreshold": false
-    },
-    {
-      "site": "puntacana",
-      "formFactor": "combined",
-      "metric": "LCP",
-      "from": 1624,
-      "to": 1397,
-      "delta": -227,
-      "kind": "improvement",
-      "crossesThreshold": false
-    },
-    {
-      "site": "florida",
-      "formFactor": "combined",
       "metric": "INP",
-      "from": 251,
-      "to": 352,
-      "delta": 101,
-      "kind": "regression",
+      "from": 387,
+      "to": 267,
+      "delta": -120,
+      "kind": "improvement",
       "crossesThreshold": false
     },
     {
       "site": "gp",
       "formFactor": "combined",
       "metric": "INP",
-      "from": 415,
-      "to": 487,
-      "delta": 72,
-      "kind": "regression",
-      "crossesThreshold": false
-    },
-    {
-      "site": "gp",
-      "formFactor": "combined",
-      "metric": "CLS",
-      "from": 0.54,
-      "to": 0.02,
-      "delta": -0.52,
-      "kind": "improvement",
-      "crossesThreshold": true
-    },
-    {
-      "site": "florida",
-      "formFactor": "combined",
-      "metric": "CLS",
-      "from": 0.19,
-      "to": 0,
-      "delta": -0.19,
-      "kind": "improvement",
-      "crossesThreshold": true
-    },
-    {
-      "site": "mq",
-      "formFactor": "combined",
-      "metric": "CLS",
-      "from": 0.08,
-      "to": 0.02,
-      "delta": -0.06,
+      "from": 368,
+      "to": 262,
+      "delta": -106,
       "kind": "improvement",
       "crossesThreshold": false
     }
