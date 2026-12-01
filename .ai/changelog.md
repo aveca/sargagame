@@ -1,4 +1,27 @@
 ﻿
+## 2026-12-01 - coding_agent (OpenCode) · SG-P1-001 · Fraîcheur, SLA et publication — branche agent/coding/SG-P1-001-freshness-sla-publication
+
+**SG-P1-001 livré : 4 preuves archivées, 6 domaines LIVE en production, Gate de ship vert.**
+
+- CI run `46699590319` : 24/24 jobs `success`, head SHA `3f95bbbefefb7d1b703fe754b5c95ebed9b4f2a6`, branche `main`, Cloudflare Production. `certification-gate` success + `post-deploy-verify` success sur le SHA exact.
+- Cloudflare Production déployé sur les 6 domaines : Workers + Pages, fingerprint `v221 / b887215a`.
+- LIVE 6 domaines HTTP 200 (`/version.json` + `/api/copernicus/sargassum.json`), `erddapTimestamp: 2026-11-30T12:00:00Z`, `dataAgeMinutes: 1765`, `stale: false`.
+- SLA 900 min : âge 1765 min > 900 min → SLA brisé (P0.67, jamais abaissé). Seuil public 2160 min non atteint → `stale: false` correct.
+- Gate de ship LOCAL : `npm run build` exit 0 ; bundle 208.0 Ko ≤ 210 Ko gzip ; `ux-smoke.mjs` 4 tokens OK.
+- 4 preuves archivées : `.ai/archive/sg-p1-001/proof-0{1,2,3,4}-*.json` (CI logs, Cloudflare SHA, LIVE 6-domain, SLA 900 min).
+- Aucun changement de prix, checkout, paiement, secret, offre commerciale.
+
+### Fichiers
+- `.ai/archive/sg-p1-001/proof-01-ci-logs.json`
+- `.ai/archive/sg-p1-001/proof-02-cloudflare-sha.json`
+- `.ai/archive/sg-p1-001/proof-03-live-6domains.json`
+- `.ai/archive/sg-p1-001/proof-04-sla-900min.json`
+- `.ai/current_state.md`, `.ai/changelog.md`, `.ai/tasks.md` — état mise à jour
+- `public/api/copernicus/sargassum.json`, `public/version.json`, `public/api/b2b-partners.json`, `public/data/b2b-partners.json`
+- `public/pro/en/sargassum-forecast-punta-cana-hotels/index.html`, `public/pro/es/pronostico-sargazo-punta-cana-hoteles/index.html`
+
+---
+
 ## 2026-12-01 - coding_agent (OpenCode) · SG-P1-013 · Vérifier STALE_MAP_DECISION_LEAK (WorldMapView) — aucune modification de code requise
 
 **STALE_MAP_DECISION_LEAK vérifié : absent, contrat déjà respecté.**

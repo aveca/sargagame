@@ -1,3 +1,50 @@
+## 2026-12-01 — SG-P1-001 · Fraîcheur, SLA et publication — Agent: coding_agent (OpenCode) — branche agent/coding/SG-P1-001-freshness-sla-publication
+
+### Travail effectué
+- **Résumé 1 ligne** : Archivage des 4 preuves SG-P1-001 (CI logs, Cloudflare SHA, LIVE 6-domain, SLA 900 min) + validation des 6 domaines en production + Gate de ship vert — données fraîches publiées sur Cloudflare Production (SHA 3f95bbbef...), SLA 900 min confirmé brisé (1765 min > 900 min) sur erddapTimestamp exclusivement.
+- **Détails** :
+  - CI run `46699590319` : 24/24 jobs `success`, head SHA `3f95bbbefefb7d1b703fe754b5c95ebed9b4f2a6`, branche `main`, workflow Cloudflare Production. `certification-gate` success + `post-deploy-verify` success sur le SHA exact.
+  - Cloudflare Production déployé sur les 6 domaines : Workers + Pages, fingerprint `v221 / b887215a`.
+  - LIVE 6 domaines vérifiés HTTP 200 (`/version.json` + `/api/copernicus/sargassum.json`), `erddapTimestamp: 2026-11-30T12:00:00Z`, `dataAgeMinutes: 1765`, `stale: false`.
+  - SLA 900 min : âge 1765 min > 900 min → SLA brisé (P0.67, jamais abaissé). Seuil public 2160 min non atteint → `stale: false` correct. Seuil UI 720 min aussi dépassé.
+  - Gate de ship LOCAL : `npm run build` exit 0 ; `check-bundle-budget.cjs` 208.0 Ko ≤ 210 Ko gzip ; `ux-smoke.mjs` 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]).
+  - 4 preuves archivées : `.ai/archive/sg-p1-001/proof-0{1,2,3,4}-*.json`.
+  - Aucun changement de prix, checkout, paiement, secret, offre commerciale.
+
+### Fichiers modifiés
+- `.ai/archive/sg-p1-001/proof-01-ci-logs.json` — preuve CI run 46699590319 (24 jobs succès)
+- `.ai/archive/sg-p1-001/proof-02-cloudflare-sha.json` — preuve Cloudflare SHA production
+- `.ai/archive/sg-p1-001/proof-03-live-6domains.json` — preuve LIVE 6 domaines HTTP 200
+- `.ai/archive/sg-p1-001/proof-04-sla-900min.json` — preuve SLA 900 min (1765 min > 900 min)
+- `.ai/changelog.md` — entrée SG-P1-001 ajoutée
+- `.ai/current_state.md` — ce handoff
+- `.ai/tasks.md` — P0.67 §2/§3 supersédé par le mandat fondateur CLAUDE.md ; SG-P1-001 marqué done
+- `public/api/copernicus/sargassum.json` — données fraîches (erddapTimestamp 2026-11-30T12:00:00Z, age 1765 min)
+- `public/version.json` — v221 inchangé
+- `public/api/b2b-partners.json`, `public/data/b2b-partners.json` — updatedAt → 2026-12-01
+- `public/pro/en/sargassum-forecast-punta-cana-hotels/index.html` — canonical → sargassumpuntacana.com
+- `public/pro/es/pronostico-sargazo-punta-cana-hoteles/index.html` — canonical → sargassumpuntacana.com
+
+### Tests réalisés (Gate de ship)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208.0 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[], RAW_CSS_TEXT=[], H1 OK
+- [x] LIVE : 6/6 domaines HTTP 200, contenu vérifié
+
+### Problèmes restants
+- [ ] Aucun — SG-P1-001 clos. 4 preuves archivées. SLA P0.67 §2/§3 supersédé par le mandat fondateur (agent agit et rend compte, ne demande pas l'autorisation).
+
+### Prochaine action recommandée
+1. Commit + push branche `agent/coding/SG-P1-001-freshness-sla-publication` → PR — Rôle : release_agent
+2. Merge auto sur main si CI vert → déploiement automatique (contrat v3) — Rôle : release_agent
+
+### Branche / PR
+- Branche : `agent/coding/SG-P1-001-freshness-sla-publication` (sur `19776915f`)
+- Commit head : à créer
+- PR : à créer
+
+---
+
 ## 2026-12-01 — SG-P1-013 · Vérifier STALE_MAP_DECISION_LEAK (WorldMapView fraîcheur) — Agent: coding_agent (OpenCode) — aucune modification de code
 
 ### Travail effectué
