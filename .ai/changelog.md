@@ -1,4 +1,18 @@
 ﻿
+## 2026-12-01 - coding_agent (OpenCode) · SG-CRO-AHA-002 P1 Plan B · déploiement prod · branche agent/ux/sg-cro-aha-002-plan-b-freshness → main (commit 64c42b36f, PR #1566)
+
+**SG-CRO-AHA-002 P1 Plan B déployé en production sur les 6 domaines — vérifié live.**
+
+- Plan B extrait dans `src/PlanBRail.jsx` (chunk lazy `PlanBRail-*.js`, 6.70 kB / 2.89 kB gzip), rendu une seule fois (canonique) sous `<Suspense fallback={null}>` dans `BeachSheet`, états loading/empty/error/success gérés.
+- `PLANB_ON` activé par défaut (`return true`), rollback `?planb=0`.
+- Gate fraîcheur P0 : `isSatelliteFresh12h(sargData)` requis dans BeachSheet + BeachSheetComic.
+- Build Vite `VITE_REGION=puntacana` exit 0 ; bundle 207.5 Ko gzip ≤ 210 Ko ; ux-smoke 4 tokens OK ; tests 219/221 (2 échecs pré-existants non liés à PlanB).
+- Push `HEAD:main` accepté (`2be89bcc3` → `64c42b36f`), déploiement auto Cloudflare Production déclenché.
+- Live vérifié HTTP 200 sur 6/6 domaines : sargasses-martinique.com, sargasses-guadeloupe.com, sargassummiami.com, sargassumpuntacana.com, sargassumcancun.com, sargazotulum.com.
+- Aucun changement de prix, checkout, webhook, secrets, paiement CB réel.
+
+---
+
 ## 2026-12-01 - coding_agent (OpenCode) · TASK-P1-012 · déploiement prod · branche agent/coding/TASK-P1-012 → main (commit 6dbb969a6)
 
 **TASK-P1-012 livré en production sur sargassumpuntacana.com — vérifié live.**

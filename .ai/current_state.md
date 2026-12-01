@@ -1,4 +1,40 @@
-## 2026-12-01 — TASK-P1-012 livré en production — Agent: coding_agent (OpenCode) — branche agent/coding/TASK-P1-012 → main (commit 6dbb969a6)
+## 2026-12-01 — SG-CRO-AHA-002 P1 Plan B déployé en production — Agent: coding_agent (OpenCode) — branche agent/ux/sg-cro-aha-002-plan-b-freshness → main (commit 64c42b36f, PR #1566)
+
+### Travail effectué
+- **Résumé 1 ligne** : Plan B rendu canonique dans la fiche plage vivante (BeachSheet), activé par défaut (rollback `?planb=0`), déployé sur les 6 domaines via push main → Cloudflare Production.
+- **Détails** :
+  - Merge de la branche `agent/ux/sg-cro-aha-002-plan-b-freshness` (commit `318f47def`) dans `main` → merge commit `64c42b36f`, pushé sur `origin/main`.
+  - `LazyPlanBPanel` extrait dans `src/PlanBRail.jsx` (chunk lazy `PlanBRail-*.js`, 6.70 kB / 2.89 kB gzip), rendu une seule fois sous `<Suspense fallback={null}>`.
+  - `PLANB_ON` au niveau module : `return true` (activé par défaut), rollback `?planb=0`.
+  - Gate fraîcheur P0 : `isSatelliteFresh12h(sargData)` requis dans BeachSheet + BeachSheetComic.
+  - Build Vite `VITE_REGION=puntacana` exit 0 ; bundle 207.5 Ko gzip ≤ 210 Ko ; UX smoke 4 tokens OK ; tests 219/221 (2 échecs pré-existants non liés à PlanB).
+  - Aucun changement de prix, checkout, webhook, secrets, paiement CB réel.
+
+### Fichiers modifiés
+- `src/PlanBRail.jsx` — composant Plan B extrait, chunk lazy
+- `src/Sargasses_PROD.jsx` — `LazyPlanBPanel` sous `<Suspense>`, `PLANB_ON`, render point PlanB, doublons supprimés
+- `.ai/changelog.md`, `.ai/current_state.md` — état mise à jour
+
+### Tests réalisés (Gate de ship)
+- [x] `VITE_REGION=puntacana npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 207.5 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → FUNNEL_REACHED=map+fiche+paywall, ERRORS=[STALE_MAP_DECISION_LEAK pré-existant], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]
+- [x] Tests unitaires : 219/221 OK (2 échecs pré-existants non liés à PlanB)
+- [x] Live : 6/6 domaines HTTP 200 (martinique, guadeloupe, miami, puntacana, cancun, tulum) — contenu servi, déploiement Cloudflare Production confirmé
+
+### Problèmes restants
+- [ ] STALE_MAP_DECISION_LEAK dans ux-smoke (pré-existant, WorldMapView, hors périmètre PlanB)
+
+### Prochaine action recommandée
+1. Aucune — déploiement terminé et vérifié live sur les 6 domaines.
+
+### Branche / PR
+- Branche : `agent/ux/sg-cro-aha-002-plan-b-freshness`
+- Commit head : `64c42b36f` (merge sur main)
+- PR : #1566 (https://github.com/aveca/sargagame/pull/1566)
+- SHA production : `64c42b36f`
+
+---
 
 ### Travail effectué
 - **Résumé 1 ligne** : TASK-P1-012 (canonical Punta Cana + formulaire B2B landing hôtelière ES) déployé en prod sur sargassumpuntacana.com et vérifié live HTTP 200.
