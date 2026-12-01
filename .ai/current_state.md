@@ -1,3 +1,40 @@
+## 2026-12-01 16:00 UTC · Agent: growth_agent (OpenCode) — SG-CRO-PERFORMANCE-002 — branche agent/growth/sg-cro-perf-002
+
+### Travail effectué
+- **Résumé 1 ligne** : honnêteté de fraîcheur (« temps réel/en direct » non fondés) corrigée sur les surfaces réellement servies + clarté commerciale sur /offres/ (générateur, car `prepare-ftp` régénère la page).
+- **Découverte Structurante** : la production ne sert pas `public/offres/index.html` ni `public/premium/index.html` — `prepare-ftp` (workflow cloudflare-production.yml) régénère ces deux pages via `write-commercial-pages.cjs`. Preuve LIVE : `/offres/` = 4 244 o avec « Choisir ce pass » (markup inexistant dans `public/`). Mes premiers edits sur `public/offres/` et `public/premium/` ont été **reverts** (inertes) ; les correctifs sont dans `scripts/lib/offers-page.cjs` et `scripts/lib/premium-page.cjs`.
+- **Livré** : générateur /offres/ enrichi (note « mêmes fonctions, durée différente », section « Comment ça marche, concrètement », CTA passes 104×21 px → ≥44 px, liens de pied agrandis) ; /premium/ + /pass/ « carte en direct » → « carte satellite » ; `src/Sargasses_PROD.jsx:6227` « état en temps réel » → « état mesuré au satellite » ; 2 pages Pro `relTime()` « EN DIRECT · il y a X » → « dernière observation satellite · il y a X » (mentait sur donnée vieille de 31 h).
+- **Vérifié** : page réellement générée rendue en headless iPhone 13 (CTA ≥44 px, 0 cible <44 px, 0 erreur JS) ; gate complet vert (build, budget 208,1/210, tests 224/224, smoke 4 tokens). NON ENCORE merged/déployé au moment de l'écriture.
+
+### Fichiers modifiés
+- `scripts/lib/offers-page.cjs` — clarté + CTA tactiles sur /offres/ (FR/EN/ES), aucun prix/lien touché
+- `scripts/lib/premium-page.cjs` — « carte en direct » → « carte satellite » (FR/EN/ES)
+- `public/pass/index.html` — « carte en direct » → « carte satellite »
+- `src/Sargasses_PROD.jsx` — copie honnêteté onboarding (état mesuré au satellite)
+- `public/pro/barrieres-vs-prevision/index.html`, `public/pro/cout-sargasses-hotel/index.html` — relTime + pill honnêtes
+- `.ai/changelog.md`, `.ai/current_state.md`, `.ai/tasks.md` — handoff
+
+### Tests réalisés
+- [x] npm run build → exit 0
+- [x] check-bundle-budget → 208,1/210 Ko gzip
+- [x] npm test → 224/224 fichiers OK
+- [x] ux-smoke → exit 0, ERRORS=[], RM_INFINITE=[]
+- [x] rendu navigateur réel de la page générée (iPhone 13 headless, 0 cible <44 px, 0 erreur JS)
+- [ ] CI PR + merge + vérif LIVE des 6 domaines (après push)
+
+### Problèmes restants
+- [ ] `scripts/lib/month-pages.cjs` : « Verdict en direct » / « Voir la carte en direct → » — même classe de claim non fondé, générateur SEO (territoire Growth) → mission dédiée, voir .ai/tasks.md
+- [ ] Vérification LIVE post-déploiement des 6 domaines (fraîcheur affichée, CTA, 0 erreur console)
+
+### Prochaine action recommandée
+1. Merger la PR (CI verte) → déploiement automatique via cloudflare-production.yml → vérifier les 6 domaines LIVE + mesurer avant/après sur /offres/ — Rôle : release
+2. Mission SEO dédiée : honnêteté des pages mois (month-pages.cjs) — Rôle : growth
+
+### Branche / PR
+- Branche : `agent/growth/sg-cro-perf-002`
+- PR : à créer
+- Commit head : à pourvoir
+
 ## 2026-12-01 18:45 UTC · Agent: data_agent (OpenCode) — SG-P1-002 — branche agent/data/SG-P1-002-erddap-freshness-recovery
 
 ### Travail effectué
