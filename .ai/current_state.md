@@ -1,3 +1,43 @@
+## 2026-12-01 — SG-CRO-AHA-002 — preuve de rendu PRODUCTION fiable + contrôle live 6 domaines — Agent: coding_agent / qa (OpenCode) — branche agent/ux/sg-cro-aha-002-planb-hardening (PR #1569, commit d2f56c7bc)
+
+### Travail effectué
+- **Résumé 1 ligne** : le script de preuve contre la production est maintenant fiable et honnête — deux pièges de mesure identifiés et corrigés, 4 scénarios PASS sur le domaine live, plus un contrôle **sans interception** qui confirme qu'aucune recommandation Plan B n'est publiée en régime daté.
+- **Détails** :
+  - **Piège 1 — la fiche SEO statique recouvre le SPA.** `/plages/:slug` est d'abord rendu par le serveur en fiche statique `#sg-fiche-dive` (`position:fixed`, plein écran, copy « Voir la preuve · DÉFILE · MESURÉ AU SATELLITE » générée par `scripts/lib/fiche-dive-assets.cjs`), **par-dessus** laquelle le SPA hydrate la vraie fiche (`.bsc-sheet` + bandeau verdict + rail Plan B). Les captures initiales montraient donc la couche statique (données réelles du build, 30 h), pas l'app. Le script masque `#sg-fiche-dive` **dans le navigateur uniquement** (`hidden` + `display:none`) : aucune publication, aucun appel d'écriture, le SPA reste le sujet mesuré.
+  - **Piège 2 — `locator.screenshot()` ne cadre pas le rail.** La sheet a un scroll interne + un en-tête sticky, et le rail comic est un **frère** du bandeau verdict (pas un enfant) : le DOM mesuré était juste, la capture était fausse. Méthode retenue : `scrollIntoView({block:'start'})` → relecture du `getBoundingClientRect()` → capture **viewport** (jamais de clip supposé, jamais de `fullPage`). Le DOM mesuré reste la référence, la capture ne sert qu'à l'œil.
+  - **Piège 3 — comptage des cartes.** Le rail comic contient 3 plages propres + 1 bouton « Voir sur la carte » + le soft-ask géoloc « 📍 Trier par distance » = 5 `<button>` pour 3 plages. Les cartes sont comptées via `aria-label` (« …, propre, score NN/100 ») ; `cards=3` est maintenant exact.
+  - **Preuve prod (interception navigateur, SHA `3f95bbbe`)** : `PLANB_COMIC-FRESH present rail=1 cards=3 dists=[env. 30/28/27 min] h=392 top=57 inVP=true`, `PLANB_CHASSE-FRESH present rail=1 cards=3 dists=[~4 km ×3] h=373 top=165 inVP=true`, `PLANB_CHASSE-ROLLBACK rail=0` (contrat `?planbcomic=0`), `PLANB_COMIC-ROLLBACK rail=0` (contrat `?planb=0`), `PLANB_ERRORS=[]`, `PLANB_PROD=PASS`. Contenu réel affiché : « SARGASSES SUR TA PLAGE AUJOURD'HUI / PAS GRAVE — 3 PLAGES PROPRES PRÈS DE TOI / EN DIRECT · il y a 2 h », Anse Charpentier 82/100 env. 30 min, Grande Anse du Carbet 77/100 env. 28 min, Anse Caritan/Plage du Bourg/Plage des Boucaniers 63/100 ~4 km (côté chasse), CTA « ★ Activer mon alerte ».
+  - **Preuve live SANS interception (payload réel)** : `erddapTimestamp` 2026-11-30T12:00:00Z (30 h), fiche SPA ouverte, verdict honnête « À VÉRIFIER · DERNIER STATUT OBSERVÉ · IL Y A 30 H · MESURÉ AU SATELLITE », `railCount=0` → aucune recommandation Plan B publiée en régime daté : contrat P0 tenu en production.
+  - **Contrôle des scores affichés** : 82/77/63 viennent de `sargassum.json` (`afai` 0.17/0.05…), jamais d'une constante. Les trois plages à 63 partagent `afai=0.05` (même niveau satellite) — cohérent, pas de donnée inventée. `beaches-list.json` porte un `status` statique parfois divergent (ex. `mq004` = `moderate`) mais l'app priorise le statut satellite : comportement correct, la source scientifique reste la référence.
+  - **Live 6 domaines** : HTTP 200 sur `/`, `/version.json`, fiche plage, API données ; `stale=false`.
+
+### Fichiers modifiés
+- `scripts/planb-render-check-prod.mjs` — **ajouté** (preuve de rendu prod) : masquage fiche SEO dans le navigateur, capture viewport après `scrollIntoView`, comptage des cartes via `aria-label`, extraction des distances, sortie greppable
+
+### Tests réalisés (Gate de ship)
+- [x] `node scripts/planb-render-check-prod.mjs` (PLANB_BASE=https://sargasses-martinique.com) → `PLANB_PROD=PASS`, `PLANB_ERRORS=[]`, 4 scénarios, 6 captures
+- [x] Contrôle live sans interception → `railCount=0`, verdict daté honnête (30 h)
+- [x] Contrôle payload prod → scores/districts réels (sargassum.json), aucune constante
+- [x] Script de preuve uniquement : aucun build/bundle impacté (aucun `src/` touché)
+
+### Problèmes restants
+- [ ] Le 3e plage propre du rail comic demande un swipe horizontal (carrou `overflow-x:auto`) alors que le titre annonce « 3 plages propres » : découvrable mais à surveiller côté conversion (P2)
+- [ ] PR #1569 à merger (CI en cours) — script de preuve seulement
+- [ ] TASK-P1-014 (P2) : comparatif Gratuit/Premium — pas encore commencé
+- [ ] `.vault/` non suivi dans le worktree de backup (hors périmètre, sécurité)
+- [ ] Nettoyage : scripts `tmp-prod-*.mjs`, serveur preview 4173, worktrees morts
+
+### Prochaine action recommandée
+1. Merger PR #1569 (CI verte) puis TASK-P1-014 comparatif Gratuit/Premium — Rôle : ui/product
+2. Nettoyage des scripts temporaires `tmp-prod-*.mjs` — Rôle : coding_agent
+
+### Branche / PR
+- Branche : `agent/ux/sg-cro-aha-002-planb-hardening`
+- PR : #1569
+- Commit head : `d2f56c7bc`
+
+---
+
 ## 2026-12-01 ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼┬½ SG-CRO-AHA-002 P1 durcissement + preuve de rendu rÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│elle ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼┬½ Agent: coding_agent (OpenCode) ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼┬½ branche agent/ux/sg-cro-aha-002-planb-hardening
 
 ### Travail effectuÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│
