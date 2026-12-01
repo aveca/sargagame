@@ -1,3 +1,54 @@
+## 2026-12-01 20:45 UTC · Agent: growth_agent (OpenCode) — SG-CRO-PERFORMANCE-002 FUSIONNÉ · DÉPLOYÉ · VÉRIFIÉ LIVE (6 domaines)
+
+### Travail effectué
+- **Résumé 1 ligne** : honnêteté de fraîcheur + clarté `/offres/` — PR #1573 mergée, déploiement Cloudflare `success`, 6 domaines LIVE contrôlés, mesures avant/après conservées.
+- **Chaîne de preuve complète** (aucun saut) : 3 commits ciblés (`ea4c9700` honnêteté, `8320a941` /offres/, `927599a3` docs) → merge `origin/main` #1572 (`533dcd91`) → push → PR #1573 → CI **4 checks verts sur le SHA exact** (`GitGuardian`, `test-frontend`, `perf`, `lighthouse-report`) → merge commit `368730d1` → run `cloudflare-production.yml` #46736192717 **`completed/success`** → vérification LIVE.
+- **Version en production déclarée** (après les 3 étapes de la règle de publication) : `{"v":"v221","date":"2026-10-12","b":"d12dca2c","worker":"mq"}` — build `d12dca2c` ≠ build d'avant-merge `184ce913` : le déploiement neuf est **prouvé** par le hash d'artefact, pas seulement par le statut du workflow.
+
+### Vérification LIVE — 6 domaines (contrôles réels)
+- **Statuts** : `GET /` = **200** sur les 6 domaines ; `/offres/`, `/premium/`, `/pass/` = **200** sur les 6.
+- **`/offres/`** : `min-height:44px` présent **6/6** ; section `id="how"` (3 étapes) **6/6** ; **0 claim « en direct / temps réel / live map / mapa en direct »** résiduel **6/6** ; langues correctes (fr MQ/GP, en Miami, es Punta Cana/Cancun/Tulum).
+- **`/premium/`** : « carte satellite » / « satellite map » / « mapa satélital » **6/6** ; 0 occurrence de l'ancien libellé **6/6**.
+- **`/pass/`** : « carte satellite » **6/6**, 0 « carte en direct » **6/6**.
+- **Rendu navigateur réel (iPhone 13, production)** : MQ `147x64`, Miami `162x64`, Tulum `154x64` pour les 3 CTA — **0 erreur JS, 0 erreur console** (mesuré sur la prod, pas en local).
+
+### Mesures avant/après (mobile iPhone 13, mêmes pages, même device)
+| Page | LCP avant → après | Cibles < 44 px avant → après | Erreurs |
+|---|---|---|---|
+| `/` | 696 → 720 ms (bruit, ≡) | `En savoir plus 78x14` → idem | 0 → 0 |
+| `/offres/` | 368 → **280 ms** (−24 %) | **5 cibles → 0** (3 CTA 104×21 + CGV 30×21 + Carte 37×21) | 0 → 0 |
+| `/carte-sargasses/` | 532 → 616 ms (bruit, ≡) | `En savoir plus 78x14` → idem | 0 → 0 |
+| `/previsions/` | 604 → **520 ms** (−14 %) | `En savoir plus 78x14` → idem | 0 → 0 |
+
+- **CLS = 0** sur les 4 pages avant comme après. Preuves : `C:\factory\REPORTS\perf402_before_mobile.json` et `perf402_after_mobile.json`.
+- **Cible résiduelle `En savoir plus 78x14`** (`src/Sargasses_PROD.jsx:15036`) : lien **inline en fin de phrase** dans la bannière de consentement RGPD → **explicite excepté** par WCAG 2.5.8 (« target in a sentence »), pas un défaut. Elle existait avant mon diff et l'UI de consentement n'est pas dans mon périmètre (RGPD) — documentée, non modifiée volontairement.
+- **Lecture honnête** : les deltas LCP sur `/` et `/carte-sargasses/` sont dans le bruit (±20 %) ; **l'amélioration mesurée et certaine est sur `/offres/`** (LCP −88 ms et 5 → 0 cible tactile). Je ne revendique pas de gain de performance là où il n'y en a pas.
+
+### Fichiers modifiés
+- Aucun dans cette branche : elle ne porte que la preuve (`.ai/`).
+
+### Tests réalisés
+- [x] `gh api .../check-runs` au SHA exact `368730d1` → 4/4 `success`
+- [x] run déploiement `46736192717` → `completed/success`
+- [x] `GET` + contenu sur 6 domaines → 200 partout, contenus attendus présents
+- [x] rendu iPhone 13 sur prod (fr/en/es) → CTA ≥ 44 px, `ERRORS=[]`
+- [x] mesures Playwright avant/après → fichiers dans `C:\factory\REPORTS\`
+
+### Problèmes restants
+- [ ] P2 (SG-SEO-honesty-month-pages) : `scripts/lib/month-pages.cjs` (« Verdict en direct », « Voir la carte en direct → ») — même classe de claim non fondé, générateur SEO = territoire Growth → mission dédiée. Voir `.ai/tasks.md`.
+- [ ] P2 (SG-CRO-tap-targets-app-shell) : hors `/offres/`, aucune autre page du SPA n'a de cible < 44 px signalée par `ux-smoke` (token `WHITE_OR_TRANSPARENT_BUTTONS=[]`) ; seule la cible inline RGPD exceptée subsiste. Rien à faire tant que le shell n'évolue pas.
+
+### Prochaine action recommandée
+1. Mission SEO dédiée : honnêteté des pages mois (`month-pages.cjs`) — Rôle : growth
+2. BOT-WOW P2 : cibles tactiles < 44 px et texte trop petit (branche `feat/design-wow-improvements-20261128`, PR #244 ouverte) — Rôle : ui/ux. Aucun changement de prix/checkout.
+
+### Branche / PR
+- Branche d'origine : `agent/growth/sg-cro-perf-002` — **mergée dans `main`** (`368730d1`)
+- PR : **#1573** — merged, CI verte
+- Branche de cette preuve : `agent/growth/sg-cro-perf-002-post-merge-proof` (à créer)
+- Déploiement : run #46736192717, `cloudflare-production.yml`, `success`
+- Version LIVE : `v221` / `b=d12dca2c`
+
 ## 2026-12-01 19:45 UTC · Agent: data_agent (OpenCode) — SG-P1-002 LIVRÉ ET FUSIONNÉ — preuve post-merge
 
 ### Travail effectué

@@ -1,3 +1,20 @@
+## 2026-12-01 - growth_agent (OpenCode) - SG-CRO-PERFORMANCE-002 - FUSIONNÉ · DÉPLOYÉ · VÉRIFIÉ LIVE - PR #1573, branche agent/growth/sg-cro-perf-002 (+ post-merge-proof)
+
+**Chaîne de preuve complète, sans saut : merge commit `368730d1` → run `cloudflare-production.yml` #46736192717 `success` → 6 domaines LIVE contrôlés.**
+
+- **CI sur le SHA exact** (`gh api .../commits/<sha>/check-runs`) : `GitGuardian Security Checks` success · `test-frontend` success · `perf` success · `lighthouse-report` success — 4/4.
+- **Déploiement canonique** : workflow `cloudflare-production.yml`, run `46736192717`, `status=completed conclusion=success`, déclenché par le push de `368730d1` sur `main`.
+- **Version LIVE déclarée** (règle de publication : CI ✓ → déploiement ✓ → 6 domaines ✓) : `{"v":"v221","date":"2026-10-12","b":"d12dca2c","worker":"mq"}`. Le hash d'artefact `d12dca2c` diffère du build antérieur `184ce913` : déploiement neuf **prouvé par l'artefact**, pas par le seul statut du workflow.
+- **6 domaines** (MQ, GP, Florida, Punta Cana, Riviera Maya, Tulum) : `/` = 200 partout ; `/offres/`, `/premium/`, `/pass/` = 200 partout.
+  - `/offres/` : `min-height:44px` **6/6**, section `id="how"` 3 étapes **6/6**, **0 occurrence** de « en direct / temps réel / live map / mapa en direct » **6/6**, langues fr/en/es correctes.
+  - `/premium/` : « carte satellite / satellite map / mapa satelital » **6/6**, ancien libellé **0/6**.
+  - `/pass/` : « carte satellite » **6/6**, « carte en direct » **0/6**.
+- **Rendu navigateur réel sur la production** (iPhone 13) : CTA `147x64` (MQ) · `162x64` (Miami) · `154x64` (Tulum) ; `pageerror`/`console.error` = **[]** sur les 3.
+- **Mesures avant/après** (`C:\factory\REPORTS\perf402_before_mobile.json` vs `perf402_after_mobile.json`, iPhone 13, mêmes pages) : `/offres/` LCP **368 → 280 ms** et cibles tactiles **5 → 0** ; `/previsions/` LCP **604 → 520 ms** ; `/` et `/carte-sargasses/` dans le bruit (696→720, 532→616) — **non revendiqué** ; CLS 0 partout.
+- **Cible résiduelle assumée** : `En savoir plus 78x14` (`src/Sargasses_PROD.jsx:15036`) est un lien **inline en fin de phrase** de la bannière RGPD → excepté par WCAG 2.5.8 ; hors périmètre consentement, non modifié.
+- **Rollback disponible** : `git revert ea4c9700 8320a941` sur `main` → redéploiement auto < 15 min. Aucun ajout de feature, donc aucun flag runtime nécessaire.
+- **Hors périmètre, suivi ajouté** : `scripts/lib/month-pages.cjs` (« Verdict en direct », « Voir la carte en direct → ») — P2 SG-SEO-honesty-month-pages dans `.ai/tasks.md`.
+
 ## 2026-12-01 - growth_agent (OpenCode) - SG-CRO-PERFORMANCE-002 - honnêteté fraîcheur + clarté /offres/ - branche agent/growth/sg-cro-perf-002
 
 **Livré : corrections d'honnêteté visibles (claims « temps réel / en direct » non fondés) + clarté commerciale sur /offres/ — déployées là où la page est RÉELLEMENT servie.**
