@@ -1,5 +1,17 @@
 ﻿
-## 2026-12-01 - coding_agent (OpenCode) · SG-CRO-AHA-002 P1 Plan B · déploiement prod · branche agent/ux/sg-cro-aha-002-plan-b-freshness → main (commit 64c42b36f, PR #1566)
+## 2026-12-01 - coding_agent (OpenCode) · SG-P1-013 · Vérifier STALE_MAP_DECISION_LEAK (WorldMapView) — aucune modification de code requise
+
+**STALE_MAP_DECISION_LEAK vérifié : absent, contrat déjà respecté.**
+
+- `src/lib/world-map-freshness.mjs` : `worldMapFreshness(source, erddapTimestamp, lang)` utilise exclusivement `erddapTimestamp` (jamais `updatedAt`, jamais le champ `stale` du payload). `wmDecisionAvailable = valid && age < 12h`.
+- Quand `wmDecisionAvailable=false` : `b.days[day]=null`, pins gris `#9aa0a8`, labels=0, pas de décision premium, pas de frise prévision.
+- Couleurs pins : `#B87A00` (≥36h/oublié), `#667085` (12–36h), `#00786C` (<12h) — respectées.
+- Preuve ux-smoke (Chromium, localhost:4173, iPhone 12) :
+  - Stale (erddapTimestamp -48h, stale=false trompeur) : pinCount=53, tous `#9aa0a8`, labels=0, stalePill=true → ERRORS=[]
+  - Fresh (erddapTimestamp -2h) : pinCount=53, pins colorés (`#22C55E`, `#E8522A`, `#B87A00`…), labels=53, freshPill=true, stalePill=false → FRESH_OK=true
+- Gate de ship : `npm run build` exit 0 ; `check-bundle-budget.cjs` 208.0 Ko ≤ 210 Ko ; `ux-smoke.mjs` 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]) ; aucun `.php` touché.
+
+---
 
 **SG-CRO-AHA-002 P1 Plan B déployé en production sur les 6 domaines — vérifié live.**
 

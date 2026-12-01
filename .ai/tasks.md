@@ -77,6 +77,13 @@
 - **Estimation** : 3h
 - **Statut** : [x] done by coding_agent
 
+### SG-P1-013 Vérifier STALE_MAP_DECISION_LEAK (WorldMapView fraîcheur)
+- **Priorité** : P1
+- **Rôle** : coding_agent
+- **Description** : Vérifier qu'aucune décision de carte n'est rendue avec une donnée satellite stale (>12h). `worldMapFreshness(source, erddapTimestamp, lang)` utilise déjà `erddapTimestamp` exclusivement (pas `updatedAt`), `wmDecisionAvailable = valid && age < 12h` gère pins gris `#9aa0a8` + labels 0 + pas de décision premium quand false. Aucune fuite détectée : ux-smoke stale (48h) → pins tous `#9aa0a8`, labels=0, stalePill=true ; fresh (2h) → pins colorés, labels>0, freshPill=true.
+- **Estimation** : 45 min
+- **Statut** : [x] done by coding_agent — aucune modification de code requise, contrat déjà respecté, gate de ship vert (build exit 0, bundle 208.0 Ko ≤ 210 Ko, ux-smoke 4 tokens OK)
+
 ---
 
 ## P2 — Backlog normal

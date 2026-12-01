@@ -1,3 +1,38 @@
+## 2026-12-01 — SG-P1-013 · Vérifier STALE_MAP_DECISION_LEAK (WorldMapView fraîcheur) — Agent: coding_agent (OpenCode) — aucune modification de code
+
+### Travail effectué
+- **Résumé 1 ligne** : STALE_MAP_DECISION_LEAK vérifié — absent, le contrat de fraîcheur est déjà respecté dans `src/lib/world-map-freshness.mjs` et `src/WorldMapView.jsx`.
+- **Détails** :
+  - `worldMapFreshness(source, erddapTimestamp, lang)` utilise exclusivement `erddapTimestamp` (pas `updatedAt`, pas le champ `stale` du payload). `wmDecisionAvailable = valid && age < 12h`.
+  - Quand `wmDecisionAvailable=false` : `b.days[day]=null`, pins gris `#9aa0a8`, labels=0, pas de décision premium, pas de frise prévision (beachList l.493-532).
+  - Couleurs pins : `#B87A00` (≥36h), `#667085` (12–36h), `#00786C` (<12h) — respectées (l.16).
+  - Preuve ux-smoke sur `http://localhost:4173` (Chromium, iPhone 12 + desktop 1440×900) :
+    - Stale (erddapTimestamp -48h, `stale=false` + `updatedAt` récent trompeurs) : pinCount=53, tous `#9aa0a8`, labels=0, stalePill=true → `ERRORS=[]`
+    - Fresh (erddapTimestamp -2h) : pinCount=53, pins colorés, labels=53, freshPill=true, stalePill=false → FRESH_OK=true
+  - Unit test `tests/unit/worldmap-pill-freshness.test.cjs` : 57 assertions PASS (contrat fresh/stale, FR/EN/ES).
+
+### Fichiers modifiés
+- Aucun (code déjà correct). Uniquement documentation : `.ai/tasks.md`, `.ai/changelog.md`, `.ai/current_state.md`.
+
+### Tests réalisés (Gate de ship)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208.0 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]
+- [x] `node tests/unit/worldmap-pill-freshness.test.cjs` → 57/57 PASS
+- [x] Test fraîcheur manuel (fresh 2h) : pins colorés + labels > 0 + freshPill → OK
+
+### Problèmes restants
+- [ ] Aucun — SG-P1-013 clos, aucun défaut détecté.
+
+### Prochaine action recommandée
+1. Aucune — SG-P1-013 terminé. Consulter `.ai/tasks.md` pour la prochaine priorité.
+
+### Branche / PR
+- Branche : aucune (pas de modification de code)
+- Commit : aucun
+
+---
+
 ## 2026-12-01 — SG-CRO-AHA-002 P1 Plan B déployé en production — Agent: coding_agent (OpenCode) — branche agent/ux/sg-cro-aha-002-plan-b-freshness → main (commit 64c42b36f, PR #1566)
 
 ### Travail effectué
