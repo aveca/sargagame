@@ -1,3 +1,18 @@
+## 2026-12-01 - data_agent (OpenCode) - SG-P1-002 suite : Sentinel false-positive structurel corrigé (cause cadence) - PR #1576, branche agent/data/SG-SENTINEL-cadence, mergée sur main (merge commit 9d6d2aa29)
+
+**BUG-2026-015 / #1117 — le Sentinel `live-production-sentinel` n'est plus structurellement rouge.** NOAA AOML publie 1 composite AFAI par jour (libellé (N-1)T12:00Z) : l'âge dépasse donc structurellement les 900 min de ~03:00Z jusqu'au dépôt suivant (~19 h/nuit). Le SLA 900 min n'est **jamais abaissé** ; seule la CAUSE du dépassement est nommée.
+
+- `scripts/lib/publication-cadence.cjs` (nouveau) : vocabulaire partagé `evaluatePublicationCadence` / `isStructuralCadence` / `PUBLICATION_DEADLINE_MINUTES` (deadline libellé+20h = 08:00Z), consommé par le Sentinel et la sonde ERDDAP (API publique inchangée).
+- `scripts/autopilot/live-production-sentinel.cjs` : `checkDomain()` classe `cadence`+`cause` (STRUCTURAL_CADENCE / PUBLICATION_OVERDUE / UNVERIFIED_CAUSE) ; `buildReport()` décompte structuralBreaches vs realBreaches ; seul realBreaches fait ok=false ; annotations `::warning` (structurel) / `::error` (overdue).
+- `scripts/probe-erddap-capture-window.cjs` : refactoré sur la lib partagée (pas de duplication).
+- Tests : `live-production-sentinel.test.cjs` (+6 cas, 51 assertions PASS) ; `live-satellite-freshness-sentinel.test.cjs` (horloge déterministe + cas structurel/overdue, 32 assertions PASS) ; `npm test` 359/361 OK (2 échecs = copies `.claude/worktrees/`, hors contrat, préexistantes) ; `npm run build` exit 0.
+- **Preuve LIVE** (6 domaines de production, lecture seule, `--skip-local`) : `LIVE_HEALTH=OK`, `incidents=0`, `operationalSlaBreaches=6` (tous STRUCTURAL_CADENCE), `realBreaches=0`, `structuralBreaches=6`, `overdueBreaches=0`, `unverifiedCauseBreaches=0`, exit 0.
+- **CI sur le SHA exact** (`a6f988b3b`) : `test-frontend` success · `perf` success · `lighthouse-report` success · `GitGuardian Security Checks` success — 4/4.
+- **Workflow sentinel déclenché sur main** : run `gh workflow run "Live Production Sentinel" --ref main` → run #46744321438 (statut à confirmer au merge de cette entrée).
+- Aucun payload build committé ; `.ai/autopilot/observations/live-production-latest.json` non versionné (non committé).
+- Rollback : `git revert a6f988b3b` sur `main` → redéploiement auto < 15 min.
+
+---
 ## 2026-12-01 - growth_agent (OpenCode) - SG-CRO-PERFORMANCE-002 - FUSIONNÉ · DÉPLOYÉ · VÉRIFIÉ LIVE - PR #1573, branche agent/growth/sg-cro-perf-002 (+ post-merge-proof)
 
 **Chaîne de preuve complète, sans saut : merge commit `368730d1` → run `cloudflare-production.yml` #46736192717 `success` → 6 domaines LIVE contrôlés.**
