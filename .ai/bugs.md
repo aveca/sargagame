@@ -7,6 +7,14 @@
 
 ## 🟥 Non résolus
 
+### BUG-2026-018 — Copy marketing morte `premiumFeatures` : « Sans pub » / prix legacy « 4,99 €/mois » encore présents dans le bundle (jamais rendus, dette à purger)
+
+- **Date** : 2026-12-01 · **Sévérité** : **P3** — **aucun utilisateur ne voit cette copie** (clé non consommée), mais c'est exactement le type de promesse non tenue que la mission SG-CRO-AHA-002 retire du comparatif, et elle est **toujours servie dans le bundle de production** sur les 6 domaines.
+- **Fichiers** : `src/Sargasses_PROD.jsx:1508` (fr), `:1574` (en), `:1640` (es) — tableau `premiumFeatures` contenant « Accès complet immédiat — 4,99 €/mois, annulable en 2 clics », « Sans pub · Sans engagement · Paiement unique » / « No ads · One-time payment · Instant access » / « Sin anuncios · Pago único · Acceso inmediato » · `design/STORY/10-ROLLOUT-AND-COHERENCE.md:63` et `:93` (dette déjà recensée, priorité « Critical / Ship-now »)
+- **Description (mesurée)** : `grep -r premiumFeatures` sur tout le dépôt → **3 occurrences, 0 lecture** : la clé n'est consommée par aucun composant, aucun rendu, aucune API. La preuve bundle confirme la présence des chaînes dans l'asset de production (ex. `sargassumpuntacana.com` → bundle contient « Sin anuncios ») alors que **la preuve navigateur de la même page ne les affiche pas** (`COMPARE_FORBIDDEN_IN_DOM=[]`). Diagnostic : **chaîne morte embarquée**, pas reliquat de table rendue. Par ailleurs « 4,99 €/mois » est un prix **périmé** (les prix réels sont historiques/plage : cf. `paywall` actuel) — un prix de stockage dormant dans un bundle livré est un risque d'alignement commercial s'il est un jour rendu par erreur.
+- **Reproduction** : (1) `grep -rn premiumFeatures .` → 3 lignes, aucune consommation ; (2) `grep -c "Sans pub"` dans le bundle servi par `https://sargasses-martinique.com/api/...` → présent ; (3) sonde navigateur sur le paywall → jamais affiché.
+- **Plan / décision fondateur requise (AUCUN correctif produit dans cette PR)** : supprimer la clé morte (ou la rebrancher sur des bénéfices réels) dans une PR **dédiée**, car `Sargasses_PROD.jsx` est un fichier **money-path** touché en fin de mission sans besoin produit. Justification de ne PAS le faire ici : le correctif n'a **aucun effet utilisateur** (0 rendu), le risque d'un contact sur le fichier money-path à quelques minutes de la livraison est supérieur au gain, et la dette est déjà tracée dans le doc de cohérence. **Critère de recette** : grep bundle prod → `Sans pub|No ads|Sin anuncios|4,99 €/mois` absents ; `premiumFeatures` absente de `src/`.
+
 ### BUG-2026-017 — le skin comic écrase TOUT style inline des boutons (`!important`) : les styles inline du paywall sont morts en thème par défaut
 
 - **Date** : 2026-11-29 — **Sévérité** : **P2** (pas de casse, mais deux « correctifs » inline déjà écrits dans le code ne font RIEN)

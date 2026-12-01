@@ -1,3 +1,35 @@
+## 2026-12-01 — TASK-P1-014 (suite 3) : PREUVE PROD 6 DOMAINES après déploiement `7ac1be87f` — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty
+
+### Travail effectué
+- **Résumé 1 ligne** : production vérifiée sur les 6 domaines — comparatif honnête 4 lignes rendu partout dans la bonne langue, Plan B (carte → verdict → paywall) rendu partout, rollback absent partout — après correction de 3 défauts de HARNAIS (aucun défaut produit restant).
+- **État PROD prouvé** : merge commit `7ac1be87f` (PR #1574) · run `cloudflare-production.yml` `46746044421` `success` · 6 domaines = `version.json` `{"v":"v221","b":"d4f1151c"}` HTTP 200.
+- **Preuve Plan B** : `PLANB_DOMAINS_PASS=6/6` — rail 3 cartes sur scénario frais (MQ/GP/Miami/PuntaCana/Cancun/Tulum), rail masqué sur rollback, `PLANB_ERRORS=[]` partout.
+- **Défauts de harnais corrigés (diagnostic avant correction, dans l'ordre)** :
+  1. Slug MQ codé en dur + PASS trop permissif dans `scripts/planb-render-check-prod.mjs` → remplacé par table `REGION_BEACH` région-aware (sitemap + `levels[]` de chaque domaine), garde HTTP ≥ 400, PASS = `errors.length === 0`.
+  2. Clic sur `PIN_SEL[0]` (plage au hasard) → comportement honnête du produit lu comme défaut (gp). Remplacé par le LABEL de carte `[role="button"][aria-label]` de la plage ciblée (WorldMapView.jsx:1736), `state:'attached'`.
+  3. Langue puntacana supposée `es` → produit = `en` (`regions/puntacana.json:7`), re-mesure prod = 4/4 lignes EN. Corrigé côté harnais.
+- **Dette documentée pas masquée** : BUG-2026-018 (clé morte `premiumFeatures`, « Sans pub » + « 4,99 €/mois » legacy, 0 lecture, bundle prod) — voir `.ai/bugs.md`.
+
+### Fichiers modifiés
+- `scripts/planb-render-check-prod.mjs` — région-aware, PASS durci, visée par label de carte.
+- `scripts/premium-compare-render-check.mjs` — langue puntacana corrigée (`en`).
+- `.ai/bugs.md` — BUG-2026-018 (P3, dette à purger).
+- `.ai/current_state.md`, `.ai/changelog.md`, `.ai/tasks.md` — ce handoff.
+
+### Tests réalisés
+- [x] `PLANB_DOMAINS_PASS=6/6` (mq, gp, florida, puntacana, rivieramaya, tulum)
+- [x] `COMPARE_PROD_6DOMAINS=PASS` — `COMPARE_ALL4=yes` ×6, libellés exacts par langue (mq/gp fr · florida/puntacana en · rivieramaya/tulum es), `COMPARE_FORBIDDEN_IN_DOM=[]`, rollback absent, capture 4/4 (paywall + étape email), comic 4/4
+- [x] `version.json` 6 domaines = v221 / b=d4f1151c (HTTP 200)
+- [x] Aucun prix / caisse / webhook / secret / donnée scientifique touché
+
+### Problèmes restants
+- BUG-2026-018 (P3) : copie morte `premiumFeatures` dans le bundle prod — purge sur tâche dédiée.
+- Bruit CI : canal « Pages Code-Only Release » en échec gate (hors périmètre, non régression).
+
+### Prochaine action recommandée
+1. Purge BUG-2026-018 (P3) — rôle coding, tâche dédiée money-path safe.
+2. Réponse argumentée au fondateur sur « c'est tout ? » (capacités outils utilisées vs non utilisées dans cette session).
+
 ## 2026-12-01 — TASK-P1-014 (suite 2) : comparatif honnête rendu sur les surfaces CAPTURE (Tulum) + preuve rendu des 2 étapes — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty — PR #1574
 
 ### Travail effectué
