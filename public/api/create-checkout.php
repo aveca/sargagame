@@ -5,7 +5,7 @@ $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 // SYNC MANUEL avec les domaines de regions/*.json (regions/index.cjs est du
 // CommonJS, non chargeable depuis PHP). Ajouter ici chaque nouvelle region
 // qui sert ce endpoint (scripts/test-stripe-webhook.cjs verifie la coherence).
-$allowed = ['https://sargasses-martinique.com','https://sargasses-guadeloupe.com','https://sargassumpuntacana.com','https://sargassummiami.com','https://sargassumcancun.com'];
+$allowed = ['https://sargasses-martinique.com','https://sargasses-guadeloupe.com','https://sargassumpuntacana.com','https://sargassummiami.com','https://sargassumcancun.com','https://sargazotulum.com'];
 if (in_array($origin, $allowed)) header("Access-Control-Allow-Origin: $origin");
 
 // Region du domaine appelant → metadata.island sur customer + subscription,
@@ -17,6 +17,7 @@ $ISLAND_BY_ORIGIN = [
     'https://sargassumpuntacana.com'   => 'puntacana',
     'https://sargassummiami.com'       => 'florida',
     'https://sargassumcancun.com'      => 'rivieramaya',
+    'https://sargazotulum.com'         => 'tulum',
 ];
 $island = $ISLAND_BY_ORIGIN[$origin] ?? '';
 
@@ -542,7 +543,7 @@ if ($action === 'pay_once') {
     // 899/1699/2799 ($8.99/$16.99/$27.99). Plus de surcoût saisonnier.
     // Allowlist PAR DEVISE = anti-tampering croisé (un 2499 USD ou un 899 EUR
     // forgé est rejeté).
-    $USD_ISLANDS = ['florida', 'rivieramaya', 'puntacana'];
+    $USD_ISLANDS = ['florida', 'rivieramaya', 'puntacana', 'tulum'];
     $isUsd = in_array($island, $USD_ISLANDS, true);
     $currency = $isUsd ? 'usd' : 'eur';
     $ALLOWED_CENTS = $isUsd ? [899, 1699, 2799] : [799, 1499, 2499];

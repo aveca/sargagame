@@ -16,7 +16,7 @@ if (!is_array($cfg)) $cfg = [];  // garde-fou si mollie-config.php absent/corrom
 header('Content-Type: application/json; charset=utf-8');
 // CORS whitelist — SYNC avec create-checkout.php / paypal.php
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-$allowed = ['https://sargasses-martinique.com','https://sargasses-guadeloupe.com','https://sargassumpuntacana.com','https://sargassummiami.com','https://sargassumcancun.com'];
+$allowed = ['https://sargasses-martinique.com','https://sargasses-guadeloupe.com','https://sargassumpuntacana.com','https://sargassummiami.com','https://sargassumcancun.com','https://sargazotulum.com'];
 if (in_array($origin, $allowed, true)) header("Access-Control-Allow-Origin: $origin");
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');

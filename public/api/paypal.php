@@ -20,7 +20,7 @@ header('Content-Type: application/json');
 
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 // SYNC MANUEL avec create-checkout.php / stripe-webhook.php (memes domaines).
-$allowed = ['https://sargasses-martinique.com','https://sargasses-guadeloupe.com','https://sargassumpuntacana.com','https://sargassummiami.com','https://sargassumcancun.com'];
+$allowed = ['https://sargasses-martinique.com','https://sargasses-guadeloupe.com','https://sargassumpuntacana.com','https://sargassummiami.com','https://sargassumcancun.com','https://sargazotulum.com'];
 if (in_array($origin, $allowed, true)) header("Access-Control-Allow-Origin: $origin");
 
 $ISLAND_BY_ORIGIN = [
@@ -29,6 +29,7 @@ $ISLAND_BY_ORIGIN = [
     'https://sargassumpuntacana.com'   => 'puntacana',
     'https://sargassummiami.com'       => 'florida',
     'https://sargassumcancun.com'      => 'rivieramaya',
+    'https://sargazotulum.com'         => 'tulum',
 ];
 $island = $ISLAND_BY_ORIGIN[$origin] ?? '';
 
@@ -106,7 +107,7 @@ function pp_api($method, $path, $body = null, $token = null) {
 // ⚠️ 2026-11-09 — OFFRE VALIDÉE : EUR 799/1499/2499 (7,99/14,99/24,99 €)
 // et USD 899/1699/2799 ($8.99/$16.99/$27.99). Aucun surcoût saisonnier.
 function pp_currency_and_allowed($island) {
-    $usd = in_array($island, ['florida', 'rivieramaya', 'puntacana'], true);
+    $usd = in_array($island, ['florida', 'rivieramaya', 'puntacana', 'tulum'], true);
     return [
         $usd ? 'USD' : 'EUR',
         $usd ? [899, 1699, 2799] : [799, 1499, 2499],

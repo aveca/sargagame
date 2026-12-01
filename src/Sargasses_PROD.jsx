@@ -1791,7 +1791,7 @@ export const PAYPAL_PLANS={monthly:"P-68F60416PW205280SNI474LI",annual:"P-2B6983
 // Régions avec une caisse Mollie ACTIVE (miroir du backend $CUR_BY_ISLAND). USD
 // touristes vérifiés (Floride/Punta Cana/Cancún — test paiement réel OK 2026-06-26).
 // Barbados (sargassumbarbados.com) N'EST PAS câblé côté Mollie → reste en capture.
-const MOLLIE_LIVE_USD=new Set(["florida","puntacana","rivieramaya"])
+const MOLLIE_LIVE_USD=new Set(["florida","puntacana","rivieramaya","tulum"])
 // GO-LIVE Mollie : paiements RÉELS ouverts sur EUR (MQ/GP) ET USD câblés (Floride/
 // Punta Cana/Cancún, 2026-06-26 après validation d'un vrai paiement USD). défaut =
 // false (live) partout SAUF les régions USD sans caisse (barbados) qui restent en
