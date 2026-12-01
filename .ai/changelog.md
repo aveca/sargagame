@@ -1,3 +1,39 @@
+## 2026-12-01 ~15:00 UTC - OpenCode (coding) : paiement tunnel — supprimer doublon email PremiumModal
+
+- `src/PremiumModal.jsx` : supprimé le second `<input type="email">` du bloc Mollie Hosted Checkout (lignes 3483-3505), remplacé par un commentaire explicatif. L'email est deja collecte dans le premier bloc (email + wallets Apple/Google Pay). Un seul email sur la page de paiement.
+- Fichier repare après edit botche (orphaned `<div>` / `style={{...}}` / `/>` fragments). Structure JSX restauree et validee par esbuild.
+- Gate de ship vert : `npm run build` exit 0 ; bundle 206,9 Ko ≤ 210 Ko gzip ; `ux-smoke.mjs` 4 tokens OK.
+- Flux produit → offre avec prix → paiement verifie dans le code (PassOffer + PremiumModal, identique sur les 6 URLs).
+- Commit `6f1449f30` sur `agent/coding/payment-tunnel-double-email`, PR #1564 ouverte (non mergée, en attente d'autorisation fondateur).
+- Rollback : `?flag=premium_modal=0` desactive le paywall (couvert par tests/e2e/funnel-payment.spec.ts).
+
+---
+
+## 2026-12-01 ~14:00 UTC - OpenCode (synthèse multi-agents) : finalisation mission SG-CRO-AHA-001 (AHA Moment)
+
+- 5 livrables officiels produits dans docs/reports/ : SG-CRO-AHA-001-EXECUTIVE-REPORT.md, SG-CRO-AHA-001-HEATMAP-ANALYSIS.md, SG-CRO-AHA-001-USER-JOURNEYS.md, SG-CRO-AHA-001-AHA-MOMENT.md, SG-CRO-AHA-001-OPPORTUNITIES.md
+- Preuves conservées dans docs/reports/evidence/SG-CRO-AHA-001/ : 5 captures Playwright (home/paywall mobile+desktop), rapports AGENT-A/B/C/D
+- AHA Moment identifié (H3/H4) : comparaison verdict actuel + alternative propre à proximité ("Plutôt aller ici") sur la fiche plage — preuves BeachSheet.jsx:40-46,234-239,412-436 ; ChasseDetail.jsx:811-824
+- 4 moments du parcours documentés (valeur, confiance, intention, paiement) avec fichiers/lignes
+- 3 quick wins (O1 tableau comparatif B2C avant paywall, O2 Plan B plus tôt, O3 Punta Cana ES 404+formulaire), 3 améliorations UX majeures (UX1 découpler verdict/fraîcheur, UX2 instrumentation sg_aha_moment, UX3 libellé gratuit/payant)
+- Build local OK (npm run build, bundle 206,9 Ko ≤ 210 Ko) ; tests Playwright funnel-payment 4/4 passés sur localhost
+- Aucun déploiement / merge / paiement / modification de prix. Travail en lecture seule.
+
+---
+
+## 2026-12-01 09:00 UTC - Agent D : validation indépendante mission SG-CRO-AHA-001 (AHA Moment)
+
+- docs/reports/AGENT-D-VALIDATION.md (nouveau) : rapport de validation indépendante du code source.
+- BUG-2026-015 infirmé : le CTA paywall n'est PAS conditionné à isSatelliteFresh12h (offre toujours disponible, fraîcheur change seulement le libellé) — preuves : ChasseHome.jsx:522,778 ; format-freshness.mjs:299-311.
+- 6 domaines = même code UI (Sargasses_PROD.jsx unique), config par région via __REGION__ — preuve : Sargasses_PROD.jsx:154-166, regions/*.json.
+- Prix affichés = prix débités : parité pricing.js/mollie.php verrouillée par tests/unit/price-parity.test.cjs.
+- Événements de conversion sg_* bien émis (sg_conversion sur PayPal/Mollie/ApplePay/onsite) — preuve : PremiumModal.jsx, Sargasses_PROD.jsx, PassOffer.jsx, ChasseHome.jsx.
+- GA4 intégré (code OK) ; Clarity intégré mais bloqué par CSP en production ; Hotjar absent (0 occurrence).
+- Aucun rapport Agents A/B/C disponible → confrontation impossible. Aucun événement sg_aha_moment dans le code → AHA moment non prouvé.
+- Aucun déploiement / merge / paiement / modification de prix. Travail en lecture seule.
+
+---
+
 ## 2026-11-16 22:15 UTC - FACTORY V3 DESKTOP AGENT : contrôleur physique Windows (robotjs) commit c66ab92e7
 
 - `scripts/factory-v3/lib/desktop.cjs` (nouveau) : abstraction robotjs — capture écran, taille écran, position souris, couleur pixel, déplacement souris, clic, saisie clavier, lancement d'appli Windows détaché.

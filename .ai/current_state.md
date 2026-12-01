@@ -1,3 +1,85 @@
+## 2026-12-01 ~15:00 UTC · Agent: OpenCode (coding) — Mission paiement tunnel : supprimer doublon email PremiumModal
+
+### Travail effectué
+- **Résumé 1 ligne** : supprimé le second `<input type="email">` du bloc Mollie Hosted Checkout dans `src/PremiumModal.jsx` (lignes 3483-3505), réparant le fichier cassé après un edit botché. L'email reste collecté une seule fois (ligne 3392, bloc email + wallets).
+- **Détails** :
+  - Remplacé les 8 lignes du `<input>` dupliqué par un commentaire : "L email est deja collecte dans le bloc ci-dessus... Un seul email sur la page de paiement."
+  - Structure JSX restaurée : bloc Mollie `<div>` avec résumé paiement sécurisé + badges VISA/Mastercard/Apple Pay/Google Pay, sans aucun champ email
+  - L'input email de la branche `):(` (ligne 3507) appartient au fournisseur non-Mollie (PayPal) — pas un doublon, fournisseur différent
+- **Flux produit → offre → paiement** vérifié sur le code :
+  - PassOffer.jsx : produit (titre + description 7j) + offre avec prix (`money(effCents)`) + CTA "Débloquer la prévision 7 jours →" qui appelle `buy()` → ouvre PremiumModal
+  - PremiumModal.jsx : page de paiement, un seul email, checkout Mollie heberge
+  - Identique sur les 6 URLs (meme Sargasses_PROD.jsx partagé, config par __REGION__)
+  - Paywall atteignable via deep-link `?paywall=1` sur toutes les URLs
+
+### Fichiers modifiés
+- `src/PremiumModal.jsx` — suppression doublon email Mollie (1 insertion, 8 suppressions)
+
+### Tests réalisés
+- [x] `npm run build` → exit 0
+- [x] `check-bundle-budget.cjs` → 206,9 Ko ≤ 210 Ko gzip
+- [x] `npx esbuild src/PremiumModal.jsx --bundle=false` → syntaxe valide
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `git diff src/PremiumModal.jsx` → propre et minimal (seulement suppression du doublon)
+
+### Problèmes restants
+- [ ] Visites 15 min sur les 6 domaines (sargasses-martinique.com, sargasses-guadeloupe.com, sargassummiami.com, sargassumpuntacana.com, sargassumcancun.com, sargazotulum.com) — à effectuer pour vérifier le flux live
+
+### Prochaine action recommandée
+1. Effectuer les visites 15 min sur les 6 sites live — Rôle : qa_agent
+2. Merger PR #1564 si CI vert (autorisation fondateur requise, CLAUDE.md) — Rôle : release_agent
+
+### Branche / PR
+- Branche : `agent/coding/payment-tunnel-double-email`
+- Commit : `6f1449f30`
+- PR : #1564 (https://github.com/aveca/sargagame/pull/1564) — NON mergée, en attente d'autorisation
+
+---
+
+### Travail effectué
+- **Résumé 1 ligne** : synthèse des 4 agents spécialisés (A UX Explorer, B Heatmap, C Conversion Psychology, D Validation) → 5 livrables officiels + preuves conservées, AHA Moment identifié (H3/H4).
+- **Détails** :
+  - 5 livrables : docs/reports/SG-CRO-AHA-001-{EXECUTIVE-REPORT,HEATMAP-ANALYSIS,USER-JOURNEYS,AHA-MOMENT,OPPORTUNITIES}.md
+  - Preuves : docs/reports/evidence/SG-CRO-AHA-001/ (5 captures Playwright + rapports AGENT-A/B/C/D)
+  - AHA Moment : comparaison verdict actuel + alternative propre à proximité ("Plutôt aller ici") sur fiche plage — preuves BeachSheet.jsx:40-46,234-239,412-436 ; ChasseDetail.jsx:811-824
+  - 4 moments du parcours (valeur, confiance, intention, paiement) avec fichiers/lignes
+  - 3 quick wins (O1 tableau comparatif B2C avant paywall, O2 Plan B plus tôt, O3 Punta Cana ES 404+formulaire B2B)
+  - 3 améliorations UX majeures (UX1 découpler verdict/fraîcheur satellite >12h, UX2 instrumentation sg_aha_moment, UX3 libellé gratuit/payant)
+  - Build local OK (npm run build, bundle 206,9 Ko ≤ 210 Ko) ; tests Playwright funnel-payment 4/4 sur localhost
+- **Fichiers modifiés** : .ai/changelog.md (entrée ajoutée), .ai/current_state.md (ce handoff), docs/reports/ (5 livrables + evidence)
+- **Tests réalisés** : npm run build exit 0 ; check-bundle-budget 206,9 Ko ≤ 210 Ko OK ; npx playwright test tests/e2e/funnel-payment.spec.ts 4/4
+- **Problèmes restants** : aucun déploiement / merge / paiement / modification de prix (mission lecture seule, règles AGENTS.md respectées)
+- **Prochaine action recommandée** : transmettre le rapport à ChatGPT (Commandant Central) pour validation des 5 questions du rapport final
+
+### Branche / PR
+- Branche : aucune (mission lecture seule, aucune branche créée, aucun commit)
+- Commit : aucun
+- PR : aucune
+
+---
+
+## 2026-12-01 09:00 UTC · Agent: Agent D (validation indépendante) — Mission SG-CRO-AHA-001 (AHA Moment)
+
+### Travail effectué
+- **Résumé 1 ligne** : validation indépendante du code source pour la mission AHA Moment — aucun rapport Agents A/B/C disponible, validation faite sur le code uniquement.
+- **Détails** :
+  - BUG-2026-015 : le CTA paywall N'EST PAS conditionné à isSatelliteFresh12h (src/ChasseHome.jsx:522,778 ; src/lib/format-freshness.mjs:299-311) → offre toujours disponible, fraîcheur change seulement le libellé → **Infirmé**.
+  - 6 domaines : même code UI (un seul Sargasses_PROD.jsx), config différente via __REGION__ (src/Sargasses_PROD.jsx:154-166 ; regions/*.json) → **Validé**.
+  - Prix affichés = prix débités : parité exacte pricing.js:mollie.php, surcharge USD supprimée 2026-11-09, test price-parity.test.cjs → **Validé**.
+  - Événements de conversion sg_* bien émis dont sg_conversion sur tous les canaux (PremiumModal.jsx, Sargasses_PROD.jsx, PassOffer.jsx, ChasseHome.jsx) → **Validé**.
+  - GA4 et Clarity intégrés dans le code mais Clarity bloqué par CSP en production (diagnostic 2026-10-10) ; Hotjar absent (0 occurrence) → GA4 validé, Clarity bloqué, Hotjar infirmé.
+  - Rapport écrit : docs/reports/AGENT-D-VALIDATION.md.
+- **Fichiers modifiés** : docs/reports/AGENT-D-VALIDATION.md (création).
+- **Tests réalisés** : lecture statique de src/lib/format-freshness.mjs, src/lib/pricing.js, src/Sargasses_PROD.jsx, src/ChasseHome.jsx (lignes 522, 667, 764, 778), public/api/mollie.php, regions/*.json (7 fichiers), grep track("sg_*"), grep clarity/hotjar/ga4, grep isSatelliteFresh12h.
+- **Problèmes restants** : Aucun rapport Agents A/B/C n'existe dans docs/reports/ → confrontation impossible. Aucun événement sg_aha_moment dans le code → AHA moment non mesurable, non prouvé.
+- **Prochaine action recommandée** : ajouter un track sg_aha_moment ; débloquer Clarity (CSP) ; corréler sg_conversion avec payment_grants Supabase.
+
+### Branche / PR
+- Aucune branche créée (lecture seule, pas de déploiement, pas de merge).
+- Rapport : docs/reports/AGENT-D-VALIDATION.md.
+
+---
+
 ## 2026-11-16 22:15 UTC · Agent: OpenCode (coding) — FACTORY V3 DESKTOP AGENT — contrôleur physique Windows
 
 ### Travail effectué
