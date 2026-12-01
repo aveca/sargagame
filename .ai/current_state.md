@@ -1,3 +1,47 @@
+## 2026-12-01 21:30 UTC · Agent: data_agent (OpenCode) — SG-P1-002 suite : Sentinel false-positive structurel corrigé (cause cadence)
+
+### Travail effectué
+- **Résumé 1 ligne** : le Sentinel ne signale plus un faux positif rouge ~19 h/j — il nomme la cause de chaque dépassement des 900 min (cadence source 1×/jour vs publication réellement manquée), SLA 900 min jamais abaissé, gate de déploiement intact.
+- **Détails** :
+  - `scripts/lib/publication-cadence.cjs` (nouveau) : vocabulaire partagé `evaluatePublicationCadence` / `isStructuralCadence` / `PUBLICATION_DEADLINE_MINUTES` (deadline libellé+20h = 08:00Z), consommé par le Sentinel et la sonde ERDDAP (API publique inchangée).
+  - `scripts/autopilot/live-production-sentinel.cjs` : `checkDomain()` classe `cadence`+`cause` (STRUCTURAL_CADENCE / PUBLICATION_OVERDUE / UNVERIFIED_CAUSE) ; `buildReport()` décompte structuralBreaches vs realBreaches ; seul realBreaches fait ok=false ; annotations `::warning` (structurel) / `::error` (overdue) ; compteurs en sortie.
+  - `scripts/probe-erddap-capture-window.cjs` : refactoré sur la lib partagée (pas de duplication).
+  - Tests : `live-production-sentinel.test.cjs` (+6 cas, 51 assertions), `live-satellite-freshness-sentinel.test.cjs` (horloge déterministe + cas structurel/overdue, 32 assertions) ; `npm test` 359/361 OK (2 échecs = copies `.claude/worktrees/`, hors contrat, préexistantes).
+- **Preuve LIVE** (6 domaines de production, lecture seule, `node scripts/autopilot/live-production-sentinel.cjs --skip-local`) :
+  - `LIVE_HEALTH=OK`, `incidents=0`, `operationalSlaBreaches=6` (tous STRUCTURAL_CADENCE), `realBreaches=0`, `structuralBreaches=6`, `overdueBreaches=0`, `unverifiedCauseBreaches=0`, exit 0.
+  - `erddapTimestamp=2026-11-30T12:00:00Z`, âge ~1972 min (structurel overnight, prochaine publication après 00:00Z le 2026-12-02).
+- **Gate de ship** : `npm run build` exit 0, zéro erreur ; JSON publics reventés avant commit (build non committé).
+- **Workflow sentinel déclenché sur `main`** : run `gh workflow run "Live Production Sentinel" --ref main` → run #46744321438 (en cours de vérification CI au moment de l'écriture).
+
+### Fichiers modifiés
+- `scripts/autopilot/live-production-sentinel.cjs` — Sentinel patché (cause cadence, décompte structurel vs réel, annotations).
+- `scripts/lib/publication-cadence.cjs` — lib partagée de cadence (créée).
+- `scripts/probe-erddap-capture-window.cjs` — refactor sur la lib partagée.
+- `tests/unit/live-production-sentinel.test.cjs` — +6 cas déterministes (nowMs).
+- `tests/unit/live-satellite-freshness-sentinel.test.cjs` — horloge déterministe + cas structurel/overdue.
+- Commit `a6f988b3b` sur branche `agent/data/SG-SENTINEL-cadence`, PR **#1576**, mergée sur `main` (merge commit `9d6d2aa29`), CI 4/4 verts sur le SHA exact (`test-frontend`, `perf`, `lighthouse-report`, GitGuardian).
+
+### Tests réalisés
+- [x] `npm test` → 359/361 fichiers OK (2 échecs = copies obsolètes sous `.claude/worktrees/`, hors contrat, préexistantes)
+- [x] `npm run build` → exit 0, zéro erreur
+- [x] `live-production-sentinel.test.cjs` → 51 assertions PASS
+- [x] `live-satellite-freshness-sentinel.test.cjs` → 32 assertions PASS
+- [x] `erddap-capture-window-monitor.test.cjs` → PASS (read-only, SLA 900, pas de déploiement)
+- [x] `publication-eligibility.test.cjs` → 57 assertions PASS
+- [x] `predeploy-satellite-freshness.test.cjs` → 33 assertions PASS (gate 900 min intact)
+- [x] Preuve LIVE sentinel → `LIVE_HEALTH=OK`, 0 incidents, realBreaches=0
+
+### Problèmes restants
+- [ ] Vérifier le run CI #46744321438 du workflow "Live Production Sentinel" sur `main` (déclenché, statut à confirmer).
+
+### Prochaine action recommandée
+1. Confirmer le run sentinel vert sur main, puis clore BUG-2026-015 dans `.ai/tasks.md` — Rôle : data
+
+### Branche / PR
+- Branche : `agent/data/SG-SENTINEL-cadence` (mergée dans `main`)
+- PR : **#1576** — merged, CI verte sur le SHA exact `a6f988b3b`
+- Merge commit : `9d6d2aa29`
+
 ## 2026-12-01 20:45 UTC · Agent: growth_agent (OpenCode) — SG-CRO-PERFORMANCE-002 FUSIONNÉ · DÉPLOYÉ · VÉRIFIÉ LIVE (6 domaines)
 
 ### Travail effectué
