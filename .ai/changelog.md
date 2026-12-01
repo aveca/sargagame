@@ -1,3 +1,12 @@
+## 2026-12-01 - growth_agent (OpenCode) · SG-HONESTY-APP-PILLS : suppression des claims de fraîcheur non fondés ("EN DIRECT"/"LIVE"/"en vivo") sur les surfaces app src/ · branche agent/growth/sg-honesty-app-pills (PR #1580)
+
+- **Défaut** : claims de fraîcheur non fondés ("EN DIRECT", "LIVE", "en vivo", "en temps réel") sur 11 surfaces app (pilule, aria-label, CTAs carte, h1 SEO, clés de traduction `live:`).
+- **Correction** : copy pure uniquement, réutilisation de `src/lib/format-freshness.mjs`. Libellés : "Observation du jour" / "today's observation" / "observación del día" ; "observation du jour" / "today's observation" / "observación del día" pour chasseMapCtaSummary. Claims négatifs honnêtes conservés.
+- **Fichiers** : `src/Sargasses_PROD.jsx`, `src/StoryScenes.jsx`, `src/ScrollStory.jsx`, `src/BriefMatin.jsx`, `src/home-az-assets.js`, `src/lib/format-freshness.mjs`, `design/proto-home-az.html`, `src/ChasseHome.jsx`, `src/Conditions.jsx`, `src/HomeJuicy.jsx`, `src/PlanBRail.jsx`, `src/WhatsNewJournal.jsx`, `tests/unit/chasse-home-cta-freshness.test.cjs`, `tests/unit/rendered-dom-h1.test.cjs`.
+- **Gate de ship** : build exit 0 · budget 208.1 ≤ 210 Ko gzip · smoke 4 tokens OK · `git diff --check` OK · tests ciblés PASS (rendered-dom-h1, chasse-home-cta-freshness, reliability-page, regional-homepage, puntacana-es).
+- **Rollback** : `git revert 7129eeaf7` sur main → re-deploy auto < 15 min.
+- **Hors périmètre** : aucun prix, checkout, paiement, webhook, secret, DNS, Supabase écriture, RLS, données scientifiques/ERDDAP.
+
 ## 2026-12-01 - coding_agent / qa (OpenCode) · TASK-P1-014 (suite 2) : comparatif honnête rendu sur les surfaces CAPTURE (Tulum) + preuve rendu des 2 étapes · branche agent/ux/task-p1-014-compare-honesty (PR #1574)
 
 - **Défaut identifié** : le comparatif honnête livré en P2 n'était PAS rendu sur les régions en mode capture (Tulum). Preuve prod : `COMPARE_ROWS=[]` sur sargazotulum.com. Cause : `PAY_CAPTURE_ONLY` (Sargasses_PROD.jsx:1815) masque PassStorefront (`passOnly`, PremiumModal.jsx:2703) ; la table du flux classique est dans un bloc `!PAY_CAPTURE_ONLY` (IIFE Mollie l.3738-3812). Aucune ligne honnête rendue = tâche non tenue (règle du moat).
@@ -5,6 +14,17 @@
 - **Preuve rendu réelle** (émulation iPhone 12, `scripts/premium-compare-render-check.mjs`) : nominal 4 lignes · capture 4/4 sur l'écran paywall ET 4/4 sur l'étape email (CTA cliqué) · ComicPaywall (`?pwcomic=1`) 4/4 · rollback `?premiumcompare=0` absent sur les trois surfaces · ERRORS=[] · COMPARE_PROD=PASS.
 - **Tests** : esbuild exit 0 · build OK · budget 208.1 ≤ 210 Ko · smoke 4 tokens verts.
 - **Hors périmètre** : aucun prix, offre, caisse, webhook, secret ou donnée scientifique touché.
+
+## 2026-12-01 - growth_agent (OpenCode) - SG-SEO-honesty-month-pages : claims « en direct » non fondés sur pages mois SEO — corrigé - PR #1578, branche agent/ux/month-pages-honesty, mergée sur main (commit 6423ed2c1)
+
+- **Défaut identifié** : `scripts/lib/month-pages.cjs` affichait « Verdict en direct » / « Voir la carte en direct → » (FR), « Live verdict » / « See the live map → » (EN), « Veredicto en vivo » / « Ver el mapa en vivo → » (ES) — claims de fraîcheur « en direct » non fondés : le satellite livre 1 composite/jour (N-1 12:00Z), pas du temps réel.
+- **Correction** : 6 edits libellés fr/en/es → « Verdict du jour » / « Voir la carte satellite → », « Today's verdict » / « See the satellite map → », « Veredicto del día » / « Ver el mapa satelital → ». Même classe de correction déjà appliquée sur `/offres/`, `/premium/`, `/pass/` et `Sargasses_PROD.jsx` (moat = honnêteté, AGENTS.md).
+- **Fichier modifié** : `scripts/lib/month-pages.cjs`.
+- **Tests** : `npm run build` exit 0 · `check-bundle-budget.cjs` 208,1/210 Ko gzip · `ux-smoke.mjs` 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]) · CI sur SHA exact `6423ed2c1` : test-frontend SUCCESS, perf SUCCESS, lighthouse-report SUCCESS, GitGuardian SUCCESS (4/4).
+- **Déploiement** : run `cloudflare-production.yml` #46751412105 success sur main HEAD `3b3ff85c`.
+- **Preuve LIVE** : 6 domaines HTTP 200, fingerprint `{"v":"v221","date":"2026-10-12","b":"d4f1151c"}` ; anciens claims « en direct/live/en vivo » absents sur FR/EN/ES ; nouveaux libellés honnêtes présents (« Verdict du jour », « carte satellite », « See the satellite map → ») ; CTA « satellite map » présent (EN).
+- **Hors périmètre** : aucun prix, offre, caisse, webhook, secret, donnée scientifique ni ERDDAP touché.
+- **Rollback** : `git revert 6423ed2c1f001ead7e48d28a9db28a8f68c9599d`.
 
 ## 2026-12-01 - data_agent (OpenCode) - SG-P1-002 suite : Sentinel false-positive structurel corrigé (cause cadence) - PR #1576, branche agent/data/SG-SENTINEL-cadence, mergée sur main (merge commit 9d6d2aa29)
 

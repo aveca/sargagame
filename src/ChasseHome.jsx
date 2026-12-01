@@ -1305,7 +1305,7 @@ const STREAK7_I18N={
 }
 
 const I18N={
-  eyebrow:{fr:"LA CHASSE · EN DIRECT",en:"THE HUNT · LIVE",es:"LA CAZA · EN DIRECTO"},
+  eyebrow:{fr:"LA CHASSE · DONNÉE DU JOUR",en:"THE HUNT · TODAY'S OBSERVATION",es:"LA CAZA · OBSERVACIÓN DEL DÍA"},
   guessTitle:{fr:"DEVINE LE VERDICT",en:"GUESS THE VERDICT",es:"ADIVINA EL VEREDICTO"},
   guessSub:{fr:"La carte du jour. Mesurée au satellite, pas devinée — à toi de jouer.",
             en:"Today's card. Measured by satellite, not guessed — your turn.",
@@ -1326,7 +1326,7 @@ const I18N={
            en:"Unlock the forecast beach by beach, and the alert the day it flips.",
            es:"Desbloquea el pronóstico playa por playa, y la alerta el día que cambia."},
   lockCta:{fr:"Activer mon Veilleur",en:"Turn on my Watcher",es:"Activar mi Vigía"},
-  mapLink:{fr:"Ouvrir la carte en direct",en:"Open the live map",es:"Abrir el mapa en directo"},
+  mapLink:{fr:"Ouvrir la carte satellite",en:"Open the satellite map",es:"Abrir el mapa satelital"},
   guessBtn:{clean:{fr:"PROPRE",en:"CLEAN",es:"LIMPIA"},moderate:{fr:"MODÉRÉ",en:"MODERATE",es:"MODERADA"},avoid:{fr:"À ÉVITER",en:"AVOID",es:"EVITAR"}}
 }
 

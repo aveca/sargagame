@@ -158,10 +158,10 @@ function satelliteBeats(lang){
       )
     },
     {
-      eyebrow: T("TEMPS RÉEL", "REAL TIME", "TIEMPO REAL"),
+      eyebrow: T("SATELLITE DU JOUR", "TODAY'S SATELLITE", "SATÉLITE DEL DÍA"),
       heading: T("Ce que voit ta plage", "What your beach sees", "Lo que ve tu playa"),
-      sub: T("Grâce aux données satellite croisées en direct, tu sais si l'eau devant ta plage préférée est propre maintenant.", "Thanks to cross-referenced live satellite data, you know if the water in front of your favorite beach is clean right now.", "Gracias a los datos satelitales cruzados en vivo, sabes si el agua de tu playa favorita está limpia ahora."),
-      cta: T("Voir la carte en direct →", "See the live map →", "Ver el mapa en vivo →"),
+      sub: T("Grâce aux données satellite croisées, tu sais si l'eau devant ta plage préférée est propre maintenant.", "Thanks to cross-referenced satellite data, you know if the water in front of your favorite beach is clean right now.", "Gracias a los datos satelitales cruzados, sabes si el agua de tu playa favorita está limpia ahora."),
+      cta: T("Voir la carte satellite →", "See the satellite map →", "Ver el mapa satelital →"),
       scene: (
         <g>
           <rect width="800" height="600" fill="#0B2230"/>
@@ -643,9 +643,9 @@ function mapIntroBeats(lang,counts){
         <g style={{opacity:"var(--p2)"}}><g transform="translate(430,232)"><rect width="150" height="56" rx="12" fill="#0F241F" stroke="#22C55E" strokeWidth="1.5"/><circle cx="24" cy="20" r="8" fill="#22C55E"/><text x="42" y="26" fontFamily="'Anton',sans-serif" fontSize="17" fill="#fff">{T("VAS-Y","GO","¡VE!")}</text><text x="16" y="44" fontFamily="ui-monospace,monospace" fontSize="11" fill="#9FE1CB">{T("verdict du jour →","today's verdict →","veredicto →")}</text></g></g>
         <g transform="translate(414,300)" style={{transform:"translate(414px,300px) translateY(calc(var(--p2)*-12px))"}}><path d="M0 0 q-7 -22 6 -30 q14 -8 13 8 l-2 26 Z" fill="#FFE08A"/><circle cx="2" cy="2" r="4" fill="#FFC72C"/></g>
       </g>},
-    {eyebrow:T("LA CARTE EST PRÊTE","THE MAP IS READY","EL MAPA ESTÁ LISTO"),heading:T("Ouvre ta carte live","Open your live map","Abre tu mapa en vivo"),
+    {eyebrow:T("LA CARTE EST PRÊTE","THE MAP IS READY","EL MAPA ESTÁ LISTO"),heading:T("Ouvre ta carte satellite","Open your satellite map","Abre tu mapa satelital"),
       sub:T("Touche, zoome, compare. Le Veilleur reste serein tant que ton eau l'est.","Tap, zoom, compare. The Watcher stays calm while your water is.","Toca, acerca, compara."),
-      cta:T("Ouvrir la carte live →","Open the live map →","Abrir el mapa →"),
+      cta:T("Ouvrir la carte satellite →","Open the satellite map →","Abrir el mapa satelital →"),
       scene:<g>
         <defs><linearGradient id="mi3sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0B2230"/><stop offset=".55" stopColor="#11463E"/><stop offset="1" stopColor="#FFC72C"/></linearGradient></defs>
         <rect width="800" height="600" fill="url(#mi3sky)"/>

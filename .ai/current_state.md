@@ -1,3 +1,70 @@
+## 2026-12-01 · Agent: growth_agent (OpenCode) — SG-SEO-honesty-month-pages (P2) — PR #1578 — branche agent/ux/month-pages-honesty
+
+### Travail effectué
+- **Résumé 1 ligne** : remplacement des claims non fondés "en direct / live / en vivo" sur les pages mois SEO par des termes fondés sur la donnée satellite réelle (1 composite/jour, N-1 12:00Z).
+- **Détails** :
+  - `scripts/lib/month-pages.cjs` — 6 edits libellés fr/en/es :
+    - fr : "Verdict en direct" → "Verdict du jour", "Voir la carte en direct →" → "Voir la carte satellite →"
+    - en : "Live verdict" → "Today's verdict", "See the live map →" → "See the satellite map →"
+    - es : "Veredicto en vivo" → "Veredicto del día", "Ver el mapa en vivo →" → "Ver el mapa satelital →"
+  - Même classe de correction déjà appliquée sur `/offres/`, `/premium/`, `/pass/` et `Sargasses_PROD.jsx` (moat = honnêteté, AGENTS.md).
+- **Fichiers modifiés** : `scripts/lib/month-pages.cjs` (6 lignes libellés honnêtes fr/en/es)
+- **Tests réalisés** :
+  - [x] npm run build → exit 0
+  - [x] check-bundle-budget.cjs → 208,1/210 Ko gzip
+  - [x] ux-smoke → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+  - [x] CI sur SHA exact 6423ed2c1 : test-frontend SUCCESS, perf SUCCESS, lighthouse-report SUCCESS, GitGuardian SUCCESS
+  - [x] Déploiement auto run #46751412105 success sur main HEAD 3b3ff85c
+  - [x] Vérification LIVE : 6 domaines HTTP 200, fingerprint {"v":"v221","date":"2026-10-12","b":"d4f1151c"}, anciens claims "en direct/live/en vivo" absents, nouveaux libellés présents (fr + es), CTA "satellite map" présent (en)
+- **Problèmes restants** : Aucun.
+- **Rollback** : `git revert 6423ed2c1f001ead7e48d28a9db28a8f68c9599d`
+
+### Branche / PR
+- Branche : `agent/ux/month-pages-honesty` (depuis origin/main `7ac1be87`)
+- PR : **#1578** — mergée sur `main`, commit `6423ed2c1`
+- Déploiement : run `cloudflare-production.yml` #46751412105 success
+
+---
+
+## 2026-12-01 — SG-HONESTY-APP-PILLS : suppression des claims de fraîcheur non fondés sur les surfaces app (src/) — Agent: growth_agent (OpenCode) — branche agent/growth/sg-honesty-app-pills — PR #1580
+
+### Travail effectué
+- **Résumé 1 ligne** : tous les claims de fraîcheur non fondés ("EN DIRECT" / "LIVE" / "en vivo" / "en temps réel") remplacés par des libellés satellite-honnêtes ("Observation du jour" / "today's observation" / "observación del día") sur toutes les surfaces app src/.
+- **Détails** :
+  - `src/Sargasses_PROD.jsx` : pilule canonique, aria-label, 5 CTAs carte, h1 sr-only ES/EN, clés `live:` fr/en/es
+  - `src/StoryScenes.jsx` : eyebrow, sub, 2 CTAs, heading
+  - `src/ScrollStory.jsx` : 1 CTA
+  - `src/BriefMatin.jsx` : clés `live:` fr/en/es
+  - `src/home-az-assets.js` : pilule statique + aria-label
+  - `src/lib/format-freshness.mjs` : chasseMapCtaSummary fr/en/es
+  - `design/proto-home-az.html` : resynchronisé
+  - `src/ChasseHome.jsx`, `Conditions.jsx`, `HomeJuicy.jsx`, `PlanBRail.jsx`, `WhatsNewJournal.jsx` : corrections pré-existantes conservées
+  - Tests : `rendered-dom-h1.test.cjs` (l.60-63) + `chasse-home-cta-freshness.test.cjs` alignés
+- **Fichiers modifiés** : 14 fichiers (commit 7129eeaf7)
+
+### Tests réalisés
+- [x] `npm run build` → exit 0
+- [x] `check-bundle-budget.cjs` → 208.1 Ko ≤ 210 Ko gzip
+- [x] `ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `git diff --check` → OK
+- [x] `rendered-dom-h1.test.cjs` → PASS
+- [x] `chasse-home-cta-freshness.test.cjs` → 14/14 assertions PASS
+- [x] `reliability-page-satellite-timestamp.test.cjs` → PASS
+- [x] `regional-homepage-observation-copy.test.cjs` → PASS
+- [x] `puntacana-es-observation-copy.test.cjs` → PASS
+
+### Problèmes restants
+- [ ] Vérification LIVE 6 domaines (absence "EN DIRECT", "Ouvrir la carte en direct", "LA CHASSE · EN DIRECT", "Voir ma plage en direct") — après déploiement via cloudflare-production.yml
+
+### Prochaine action recommandée
+1. Déploiement via `cloudflare-production.yml` → post-deploy-verify
+2. Vérification LIVE 6 domaines — Rôle : release
+
+### Branche / PR
+- Branche : `agent/growth/sg-honesty-app-pills`
+- PR : **#1580**
+- Commit head : `7129eeaf7`
+
 ## 2026-12-01 — TASK-P1-014 (suite 2) : comparatif honnête rendu sur les surfaces CAPTURE (Tulum) + preuve rendu des 2 étapes — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty — PR #1574
 
 ### Travail effectué
