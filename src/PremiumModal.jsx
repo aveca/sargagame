@@ -3484,14 +3484,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             <div style={{background:"linear-gradient(180deg,rgba(255,199,44,.07),rgba(255,255,255,.025))",
               borderRadius:16,border:"1px solid rgba(255,199,44,.18)",padding:"14px",
               boxShadow:"0 8px 30px rgba(0,0,0,.22)"}}>
-              <input ref={payEmailRef} type="email" inputMode="email" autoComplete="email"
-                onBlur={capturePayEmail} onChange={onPayEmailInput}
-                defaultValue={typeof localStorage!=="undefined"?(localStorage.getItem("sg_email")||""):""}
-                placeholder={_t(lang,"ton@email.com","you@email.com","tu@email.com")}
-                aria-label={_t(lang,"E-mail pour recevoir ton accès","Email for your access","Email para recibir tu acceso")}
-                style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,
-                  fontSize:16,fontFamily:"inherit",outline:"none",border:"1px solid rgba(255,255,255,.16)",
-                  background:"#13261F",color:"#e6edf3"}}/>
+              {/* L email est deja collecte dans le bloc ci-dessus (email + wallets). Un seul email sur la page de paiement. */}
               <div style={{display:"flex",alignItems:"flex-start",gap:9,marginTop:12}}>
                 <div style={{width:30,height:30,borderRadius:10,display:"grid",placeItems:"center",
                   flexShrink:0,background:"rgba(124,224,176,.10)",color:"#7CE0B0",fontSize:16}}>🔒</div>
