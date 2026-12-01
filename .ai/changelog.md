@@ -1,4 +1,19 @@
 ﻿
+## 2026-12-01 - coding_agent / qa (OpenCode) · SG-CRO-AHA-002 preuve PRODUCTION fiable · branche agent/ux/sg-cro-aha-002-planb-hardening (PR #1569, commit d2f56c7bc)
+
+**La preuve de rendu contre un domaine de production est désormais fiable — trois pièges de mesure corrigés.**
+
+- **Piège 1 — la fiche SEO statique recouvre le SPA.** `/plages/:slug` est d'abord rendu par le serveur en fiche statique `#sg-fiche-dive` (`position:fixed`, plein écran, copy « Voir la preuve · DÉFILE · MESURÉ AU SATELLITE »), **par-dessus** laquelle le SPA hydrate la vraie fiche (`.bsc-sheet` + bandeau verdict + rail Plan B). Les captures initiales montraient la couche statique (données réelles du build, 30 h) alors que le SPA tournait dessus. Le script masque `#sg-fiche-dive` **dans le navigateur uniquement** : aucune publication, aucun appel d'écriture.
+- **Piège 2 — `locator.screenshot()` ne cadre pas le rail.** La sheet a un scroll interne + un en-tête sticky, et le rail comic est un **frère** du bandeau verdict : le DOM mesuré était juste, la capture était fausse (rail à `y=603`, hors pli, image vide de rail). Méthode retenue : `scrollIntoView({block:'start'})` → relecture du `getBoundingClientRect()` → capture **viewport**. Le DOM mesuré reste la référence.
+- **Piège 3 — comptage des cartes.** Le rail comic = 3 plages propres + 1 bouton « Voir sur la carte » + le soft-ask géoloc → 5 `<button>` pour 3 plages. Comptage via `aria-label` (« …, propre, score NN/100 ») : `cards=3` exact.
+- **Preuve prod (interception navigateur, SHA `3f95bbbe`, iPhone 12)** : `PLANB_COMIC-FRESH present rail=1 cards=3 dists=[env. 30/28/27 min] h=392 top=57 inVP=true`, `PLANB_CHASSE-FRESH present rail=1 cards=3 dists=[~4 km ×3] h=373 top=165 inVP=true`, `PLANB_CHASSE-ROLLBACK rail=0` (`?planbcomic=0`), `PLANB_COMIC-ROLLBACK rail=0` (`?planb=0`), `PLANB_ERRORS=[]`, `PLANB_PROD=PASS`. Contenu réel : « SARGASSES SUR TA PLAGE AUJOURD'HUI / PAS GRAVE — 3 PLAGES PROPRES PRÈS DE TOI / EN DIRECT · il y a 2 h », Anse Charpentier 82/100 env. 30 min, Grande Anse du Carbet 77/100 env. 28 min, CTA « ★ Activer mon alerte ».
+- **Preuve live SANS interception (payload réel)** : `erddapTimestamp` 2026-11-30T12:00:00Z (30 h), verdict honnête « À VÉRIFIER · DERNIER STATUT OBSERVÉ · IL Y A 30 H · MESURÉ AU SATELLITE », `railCount=0` → aucune recommandation Plan B publiée en régime daté (contrat P0 tenu).
+- **Contrôle des scores** : 82/77/63 viennent de `sargassum.json` (`afai` réel) ; les trois plages à 63 partagent `afai=0.05`. `beaches-list.json` porte un `status` statique parfois divergent (`mq004` = `moderate`) mais l'app priorise le statut satellite : comportement correct.
+- **Live 6 domaines** : HTTP 200 sur `/`, `/version.json`, fiche plage, API données ; `stale=false`.
+- **Interdits respectés** : script de preuve seulement — aucun prix, paiement, checkout, secret ; aucune donnée publiée ni modifiée.
+
+---
+
 ## 2026-12-01 - coding_agent (OpenCode) · SG-CRO-AHA-002 P1 durcissement · branche agent/ux/sg-cro-aha-002-planb-hardening
 
 **Correction d'un défaut RÉEL livré en production + verrous de non-régression.**
