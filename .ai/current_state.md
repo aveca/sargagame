@@ -23,11 +23,17 @@
 - [x] `git diff src/PremiumModal.jsx` → propre et minimal (seulement suppression du doublon)
 
 ### Problèmes restants
-- [ ] Visites 15 min sur les 6 domaines (sargasses-martinique.com, sargasses-guadeloupe.com, sargassummiami.com, sargassumpuntacana.com, sargassumcancun.com, sargazotulum.com) — à effectuer pour vérifier le flux live
+- [x] Visites 15 min sur les 6 domaines — TERMINÉES. Flux produit → offre avec prix → paiement confirmé sur tous les 6 sites :
+  - sargasses-martinique.com : Prévisions premium, 14,99€/7,99€/24,99€, Payer 4,99€ (2 champs email doublon — PR non mergée)
+  - sargasses-guadeloupe.com : Prévisions premium, 14,99€/7,99€/24,99€, Payer 4,99€ (2 champs email doublon — PR non mergée)
+  - sargassummiami.com : Premium forecast, $16.99/$8.99/$27.99, Pay $9.99 (2 champs email doublon — PR non mergée)
+  - sargassumpuntacana.com : Premium forecast, $16.99/$8.99/$27.99, Pay $9.99 (2 champs email doublon — PR non mergée)
+  - sargassumcancun.com : Pronóstico premium, $16.99/$8.99/$27.99, Pagar $9.99 (2 champs email doublon — PR non mergée)
+  - sargazotulum.com : Pronóstico premium, GRATIS, Desbloquear gratis (1 seul email — OK)
+- [ ] Doublon email persiste sur le site live (5/6 sites) car PR #1564 non mergée — en attente d'autorisation fondateur pour merger
 
 ### Prochaine action recommandée
-1. Effectuer les visites 15 min sur les 6 sites live — Rôle : qa_agent
-2. Merger PR #1564 si CI vert (autorisation fondateur requise, CLAUDE.md) — Rôle : release_agent
+1. Merger PR #1564 si CI vert (autorisation fondateur requise, CLAUDE.md) — Rôle : release_agent — ceci déploiera le correctif doublon email sur les 6 sites
 
 ### Branche / PR
 - Branche : `agent/coding/payment-tunnel-double-email`

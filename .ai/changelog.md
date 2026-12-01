@@ -1,3 +1,15 @@
+## 2026-12-01 ~16:00 UTC - OpenCode (coding) : visites 15 min sur 6 sites — flux produit→offre→paiement confirmé
+
+- Visites 15 min effectuées sur les 6 domaines : sargasses-martinique.com, sargasses-guadeloupe.com, sargassummiami.com, sargassumpuntacana.com, sargassumcancun.com, sargazotulum.com
+- Flux produit → offre avec prix → paiement confirmé sur tous les 6 sites :
+  - FR (MQ, GP) : Prévisions premium, 14,99€/7,99€/24,99€, Payer 4,99€ — doublon email persistant (PR non mergée)
+  - EN/ES (Miami, PC, Cancun) : Premium forecast, $16.99/$8.99/$27.99, Pay/Pagar $9.99 — doublon email persistant (PR non mergée)
+  - ES (Tulum) : Pronóstico premium, GRATIS, Desbloquear gratis — 1 seul email (OK)
+- Le doublon email sur le site live persiste car PR #1564 non mergée (en attente d'autorisation fondateur)
+- Commit c2e998531 déjà poussé sur branche `agent/coding/payment-tunnel-double-email`
+
+---
+
 ## 2026-12-01 ~15:00 UTC - OpenCode (coding) : paiement tunnel — supprimer doublon email PremiumModal
 
 - `src/PremiumModal.jsx` : supprimé le second `<input type="email">` du bloc Mollie Hosted Checkout (lignes 3483-3505), remplacé par un commentaire explicatif. L'email est deja collecte dans le premier bloc (email + wallets Apple/Google Pay). Un seul email sur la page de paiement.
