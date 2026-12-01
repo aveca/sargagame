@@ -1,43 +1,43 @@
 {
   "window_hours": 24,
-  "since": "2026-11-30T08:39:00.344Z",
-  "total_events": 4499,
+  "since": "2026-11-30T15:28:48.501Z",
+  "total_events": 5331,
   "funnel": [
     {
       "key": "map_open",
       "label": "Map opened",
       "icon": "🗺️",
-      "count": 128
+      "count": 111
     },
     {
       "key": "beach_open",
       "label": "Beach selected",
       "icon": "🏖️",
-      "count": 255
+      "count": 258
     },
     {
       "key": "verdict_scan_view",
       "label": "Verdict viewed",
       "icon": "📊",
-      "count": 174
+      "count": 172
     },
     {
       "key": "premium_modal_open",
       "label": "Paywall seen",
       "icon": "🔒",
-      "count": 176
+      "count": 182
     },
     {
       "key": "cta",
       "label": "CTA clicked",
       "icon": "👆",
-      "count": 0
+      "count": 2
     },
     {
       "key": "checkout_redirect",
       "label": "Hosted checkout redirect",
       "icon": "💳",
-      "count": 0
+      "count": 1
     },
     {
       "key": "conversion",
@@ -50,27 +50,27 @@
     {
       "from": "Map opened",
       "to": "Beach selected",
-      "rate": 199.2
+      "rate": 232.4
     },
     {
       "from": "Beach selected",
       "to": "Verdict viewed",
-      "rate": 68.2
+      "rate": 66.7
     },
     {
       "from": "Verdict viewed",
       "to": "Paywall seen",
-      "rate": 101.1
+      "rate": 105.8
     },
     {
       "from": "Paywall seen",
       "to": "CTA clicked",
-      "rate": 0
+      "rate": 1.1
     },
     {
       "from": "CTA clicked",
       "to": "Hosted checkout redirect",
-      "rate": 0
+      "rate": 50
     },
     {
       "from": "Hosted checkout redirect",
@@ -80,41 +80,41 @@
   ],
   "global_rate": 0,
   "counts": {
-    "map_open": 128,
-    "beach_open": 255,
-    "verdict_scan_view": 174,
-    "premium_modal_open": 176,
-    "premium_modal_cta": 0,
-    "pass_cta": 0,
-    "checkout_redirect": 0,
+    "map_open": 111,
+    "beach_open": 258,
+    "verdict_scan_view": 172,
+    "premium_modal_open": 182,
+    "premium_modal_cta": 1,
+    "pass_cta": 1,
+    "checkout_redirect": 1,
     "conversion": 0
   },
   "observed_counts": {
-    "map_open": 128,
-    "beach_open": 255,
-    "verdict_scan_view": 174,
-    "premium_modal_open": 176,
-    "premium_modal_cta": 0,
-    "pass_cta": 0,
-    "checkout_redirect": 0,
+    "map_open": 111,
+    "beach_open": 260,
+    "verdict_scan_view": 173,
+    "premium_modal_open": 182,
+    "premium_modal_cta": 1,
+    "pass_cta": 1,
+    "checkout_redirect": 1,
     "conversion": 0
   },
   "unverified_counts": {
     "map_open": 0,
-    "beach_open": 0,
-    "verdict_scan_view": 0,
+    "beach_open": 2,
+    "verdict_scan_view": 1,
     "premium_modal_open": 0,
     "premium_modal_cta": 0,
     "pass_cta": 0,
     "checkout_redirect": 0,
     "conversion": 0
   },
-  "cta_total": 0,
-  "observed_cta_total": 0,
+  "cta_total": 2,
+  "observed_cta_total": 2,
   "engagement": {
     "verdict_expand": 0,
     "forecast_view": 0,
-    "paywall_view": 177,
+    "paywall_view": 183,
     "payment_failed": 0,
     "premium_feature_click": 0,
     "checkout_started": 0,
@@ -125,7 +125,7 @@
   "observed_engagement": {
     "verdict_expand": 0,
     "forecast_view": 0,
-    "paywall_view": 177,
+    "paywall_view": 183,
     "payment_failed": 0,
     "premium_feature_click": 0,
     "checkout_started": 0,
@@ -135,43 +135,51 @@
   },
   "by_island": {
     "FLORIDA": {
-      "premium_modal_open": 24,
       "verdict_scan_view": 23,
-      "beach_open": 28
+      "beach_open": 30,
+      "premium_modal_open": 23
     },
     "GP": {
-      "premium_modal_open": 29,
-      "map_open": 71,
-      "beach_open": 102,
-      "verdict_scan_view": 69
-    },
-    "MQ": {
-      "premium_modal_open": 49,
-      "map_open": 57,
-      "verdict_scan_view": 45,
-      "beach_open": 72
-    },
-    "PUNTACANA": {
-      "premium_modal_open": 24,
-      "beach_open": 43,
-      "verdict_scan_view": 28
+      "verdict_scan_view": 67,
+      "beach_open": 99,
+      "map_open": 64,
+      "premium_modal_open": 28
     },
     "RIVIERAMAYA": {
-      "premium_modal_open": 23,
-      "beach_open": 10,
-      "verdict_scan_view": 9
+      "verdict_scan_view": 4,
+      "beach_open": 5,
+      "premium_modal_open": 22
+    },
+    "PUNTACANA": {
+      "beach_open": 65,
+      "verdict_scan_view": 42,
+      "premium_modal_open": 28
+    },
+    "MQ": {
+      "map_open": 47,
+      "beach_open": 59,
+      "verdict_scan_view": 36,
+      "premium_modal_open": 55,
+      "checkout_redirect": 1,
+      "premium_modal_cta": 1,
+      "pass_cta": 1
     },
     "TULUM": {
-      "premium_modal_open": 27
+      "premium_modal_open": 26
     }
   },
-  "unverified_by_island": {},
+  "unverified_by_island": {
+    "MQ": {
+      "beach_open": 2,
+      "verdict_scan_view": 1
+    }
+  },
   "data_quality": {
-    "total_rows": 4499,
-    "verified_production_rows": 3116,
+    "total_rows": 5331,
+    "verified_production_rows": 3860,
     "local_test_rows": 0,
     "preview_rows": 0,
-    "unknown_host_rows": 1383,
-    "unverified_rows": 1383
+    "unknown_host_rows": 1471,
+    "unverified_rows": 1471
   }
 }
