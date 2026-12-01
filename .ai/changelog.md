@@ -1,3 +1,16 @@
+## 2026-12-01 - data_agent (OpenCode) - SG-P1-002 - ERDDAP freshness recovery - branche agent/data/SG-P1-002-erddap-freshness-recovery
+
+**SG-P1-002 livré : cause racine revue et prouvée, monitor ERDDAP corrigé et testé, aucun faux positif, SLA 900 min jamais abaissé (P0.67).**
+
+- **Cause racine (preuve)** : cadence NOAA AOML AFAI = 1 composite par jour ; le libellé `(N-1)T12:00:00Z` devient lisible sur ERDDAP peu après 00:00Z du jour N (latence observée L+12h à L+19h30m, historique des payloads commités du 2026-11-19 au 2026-12-01). L'âge dépasse donc **structurellement** les 900 min de ~03:00Z jusqu'au prochain dépôt : la « brisure de SLA » est structurelle (source 1×/jour), pas un incident. Vérifié au 2026-12-01T18:45Z : aucune publication manquante (libellé `2026-11-30T12:00:00Z` déposé à 00:27Z le 12-01, dans la fenêtre normale ; âge 1845 min = profil quotidien normal de la source).
+- **Correction code** (`scripts/probe-erddap-capture-window.cjs`) :
+  - Nouveau `evaluatePublicationCadence()` : `ON_CADENCE` / `PUBLICATION_OVERDUE` / `PENDING` / `UNKNOWN`, deadline libellé+20h (08:00Z), fail-closed sur tout timestamp involu/futur (aucune invention d'âge).
+  - Nouveau `classifyProbeOutcome()` : publication manquante → `::error` + exit 1 (actionnable) ; âge hors SLA mais `ON_CADENCE` → `::warning` + exit 0 (plus de faux positif) ; échec fetch/parse → `::error` + exit 1.
+  - `SLA_MINUTES` reste **900** (P0.67 : jamais abaissé). Probe strictement read-only (aucune écriture, aucun secret, aucun déclenchement de production).
+- **Workflow** (`.github/workflows/erddap-capture-window-monitor.yml`) : fenêtre `*/15 0-5` → `*/15 8-10` UTC. L'ancienne fenêtre aube n'échantillonnait que les heures où une source saine est brièvement dans le SLA et ne voyait jamais la publication ; en pratique GitHub ne la tirait que ~1×/jour (~06:47Z). La détection d'un dépôt manquant passe de ~19 h à ~15 min après la deadline 08:00Z.
+- **Tests** : `tests/unit/erddap-capture-window-monitor.test.cjs` étendu (cadence, classification des alertes, exit codes, verrou de la fenêtre cron 08:00Z). Tous les contrats existants conservés (SLA 900, read-only, paths-ignore, aucun secret). PASS. Vérification LIVE du probe : `age=1845m | OUTSIDE_SLA | cadence=ON_CADENCE` → exit 0, aucun faux positif.
+- **Réintégration PR #1568** (14 commits derrière main, CONFLICTING) : les 4 preuves SG-P1-001 sont archivées ; #1568 fermée en « superseded ». Le correctif canonical Punta Cana de #1568 n’est **pas** retenu (preuve ci-dessous) — décision documentée, pas une omission.
+- Aucun changement de prix, checkout, paiement, secret ou offre commerciale. Aucun timestamp inventé : `erddapTimestamp` reste la seule source de l'âge publié.
 
 ## 2026-12-01 - coding_agent / qa (OpenCode) · SG-CRO-AHA-002 preuve PRODUCTION fiable · branche agent/ux/sg-cro-aha-002-planb-hardening (PR #1569, commit d2f56c7bc)
 
@@ -551,3 +564,5 @@ PR: #810 (auto-merged)
 - Agent name (code, QA, product, etc.)
 - List of changes with file names
 - Never delete previous entries Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« they satisfy AI pi├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½e memory.
+
+- **Canonical Punta Cana — décision (non retenu, avec preuves)** : #1568 voulait passer canonical/hreflang/og des landing `/pro/` Punta Cana de `sargasses-martinique.com` vers `sargassumpuntacana.com`. Contre-preuves : (1) convention délibérée et testée de tout l’arbre B2B `/pro/` = canonical `sargasses-martinique.com` (`tests/unit/regional-b2b-landing-freshness.test.cjs` verrouille 4 marchés, cancun inclus) ; (2) vérifié LIVE à l’identique : `https://sargassumcancun.com/pro/es/pronostico-sargazo-cancun-hoteles/` = HTTP 200, corps identique (43 304 octets) à la copie servie sur `sargasses-martinique.com`, canonical martinique — les pages `/pro/` sont donc volontairement servies sur chaque domaine régional avec un canonical martinique unique, alors que les pages racines régionales utilisent leur propre domaine (`https://sargassumpuntacana.com/` → canonical `https://sargassumpuntacana.com/`) ; (3) le même correctif avait déjà été tenté dans TASK-P1-012 (merge `6dbb969a6`, message « Canonical Punta Cana corrigé ») et n’a jamais atteint main : au sommet de branche `50c1ec5e7`, le fichier portait encore le canonical martinique. À rouvrir seulement si l’architecture SEO du B2B change — mission dédiée, pas un effet de bord d’une PR data.
