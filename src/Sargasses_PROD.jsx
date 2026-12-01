@@ -4583,6 +4583,22 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
 
   if(!beach)return null
   const isFav=favorites&&favorites.includes(beach.id)
+  // SÉLECTION PLAN B — gate de fraîcheur P0 (BUG-2026-015) : `c` seul (< 12 h).
+  // Ce useMemo porte la condition de sécurité du contrat (jamais de recommandation
+  // sur observation périmée) ; le RENDU riche, unique et canonique, vit dans le
+  // chunk lazy PlanBRail.jsx — ce gate ne sert donc plus qu'à décider si le rail
+  // peut se monter.
+  const planB=useMemo(()=>{
+    if(!c||!beach||!allBeaches||status==="clean"||status==="_loading")return[]
+    // Plafond de distance : « plutôt y aller » n'a de sens que si c'est ATTEIGNABLE.
+    // Sur un grand marché (Floride : plages à 390 km), suggérer une plage à l'autre
+    // bout de l'État est inutile → on cache au-delà de 60 km (les petites îles MQ/GP
+    // restent toutes < 60 km, comportement inchangé).
+    return allBeaches.filter(b=>b.id!==beach.id&&b.island===beach.island&&b.status==="clean")
+      .map(b=>({...b,_d:haversine(beach.lat,beach.lng,b.lat,b.lng)}))
+      .filter(b=>b._d<=60)
+      .sort((a,b)=>a._d-b._d).slice(0,3)
+  },[beach?.id,allBeaches,status,c])
   const fcDays=(forecast||[]).slice(0,7)
   // Gating J+2→J+7 : la prévision publique ne porte que J+0/J+1. Le header annonce
   // « 7 jours » → pour le NON-premium on complète avec des barres CADENAS NEUTRES
@@ -4779,10 +4795,11 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         {c&&weeklyData&&<ForecastCred weeklyData={weeklyData} lang={lang} sargData={sargData}/>}
         {/* PLAN-B « où aller maintenant » — rail canonique UNIQUE (chunk lazy
             PlanBRail.jsx, hors budget eager). Gate fraîcheur P0 (BUG-2026-015) :
-            `c` = observation < 12 h SEULEMENT. En `dated` (12–36 h) comme en
-            stale (>36 h) AUCUNE recommandation n'est publiée — un Plan B calculé
-            sur une observation périmée mentirait sur « maintenant ». */}
-        {PLANB_ON&&c&&(status==="avoid"||status==="moderate")&&(
+            `c` = observation < 12 h SEULEMENT (via la sélection `planB` ci-dessous).
+            En `dated` (12–36 h) comme en stale (>36 h) AUCUNE recommandation
+            n'est publiée — un Plan B calculé sur une observation périmée
+            mentirait sur « maintenant ». */}
+        {PLANB_ON&&planB.length>0&&(status==="avoid"||status==="moderate")&&(
           <Suspense fallback={null}>
             <LazyPlanBPanel beach={beach} allBeaches={allBeaches} userPos={userPos} lang={lang}
               sargData={sargData} onBeachClick={onBeachClick} onClose={onClose} onRequestGeo={onRequestGeo} track={trk}/>

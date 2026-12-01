@@ -9,7 +9,8 @@ import {isSatelliteFresh12h}from"./lib/format-freshness.mjs"
    chemin critique. Sortir ce rail du chunk eager libère ces octets ; le rail
    reste chargé sous <Suspense fallback={null}> au moment d'afficher la fiche.
    Vignette SVG déterministe (zéro innerHTML, zéro IA). Exposition par défaut,
-   rollback `?planb=0` (voir le commentaire de `pwPlanb` dans Sargasses_PROD.jsx).
+   rollback `?planb=0` (flag unique `PLANB_ON` au niveau module de
+    Sargasses_PROD.jsx — la fiche vivante et le filet partagent le même état).
    ════════════════════════════════════════════════════════════════════════════ */
 function PlanBThumb({i}){
   const palms=i%3===0?2:i%2===0?1:0
@@ -76,7 +77,7 @@ export default function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBea
     padding:0,textAlign:"left",fontFamily:"inherit",position:"relative",
     boxShadow:"0 6px 18px -12px rgba(13,13,13,.4)"}
   return(
-    <div style={{margin:"6px 0 16px",padding:"13px 13px 4px",borderRadius:18,
+    <div data-planb-rail="comic" style={{margin:"6px 0 16px",padding:"13px 13px 4px",borderRadius:18,
       background:"linear-gradient(180deg,rgba(232,82,42,.07),rgba(232,82,42,.02))",
       border:"1px solid rgba(232,82,42,.18)"}}>
       <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:6,

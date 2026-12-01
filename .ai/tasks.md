@@ -7,6 +7,7 @@
 ---
 
 ## Récemment complété
+- [x] P1 (SG-CRO-AHA-002, durcissement) - Défaut réel livré en prod par la merge autopilot `64c42b36f` : `useMemo` sélection Plan B absent + gate `planB.length>0` absent dans `BeachSheetComic` (`beach-sheet-satellite-freshness.test.cjs` ÉCHOUE sur main). Corrigé sur `agent/ux/sg-cro-aha-002-planb-hardening` : rail canonique unique monté uniquement si recommandation réelle + fraîcheur < 12 h, verrou `planb-rail-canonical.test.cjs` (29 assertions), preuve rendu navigateur `PLANB_RENDER=PASS` (2 surfaces × 4 contrôles), build exit 0, budget 208,1/210 Ko, smoke 4 tokens, `npm test` 222/222 (@coding_agent, branche agent/ux/sg-cro-aha-002-planb-hardening).
 - [x] P1 (TASK-P1-012) - Form capture leads B2B sur landing hôtelière : `<form id="sg-b2b-form">` email/nom → POST /api/b2b-trial.php sur buildHotelLanding (EN/ES) + buildHotelLandingFr (FR), flag rollback `?b2bform=0`, pas de JS eager ajouté, budget bundle inchangé 210.0 Ko ≤ 210 Ko (@coding_agent, 2026-11-19, branche agent/coding/TASK-P1-012, PR #1479, commit e05ebe206). **Déployé en prod sur sargassumpuntacana.com le 2026-12-01 — vérifié live HTTP 200, canonical corrigé (sargassumpuntacana.com), formulaire B2B présent. Commit 6dbb969a6 sur main.**
 - [x] P0 (P0.67 §4) - Purge analytics fail-closed : le cron supprimait par défaut, sans identité ni preuve (@coding_agent, 2026-11-04, branche fix/outbound-purge-safety-20261104, Draft PR #1252, commit dff18e28f, CI 139/139, 22+17 assertions, falsification CAUGHT). Orchestration + script : dry-run par défaut, `--execute --approved-by=` exigé, `--days` plancher 90, `return=representation` recoupé `content-range`, re-comptage post-boucle.
 - [x] P0 (P0.67 §1) - Garde-fou identifiants secrets : scanner 6 règles + 14 sondes, CI 139/139 scanned=971 findings=0 ; bug latent d'offset CRLF corrigé (@coding_agent, 2026-11-04, branche fix/payment-hardcoded-credential-guard-20261103, Draft PR #1247, head 3dc30d7e). Branche en retard sur main (2 fichiers de test absents) : rebase avant merge. RESTE OUVERT : source autoritaire sg-payments absente du dépôt.
@@ -80,6 +81,9 @@
 ---
 
 ## P2 — Backlog normal
+
+### TASK-P1-014 Comparatif Gratuit / Premium dans le paywall
+- [ ] P2 (TASK-P1-014) - Comparatif honnête Gratuit vs Premium dans le paywall : accès hebdo complet, prévisions J+1→J+7, alertes, export, support. Contraintes : aucune promesse non tenue (moat = honnêteté), aucun changement de prix/checkout, JS en chunk lazy si budget serré, flag rollback `?premiumcompare=0`, budget gzip ≤ 210 Ko vérifié par `check-bundle-budget.cjs`, preuve de rendu navigateur avant merge.
 
 ### TASK-P2-001 Spliter PremiumModal.jsx (~3 352, lignes)
 - **Priorité** : P2
