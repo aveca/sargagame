@@ -21,6 +21,12 @@ const ALLOWED_PAGES_ONLY_PATHS = Object.freeze([
   // jamais sortir sur les six domaines.
   'src/WorldMapView.css',
   'src/lib/format-freshness.mjs',
+  // RGPD — bandeau de consentement (Mission REVENUE-002) : UI du bundle sortie du
+  // chunk eager (budget 210 Ko gzip) dans un fichier lazy dédié. Même doctrine que
+  // src/WorldMapView.css : sans cette entrée, un correctif qui ne touche QUE ce
+  // fichier fait refuser la release Pages (« changed files outside the allowlist »)
+  // et le correctif RGPD reste sur main sans jamais sortir sur les six domaines.
+  'src/CookieBanner.jsx',
   // Point d'entrée du bundle (`main.jsx` → `dist/` servi sur les 6 domaines) :
   // PR #1536 y posait le snapshot `window.__SG_INITIAL_QS` qui fait survivre les
   // flags de rollback (?passui=0) au nettoyage d'URL des deep-links. Sans cette

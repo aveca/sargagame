@@ -58,7 +58,12 @@
     (function(){ try { var v = localStorage.getItem("sg_theme"); if (v === "dark") document.documentElement.classList.add("theme-dark"); else if (v !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.classList.add("theme-dark"); } catch (e) {} })();
   </script>
   <script>
-    window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',functionality_storage:'granted',security_storage:'granted',wait_for_update:500});gtag('js',new Date());gtag('config','G-Q31VV3LLM9',{transport_url:'https://www.google-analytics.com'});
+  /* RGPD : consentement REFUSÉ par défaut. Cette page légale statique ne charge
+     AUCUN traceur (gtag.js/Clarity) et n'émet aucune config de mesure. La mesure
+     d'audience n'existe que dans l'app, UNIQUEMENT après acceptation explicite. */
+  window.dataLayer=window.dataLayer||[];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',functionality_storage:'granted',security_storage:'granted',wait_for_update:500});
   </script>
 </head>
 <body>
@@ -69,7 +74,8 @@
   <main class="wrap">
     <div class="card">
       <h1>Privacy Policy</h1>
-      <p class="lead">This page describes how <strong>Sargassum Monitoring Martinique</strong> handles your data when you use the app or web pages.</      <h2>Data Controller</h2>
+      <p class="lead">This page describes how <strong>Sargassum Monitoring Martinique</strong> handles your data when you use the app or web pages.</p>
+      <h2>Data Controller</h2>
       <p><strong>97TECH</strong> (SAS) — 30-32 boulevard de Sébastopol, 75004 Paris, France<br />Email: <a href="mailto:alerte@sargasses-martinique.com">alerte@sargasses-martinique.com</a></p>
 
       <h2>Data Collected</h2>
@@ -82,16 +88,17 @@
       <p>We do not sell your data. No personal data (name, email, phone) is required to use the service.</p>
 
       <h2>Cookies & Local Storage</h2>
-      <p>The site uses <strong>browser local storage</strong> to remember your settings and favorites. No advertising or third-party tracking cookies are placed by us. Any cookies present are from third-party services (maps, weather) when you click external links.</p>
+      <p>The site uses <strong>browser local storage</strong> to remember your settings and favorites (theme, island, language, consent choice). These items stay on your device. The full inventory is detailed on the <a href="/cookies/" style="color:#B87A00">Cookies & local storage</a> page. You can change or withdraw your consent at any time via <a href="/en/?cookies=1" style="color:#B87A00">manage cookies</a>.</p>
 
       <h2>Technical Data & Analytics</h2>
-      <p>The host records technical data (IP address, browser type, pages viewed) to ensure operation and security. We use <strong>Google Analytics</strong> for audience measurement (anonymous statistics, truncated IP, page views) to improve the service; this data is neither sold nor used for advertising. All processing complies with applicable regulations.</p>
+      <p>The host records technical data (IP address, browser type, pages viewed) to ensure operation and security. These data are strictly necessary and do not require consent.</p>
+      <p>Audience measurement is <strong>disabled until you accept it</strong>. If you accept, <strong>Google Analytics 4</strong> and <strong>Microsoft Clarity</strong> are loaded to produce anonymous statistics (page views, truncated IP, session quality) used only to improve the service. If you refuse, nothing is loaded and no measurement cookie is placed. Your choice can be withdrawn at any time, which stops measurement and removes the analytics cookies already set.</p>
 
       <h2>Your Rights</h2>
-      <p>You can at any time delete locally stored data by clearing the site storage in your browser settings. For any questions about your personal data or to exercise your rights (access, rectification, opposition), contact us at <a href="mailto:alerte@sargasses-martinique.com">alerte@sargasses-martinique.com</a>.</p>
+      <p>You can at any time delete locally stored data by clearing the site storage in your browser settings, or withdraw your consent via <a href="/en/?cookies=1" style="color:#B87A00">manage cookies</a>. For any questions about your personal data or to exercise your rights (access, rectification, opposition), contact us at <a href="mailto:alerte@sargasses-martinique.com">alerte@sargasses-martinique.com</a>.</p>
 
       <h2>Updates</h2>
-      <p>This policy may be updated. The last update date will be indicated at the bottom of the page if necessary.
+      <p>This policy may be updated. The last update date will be indicated at the bottom of the page if necessary.</p>
     </main>
     <footer class="sg-foot"><div class="sg-foot-in">
       <div class="co"><strong style="color:rgba(255,255,255,.78)">97TECH</strong> — SAS, capital 1 € — RCS Paris 882 370 703 — SIRET 882 370 703 00010 — <a href="mailto:alerte@sargasses-martinique.com">alerte@sargasses-martinique.com</a><br>Copernicus Satellite Data (ESA) & NOAA — © 2026 97TECH. Information provided for informational purposes only.
@@ -99,7 +106,6 @@
   </div>
   <script>
     (function(){ try { var v = localStorage.getItem("sg_theme"); if (v === "dark") document.documentElement.classList.add("theme-dark"); else if (v !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.classList.add("theme-dark"); } catch (e) {} })();
-    var _ga=window.ga=window.ga||function(){(ga.q=ga.q||[]).push(arguments)};gtag('js',new Date());gtag('config','G-Q31VV3LLM9',{transport_url:'https://www.google-analytics.com'});
   </script>
 </body>
 </html>

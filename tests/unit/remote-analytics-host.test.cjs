@@ -23,10 +23,13 @@ async function main() {
   assert.match(supabase, /export function isRemoteAnalyticsEnabled\(\)/)
   assert.match(supabase, /!isRemoteAnalyticsEnabled\(\).*supabaseConfigured/)
   assert.match(app, /const remoteEnabled=isRemoteAnalyticsEnabled\(\)/)
-  assert.match(app, /if\(remoteEnabled\)try\{window\.gtag/)
+  // RGPD : GA4/Clarity ne se chargent (index.html) qu'après consentement → track()
+  // ne pousse vers gtag QUE si le choix « granted » existe (sinon les events
+  // s'empileraient et partiraient à l'acceptation = mesure rétroactive interdite).
+  assert.match(app, /if\(remoteEnabled&&sgAnalyticsGranted\(\)\)try\{window\.gtag/)
   assert.doesNotMatch(app, /api_secret|mp.collect/i, "browser source must not contain a client-side Measurement Protocol credential")
   assert.match(app, /if\(remoteEnabled&&critical\)\{/)
-  assert.match(app, /if\(!isRemoteAnalyticsEnabled\(\)\|\|!window\.gtag\)return/)
+  assert.match(app, /if\(!isRemoteAnalyticsEnabled\(\)\|\|!window\.gtag\|\|!sgAnalyticsGranted\(\)\)return/)
   assert.match(frustration, /logAnalyticsEvent\('sg_frustration_detected', params, island\)/)
   assert.match(frustration, /sanitizeFrustrationAnalytics/)
 

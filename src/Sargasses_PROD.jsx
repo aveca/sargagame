@@ -9,7 +9,10 @@ import React,{useState,useEffect,useLayoutEffect,useRef,useMemo,useCallback,crea
 import {computeScore as _computeBeachScore} from "./lib/score.js"
 import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { getCanonicalSlug, beachPageUrl } from "./lib/slug-resolver.js"
-import { legalHref, legalLinks } from "./lib/legal-links.js"
+// `legalHref` n'est plus importé ici : seul le bandeau consentement l'utilisait
+// (déplacé dans CookieBanner.jsx, LAZY) — importer la fonction ici la remettait
+// dans le chunk eager du chemin critique.
+import { legalLinks } from "./lib/legal-links.js"
 import { isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours } from "./lib/format-freshness.mjs"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { useFrustrationDetection } from "./useFrustrationDetection.js"
@@ -100,6 +103,15 @@ const LazyChasse=lazyWithRetry(()=>import("./ChasseHome"))
 const LazyWorldMapView=lazyWithRetry(()=>import("./WorldMapView"))
 const LazyHomeHeroV2=lazyWithRetry(()=>import("./HomeHeroV2"))
 const LazyWorldView3D=lazyWithRetry(()=>import("./WorldView3D"))
+// RGPD — bandeau de consentement (Mission REVENUE-002) : UI SORTIE du chemin
+// critique (le markup inline faisait dépasser le budget CI de 210 Ko gzip).
+// ⚠️ Ce chunk n'est PAS le garde-fou : le blocage des traceurs (consent GA4
+// `denied` par défaut + chargement conditionnel gtag/Clarity) vit dans
+// index.html (`window.sgConsent`) et ne dépend pas de ce fichier. Si ce chunk
+// tarde/échoue, RIEN n'est collecté (défaut = refus) ; la bannière est en
+// retard, pas la protection. Un visiteur déjà consenté ne télécharge jamais
+// ce chunk (la condition de rendu est fausse → import jamais déclenché).
+const LazyCookieBanner=lazyWithRetry(()=>import("./CookieBanner.jsx"))
 // Détail plage « monde comic » (ChasseDetail) ouvert au tap d'un pin carte — garde le
 // joueur dans l'univers arène au lieu de l'éjecter vers la fiche data « scroll satellite »
 // (PRODUCT.md §8 ⭐). Default ON, rollback ?mapdetail=0. Lazy → DOIT être sous Suspense.
@@ -2044,6 +2056,18 @@ function sgCorrelation(){
     return String(id).slice(0,80)
   }catch(_){return "local"}
 }
+/* RGPD : GA4/Clarity ne sont chargés (index.html / prepare-ftp.cjs) qu'après
+   consentement explicite. `track()` ne pousse donc vers gtag QUE si le choix
+   « granted »/« accepted » existe — sinon les events s'empileraient en file et
+   partiraient à l'acceptation (mesure rétroactive sans consentement = interdite).
+   `sgConsent` vient de index.html ; repli lecture directe (tests/SSR sûr). */
+function sgAnalyticsGranted(){
+  try{
+    if(window.sgConsent&&window.sgConsent.granted)return !!window.sgConsent.granted()
+    const v=localStorage.getItem("sg_cookie_consent")
+    return v==="granted"||v==="accepted"
+  }catch(_){return false}
+}
 export function track(event,params={}){
   const ab=g("sg_ab",{})
   const p={...params}
@@ -2053,7 +2077,7 @@ export function track(event,params={}){
   // pour le beacon Apps Script ci-dessous. N'altère JAMAIS le flux track() existant.
   
   // Primary: GA4 (gtag.js — may 503 in EU/DMA regions)
-  if(remoteEnabled)try{window.gtag("event",event,p)}catch(e){}
+  if(remoteEnabled&&sgAnalyticsGranted())try{window.gtag("event",event,p)}catch(e){}
   // Measurement Protocol credentials are private and must never ship to browsers.
   // Keep the configured Google tag and first-party Supabase funnel as client analytics paths.
   // Backup: queue critical conversion events to localStorage + beacon to Apps Script
@@ -2091,7 +2115,7 @@ export function track(event,params={}){
 // Flush queued events on next session if GA4 is available
 function flushTrackQueue(){
   try{
-    if(!isRemoteAnalyticsEnabled()||!window.gtag)return
+    if(!isRemoteAnalyticsEnabled()||!window.gtag||!sgAnalyticsGranted())return
     const q=JSON.parse(localStorage.getItem(TRACK_QUEUE_KEY)||"[]")
     if(!q.length)return
     // Send top 50 oldest events, clear them
@@ -13839,10 +13863,18 @@ export default function App(){
     }catch(_){ return false; }
   });
 
-  // GDPR Cookie Consent — banner affiché si pas de choix enregistré.
+  // GDPR Cookie Consent — bandeau affiché si pas de choix enregistré.
   // GA4 consent par défaut DENIED (index.html) ; l'acceptation grant analytics_storage.
+  // `?cookies=1` ROUVRE le bandeau (retrait du consentement depuis les pages légales
+  // ou la préférence utilisateur) : l'état persisté est ignoré le temps du nouveau choix.
+  // Seuls l'ÉTAT PERSISTÉ et la garde `--sg-consent-h` restent dans ce fichier
+  // (quelques octets) : le markup, le panneau « Personnaliser » et l'application
+  // du choix (sgConsent.set + localStorage) sont dans CookieBanner.jsx (LAZY,
+  // hors chemin critique). Le composant rappelle `setCookieConsent` à chaque choix.
   const[cookieConsent,setCookieConsent]=useState(()=>{
-    try{return localStorage.getItem("sg_cookie_consent")||null}catch(_){return null}
+    try{
+      if(typeof window!=="undefined"&&/[?&]cookies=1(?:&|$)/.test(window.location.search))return null
+      return localStorage.getItem("sg_cookie_consent")||null}catch(_){return null}
   })
   // Mission P0 refonte UX (2026-10-14) : la bannière cookies (~100px) recouvrait la chrome basse
   // de l'accueil (CTA compris) → --sg-consent-h remonte CTA/chat/découverte tant qu'elle est affichée.
@@ -15018,44 +15050,19 @@ export default function App(){
         {/* Success celebrations — confettis dorés (Wow Effect 3) */}
         <SuccessCelebration/>
 
-        {/* GDPR Cookie Consent Banner — affiché si pas de choix enregistré.
-            Accepter → grant analytics_storage via gtag consent update.
-            Refuser → analytics reste denied (comportement par défaut index.html).
-            Rollback ?cookiebanner=0. */}
+        {/* GDPR Cookie Consent Banner — UI LAZY (CookieBanner.jsx) : le markup est
+            sorti du chemin critique (budget CI 210 Ko gzip). Le blocage des traceurs
+            reste dans index.html (sgConsent + consent denied par défaut) → rien n'est
+            collecté avant un choix, même si ce chunk n'est pas encore arrivé.
+            Tout accepter → sgConsent.set("granted") charge GA4 + Clarity.
+            Tout refuser → rien ne se charge + purge dataLayer + cookies neutralisés.
+            Personnaliser → mesure d'audience activable/désactivable ; « Retirer mon
+            consentement » = refus effectif (track only, pas de rechargement). */}
         {!cookieConsent&&!showHero&&!showPremium&&!showSplash&&!showArenaOnb&&(
-          <div className={v2UiEnabled?"sg-cookie-banner sg-v2-cookie-banner":"sg-cookie-banner"} style={{position:"fixed",bottom:0,left:0,right:0,zIndex:1600,
-            background:"linear-gradient(180deg,rgba(13,17,23,.96),rgba(13,17,23,.99))",
-borderTop:"1px solid rgba(255,199,44,.2)",padding:"10px max(12px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom))",
-display:"flex",flexDirection:"column",gap:8,backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"}}>
-<div style={{fontSize:11.5,lineHeight:1.35,color:"rgba(255,255,255,.72)"}}>
-              {_t(lang,
-                "Nous utilisons des cookies pour améliorer l'expérience et mesurer l'audience. Tu peux accepter ou refuser.",
-                "We use cookies to improve experience and measure analytics. You can accept or decline.",
-                "Usamos cookies para mejorar la experiencia y medir la audiencia. Puedes aceptar o rechazar.")}
-              {' '}<a href={legalHref("privacy",lang)||undefined}
-                style={{color:"#FFC72C",textDecoration:"underline"}}>{_t(lang,"En savoir plus","Learn more","Saber más")}</a>
-            </div>
-            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-              <button onClick={()=>{
-                try{localStorage.setItem("sg_cookie_consent","accepted")}catch(_){}
-                setCookieConsent("accepted")
-                try{if(window.gtag)gtag('consent','update',{analytics_storage:'granted'})}catch(_){}
-                try{track("sg_cookie_accept",{island})}catch(_){}
-}} style={{flex:"1 1 120px",background:"#FFC72C",color:"#0B2230",border:"none",borderRadius:10,
-padding:"9px 14px",fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:"inherit",
-boxShadow:"2px 2px 0 rgba(0,0,0,.35)",minHeight:40}}>
-                {_t(lang,"Accepter","Accept","Aceptar")}
-              </button>
-              <button onClick={()=>{
-                try{localStorage.setItem("sg_cookie_consent","denied")}catch(_){}
-                setCookieConsent("denied")
-                try{track("sg_cookie_deny",{island})}catch(_){}
-}} style={{flex:"1 1 120px",background:"transparent",color:"rgba(255,255,255,.6)",border:"1.5px solid rgba(255,255,255,.2)",borderRadius:10,
-padding:"9px 14px",fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:"inherit",minHeight:40}}>
-                {_t(lang,"Refuser","Decline","Rechazar")}
-              </button>
-            </div>
-          </div>
+          <ErrBound fallback={null}><Suspense fallback={null}>
+            <LazyCookieBanner lang={lang} track={track} island={island} v2={v2UiEnabled}
+              onChoice={setCookieConsent}/>
+          </Suspense></ErrBound>
         )}
       </div>
     </LangCtx.Provider>

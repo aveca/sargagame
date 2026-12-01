@@ -678,12 +678,47 @@ function writeRegionIndex(region, out) {
       };document.head.appendChild(s);
     };
   </script>
-  <!-- Google Analytics 4 — gtag.js (159 Ko) DIFFÉRÉ à l'idle (injecté dans boot() ci-dessous),
-       sorti du chemin critique. Le stub gtag() + dataLayer mettent les events en file → ils
-       partent quand gtag.js arrive (zéro perte). Aligné sur l'index racine. -->
-  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
-  gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',functionality_storage:'granted',security_storage:'granted',wait_for_update:500});
-  gtag('js',new Date());gtag('config','G-Q31VV3LLM9',{transport_url:'https://www.google-analytics.com'});</script>
+  <!-- Consentement (RGPD/CNIL) — PREMIER script de la page, avant tout traceur.
+       Même module que l'index racine : aucun traceur (GA4, Clarity, bridge, beacon)
+       n'est chargé avant un choix explicite. (Aligné sur l'index racine.) -->
+  <script>
+  window.sgConsent=(function(){
+    var KEY="sg_cookie_consent",subs=[];
+    function norm(v){return v==="granted"||v==="accepted"?"granted":(v==="denied"?"denied":null)}
+    function get(){try{return norm(localStorage.getItem(KEY))}catch(_){return null}}
+    function granted(){return get()==="granted"}
+    function purge(){try{window.dataLayer=(window.dataLayer||[]).filter(function(a){return Array.isArray(a)&&a[0]==="consent"})}catch(_){}}
+    function notify(){for(var i=0;i<subs.length;i++){try{subs[i](get())}catch(_){}}}
+    function dropCookies(){
+      try{
+        var re=/^(_ga$|_ga_|_gid$|_gac_|_clck$|_clsk$)/,cs=document.cookie?document.cookie.split(';'):[];
+        for(var i=0;i<cs.length;i++){
+          var n=cs[i].split('=')[0].replace(/^\s+|\s+$/g,'');
+          if(!re.test(n))continue;
+          document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
+        }
+      }catch(_){}
+    }
+    function set(v){v=norm(v);if(!v)return;
+      try{localStorage.setItem(KEY,v)}catch(_){}
+      purge();
+      if(v==="denied")dropCookies();
+      try{if(window.gtag)gtag('consent','update',{analytics_storage:v==="granted"?"granted":"denied",ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'})}catch(_){}
+      notify();
+    }
+    function subscribe(fn){if(typeof fn==="function")subs.push(fn);return fn}
+    function reset(){try{localStorage.removeItem(KEY)}catch(_){}notify()}
+    return{get:get,granted:granted,set:set,subscribe:subscribe,reset:reset,purge:purge,dropCookies:dropCookies,KEY:KEY};
+  })();
+  </script>
+  <!-- Google Analytics 4 -->
+  <script>
+  /* GDPR : consent par défaut DENIED — gtag.js N'EST PAS chargé ici et AUCUNE
+     commande de configuration n'est émise avant l'acceptation (bloc Clarity ci-dessous). */
+  window.dataLayer=window.dataLayer||[];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',functionality_storage:'granted',security_storage:'granted',wait_for_update:500});
+  </script>
   <!-- Stripe.js — chargé à la demande -->
   <script>
     window.loadStripe=function(){
@@ -694,16 +729,23 @@ function writeRegionIndex(region, out) {
       });
     };
   </script>
-  <!-- Microsoft Clarity + bridge — deferred after first paint -->
+  <!-- Microsoft Clarity + bridge -->
   <script>
+  /* Chargement CONDITIONNEL au consentement — même mécanique que l'index racine :
+     GA4 (gtag.js) + Clarity + bridge + beacon ne s'exécutent qu'après acceptation.
+     IDs partages G-V8JGMDZZ2Y / w4o6w9aenv — substitution MQ→GP appliquée a l'ecriture du fichier (voir plus bas). */
   (function(){
+    var booted=false;
+    function granted(){try{return !!(window.sgConsent&&window.sgConsent.granted())}catch(_){return false}}
     function boot(){
-      // GA4 gtag.js — injecté ICI (idle) au lieu du <head> eager : 159 Ko sortis du chemin critique.
-      var _ga=document.createElement('script');_ga.async=true;_ga.src='https://www.googletagmanager.com/gtag/js?id=G-Q31VV3LLM9';document.head.appendChild(_ga);
-      (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","w4oect7ph3");
+      if(booted)return;booted=true;
+      try{if(window.sgConsent)window.sgConsent.purge()}catch(_){}
+      var _ga=document.createElement('script');_ga.async=true;_ga.src='https://www.googletagmanager.com/gtag/js?id=G-V8JGMDZZ2Y';document.head.appendChild(_ga);
+      gtag('js',new Date());gtag('config','G-V8JGMDZZ2Y',{transport_url:'https://www.google-analytics.com'});
+      (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","w4o6w9aenv");
       if(!window.gtag)return;
       var sent={};
-      function send(name,data){var key=name+data.target;if(sent[key])return;sent[key]=1;gtag('event',name,data);}
+      function send(name,data){if(!granted())return;var key=name+data.target;if(sent[key])return;sent[key]=1;gtag('event',name,data);}
       var clicks=[],RAGE_THRESHOLD=3,RAGE_WINDOW=1500;
       document.addEventListener('click',function(e){
         var now=Date.now(),t=e.target,cn=typeof t.className==='string'?t.className:'',tag=t.tagName+'.'+cn.split(' ')[0]+'#'+(t.id||'');
@@ -723,13 +765,16 @@ function writeRegionIndex(region, out) {
       },true);
       var loaded=Date.now();
       window.addEventListener('beforeunload',function(){
-        if(Date.now()-loaded<10000){
-          navigator.sendBeacon&&navigator.sendBeacon('https://www.google-analytics.com/g/collect?v=2&tid=G-Q31VV3LLM9&en=clarity_quick_bounce&ep.page='+encodeURIComponent(location.pathname));
+        if(Date.now()-loaded<10000&&granted()){
+          navigator.sendBeacon&&navigator.sendBeacon('https://www.google-analytics.com/g/collect?v=2&tid=G-V8JGMDZZ2Y&en=clarity_quick_bounce&ep.page='+encodeURIComponent(location.pathname));
         }
       });
     }
-    if('requestIdleCallback' in window)requestIdleCallback(boot,{timeout:3000});
-    else setTimeout(boot,2000);
+    function maybeBoot(){if(granted())boot()}
+    try{if(window.sgConsent&&window.sgConsent.subscribe)window.sgConsent.subscribe(function(st){if(st==="granted")boot()})}catch(_){}
+    maybeBoot();
+    if('requestIdleCallback' in window)requestIdleCallback(maybeBoot,{timeout:3000});
+    else setTimeout(maybeBoot,2000);
   })();
   </script>
   <script type="module" crossorigin src="${scriptSrc}"></script>${modulePreloads}
@@ -841,7 +886,11 @@ function writeRegionIndex(region, out) {
   </body>
 </html>
 `
-  fs.writeFileSync(path.join(out, 'index.html'), gpIndex, 'utf-8')
+  // IDs analytics : ce template est écrit DIRECTEMENT (il ne traverse PAS la boucle
+  // de patch dist→GP du fichier copié, l. ~390) → la substitution MQ→GP est appliquée
+  // ICI. Sans ça, les pages Guadeloupe émettraient dans la propriété MQ partagée.
+  const gpIndexFinal = gpIndex.replace(/G-V8JGMDZZ2Y/g, 'G-Q31VV3LLM9').replace(/w4o6w9aenv/g, 'w4oect7ph3')
+  fs.writeFileSync(path.join(out, 'index.html'), gpIndexFinal, 'utf-8')
   try {
     const gpRegion = JSON.parse(fs.readFileSync(path.join(root, 'regions', 'gp.json'), 'utf8'))
     const { injectFirstPaint, readObservationIso } = require('./lib/home-first.cjs')

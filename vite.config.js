@@ -293,11 +293,11 @@ export default defineConfig({
         const clarityId = REGION.clarityProjectId && !String(REGION.clarityProjectId).startsWith('TBD') ? REGION.clarityProjectId : ''
         html = ga4Id
           ? html.replace(/G-V8JGMDZZ2Y/g, ga4Id)
-          : html.replace(/<!-- Google Analytics 4 -->\s*<script async src="https:\/\/www\.googletagmanager\.com[^"]*"><\/script>\s*<script>[\s\S]*?<\/script>/, '<!-- GA4 : propriété dédiée à créer pour cette région (pas de tracking partagé MQ/GP) -->')
+          : html.replace(/<!-- Google Analytics 4 -->\s*<script>[\s\S]*?<\/script>/, '<!-- GA4 : propriété dédiée à créer pour cette région (pas de tracking partagé MQ/GP) --><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}</script>')
         html = clarityId
           ? html.replace(/w4o6w9aenv/g, clarityId)
           : html
-              .replace(/<!-- Microsoft Clarity \+ bridge[\s\S]*?<\/script>/, '<!-- Clarity : projet dédié à créer pour cette région -->')
+              .replace(/<!-- Microsoft Clarity \+ bridge -->\s*<script>[\s\S]*?<\/script>/, '<!-- Clarity : projet dédié à créer pour cette région -->')
               .replace(/<link rel="preconnect" href="https:\/\/www\.clarity\.ms" \/>\s*/, '')
 
         // ── 4) OneSignal : appId de la région, sinon stub no-op (pas d'app partagée). ──

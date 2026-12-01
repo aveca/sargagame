@@ -18,11 +18,13 @@ async function main() {
   assert.ok(app.indexOf('navigator.sendBeacon(APPS_SCRIPT_URL') < start, 'Apps Script receives the unchanged params before the Supabase sink')
   assert.ok(app.indexOf('sgCollectEvent(event,p)') < start, 'first-party collection initializes the tab sid before the Supabase sink')
   assert.match(sink, /logAnalyticsEvent\(event,p,/, 'track() forwards params to the Supabase adapter only after other sinks')
-  assert.match(supabase, /payloadParams\.sid = localStorage\.sg_cookie_consent === "accepted" && sessionStorage\.sg_sid/, 'the adapter attaches sid only after analytics opt-in')
+  assert.match(supabase, /payloadParams\.sid = \(localStorage\.sg_cookie_consent === "granted" \|\| localStorage\.sg_cookie_consent === "accepted"\) && sessionStorage\.sg_sid/, 'the adapter attaches sid only after analytics opt-in')
   assert.match(app, /_sgc\.buf=\{v:1,sid:_sgcSid\(\)/, 'the first-party collector creates the existing session id before the Supabase call')
   
   // Keep the pre-existing GA4 payload untouched: sid must not be added to p.
-  assert.match(app, /if\(remoteEnabled\)try\{window\.gtag\("event",event,p\)\}/)
+  // RGPD : le guarde sgAnalyticsGranted() n'altère pas les params — il n'envoie
+  // vers gtag QUE si le consentement mesure d'audience a été accordé.
+  assert.match(app, /if\(remoteEnabled&&sgAnalyticsGranted\(\)\)try\{window\.gtag\("event",event,p\)\}/)
   assert.match(app, /function _sgcSid\(\)\{try\{let s=sessionStorage\.getItem\("sg_sid"\)/)
 
   // The current funnel aggregator already understands the same `sid` field.

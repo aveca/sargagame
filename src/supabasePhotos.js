@@ -65,7 +65,9 @@ export function logAnalyticsEvent(event, params, island) {
     // not in the event's business payload or a new database column.
     try {
       if(typeof window!=="undefined")payloadParams.hostname ||= location.hostname.toLowerCase()
-      payloadParams.sid = localStorage.sg_cookie_consent === "accepted" && sessionStorage.sg_sid
+      // Consentement mesure d'audience : « granted » (bandeau actuel) et « accepted »
+      // (alias historique) valent acceptation — même normalisation que window.sgConsent.
+      payloadParams.sid = (localStorage.sg_cookie_consent === "granted" || localStorage.sg_cookie_consent === "accepted") && sessionStorage.sg_sid
     } catch (_) {}
     fetch(`${SUPABASE_URL}/rest/v1/analytics_events`, {
       method: "POST",

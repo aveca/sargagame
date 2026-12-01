@@ -231,13 +231,57 @@
       };document.head.appendChild(s);
     };
   </script>
-  <!-- Google Analytics 4 — gtag.js (159 Ko !) DIFFÉRÉ à l'idle (injecté dans boot() ci-dessous)
-       pour le sortir du chemin critique de chargement. Le stub gtag() + dataLayer queue les events
-       en attendant → ils partent quand gtag.js arrive (zéro perte). GA4 reste branché pour le funnel.
-       GDPR : consent par défaut DENIED — le banner cookie (sg_cookie_consent) grant analytics. -->
-  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+  <!-- Consentement (RGPD/CNIL) — PREMIER script de la page, avant tout traceur.
+       État persisté localStorage `sg_cookie_consent` ("granted" | "denied" ;
+       "accepted" = alias historique accepté en lecture). Aucun traceur (GA4,
+       Clarity, bridge, beacon) n'est chargé avant un choix explicite : le
+       chargement est déclenché par sgConsent (voir bloc Clarity ci-dessous).
+       Retrait : set("denied") + purge dataLayer + cookies analytics neutralisés.
+       `?cookies=1` (bannière SPA) permet de rouvrir le choix à tout moment. -->
+  <script>
+  window.sgConsent=(function(){
+    var KEY="sg_cookie_consent",subs=[];
+    function norm(v){return v==="granted"||v==="accepted"?"granted":(v==="denied"?"denied":null)}
+    function get(){try{return norm(localStorage.getItem(KEY))}catch(_){return null}}
+    function granted(){return get()==="granted"}
+    /* Jette les events filés AVANT le choix : mesure sans consentement interdite.
+       Seules les commandes `consent` (signaux de consentement GA4) survivent. */
+    function purge(){try{window.dataLayer=(window.dataLayer||[]).filter(function(a){return Array.isArray(a)&&a[0]==="consent"})}catch(_){}}
+    function notify(){for(var i=0;i<subs.length;i++){try{subs[i](get())}catch(_){}}}
+    /* Neutralise les cookies posés par GA4/Clarity (retrait effectif). Best-effort,
+       same-origin uniquement ; le signal consent update couvre le reste. */
+    function dropCookies(){
+      try{
+        var re=/^(_ga$|_ga_|_gid$|_gac_|_clck$|_clsk$)/,cs=document.cookie?document.cookie.split(';'):[];
+        for(var i=0;i<cs.length;i++){
+          var n=cs[i].split('=')[0].replace(/^\s+|\s+$/g,'');
+          if(!re.test(n))continue;
+          document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
+        }
+      }catch(_){}
+    }
+    function set(v){v=norm(v);if(!v)return;
+      try{localStorage.setItem(KEY,v)}catch(_){}
+      purge();
+      if(v==="denied")dropCookies();
+      try{if(window.gtag)gtag('consent','update',{analytics_storage:v==="granted"?"granted":"denied",ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'})}catch(_){}
+      notify();
+    }
+    function subscribe(fn){if(typeof fn==="function")subs.push(fn);return fn}
+    function reset(){try{localStorage.removeItem(KEY)}catch(_){}notify()}
+    return{get:get,granted:granted,set:set,subscribe:subscribe,reset:reset,purge:purge,dropCookies:dropCookies,KEY:KEY};
+  })();
+  </script>
+  <!-- Google Analytics 4 -->
+  <script>
+  /* GDPR : consent par défaut DENIED — gtag.js N'EST PAS chargé ici et AUCUNE
+     `config` n'est émise avant l'acceptation. Le stub gtag()/dataLayer met les
+     commands en file ; sgAnalytics.boot (bloc Clarity ci-dessous) charge gtag.js
+     puis émet la config UNIQUEMENT si sgConsent.granted(). */
+  window.dataLayer=window.dataLayer||[];
+  function gtag(){dataLayer.push(arguments);}
   gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',functionality_storage:'granted',security_storage:'granted',wait_for_update:500});
-  gtag('js',new Date());gtag('config','G-V8JGMDZZ2Y',{transport_url:'https://www.google-analytics.com'});</script>
+  </script>
   <!-- Stripe.js — chargé à la demande (seulement si l'utilisateur ouvre Premium) -->
   <script>
     window.loadStripe=function(){
@@ -248,18 +292,27 @@
       });
     };
   </script>
-  <!-- Microsoft Clarity + bridge — deferred after first paint -->
+  <!-- Microsoft Clarity + bridge -->
   <script>
+  /* Chargement CONDITIONNEL au consentement : GA4 (gtag.js) + Clarity + le bridge
+     et le beacon quick-bounce ne s'exécutent qu'après acceptation (index.html
+     define sgConsent ; substitution par région : G-V8JGMDZZ2Y / w4o6w9aenv). */
   (function(){
+    var booted=false;
+    function granted(){try{return !!(window.sgConsent&&window.sgConsent.granted())}catch(_){return false}}
     function boot(){
-      // GA4 gtag.js — injecté ICI (idle) au lieu du <head> eager : 159 Ko sortis du chemin critique.
+      if(booted)return;booted=true;
+      // Les commandes empilées AVANT le choix sont jetées (mesure sans consentement).
+      try{if(window.sgConsent)window.sgConsent.purge()}catch(_){}
+      // GA4 gtag.js — injecte ICI (idle) : 159 Ko sortis du chemin critique.
       var _ga=document.createElement('script');_ga.async=true;_ga.src='https://www.googletagmanager.com/gtag/js?id=G-V8JGMDZZ2Y';document.head.appendChild(_ga);
+      gtag('js',new Date());gtag('config','G-V8JGMDZZ2Y',{transport_url:'https://www.google-analytics.com'});
       // Clarity
       (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","w4o6w9aenv");
-      // Clarity → GA4 bridge
+      // Clarity → GA4 bridge — chaque envoi revérifie le consentement (retrait = arrêt immédiat).
       if(!window.gtag)return;
       var sent={};
-      function send(name,data){var key=name+data.target;if(sent[key])return;sent[key]=1;gtag('event',name,data);}
+      function send(name,data){if(!granted())return;var key=name+data.target;if(sent[key])return;sent[key]=1;gtag('event',name,data);}
       var clicks=[],RAGE_THRESHOLD=3,RAGE_WINDOW=1500;
       document.addEventListener('click',function(e){
         var now=Date.now(),t=e.target;
@@ -286,15 +339,19 @@
       },true);
       var loaded=Date.now();
       window.addEventListener('beforeunload',function(){
-        if(Date.now()-loaded<10000){
+        if(Date.now()-loaded<10000&&granted()){
           navigator.sendBeacon&&navigator.sendBeacon('https://www.google-analytics.com/g/collect?v=2&tid='+
             'G-V8JGMDZZ2Y'+
             '&en=clarity_quick_bounce&ep.page='+encodeURIComponent(location.pathname));
         }
       });
     }
-    if('requestIdleCallback' in window)requestIdleCallback(boot,{timeout:3000});
-    else setTimeout(boot,2000);
+    function maybeBoot(){if(granted())boot()}
+    // Chargement immédiat si le choix existe déjà, sinon au changement d'état (acceptation).
+    try{if(window.sgConsent&&window.sgConsent.subscribe)window.sgConsent.subscribe(function(st){if(st==="granted")boot()})}catch(_){}
+    maybeBoot();
+    if('requestIdleCallback' in window)requestIdleCallback(maybeBoot,{timeout:3000});
+    else setTimeout(maybeBoot,2000);
   })();
   </script>
 </head>
