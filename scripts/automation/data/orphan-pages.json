@@ -1,25 +1,25 @@
 {
-  "generatedAt": "2026-11-23T22:50:37.342Z",
+  "generatedAt": "2026-12-01T00:19:14.468Z",
   "sites": {
     "mq": {
       "sitemapSize": 15,
-      "orphanCount": 7,
+      "orphanCount": 8,
       "orphansByKind": {
         "editorial": 3,
         "beach": 0,
-        "other": 4
+        "other": 5
       },
       "linkDonors": [
         {
           "url": "https://sargasses-martinique.com/",
-          "impressions": 3818,
-          "clicks": 440
+          "impressions": 3604,
+          "clicks": 402
         }
       ],
       "orphans": [
         {
           "url": "https://sargasses-martinique.com/alertes/",
-          "impressions": 1,
+          "impressions": 0,
           "clicks": 0,
           "kind": "editorial",
           "recommendedLinkSources": [
@@ -63,6 +63,15 @@
           ]
         },
         {
+          "url": "https://sargasses-martinique.com/en/sargassum-alerts/",
+          "impressions": 4,
+          "clicks": 1,
+          "kind": "other",
+          "recommendedLinkSources": [
+            "https://sargasses-martinique.com/"
+          ]
+        },
+        {
           "url": "https://sargasses-martinique.com/en/sargassum-season/",
           "impressions": 0,
           "clicks": 0,
@@ -93,13 +102,13 @@
       "linkDonors": [
         {
           "url": "https://sargasses-guadeloupe.com/",
-          "impressions": 5128,
-          "clicks": 505
+          "impressions": 4412,
+          "clicks": 349
         },
         {
           "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-          "impressions": 3315,
-          "clicks": 329
+          "impressions": 3383,
+          "clicks": 324
         }
       ],
       "orphans": [

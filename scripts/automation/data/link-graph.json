@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-23T22:50:44.880Z",
+  "generatedAt": "2026-12-01T00:19:22.955Z",
   "sites": {
     "mq": {
-      "pageCount": 366,
-      "noIncomingCount": 197,
+      "pageCount": 368,
+      "noIncomingCount": 199,
       "fewIncomingCount": 44,
       "phantomCount": 16,
       "noIncoming": [
@@ -93,6 +93,11 @@
           "out": 0
         },
         {
+          "url": "/merci-pass/",
+          "in": 0,
+          "out": 1
+        },
+        {
           "url": "/merci/",
           "in": 0,
           "out": 1
@@ -106,6 +111,11 @@
           "url": "/onboarding.html",
           "in": 0,
           "out": 0
+        },
+        {
+          "url": "/pass/",
+          "in": 0,
+          "out": 1
         },
         {
           "url": "/premium/",
@@ -246,16 +256,6 @@
           "url": "/widget/embed/anse-a-la-gourde/",
           "in": 0,
           "out": 0
-        },
-        {
-          "url": "/widget/embed/anse-a-sable/",
-          "in": 0,
-          "out": 0
-        },
-        {
-          "url": "/widget/embed/anse-belleville/",
-          "in": 0,
-          "out": 1
         }
       ],
       "fewIncoming": [
@@ -413,7 +413,7 @@
       "topTargets": [
         {
           "url": "/",
-          "in": 232,
+          "in": 234,
           "out": 18
         },
         {
@@ -495,7 +495,7 @@
         },
         {
           "url": "/",
-          "in": 232,
+          "in": 234,
           "out": 18
         },
         {
@@ -618,8 +618,8 @@
       ]
     },
     "gp": {
-      "pageCount": 405,
-      "noIncomingCount": 203,
+      "pageCount": 407,
+      "noIncomingCount": 205,
       "fewIncomingCount": 44,
       "phantomCount": 20,
       "noIncoming": [
@@ -724,6 +724,11 @@
           "out": 0
         },
         {
+          "url": "/merci-pass/",
+          "in": 0,
+          "out": 1
+        },
+        {
           "url": "/merci/",
           "in": 0,
           "out": 1
@@ -737,6 +742,11 @@
           "url": "/onboarding.html",
           "in": 0,
           "out": 0
+        },
+        {
+          "url": "/pass/",
+          "in": 0,
+          "out": 1
         },
         {
           "url": "/premium/",
@@ -860,16 +870,6 @@
         },
         {
           "url": "/weekend.html",
-          "in": 0,
-          "out": 1
-        },
-        {
-          "url": "/widget/embed/",
-          "in": 0,
-          "out": 0
-        },
-        {
-          "url": "/widget/embed/anse-a-l-ane/",
           "in": 0,
           "out": 1
         }
@@ -1029,7 +1029,7 @@
       "topTargets": [
         {
           "url": "/",
-          "in": 366,
+          "in": 368,
           "out": 16
         },
         {
@@ -1121,7 +1121,7 @@
         },
         {
           "url": "/",
-          "in": 366,
+          "in": 368,
           "out": 16
         },
         {

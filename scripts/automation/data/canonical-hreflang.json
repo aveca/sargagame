@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-23T22:50:45.782Z",
+  "generatedAt": "2026-12-01T00:19:23.888Z",
   "sites": {
     "mq": {
-      "pageCount": 366,
-      "pagesSkippedNoindex": 21,
-      "pagesWithCanonical": 174,
+      "pageCount": 368,
+      "pagesSkippedNoindex": 22,
+      "pagesWithCanonical": 175,
       "pagesWithHreflang": 158,
       "issueCount": 180,
       "byKind": {
@@ -234,9 +234,9 @@
       ]
     },
     "gp": {
-      "pageCount": 405,
-      "pagesSkippedNoindex": 21,
-      "pagesWithCanonical": 213,
+      "pageCount": 407,
+      "pagesSkippedNoindex": 22,
+      "pagesWithCanonical": 214,
       "pagesWithHreflang": 197,
       "issueCount": 180,
       "byKind": {
