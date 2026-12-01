@@ -1,3 +1,13 @@
+## 2026-12-01 — SG-CRO-AHA-002 P0 — BUG-2026-015 Freshness Experience (branche `agent/ux/sg-cro-aha-002-plan-b-freshness`, sur `main`)
+
+- **Correctif BUG-2026-015** : le verdict suspendu ~12h/24h quand l'observation NOAA dépasse 12h est corrigé. Nouvelle logique 4 états (current <12h / dated 12-36h / stale ≥36h / unknown) dans `src/lib/format-freshness.mjs` (`satelliteVerdictFreshness`) et `src/Sargasses_PROD.jsx`. Quand `dated` (12-36h), le dernier statut connu s'affiche avec mention "Dernier statut observé — données historiques" ; jamais présenté comme verdict actuel. Plan B et prévisions J+ restent gated par `current` uniquement.
+- **Tests** : `tests/unit/satellite-verdict-freshness.test.cjs` (nouveau, 28 assertions, frontières 0h→48h+absent/invalide/futur) ; `tests/unit/beach-sheet-satellite-freshness.test.cjs` (mis à jour) ; `tests/e2e/helpers/satellite-freshness.ts` (+ `stubSatelliteAge`, `stubSatelliteAbsent`, `stubSatelliteInvalid`) ; `tests/e2e/freshness-boundaries.spec.ts` (nouveau, 10 tests Playwright mobile).
+- **Preuves** : `docs/reports/evidence/SG-CRO-AHA-002/` (4 captures mobile : current/dated/stale/absent) ; `docs/reports/SG-CRO-AHA-002-P0-FRESHNESS-REPORT.md`.
+- **Gate de ship** : `npm run build` exit 0 ; `check-bundle-budget` 210,0 Ko ≤ 210 Ko ; `npm test` 355/357 OK (2 échecs préexistants non liés) ; `npx playwright test funnel-payment` 4/4 ; `npx playwright test freshness-boundaries` 10/10 ; `node scripts/ux-smoke.mjs` 4 tokens OK.
+- Aucun déploiement / merge sur main / modification de prix. Travail sur branche dédiée, lecture seule pour l'analyse.
+
+---
+
 ## 2026-11-30 — SG-P1-002 ÉTAPE 2 : correction du rollback des flags UI sur deep-link `?paywall=1` (branche `agent/coding/SG-P1-002-wt`, sur `main@ae80a021`)
 
 - **Défaut corrigé** : les deep-links `?paywall=1` nettoient l'URL via `history.replaceState` (`Sargasses_PROD.jsx`) avant le montage du chunk lazy `PremiumModal` → tous les flags UI lus sur `window.location.search` étaient effacés (rollback muet, ex. `?paywall=1&pwpass=0` inopérant en LIVE).

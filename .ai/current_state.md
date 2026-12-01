@@ -1,3 +1,29 @@
+## 2026-12-01 ~16:00 UTC · Agent: OpenCode — Mission SG-CRO-AHA-002 P0 (BUG-2026-015 Freshness Experience)
+
+### Travail effectué
+- **Résumé 1 ligne** : correction du verdict suspendu ~12h/24h quand l'observation NOAA dépasse 12h — logique 4 états (current/dated/stale/unknown) implémentée, tests passés, gate de ship vert.
+- **Détails** :
+  - `src/lib/format-freshness.mjs` : ajout de `satelliteVerdictFreshness()` (états current <12h / dated 12-36h / stale ≥36h / unknown)
+  - `src/Sargasses_PROD.jsx` : remplacement de `satelliteDecisionCurrent = isSatelliteFresh12h(sargData)` par la logique `h=satelliteAgeHours(sargData), c=h<12, d=h>=12&&h<36`. Quand `dated`, le dernier statut connu s'affiche avec mention "Dernier statut observé — données historiques" ; jamais présenté comme verdict actuel. Plan B et prévisions J+ restent gated par `current` uniquement.
+  - Tests : `tests/unit/satellite-verdict-freshness.test.cjs` (nouveau, 28 assertions) ; `tests/unit/beach-sheet-satellite-freshness.test.cjs` (mis à jour) ; `tests/e2e/helpers/satellite-freshness.ts` (ajout stubSatelliteAge/Absent/Invalid) ; `tests/e2e/freshness-boundaries.spec.ts` (nouveau, 10 tests Playwright mobile).
+- **Fichiers modifiés** : `src/lib/format-freshness.mjs`, `src/Sargasses_PROD.jsx`, `tests/unit/satellite-verdict-freshness.test.cjs`, `tests/unit/beach-sheet-satellite-freshness.test.cjs`, `tests/e2e/helpers/satellite-freshness.ts`, `tests/e2e/freshness-boundaries.spec.ts`, `.ai/changelog.md`, `.ai/current_state.md`, `docs/reports/SG-CRO-AHA-002-P0-FRESHNESS-REPORT.md`, `docs/reports/evidence/SG-CRO-AHA-002/` (4 captures)
+- **Tests réalisés (Gate de ship)** :
+  - [x] `npm run build` → exit 0
+  - [x] `node scripts/check-bundle-budget.cjs` → 210,0 Ko ≤ 210 Ko (215015 / 215040 bytes)
+  - [x] `npm test` → 355/357 fichiers OK (2 échecs préexistants non liés)
+  - [x] `npx playwright test tests/e2e/funnel-payment.spec.ts` → 4/4
+  - [x] `npx playwright test tests/e2e/freshness-boundaries.spec.ts` → 10/10
+  - [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- **Problèmes restants** : `BeachSheet.jsx` utilise encore `getObservationFreshness` (seuil 900min) — à aligner sur la logique 12h/36h dans une itération ultérieure (P1 Plan B). Aucun déploiement / merge sur main / modification de prix.
+- **Prochaine action recommandée** : valider le P0, puis préparer les spécifications P1 (Plan B) et P2 (Gratuit/Premium) sans les implémenter avant validation.
+
+### Branche / PR
+- Branche : `agent/ux/sg-cro-aha-002-plan-b-freshness` (sur `origin/main`)
+- Commit : aucun (aucune modification committée sur cette branche)
+- PR : aucune (aucun merge sur main)
+
+---
+
 ## 2026-11-30 · SG-P1-002 ÉTAPE 2 — correction deep-link ?paywall=1 (rollback flags) — Agent: coding_agent (OpenCode) — worktree `agent/coding/SG-P1-002-wt` sur `main@ae80a021`
 
 ### Travail effectué

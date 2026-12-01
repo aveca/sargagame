@@ -4573,14 +4573,11 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   },[beach?.id,sargData])
 
   const _satStatus=beach?.status||"_loading"
-  // Le niveau AFFICHÉ suit le terrain si un signalement approuvé < 48 h l'exige (beaching monte,
-  // cleanup baisse), sinon le satellite. Provenance nommée dans le bandeau ci-dessous → jamais
-  // « mesuré au satellite » sur un niveau terrain. Forecast J+1-7 (fcDays) reste 100 % satellite.
   const _terrainStatus=terrainDisplayStatus(beach?.status,terrainEvents)
-  const satelliteDecisionCurrent = isSatelliteFresh12h(sargData)
-  const status = _terrainStatus || (satelliteDecisionCurrent ? _satStatus : "_loading")
-  const sc = comicStatusColor(status)
-  const hasScore = satelliteDecisionCurrent && typeof beach?.score === "number"
+  const h=satelliteAgeHours(sargData),c=h!=null&&h<12,d=h!=null&&h>=12&&h<36
+  const status=_terrainStatus||((c||d)?_satStatus:"_loading")
+  const sc=comicStatusColor(status)
+  const hasScore=(c||d)&&typeof beach?.score==="number"
   const daypart=(()=>{try{const h=new Date().getHours();return h<12?"matin":h<18?"aprem":"soir"}catch(_){return "matin"}})()
 
   // ── Score count-up « tally » cartoon — anime 0 → score à l'ouverture de la fiche
@@ -4597,8 +4594,8 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   },[beach?.id,beach?.score])
 
     // ── Fraîcheur satellite (confiance) — seule l'observation ERDDAP fait foi.
-  const satAge = satelliteAgeHours(sargData)
-  const satFresh = satelliteDecisionCurrent
+  const satAge = h
+  const satFresh = c
   const satLabel = satAge == null
     ? _t(lang,"Observation satellite à vérifier","Satellite observation needs checking","Medición satelital por verificar")
     : satAge < 1
@@ -4607,9 +4604,11 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   const lastObservedStatusLabel = (ST[_satStatus] || ST._loading)[lang === "en" ? "le" : lang === "es" ? "les" : "l"]
   const V = status === "_loading"
     ? { big: _t(lang,"À vérifier","Check before deciding","Verificar antes de decidir"), when: satLabel, hl: _t(lang,"À vérifier","Check","Verificar") }
-    : _terrainStatus && !satelliteDecisionCurrent
-      ? { ...comicVerdict(status, lang, daypart), when: _t(lang,"signalement terrain récent","recent on-site report","reporte reciente en playa") }
-      : comicVerdict(status, lang, daypart)
+    : isDated
+      ? { ...comicVerdict(status, lang, daypart), when: _t(lang,"Dernier statut observé","Last observed status","Último estatus observado") + " · " + satLabel }
+      : _terrainStatus && !c
+        ? { ...comicVerdict(status, lang, daypart), when: _t(lang,"signalement terrain récent","recent on-site report","reporte reciente en playa") }
+        : comicVerdict(status, lang, daypart)
 
 // ── Distance / lieu
   const distKm=(()=>{try{if(!userPos||!beach)return null;return haversine(userPos.lat,userPos.lng,beach.lat,beach.lng)}catch(_){return null}})()
@@ -4633,7 +4632,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
 
   // ── Plan B : si avoid/moderate, plages PROPRES proches (réduit la frustration + maille SEO)
   const planB=useMemo(()=>{
-    if(!satelliteDecisionCurrent||!beach||!allBeaches||status==="clean"||status==="_loading")return[]
+    if(!c||!beach||!allBeaches||status==="clean"||status==="_loading")return[]
     // Plafond de distance : « plutôt y aller » n'a de sens que si c'est ATTEIGNABLE.
     // Sur un grand marché (Floride : plages à 390 km), suggérer une plage à l'autre
     // bout de l'État est inutile → on cache au-delà de 60 km (les petites îles MQ/GP
@@ -4642,7 +4641,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
       .map(b=>({...b,_d:haversine(beach.lat,beach.lng,b.lat,b.lng)}))
       .filter(b=>b._d<=60)
       .sort((a,b)=>a._d-b._d).slice(0,3)
-  },[beach?.id,allBeaches,status,satelliteDecisionCurrent])
+  },[beach?.id,allBeaches,status,c])
 
   const requestClose=()=>{
     if(closingRef.current)return; closingRef.current=true
@@ -4826,7 +4825,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         </div>
 
         {/* Les prévisions dépendent de la fraîcheur de l'observation source. */}
-        {satelliteDecisionCurrent ? (
+        {c ? (
           <>
         {/* PRÉVISIONS 7 j — la « valeur future » : aujourd'hui visible, le reste FLOUTÉ/verrouillé (teaser gate) */}
         <div style={{marginBottom:14}}>
@@ -4873,7 +4872,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
               : _t(lang,"Observation satellite trop ancienne : les prévisions sont masquées jusqu'à une nouvelle mesure.","Satellite observation is too old: forecasts are hidden until a new reading.","La observación satelital es demasiado antigua: el pronóstico se oculta hasta una nueva medición.")}</div>
           </div>
         )}
-        {satelliteDecisionCurrent&&weeklyData&&<ForecastCred weeklyData={weeklyData} lang={lang} sargData={sargData}/>}
+        {c&&weeklyData&&<ForecastCred weeklyData={weeklyData} lang={lang} sargData={sargData}/>}
         {/* Plan B — où aller maintenant (avoid/moderate) */}
         {planB.length>0&&<div className="bsc-card" style={{padding:"12px 14px",marginBottom:14,background:COMIC.cream}}>
           <div style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.ink,marginBottom:9,display:"flex",alignItems:"center",gap:6}}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={COMIC.clean} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><path d="M12 22V12"/><path d="M12 12c0-4-3-7-8-6 2-3 8-4 8 1 0-5 6-4 8-1-5-1-8 2-8 6z"/><path d="M12 12c2-2 5-2 7 0M12 12c-2-2-5-2-7 0"/></svg>{_t(lang,"Plutôt y aller maintenant","Go here instead","Mejor ve aquí ahora")}</div>

@@ -332,6 +332,16 @@ export function lcLastObservationLabel(sargData, lang = 'fr', now = Date.now()) 
   return `${prefix} : ${formatObservationTimestamp(timestamp, locale)}`;
 }
 
+// BUG-2026-015 — état de fraîcheur du verdict de plage : current (<12h), dated (12-36h), stale (>=36h), unknown. erddapTimestamp uniquement.
+export function satelliteVerdictFreshness(sargData, now = Date.now()) {
+  const ageH = satelliteAgeHours(sargData, now)
+  if (ageH == null) return { state: 'unknown', ageHours: null, ageMinutes: null, showVerdict: false, showForecast: false, label: 'unknown', badge: 'unknown' }
+  const m = Math.round(ageH * 60)
+  if (ageH < 12) return { state: 'current', ageHours: ageH, ageMinutes: m, showVerdict: true, showForecast: true, label: 'current', badge: 'current' }
+  if (ageH < 36) return { state: 'dated', ageHours: ageH, ageMinutes: m, showVerdict: true, showForecast: false, label: 'dated', badge: 'dated' }
+  return { state: 'stale', ageHours: ageH, ageMinutes: m, showVerdict: false, showForecast: false, label: 'stale', badge: 'stale' }
+}
+
 /**
  * Milliseconds until the next HomeAZ freshness transition (12h or 15h).
  * A small 50ms margin avoids evaluating just before a boundary due to timer
