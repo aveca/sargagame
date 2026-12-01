@@ -1,3 +1,71 @@
+## 2026-12-01 — TASK-P1-014 (suite) : table déplacée sur la surface RÉELLEMENT affichée (PassStorefront) + preuve rendu navigateur PASS — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty
+
+### Travail effectué
+- **Résumé 1 ligne** : le comparatif honnête vivait dans le flux classique du modal (invisible par défaut) — déplacé dans PassStorefront, la surface vue à 100 % des ouvertures du paywall.
+- **Détails** :
+  - Constat mesuré (preuve rendu) : `?paywall=1` ouvre le flux `passOnly` (`pwPass=true && !PAY_CAPTURE_ONLY`, PremiumModal.jsx:2649) → seul PassStorefront s'affiche ; la table du flux classique (`?pwpass=0`/`?pwcomic=0`) n'était JAMAIS rendue pour les utilisateurs. Un comparatif honnête invisible = tâche non tenue.
+  - Table insérée après `{trustRow}` dans la section V2 de PassStorefront (même flag module `compareTableOn`, même rollback `?premiumcompare=0`).
+  - Preuve rendu navigateur (émulation iPhone 12, `scripts/premium-compare-render-check.mjs`, captures `.render-proof/premium-compare-{default,rollback}.png`) : 4 lignes exactes rendues, lignes supprimées absentes, rollback absent, ERRORS=[].
+- **Décision** : la honnêteté ne vaut que si elle est VUE. Livrer sur une surface non affichée aurait été un succès sur le papier uniquement.
+
+### Fichiers modifiés
+- `src/PremiumModal.jsx` — table comparatif déplacée dans PassStorefront (section V2, après trustRow) ; flux classique inchangé.
+- `scripts/premium-compare-render-check.mjs` — NOUVEAU : preuve rendu navigateur (4 lignes, absence des lignes supprimées, rollback, erreurs). Filtre explicitement l'artefact PHP local (token `COMPARE_ERRORS_FILTERED_LOCAL`) — en prod le PHP s'exécute.
+
+### Tests réalisés
+- [x] esbuild src/PremiumModal.jsx → exit 0
+- [x] npm run build → OK (dist version stampée 4c1b034f)
+- [x] check-bundle-budget.cjs → 208.1 ≤ 210 Ko
+- [x] ux-smoke → 4 tokens verts sur le build FRAIS (relancé après correction d'un serveur preview périmé qui masquait le nouveau build)
+- [x] preuve rendu navigateur → COMPARE_PROD=PASS (4 lignes exactes, interdites absentes, rollback absent, ERRORS=[])
+
+### Problèmes restants
+- Aucun blocage.
+- Note méthode : un premier tour de preuve avait échoué (COMPARE_ROWS=[]) parce que le serveur `vite preview` encore vivant servait un build antérieur en mémoire — diagnostic par hash d'asset (`PremiumModal-CI8Joc5a.js` servi vs `DxCs_oso.js` dans dist/). Tests relancés sur build frais.
+
+### Prochaine action recommandée
+1. Commiter + pousser (PR #1570) → CI verte → merge → déploiement auto Cloudflare.
+2. Post-déploiement : relancer la preuve rendu contre un domaine live + contrôle HTTP 200 des 6 domaines.
+3. Rapport final fondateur (SHA prod P2, URLs live, preuves rendu Plan B + comparatif).
+
+---
+
+## 2026-12-01 — TASK-P1-014 comparatif Gratuit/Premium honnête livré — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (commit 02a1727c5)
+
+### Travail effectué
+- **Résumé 1 ligne** : le comparatif du paywall est passé d'un tableau marketing (3 promesses non tenues) à 4 lignes vérifiées dans le code, avec rollback `?premiumcompare=0`.
+- **Détails** :
+  - Audit ligne par ligne : chaque affirmation confrontée au code réel (gates BeachSheet/Sargasses_PROD/ChasseHome), recherche d'existence des fonctionnalités (historique, export, pubs) par grep exhaustif src/.
+  - Supprimé car faux : « Historique 30j » (inexistant), « Sans pub » (aucune pub dans l'app), « Prévision 3j » (palier fictif).
+  - Corrigé : « Alertes push » gratuit ✓ (primer « Gratuit. » l.7696 Sargasses_PROD.jsx).
+  - Conservé car vrai : « Verdict jour » ✓/✓ (payload public), « Prévision 7 jours » ✗/✓ (J1+ floutés, gate l.541), ajout « Détail complet de la plage » ✗/✓ (ChasseHome.jsx:851).
+- **Décision** : le moat = honnêteté (AGENTS.md). Une ligne de comparatif qui promet une fonctionnalité inexistante est un menselage de vente = défaut P1. Aucune invention de feature pour « remplir » le tableau.
+
+### Fichiers modifiés
+- `src/PremiumModal.jsx` — table honnête (l.3713-3747) + flag module `compareTableOn` (l.39-44) : 24 insertions, 6 suppressions.
+- `.ai/changelog.md`, `.ai/current_state.md`, `.ai/tasks.md` — traçabilité (TASK-P1-014 → [x] done).
+
+### Tests réalisés
+- [x] esbuild src/PremiumModal.jsx → exit 0
+- [x] npm run build → OK (dist généré, version stampée 1a47310b)
+- [x] check-bundle-budget.cjs → 208.1 ≤ 210 Ko (identique avant/après)
+- [x] ux-smoke → FUNNEL_REACHED=map+fiche+paywall · ERRORS=[] · WHITE_OR_TRANSPARENT_BUTTONS=[] · RM_INFINITE=[]
+- [ ] preuve rendu navigateur du paywall (à faire avant merge final si CI OK — capture PremiumModal)
+- [ ] CI PR (test-frontend/perf/lighthouse) au SHA poussé
+
+### Problèmes restants
+- Aucun blocage. Point d'attention non bloquant : le CTA « Activer mon alerte » de la fiche plage route les gratuits vers le paywall (BeachSheet.jsx:248-249) alors que le primer annonce les alertes gratuites — incohérence d'entonnoir pré-existante (hors périmètre de cette tâche, notée pour TASK future).
+
+### Prochaine action recommandée
+1. Pousser la branche, ouvrir la PR, attendre CI verte, merger.
+2. Vérifier le déploiement automatique sur les 6 domaines (cloudflare-production.yml + post-deploy-verify).
+3. Mission B = livrée (preuve rendu prod SHA 3f95bbbe + P2 honnêteté). Rapport final au fondateur.
+
+### Branche / PR
+- Branche : `agent/ux/task-p1-014-compare-honesty`
+- PR : à créer
+- Commit head : `02a1727c5`
+
 ## 2026-12-01 — SG-CRO-AHA-002 — preuve de rendu PRODUCTION fiable + contrôle live 6 domaines — Agent: coding_agent / qa (OpenCode) — branche agent/ux/sg-cro-aha-002-planb-hardening (PR #1569, commit d2f56c7bc)
 
 ### Travail effectué
