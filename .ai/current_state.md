@@ -35,13 +35,14 @@
 - [ ] Aucun — SG-P1-001 clos. 4 preuves archivées. SLA P0.67 §2/§3 supersédé par le mandat fondateur (agent agit et rend compte, ne demande pas l'autorisation).
 
 ### Prochaine action recommandée
-1. Commit + push branche `agent/coding/SG-P1-001-freshness-sla-publication` → PR — Rôle : release_agent
-2. Merge auto sur main si CI vert → déploiement automatique (contrat v3) — Rôle : release_agent
+1. Merge de la PR #1568 sur main si CI vert → déploiement automatique (contrat v3) — Rôle : release_agent
+2. Post-merge : vérifier 6 domaines LIVE en production (optionnel, déjà fait pré-commit)
 
 ### Branche / PR
-- Branche : `agent/coding/SG-P1-001-freshness-sla-publication` (sur `19776915f`)
-- Commit head : à créer
-- PR : à créer
+- Branche : `agent/coding/SG-P1-001-freshness-sla-publication` (sur `bbb7cd81c`)
+- Commit head : `bbb7cd81c`
+- PR : #1568 — https://github.com/aveca/sargagame/pull/1568
+- Poussé sur origin : oui
 
 ---
 
