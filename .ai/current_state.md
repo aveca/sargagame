@@ -1,3 +1,41 @@
+## 2026-12-01 — TASK-P1-012 livré en production — Agent: coding_agent (OpenCode) — branche agent/coding/TASK-P1-012 → main (commit 6dbb969a6)
+
+### Travail effectué
+- **Résumé 1 ligne** : TASK-P1-012 (canonical Punta Cana + formulaire B2B landing hôtelière ES) déployé en prod sur sargassumpuntacana.com et vérifié live HTTP 200.
+- **Détails** :
+  - Merge propre d'origin/main (50c1ec5e7) dans la branche, résolution des conflits (--theirs sur region-seo-pages.cjs/hotel-landing-fr.cjs qui contiennent déjà le formulaire B2B ; --ours sur .ai/* état).
+  - Canonical `sargasses-martinique.com` → `sargassumpuntacana.com` sur `public/pro/es/pronostico-sargazo-punta-cana-hoteles/index.html` (23 refs) et `public/pro/en/sargassum-forecast-punta-cana-hotels/index.html` (24 refs).
+  - Build puntacana `VITE_REGION=puntacana npm run build` → exit 0, bundle 209.5 Ko gzip ≤ 210 Ko.
+  - ux-smoke → 4 tokens OK.
+  - Push `HEAD:main` accepté (50c1ec5e7..6dbb969a6), déploiement auto CI/CD déclenché.
+  - Live vérifié : `sargassumpuntacana.com/es/sargazo-para-hoteles/` HTTP 200, contenu ES, canonical corrigé, formulaire B2B présent ("Empieza tu prueba de 30 jours"), prix USD inchangés.
+
+### Fichiers modifiés
+- `public/pro/es/pronostico-sargazo-punta-cana-hoteles/index.html` — canonical + hreflang + og + JSON-LD + breadcrumbs → sargassumpuntacana.com
+- `public/pro/en/sargassum-forecast-punta-cana-hotels/index.html` — idem EN
+- `scripts/lib/region-seo-pages.cjs` — version main conservée (contient déjà buildHotelLading + formulaire B2B)
+- `scripts/lib/hotel-landing-fr.cjs` — version main conservée
+- `.ai/changelog.md`, `.ai/tasks.md`, `.ai/current_state.md` — état mise à jour
+
+### Tests réalisés (Gate de ship)
+- [x] `VITE_REGION=puntacana npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 209.5 Ko ≤ 210 Ko
+- [x] `node scripts/ux-smoke.mjs` → FUNNEL_REACHED=map+fiche+paywall, WHITE_OR_TRANSPARENT_BUTTONS=[], ERRORS=[], RM_INFINITE=[]
+- [x] Live : `sargassumpuntacana.com/es/sargazo-para-hoteles/` HTTP 200, formulaire B2B visible, pas d'erreur critique
+
+### Problèmes restants
+- [ ] Aucun (TASK-P1-012 terminé, déployé et vérifié)
+
+### Prochaine action recommandée
+1. Aucune — TASK-P1-012 clos. Prochaine priorité : consulter .ai/tasks.md (P0/P1 ouverts).
+
+### Branche / PR
+- Branche : `agent/coding/TASK-P1-012`
+- Commit head : `6dbb969a6` (sur main après push)
+- PR : déploiement auto via push main (CI vert)
+
+---
+
 ## 2026-11-30 · SG-P1-002 ÉTAPE 2 — correction deep-link ?paywall=1 (rollback flags) — Agent: coding_agent (OpenCode) — worktree `agent/coding/SG-P1-002-wt` sur `main@ae80a021`
 
 ### Travail effectué

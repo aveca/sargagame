@@ -1,4 +1,17 @@
 ﻿
+## 2026-12-01 - coding_agent (OpenCode) · TASK-P1-012 · déploiement prod · branche agent/coding/TASK-P1-012 → main (commit 6dbb969a6)
+
+**TASK-P1-012 livré en production sur sargassumpuntacana.com — vérifié live.**
+
+- Canonical Punta Cana corrigé : `sargasses-martinique.com` → `sargassumpuntacana.com` sur les pages pro ES + EN (canonical, hreflang, og:url, og:image, JSON-LD, breadcrumbs, liens internes) — 23 refs ES + 24 refs EN.
+- Formulaire B2B `<form id="sg-b2b-form">` présent sur `/es/sargazo-para-hoteles/` (email/nom → POST /api/b2b-trial.php, flag rollback `?b2bform=0`).
+- Build puntacana : exit 0, bundle 209.5 Ko gzip ≤ 210 Ko (budget OK).
+- ux-smoke : 4 tokens OK (`FUNNEL_REACHED=map+fiche+paywall`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `ERRORS=[]`, `RM_INFINITE=[]`).
+- Live vérifié : `sargassumpuntacana.com/es/sargazo-para-hoteles/` HTTP 200, contenu ES, formulaire B2B visible, pas d'erreur JS/réseau.
+- Prix/paiement/secrets inchangés (directive P0 respectée).
+
+---
+
 ## 2026-11-19 - coding_agent (OpenCode) · TASK-P1-012 · PR #1479 · branche agent/coding/TASK-P1-012
 
 **Form capture leads B2B sur landing hôtelière (FR + EN/ES).**
