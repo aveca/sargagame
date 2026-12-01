@@ -180,13 +180,19 @@ function claim(opts = {}) {
   const job = candidates[0];
 
   const resuming = job.status === 'started';
+  // Le pid du porteur PRÉCÉDENT est capturé avant écrasement : c'est la trace
+  // du processus qui est mort. L'ancien code lisait `job.resumedFromPid`, champ
+  // que rien n'écrit — donc `resumedFrom.previousPid` valait toujours `null` et
+  // le journal ne pouvait plus dire QUI s'était arrêté (défaut de traçabilité :
+  // la file et le journal racontaient chacun une moitié de l'histoire).
+  const previousPid = resuming ? (job.pid || null) : null;
   job.status = 'started';
   job.pid = pid;
   job.token = `${pid}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   job.lastHeartbeatAt = nowIso();
   job.updatedAt = nowIso();
   job.attempts = (job.attempts || 0) + (resuming ? 1 : 0);
-  if (resuming && !job.resumedFrom) job.resumedFrom = { at: job.updatedAt, previousPid: job.resumedFromPid || null };
+  if (resuming && !job.resumedFrom) job.resumedFrom = { at: job.updatedAt, previousPid };
 
   saveFile(q, queueFile);
   return { job, resumed: resuming };

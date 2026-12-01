@@ -589,6 +589,118 @@ console.log('=== 10. file durable ===');
   check('journal trace les deux demandes', journalEvents('job.enqueued').length === 2);
 }
 
+
+// ============================================================================
+// 11. Observabilite de la reprise : jamais annoncee AVANT confirmation
+// ============================================================================
+console.log('=== 11. observabilite de la reprise ===');
+{
+  resetState();
+  makeRepo(REPO, 'agent/test/T-11a');
+  // DEUX missions abandonnees (processus mort, heartbeat expire). Un cycle
+  // `once` n'en reprend qu'UNE : la seconde doit rester intacte.
+  const stamp = new Date(Date.now() - 3600 * 1000).toISOString();
+  const mkAbandoned = (id, branch) => ({
+    jobId: id, repo: 'testrepo', branch, task: 'reprendre',
+    severity: 1, maxAttempts: 3, status: 'started', attempts: 1,
+    dedupeKey: `testrepo|${branch}|reprendre`,
+    createdAt: stamp, updatedAt: stamp, lastHeartbeatAt: stamp,
+    pid: 999999, token: 'token-mort', resumedFrom: null, reason: null,
+  });
+  fs.writeFileSync(path.join(STATE, 'queue.json'), `${JSON.stringify({
+    jobs: [mkAbandoned('job-stale-a', 'agent/test/T-11a'), mkAbandoned('job-stale-b', 'agent/test/T-11b')],
+    updatedAt: stamp,
+  }, null, 2)}
+
+`, 'utf8');
+
+  const r = runCli([
+    '--repo', 'testrepo', '--repo-path', REPO,
+    '--test-cmd', 'git diff --check', '--agent-cmd', AGENT_NOOP,
+  ]);
+  check('un cycle a traite une mission (pas un echec muet)', /BLOCKED|VERIFIED|FAILED/.test(r.out), r.out.trim());
+
+  // (a) La DETECTION est tracee pour les deux : elle est vraie, quoi qu'il arrive.
+  const detected = journalEvents('job.stale_detected');
+  check('les DEUX missions abandonnees sont detectees et tracees', detected.length === 2,
+    'detections=' + detected.length + ' ids=' + detected.map(e => e.jobId).join(','));
+  check('la detection rapporte les attempts MESURES (aucune anticipation)',
+    detected.every(e => e.attempts === 1), JSON.stringify(detected.map(e => e.attempts)));
+
+  // (b) L'ANNONCE de reprise n'existe que pour celle que claim() a prise.
+  const announced = journalEvents('job.resumed');
+  check("UNE SEULE reprise annoncee (claim() n'en prend qu'une par cycle)",
+    announced.length === 1, 'annonces=' + announced.length + ' ids=' + announced.map(e => e.jobId).join(','));
+
+  const q = readJson(path.join(STATE, 'queue.json'), { jobs: [] });
+  const consumed = q.jobs.filter(j => j.attempts === 2);
+  const untouched = q.jobs.filter(j => j.attempts === 1);
+  check('UNE SEULE tentative consommee dans la file durable',
+    consumed.length === 1 && untouched.length === 1,
+    'consumes=' + consumed.map(j => j.jobId).join(',') + ' intacts=' + untouched.map(j => j.jobId).join(','));
+  check('la mission annoncee EST la mission reellement consommee',
+    !!announced[0] && consumed.length === 1 && announced[0].jobId === consumed[0].jobId,
+    'annonce=' + (announced[0] && announced[0].jobId) + ' consomme=' + (consumed[0] && consumed[0].jobId));
+  check('les attempts annonces = les attempts persistes par claim()',
+    !!announced[0] && consumed.length === 1 && announced[0].attempts === consumed[0].attempts,
+    'annonce=' + (announced[0] && announced[0].attempts) + ' file=' + (consumed[0] && consumed[0].attempts));
+  check("l'annonce cite le pid du processus reellement mort",
+    !!announced[0] && announced[0].previousPid === 999999, JSON.stringify(announced[0] && announced[0].previousPid));
+  check('la file conserve la trace du pid mort (resumedFrom.previousPid)',
+    consumed.length === 1 && consumed[0].resumedFrom && consumed[0].resumedFrom.previousPid === 999999,
+    JSON.stringify(consumed[0] && consumed[0].resumedFrom));
+
+  // (c) La mission NON reprise : aucune trace fantome.
+  const missions = readJson(path.join(STATE, 'status.json'), { missions: {} }).missions || {};
+  const other = untouched[0] ? missions[untouched[0].jobId] : null;
+  check('AUCUN attempts fantome pour la mission non reprise',
+    !other || (other.attempts || 0) <= 1, JSON.stringify(other && { state: other.state, attempts: other.attempts }));
+  check('AUCUN etat durable « retrying » fabrique pour la mission non reprise',
+    !other || other.state !== 'retrying', JSON.stringify(other && other.state));
+  check('la mission non reprise reste prenable (status et pid intacts)',
+    untouched.length === 1 && untouched[0].status === 'started' && untouched[0].pid === 999999,
+    JSON.stringify(untouched[0] && { status: untouched[0].status, pid: untouched[0].pid }));
+
+  // (d) Un seul cycle, une seule preuve, un seul demarrage.
+  const names = fs.readdirSync(path.join(STATE, 'evidence')).filter(f => /^job-stale-[ab]\.json$/.test(f));
+  check('UNE SEULE preuve ecrite sur les deux missions', names.length === 1, names.join(','));
+  const starts = journalEvents('job.started').filter(e => /^job-stale-[ab]$/.test(e.jobId));
+  check('UN SEUL demarrage journalise sur les deux missions', starts.length === 1, String(starts.length));
+  check('le resume de cycle porte le fait « repris » pour la bonne mission',
+    !!announced[0] && journalEvents('cycle.finished').some(e => e.jobId === announced[0].jobId && e.resumed === true),
+    JSON.stringify(journalEvents('cycle.finished')));
+}
+
+// --- Cas borne : tentatives epuisees => ni detection ni annonce ---------------
+console.log('=== 11bis. reprise bornee (tentatives epuisees) ===');
+{
+  resetState();
+  makeRepo(REPO, 'agent/test/T-11c');
+  const stamp = new Date(Date.now() - 3600 * 1000).toISOString();
+  fs.writeFileSync(path.join(STATE, 'queue.json'), `${JSON.stringify({
+    jobs: [{
+      jobId: 'job-exhausted-b', repo: 'testrepo', branch: 'agent/test/T-11c', task: 'epuise',
+      severity: 1, maxAttempts: 3, status: 'started', attempts: 3,
+      dedupeKey: 'testrepo|agent/test/T-11c|epuise',
+      createdAt: stamp, updatedAt: stamp, lastHeartbeatAt: stamp,
+      pid: 999999, token: 'token-mort', resumedFrom: null, reason: null,
+    }],
+    updatedAt: stamp,
+  }, null, 2)}
+
+`, 'utf8');
+  runCli(['--repo', 'testrepo', '--repo-path', REPO, '--test-cmd', 'git diff --check']);
+  check('AUCUNE detection tracee pour une mission aux tentatives epuisees',
+    journalEvents('job.stale_detected').length === 0, String(journalEvents('job.stale_detected').length));
+  check('AUCUNE annonce de reprise (rien a reprendre)',
+    journalEvents('job.resumed').length === 0, String(journalEvents('job.resumed').length));
+  const qb = readJson(path.join(STATE, 'queue.json'), { jobs: [] });
+  const jb = qb.jobs.find(j => j.jobId === 'job-exhausted-b');
+  check('attempts reste a 3 (borne respectee, aucune anticipation)', !!jb && jb.attempts === 3, String(jb && jb.attempts));
+  check('AUCUNE preuve produite pour une mission jamais executee',
+    !fs.existsSync(path.join(STATE, 'evidence', 'job-exhausted-b.json')));
+}
+
 } // fin main()
 
 main().then(() => {

@@ -796,6 +796,28 @@ async function processJob(job, opts = {}) {
     return { status: 'BLOCKED', jobId, verdict: 'BLOCKED', code: 'MISSION_LOCKED', reason: missionLock.reason };
   }
 
+  // ── Reprise CONFIRMÉE : annonce unique, et uniquement ici ───────────────
+  // À cet instant, trois choses sont vraies et prouvées : `claim()` a pris la
+  // mission (son `attempts` est déjà incrémenté et persisté dans la file), le
+  // verrou de mission est acquis, et le processus est vivant. C'est le SEUL
+  // endroit qui écrit `job.resumed` / l'état durable `retrying` : une reprise
+  // n'est jamais annoncée avant d'être confirmée. L'`attempts` annoncé est LU
+  // dans la file après `claim()` — journal, état durable et compteur ne peuvent
+  // plus diverger.
+  if (opts.resumed) {
+    const previousPid = job.resumedFrom && job.resumedFrom.previousPid ? job.resumedFrom.previousPid : null;
+    logEvent({
+      event: 'job.resumed', jobId, previousPid,
+      attempts: job.attempts || 0,
+      reason: 'reprise après crash (processus mort ou heartbeat expiré)',
+    });
+    journalLib.upsertMission(STATUS_FILE, {
+      jobId, repo, branch: job.branch, task: job.task,
+      state: 'retrying', attempts: job.attempts || 0,
+      reason: 'reprise après crash (processus mort ou heartbeat expiré)',
+    });
+  }
+
   const evidence = generateEvidence(jobId, {
     repo, branch: job.branch, attempts: job.attempts || 0, steps: [],
     policy: { granted: grantedSummary(), live: granted.has('__live__') },
@@ -1014,14 +1036,22 @@ function writeStatusSnapshot(extra = {}) {
 }
 
 /**
- * Reprise après crash : une mission laissée `started` par un processus mort ou
- * muet est annoncée `retrying` (état durable + journal). Elle n'est PAS
- * recréée : `claim()` la reprend telle quelle, attempts + 1.
+ * DÉTECTION des missions abandonnées (processus mort ou heartbeat expiré).
  *
- * Une mission qui a ÉPUISÉ ses tentatives n'est PAS annoncée `retrying` :
- * `claim()` la refuserait, et écrire « retrying » serait un état durable
- * mensonger (défaut constaté : la supervision affirmait une reprise qui
- * n'aurait jamais eu lieu).
+ * Cette fonction ne fait que DÉTECTER : elle n'annonce AUCUNE reprise et
+ * n'écrit AUCUN `attempts`. La tentative n'est consommée — et donc annoncée —
+ * qu'au moment où `claim()` prend RÉELLEMENT la mission, cf. `processJob()`.
+ *
+ * Défaut d'origine, mesuré : `recoverStale()` écrivait `job.resumed` avec
+ * `attempts + 1` et l'état durable `retrying` pour CHAQUE candidate. Or
+ * `claim()` n'en prend qu'UNE par cycle — avec deux missions abandonnées, le
+ * journal annonçait 2 reprises pendant que la file durable n'en persistait
+ * qu'une seule, et la mission non prise se retrouvait avec un `attempts`
+ * fantôme dans `status.json`. L'observabilité racontait donc une histoire que
+ * la file démentait, et la borne `maxAttempts` devenait illisible après
+ * incident. L'annonce vit désormais après la confirmation (`job.resumed` dans
+ * `processJob`), et la détection reste tracée séparément (`job.stale_detected`)
+ * car elle est vraie, elle, quoi qu'il arrive ensuite.
  */
 function recoverStale() {
   const now = Date.now();
@@ -1034,11 +1064,12 @@ function recoverStale() {
     return expired || dead;
   });
   for (const j of resumable) {
-    logEvent({ event: 'job.resumed', jobId: j.jobId, previousPid: j.pid || null, attempts: (j.attempts || 0) + 1 });
-    journalLib.upsertMission(STATUS_FILE, {
-      jobId: j.jobId, repo: j.repo, branch: j.branch, task: j.task,
-      state: 'retrying', attempts: (j.attempts || 0) + 1,
-      reason: 'reprise après crash (processus mort ou heartbeat expiré)',
+    // Trace de DÉTECTION seulement : la valeur d'`attempts` est celle que la
+    // file contient MAINTENANT (mesurée), jamais une anticipation.
+    logEvent({
+      event: 'job.stale_detected', jobId: j.jobId,
+      attempts: j.attempts || 0, pid: j.pid || null,
+      reason: 'mission abandonnée (processus mort ou heartbeat expiré) — reprise non encore confirmée',
     });
   }
   return resumable;
@@ -1097,7 +1128,7 @@ async function runContinuous(runOpts = {}) {
       }
       cycleCount += 1;
       queueLib.beat(claimed.job.jobId, QUEUE_FILE);
-      const result = await processJob(claimed.job, runOpts);
+      const result = await processJob(claimed.job, { ...runOpts, resumed: !!claimed.resumed });
       logEvent({ event: 'cycle.finished', jobId: claimed.job.jobId, status: result.status, resumed: !!claimed.resumed });
       await atomic.sleep(result.status === 'PARKED' ? 2000 : DEFAULTS.pauseBetweenJobsMs);
     } catch (e) {
@@ -1140,7 +1171,7 @@ async function runOnce(runOpts = {}) {
     }
     cycleCount += 1;
     queueLib.beat(claimed.job.jobId, QUEUE_FILE);
-    const result = await processJob(claimed.job, runOpts);
+    const result = await processJob(claimed.job, { ...runOpts, resumed: !!claimed.resumed });
     logEvent({ event: 'cycle.finished', jobId: claimed.job.jobId, status: result.status, resumed: !!claimed.resumed });
     return { status: result.status, code: result.status === 'FAILED' ? 1 : 0, verdict: result.verdict, code2: result.code, reason: result.reason };
   } finally {
