@@ -71,7 +71,7 @@ export default function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBea
   },[beach?.id,allBeaches,userPos])
   if(!clean.length)return null
   // Observation satellite SEULE pour le badge EN DIRECT du rail (jamais updatedAt).
-  const fresh=(()=>{try{const ts=sargData?.erddapTimestamp;if(!ts)return null;const h=(Date.now()-new Date(ts).getTime())/3.6e6;if(!isSatelliteFresh12h(sargData))return null;return _t(lang,"EN DIRECT · il y a "+Math.max(1,Math.round(h))+" h","LIVE · "+Math.max(1,Math.round(h))+"h ago","EN VIVO · hace "+Math.max(1,Math.round(h))+" h")}catch(_){return null}})()
+  const fresh=(()=>{try{const ts=sargData?.erddapTimestamp;if(!ts)return null;const h=(Date.now()-new Date(ts).getTime())/3.6e6;if(!isSatelliteFresh12h(sargData))return null;return _t(lang,"Observation satellite · il y a "+Math.max(1,Math.round(h))+" h","Satellite observation · "+Math.max(1,Math.round(h))+"h ago","Observación satelital · hace "+Math.max(1,Math.round(h))+" h")}catch(_){return null}})()
   const card={scrollSnapAlign:"start",flex:"0 0 158px",borderRadius:14,overflow:"hidden",cursor:"pointer",
     background:"var(--sg-card,#fff)",border:"1px solid var(--sg-border,rgba(13,13,13,.10))",
     padding:0,textAlign:"left",fontFamily:"inherit",position:"relative",

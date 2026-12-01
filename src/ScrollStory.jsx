@@ -384,7 +384,7 @@ export default function ScrollStory({lang,onShowMap}){
             cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:15,padding:"14px 22px",borderRadius:999,
             boxShadow:"0 8px 28px rgba(255,199,44,.3)"}}>
             <BrandIcon name="map" size={15} accent="#0D0D0D" style={{verticalAlign:"-2px",marginRight:7,display:"inline-block"}}/>
-            {T("Ouvrir la carte live","Open the live map","Abrir el mapa en vivo")}
+            {T("Ouvrir la carte satellite","Open the satellite map","Abrir el mapa satelital")}
           </button>
         </div>
 

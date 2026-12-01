@@ -141,19 +141,19 @@ const CHASSE_MAP_CTA_COPY = {
     unknown: "Horodatage satellite à vérifier · aucun statut en direct",
     delayed: hours => `Dernière mesure satellite il y a ${hours} h · pas de statut en direct`,
     stale: "Données satellite en retard · vérifie avant de choisir",
-    live: (clean, total) => `${clean}/${total} plages propres aujourd'hui · en direct`,
+    live: (clean, total) => `${clean}/${total} plages propres aujourd'hui · observation du jour`,
   },
   en: {
     unknown: "Satellite timestamp needs checking · no live status",
     delayed: hours => `Last satellite reading ${hours}h ago · no live status`,
     stale: "Satellite data delayed · check before choosing",
-    live: (clean, total) => `${clean}/${total} clean beaches today · live`,
+    live: (clean, total) => `${clean}/${total} clean beaches today · today's observation`,
   },
   es: {
     unknown: "Hora satelital por verificar · sin estado en vivo",
     delayed: hours => `Última medición satelital hace ${hours} h · sin estado en vivo`,
     stale: "Datos satelitales atrasados · verifica antes de elegir",
-    live: (clean, total) => `${clean}/${total} playas limpias hoy · en directo`,
+    live: (clean, total) => `${clean}/${total} playas limpias hoy · observación del día`,
   },
 };
 

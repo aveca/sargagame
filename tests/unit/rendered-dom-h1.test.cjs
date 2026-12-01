@@ -57,10 +57,10 @@ assert.ok(/clip:"rect\(0,0,0,0\)"/.test(h1Line), 'le <h1> est clippé à zéro (
 assert.ok(/whiteSpace:"nowrap"/.test(h1Line), 'le <h1> reste sur une ligne (pas de saut de layout)');
 
 // ── 4. Le texte reste multilingue (3 langues, aucune chaîne inventée) ───────
-assert.ok(/Sargazo en \$\{REGION\.name\} en vivo — mapa de playas hoy/.test(src), 'libellé ES conservé');
-assert.ok(/\$\{REGION\.name\} sargassum live — beach map today/.test(src), 'libellé EN conservé');
-assert.ok(/Sargasses Martinique en temps réel — carte et plages aujourd'hui/.test(src), 'libellé FR MQ conservé');
-assert.ok(/Sargasses Guadeloupe en temps réel — carte et plages aujourd'hui/.test(src), 'libellé FR GP conservé');
+assert.ok(/Sargazo en \$\{REGION\.name\} por satélite — mapa de playas hoy/.test(src), 'libellé ES conservé');
+assert.ok(/\$\{REGION\.name\} sargassum by satellite — beach map today/.test(src), 'libellé EN conservé');
+assert.ok(/Sargasses Martinique par satellite — carte et plages aujourd'hui/.test(src), 'libellé FR MQ conservé');
+assert.ok(/Sargasses Guadeloupe par satellite — carte et plages aujourd'hui/.test(src), 'libellé FR GP conservé');
 
 console.log('OK Test 1: le mot-clé SEO sr-only est un <h1> (plus un <p>)');
 console.log('OK Test 2: le shell carte rend un <h1> unique');

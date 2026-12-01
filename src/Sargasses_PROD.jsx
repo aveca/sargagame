@@ -10,7 +10,7 @@ import {computeScore as _computeBeachScore} from "./lib/score.js"
 import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { getCanonicalSlug, beachPageUrl } from "./lib/slug-resolver.js"
 import { legalHref, legalLinks } from "./lib/legal-links.js"
-import { isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours } from "./lib/format-freshness.mjs"
+import { isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours, satelliteFreshnessStatus } from "./lib/format-freshness.mjs"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // ⚠️ NE PAS réimporter PassOffer ici : l'import était MORT (aucun `<PassOffer` dans
@@ -1507,7 +1507,7 @@ export const T={
     premiumPrice:"4,99 €/mois",premiumCta:"Activer Premium — 4,99 €/mois",
     premiumFeatures:["Accès complet immédiat — 4,99 €/mois, annulable en 2 clics","Brief matin : ta meilleure plage, chaque jour","Alertes push avant que les sargasses arrivent","Sans pub · Sans engagement · Paiement unique"],
     h2sWarn:"Si des sargasses sont échouées et en décomposition sur place, éloignez-vous (risque H₂S). Source : HCSP/ARS.",
-    copernicus:"Copernicus Marine",live:"LIVE",
+    copernicus:"Copernicus Marine",live:"OBSERVATION DU JOUR",
     nClean:"{n} propres",island_mq:"Martinique",island_gp:"Guadeloupe",
     reportThanks:"Merci pour ton signalement !",report:"Signaler",
     openWaze:"Ouvrir Waze",driftDown:"Dispersion attendue",driftUp:"Arrivée possible",driftStable:"Stable",
@@ -1573,7 +1573,7 @@ export const T={
     premiumPrice:"€4.99/mo",premiumCta:"Activate Premium — €4.99/mo",
     premiumFeatures:["Full immediate access to the 7-day forecast and alerts","Morning brief: your best beach, every day","Push alerts before sargassum hits your favourites","No ads · One-time payment · Instant access"],
     h2sWarn:"If sargassum is beached and decomposing on site, move away (H₂S risk). Source: HCSP/ARS.",
-    copernicus:"Copernicus Marine",live:"LIVE",
+    copernicus:"Copernicus Marine",live:"TODAY'S OBSERVATION",
     nClean:"{n} clean",island_mq:"Martinique",island_gp:"Guadeloupe",
     reportThanks:"Thanks for your report!",report:"Report",
     openWaze:"Open Waze",driftDown:"Dispersing",driftUp:"Incoming",driftStable:"Stable",
@@ -1639,7 +1639,7 @@ export const T={
     premiumPrice:"4,99 €/mes",premiumCta:"Activar Premium — 4,99 €/mes",
     premiumFeatures:["Acceso completo inmediato a la previsión de 7 días y las alertas","Resumen matutino: tu mejor playa, cada día","Alertas push antes de que llegue el sargazo","Sin anuncios · Pago único · Acceso inmediato"],
     h2sWarn:"Si el sargazo está varado y en descomposición, aléjese (riesgo de H₂S). Fuente: HCSP/ARS.",
-    copernicus:"Copernicus Marine",live:"EN VIVO",
+    copernicus:"Copernicus Marine",live:"OBSERVACIÓN DEL DÍA",
     nClean:"{n} limpias",island_mq:"Martinica",island_gp:"Guadalupe",
     reportThanks:"¡Gracias por tu reporte!",report:"Reportar",
     openWaze:"Abrir Waze",driftDown:"Dispersión esperada",driftUp:"Llegada posible",driftStable:"Estable",
@@ -3642,7 +3642,7 @@ function ForecastLanding({beach,lang,island,sargData,isPremium,onPremium,onOpenB
               <div style={{display:"flex",alignItems:"center",gap:6,marginTop:2}}>
                 {isLive&&<span style={{width:7,height:7,borderRadius:"50%",background:"#22C55E",flexShrink:0}}/>}
                 <span style={{fontSize:11,fontWeight:700,color:isLive?"#3fd07f":"rgba(255,255,255,.6)"}}>
-                  {isLive?_t(lang,"EN DIRECT","LIVE","EN DIRECTO"):freshLbl}
+                  {isLive?_t(lang,"Observation du jour","Today's observation","Observación del día"):freshLbl}
                 </span>
                 {isLive&&freshLbl&&<span style={{fontSize:10,color:"rgba(255,255,255,.45)"}}>· {freshLbl}</span>}
               </div>
@@ -3699,7 +3699,7 @@ function ForecastLanding({beach,lang,island,sargData,isPremium,onPremium,onOpenB
         <button onClick={onShowMap} style={{display:"block",width:"100%",marginTop:18,padding:"14px 18px",borderRadius:14,
           border:"1.5px solid var(--sg-border,rgba(0,0,0,.08))",background:"var(--sg-card,#fff)",cursor:"pointer",
           fontFamily:"inherit",fontSize:14,fontWeight:700,color:"var(--sg-ink,#0D0D0D)"}}>
-          {_t(lang,"Ouvrir la carte en direct →","Open the live map →","Abrir el mapa en directo →")}
+          {_t(lang,"Ouvrir la carte satellite →","Open the satellite map →","Abrir el mapa satelital →")}
         </button>
         <div style={{textAlign:"center",marginTop:10,fontSize:11,color:"var(--sg-mid,#999)"}}>
           {_t(lang,"Ta côte est complexe pour de vrai : on la connaît baie par baie. Choisis une autre plage sur la carte.","Your coast is genuinely complex — we know it bay by bay. Pick another beach on the map.","Tu costa es realmente compleja: la conocemos bahía por bahía. Elige otra playa en el mapa.")}
@@ -6215,7 +6215,7 @@ function Onboarding({onDone,island="mq",lang="fr"}){
             <span style={{fontSize:12,fontWeight:700,color:C.ink}}>
               <em style={{fontStyle:"normal",color:C.amber,fontWeight:700}}>
                 {IS_NEW_REGION?(REGION.primaryLang==="es"?`${REGION.beaches.length} playas`:`${REGION.beaches.length} beaches`):isMQ?"53 plages":"83 plages"}
-              </em> {_t(lang,"surveillées en temps réel","monitored live","monitoreadas en vivo")}
+              </em> {_t(lang,"surveillées par satellite","monitored by satellite","monitoreadas por satélite")}
             </span>
           </div>
           <div style={{fontFamily:"'Anton',sans-serif",fontSize:"clamp(20px,5.5vw,26px)",lineHeight:1,
@@ -6746,7 +6746,7 @@ function HeroReco({allBeaches,sargData,island,lang,userPos,onBeachClick,communit
               textDecorationColor:"rgba(0,0,0,.2)",textUnderlineOffset:2,
             }}
           >
-            {_t(lang,"Alertes en direct aussi ? Voir Premium →","Want live alerts too? See Premium →","¿Quieres alertas en vivo también? Ver Premium →")}
+            {_t(lang,"Alertes satellite aussi ? Voir Premium →","Want satellite alerts too? See Premium →","¿Quieres alertas satelitales también? Ver Premium →")}
           </button>
         )}
       </div>
@@ -7534,7 +7534,7 @@ const Header = React.memo(function Header({island,onIslandChange,lang,onLangTogg
   const isLive=dataSource==="erddap-live"&&isSatelliteFresh12h({erddapTimestamp:updatedAt})
   const fresh=isLive?formatFreshness(updatedAt,lang):null
   const liveLbl=isLive
-    ?_t(lang,"EN DIRECT","LIVE","EN DIRECTO")
+    ?_t(lang,"Observation du jour","Today's observation","Observación del día")
     :_t(lang,"vérification en cours","verification in progress","verificación en curso")
   // Recette comic : segments via classes scopées .sg-seg/.sg-live/.sg-iso/.sg-util
   // (contour ink 2.5px + pop-1 dure, 0 blur) — bat le thème comic !important.
@@ -7567,7 +7567,7 @@ const Header = React.memo(function Header({island,onIslandChange,lang,onLangTogg
           sinon « vérification en cours » — jamais la republication updatedAt). */}
       <a href="https://marine.copernicus.eu" target="_blank" rel="noopener noreferrer"
         onClick={()=>track("sg_live_badge_click",{source:dataSource})}
-        className="sg-seg sg-live" aria-label={_t(lang,"Données en direct","Live data","Datos en vivo")}>
+        className="sg-seg sg-live" aria-label={_t(lang,"Données satellite","Satellite data","Datos satelitales")}>
           <span className="sg-live-dot" aria-hidden="true">
             {isLive&&<span className="sg-live-halo"/>}
             <i/>
@@ -10383,9 +10383,9 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
             <button onClick={onShowMap} style={{flex:1,textAlign:"center",cursor:"pointer",fontFamily:"inherit",
               background:"rgba(10,23,20,.45)",color:"#fff",border:"1.5px solid rgba(255,255,255,.35)",
               fontWeight:700,fontSize:15,padding:"16px 18px",borderRadius:18,backdropFilter:"blur(6px)"}}>
-              <BrandIcon name="map" size={15} accent="#0D0D0D" style={{verticalAlign:"-2px",marginRight:6,display:"inline-block"}}/>{_t(lang,"Ouvrir la carte live","Open the live map","Abrir el mapa en vivo")}
+              <BrandIcon name="map" size={15} accent="#0D0D0D" style={{verticalAlign:"-2px",marginRight:6,display:"inline-block"}}/>{_t(lang,"Ouvrir la carte satellite","Open the satellite map","Abrir el mapa satelital")}
               <span style={{display:"block",fontWeight:500,fontSize:11.5,opacity:.7,marginTop:3}}>
-                {_t(lang,"toutes les plages, en direct","every beach, real time","todas las playas, en directo")}
+                {_t(lang,"toutes les plages, par satellite","every beach, by satellite","todas las playas, por satélite")}
               </span>
             </button>
           </div>
@@ -10510,7 +10510,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
         <button onClick={onShowMap} className="sg-rv" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,
           width:"100%",background:"rgba(10,23,20,.45)",color:"#fff",border:"1.5px solid rgba(255,255,255,.3)",
           cursor:"pointer",fontFamily:"inherit",fontWeight:700,fontSize:15,padding:"15px 18px",borderRadius:18,marginTop:14}}>
-          <BrandIcon name="map" size={15} accent="#0D0D0D" style={{verticalAlign:"-2px",marginRight:6,display:"inline-block"}}/>{_t(lang,"Ouvrir la carte live","Open the live map","Abrir el mapa en vivo")}
+          <BrandIcon name="map" size={15} accent="#0D0D0D" style={{verticalAlign:"-2px",marginRight:6,display:"inline-block"}}/>{_t(lang,"Ouvrir la carte satellite","Open the satellite map","Abrir el mapa satelital")}
         </button>
       </section>
 
@@ -13947,7 +13947,7 @@ export default function App(){
           n'existe pas → home + fiche rendues sans aucun heading de niveau 1.
           Ce sr-only est donc l'unique <h1> de la page : un seul h1, texte crawlable,
           invisible par construction (position:absolute + clip + 1px). */}
-      <h1 style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{IS_NEW_REGION?(REGION.primaryLang==="es"?`Sargazo en ${REGION.name} en vivo — mapa de playas hoy`:`${REGION.name} sargassum live — beach map today`):island==="mq"?"Sargasses Martinique en temps réel — carte et plages aujourd'hui":"Sargasses Guadeloupe en temps réel — carte et plages aujourd'hui"}</h1>
+      <h1 style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{IS_NEW_REGION?(REGION.primaryLang==="es"?`Sargazo en ${REGION.name} por satélite — mapa de playas hoy`:`${REGION.name} sargassum by satellite — beach map today`):island==="mq"?"Sargasses Martinique par satellite — carte et plages aujourd'hui":"Sargasses Guadeloupe par satellite — carte et plages aujourd'hui"}</h1>
       {/* contentVisibility:hidden pendant l'attract → la carte (WorldMapView, statique au
           repos) n'est plus peinte/composée sous le reel opaque (perf bas de gamme). No-op si
           non supporté ; "visible" par défaut → zéro impact hors attract (smoke inchangé). */}
