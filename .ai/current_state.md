@@ -1,3 +1,41 @@
+## 2026-12-01 18:45 UTC · Agent: data_agent (OpenCode) — SG-P1-002 — branche agent/data/SG-P1-002-erddap-freshness-recovery
+
+### Travail effectué
+- **Résumé 1 ligne** : Cause racine du dépassement du SLA 900 min prouvée (cadence NOAA = 1 composite/jour, libellé `(N-1)T12:00Z` déposé après 00:00Z → dépassement structurel, pas un incident) ; monitor ERDDAP rendu cadence-aware et actionnable ; PR #1568 réintégrée puis fermée.
+- **Détails** :
+  - Preuve : historique des payloads commités 2026-11-19 → 2026-12-01 (12 jours) : chaque nouveau libellé `(N-1)T12:00Z` apparaît entre 00:00Z et ~07:30Z du jour N (latence L+12h à L+19h30m). Au 2026-12-01T18:45Z, libellé frais = `2026-11-30T12:00:00Z` déposé à 00:27Z : **aucune publication manquante**, l'âge de 1845 min est le profil quotidien normal de cette source.
+  - Le SLA 900 min n'était donc atteignable que ~3 h/jour (juste après le dépôt) : le Sentinel `live-production-sentinel` échoue 78/80 runs depuis des semaines — bruit, pas signal. SLA **non abaissé** (P0.67) ; la correction porte sur la mesure, pas sur l'objectif.
+  - Correction : `evaluatePublicationCadence` (`ON_CADENCE` / `PUBLICATION_OVERDUE` / `PENDING` / `UNKNOWN`, deadline libellé+20h = 08:00Z) + `classifyProbeOutcome` (publication manquante → `::error` + exit 1 ; âge structurel → `::warning` + exit 0). Cron du monitor `*/15 0-5` → `*/15 8-10` UTC : détection d'un dépôt manquante en ~15 min après 08:00Z (était ~19 h).
+  - Réintégration PR #1568 : 4 preuves SG-P1-001 archivées ; PR fermée en superseded. Correctif canonical Punta Cana de #1568 **non retenu** : l’arbre B2B `/pro/` est volontairement canonical `sargasses-martinique.com` sur tous les domaines régionaux (vérifié LIVE sur cancun ; test de non-régression vert sur 4 marchés) et le même correctif avait déjà été perdu dans le merge TASK-P1-012 (`6dbb969a6` / sommet `50c1ec5e7`).
+
+### Fichiers modifiés
+- `scripts/probe-erddap-capture-window.cjs` — évaluation cadence source + classification des alertes actionnables
+- `.github/workflows/erddap-capture-window-monitor.yml` — fenêtre de monitoring alignée sur la cadence réelle (08:00–10:45Z)
+- `tests/unit/erddap-capture-window-monitor.test.cjs` — tests de non-régression cadence + alertes + cron
+- Les 2 landing Punta Cana sont **restées sur leur version main** (canonical `sargasses-martinique.com`) : décision documentée dans le changelog, avec preuves LIVE.
+- `.ai/archive/sg-p1-001/proof-0*.json` — 4 preuves SG-P1-001 préservées (repris de #1568)
+- `.ai/changelog.md`, `.ai/current_state.md`, `.ai/tasks.md` — handoff
+
+### Tests réalisés
+- [x] `node tests/unit/erddap-capture-window-monitor.test.cjs` → PASS
+- [x] `node scripts/probe-erddap-capture-window.cjs` (LIVE ERDDAP) → `cadence=ON_CADENCE`, exit 0, aucun faux positif
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208,1 / 210 Ko
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
+- [x] `npm test` (suite complète) → 359/361 ; les 2 échecs restants sont des copies de worktrees locales `.claude/worktrees/` (gitignorées, absentes en CI)
+
+### Problèmes restants
+- [ ] BUG-2026-015 / #1117 : le Sentinel `live-production-sentinel` reste structurellement rouge (~97 % des runs) faute de distinguer âge structurel et incident — mission dédiée (ne pas toucher au gate live dans cette PR).
+
+### Prochaine action recommandée
+1. Gate de ship local (build + budget + smoke + suite unitaire), PR → CI verte sur SHA exact → merge → deploy auto → vérif LIVE 6 domaines — Rôle : release
+2. Mission Sentinel : rendre la dégradation fraîcheur classifiable (structurel vs incident) sans abaisser le SLA — Rôle : data
+
+### Branche / PR
+- Branche : `agent/data/SG-P1-002-erddap-freshness-recovery`
+- PR : #1571 (branche poussée, commit 1c61d8073 ; #1568 fermée en « superseded »)
+- Commit head : `1c61d8073`
+
 ## 2026-12-01 — TASK-P1-014 (suite) : table déplacée sur la surface RÉELLEMENT affichée (PassStorefront) + preuve rendu navigateur PASS — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty
 
 ### Travail effectué

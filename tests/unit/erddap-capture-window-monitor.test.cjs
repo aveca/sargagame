@@ -6,10 +6,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {
   SLA_MINUTES,
+  PUBLICATION_LABEL_HOUR_UTC,
+  PUBLICATION_DEADLINE_MINUTES,
   dataBboxFor,
   buildErddapUrl,
   parseErddapTable,
   evaluateObservation,
+  evaluatePublicationCadence,
+  classifyProbeOutcome,
   probeDataset,
 } = require('../../scripts/probe-erddap-capture-window.cjs');
 
@@ -77,6 +81,72 @@ assert.equal(evaluateObservation('2026-11-05T12:00:00Z', boundaryNow + 1).status
 assert.equal(evaluateObservation('not-a-date', boundaryNow).status, 'UNKNOWN');
 assert.equal(evaluateObservation('2026-11-06T04:00:00Z', boundaryNow).status, 'UNKNOWN');
 
+// --- Source cadence: proven daily publication (N-1)T12:00Z lands after 00:00Z ---
+assert.equal(PUBLICATION_LABEL_HOUR_UTC, 12, 'observation labels are always 12:00:00Z');
+assert.equal(PUBLICATION_DEADLINE_MINUTES, 1200, 'a daily publication is expected by label+20h (08:00Z)');
+assert.ok(PUBLICATION_DEADLINE_MINUTES > SLA_MINUTES, 'the cadence deadline must outlive the structural 900-minute SLA window');
+
+// Inside the landing window no label is due yet: never alert before 08:00Z.
+assert.equal(evaluatePublicationCadence('2026-11-30T12:00:00Z', Date.parse('2026-12-01T05:00:00Z')).status, 'PENDING');
+assert.equal(evaluatePublicationCadence('2026-11-30T12:00:00Z', Date.parse('2026-12-01T07:59:00Z')).status, 'PENDING');
+
+// Healthy day: the expected label landed before its 08:00Z deadline.
+const healthyCadence = evaluatePublicationCadence('2026-11-30T12:00:00Z', Date.parse('2026-12-01T09:00:00Z'));
+assert.equal(healthyCadence.status, 'ON_CADENCE');
+assert.equal(healthyCadence.missedPublications, 0);
+assert.equal(healthyCadence.latestDueLabel, '2026-11-30T12:00:00.000Z');
+
+// A landing inside the deadline (observed latency label+12h to label+19h30m) stays ON_CADENCE.
+assert.equal(evaluatePublicationCadence('2026-11-30T12:00:00Z', Date.parse('2026-12-01T08:30:00Z')).status, 'ON_CADENCE');
+
+// An early publication (fresher than the latest due label) is not a breach.
+assert.equal(evaluatePublicationCadence('2026-12-01T12:00:00Z', Date.parse('2026-12-01T13:00:00Z')).status, 'ON_CADENCE');
+
+// One missed daily publication: today's expected label never landed.
+const overdueOne = evaluatePublicationCadence('2026-11-30T12:00:00Z', Date.parse('2026-12-02T09:00:00Z'));
+assert.equal(overdueOne.status, 'PUBLICATION_OVERDUE');
+assert.equal(overdueOne.missedPublications, 1);
+assert.equal(overdueOne.minutesPastDeadline, 1500);
+assert.equal(overdueOne.latestDueLabel, '2026-12-01T12:00:00.000Z');
+
+// Two missed daily publications.
+const overdueTwo = evaluatePublicationCadence('2026-11-29T12:00:00Z', Date.parse('2026-12-02T09:00:00Z'));
+assert.equal(overdueTwo.status, 'PUBLICATION_OVERDUE');
+assert.equal(overdueTwo.missedPublications, 2);
+
+// Invalid input stays fail-closed.
+assert.equal(evaluatePublicationCadence('not-a-date', Date.parse('2026-12-01T09:00:00Z')).status, 'UNKNOWN');
+assert.equal(evaluatePublicationCadence('2026-12-02T12:00:00Z', Date.parse('2026-12-01T09:00:00Z')).status, 'UNKNOWN');
+
+// --- Alert classification: only a missing publication is actionable (exit 1) ---
+const healthyResult = { ok: true, dataset: 'AFAI_7D', timestamp: '2026-11-30T12:00:00Z', ageMinutes: 60, withinSla: true, status: 'WITHIN_SLA' };
+const structuralResult = { ok: true, dataset: 'AFAI_7D', timestamp: '2026-11-30T12:00:00Z', ageMinutes: 1832, withinSla: false, status: 'OUTSIDE_SLA' };
+const unknownResult = { ok: false, dataset: 'AFAI_7D', reason: 'http-404' };
+
+const healthyOutcome = classifyProbeOutcome([healthyResult], { nowMs: Date.parse('2026-12-01T01:00:00Z') });
+assert.equal(healthyOutcome.exitCode, 0);
+assert.deepEqual(healthyOutcome.errors, []);
+assert.deepEqual(healthyOutcome.warnings, []);
+
+// OUTSIDE_SLA but ON_CADENCE: the structural overnight age must warn, never fail.
+const structuralOutcome = classifyProbeOutcome([structuralResult], { nowMs: Date.parse('2026-12-01T09:00:00Z') });
+assert.equal(structuralOutcome.exitCode, 0);
+assert.equal(structuralOutcome.warnings.length, 1);
+assert.match(structuralOutcome.warnings[0], /structural overnight age/);
+assert.deepEqual(structuralOutcome.errors, []);
+
+// A missing daily publication must fail with an actionable error annotation.
+const overdueOutcome = classifyProbeOutcome([structuralResult], { nowMs: Date.parse('2026-12-02T09:00:00Z') });
+assert.equal(overdueOutcome.exitCode, 1);
+assert.equal(overdueOutcome.errors.length, 1);
+assert.match(overdueOutcome.errors[0], /PUBLICATION_OVERDUE/);
+assert.match(overdueOutcome.errors[0], /missed daily publications=1/);
+
+// A fetch/parse failure must fail the run.
+const unknownOutcome = classifyProbeOutcome([unknownResult], { nowMs: Date.parse('2026-12-01T09:00:00Z') });
+assert.equal(unknownOutcome.exitCode, 1);
+assert.match(unknownOutcome.errors[0], /UNKNOWN \(http-404\)/);
+
 (async () => {
   let requestedUrl = '';
   const mocked = await probeDataset(
@@ -111,7 +181,21 @@ assert.equal(evaluateObservation('2026-11-06T04:00:00Z', boundaryNow).status, 'U
     'utf8',
   );
 
-  assert.match(workflow, /cron:\s*['"]\*\/15 0-5 \* \* \*['"]/);
+  // The probe must run inside the post-deadline window (08:00Z onward), the only
+  // window where a missing daily NOAA publication is distinguishable from the
+  // structural overnight age of a once-per-day source.
+  assert.match(workflow, /cron:\s*['"]\*\/15 8-10 \* \* \*['"]/);
+  const cronMatch = workflow.match(/cron:\s*['"]([^'"]+)['"]/);
+  assert.ok(cronMatch, 'the probe workflow must keep a schedule');
+  const cronFields = cronMatch[1].trim().split(/\s+/);
+  assert.equal(cronFields.length, 5, 'the probe cron must stay a 5-field schedule');
+  assert.equal(cronFields[0], '*/15');
+  const windowHours = cronFields[1];
+  assert.match(windowHours, /^\d+-\d+$/, 'the probe window must be an explicit hour range');
+  const [windowStart, windowEnd] = windowHours.split('-').map(Number);
+  const deadlineHourUtc = (PUBLICATION_LABEL_HOUR_UTC + PUBLICATION_DEADLINE_MINUTES / 60) % 24;
+  assert.equal(windowStart, deadlineHourUtc, 'the window must start at the publication deadline hour (08:00Z)');
+  assert.ok(windowEnd >= windowStart && windowEnd <= 23, 'the window must end at a valid UTC hour');
   assert.match(workflow, /permissions:\s*\n\s+contents:\s+read/);
   assert.doesNotMatch(workflow, /secrets\.|workflow_run|cloudflare-production|trigger-production-deploy|manual-ftp-deploy/);
   assert.doesNotMatch(probeSource, /writeFileSync|appendFileSync|git push|trigger-production-deploy|manual-ftp-deploy/);
