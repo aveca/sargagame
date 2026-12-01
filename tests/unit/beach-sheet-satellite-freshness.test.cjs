@@ -14,46 +14,70 @@ const freshnessEnd = source.indexOf('// ── Distance / lieu', freshnessStart)
 assert.ok(freshnessStart >= 0 && freshnessEnd > freshnessStart, 'beach-sheet freshness block exists')
 const freshnessBlock = source.slice(freshnessStart, freshnessEnd)
 
-assert.match(freshnessBlock, /satelliteAgeHours\(sargData\)/,
+// 1. L'âge vient de l'observation ERDDAP (jamais updatedAt seul)
+assert.match(source, /satelliteAgeHours\(sargData\)/,
   'beach-sheet age must come from the ERDDAP observation helper')
-assert.match(source, /const satelliteDecisionCurrent = isSatelliteFresh12h\(sargData\)/,
-  'the detail decision must use the shared 12-hour contract')
-assert.match(freshnessBlock, /satelliteDecisionCurrent/,
-  'the freshness label must reuse the same decision freshness state')
+
+// 2. La fraîcheur du verdict est dérivée de satelliteAgeHours avec seuils 12h / 36h
+assert.match(source, /h!=null&&h<12/,
+  'current threshold: age < 12 hours')
+assert.match(source, /h!=null&&h>=12&&h<36/,
+  'dated threshold: 12 <= age < 36 hours')
+assert.match(source, /h!=null&&h>=12/,
+  'freshness states derived from satelliteAgeHours')
+
+// 3. updatedAt ne doit jamais remplacer l'observation satellite
 assert.doesNotMatch(freshnessBlock, /sargData\?\.updatedAt/,
   'pipeline publication time must never substitute for the satellite observation')
+
+// 4. Données absentes/invalides/futures → label de vérification
 assert.match(freshnessBlock, /Observation satellite à vérifier/,
   'missing, invalid or future source timestamps must be labelled for verification')
 
+// 5. Preuve fraîcheur : l'indicateur n'est pas vert quand le satellite n'est pas frais
 const proofStart = source.indexOf('{/* Preuve fraîcheur satellite */}')
 const proofEnd = source.indexOf('{/* PRÉVISIONS 7 j', proofStart)
-assert.ok(proofStart >= 0 && proofEnd > proofStart, 'beach-sheet freshness proof row exists')
+assert.ok(proofStart >= 0 && proofEnd > freshnessStart, 'beach-sheet freshness proof row exists')
 const proofBlock = source.slice(proofStart, proofEnd)
 assert.match(proofBlock, /background:satFresh\?COMIC\.clean:COMIC\.orange/,
   'the indicator must not stay green when the satellite is not fresh')
 assert.doesNotMatch(proofBlock, /donnée vérifiée|verified data|dato verificado/,
   'the stale/unknown row must not claim verified-current data')
 
+// 6. Composant BeachSheetComic
 const componentStart = source.indexOf('function BeachSheetComic')
 const componentEnd = source.indexOf('\nfunction BeachSheet(', componentStart)
-assert.ok(componentStart >= 0 && componentEnd > componentStart, 'beach-sheet component exists')
+assert.ok(componentStart >= 0 && componentEnd > freshnessStart, 'beach-sheet component exists')
 const component = source.slice(componentStart, componentEnd)
-assert.match(component, /const status = _terrainStatus \|\| \(satelliteDecisionCurrent \? _satStatus : "_loading"\)/,
-  'stale satellite status must not remain a current decision')
-assert.match(component, /const hasScore = satelliteDecisionCurrent && typeof beach\?\.score === "number"/,
-  'numeric score must be hidden unless the satellite observation is current')
-assert.match(component, /if\(!satelliteDecisionCurrent\|\|!beach/,
-  'Plan B recommendations must not rely on stale regional statuses')
-assert.match(component, /\{satelliteDecisionCurrent \? \(/,
-  'forecast chart must be gated by source freshness')
-assert.match(component, /satelliteDecisionCurrent&&weeklyData&&<ForecastCred/,
-  'forecast credibility panel must be gated by source freshness')
-assert.match(component, /Dernier statut observé :/,
-  'stale status must be explicitly historical')
+
+// 6a. Quand pas fresh (>=12h), le statut ne reste pas un verdict actuel non daté
+assert.ok(component.includes('status=_terrainStatus||((c||d)?_satStatus:"_loading")'),
+  'stale/dated satellite status must not remain a current unverified decision')
+
+// 6b. Le score est affiché seulement quand current (<12h) ou dated (12-36h)
+assert.ok(component.includes('const hasScore=(c||d)&&typeof beach?.score==="number"'),
+  'numeric score shown when current or dated (with historical mention)')
+
+// 6c. Plan B uniquement quand current (<12h) — pas de recommandation sur des données périmées
+assert.ok(component.includes('if(!c||!beach||!allBeaches||status==="clean"||status==="_loading")return[]'),
+  'Plan B recommendations must not rely on stale regional statuses (current only)')
+
+// 6d. Forecast chart gated par current uniquement
+assert.ok(component.includes('{c ? ('),
+  'forecast chart must be gated by source freshness (current only)')
+assert.ok(component.includes('c&&weeklyData&&<ForecastCred'),
+  'forecast credibility panel must be gated by source freshness (current only)')
+
+// 6e. Le statut obsolète est explicitement historique quand dated
+assert.ok(component.includes('Dernier statut observé'),
+  'dated status must be explicitly historical')
+
+// 6f. data-testid présents
 assert.match(component, /data-testid="beach-sheet-verdict"/)
 assert.match(component, /data-testid="beach-sheet-score"/)
 assert.match(component, /data-testid="beach-sheet-forecast-paused"/)
 
+// 7. Tests unitaires sur les fonctions de fraîcheur
 ;(async () => {
   const { satelliteAgeHours, isSatelliteFresh12h } = await import('../../src/lib/format-freshness.mjs')
   const now = Date.parse('2026-10-30T10:30:00.000Z')

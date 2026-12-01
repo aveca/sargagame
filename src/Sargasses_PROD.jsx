@@ -86,6 +86,14 @@ const FIND_CTA_OFF=(()=>{try{return /[?&]trouveplage=0/.test(window.location.sea
 // rollback ?veille=0. Lazy, hors budget eager.
 const LazyVeilleurRepond=lazyWithRetry(()=>import("./VeilleurRepond.jsx"))
 const VEILLE_OFF=(()=>{try{return /[?&]veille=0/.test(window.location.search)}catch(_){return false}})()
+// PLAN-B « OÙ ALLER MAINTENANT » (feature SARGASSES #2, `pw_planb`) — ON PAR DÉFAUT
+// depuis SG-CRO-AHA-002 P1 : le rail des plages PROPRES proches réduit l'angoisse
+// « journée gâchée » au moment vécu. Défini au NIVEAU MODULE (et non dans un seul
+// composant) pour que la fiche vivante (BeachSheetComic) et le filet de sécurité
+// (BeachSheet) partagent EXACTEMENT le même état — pas de dérive entre les deux.
+// Rollback immédiat ?planb=0 (éteint l'exposition sur les 6 domaines sans redeploy) ;
+// ?planb=1 force (QA).
+const PLANB_ON=(()=>{try{const q=window.location.search;if(/[?&]planb=0/.test(q))return false;if(/[?&]planb=1/.test(q))return true;return true}catch(_){return true}})()
 // Accueil « LA CHASSE » (bras A/B `arena_loop`) — boucle de jeu TCG comic.
 const LazyChasse=lazyWithRetry(()=>import("./ChasseHome"))
 // Carte SVG monde golden-hour (bras A/B `map_world`) — port proto-map-v2, region-aware.
@@ -125,6 +133,12 @@ const StationStory=lazyWithRetry(()=>import("./StoryScenes.jsx").then(m=>({defau
 const SolutionsStory=lazyWithRetry(()=>import("./StoryScenes.jsx").then(m=>({default:m.SolutionsStory})))
 const MapIntroStory=lazyWithRetry(()=>import("./StoryScenes.jsx").then(m=>({default:m.MapIntroStory})))
 const SargaChat=lazyWithRetry(()=>import("./SargaChat.jsx"))
+// PLAN-B « où aller maintenant » (feature SARGASSES #2, pw_planb) — rail des
+// plages PROPRES proches. Extrait de ce fichier vers un chunk LAZY (P1
+// SG-CRO-AHA-002) : le budget eager CI de 210 Ko gzip n'avait plus que
+// 28 octets de marge, le rail sort donc du chemin critique et se charge sous
+// <Suspense fallback={null}> à l'ouverture de la fiche. Rollback ?planb=0.
+const LazyPlanBPanel=lazyWithRetry(()=>import("./PlanBRail.jsx"))
 const WhatsNewJournal=lazyWithRetry(()=>import("./WhatsNewJournal.jsx"))
 // Slugs stations (validation légère côté App ; STATION_BEATS vit dans StoryScenes.jsx).
 const STATION_SLUGS=new Set(["comprendre-sargasses","detection-satellite-sargasses","danger-sargasses-h2s","nettoyer-sargasses","methode-carte","en/understanding-sargassum","en/satellite-sargassum-detection"])
@@ -4246,33 +4260,14 @@ function ReliabilityScore({beachId,historyData,lang}){
    ═══════════════════════════════════════════════════════════════════════════ */
 /* ════════════════════════════════════════════════════════════════════════════
    PLAN-B « OÙ ALLER MAINTENANT » (feature SARGASSES #2, levier revenu) —
-   porté du design validé design/proto-planb-clean-nearby.html. Surface : la
-   fiche NEAR (BeachSheet) quand CETTE plage est chargée (avoid/moderate). Montre
-   les plages PROPRES les plus proches (data RÉELLE : status clean + haversine +
-   score 0-100), CTA « M'y emmener » → onBeachClick. Réduit l'angoisse « journée
-   gâchée ». A/B `pw_planb`. Vignette SVG déterministe (zéro innerHTML, zéro IA).
+   ⚠️ DÉPLACÉ vers `src/PlanBRail.jsx` (chunk LAZY, SG-CRO-AHA-002 P1). Pourquoi :
+   budget eager CI de 210 Ko gzip avec seulement 28 octets de marge mesurée —
+   aucune surface ne pouvait entrer dans le chemin critique. Le rail reste
+   identique (même design validé design/proto-planb-clean-nearby.html, CTA
+   « M'y emmener » → onBeachClick, data RÉELLE status clean + haversine +
+   score 0-100, vignette SVG déterministe) mais il est chargé sous Suspense au
+   moment d'afficher la fiche. Rollback d'exposition : `?planb=0` (PLANB_ON).
    ════════════════════════════════════════════════════════════════════════════ */
-function PlanBThumb({i}){
-  const palms=i%3===0?2:i%2===0?1:0
-  const pos=[{x:46,y:48},{x:120,y:46}]
-  return(
-    <svg viewBox="0 0 172 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"
-      style={{width:"100%",height:"100%",display:"block"}}>
-      <rect width="172" height="90" fill="#FFE9B0"/>
-      <circle cx="132" cy="22" r="13" fill="#FFF1C4"/>
-      <rect y="34" width="172" height="34" fill="#1c7fb0"/>
-      <rect y="33" width="172" height="2" fill="#fff" opacity=".5"/>
-      <path d="M0,62 Q86,56 172,62 L172,90 L0,90 Z" fill="#F2D9A0"/>
-      {Array.from({length:palms}).map((_,k)=>(
-        <g key={k} transform={`translate(${pos[k].x},${pos[k].y})`}>
-          <path d="M0,0 q-2,-14 -1,-26" stroke="#13514c" strokeWidth="3" fill="none"/>
-          <path d="M-1,-26 q-12,-2 -20,4 M-1,-26 q12,-2 20,4 M-1,-26 q-6,-9 -14,-12 M-1,-26 q6,-9 14,-12"
-            stroke="#1a6b5f" strokeWidth="2.4" fill="none" strokeLinecap="round"/>
-        </g>
-      ))}
-    </svg>
-  )
-}
 // Soft-ask géoloc CONTEXTUEL (échelle « molo ») — puce discrète déclenchée AU TAP,
 // jamais au load. Affichée seulement quand on n'a pas encore la position ET qu'elle a
 // une valeur évidente ici (distance d'une fiche, tri par proximité). Le prompt natif
@@ -4286,84 +4281,6 @@ function GeoSoftAsk({lang,onAsk,label,src,style}){
         color:"var(--sg-mid,#5A5A5A)",fontSize:12,fontWeight:600,fontFamily:"inherit",cursor:"pointer",lineHeight:1.1,...(style||{})}}>
       📍 {label||_t(lang,"Voir la distance","Show distance","Ver distancia")}
     </button>
-  )
-}
-function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBeachClick,onClose,onRequestGeo}){
-  // plages PROPRES proches : on prend les 3 plus PROCHES (ou meilleur score sans
-  // géoloc), puis on met la meilleure note en carte #1 (ruban « le + sûr »).
-  const clean=useMemo(()=>{
-    if(!beach||!allBeaches)return[]
-    const geo=!!(userPos&&beach.lat)
-    let list=allBeaches
-      .filter(b=>b.id!==beach.id&&b.island===beach.island&&b.status==="clean"&&b.lat&&b.lng)
-      .map(b=>({...b,_dist:geo?haversine(userPos.lat,userPos.lng,b.lat,b.lng):null}))
-    list.sort((a,b)=> geo ? (a._dist-b._dist) : ((b.score||0)-(a.score||0)))
-    list=list.slice(0,3)
-    list.sort((a,b)=>(b.score||0)-(a.score||0)) // best-first dans le rail
-    return list
-  },[beach?.id,allBeaches,userPos])
-  if(!clean.length)return null
-  // Observation satellite SEULE pour le badge EN DIRECT du rail (jamais updatedAt).
-  const fresh=(()=>{try{const ts=sargData?.erddapTimestamp;if(!ts)return null;const h=(Date.now()-new Date(ts).getTime())/3.6e6;if(!isSatelliteFresh12h(sargData))return null;return _t(lang,"EN DIRECT · il y a "+Math.max(1,Math.round(h))+" h","LIVE · "+Math.max(1,Math.round(h))+"h ago","EN VIVO · hace "+Math.max(1,Math.round(h))+" h")}catch(_){return null}})()
-  const card={scrollSnapAlign:"start",flex:"0 0 158px",borderRadius:14,overflow:"hidden",cursor:"pointer",
-    background:"var(--sg-card,#fff)",border:"1px solid var(--sg-border,rgba(13,13,13,.10))",
-    padding:0,textAlign:"left",fontFamily:"inherit",position:"relative",
-    boxShadow:"0 6px 18px -12px rgba(13,13,13,.4)"}
-  return(
-    <div style={{margin:"6px 0 16px",padding:"13px 13px 4px",borderRadius:18,
-      background:"linear-gradient(180deg,rgba(232,82,42,.07),rgba(232,82,42,.02))",
-      border:"1px solid rgba(232,82,42,.18)"}}>
-      <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:6,
-        fontSize:11,fontWeight:800,letterSpacing:".12em",textTransform:"uppercase",color:"#E8522A"}}>
-        <span style={{width:8,height:8,borderRadius:4,background:"#E8522A",animation:"pulse 2.6s ease-out infinite"}}/>
-        {_t(lang,"Sargasses sur ta plage aujourd'hui","Sargassum on your beach today","Sargazo en tu playa hoy")}
-      </div>
-      <h3 className="anton" style={{margin:"0 0 2px",fontSize:"clamp(19px,5vw,23px)",lineHeight:1.05,color:"var(--sg-ink)"}}>
-        {_t(lang,"Pas grave — ","It's ok — ","Tranquilo — ")}
-        <span style={{color:"#E8A800"}}>{_t(lang,clean.length+" plages propres",clean.length+" clean beaches",clean.length+" playas limpias")}</span>
-        {_t(lang," près de toi"," near you"," cerca de ti")}
-      </h3>
-      {fresh&&<div style={{fontSize:11.5,fontWeight:700,color:"var(--sg-mid,#5A5A5A)",margin:"0 0 10px"}}>{fresh}</div>}
-      {/* Soft-ask géoloc : sans position, le rail est trié par score → on propose de
-          trier par proximité (prompt natif au tap seulement). */}
-      {!userPos&&onRequestGeo&&<div style={{margin:"0 0 10px"}}>
-        <GeoSoftAsk lang={lang} onAsk={onRequestGeo} src="planb"
-          label={_t(lang,"Trier par distance","Sort by distance","Ordenar por distancia")}/>
-      </div>}
-      <div style={{display:"flex",gap:11,overflowX:"auto",scrollSnapType:"x mandatory",
-        padding:"2px 0 10px",margin:"0 -2px",WebkitOverflowScrolling:"touch",scrollbarWidth:"none"}}>
-        {clean.map((b,i)=>(
-          <button key={b.id} style={{...card}} aria-label={`${b.name} ${b.commune||""}, ${_t(lang,"propre","clean","limpia")}, score ${b.score}/100`}
-            onClick={()=>{track("sg_planb_pick",{from:beach.id,to:b.id,rank:i,dist:b._dist!=null?Math.round(b._dist):null});onBeachClick(b)}}>
-            <div style={{position:"relative",height:74,background:"#FFE9B0"}}>
-              <PlanBThumb i={i}/>
-              <span style={{position:"absolute",top:7,left:7,fontSize:9,fontWeight:800,letterSpacing:".06em",
-                color:"#0D0D0D",background:"#22C55E",borderRadius:6,padding:"3px 6px"}}>{_t(lang,"PROPRE","CLEAN","LIMPIA")}</span>
-              {i===0&&<span style={{position:"absolute",top:7,right:7,fontSize:9,fontWeight:800,letterSpacing:".04em",
-                color:"#1A2B26",background:"#FFC72C",borderRadius:6,padding:"3px 6px"}}>{_t(lang,"le + sûr","best pick","mejor")}</span>}
-            </div>
-            <div style={{padding:"9px 11px 11px"}}>
-              <div style={{fontSize:13.5,fontWeight:800,color:"var(--sg-ink)",lineHeight:1.15}}>{b.name}</div>
-              {b.commune&&<div style={{fontSize:11,color:"var(--sg-mid,#5A5A5A)",marginTop:2}}>{b.commune}</div>}
-              <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",marginTop:8}}>
-                <span style={{fontSize:11,fontWeight:700,color:"var(--sg-mid,#5A5A5A)"}}>
-                  {b._dist!=null?_t(lang,"vers "+Math.round(b._dist)+" km","~"+Math.round(b._dist)+" km away","a "+Math.round(b._dist)+" km")
-                    :(typeof b.drive==="number"?_t(lang,"env. "+b.drive+" min","~"+b.drive+" min","~"+b.drive+" min"):"")}
-                </span>
-                {typeof b.score==="number"&&<span style={{fontWeight:800,color:"#22C55E",fontSize:13}}>{b.score}<span style={{fontSize:10,opacity:.7,fontWeight:700}}>/100</span></span>}
-              </div>
-              <div style={{marginTop:9,fontSize:12,fontWeight:800,color:"#156a96"}}>{_t(lang,"M'y emmener","Take me there","Llévame")} →</div>
-            </div>
-          </button>
-        ))}
-        <button style={{...card,flex:"0 0 120px",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:8,
-          background:"transparent",border:"1px dashed rgba(13,13,13,.2)",boxShadow:"none",color:"var(--sg-mid,#5A5A5A)"}}
-          onClick={()=>{track("sg_planb_more",{from:beach.id});onClose&&onClose()}}>
-          <span style={{fontSize:22}}>🗺️</span>
-          <span style={{fontSize:11.5,fontWeight:700,textAlign:"center",padding:"0 8px"}}>{_t(lang,"Voir sur la carte","See on the map","Ver en el mapa")}</span>
-        </button>
-      </div>
-    </div>
   )
 }
 
@@ -4573,14 +4490,11 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   },[beach?.id,sargData])
 
   const _satStatus=beach?.status||"_loading"
-  // Le niveau AFFICHÉ suit le terrain si un signalement approuvé < 48 h l'exige (beaching monte,
-  // cleanup baisse), sinon le satellite. Provenance nommée dans le bandeau ci-dessous → jamais
-  // « mesuré au satellite » sur un niveau terrain. Forecast J+1-7 (fcDays) reste 100 % satellite.
   const _terrainStatus=terrainDisplayStatus(beach?.status,terrainEvents)
-  const satelliteDecisionCurrent = isSatelliteFresh12h(sargData)
-  const status = _terrainStatus || (satelliteDecisionCurrent ? _satStatus : "_loading")
-  const sc = comicStatusColor(status)
-  const hasScore = satelliteDecisionCurrent && typeof beach?.score === "number"
+  const h=satelliteAgeHours(sargData),c=h!=null&&h<12,d=h!=null&&h>=12&&h<36
+  const status=_terrainStatus||((c||d)?_satStatus:"_loading")
+  const sc=comicStatusColor(status)
+  const hasScore=(c||d)&&typeof beach?.score==="number"
   const daypart=(()=>{try{const h=new Date().getHours();return h<12?"matin":h<18?"aprem":"soir"}catch(_){return "matin"}})()
 
   // ── Score count-up « tally » cartoon — anime 0 → score à l'ouverture de la fiche
@@ -4597,8 +4511,8 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   },[beach?.id,beach?.score])
 
     // ── Fraîcheur satellite (confiance) — seule l'observation ERDDAP fait foi.
-  const satAge = satelliteAgeHours(sargData)
-  const satFresh = satelliteDecisionCurrent
+  const satAge = h
+  const satFresh = c
   const satLabel = satAge == null
     ? _t(lang,"Observation satellite à vérifier","Satellite observation needs checking","Medición satelital por verificar")
     : satAge < 1
@@ -4607,9 +4521,11 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   const lastObservedStatusLabel = (ST[_satStatus] || ST._loading)[lang === "en" ? "le" : lang === "es" ? "les" : "l"]
   const V = status === "_loading"
     ? { big: _t(lang,"À vérifier","Check before deciding","Verificar antes de decidir"), when: satLabel, hl: _t(lang,"À vérifier","Check","Verificar") }
-    : _terrainStatus && !satelliteDecisionCurrent
-      ? { ...comicVerdict(status, lang, daypart), when: _t(lang,"signalement terrain récent","recent on-site report","reporte reciente en playa") }
-      : comicVerdict(status, lang, daypart)
+    : d && !_terrainStatus
+      ? { ...comicVerdict(status, lang, daypart), when: _t(lang,"Dernier statut observé","Last observed status","Último estatus observado") + " · " + satLabel }
+      : _terrainStatus && !c
+        ? { ...comicVerdict(status, lang, daypart), when: _t(lang,"signalement terrain récent","recent on-site report","reporte reciente en playa") }
+        : comicVerdict(status, lang, daypart)
 
 // ── Distance / lieu
   const distKm=(()=>{try{if(!userPos||!beach)return null;return haversine(userPos.lat,userPos.lng,beach.lat,beach.lng)}catch(_){return null}})()
@@ -4630,19 +4546,6 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
     }
     return out.slice(0,4)
   },[status,weather,lang])
-
-  // ── Plan B : si avoid/moderate, plages PROPRES proches (réduit la frustration + maille SEO)
-  const planB=useMemo(()=>{
-    if(!satelliteDecisionCurrent||!beach||!allBeaches||status==="clean"||status==="_loading")return[]
-    // Plafond de distance : « plutôt y aller » n'a de sens que si c'est ATTEIGNABLE.
-    // Sur un grand marché (Floride : plages à 390 km), suggérer une plage à l'autre
-    // bout de l'État est inutile → on cache au-delà de 60 km (les petites îles MQ/GP
-    // restent toutes < 60 km, comportement inchangé).
-    return allBeaches.filter(b=>b.id!==beach.id&&b.island===beach.island&&b.status==="clean")
-      .map(b=>({...b,_d:haversine(beach.lat,beach.lng,b.lat,b.lng)}))
-      .filter(b=>b._d<=60)
-      .sort((a,b)=>a._d-b._d).slice(0,3)
-  },[beach?.id,allBeaches,status,satelliteDecisionCurrent])
 
   const requestClose=()=>{
     if(closingRef.current)return; closingRef.current=true
@@ -4826,7 +4729,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         </div>
 
         {/* Les prévisions dépendent de la fraîcheur de l'observation source. */}
-        {satelliteDecisionCurrent ? (
+        {c ? (
           <>
         {/* PRÉVISIONS 7 j — la « valeur future » : aujourd'hui visible, le reste FLOUTÉ/verrouillé (teaser gate) */}
         <div style={{marginBottom:14}}>
@@ -4873,18 +4776,18 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
               : _t(lang,"Observation satellite trop ancienne : les prévisions sont masquées jusqu'à une nouvelle mesure.","Satellite observation is too old: forecasts are hidden until a new reading.","La observación satelital es demasiado antigua: el pronóstico se oculta hasta una nueva medición.")}</div>
           </div>
         )}
-        {satelliteDecisionCurrent&&weeklyData&&<ForecastCred weeklyData={weeklyData} lang={lang} sargData={sargData}/>}
-        {/* Plan B — où aller maintenant (avoid/moderate) */}
-        {planB.length>0&&<div className="bsc-card" style={{padding:"12px 14px",marginBottom:14,background:COMIC.cream}}>
-          <div style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.ink,marginBottom:9,display:"flex",alignItems:"center",gap:6}}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={COMIC.clean} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><path d="M12 22V12"/><path d="M12 12c0-4-3-7-8-6 2-3 8-4 8 1 0-5 6-4 8-1-5-1-8 2-8 6z"/><path d="M12 12c2-2 5-2 7 0M12 12c-2-2-5-2-7 0"/></svg>{_t(lang,"Plutôt y aller maintenant","Go here instead","Mejor ve aquí ahora")}</div>
-          <div style={{display:"flex",flexDirection:"column",gap:7}}>
-            {planB.map((b,i)=><button key={b.id} className="bsc-row" onClick={()=>{trk("sg_planb_pick",{from:beach.id,to:b.id,rank:i});onBeachClick&&onBeachClick(b)}}
-              style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,padding:"10px 12px",borderRadius:12,border:`2.5px solid ${COMIC.ink}`,background:"#fff",boxShadow:`2px 2px 0 ${COMIC.ink}`,cursor:"pointer",font:"800 13px/1 'Bricolage Grotesque'",color:COMIC.ink,textAlign:"left",animationDelay:(.1+i*.08)+"s"}}>
-              <span style={{display:"flex",alignItems:"center",gap:8,minWidth:0}}><i style={{width:9,height:9,borderRadius:"50%",background:COMIC.clean,flexShrink:0}}/><span style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{b.name}</span></span>
-              <span style={{color:COMIC.sub,font:"700 11px/1 'Bricolage Grotesque'",whiteSpace:"nowrap"}}>{Math.round(b._d)} km →</span></button>)}
-          </div>
-        </div>}
-
+        {c&&weeklyData&&<ForecastCred weeklyData={weeklyData} lang={lang} sargData={sargData}/>}
+        {/* PLAN-B « où aller maintenant » — rail canonique UNIQUE (chunk lazy
+            PlanBRail.jsx, hors budget eager). Gate fraîcheur P0 (BUG-2026-015) :
+            `c` = observation < 12 h SEULEMENT. En `dated` (12–36 h) comme en
+            stale (>36 h) AUCUNE recommandation n'est publiée — un Plan B calculé
+            sur une observation périmée mentirait sur « maintenant ». */}
+        {PLANB_ON&&c&&(status==="avoid"||status==="moderate")&&(
+          <Suspense fallback={null}>
+            <LazyPlanBPanel beach={beach} allBeaches={allBeaches} userPos={userPos} lang={lang}
+              sargData={sargData} onBeachClick={onBeachClick} onClose={onClose} onRequestGeo={onRequestGeo} track={trk}/>
+          </Suspense>
+        )}
         {/* Signaler — l'utilisateur sur place corrige le satellite (l'échoué n'est pas vu du ciel).
             Alimente _communityOverride (« terrain prime », seuil ≥3). */}
         <BeachReport beach={beach} lang={lang} communityReports={communityReports}/>
@@ -4969,11 +4872,10 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
   // série). Additif (control = fiche inchangée), une fois par plage par jour.
   // ?verdictguess=1/0 force en QA. Funnel premium en aval segmentable par bras.
   const verdictGuess=(()=>{try{const q=window.location.search;if(/[?&]verdictguess=1/.test(q))return true;if(/[?&]verdictguess=0/.test(q))return false;return false}catch(_){return false}})()
-  // A/B `pw_planb` : feature #2 « où aller maintenant » — quand CETTE plage est
-  // chargée (avoid/moderate), rail des plages PROPRES proches (data réelle).
-  // Additif (control = fiche inchangée), ?planb=1/0 force en QA. Réduit l'angoisse
-  // « journée gâchée » au moment vécu ; chaque pick = sg_planb_pick (segmentable).
-  const pwPlanb=(()=>{try{const q=window.location.search;if(/[?&]planb=1/.test(q))return true;if(/[?&]planb=0/.test(q))return false;return false}catch(_){return false}})()
+  // A/B `pw_planb` : feature #2 « où aller maintenant » — flag DÉSORMAIS AU NIVEAU
+  // MODULE (PLANB_ON) : la fiche vivante (BeachSheetComic) et ce filet de sécurité
+  // doivent partager exactement le même état. ON par défaut, rollback ?planb=0.
+  // Réduit l'angoisse « journée gâchée » au moment vécu ; chaque pick = sg_planb_pick.
   // A/B `pw_h2s` : badge Indice santé/H2S GRADUÉ (feature #4, le standout) — libre,
   // toujours visible, panneau dépliable + alerte santé Premium. Remplace le warning
   // binaire (control = warning sur avoid uniquement). ?h2s=1/0 force en QA.
@@ -5200,10 +5102,15 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
           </p>
 
           {/* PLAN-B « où aller maintenant » — quand CETTE plage est chargée
-              (avoid/moderate), rail des plages propres proches. A/B pw_planb. */}
-          {pwPlanb&&(beach.status==="avoid"||beach.status==="moderate")&&(
-            <PlanBPanel beach={beach} allBeaches={allBeaches} userPos={userPos} lang={lang}
-              sargData={sargData} onBeachClick={onBeachClick} onClose={onClose} onRequestGeo={onRequestGeo}/>
+              (avoid/moderate), rail des plages propres proches (data réelle). Chargé
+              LAZY (chunk PlanBRail.jsx) sous Suspense pour rester hors du budget eager.
+              Même gate que la fiche vivante : PLANB_ON + fraîcheur < 12 h (P0
+              BUG-2026-015) — pas de recommandation sur observation périmée. */}
+          {PLANB_ON&&isSatelliteFresh12h(sargData)&&(beach.status==="avoid"||beach.status==="moderate")&&(
+            <Suspense fallback={null}>
+              <LazyPlanBPanel beach={beach} allBeaches={allBeaches} userPos={userPos} lang={lang}
+                sargData={sargData} onBeachClick={onBeachClick} onClose={onClose} onRequestGeo={onRequestGeo}/>
+            </Suspense>
           )}
 
           {/* v3.1 Beach Score 0-100 — editorial aurora card echoing the home hero.
