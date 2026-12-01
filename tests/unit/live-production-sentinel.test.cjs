@@ -152,4 +152,138 @@ t(incidentStep?.[1].trim() === "steps.scan.outputs.rc != '0'",
 t(typeof sentinel.buildReport === 'function' && typeof sentinel.checkDomain === 'function', '8a. module exporte buildReport/checkDomain (testable)')
 t(typeof sentinel.FINGERPRINT_MAX_AGE_H === 'number' && sentinel.FINGERPRINT_MAX_AGE_H === 48, '8b. fenêtre de récence d empreinte exportée (48h)')
 
-console.log(`\nLIVE_PRODUCTION_SENTINEL_TESTS PASS (${n} assertions)`)
+// ─────────────────────────────────────────────────────────────────────────────
+// 11-13. Fraîcheur jugée sur la CADENCE de la source (mission SG-P1-002) :
+//       NOAA AOML publie UN composite par jour. L'âge dépasse donc
+//       structurellement les 900 min la nuit. Le SLA n'est PAS abaissé : la
+//       seule nouveauté est la CAUSE du dépassement.
+// ─────────────────────────────────────────────────────────────────────────────
+function cadenceDomain(overrides = {}) {
+  return {
+    domain: overrides.domain || 'mq.example.test',
+    checks: [{ path: '/', status: 200, ok: true }],
+    errors: [],
+    ok: overrides.ok,
+    satelliteAgeMinutes: overrides.satelliteAgeMinutes,
+    operationalFreshness: overrides.operationalFreshness,
+    ts: new Date(NOW).toISOString(),
+  }
+}
+
+// 11. Six dépassements OVERNIGHT structurels => santé live OK (warning annoté).
+{
+  const input = base()
+  input.domains = ['mq', 'gp', 'florida', 'puntacana', 'rivieramaya', 'tulum'].map(region => cadenceDomain({
+    domain: region + '.example.test',
+    ok: true,
+    satelliteAgeMinutes: 1940,
+    operationalFreshness: {
+      ok: false,
+      status: 'OPERATIONAL_SLA_BREACHED',
+      reason: 'observation hors SLA',
+      limitMinutes: 900,
+      cadence: 'ON_CADENCE',
+      cause: 'STRUCTURAL_CADENCE',
+      cadenceDetail: { latestDueLabel: '2026-11-30T12:00:00.000Z', missedPublications: 0, minutesPastDeadline: null, deadlineMinutes: 1200 },
+    },
+  }))
+  const r = sentinel.buildReport(input)
+  t(r.ok === true, '11a. âge overnight structurel (ON_CADENCE) => report.ok=true (LIVE_HEALTH OK)')
+  t(r.operationalFreshness.breaches === 6, '11b. les 6 dépassements du SLA restent comptés honnêtement (jamais masqués)')
+  t(r.operationalFreshness.structuralBreaches === 6, '11c. 6 dépassements classés STRUCTURAL_CADENCE')
+  t(r.operationalFreshness.realBreaches === 0, '11d. aucune publication réellement manquée')
+  t(r.operationalFreshness.status === 'OPERATIONAL_SLA_BREACHED', '11e. le statut reste OPERATIONAL_SLA_BREACHED (honnête)')
+  t(r.domainFailures === 0, '11f. aucun domaine en échec : la dernière publication de la source EST en ligne')
+  t(r.incidents.length === 0, '11g. une fraîcheur structurelle ne devient JAMAIS un incident live')
+  t(r.fingerprint === sentinel.fingerprintOf(''), '11h. pas d empreinte d incident live fabriquée')
+}
+
+// 12. Publication réellement manquée après la deadline 08:00Z => échec réel.
+{
+  const input = base()
+  input.domains = ['mq', 'gp'].map(region => cadenceDomain({
+    domain: region + '.example.test',
+    ok: false,
+    satelliteAgeMinutes: 2379,
+    operationalFreshness: {
+      ok: false,
+      status: 'OPERATIONAL_SLA_BREACHED',
+      reason: 'observation hors SLA',
+      limitMinutes: 900,
+      cadence: 'PUBLICATION_OVERDUE',
+      cause: 'PUBLICATION_OVERDUE',
+      cadenceDetail: { latestDueLabel: '2026-11-30T12:00:00.000Z', missedPublications: 1, minutesPastDeadline: 957, deadlineMinutes: 1200 },
+    },
+  }))
+  const r = sentinel.buildReport(input)
+  t(r.ok === false, '12a. publication manquée (PUBLICATION_OVERDUE) => report.ok=false (vraie alerte)')
+  t(r.operationalFreshness.realBreaches === 2, '12b. 2 dépassements réels comptés')
+  t(r.operationalFreshness.structuralBreaches === 0, '12c. aucun dépassement structurel')
+  t(r.operationalFreshness.breaches === 2, '12d. le total honnête reste 2')
+}
+
+// 13. Cause indéterminable => fail-closed (le dépassement reste un échec).
+{
+  const input = base()
+  input.domains = [cadenceDomain({
+    ok: false,
+    satelliteAgeMinutes: 2000,
+    operationalFreshness: {
+      ok: false, status: 'OPERATIONAL_SLA_BREACHED', reason: 'observation hors SLA', limitMinutes: 900,
+      cadence: 'UNKNOWN', cause: 'UNVERIFIED_CAUSE', cadenceDetail: null,
+    },
+  })]
+  const r = sentinel.buildReport(input)
+  t(r.ok === false, '13a. cause indéterminable => report.ok=false (fail-closed)')
+  t(r.operationalFreshness.realBreaches === 1, '13b. dépassement sans cause prouvée compté comme réel')
+}
+
+// 14. checkDomain() classifie la cause sur horloge déterministe (fetch stubé,
+//     aucune dépendance réseau — comme les autres tests de ce fichier).
+{
+  const realFetch = globalThis.fetch
+  const CADENCE_NOW = Date.parse('2026-12-01T19:40:00.000Z')
+  let fixtureTs = '2026-11-30T12:00:00Z'
+  const payloadFor = (ts) => JSON.stringify({
+    source: 'erddap-live', erddapTimestamp: ts, updatedAt: '2026-12-01T15:23:00.059Z',
+  })
+  globalThis.fetch = async (url) => ({
+    status: 200,
+    text: async () => (String(url).endsWith('sargassum.json')
+      ? payloadFor(fixtureTs)
+      : '<html><title>ok</title></html>'),
+  })
+  const run = async () => {
+    try {
+      // (a) dernière publication de la source en ligne, âge overnight : structurel.
+      fixtureTs = '2026-11-30T12:00:00Z'
+      const structural = await sentinel.checkDomain('mq.example.test', { nowMs: CADENCE_NOW })
+      t(structural.operationalFreshness.cause === 'STRUCTURAL_CADENCE', '14a. âge overnight => cause STRUCTURAL_CADENCE')
+      t(structural.operationalFreshness.cadence === 'ON_CADENCE', '14b. cadence ON_CADENCE (dernière publication de la source en ligne)')
+      // Âge exact : 2026-11-30T12:00Z -> 2026-12-01T19:40Z = 31h40 = 1900 min.
+      t(structural.ok === true && structural.satelliteAgeMinutes === 1900, '14c. domaine sain malgré le dépassement du SLA (cause nommée, SLA non abaissé)')
+      // (b) publication manquée depuis deux jours : échec réel.
+      fixtureTs = '2026-11-29T12:00:00Z'
+      const overdue = await sentinel.checkDomain('mq.example.test', { nowMs: CADENCE_NOW })
+      t(overdue.operationalFreshness.cause === 'PUBLICATION_OVERDUE', '14d. publication manquée => cause PUBLICATION_OVERDUE')
+      t(overdue.ok === false, '14e. domaine en échec quand la publication est réellement en retard')
+      t(overdue.operationalFreshness.cadenceDetail.missedPublications === 1, '14f. une publication quotidienne manquée est comptée')
+      // (c) horodatage absent => NOT_PROVEN (pas de devinette).
+      fixtureTs = undefined
+      const unproven = await sentinel.checkDomain('mq.example.test', { nowMs: CADENCE_NOW })
+      t(unproven.operationalFreshness.status === 'NOT_PROVEN' && unproven.ok === false, '14g. horodatage absent => NOT_PROVEN, domaine en échec (fail-closed)')
+    } finally {
+      globalThis.fetch = realFetch
+    }
+  }
+  // Fin asynchrone : la bannière de succès est émise APRÈS toutes les
+  // vérifications. On ne appelle JAMAIS process.exit() ici — la promesse en
+  // attente garde la boucle d'événements vivante et le code de sortie naturel
+  // reflète les assertions (0 si tout passe, 1 via le catch).
+  run().then(() => {
+    console.log(`\nLIVE_PRODUCTION_SENTINEL_TESTS PASS (${n} assertions)`)
+  }).catch((e) => {
+    console.error('LIVE_PRODUCTION_SENTINEL_TESTS FAIL: ' + (e && e.message))
+    process.exitCode = 1
+  })
+}
