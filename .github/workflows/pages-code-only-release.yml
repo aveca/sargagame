@@ -30,6 +30,10 @@ on:
       - 'src/BeachSheet.jsx'
       - 'src/WeekHub.jsx'
       - 'src/HomeHeroV2.jsx'
+      # Rail Plan B « où aller maintenant » (chunk lazy) — surface de conversion
+      # de la fiche vivante (SG-CRO-AHA-002 P1). Non listé : un changement limité
+      # au rail resterait sur main et le Plan B ne serait pas servi en production.
+      - 'src/PlanBRail.jsx'
       - 'src/lib/format-freshness.mjs'
   workflow_dispatch:
     inputs:

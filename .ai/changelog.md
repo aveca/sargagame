@@ -1,4 +1,23 @@
 ﻿
+## 2026-12-01 - coding_agent (OpenCode) · SG-CRO-AHA-002 P1 durcissement · branche agent/ux/sg-cro-aha-002-planb-hardening
+
+**Correction d'un défaut RÉEL livré en production + verrous de non-régression.**
+
+- **Défaut identifié (prod)** : la version mergée par l'autopilot (`318f47def`) avait été commitée depuis un état INTERMÉDIAIRE du worktree — le `useMemo` de sélection Plan B et le gate `planB.length>0` manquaient dans `BeachSheetComic`. Preuve mesurée : `tests/unit/beach-sheet-satellite-freshness.test.cjs` ÉCHOUE sur le code de production — `AssertionError: Plan B recommendations must not rely on stale regional statuses (current only)`. L'entrée précédente annonçait « 2 échecs pré-existants non liés à PlanB » : inexact (le second, `sitemap-guard-beach-pages.test.cjs`, est un artefact de worktree sans `dist/`).
+- **Correction** : sélection Plan B remontée en `useMemo` dans `BeachSheetComic` (gate fraîcheur P0 `< 12 h` via `c`, même île, plafond 60 km atteignable, 3 plus proches) ; le rail canonique unique ne se monte que si une recommandation existe réellement (`PLANB_ON && planB.length>0 && (avoid|moderate)`). `src/PlanBRail.jsx` se masque déjà seul (`if(!clean.length)return null`) — aucun rail vide possible.
+- **Verrous ajoutés** : `tests/unit/planb-rail-canonical.test.cjs` (29 assertions) — rendu unique canonique, absence de `PlanBPanel` orphelin, `PLANB_ON` exécuté par défaut (rollback `?planb=0`), contre-épreuve de la gate fraîcheur sur 4 couples d'état. Classe de défaut verrouillée : un build vert ne détecte pas les globales non liées (cf. défaut `isDated`, P0).
+- **Déploiement** : `.github/workflows/pages-code-only-release.yml` — `src/PlanBRail.jsx` ajouté à l'allowlist (le chunk lazy doit pouvoir déclencher les releases code-only).
+- **Outil de preuve** : `scripts/planb-render-check.mjs` — rendu navigateur réel (mobile 390×844 + desktop 1440×900) avec horodatage satellite forcé à 2 h ; compte les rendus du rail (1 attendu) et capture le badge LIVE.
+- **Preuve de rendu RÉELLE (v3, 2 surfaces × 3 contrôles)** — `PLANB_RENDER=PASS`, `PLANB_ERRORS=[]`, sur le build de production servi par `vite preview` (aucune donnée publiée : fixture interceptée dans le navigateur, même technique que `ux-smoke.mjs`) :
+  - Surface COMIC (deep-link SEO `/plages/plage-des-salines` → `BeachSheetComic`, chunk lazy `PlanBRail.jsx`) : observation 2 h + plage cible `avoid` → rail PRÉSENT, rendu **unique** (`railInSheet=1`), badge honnête « EN DIRECT · il y a 2 h », 3 plages propres réelles (Plage de la Française — Fort-de-France, env. 8 min, 82/100 « le + sûr » ; Anse Madame — Schoelcher, env. 12 min, 82/100). Contrôle négatif 30 h → rail ABSENT + bandeau `beach-sheet-forecast-paused`. Rollback `?planb=0` → rail ABSENT.
+  - Surface CHASSE (défaut prod `chasse=true`, clic pin carte → `ChasseDetail` `.lc-detail-planb`) : 2 h → rail PRÉSENT, 3 cartes réelles (Anse Caritan, Plage du Bourg (Sainte-Anne), Plage des Boucaniers — toutes 72/100, ~4 km), libellé « Plages propres les plus proches, vérifiées au satellite ce matin. », fraîcheur « Observation satellite récente. ». Contrôle négatif 30 h → ABSENT + « Observation il y a 30 h : historique, pas un verdict actuel. ». Rollback `?planbcomic=0` → ABSENT.
+  - Bug de preuve corrigé en route : la surcouche auto-ouverte WeekHub doit être fermée par SA croix (`.wk-close`) — un `Escape` ou un sélecteur générique fermait la fiche elle-même et masquait le rail.
+- **Gate de ship (branche hardening)** : `esbuild` exit 0 · `npm run build` exit 0 · `check-bundle-budget.cjs` **208,1 Ko ≤ 210 Ko** (exit 0) · `ux-smoke.mjs` exit 0, 4 tokens littéraux (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`) · `npm test` **222/222 fichiers OK** (exit 0).
+- **état réel des données au moment du contrôle** : payload `public/api/copernicus/sargassum.json` `erddapTimestamp` 2026-11-30T12:00:00Z (~20 h) → l'app sert honnêtement le régime daté : pas de verdict actif, pas de prévisions, pas de Plan B (contrat P0 tenu en production, pas de fake freshness).
+- **Interdits respectés** : aucun changement de prix, offre, checkout, paiement, webhook, secret. Rollback disponible : `?planb=0`.
+
+---
+
 ## 2026-12-01 - coding_agent (OpenCode) · SG-CRO-AHA-002 P1 Plan B · déploiement prod · branche agent/ux/sg-cro-aha-002-plan-b-freshness → main (commit 64c42b36f, PR #1566)
 
 **SG-CRO-AHA-002 P1 Plan B déployé en production sur les 6 domaines — vérifié live.**

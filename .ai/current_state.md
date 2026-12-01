@@ -1,3 +1,50 @@
+## 2026-12-01 — SG-CRO-AHA-002 P1 durcissement + preuve de rendu réelle — Agent: coding_agent (OpenCode) — branche agent/ux/sg-cro-aha-002-planb-hardening
+
+### Travail effectué
+- **Résumé 1 ligne** : correction du défaut réel livré en production par la merge autopilot `64c42b36f` (sélection Plan B venue d'un état intermédiaire du worktree, gate fraîcheur P0 échoué) + verrous de non-régression + preuve de rendu navigateur PASS sur les deux surfaces réellement servies.
+- **Détails** :
+  - Défaut prod mesuré sur `origin/main` (worktree jeté `C:/Users/user/sg-main-check`) : `tests/unit/beach-sheet-satellite-freshness.test.cjs` ÉCHOUE — « Plan B recommendations must not rely on stale regional statuses (current only) ». Cause : `318f47def` commité sans le `useMemo` de sélection ni le gate `planB.length>0` de `BeachSheetComic`.
+  - Correction : sélection Plan B en `useMemo` (fraîcheur `< 12 h` via `c`, même île, ≤ 60 km, top 3) ; le rail canonique unique ne se monte que si une recommandation existe (`PLANB_ON && planB.length>0 && (avoid|moderate)`) ; `src/PlanBRail.jsx` se masque déjà seul. Un seul rendu canonique, plus de rendu inline concurrent.
+  - Verrou : `tests/unit/planb-rail-canonical.test.cjs` (29 assertions) — empêche la réapparition d'un `PlanBPanel` inline ou d'un rail monté sans recommandation. `src/PlanBRail.jsx` ajouté à l'allowlist `.github/workflows/pages-code-only-release.yml` (sinon Pages ne servirait pas le chunk).
+  - Preuve : `scripts/planb-render-check.mjs` (v3) — 2 surfaces × 4 contrôles, interception navigateur (aucune donnée publiée) : `PLANB_COMIC=PASS`, `PLANB_CHASSE=PASS`, `PLANB_RENDER=PASS`, `PLANB_ERRORS=[]`. Résultats détaillés dans `.ai/changelog.md` (entrée du dessus).
+  - Payload réel à l'heure du contrôle : `erddapTimestamp` 2026-11-30T12:00:00Z (~20 h) → l'app sert honnêtement le régime DATÉ (pas de verdict actif, pas de Plan B) : le contrat P0 tient en production, pas de fake freshness.
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — `useMemo` sélection Plan B dans `BeachSheetComic` (l.4591), gate rendu (l.4802), commentaires
+- `src/PlanBRail.jsx` — marqueur `data-planb-rail="comic"` sur la racine du rail (adressable par les tests de rendu)
+- `scripts/planb-render-check.mjs` — preuve v3 : 2 surfaces, fermeture ciblée de la surcouche WeekHub (`.wk-close` uniquement), scroll du rail, captures ciblées du rail
+- `tests/unit/planb-rail-canonical.test.cjs` — verrou P1 (29 assertions)
+- `.github/workflows/pages-code-only-release.yml` — allowlist + `src/PlanBRail.jsx`
+- `.ai/changelog.md`, `.ai/current_state.md`, `.ai/tasks.md` — état
+
+### Tests réalisés (Gate de ship)
+- [x] `npx esbuild` → exit 0
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208,1 Ko ≤ 210 Ko (exit 0)
+- [x] `node scripts/ux-smoke.mjs` (SMOKE_BASE=127.0.0.1:4173) → exit 0 ; FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]
+- [x] `npm test` → 222/222 fichiers OK (exit 0)
+- [x] `node scripts/planb-render-check.mjs` → PLANB_RENDER=PASS, captures `planb-rail-comic-fresh.png` / `planb-rail-chasse-fresh.png` (contenu RÉEL : plages propres, distances, scores, badge LIVE 2 h)
+
+### Problèmes restants
+- [ ] Publier en production : push de la branche vers `main` + suivi `cloudflare-production.yml` + vérif SHA déployé et 6 domaines (en cours)
+- [ ] Relancer la preuve de rendu contre un domaine de PRODUCTION (mobile + desktop)
+- [ ] TASK-P1-014 (P2) : comparatif Gratuit/Premium — pas encore commencé
+- [ ] PR #1563 (Mission A, `fix/...`) ouverte, non mergée — à vérifier
+- [ ] `.vault/` non suivi dans le worktree de backup (hors périmètre, sécurité)
+
+### Prochaine action recommandée
+1. Committer/pousser la branche, PR vers `main`, merger (autorisé) — Rôle : coding_agent
+2. Suivre le déploiement Cloudflare + vérifier le SHA réellement servi et les 6 domaines — Rôle : devops
+3. Preuve de rendu contre la PRODUCTION — Rôle : qa
+4. TASK-P1-014 comparatif Gratuit/Premium — Rôle : ui/product
+
+### Branche / PR
+- Branche : `agent/ux/sg-cro-aha-002-planb-hardening`
+- PR : à créer
+- Commit head : (après commit de ce durcissement)
+
+---
+
 ## 2026-12-01 — SG-CRO-AHA-002 P1 Plan B déployé en production — Agent: coding_agent (OpenCode) — branche agent/ux/sg-cro-aha-002-plan-b-freshness → main (commit 64c42b36f, PR #1566)
 
 ### Travail effectué
