@@ -1,3 +1,13 @@
+## 2026-12-01 - coding_agent / qa (OpenCode) · TASK-P1-014 (suite) : comparatif déplacé sur la surface RÉELLEMENT affichée (PassStorefront) + preuve rendu PASS · branche agent/ux/task-p1-014-compare-honesty
+
+- **Défaut identifié** : la table honnête avait été posée dans le flux classique de PremiumModal — rendu NULL par défaut. `openPremium` ouvre le flux `passOnly` (`pwPass=true && !PAY_CAPTURE_ONLY`, PremiumModal.jsx:2649) : seul PassStorefront s'affiche. Preuve : `?paywall=1` en émulation iPhone 12 → COMPARE_ROWS=[] (table absente du DOM) alors que dist/ contenait bien la chaîne. Un comparatif « honnête » que personne ne voit ne remplit pas la tâche.
+- **Correction** : table insérée après `{trustRow}` dans la section V2 de PassStorefront (surface vue à 100 % des ouvertures paywall), même flag `compareTableOn`, même rollback `?premiumcompare=0`. Aucun prix/checkout touché.
+- **Preuve rendu réelle** (`scripts/premium-compare-render-check.mjs`, émulation iPhone 12, captures `.render-proof/premium-compare-{default,rollback}.png`) :
+  - COMPARE_REACH=paywall · COMPARE_ROWS=["Verdict jour","Prévision 7 jours","Alerte si ta plage bascule","Détail complet de la plage"] · COMPARE_ALL4=yes
+  - COMPARE_FORBIDDEN_IN_DOM=[] · COMPARE_REMOVED_ABSENT=all · COMPARE_ROLLBACK=absent · ERRORS=[] · COMPARE_PROD=PASS
+- **Tests** : esbuild exit 0 · build OK (4c1b034f) · budget 208.1 ≤ 210 Ko · smoke 4 tokens sur build frais.
+- **Méthode** : premier tour faussement négatif — un `vite preview` périmé servait un build antérieur en mémoire (diagnostic par hash d'asset). Toute preuve est relancée sur build frais avant merge.
+
 ## 2026-12-01 - coding_agent / qa (OpenCode) · TASK-P1-014 comparatif Gratuit/Premium HONNÊTE + rollback ?premiumcompare=0 · branche agent/ux/task-p1-014-compare-honesty (commit 02a1727c5)
 
 **Le comparatif du paywall promettait 3 choses qui n'existent pas — corrigé ligne par ligne contre le code.**

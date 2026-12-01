@@ -322,6 +322,31 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
         {_t(lang, "Méthode, précision mesurée et limites →", "Method, measured accuracy & limitations →", "Método, precisión medida y límites →")}
       </a>
       {trustRow}
+      {/* Comparatif Gratuit / Premium — AUDIT HONNÊTETÉ 2026-12-01 (TASK-P1-014).
+          Surface RÉELLEMENT affichée (PassStorefront = flux par défaut du modal).
+          Chaque ligne est vérifiée contre le code, jamais contre l'envie de vendre :
+          · « Verdict jour » gratuit ✓ : verdict servi à tous (payload public).
+          · « Prévision 7 jours » gratuit ✗ : J+0 net, J1..J6 floutés (BeachSheet.jsx:541
+            `gated=!isPremium&&i>0`, CTA « Débloquer les 7 jours » :430).
+          · « Alerte si ta plage bascule » gratuit ✓ : primer statut gratuit
+            (Sargasses_PROD.jsx:7696 « On te prévient si ta plage change de statut. Gratuit. »).
+          · « Détail complet de la plage » gratuit ✗ : réservé Premium (ChasseHome.jsx:851).
+          SUPPRIMÉ car non honnête : « Historique 30j » (fonctionnalité inexistante —
+          aucune vue/export/API dans src/), « Sans pub » (aucune pub servie dans l'app),
+          « Prévision 3j » (palier fictif). Rollback : ?premiumcompare=0. */}
+      {compareTableOn && (
+        <div style={{marginTop:12,fontSize:11.5,color:"rgba(234,247,244,.72)",border:"1px solid rgba(255,255,255,.08)",borderRadius:10,overflow:"hidden"}}>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",textAlign:"center",background:"rgba(255,255,255,.03)"}}>
+            <div style={{padding:"8px 4px",color:"rgba(255,255,255,.4)"}}></div>
+            <div style={{padding:"8px 4px",fontWeight:600,color:"#FFC72C"}}>{_t(lang,"Gratuit","Free","Gratis")}</div>
+            <div style={{padding:"8px 4px",fontWeight:600,color:"#fff"}}>{_t(lang,"Premium","Premium","Premium")}</div>
+          </div>
+          <CompareRow label={_t(lang,"Verdict jour","Daily verdict","Veredicto diario")} free={true} pro={true}/>
+          <CompareRow label={_t(lang,"Prévision 7 jours","7-day forecast","Pronóstico 7 días")} free={false} pro={true}/>
+          <CompareRow label={_t(lang,"Alerte si ta plage bascule","Alert when your beach flips","Alerta si tu playa cambia")} free={true} pro={true}/>
+          <CompareRow label={_t(lang,"Détail complet de la plage","Full beach detail","Detalle completo de la playa")} free={false} pro={true}/>
+        </div>
+      )}
     </section>
   )
 })
