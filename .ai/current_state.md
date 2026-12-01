@@ -1,3 +1,39 @@
+## 2026-12-01 — TASK-P1-014 comparatif Gratuit/Premium honnête livré — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (commit 02a1727c5)
+
+### Travail effectué
+- **Résumé 1 ligne** : le comparatif du paywall est passé d'un tableau marketing (3 promesses non tenues) à 4 lignes vérifiées dans le code, avec rollback `?premiumcompare=0`.
+- **Détails** :
+  - Audit ligne par ligne : chaque affirmation confrontée au code réel (gates BeachSheet/Sargasses_PROD/ChasseHome), recherche d'existence des fonctionnalités (historique, export, pubs) par grep exhaustif src/.
+  - Supprimé car faux : « Historique 30j » (inexistant), « Sans pub » (aucune pub dans l'app), « Prévision 3j » (palier fictif).
+  - Corrigé : « Alertes push » gratuit ✓ (primer « Gratuit. » l.7696 Sargasses_PROD.jsx).
+  - Conservé car vrai : « Verdict jour » ✓/✓ (payload public), « Prévision 7 jours » ✗/✓ (J1+ floutés, gate l.541), ajout « Détail complet de la plage » ✗/✓ (ChasseHome.jsx:851).
+- **Décision** : le moat = honnêteté (AGENTS.md). Une ligne de comparatif qui promet une fonctionnalité inexistante est un menselage de vente = défaut P1. Aucune invention de feature pour « remplir » le tableau.
+
+### Fichiers modifiés
+- `src/PremiumModal.jsx` — table honnête (l.3713-3747) + flag module `compareTableOn` (l.39-44) : 24 insertions, 6 suppressions.
+- `.ai/changelog.md`, `.ai/current_state.md`, `.ai/tasks.md` — traçabilité (TASK-P1-014 → [x] done).
+
+### Tests réalisés
+- [x] esbuild src/PremiumModal.jsx → exit 0
+- [x] npm run build → OK (dist généré, version stampée 1a47310b)
+- [x] check-bundle-budget.cjs → 208.1 ≤ 210 Ko (identique avant/après)
+- [x] ux-smoke → FUNNEL_REACHED=map+fiche+paywall · ERRORS=[] · WHITE_OR_TRANSPARENT_BUTTONS=[] · RM_INFINITE=[]
+- [ ] preuve rendu navigateur du paywall (à faire avant merge final si CI OK — capture PremiumModal)
+- [ ] CI PR (test-frontend/perf/lighthouse) au SHA poussé
+
+### Problèmes restants
+- Aucun blocage. Point d'attention non bloquant : le CTA « Activer mon alerte » de la fiche plage route les gratuits vers le paywall (BeachSheet.jsx:248-249) alors que le primer annonce les alertes gratuites — incohérence d'entonnoir pré-existante (hors périmètre de cette tâche, notée pour TASK future).
+
+### Prochaine action recommandée
+1. Pousser la branche, ouvrir la PR, attendre CI verte, merger.
+2. Vérifier le déploiement automatique sur les 6 domaines (cloudflare-production.yml + post-deploy-verify).
+3. Mission B = livrée (preuve rendu prod SHA 3f95bbbe + P2 honnêteté). Rapport final au fondateur.
+
+### Branche / PR
+- Branche : `agent/ux/task-p1-014-compare-honesty`
+- PR : à créer
+- Commit head : `02a1727c5`
+
 ## 2026-12-01 — SG-CRO-AHA-002 — preuve de rendu PRODUCTION fiable + contrôle live 6 domaines — Agent: coding_agent / qa (OpenCode) — branche agent/ux/sg-cro-aha-002-planb-hardening (PR #1569, commit d2f56c7bc)
 
 ### Travail effectué

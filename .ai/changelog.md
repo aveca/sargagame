@@ -1,3 +1,20 @@
+## 2026-12-01 - coding_agent / qa (OpenCode) · TASK-P1-014 comparatif Gratuit/Premium HONNÊTE + rollback ?premiumcompare=0 · branche agent/ux/task-p1-014-compare-honesty (commit 02a1727c5)
+
+**Le comparatif du paywall promettait 3 choses qui n'existent pas — corrigé ligne par ligne contre le code.**
+
+- **Défaut identifié** : la table « Compare Gratuit vs Premium » (PremiumModal.jsx) affichait 3 lignes non tenues :
+  1. « Alertes push » gratuit ✗ — FAUX : le primer de statut est gratuit (Sargasses_PROD.jsx:7696 « On te prévient si ta plage change de statut. Gratuit. »), la cloche header et le toggle Compte sont ouverts à tous.
+  2. « Historique 30j » premium ✓ — FAUX : aucune vue, aucun export, aucune API d'historique dans src/ (grep historique/history/export/csv/api = rien). Fonctionnalité inexistante.
+  3. « Sans pub » gratuit ✗ premium ✓ — FAUX : aucune publicité n'est servie dans l'app (aucun adsbygoogle/AdSense/data-ad dans src/) ; laisser croire que le gratuit a des pubs est malhonnête.
+  (+ « Prévision 3j » supprimée : palier fictif — la réalité est J+0 net, J1..J6 floutés, BeachSheet.jsx:541 `gated=!isPremium&&i>0`, CTA « Débloquer les 7 jours » :430.)
+- **Correction** (24 insertions, 6 suppressions, 1 fichier) :
+  - Table finale = 4 lignes, toutes vérifiées dans le code : « Verdict jour » ✓/✓ · « Prévision 7 jours » ✗/✓ · « Alerte si ta plage bascule » ✓/✓ · « Détail complet de la plage » ✗/✓ (gate réel ChasseHome.jsx:851 `isPremium&&fullDetailOn()`).
+  - Rollback `?premiumcompare=0` (const module `compareTableOn`, pattern SG_QS identique à passUIV2 — survit au nettoyage des deep-links `?paywall=1`).
+  - Aucun prix, offre, caisse, checkout ou webhook touché. pricing.js intact.
+- **Tests réels** : esbuild exit 0 · `npm run build` OK · budget 208.1 ≤ 210 Ko (identique, aucune ressource ajoutée) · smoke 4 tokens (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`).
+- **Nettoyage** : 15 scripts temporaires tmp-*.cjs / tmp-prod-*.mjs supprimés.
+- **Rollback** : `?premiumcompare=0` masque la table (aucun autre effet).
+
 
 ## 2026-12-01 - coding_agent / qa (OpenCode) · SG-CRO-AHA-002 preuve PRODUCTION fiable · branche agent/ux/sg-cro-aha-002-planb-hardening (PR #1569, commit d2f56c7bc)
 

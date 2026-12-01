@@ -190,7 +190,7 @@
 ## P2 ÔÇö Backlog normal
 
 ### TASK-P1-014 Comparatif Gratuit / Premium dans le paywall
-- [ ] P2 (TASK-P1-014) - Comparatif honn├¬te Gratuit vs Premium dans le paywall : acc├¿s hebdo complet, pr├®visions J+1ÔåÆJ+7, alertes, export, support. Contraintes : aucune promesse non tenue (moat = honn├¬tet├®), aucun changement de prix/checkout, JS en chunk lazy si budget serr├®, flag rollback `?premiumcompare=0`, budget gzip Ôëñ 210 Ko v├®rifi├® par `check-bundle-budget.cjs`, preuve de rendu navigateur avant merge.
+- [x] done — P2 (TASK-P1-014) — Livré 2026-12-01 (audit honnêteté ligne par ligne, rollback ?premiumcompare=0, commit 02a1727c5) — Comparatif honn├¬te Gratuit vs Premium dans le paywall : acc├¿s hebdo complet, pr├®visions J+1ÔåÆJ+7, alertes, export, support. Contraintes : aucune promesse non tenue (moat = honn├¬tet├®), aucun changement de prix/checkout, JS en chunk lazy si budget serr├®, flag rollback `?premiumcompare=0`, budget gzip Ôëñ 210 Ko v├®rifi├® par `check-bundle-budget.cjs`, preuve de rendu navigateur avant merge.
 
 ### TASK-P2-001 Spliter PremiumModal.jsx (~3 352, lignes)
 - **Priorit├®** : P2
