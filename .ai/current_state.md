@@ -1,3 +1,40 @@
+## 2026-12-01 19:45 UTC · Agent: data_agent (OpenCode) — SG-P1-002 LIVRÉ ET FUSIONNÉ — preuve post-merge
+
+### Travail effectué
+- **Résumé 1 ligne** : PR #1571 fusionnée sur `main` (`b8e95a4c9`), CI verte sur le SHA exact, sonde rejouée en production, 6 domaines LIVE vérifiés.
+- **Détails** :
+  - **Conflit résolu** : `origin/main` avait avancé pendant la revue (#1570 mergé à 19:10) → la PR est passée CONFLICTING. Merge de résolution commité (`ce48e51d3`) en conservant **les deux** entrées de handoff (SG-P1-002 + TASK-P1-014), couture documentée (ligne vierge entre entrées). Suite de tests relancée sur l’arbre fusionné : **359/361**, identique à la base (les 2 échecs sont les copies de worktrees locales `.claude/worktrees/`, gitignorées, absentes en CI).
+  - **CI sur le SHA exact `ce48e51d3`** : `test-frontend` PASS · `perf` PASS · `lighthouse-report` PASS · GitGuardian PASS · `mergeStateStatus=CLEAN`, `mergeable=MERGEABLE`.
+  - **Production — aucun déploiement Workers déclenché, et c’est correct** : les 5 fichiers touchés sont **tous** dans le `paths-ignore` de `cloudflare-production.yml` (outillage de monitoring : `scripts/probe-erddap-capture-window.cjs`, son workflow, son test ; plus `.ai/**`). Rien de livré à l’utilisateur n’a changé : la production reste au fingerprint `v221` / `b:184ce913`. Une PR de monitoring ne doit pas redéployer le Worker ni réécrire les secrets de paiement.
+  - **Preuve post-merge en production** : `workflow_dispatch` de la sonde sur `main` → run `46728255186`, **success** (16 s) :
+    - `checkedAt=2026-12-01T19:36:48.460Z | sentinel=mq | SLA=900m`
+    - `Read-only: GET requests only; no payload writes, commits, FTP, Pages, Worker, or production dispatch.`
+    - `AFAI_7D: 2026-11-30T12:00:00Z | age=1896m | OUTSIDE_SLA | cadence=ON_CADENCE | structural overnight age of a once-per-day source, not a publication failure` (+ AFAI_1D identique), exit 0.
+  - **Précision avant/après (le rapport doit rester honnête)** : AVANT, un âge hors SLA produisait **déjà** un exit 0 — le run restait « success » — mais avec un `::warning` **nu**, sans aucune distinction de cause, et le cron d’aube `*/15 0-5` n’échantillonnait jamais la publication (en pratique ~1 run/jour, jamais le dépôt). APRÈS : le run vert **porte la cause réelle** (cadence) et une publication réellement manquante produit `::error` + exit 1 dans la fenêtre 08:00–10:45Z, soit ~15 min après la deadline 08:00Z au lieu de n’être jamais vue. Le gain est la **détection** et la **cause**, pas le code de sortie.
+  - **LIVE 6 domaines (2026-12-01T19:35Z)** : `/` = 200 et `/version.json` = 200 sur les 6 ; fingerprint `{v: v221, b: 184ce913}`, workers `mq` / `gp` / `florida` / `puntacana` / `rivieramaya` / `tulum` ; payload `/api/copernicus/sargassum.json` = 200 partout, `erddapTimestamp=2026-11-30T12:00:00Z`, `stale:false`, âge 1874–1875 min. L’âge dépasse les 900 min (structurel, source 1×/jour) mais le libellé frais est bien le **dernier publié** : aucune donnée inventée, aucune publication manquante.
+- Aucun changement de prix, checkout, paiement, secret ou offre commerciale. Supabase en lecture seule.
+
+### Fichiers modifiés
+- `.ai/current_state.md` — ce handoff (preuve post-merge)
+- `.ai/changelog.md` — entrée de livraison
+
+### Tests réalisés
+- [x] Suite complète sur l’arbre fusionné → 359/361 (2 échecs = artefacts de worktrees locaux gitignorés)
+- [x] CI sur SHA exact `ce48e51d3` → test-frontend + perf + lighthouse verts
+- [x] Sonde en production (`workflow_dispatch` sur `main`) → `cadence=ON_CADENCE`, exit 0
+- [x] 6 domaines LIVE → 200 sur `/`, `/version.json`, payload données
+
+### Problèmes restants
+- [ ] BUG-2026-015 / #1117 : le Sentinel `live-production-sentinel` reste structurellement rouge (~97 % des runs) faute de distinguer âge structurel et incident — mission dédiée, hors périmètre de SG-P1-002.
+
+### Prochaine action recommandée
+1. Mission Sentinel : rendre la dégradation de fraîcheur classifiable (structurel vs incident) **sans abaisser le SLA 900 min** — Rôle : data
+2. Question SEO ouverte (P3, `SG-SEO-canonical-pro`) : canonical des landing B2B `/pro/` régionales — mission dédiée, jamais un effet de bord d’une PR data.
+
+### Branche / PR
+- PR : #1571 **fusionnée** — merge `b8e95a4c9` à 2026-12-01T19:27:49Z
+- #1568 fermée en « superseded » par #1571
+- Commit head de la PR : `ce48e51d3` (merge de résolution) / correctif `1c61d8073`
 ## 2026-12-01 18:45 UTC · Agent: data_agent (OpenCode) — SG-P1-002 — branche agent/data/SG-P1-002-erddap-freshness-recovery
 
 ### Travail effectué
