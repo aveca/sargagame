@@ -6,6 +6,13 @@
  *   3. le rollback ?premiumcompare=0 masque la table (preuve de non-régression) ;
  *   4. aucune erreur console pendant la session.
  *
+ * Les 5 surfaces rendant la table (définition UNIQUE CompareTable) sont couvertes :
+ *   PassStorefront (nominal ?paywall=1) · WorldPaywall (flux capture) ·
+ *   ComicPaywall (?pwcomic=1) · overlay capture étape email (CTA cliqué) ·
+ *   overlay classique Mollie (même overlay + même composant, gate compareTableOn seul —
+ *   son entrée payStep est le money-path certifié par post-deploy-verify).
+ * Chaque surface prouvée a son rollback ?premiumcompare=0 mesuré.
+ *
  * Ouverture du paywall par deep-link ?paywall=1 — le SPA nettoie l'URL mais
  * window.__SG_INITIAL_QS (capturé dans src/main.jsx) préserve les flags de
  * rollback : c'est exactement le piège que compareTableOn (SG_QS) couvre.
@@ -83,7 +90,7 @@ async function openPaywall(qs) {
 }
 
 fs.mkdirSync(SHOTS, { recursive: true });
-const result = { reach: false, rowsShown: [], removedAbsent: [], rollbackAbsent: false, forbiddenInDom: [], captureRows: 0, captureEmailRows: 0, captureEmailStep: false, captureRollbackAbsent: true };
+const result = { reach: false, rowsShown: [], removedAbsent: [], rollbackAbsent: false, forbiddenInDom: [], captureRows: 0, captureEmailRows: 0, captureEmailStep: false, captureRollbackAbsent: true, comicRows: 0, comicRollbackAbsent: true };
 let nominalText = '';
 
 try {
@@ -152,6 +159,20 @@ try {
   const e2 = await openPaywall('&pay_capture=1&premiumcompare=0');
   result.captureRollbackAbsent = !e2.rows.some((r) => EXPECTED.includes(r));
   await e2.page.close();
+
+  // ── 5. Skin ComicPaywall (?pwcomic=1) : 5e et dernière surface ───────────
+  // WorldPaywall est couverte par le flux capture (section 3), ComicPaywall a
+  // sa propre skin : sans cette section, une Divergence entre skins passerait
+  // inaperçue — c'est exactement ce que la définition UNIQUE CompareTable
+  // empêche, mais il faut le PROUVER surface par surface.
+  const f = await openPaywall('&pwcomic=1');
+  result.comicRows = EXPECTED.filter((label) => f.rows.some((r) => r === label)).length;
+  await f.page.screenshot({ path: `${SHOTS}/premium-compare-comic.png` });
+  await f.page.close();
+
+  const f2 = await openPaywall('&pwcomic=1&premiumcompare=0');
+  result.comicRollbackAbsent = !f2.rows.some((r) => EXPECTED.includes(r));
+  await f2.page.close();
 } catch (e) {
   errors.push('FATAL ' + String(e));
 }
@@ -168,9 +189,12 @@ console.log(`COMPARE_CAPTURE_ROWS=${result.captureRows}/${EXPECTED.length}`);
 console.log(`COMPARE_CAPTURE_EMAIL_ROWS=${result.captureEmailRows}/${EXPECTED.length}`);
 console.log(`COMPARE_CAPTURE_EMAIL_STEP=${result.captureEmailStep ? 'open' : 'not_open'}`);
 console.log(`COMPARE_CAPTURE_ROLLBACK=${result.captureRollbackAbsent ? 'absent' : 'STILL_PRESENT'}`);
+console.log(`COMPARE_COMIC_ROWS=${result.comicRows}/${EXPECTED.length}`);
+console.log(`COMPARE_COMIC_ROLLBACK=${result.comicRollbackAbsent ? 'absent' : 'STILL_PRESENT'}`);
 console.log(`COMPARE_ERRORS_FILTERED_LOCAL=${IS_LOCAL ? filteredLocal.length : 'n/a'}`);
 console.log(`ERRORS=${JSON.stringify(errors)}`);
 const ok = result.reach && result.rowsShown.length === EXPECTED.length && result.forbiddenInDom.length === 0
   && result.rollbackAbsent && result.captureRows === EXPECTED.length && result.captureEmailRows === EXPECTED.length
-  && result.captureRollbackAbsent && errors.length === 0;
+  && result.captureRollbackAbsent && result.comicRows === EXPECTED.length && result.comicRollbackAbsent
+  && errors.length === 0;
 console.log(ok ? 'COMPARE_PROD=PASS' : 'COMPARE_PROD=FAIL');
