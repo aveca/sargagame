@@ -1,3 +1,13 @@
+## 2026-12-01 (soir) - SG-CRO-AHA-002 P0 - correctif runtime `isDated` non declare (branche `agent/ux/sg-cro-aha-002-plan-b-freshness`)
+
+- **Defaut trouve apres audit** : les tests du P0 etaient des assertions TEXTUELLES ; `src/Sargasses_PROD.jsx` appelait `isDated` (jamais declare) dans le bloc verdict de `BeachSheetComic`. Build vert, runtime casse (`ReferenceError`) des qu une fiche avait un statut resolu - y compris sur la fenete 12-36h ouverte par le P0.
+- **Correctif (1 ligne)** : `: isDated` -> `: d && !_terrainStatus` (variable `d` deja derivee, memeproe de provenance : un statut terrain reste attribue au terrain).
+- **Test de non-regression** : `tests/unit/beach-sheet-dated-verdict.test.cjs` (nouveau) - rendu reel du bloc verdict pour les 4 etats, compilation esbuild du JSX, contrat `satelliteVerdictFreshness()` aux frontieres.
+- **Contre-epreuve mesuree** : defaut reintroduit temporairement -> 4 echecs dont `isDated is not defined` au runtime ; restauration verifiee.
+- **Gate de ship (mesures)** : `beach-sheet-dated-verdict` 14/14 ; `npm test` 221/221 ; `npm run build` exit 0 ; budget 210,0 Ko <= 210 Ko (marge 28 octets, signalee) ; smoke 4 tokens OK ; `bug-2026-015-offer-decoupling` 44/44.
+- Aucun merge / deploiement / prix touche.
+
+---
 ## 2026-12-01 — SG-CRO-AHA-002 P0 — BUG-2026-015 Freshness Experience (branche `agent/ux/sg-cro-aha-002-plan-b-freshness`, sur `main`)
 
 - **Correctif BUG-2026-015** : le verdict suspendu ~12h/24h quand l'observation NOAA dépasse 12h est corrigé. Nouvelle logique 4 états (current <12h / dated 12-36h / stale ≥36h / unknown) dans `src/lib/format-freshness.mjs` (`satelliteVerdictFreshness`) et `src/Sargasses_PROD.jsx`. Quand `dated` (12-36h), le dernier statut connu s'affiche avec mention "Dernier statut observé — données historiques" ; jamais présenté comme verdict actuel. Plan B et prévisions J+ restent gated par `current` uniquement.

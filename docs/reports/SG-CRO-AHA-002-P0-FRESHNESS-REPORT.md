@@ -119,13 +119,35 @@ L'horodatage provient **exclusivement** de `erddapTimestamp` (jamais `updatedAt`
 
 ---
 
+## 6bis. DÉFAUT RUNTIME CORRIGÉ APRÈS AUDIT (`isDated` non déclaré)
+
+**Constat** : les tests du P0 (`beach-sheet-satellite-freshness.test.cjs`) sont des assertions TEXTUELLES sur la source. Ils ne peuvent pas détecter une variable lue dans le rendu sans être déclarée. `src/Sargasses_PROD.jsx` appelait `isDated` (jamais déclarée) dans le bloc verdict de `BeachSheetComic` :
+- le build passait (ESBuild ne lie pas les globales) ;
+- au **runtime**, toute fiche dont le statut était résolu levait une `ReferenceError` — la fiche plage cassait, y compris sur la fenêtre 12–36 h que le P0 vient justement d'ouvrir.
+
+**Correctif** (1 ligne) : la référence morte est remplacée par la variable `d` déjà dérivée (`d=h!=null&&h>=12&&h<36`), avec le même garde-fou de provenance que le Pacte : `: d && !_terrainStatus` — si le statut vient d'un signalement terrain, l'attribution reste le terrain, jamais le satellite.
+
+**Preuve de non-régression mesurée** : le défaut a été réintroduit temporairement (sauvegarde → patch → run → restauration dans un `finally`) : le nouveau test échoue avec **4 échecs**, dont trois `isDated is not defined` au runtime — le mode de panne réel de la fiche plage. Le correctif suffit ; fichier source restauré et vérifié (`node --check`/`diff`).
+
+**Nouveau test** : `tests/unit/beach-sheet-dated-verdict.test.cjs` — rendu réel du bloc verdict pour les 4 états (current / dated sans terrain / dated avec terrain / stale), compilation esbuild du JSX, et contrat `satelliteVerdictFreshness()` aux frontières 6 h / 18 h / 48 h.
+
+**Résultats mesurés après correctif** :
+- `beach-sheet-dated-verdict.test.cjs` : 14/14 assertions OK
+- `npm test` : 221/221 OK (le test est auto-découvert par `scripts/run-tests.cjs`)
+- `npm run build` : exit 0
+- `check-bundle-budget.cjs` : 210,0 Ko ≤ 210 Ko (marge 28 octets — signalé, à surveiller)
+- `node scripts/ux-smoke.mjs` : 4 tokens OK (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
+- `bug-2026-015-offer-decoupling.test.cjs` : 44/44 OK (aucune régression du découplage d'offre)
+
+---
+
 ## 7. GATE DE SHIP
 
 | Check | Résultat |
 |-------|----------|
 | `npm run build` | exit 0 |
 | `check-bundle-budget` | 210,0 Ko ≤ 210 Ko ✅ |
-| `npm test` | 355/357 fichiers OK (2 échecs préexistants, non liés) |
+| `npm test` | 221/221 fichiers OK (dont `beach-sheet-dated-verdict` ajouté au §6bis) |
 | `npx playwright test funnel-payment` | 4/4 ✅ |
 | `npx playwright test freshness-boundaries` | 10/10 ✅ |
 | `node scripts/ux-smoke.mjs` | 4 tokens OK ✅ |

@@ -1,3 +1,36 @@
+## 2026-12-01 (soir) ~UTC - Agent: OpenCode - Mission SG-CRO-AHA-002 P0 - correctif runtime `isDated`
+
+### Travail effectue
+- **Resume 1 ligne** : defaut runtime du P0 corrige (`isDated` non declare dans le bloc verdict de `BeachSheetComic`) + test de regression prouve par contre-epreuve.
+- **Details** :
+  - `src/Sargasses_PROD.jsx` : `: isDated` -> `: d && !_terrainStatus`. Le verdict `dated` (12-36h) s affiche avec la mention historique ; un statut terrain garde son attribution terrain.
+  - `tests/unit/beach-sheet-dated-verdict.test.cjs` : nouveau - execution reelle du bloc verdict pour current / dated sans terrain / dated avec terrain / stale ; compilation esbuild du JSX ; contrat `satelliteVerdictFreshness()` (6h/18h/48h).
+  - `docs/reports/SG-CRO-AHA-002-P0-FRESHNESS-REPORT.md` : section 6bis ajoutee (defaut, correctif, contre-epreuve, mesures).
+
+### Fichiers modifies
+- `src/Sargasses_PROD.jsx` (1 ligne)
+- `tests/unit/beach-sheet-dated-verdict.test.cjs` (nouveau)
+- `docs/reports/SG-CRO-AHA-002-P0-FRESHNESS-REPORT.md`, `.ai/changelog.md`, `.ai/current_state.md`
+
+### Tests realises
+- [x] `beach-sheet-dated-verdict.test.cjs` -> 14/14
+- [x] `npm test` -> 221/221 (test auto-decouvert)
+- [x] `npm run build` -> exit 0
+- [x] `check-bundle-budget.cjs` -> 210,0 Ko <= 210 Ko (marge 28 octets, a surveiller)
+- [x] `node scripts/ux-smoke.mjs` -> 4 tokens OK
+- [x] `bug-2026-015-offer-decoupling.test.cjs` -> 44/44 (non-regression)
+- [x] Contre-epreuve : defaut reintroduit -> 4 echecs mesurs ; source restauree
+
+### Problemes restants
+- [ ] Budget bundle a 210,0/210 Ko (28 octets de marge) - tout ajout UI (P1/P2) doit etreCompense ou rester sous ce plafond.
+- [ ] `src/BeachSheet.jsx` (composant alternatif) utilise encore `getObservationFreshness()` seuil 900 min - a aligner sur 12h/36h (P1).
+- [ ] `public/` regenere par le build local : laisse NON committe (artefacts, hors perimetre produit).
+
+### Prochaine action recommandee
+1. P1 Plan B : visibilite du Plan B (fiches + carte monde) + alignement `BeachSheet.jsx` sur 12h/36h - Role: ux
+2. P2 comparatif Gratuit/Premium sur la fiche avant le paywall (aucun prix modifie) - Role: ux
+
+---
 ## 2026-12-01 ~16:00 UTC · Agent: OpenCode — Mission SG-CRO-AHA-002 P0 (BUG-2026-015 Freshness Experience)
 
 ### Travail effectué
