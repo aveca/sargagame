@@ -1,3 +1,23 @@
+## 2026-12-01 - growth_agent (OpenCode) - SG-CRO-PERFORMANCE-002 - honnêteté fraîcheur + clarté /offres/ - branche agent/growth/sg-cro-perf-002
+
+**Livré : corrections d'honnêteté visibles (claims « temps réel / en direct » non fondés) + clarté commerciale sur /offres/ — déployées là où la page est RÉELLEMENT servie.**
+
+- **Constat build (preuve)** : la production ne sert NI `public/offres/index.html` NI `public/premium/index.html`. Tout déploiement passe par `scripts/prepare-ftp.cjs` (workflow `cloudflare-production.yml` l.310/468/690/696 → `wrangler deploy` du dossier ftp), qui **RÉGÉNÈRE** `/offres/` et `/premium/` via `scripts/lib/write-commercial-pages.cjs`. Vérifié LIVE : `https://sargasses-martinique.com/offres/` (4 244 o) contient « Choisir ce pass » — markup absent du dépôt, sortie de `buildOffersPage`. Éditer `public/offres/` ou `public/premium/` aurait eu **aucun effet en production** : mes premiers correctifs sur ces deux fichiers ont été reverts, les vrais le sont dans les générateurs.
+- **`scripts/lib/offers-page.cjs`** (générateur /offres/, FR+EN+ES) :
+  - « Les trois passes ouvrent exactement les mêmes fonctions — seule la durée change » (vérifié : trip7/p30/season débloquent les mêmes fonctions, seules les durées diffèrent — `src/lib/pricing.js`, `PASS_DAYS`).
+  - Section « Comment ça marche, concrètement » : choix du pass → paiement **UNIQUE**, aucun abonnement ni renouvellement automatique → accès ouvert avec l'email saisi au paiement (parcours réel : checkout Mollie/Stripe → accès lié à l'email).
+  - CTA des passes à `min-height:44px` : en production ils mesuraient **104×21 px** (sous la cible tactile, mesuré iPhone 13 sur la page live) → 44 px minimum + padding ; liens de pied agrandis (`padding:8px 6px`).
+  - Aucun prix modifié (montants toujours lus depuis `commercial-catalog.cjs`, miroir serveur) ; aucun lien de paiement touché (`STRIPE_LIVE_LINKS` inchangé).
+- **`scripts/lib/premium-page.cjs`** (/premium/, FR+EN+ES) : « carte en direct / live map / mapa en directo » → « carte satellite / satellite map / mapa satelital ». Le satellite livre ~1 composite/jour (N-1 12:00Z) : « en direct » est un claim de fraîcheur faux.
+- **`public/pass/index.html`** : « carte en direct » → « carte satellite » (servi tel quel, non régénéré).
+- **`src/Sargasses_PROD.jsx:6227`** (onboarding partagé `/` + routes carte) : « son état en temps réel » → « son état mesuré au satellite » (+ EN/ES alignés).
+- **`public/pro/barrieres-vs-prevision/index.html`, `public/pro/cout-sargasses-hotel/index.html`** : `relTime()` affichait « EN DIRECT · il y a X » **même à 31 h de retard** (l'âge est affiché, mais le mot « EN DIRECT » dément l'âge) → « dernière observation satellite · il y a X » ; pill par défaut « données satellite en direct » → « données satellite » (+ 2 fallbacks JS identiques).
+- **Preuve rendu réelle** (page réellement générée par `buildOffersPage` pour MQ, rendu headless iPhone 13) : CTA 3× ≥44 px, **0 cible <44 px**, section « comment ça marche » = 3 étapes, 0 erreur JS. Comparaison possible : la mesure AVANT a été prise sur la page de production actuelle (mêmes métriques, même device).
+- **Non fait, périmètre respecté** : `scripts/lib/month-pages.cjs` (pages SEO mensuelles, plugin vite, 5 domaines) contient encore « Verdict en direct » / « Voir la carte en direct → » — générateur SEO = territoire Growth, suivi ajouté dans `.ai/tasks.md` plutôt qu'un élargissement silencieux de ce diff.
+- **Gate de ship** : `npm test` **224/224** · `npm run build` exit 0 · `check-bundle-budget.cjs` **208,1/210 Ko gzip** · `ux-smoke.mjs` exit 0 (`ERRORS=[]`, `RM_INFINITE=[]`) · `tests/unit/commercial-offers-pages.test.cjs` PASS (5 régions harmonisées FR/EN/ES).
+- **Rollback** : changements de copy purs, `git revert <commit>` → redéploiement < 15 min. Aucun flag runtime nécessaire (pas d'ajout de feature, pas de surface interactive nouvelle).
+- Aucune modification de prix, checkout, paiement, secret, `dist/`, ni des fichiers des PR #1107 / #1561 / #1564 / #1565 / #1568 / #559.
+
 ## 2026-12-01 - data_agent (OpenCode) - SG-P1-002 - ERDDAP freshness recovery - branche agent/data/SG-P1-002-erddap-freshness-recovery
 
 **SG-P1-002 livré : cause racine revue et prouvée, monitor ERDDAP corrigé et testé, aucun faux positif, SLA 900 min jamais abaissé (P0.67).**

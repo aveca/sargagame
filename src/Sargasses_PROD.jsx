@@ -6224,7 +6224,7 @@ function Onboarding({onDone,island="mq",lang="fr"}){
             <span style={{color:C.red}}>{_t(lang,"Rouge","Red","Rojo")}</span> = {_t(lang,"sargasses","sargassum","sargazo")}.
           </div>
           <p style={{fontSize:13,color:C.mid,margin:"0 0 12px",lineHeight:1.5}}>
-            {_t(lang,"Touche une plage sur la carte pour voir son état en temps réel.","Tap a beach on the map to see real-time conditions.","Toca una playa en el mapa para ver su estado en tiempo real.")}
+            {_t(lang,"Touche une plage sur la carte pour voir son état mesuré au satellite.","Tap a beach on the map to see its latest satellite-measured status.","Toca una playa en el mapa para ver su estado medido por satélite.")}
           </p>
           <div style={{display:"flex",gap:8}}>
             <button onClick={()=>setStep(1)} style={{
