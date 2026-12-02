@@ -20,10 +20,10 @@ export function setupMollie(ctx) {
     invalid: { color: "#FF8A66", backgroundColor: _molBg },
   }
   const M = mollieRef.current
-  const holder = M.createComponent("cardHolder", styles)
-  const number = M.createComponent("cardNumber", styles)
-  const expiry = M.createComponent("expiryDate", styles)
-  const cvc = M.createComponent("verificationCode", styles)
+  const holder = M.createComponent("cardHolder", { styles })
+  const number = M.createComponent("cardNumber", { styles })
+  const expiry = M.createComponent("expiryDate", { styles })
+  const cvc = M.createComponent("verificationCode", { styles })
   holder.mount(molHolderRef.current)
   number.mount(molNumberRef.current)
   expiry.mount(molExpiryRef.current)

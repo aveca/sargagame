@@ -2194,6 +2194,11 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
         PAYPAL_CLIENT_ID, PAYPAL_PLANS, IS_NEW_REGION, REGION, source,
         onActivated, onClose, submitLead, track, _t, lang, setPayError,
       })
+    }).catch((err) => {
+      if (!cancelled) {
+        setPayError(_t(lang, "PayPal n'a pas pu charger. Réessaie.", "PayPal couldn't load. Retry.", "PayPal no se pudo cargar. Reintenta."))
+        track("sg_pay_onsite_error", { plan: "unknown", provider: "paypal", reason: "chunk_load_failed" })
+      }
     })
     return()=>{cancelled=true;cleanup()}
   },[payStep])
