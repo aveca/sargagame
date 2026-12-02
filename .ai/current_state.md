@@ -1,3 +1,51 @@
+## 2026-12-02 — TASK-P1-001 PURGÉ ET VERROUILLÉ (commit `eb27c790a`, gate complet VERT) + BUG-2026-021 découvert : HomeHeroV2 déployé mais ÉTEINT depuis sa naissance (rollout 0 %) — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
+
+### Travail effectué
+- **Résumé 1 ligne** : la purge des A/B morts est réellement livrée sur le code, verrouillée par un test neuf, gate de ship intégralement vert (225/225, build, budget, smoke) — et en traçant l'historique git de la feature, un **défaut d'audit de classe nouvelle est trouvé** : HomeHeroV2 n'a **jamais eu d'entrée freeze**, donc son hero ne s'affiche jamais hors `?homeherov2=1` (travail déployé, effet nul) ⇒ **BUG-2026-021 (P2)**.
+- **Détails** :
+  - **Recensement avant édition (fait premier, pour ne purger que ce qui est vivant)** : sur les 6 A/B de la tâche, 4 étaient déjà morts ou constants (`pw_social`, `pw_fresh`, `pw_beat` = champs constants + override URL ; `pw_pass_seq` retiré du code le 2026-11-27, verrou dormant) — **il ne restait que 2 tirages vivants** : `abVariant("pw_proof",["control","record"],[.5,.5])` et `abVariant("pw_calm",["control","calm"],[.15,.85])`, tous deux **GELÉS** par `AB_FREEZE_MAP` depuis 2026-08-04 ⇒ ils ne pouvaient retourner que leur valeur figée : coût pur, zéro variabilité.
+  - **`src/PremiumModal.jsx`** : tirages retirés, défauts identiques au gelé (`pwProof=false`, `pwCalm=true`) — **`catch()` aussi** (avant, le `catch` de `pwCalm` défautait à `false`, donc à l'INVERSE du gelé : un plantage du bloc `try` aurait changé la valeur promue). Rollbacks URL conservés : `?pwproof=1/0`, `?pwcalm=1/0`.
+  - **`src/Sargasses_PROD.jsx`** : entrée `"pw_pass_seq": null` supprimée (`null` = « test ACTIF » : conservée, elle aurait fait tourner un futur tirage **50/50 en prod** sans le dire — sans entrée, un futur tirage retombe sur `variants[0]` = control = défaut sûr) ; `sg_pass_proof_open` / `sg_pass_seq_back` retirés de `SG_FUNNEL_EVENTS` (événements jamais émis = bruit de mesure).
+  - **ÉCART ASSUMÉ, à arbitrer** : entrées freeze `"pw_beat": "beat"` et `"pw_freshness": "control"` **gardées** en « filet anti-régression » (annotées) — sans elles, un futur tirage `abVariant("pw_beat")` redéfauterait sur `variants[0]` = « control » = **bras perdu**. Gain du retrait : nul ; risque : réel et silencieux.
+  - **BUG-2026-021 — HomeHeroV2 éteint** : `abVariant` hors map = `variants[0]` (`Sargasses_PROD.jsx:1959-1977`) et `home_hero_v2` n'a **aucune** entrée dans `AB_FREEZE_MAP` ⇒ retour = `"control"` en toutes circonstances ⇒ bloc de rendu (`:14050`) jamais monté, 3 événements `sg_home_hero_*` jamais émis. Cause racine git : `854ee87dc` (naissance, « 10% rollout ») = `[.9,.1]` **sans entrée freeze** (la chaîne d'entrée n'a JAMAIS existé dans l'historique) ⇒ mort-né ; `650acf59d` (commit « refactor(theme) » qui porte le lot SG-HOME-HERO-V2) passe les poids à `[0,1]` = intention 100 % hero ⇒ résultat réel 100 % control. Le commentaire `:11626` dit encore « 10 % ». Arbitrage : 3 voies documentées dans `.ai/bugs.md` (entrée `"hero"` / `null` / poids `[.9,.1]` + `null`) + réalignement du commentaire.
+  - **Vérifié** : `?homeherov2=1` rend bien le hero V2 sur le preview local (composant + câblage SAINS — seul le gate est mort) ; commit `eb27c790a` porte cette purge.
+
+### Fichiers modifiés
+- `src/PremiumModal.jsx` — tirages gelés `pw_proof` / `pw_calm` retirés (défauts inchangés, catch aligné), commentaires de traçabilité TASK-P1-001.
+- `src/Sargasses_PROD.jsx` — suppression de l'entrée `null` dangereuse `pw_pass_seq`, retrait des 2 événements fantômes de l'allowlist, annotations des 2 entrées filet conservées.
+- `tests/unit/ab-purge-tirages-morts.test.cjs` — **nouveau verrou** (5 points + 2 filets documentés).
+- `.ai/bugs.md` — entrée **BUG-2026-021** (HomeHeroV2 éteint, cause racine git, 3 voies d'arbitrage, limites).
+- `.ai/changelog.md` — entrée du jour en tête.
+- `.ai/current_state.md` — ce bloc (handoff).
+- `.ai/tasks.md` — TASK-P1-001 `[x] done` + note d'écart filet.
+
+### Tests réalisés
+- [x] esbuild (`--bundle=false`) sur `src/PremiumModal.jsx` + `src/Sargasses_PROD.jsx` → exit 0 / exit 0
+- [x] `npm test` → **225/225 fichiers OK** (224 + le verrou neuf ; verrou dormant `dormant-paywall-defects.test.cjs` **reste vert** = aucune contradiction)
+- [x] `npm run build` → exit 0
+- [x] `check-bundle-budget.cjs` → **208,1 Ko gzip ≤ 210 Ko** (confirme le gain ≈ 0 attendu : les bras restent atteignables par override URL)
+- [x] ux-smoke → **4 tokens** (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
+- [x] `git diff --check` / staging fichier par fichier (aucun `git add -A`)
+- [ ] CI 4/4 sur le nouveau head `eb27c790a` → **à revérifier** (`test-frontend`, `perf`, `lighthouse-report`, `GitGuardian`)
+
+### Problèmes restants
+- [ ] BUG-2026-019 (P0) — arbitrage fondateur en attente (voie 1 « câbler » recommandée) — SEUL vrai bloquant utilisateur ; merge #1579 suspendu dessus.
+- [ ] BUG-2026-020 (P2 LATENT) — copie incohérente du panneau chaud dormant (`PremiumModal.jsx:2910` vs `:2917`) ; purge du code mort au prochain sprint.
+- [ ] **BUG-2026-021 (P2)** — nouvel arbitrage fondateur : activer le hero V2 (entrée freeze) ou abandonner le rollout + réaligner le commentaire.
+- [ ] Écart TASK-P1-001 (filet `pw_beat` / `pw_freshness` conservé) — à confirmer ou à ordonner le retrait.
+- [ ] Parcours clic complet du bras chaud BUG-2026-020 impossible en local (composant fallback uniquement) — preuve structurelle uniquement ; limite DOCUMENTÉE.
+- [ ] Erreur console preview `[sg] referral_claim Unexpected token '<'` (pas de PHP en preview) — à recontrôler sur prod, non bloquant.
+
+### Prochaine action recommandée
+1. Pousser `eb27c790a` + ce commit docs, puis **revérifier la CI 4/4 sur le nouveau head** — Rôle : coding_agent / qa.
+2. Arbitrages fondateur à présenter en bloc : BUG-2026-019 (P0, voie 1) · BUG-2026-020 (P2, (b') puis (a')) · BUG-2026-021 (P2, hero V2) · écart filet TASK-P1-001 — Rôle : fondateur.
+3. Après arbitrage BUG-2026-019 : merge #1579, puis surveillance `cloudflare-production.yml` + `post-deploy-verify` et vérification des 6 `version.json` avant toute déclaration de prod vérifiée.
+
+### Branche / PR
+- Branche : `agent/ux/task-p1-014-compare-honesty`
+- PR : #1579 (head de code `eb27c790a`, CI 4/4 verte sur `a7a162074`, MERGEABLE — suspendue sur arbitrage BUG-2026-019)
+- Commit head : `a7a162074` en prod-track + `eb27c790a` local (purge code) — **CI à revérifier avant tout merge ou déclaration**
+
 ## 2026-12-02 — BUG-2026-020 RÉVISÉ : recensement exhaustif des émissions → AUCUNE porte naturelle vers le panneau chaud (P2 LATENT, était P1 atteignable) + demande fondateur « fait voir » traitée par parcours navigateur réel — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
 
 ### Travail effectué
