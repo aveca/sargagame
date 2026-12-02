@@ -1,17 +1,5 @@
 # NEXT_SESSION — sargagame
 
-> **2026-12-02 — SARG-FUNNEL-SESSION-RATES-20261202-01 — funnel session progression**
->
-> - Base: `main@fded98f6650589fd59430ba7b2584422edf41ec4`; branch: `agent/growth/funnel-session-progression-20261202`.
-> - Evidence: the 24h funnel snapshot reports 115 map-open event rows and 536 beach-open rows, producing a misleading 466.1% event-row ratio under the old “Conversion step→step” label. A read-only Supabase aggregate found repeated event rows per consented `hostname + sid`; the SID is attached only after analytics consent in `src/supabasePhotos.js`.
-> - Change: keep event counts, label event-volume ratios as diagnostics, and calculate chronological step progression from distinct anonymous sessions scoped by production hostname. Use only the current `sid` field emitted after explicit analytics consent; ignore legacy `session_id`/`sessionId` without consent proof. Raw SIDs are never emitted; conversion events remain explicitly not payment proof.
-> - Release isolation: analytics script, regression test and this handoff are excluded from Cloudflare Production and Daily Copernicus push triggers; CI Tests and Perf Budget still run.
-> - Reserved files: `.ai/current_state.md`, `.ai/tasks.md` and `.ai/changelog.md` remain owned by open PR #1579; do not edit them concurrently.
-> - Production: no Supabase writes, no payment changes, no Worker/secret mutation and no Cloudflare deployment required for this reporting-only change.
-> - Validation: GitHub Actions CI/Perf on the exact PR head; no local runtime test is claimed.
->
-> ---
-
 > **🎯 2026-07-30 — PAYMENT FLOW FIX + UI IMPROVEMENTS**
 
 ### 2026-07-30 — Mollie payment flow fixes and checkout UI improvements
