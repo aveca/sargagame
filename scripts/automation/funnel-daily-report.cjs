@@ -331,7 +331,6 @@ function formatReport(report, windowHours) {
   // Diagnosis uses sequential consented-session progression, never event-row ratios.
   lines.push('  💡 Diagnosis:')
   const sessionRates = report.rates || []
-  const mapSessions = (report.session_funnel || []).find(step => step.key === 'map_open')?.sessions || 0
   if ((quality.verified_production_rows || 0) === 0 && (quality.total_rows || 0) > 0) {
     lines.push('    ⚠️ No rows have a verified production hostname; do not infer production conversion from this window')
   } else if ((quality.production_funnel_rows_with_sid || 0) === 0 && (quality.production_funnel_rows_without_sid || 0) > 0) {
