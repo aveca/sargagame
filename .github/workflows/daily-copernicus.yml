@@ -18,6 +18,11 @@ on:
       - '.github/workflows/erddap-capture-window-monitor.yml'
       - 'scripts/probe-erddap-capture-window.cjs'
       - 'tests/unit/erddap-capture-window-monitor.test.cjs'
+      # Analytics reporting changes are exercised by CI but do not require a
+      # Copernicus fetch, notification run or production deployment on push.
+      - 'scripts/automation/funnel-daily-report.cjs'
+      - 'tests/unit/funnel-daily-report-session-progression.test.cjs'
+      - 'NEXT_SESSION.md'
 
 # Gating par événement — un push de code doit être RAPIDE :
 #   • push            → build des 6 régions + health-check UNIQUEMENT.
