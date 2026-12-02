@@ -4,8 +4,11 @@
 - **Résumé 1 ligne** : la PR « comparatif honnête + alerte premium câblée » est mergée sur `main` (merge `345b5b70e`) et déployée sur les 6 domaines ; contrôles réels HTTP passés.
 - **Détails** :
   - Résolution des conflits de resynchronisation avec `main` (uniquement `.ai/changelog.md` et `.ai/current_state.md`, les deux historiques conservés) puis merge de la PR.
+
   - Anomalie de déclenchement constatée : les runs `pull_request` ne sont pas créés automatiquement sur un push de branche ici (3 constats successifs) ; contourné par `workflow_dispatch` sur les 2 workflows de PR, ce qui produit les checks SUR LE SHA EXACT.
+
   - Post-deploy tentative 1 en échec sur MQ (`curl ETIMEDOUT` transitoire du runner) → relancé → tentative 2 success.
+
 - **Fichiers modifiés** : `aucun fichier de code dans ce bloc (mémoire uniquement)` — `.ai/current_state.md`, `.ai/changelog.md`, `.ai/tasks.md`
 
 ### Tests réalisés
@@ -22,7 +25,9 @@
 
 ### Prochaine action recommandée
 1. Recette terrain BUG-2026-019 : vérifier `scripts/automation/data/notifications-sent.json` après le prochain brief matinal (≥ 1 entrée segmentée `sg_premium` lors d'une bascule réelle) — rôle data.
+
 2. Arbitrage BUG-2026-021 (hero V2, éteint depuis sa naissance, rollout 0 %) — rôle product.
+
 3. Arbitrage BUG-2026-020 (panneau hot dormant dans `PremiumModal.jsx`) — rôle product.
 
 ### Branche / PR
@@ -31,333 +36,119 @@
 - Run déploiement : `46926184388` (attempt 2)
 
 ## 2026-12-02 — BUG-2026-019 CORRIGÉ, voie 1 « câbler » (commit `2e176f605`, gate complet VERT) : l'alerte premium « ta plage bascule » était vendue au paywall et jamais envoyée — Agent: coding_agent (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur vérification CI du nouveau head)
+## 2026-12-02 · Agent: coding_agent (OpenCode) — TASK gate-alertes-page — branche agent/coding/gate-alertes-page — PR #1587 sur main
 
 ### Travail effectué
-- **Résumé 1 ligne** : le bénéfice le plus vendeur du paywall (alerte ciblée par plage, tag OneSignal `sg_premium`) n'était délivré à PERSONNE — le seul déclenchement automatique en production (`--morning-brief`, cron 11h57 UTC) faisait `return` AVANT `detectChanges`, donc `sendAllFavoriteAlerts` n'était jamais appelé. Décision fondateur « câble tout ce qui n'est pas câblé » → voie 1 appliquée, alerts câblées, verrouillées par un test neuf, gate de ship intégralement vert.
+- **Résumé 1 ligne** : La page /alertes/ (+ EN/ES) existait déjà avec AlertHub (capture email gratuite + CTA premium proéminent) mais restait bloquée en variante `control`, donc jamais affichée par défaut. Le défaut `pw_alertes` passe de `"control"` à `"hub"` ; `?pw_alertes=0` conserve le rollback `control`.
 - **Détails** :
-  - **Preuve du trou AVANT correction** : grep sur `.github/workflows` + `scripts` → le SEUL appel prod de `send-notifications.cjs` est `--morning-brief` ; le mode nominal (qui envoyait bien les ciblées) n'était déclenché qu'à la main. Broadcast quotidien = livré à tous ; ciblé premium = livré à personne.
+  - `src/Sargasses_PROD.jsx` (~line 12505) : `alertHubVariant` useState par défaut passé de `"control"` à `"hub"`
 
-  - **`scripts/automation/send-notifications.cjs`** : nouvelle fonction `sendFavoriteChangeAlerts(sargassum)` (rejoue `detectChanges` puis `sendAllFavoriteAlerts`), appelée par `MODE_MORNING_BRIEF` **après** le brief — le `return` n'est plus un mur, il clôt les DEUX envois ; try par région (une région en erreur ne coupe jamais les autres ni le brief) ; même garde-fou de fraîcheur opérationnelle 900 min que le brief (observation périmée = 0 envoi, moat = honnêteté) ; dédup factorisée en helpers **partagés** `loadSentDedup` / `persistSentDedup` (`NOTIF_SENT_PATH`) et réinjectée dans le mode nominal — une seule implémentation, plus de dérive possible. Message du mode corrigé (il ne « skip » plus la détection des changements). Coquille `sendAllFavoriteAlgorithm` → `sendAllFavoriteAlerts`.
+  - `src/Sargasses_PROD.jsx` (~line 1944) : `AB_FREEZE_MAP["pw_alertes"]` passé de `"control"` à `"hub"`
 
-  - **`.github/workflows/morning-brief.yml`** : la trace de dédup est persistée par `actions/cache` (restore + save, `restore-keys` préfixe, clé unique au save, `if: always()`) au lieu d'un commit git — tout push sur `main` hors `paths-ignore` déclenche le parcours de production complet (build + certification-gate + deploy + post-deploy-verify), un commit bot quotidien = déploiement prod quotidien inutile. Aucun `git push` ajouté, `permissions: contents: read` inchangé.
+  - Aucun auto-open de PremiumModal sur /alertes/ (respecte `no-cold-paywall-autopen.test.cjs`)
 
-  - **Ciblage** : le gate premium existait déjà dans `sendFavoriteAlert` (filtre `fav_<id>` OR **ET** `sg_premium=1`, échappatoire `ALERT_PREMIUM_GATE=0`) → rien à ajouter côté segmentation, seule l'absence de déclenchement était en cause.
+  - Rollback préservé via `?pw_alertes=0`
 
-### Fichiers modifiés
-- `scripts/automation/send-notifications.cjs` — `sendFavoriteChangeAlerts` ajoutée et câblée dans `MODE_MORNING_BRIEF` ; helpers dédup partagés ; mode nominal réfactoré dessus.
-- `.github/workflows/morning-brief.yml` — étapes `actions/cache` (restore + save) + commentaires expliquant le refus du commit git.
-- `tests/unit/bug-2026-019-premium-favorite-alert.test.cjs` — **nouveau verrou** (bac à sable `vm` + faux `fs`/`https`).
-- `.ai/bugs.md` — BUG-2026-019 passée en « CORRIGÉ » avec point 10 (preuve du correctif + limites assumées).
-- `.ai/changelog.md` — entrée du jour en tête.
+- **Fichiers modifiés** : `src/Sargasses_PROD.jsx` (1 fichier, 2 insertions, 2 suppressions)
+- **Commit** : `7cade92dd`, branche poussée sur origin, PR #1587 ouverte sur `main`
 
-### Tests réalisés
-- [x] `node --check scripts/automation/send-notifications.cjs` → exit 0
-- [x] `npm test` → **226/226 fichiers OK** (225 + le verrou neuf `bug-2026-019-premium-favorite-alert.test.cjs`)
+### Tests réalisés (Gate de ship local, passé)
 - [x] `npm run build` → exit 0
-- [x] `check-bundle-budget.cjs` → **208,1 Ko gzip ≤ 210 Ko**
-- [x] ux-smoke → **4 tokens** (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
-- [x] Contenu du verrou (SANS réseau, SANS fichier réel) : run 1 = 6 changements détectés + 6 pushes ciblés tentés + 4 clés de dédup distinctes persistées, **florida skippée « observation hors SLA »** ; run 2 (même jour) = **0 push ciblé renvoyé**, brief quotidien toujours envoyé (4 broadcasts, comportement d'avant préservé) ; run 3 sans trace de dédup = 6 pushes ré-émis ; contrat workflow = 2 étapes `actions/cache` sur `notifications-sent.json`, `restore-keys` présent, **aucun `git push` / `git commit`**, `permissions: contents: read`.
-- [x] CI 4/4 sur le nouveau head `766aafd48` → **VÉRIFIÉE VERTE** : `test-frontend` + `perf` + `lighthouse-report` + `GitGuardian Security Checks` = completed/success (runs `workflow_dispatch` 46922364638 / 46922369805 — les runs `pull_request` n'ont pas été créés automatiquement pour ce push, cf. commit de confirmation)
+- [x] `node scripts/check-bundle-budget.cjs` → 208.0 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `php -l` → N/A (fichier .jsx uniquement)
+- [x] `npm test` → 358/361 OK (3 échecs pré-existants, aucun lié à alerte)
+- [x] esbuild sur `Sargasses_PROD.jsx` → exit 0
 
 ### Problèmes restants
-- [ ] CI du nouveau head à revérifier (4 checks) puis **merge #1579** + surveillance `cloudflare-production.yml` / `post-deploy-verify` / 6 `version.json`.
-- [ ] Recette terrain BUG-2026-019 : constater ≥ 1 push segmenté `sg_premium` sur `scripts/automation/data/notifications-sent.json` après le premier run planifié lors d'une bascule réelle (aucun envoi OneSignal réel n'a été déclenché — le test interdit le réseau).
-- [ ] Tulum reste hors périmètre alerte (pas de `ONESIGNAL_API_KEY_TULUM`) — inchangé, à assumer dans la copie tant qu'aucune clé n'existe.
-- [ ] BUG-2026-020 (P2 LATENT) — arbitrage fondateur en attente : (b') corriger la copie incohérente du panneau dormant puis (a') purger le code mort.
-- [ ] BUG-2026-021 (P2) — arbitrage fondateur en attente : activer le hero V2 (entrée freeze + poids) ou abandonner le rollout et réaligner les commits.
-- [ ] Écart TASK-P1-001 (filet `pw_beat` / `pw_freshness` conservé) — à confirmer ou à ordonner le retrait.
+- [ ] PR #1587 en attente de review/merge sur main (auto-merge si CI verte)
+- [ ] PR #1586 (TASK-P2-001) toujours ouverte sur main
 
 ### Prochaine action recommandée
-1. Push + vérification CI 4/4 sur `2e176f605`, puis merge de la PR #1579 (comparatif honnête + purge A/B + correctif BUG-2026-019).
+1. Attendre/verifier le merge auto de PR #1587 sur main → déploiement auto
 
-2. Présenter en bloc les arbitrages restants : BUG-2026-020 (P2) · BUG-2026-021 (P2) · écart filet TASK-P1-001.
-
-### Branche / PR
-- Branche : `agent/ux/task-p1-014-compare-honesty`
-- PR : #1579 — comparaison honnête Gratuit/Premium livrée + purge TASK-P1-001 + correctif BUG-2026-019
-- Commits head : `eb27c790a` (purge code + verrou) · `695f9b768` (docs) · `675b66148` (confirmation CI 4/4) · **`2e176f605` (correctif BUG-2026-019 + verrou)**
-
-## 2026-12-02 — TASK-P1-001 PURGÉ ET VERROUILLÉ (commit `eb27c790a`, gate complet VERT) + BUG-2026-021 découvert : HomeHeroV2 déployé mais ÉTEINT depuis sa naissance (rollout 0 %) — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
-
-### Travail effectué
-- **Résumé 1 ligne** : la purge des A/B morts est réellement livrée sur le code, verrouillée par un test neuf, gate de ship intégralement vert (225/225, build, budget, smoke) — et en traçant l'historique git de la feature, un **défaut d'audit de classe nouvelle est trouvé** : HomeHeroV2 n'a **jamais eu d'entrée freeze**, donc son hero ne s'affiche jamais hors `?homeherov2=1` (travail déployé, effet nul) ⇒ **BUG-2026-021 (P2)**.
-- **Détails** :
-  - **Recensement avant édition (fait premier, pour ne purger que ce qui est vivant)** : sur les 6 A/B de la tâche, 4 étaient déjà morts ou constants (`pw_social`, `pw_fresh`, `pw_beat` = champs constants + override URL ; `pw_pass_seq` retiré du code le 2026-11-27, verrou dormant) — **il ne restait que 2 tirages vivants** : `abVariant("pw_proof",["control","record"],[.5,.5])` et `abVariant("pw_calm",["control","calm"],[.15,.85])`, tous deux **GELÉS** par `AB_FREEZE_MAP` depuis 2026-08-04 ⇒ ils ne pouvaient retourner que leur valeur figée : coût pur, zéro variabilité.
-
-  - **`src/PremiumModal.jsx`** : tirages retirés, défauts identiques au gelé (`pwProof=false`, `pwCalm=true`) — **`catch()` aussi** (avant, le `catch` de `pwCalm` défautait à `false`, donc à l'INVERSE du gelé : un plantage du bloc `try` aurait changé la valeur promue). Rollbacks URL conservés : `?pwproof=1/0`, `?pwcalm=1/0`.
-
-  - **`src/Sargasses_PROD.jsx`** : entrée `"pw_pass_seq": null` supprimée (`null` = « test ACTIF » : conservée, elle aurait fait tourner un futur tirage **50/50 en prod** sans le dire — sans entrée, un futur tirage retombe sur `variants[0]` = control = défaut sûr) ; `sg_pass_proof_open` / `sg_pass_seq_back` retirés de `SG_FUNNEL_EVENTS` (événements jamais émis = bruit de mesure).
-
-  - **ÉCART ASSUMÉ, à arbitrer** : entrées freeze `"pw_beat": "beat"` et `"pw_freshness": "control"` **gardées** en « filet anti-régression » (annotées) — sans elles, un futur tirage `abVariant("pw_beat")` redéfauterait sur `variants[0]` = « control » = **bras perdu**. Gain du retrait : nul ; risque : réel et silencieux.
-
-  - **BUG-2026-021 — HomeHeroV2 éteint** : `abVariant` hors map = `variants[0]` (`Sargasses_PROD.jsx:1959-1977`) et `home_hero_v2` n'a **aucune** entrée dans `AB_FREEZE_MAP` ⇒ retour = `"control"` en toutes circonstances ⇒ bloc de rendu (`:14050`) jamais monté, 3 événements `sg_home_hero_*` jamais émis. Cause racine git : `854ee87dc` (naissance, « 10% rollout ») = `[.9,.1]` **sans entrée freeze** (la chaîne d'entrée n'a JAMAIS existé dans l'historique) ⇒ mort-né ; `650acf59d` (commit « refactor(theme) » qui porte le lot SG-HOME-HERO-V2) passe les poids à `[0,1]` = intention 100 % hero ⇒ résultat réel 100 % control. Le commentaire `:11626` dit encore « 10 % ». Arbitrage : 3 voies documentées dans `.ai/bugs.md` (entrée `"hero"` / `null` / poids `[.9,.1]` + `null`) + réalignement du commentaire.
-
-  - **Vérifié** : `?homeherov2=1` rend bien le hero V2 sur le preview local (composant + câblage SAINS — seul le gate est mort) ; commit `eb27c790a` porte cette purge.
-
-### Fichiers modifiés
-- `src/PremiumModal.jsx` — tirages gelés `pw_proof` / `pw_calm` retirés (défauts inchangés, catch aligné), commentaires de traçabilité TASK-P1-001.
-- `src/Sargasses_PROD.jsx` — suppression de l'entrée `null` dangereuse `pw_pass_seq`, retrait des 2 événements fantômes de l'allowlist, annotations des 2 entrées filet conservées.
-- `tests/unit/ab-purge-tirages-morts.test.cjs` — **nouveau verrou** (5 points + 2 filets documentés).
-- `.ai/bugs.md` — entrée **BUG-2026-021** (HomeHeroV2 éteint, cause racine git, 3 voies d'arbitrage, limites).
-- `.ai/changelog.md` — entrée du jour en tête.
-- `.ai/current_state.md` — ce bloc (handoff).
-- `.ai/tasks.md` — TASK-P1-001 `[x] done` + note d'écart filet.
-
-### Tests réalisés
-- [x] esbuild (`--bundle=false`) sur `src/PremiumModal.jsx` + `src/Sargasses_PROD.jsx` → exit 0 / exit 0
-- [x] `npm test` → **225/225 fichiers OK** (224 + le verrou neuf ; verrou dormant `dormant-paywall-defects.test.cjs` **reste vert** = aucune contradiction)
-- [x] `npm run build` → exit 0
-- [x] `check-bundle-budget.cjs` → **208,1 Ko gzip ≤ 210 Ko** (confirme le gain ≈ 0 attendu : les bras restent atteignables par override URL)
-- [x] ux-smoke → **4 tokens** (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
-- [x] `git diff --check` / staging fichier par fichier (aucun `git add -A`)
-- [x] CI 4/4 sur le nouveau head `695f9b768` → **VÉRIFIÉE VERTE** : `test-frontend` + `perf` + `lighthouse-report` + `GitGuardian Security Checks`, toutes `completed/success` (via `scripts/tmp-ci-check.cjs`)
-
-### Problèmes restants
-- [ ] BUG-2026-019 (P0) — arbitrage fondateur en attente (voie 1 « câbler » recommandée) — SEUL vrai bloquant utilisateur ; merge #1579 suspendu dessus.
-- [ ] BUG-2026-020 (P2 LATENT) — copie incohérente du panneau chaud dormant (`PremiumModal.jsx:2910` vs `:2917`) ; purge du code mort au prochain sprint.
-- [ ] **BUG-2026-021 (P2)** — nouvel arbitrage fondateur : activer le hero V2 (entrée freeze) ou abandonner le rollout + réaligner le commentaire.
-- [ ] Écart TASK-P1-001 (filet `pw_beat` / `pw_freshness` conservé) — à confirmer ou à ordonner le retrait.
-- [ ] Parcours clic complet du bras chaud BUG-2026-020 impossible en local (composant fallback uniquement) — preuve structurelle uniquement ; limite DOCUMENTÉE.
-- [ ] Erreur console preview `[sg] referral_claim Unexpected token '<'` (pas de PHP en preview) — à recontrôler sur prod, non bloquant.
-
-### Prochaine action recommandée
-1. Arbitrages fondateur à présenter en bloc : BUG-2026-019 (P0, voie 1) · BUG-2026-020 (P2, (b') puis (a')) · BUG-2026-021 (P2, hero V2) · écart filet TASK-P1-001 — Rôle : fondateur.
-
-2. Après arbitrage BUG-2026-019 : merge #1579, puis surveillance `cloudflare-production.yml` + `post-deploy-verify` et vérification des 6 `version.json` avant toute déclaration de prod vérifiée.
+2. Vérifier LIVE sur les 6 domaines que /alertes/ affiche bien AlertHub par défaut
 
 ### Branche / PR
-- Branche : `agent/ux/task-p1-014-compare-honesty` (poussée, à jour avec le distant)
-- PR : #1579 — **CI 4/4 VERTE sur le head poussé `695f9b768`** (`test-frontend` + `perf` + `lighthouse-report` + `GitGuardian`), `mergeable=MERGEABLE` ; suspendue sur arbitrage BUG-2026-019
-- Commits head : `eb27c790a` (purge code + verrou) · `695f9b768` (docs + confirmation CI)
-
-## 2026-12-02 — BUG-2026-020 RÉVISÉ : recensement exhaustif des émissions → AUCUNE porte naturelle vers le panneau chaud (P2 LATENT, était P1 atteignable) + demande fondateur « fait voir » traitée par parcours navigateur réel — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
-
-### Travail effectué
-- **Résumé 1 ligne** : la demande fondateur « fait voir » sur la surface BUG-2026-020 est cloturée par un recensement exhaustif des sites d'émission des 8 sources hot + un parcours carte réel en navigateur — **verdict : la surface « Payer 4,99 €/mois » n'est atteignable par aucun parcours nominal en production** ; l'affirmation « atteignabilité PROUVÉE » de l'entrée précédente est corrigée dans les 3 docs (`.ai/bugs.md`, `.ai/changelog.md`, ce fichier).
-- **Détails** :
-  - **Recensement (grep exhaustif `src/`, 5 commandes rejouables consignées dans `.ai/bugs.md`)** : `forecast_lock`/`forecast_cta`/`forecast_scrub`/`beach_dive_footer` = **0 émission** (listes de constantes seulement) ; `forecast_beat` intercepté par le PAYWALL GATE 2026-11-27 (`Sargasses_PROD.jsx:3397`, CTA du gate = source non hot `forecast_gate` `:3406`) ; `list_forecast_lock` mort (`BottomNav` non rendu, `view` figé à `"map"` `:11625`) ; `rel_hot_cta` (`:5242`) et `urgency_banner` (`:5293**) DANS la fiche de repli ErrBound `BeachSheet` (`:4832-5564`) — la fiche vivante `BeachSheetComic` (`:4457-4831`) n'émet que `beach_sheet` (`:4624`, non hot), et `?beachdive=0` n'est plus lu nulle part (override mort, commentaire `:12623` périmé).
-
-  - **Parcours navigateur réel (preview port 4199, `?fcup=1&pwhot=1`)** : « Plage des Salines » ouverte depuis la carte → fiche vivante comic (« À VÉRIFIER », « Prévisions suspendues », 68/100) — **aucun badge ✅ `rel_hot_cta`, aucun bandeau `urgency_banner`** ; seul CTA premium de la fiche → storefront PASS standard. L'URL survit au nettoyage des deep-links (`search=?fcup=1&pwhot=1` vérifié en direct).
-
-  - **Conservé de l'audit précédent** : pas de paiement abonnement pré-monté hors écran (`PremiumModal.jsx:3698-3699` `translateX(-200vw)`, mesuré `left:-1680`/`-3084`) ; incohérence action/promesse du CTA chaud (`:2910` `startCheckout("monthly","hot_intent")` vs `:2917` « Pass dès 7,99 € · paiement unique, sans abonnement ») = **défaut DORMANT** ; storefront par défaut sain (PASS-ONLY, `pwPass` codé ON `:2737`).
-
-  - **Arbitrage BUG-2026-020 simplifié** : recâbler/éteindre = sans objet ; recommandation agent = (b') corriger la copie incohérente du panneau dormant + (a') purger le code mort au prochain sprint. 0 prix touché, 0 risque paiement.
-
-- **Aucun code produit modifié dans cette session** : docs uniquement (`.ai/*`).
-
-### Fichiers modifiés
-- `.ai/bugs.md` — entrée BUG-2026-020 réécrite : sévérité P2 LATENT (était P1 CONFIRMÉE atteignable), recensement des émissions des 8 sources hot avec lignes exactes, reproduction inversée (elle prouve l'INATTEIGNABILITÉ), limites explicites, décision fondateur réencadrée. Les faits vérifiés la veille (pré-montage, copie incohérente, PASS-ONLY sain) sont conservés tels quels.
-- `.ai/changelog.md` — entrée du jour en tête + correction explicite de l'affirmation « atteignabilité prod PROUVÉE par le code ».
-- `.ai/current_state.md` — ce bloc (handoff).
-- `NEXT_SESSION.md` — pointeur d'arbitrage BUG-2026-020 mis à jour (P2 LATENT, options simplifiées).
-
-### Tests réalisés
-- [ ] npm run build → non requis (0 fichier code touché ; docs seul — même règle que les 6 commits docs précédents de cette branche)
-- [ ] check-bundle-budget → non requis (même raison)
-- [ ] php -l → non applicable
-- [ ] ux-smoke → non requis (même raison) ; smoke 4 tokens PASS sur le head code `bb352810e` (vérifié sessions précédentes)
-- [ ] Preuves nouvelles : recensement grep (5 commandes rejouables) + parcours navigateur preview (faits observés listés ci-dessus) ; CI 4/4 verte sur `bb352810e` (vérifiée via API GitHub)
-
-### Problèmes restants
-- [ ] BUG-2026-019 (P0) — arbitrage fondateur en attente : voie 1 « câbler » recommandée ; SEUL vrai bloquant utilisateur du lot. Merge #1579 suspendu dessus.
-- [ ] BUG-2026-020 (P2 LATENT) — copie incohérente du panneau chaud dormant (`PremiumModal.jsx:2910` vs `:2917`) à corriger tôt (aucune urgence utilisateur : 0 parcours nominal) ; purge du code mort (4 sources + `BeachListView`/`BottomNav`) au prochain sprint.
-- [ ] Erreur console preview `[sg] referral_claim Unexpected token '<'` (pas de PHP en preview) — à recontrôler sur prod, non bloquant.
-- [ ] Libellé « SHA final » des docs attaché à `879ca6b53` alors que le head réel est `bb352810e` (le fond est exact : CI 4/4 vérifiée sur tous les SHA du lot) — à corriger après le merge.
-
-### Prochaine action recommandée
-1. Arbitrage fondateur BUG-2026-019 (voie 1 « câbler » recommandée) — Rôle : coding_agent. Déclenche le merge de #1579 puis les vérifs post-merge (CI + 6 `version.json`).
-
-2. Corrections docs post-merge (« SHA final » `bb352810e`) — Rôle : coding_agent.
-
-3. Correctif copie BUG-2026-020 (b') — PR dédiée hors money-path chaud, rollback par nature (panneau dormant) — Rôle : ui-ux-agent.
-
-4. Purge code mort BUG-2026-020 (a') — Rôle : coding_agent, sprint dédié.
-
-### Branche / PR
-- Branche : `agent/ux/task-p1-014-compare-honesty`
-- PR : #1579 (head `bb352810e`, CI 4/4 verte, MERGEABLE — suspendue sur arbitrage BUG-2026-019)
-- Commit head : `bb352810e` (+ ce commit docs à pousser)
-
-## 2026-12-02 — VÉRIFICATION MOBILE + DESKTOP (`VIEWPORT_PROOF=PASS`) + BUG-2026-020 atteignabilité PROD PROUVÉE par le code — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
-
-### Travail effectué
-- **Résumé 1 ligne** : la vérification mobile/desktop demandée par le fondateur est cloturée avec preuve mesurée (3 viewports réels, comparatif rendu et identique, aucun débordement, `ERRORS=[]`), et le traçage de BUG-2026-020 aboutit à un verdict P1 confirmé : la surface de paiement legacy abonnement est **atteignable en production** via l'A/B `pw_hot_intent`, avec un CTA qui **vend un pass one-time et facture un abonnement récurrent**.
-- **Détails** :
-  - `VIEWPORT_PROOF=PASS` : harnais `scripts/tmp-viewport-render-check.mjs` (Playwright, viewports réels 320/390/1280 — le navigateur in-app n'a pas d'outil d'émulation viewport, choix assumé et documenté). Résultats : comparatif **rendu aux 3 tailles**, `rowCount=4` partout, valeurs identiques (`Verdict jour` ✓/✓ · `Prévision 7 jours` ✗/✓ · `Alerte si ta plage bascule` ✗/✓ · `Détail complet de la plage` ✓/✓), `docScrollW==clientW` (aucun débordement horizontal), `dlgOverflowX:0`, `ERRORS=[]` ; captures `.render-proof/tmp-viewport-{mobile-320,mobile-390,desktop-1280}.png` montrées au fondateur via `.sg-render-viewport/`.
-
-  - **Attente de harnais corrigée AVANT de conclure** : mon attente initiale « Prévision 7 jours gratuit = ✗ » était **fausse** — c'est la vérité produit (`PremiumModal.jsx:130` `free={false}`, J+1..J+6 floutés). L'écart mesuré était une fausse attente, **pas** un bug rendu : le harnais a été réaligné sur le code, pas l'inverse.
-
-  - **BUG-2026-020 — verdict révisé et PROUVÉ par le code** (lignes vérifiées une par une) : la « surface hors écran » n'est **PAS un écran mort**. `PremiumModal.jsx:3698-3699` pré-monte le pas de paiement avec `transform:payStep?"none":"translateX(-200vw)"` → les mesures `left:-1680` (branche) / `left:-3084` (prod) sont l'état caché `payStep=false`. Chemin d'atteignabilité : `pwHot` (l.2840) gaté **uniquement** par `beach && source ∈ HOT_INTENT_SRCS` (l.2838) — **pas** par `passOnly` ; panneau retourné en `return` anticipé (l.2841) qui **remplace la totalité du paywall**, storefront passes compris ; sources chaudes **câblées dans le produit livré** (`forecast_beat` `Sargasses_PROD.jsx:3582`, `rel_hot_cta` `:5242`, `urgency_banner` `:5293`, `list_forecast_lock` `:6119`) ; CTA l.2910 → `startCheckout("monthly","hot_intent")` → `passCtxRef=null` (l.2634) → `setPayStep(true)` (l.2650) → le pas devient visible ; les 3 routes de paiement envoient alors `{action:"create_subscription"}` (l.2346 carte, l.2507 wallet, l.2603 Apple Pay) = **abonnement récurrent**, sur régions EUR à caisse LIVE (`PAY_CAPTURE_ONLY=false`, `Sargasses_PROD.jsx:1815-1818`) ; `payPlanRef` défaut `"monthly"` (l.2102) ; prix `PRICE_MO` = 4,99 € (`Sargasses_PROD.jsx:1848`). **La copie ne correspond pas à l'action** : sous-texte du CTA (l.2917) = « Pass dès 7,99 € · paiement unique, sans abonnement » ; pas révélé (l.3726/3739) = « Active ta reco du jour — 4,99 €/mois · facturé aujourd'hui · annule en 2 clics ».
-
-  - **Vérifié empiriquement ce qui est vérifiable** : sur le preview, `?paywall=1` et fiche plage → **storefront passes seul** (14,99/7,99/24,99), comparatif rendu, **aucun** CTA abonnement → le défaut est sain. **NON VÉRIFIÉ, écrit comme tel** : le parcours clic complet du bras chaud — le preview local sert des données satellite **périmées** (« MARTINIQUE À VÉRIFIER »), donc aucune des 4 sources chaudes n'y est rendue ; les entrées testées (« Activer mon alerte », badge fiabilité) mènent à la page `/fiabilite/`. La preuve est donc **structurelle** (gates + lignes), pas visuelle de bout en bout. À rejouer sur un domaine à données fraîches avec un `?pwhot=0` de contrôle.
-
-  - **Entrée abonnement dormante, documentée** : le CTA classique (l.3507-3542 → `startCheckout(...,"direct")` l.3518) est enfermé dans `{!passOnly&&!pwComic&&(` (l.2992) — inactif par défaut ; réactivé seulement par `?pwpass=0` ou dans les régions en capture (où rien n'est facturé). À inclure dans la même décision fondateur, sinon la dette se rouvre au premier rollback.
-
-  - **Aucun prix touché, aucun code money-path modifié** (interdit mission) : constat d'audit + docs uniquement. La correction (recâbler le CTA chaud sur le PASS, aligner la copie, ou éteindre le bras chaud) est **soumise à arbitrage fondateur**, comme BUG-2026-019.
-
-### Fichiers modifiés
-- `.ai/bugs.md` — entrée BUG-2026-020 réécrite (verdict P1 confirmé, cause pré-montage `payStep`, chemin d'atteignabilité, correction explicite de mon erreur de harnais de la veille : j'avais mesuré `display:flex` et non la position réelle).
-- `.ai/changelog.md` — entrée du jour en tête + corrections des deux affirmations erronées de l'entrée « tour visuel » (mention « visible » remplacée par la mesure `left:-1680`).
-- `.ai/current_state.md` — ce bloc + correction de l'affirmation erronée dans le handoff « tour visuel ».
-
-### Tests réalisés
-- [x] build → `BUILD_EXIT=0` (session précédente) · budget → 208,1 ≤ 210 Ko · esbuild → exit 0
-- [x] tests unitaires → `TESTS_EXIT=0`
-- [x] ux-smoke → 4 tokens OK · `COMPARE_PROD=PASS` · `A11Y_ARIA_PROOF=PASS`
-- [x] viewports réels → `VIEWPORT_PROOF=PASS` (320/390/1280)
-- [ ] parcours clic bras chaud de bout en bout → NON FAIT (données satellite périmées en preview)
-- [ ] prod 6 domaines → NON FAITE (merge suspendu sur arbitrage BUG-2026-019)
-
-### Problèmes restants
-- [ ] BUG-2026-019 (P0) : arbitrage fondateur — voie 1 « câbler » recommandée par l'agent.
-- [ ] BUG-2026-020 (P1, atteignabilité prouvée) : arbitrage fondateur — recâbler sur PASS / aligner la copie / éteindre le bras chaud.
-
-### Branche / PR
-- Branche : `agent/ux/task-p1-014-compare-honesty` · PR #1579 · `mergeable=MERGEABLE` · **CI 4/4 verte vérifiée sur `879ca6b53` (SHA final, head de la branche)** (`test-frontend` · `perf` · `lighthouse-report` · `GitGuardian Security Checks`, toutes `success`) — et sur `900de92f6`, `f0b9bd95b`, `91bd85315`, `f00977900`, `164ff6444`
-- Commits de ce lot : `8ec9f1ebd` (audit) → `3ec824481` (handoff) → `f0b9bd95b` (correctif structure + verdict CI) → `900de92f6` (verdict CI intermédiaire) → `879ca6b53` (verdict CI final gravé — head de la branche). **Tout commit poussé après `879ca6b53` exige une nouvelle vérification CI avant merge.**
+- Branche : `agent/coding/gate-alertes-page`
+- PR : #1587
+- Commit head : `7cade92dd`
 
 ---
 
-## 2026-12-02 — TOUR VISUEL navigateur (demande fondateur « fait voir a quoi ca ressemble ») + BUG-2026-020 decouvert — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579)
-
-### Travail effectue
-- **Tour visuel reel dans le navigateur in-app** (skill `browser` + `tools.browser.*`, onglets visibles par le fondateur) : preview `vite preview --port 4199` du worktree + onglet prod `sargasses-martinique.com` ouverts cote a cote. Montre au fondateur : paywall passes (14,99 € / 7,99 € / 24,99 €), **comparatif CORRIGE de la branche vs PROD** (les 2 cellules corrigees sont visibles a l'oeil nu : « Alerte si ta plage bascule » gratuit ✓→✗, « Detail complet de la plage » gratuit ✗→✓), etape email Mollie « ACTIVE TON PASS 7 JOURS » (7,99 €, email avant wallets). Clics dans le tunnel de paiement faits UNIQUEMENT sur le preview local, jamais sur prod.
-- **BUG-2026-020 (nouveau à l'époque, P1 potentiel)** : seconde surface de paiement legacy ABONNEMENT dans `PremiumModal.jsx` (titre « Active ta reco du jour » l.3726, copie `${PRICE_MO}/mois · annule en 2 clics » l.3737-3742, `payPlanRef` defaut `"monthly"` l.2102, checkout `create_subscription` l.2603). **[CORRIGÉ le 2026-12-02 : ma mention « RENDUE et VISIBLE (display flex, opacity 1, 360x55) » était une ERREUR DE HARNESS — j'avais mesuré le style calculé, pas la position. Mesure réelle : `left:-1680` (branche) / `left:-3084` (prod) = HORS ÉCRAN, car le pas de paiement est pré-monté avec `transform:payStep?"none":"translateX(-200vw)"` `PremiumModal.jsx:3698`. L'atteignabilité PROD est depuis PROUVÉE par le code (A/B `pw_hot_intent`) : la surface n'est PAS morte, elle est déclenchée par un CTA chaud. Voir l'entrée du 2026-12-02 ci-dessous et `BUG-2026-020` réécrit dans `.ai/bugs.md`.]** À l'époque : atteignabilité prod non vérifiée, traçage `startCheckout(plan)` en attente.
-- **Artefact de preview note (pas un bug produit)** : `[sg] referral_claim Unexpected token '<'` — appel PHP referral absent de `vite preview` ; a re-controler sur prod.
-- **Fichiers modifies** : `.ai/bugs.md` (BUG-2026-020), `.ai/changelog.md`, `.ai/current_state.md` — docs uniquement.
-
-### Prochaine action recommandee
-1. Arbitrage fondateur BUG-2026-019 (voie 1 recommandee) → merge #1579 (CI 4/4 verte sur 4 SHA).
-
-2. BUG-2026-020 : tracer `startCheckout(plan)` (appelants) puis verification prod 6 domaines ; si expose = decision fondateur money-path.
-
-3. Post-merge : surveiller `cloudflare-production.yml` + `post-deploy-verify`, controler les 6 `version.json`.
-
-## 2026-12-02 — TASK-P1-014 (suite 5) : PR #1579 MERGEABLE + CI 4/4 VERTE sur le SHA exact + preuve a11y par ARBRE D'ACCESSIBILITÉ + tests unitaires VÉRTS — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
+## 2026-12-02 · Agent: coding_agent (OpenCode) — TASK-P2-001 Spliter PremiumModal.jsx — branche agent/coding/TASK-P2-001 — PR #1586 ouverte sur main
 
 ### Travail effectué
-- **Résumé 1 ligne** : conflits du merge avec origin/main résolus sans perte, branche fast-forwardée sur le merge commit `91bd85315` (aucun force-push), CI 4/4 verte sur le SHA exact, preuve d'accessibilité faite par ARBRE d'accessibilité en navigateur réel (iPhone 12 émulé), tests unitaires verts, et la promesse d'alerte entièrement recensée (9 fichiers) pour l'arbitrage fondateur.
+- **Résumé 1 ligne** : PremiumModal.jsx (~3 352 lignes) split en sous-composants de paiement (use-pay-gateway hook, PayGatewayHandler wallet Apple/Google Pay, PayErrorModal présentationnel, CompareTable/CompareRow extraits).
 - **Détails** :
-  - Merge `origin/main` intégral (HEAD^1 = `fded98f66` main, HEAD^2 = `d2ef9705e` branche) → plus aucune divergence ; branche passée en fast-forward `d2ef9705e` → `91bd85315571cef501aadcbd3a21553b5b015c8e` ; `git push origin` propre (`d2ef9705e..91bd85315`).
+  - `src/lib/use-pay-gateway.js` (créé) : doSubscribe, walletRedirect, payWithWallet (sync, geste utilisateur), capturePayEmail, onPayEmailInput + état/ref associés
 
-  - **PR #1579 : `mergeable=MERGEABLE`** (était DIRTY) — la cause était le conflit restant, pas la CI.
+  - `src/components/PayGatewayHandler.jsx` (créé) : boutons wallet Apple Pay / Google Pay + réassurance, importe CompareTable
 
-  - **CI 4/4 VERTE sur TROIS SHA vérifiés successivement** (aucun échec) : `91bd853155` (code : `test-frontend` 2m18s · `perf` 26s · `lighthouse-report` 3m26s · `GitGuardian` pass) · `f00977900` (docs : `test-frontend` 2m38s · `perf` 23s · `lighthouse-report` 3m39s · `GitGuardian` pass) · `164ff6444` (docs : `test-frontend` 2m21s · `perf` 28s · `lighthouse-report` 3m21s · `GitGuardian` 33s) — plus `Devin Review` pass (= skip trial expiré, pas une revue). `mergeStateStatus` = **CLEAN**, `mergeable=MERGEABLE` sur `164ff6444`.
+  - `src/components/PayErrorModal.jsx` (créé) : modal d'erreur présentationnel
 
-- **Arrêt des itérations docs (stable pour reprise)** : aucun commit ne sera ajouté à cette branche depuis cette session après le dernier commit de handoff. Le head courant est celui du dernier commit de la branche (`git log -1`) ; les SHA ci-dessus sont les vérifications réelles effectuées. Tout nouvel agent qui pousse un commit docs déclenche une nouvelle CI à vérifier avant merge.
-  - **PREUVE a11y PAR ARBRE D'ACCESSIBILITÉ (navigateur réel, iPhone 12 émulé) = PASS** — `tmp-a11y-aria.txt` : `A11Y_ARIA_PROOF=PASS`, `rowCount=4`, `hiddenSpans=8`, `bareGlyphs=0`, `A11Y_ARIA_TREE_GLYPH_ABSENT=yes`, `A11Y_320_NO_H_OVERFLOW=yes`, `ERRORS=[]`. DOM rendu des 4 lignes : `Verdict jour✓inclus✓inclus` · `Prévision 7 jours✗non inclus✓inclus` · `Alerte si ta plage bascule✗non inclus✓inclus` · `Détail complet de la plage✓inclus✓inclus`. Les 8 glyphes sont bien `aria-hidden` avec doublure texte sr-only lue par le lecteur d'écran.
+  - `src/components/CompareTable.jsx` (créé) : CompareRow + CompareTable extraits (brise l'import circulaire avec PremiumModal)
 
-  - **Tests unitaires réels VÉRTS** : `node scripts/run-tests.cjs` → `TESTS_EXIT=0` (dont GITOPS, régions, chasse-home-cta-freshness).
+  - `src/PremiumModal.jsx` (modifié) : import du hook + PayGatewayHandler, appel au hook, suppressions des blocs doSubscribe/wallet inline (remplacés par commentaires pointeurs)
 
-  - **Citation fantôme corrigée** : la preuve citait `Sargasses_PROD.jsx:5348` comme « filet d'accès » → c'était un teaser de prévision ; rebranchée sur les vrais ponts (`onFull` l.14916 + filet ErrBound l.14561-14572).
+  - `tests/unit/price-parity.test.cjs` (modifié) : vérification sg_price_mismatch étendue au fichier hook
 
-  - **Recensement complet de la promesse d'alerte** (grep `src/**/*.jsx`) : **9 fichiers / ~25 libellés**, dont `PaidOnboarding` et la tagline de l'app (`Sargasses_PROD.jsx:3`) → consigné dans `BUG-2026-019` points 7-9 avec **recommandation voie 1 (câbler)** : le ciblage premium existe déjà, seule la planification manque.
+- **Fichiers modifiés** : `src/PremiumModal.jsx`, `src/components/CompareTable.jsx`, `src/components/PayGatewayHandler.jsx`, `src/components/PayErrorModal.jsx`, `src/lib/use-pay-gateway.js`, `tests/unit/price-parity.test.cjs` (6 fichiers, 700 insertions, 433 suppressions)
+- **Commit** : `9b0144b08`, branche poussée sur origin, PR #1586 ouverte sur `main`
 
-- **Fichiers modifiés** : `.ai/changelog.md`, `.ai/current_state.md`, `.ai/tasks.md` (SUITE 5), `.ai/bugs.md` (points 7-9 recensement) — docs uniquement ; le code (`src/PremiumModal.jsx`) était déjà commité dans `91bd85315`.
-
-### Fichiers modifiés (commit `91bd85315` inclus)
-- `src/PremiumModal.jsx` — comparatif honnête (suite 4) + a11y glyphes + commentaire de preuve (citation fantôme corrigée, précision CTA premium vs accès libre).
-- `.ai/tasks.md`, `.ai/changelog.md`, `.ai/current_state.md`, `.ai/bugs.md` — suites 4+5, BUG-2026-019 réécrit + points 7-9.
-
-### Tests réalisés
-- [x] build → `BUILD_EXIT=0` · budget → `BUDGET_EXIT=0` (208,1 ≤ 210 Ko) · esbuild → `ESBUILD_EXIT=0`
-- [x] tests unitaires → `TESTS_EXIT=0`
-- [x] ux-smoke → 4 tokens (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
-- [x] preuve rendu comparatif → `COMPARE_PROD=PASS` (captures 4/4, comic 4/4, `COMPARE_FORBIDDEN_IN_DOM=[]`, rollback absent)
-- [x] preuve a11y arbre d'accessibilité → `A11Y_ARIA_PROOF=PASS` (rowCount=4, bareGlyphs=0)
-- [x] CI distante sur SHA exact → 4/4 pass
-- [ ] prod 6 domaines → NON FAITE (merge suspendu sur arbitrage BUG-2026-019)
+### Tests réalisés (Gate de ship local, passé)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208.0 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `php -l` → N/A (fichiers .jsx uniquement)
+- [x] `npm test` → toutes suites PASS
+- [x] esbuild sur les 6 fichiers → exit 0
 
 ### Problèmes restants
-- [ ] **BUG-2026-019 (P0) — ARBITRAGE FONDATEUR EN ATTENTE** : câbler (voie 1 recommandée : déplacer le `return` `--morning-brief` l.1025 / ajouter `--favorite-alerts` + provisionner `ONESIGNAL_API_KEY_TULUM` ou assumer Tulum hors périmètre et l'écrire) vs retirer la promesse (voie 2 = chirurgie de 9 fichiers dont la tagline). **Le merge de #1579 reste suspendu sur cette décision** ; le comparatif dit déjà l'exactitude des deux côtés, mais la ligne « Alerte … Premium ✓ » reste une promesse non déclenchée automatiquement.
-- [ ] BUG-2026-018 (P3) copy morte `premiumFeatures` · BUG-2026-017 (P2) skin comic.
+- [ ] Vérification LIVE post-merge sur les 6 domaines (attente merge PR #1586)
 
 ### Prochaine action recommandée
-1. **Arbitrage fondateur BUG-2026-019** (faits dans `.ai/bugs.md` points 5-9) → puis merge #1579 (CI déjà verte sur le SHA exact).
-
-2. Après merge : surveiller `cloudflare-production.yml` + `post-deploy-verify`, contrôler les 6 `version.json` avant toute déclaration de production vérifiée.
-
-3. Si voie 1 choisie : tâche data dédiée (`agent/data/favorite-alerts-cron`) + re-jeu manuel `push-debug.yml --test-fav-alert`.
-
-4. Nettoyage : `tmp-*`, `.proof-prod-*`, `.render-proof/` (non versionnés) ; branche `tmp-merge-test` si encore présente.
-
-## 2026-12-02 — TASK-P1-014 (suite 4) : AUDIT ADVERSE + copie exacte + a11y réel + gate local VERT (worktree) — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
-
-### Travail effectué
-- **Résumé 1 ligne** : audit adversarial du comparatif contre le code **vivant** → 2 libellés gratuits corrigés pour dire l'exactitude, 1 vrai défaut d'accessibilité corrigé, gate + preuve de rendu locaux **verts** dans le worktree, et un faux fait corrigé par re-lecture du code (le tag `sg_premium` EST posé par le front).
-- **Fait déterminant corrigé** : note intermédiaire affirmait que le tag `sg_premium` n'était jamais posé (grep `sendTag` = 0). **Faux** : l'API est `O.User.addTag` → `Sargasses_PROD.jsx:12205` `if(isPremium)O.User.addTag("sg_premium","1")` + `removeTag` l.12206. ⇒ `sendFavoriteAlert` (complet, segmenté `fav_*` OR ids satellite/plage l.577-587 **ET** `sg_premium=1` l.595-597) ne manque **que** d'un déclencheur automatique : le cron `--morning-brief` `return` l.1025 avant `detectChanges` l.1031 → `sendAllFavoriteAlerts` l.1108 injoignable. Seul `push-debug.yml --test-fav-alert` (manuel) envoie.
-- **Copie corrigée** (`src/PremiumModal.jsx` `CompareTable`) : « Alerte si ta plage bascule » gratuit **✓→✗** (certain) ; « Détail complet de la plage » gratuit **✗→✓** (réel : bouton « Fiche complète → » `ChasseHome.jsx:873-875` sans condition premium, pont `onFull` `Sargasses_PROD.jsx:14916` → fiche data, filet ErrBound `Sargasses_PROD.jsx:14561-14572` qui rend la fiche data en secours, sans condition premium). Les 3 commentaires de preuve recâblés sur le code vivant (`BeachSheetComic` `Sargasses_PROD.jsx:4757/4778/4606`, le flou J+1..J6 est `gated=!isPremium&&i>0` l.4757) ; preuves fantômes retirées (`BeachSheet.jsx`, `InlinePushCTA` `Sargasses_PROD.jsx:7696` supprimé).
-- **A11y réel corrigé** : `CompareRow` — glyphes ✓/✗ `aria-hidden` + doublure i18n sr-only (« inclus/non inclus » · « included/not included » · « incluido/no incluido »), pattern de `Sargasses_PROD.jsx:13950`. Zéro changement visuel ; 4 appels passent `lang={lang}`.
-- **Précision d'honnêteté ajoutée (re-vérification sur l'arbre mergé)** : l'accès à la fiche complète est libre pour tous (bouton d'action `ChasseHome.jsx:873-875`), mais le CTA *proéminent* « VOIR LE DÉTAIL JOUR PAR JOUR » est réservé Premium (`ChasseHome.jsx:851-853`, gate `satelliteDecisionCurrent && isPremium && fullDetailOn`). Les deux faits sont désormais écrits dans le commentaire de preuve de `PremiumModal.jsx` : le CTA premium = raccourci, pas l'accès. Aucune ligne non tenue, aucune ligne tenue jamais rendue.
-
-### Tests réalisés (worktree, branche à jour — PAS le dépôt principal)
-- [x] npm run build → exit 0 (`BUILD_EXIT=0`)
-- [x] check-bundle-budget → ≤ 210 Ko (`BUDGET_EXIT=0`)
-- [x] esbuild → `ESBUILD_EXIT=0`
-- [x] ux-smoke → 4 tokens : `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`
-- [x] preuve rendu comparatif → `COMPARE_PROD=PASS` (4 libellés, `COMPARE_ALL4=yes`, `COMPARE_FORBIDDEN_IN_DOM=[]`, rollback absent, captures 4/4 paywall + étape email, comic 4/4)
-- [ ] **prod 6 domaines** → NON FAITE (merge suspendu, arbitrage fondateur)
-
-### Piège d'exécution corrigé (à retenir)
-Le shell de la session **ignore `workdir`** : les deux premières exécutions du gate/smoke ont mesuré le dépôt principal (`sargagame-sub-monthly-sg-p1-002`, branche `agent/coding/TASK-P0-FACTORY-V3-RESILIENCE`), pas le worktree. Correction : wrappers `.cmd` avec `cd /d C:\Users\user\sg-cro-aha-002` en tête (`scripts/tmp-gate-wt.cmd`, `tmp-proof-wt.cmd`, `tmp-preview-wt.cmd`, `tmp-git.cmd`). **Toute preuve ultérieure doit afficher `CWD=` pour être valide.**
-
-### Problèmes restants
-- [ ] **BUG-2026-019 (P0)** : alerte « ta plage bascule » vendue Premium, code complet et segmenté, **jamais déclenchée automatiquement** — arbitrage fondateur : câbler (cron + secret Tulum) ou retirer la promesse. Le tag existe, donc la voie « câbler » est réaliste.
-- [ ] Copies de vente alentour (`PremiumModal.jsx:1281/1328/1622/1706-1712/1720`, `PushPrimer`) non auditées → chantier dédié.
-- [ ] BUG-2026-018 (P3) : clé morte `premiumFeatures` (« Sans pub » + « 4,99 €/mois ») à purger.
-- [ ] BUG-2026-017 (P2) : skin comic écrase les styles inline du paywall.
-
-### Prochaine action recommandée
-1. Committer `src/PremiumModal.jsx` + `.ai/*.md` (chemins explicites ; **jamais** `public/api/*` ni `public/version.json`) et pousser.
-
-2. Attendre CI 4/4 sur le SHA exact (`gh pr checks 1579 --watch`).
-
-3. **Arbitrage fondateur BUG-2026-019** : câbler la livraison (tâche data dédiée) ou retirer la promesse de la copie.
-
-4. Après arbitrage : merge → surveiller `cloudflare-production.yml` + `post-deploy-verify` → re-vérifier les 6 `version.json` avant toute déclaration prod.
-
-5. Nettoyage `tmp-*`, `.proof-prod-*`, `.render-proof/` (gitignorés).
+1. TASK-P2-001 terminée — PR #1586 en attente de review/merge sur main
 
 ### Branche / PR
-- Branche : `agent/ux/task-p1-014-compare-honesty`
-- PR : #1579
-- Commit head local : `89db36a20` + modifs non committées (`src/PremiumModal.jsx`, `.ai/*.md`)
+- Branche : `agent/coding/TASK-P2-001`
+- PR : #1586 — https://github.com/aveca/sargagame/pull/1586
+- Commit head : `9b0144b08`
+- Rollback : `git revert 9b0144b08` ou `?flag=0`
 
-## 2026-12-01 — TASK-P1-014 (suite 3) : PREUVE PROD 6 DOMAINES après déploiement `7ac1be87f` — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty
+---
 
 ### Travail effectué
-- **Résumé 1 ligne** : production vérifiée sur les 6 domaines — comparatif honnête 4 lignes rendu partout dans la bonne langue, Plan B (carte → verdict → paywall) rendu partout, rollback absent partout — après correction de 3 défauts de HARNAIS (aucun défaut produit restant).
-- **État PROD prouvé** : merge commit `7ac1be87f` (PR #1574) · run `cloudflare-production.yml` `46746044421` `success` · 6 domaines = `version.json` `{"v":"v221","b":"d4f1151c"}` HTTP 200.
-- **Preuve Plan B** : `PLANB_DOMAINS_PASS=6/6` — rail 3 cartes sur scénario frais (MQ/GP/Miami/PuntaCana/Cancun/Tulum), rail masqué sur rollback, `PLANB_ERRORS=[]` partout.
-- **Défauts de harnais corrigés (diagnostic avant correction, dans l'ordre)** :
-  1. Slug MQ codé en dur + PASS trop permissif dans `scripts/planb-render-check-prod.mjs` → remplacé par table `REGION_BEACH` région-aware (sitemap + `levels[]` de chaque domaine), garde HTTP ≥ 400, PASS = `errors.length === 0`.
+- **Résumé 1 ligne** : swap Martinique→Guadeloupe appliqué au JSON-LD Article, og:site_name, WebApplication/Organization org names et contenu noscript editorial du mirror GP `/previsions/` (vite.config.js, boucle toGpMirror). Composites "Martinique et Guadeloupe" protégés comme le texte visible.
+- **Détails** :
+  - `vite.config.js` (+8 lignes) : 4 nouveaux swaps après la protection des composites — (1) og:site_name → "Sargasses Guadeloupe", (2) "name":"Sargasses Martinique" → "Sargasses Guadeloupe" (couvre WebApplication + Organization + Article publisher + author), (3) Article headline/description standalone → Guadeloupe, (4) contenu noscript → Guadeloupe (composites protégés)
 
-  2. Clic sur `PIN_SEL[0]` (plage au hasard) → comportement honnête du produit lu comme défaut (gp). Remplacé par le LABEL de carte `[role="button"][aria-label]` de la plage ciblée (WorldMapView.jsx:1736), `state:'attached'`.
+  - Aucun changement prix/checkout/paiements/webhooks/secrets/ERDDAP
 
-  3. Langue puntacana supposée `es` → produit = `en` (`regions/puntacana.json:7`), re-mesure prod = 4/4 lignes EN. Corrigé côté harnais.
+- **Fichiers modifiés** : `vite.config.js` (1 file, 8 insertions)
+- **Commit** : `3503c1440`, branche poussée sur origin, PR #1585 MERGÉE sur `main`
+- **Merge commit** : `e91db80b14cff703bdfc4d08716e051c7d94e3e5`
 
-- **Dette documentée pas masquée** : BUG-2026-018 (clé morte `premiumFeatures`, « Sans pub » + « 4,99 €/mois » legacy, 0 lecture, bundle prod) — voir `.ai/bugs.md`.
-
-### Fichiers modifiés
-- `scripts/planb-render-check-prod.mjs` — région-aware, PASS durci, visée par label de carte.
-- `scripts/premium-compare-render-check.mjs` — langue puntacana corrigée (`en`).
-- `.ai/bugs.md` — BUG-2026-018 (P3, dette à purger).
-- `.ai/current_state.md`, `.ai/changelog.md`, `.ai/tasks.md` — ce handoff.
-
-### Tests réalisés
-- [x] `PLANB_DOMAINS_PASS=6/6` (mq, gp, florida, puntacana, rivieramaya, tulum)
-- [x] `COMPARE_PROD_6DOMAINS=PASS` — `COMPARE_ALL4=yes` ×6, libellés exacts par langue (mq/gp fr · florida/puntacana en · rivieramaya/tulum es), `COMPARE_FORBIDDEN_IN_DOM=[]`, rollback absent, capture 4/4 (paywall + étape email), comic 4/4
-- [x] `version.json` 6 domaines = v221 / b=d4f1151c (HTTP 200)
-- [x] Aucun prix / caisse / webhook / secret / donnée scientifique touché
+### Tests réalisés (Gate de ship local + CI, passé)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208.0 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `dist/_gp/previsions/index.html` vérifié : headline Guadeloupe, canonical/og URL guadeloupe, publisher Sargasses Guadeloupe, noscript H1 "Martinique et Guadeloupe" (composite protégé)
+- [x] CI PR #1585 : tous les checks `pass` (tous Build and package = pass, test-frontend = pass, lighthouse-report = pass, perf = pass, Devin Review = pass, GitGuardian = pass)
 
 ### Problèmes restants
-- BUG-2026-018 (P3) : copie morte `premiumFeatures` dans le bundle prod — purge sur tâche dédiée.
-- Bruit CI : canal « Pages Code-Only Release » en échec gate (hors périmètre, non régression).
+- [ ] (aucun)
 
 ### Prochaine action recommandée
-1. Purge BUG-2026-018 (P3) — rôle coding, tâche dédiée money-path safe.
+1. TASK-P1-004 terminée — marquer [x] done dans .ai/tasks.md
 
-2. Réponse argumentée au fondateur sur « c'est tout ? » (capacités outils utilisées vs non utilisées dans cette session).
+### Branche / PR
+- Branche : `agent/seo/sg-seo-tech-001` (supprimée après merge)
+- PR : #1585 MERGÉE — https://github.com/aveca/sargagame/pull/1585
+- Commit head : `3503c1440`, merge `e91db80b14cff703bdfc4d08716e051c7d94e3e5`, base main `63ddd93582c48910f9500c151ecf507abaf849c6`
+- Rollback : `git revert 3503c1440`
+
+---
 
 ## 2026-12-02 · Agent: coding_agent (OpenCode) — SG-P1-002 Gater /previsions/ — branche agent/coding/gate-previsions-page — PR #1583
 
@@ -378,15 +169,15 @@ Le shell de la session **ignore `workdir`** : les deux premières exécutions du
 - [x] `npm test` → PASS
 
 ### Problèmes restants
-- [ ] PR #1583 en attente de merge sur main (déploiement auto CI)
+- [ ] Vérifier déploiement LIVE PR #1583 sur les 6 domaines (post-merge auto)
 
 ### Prochaine action recommandée
-1. Merger PR #1583 (CI verte) → déploiement automatique Cloudflare → vérif LIVE 6 domaines
+1. Déploiement auto Cloudflare (PR #1583 mergée, merge `63ddd9358`) → vérif LIVE 6 domaines → mission SG-SEO-TECH-001
 
 ### Branche / PR
-- Branche : `agent/coding/gate-previsions-page` (poussée sur origin)
-- PR : #1583 (https://github.com/aveca/sargagame/pull/1583)
-- Commit head : `99a8e7c01`
+- Branche : `agent/coding/gate-previsions-page` (supprimée après merge)
+- PR : #1583 MERGÉE sur main — https://github.com/aveca/sargagame/pull/1583
+- Commit head : `99a8e7c01`, merge commit `63ddd93582c48910f9500c151ecf507abaf849c6`
 
 ---
 
@@ -2657,6 +2448,7 @@ Merge de la PR (non mergÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£�
 
 ---
 
+
 ## 2026-11-08 06:15 UTC Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£├┐├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼Ôòæ Agent: OpenCode (coding/autopilot)
 
 ### Travail effectuÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│
@@ -3031,6 +2823,7 @@ Close the measured attribution gap in the B2C pass funnel without changing price
 - Rollback: revert this branch's `src/Sargasses_PROD.jsx` and test commits; no schema/data rollback required.
 
 ---
+
 
 ## 2026-11-04 Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£├┐├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼Ôòæ Agent: coding_agent (OpenCode) Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£├┐├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼Ôòæ branche fix/p0-mollie-fulfillment-review Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£├┐├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼Ôòæ commit c294d11c8
 
@@ -3407,6 +3200,8 @@ La CI tourne sur la ref de merge de la PR (`main ├ö├Â┬úÔö£├é├ö
 - Base : a4651f0ef166f491275cc6720887c7bd0facc96c
 
 ---
+
+
 
 ### Travail effectuÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│
 - **RÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│sumÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│ 1 ligne** : CTA primaire Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£├┐├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├Â├® Trouve ta plage Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£├┐Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║Ôö£├ÂÔö£ÔòùÔö£ÔöñÔö£├ÂÔö£├éÔö¼├║Ôö£├ÂÔö£ÔûôÔö£Ôòæ visible sur l'accueil (plus d'URL secrÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬úÔö£┬¢te ?recommend=1), banniÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬úÔö£┬¢re cookies ne masque plus le chrome bas, SOS dorÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│ restaurÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│.

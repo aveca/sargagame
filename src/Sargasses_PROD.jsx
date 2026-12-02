@@ -1946,7 +1946,7 @@ const AB_FREEZE_MAP = {
   "stations": "control",
   "prev_az": "control",
   "clean_list": "control",
-  "pw_alertes": "control",
+  "pw_alertes": "hub",
   "pw_conditions": "control",
   "landing_funnel": "control",
   "exitcap": "control",
@@ -12512,7 +12512,7 @@ export default function App(){
     try{const q=window.location.search
       if(/[?&]pw_alertes=1/.test(q))return"hub"
       if(/[?&]pw_alertes=0/.test(q))return"control"
-      return "control"
+      return "hub"
     }catch(_){return"control"}
   })
   const[showAlertHub,setShowAlertHub]=useState(()=>{
