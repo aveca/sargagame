@@ -30,8 +30,8 @@
 
 ### Branche / PR
 - Branche : `agent/coding/home-hero-visual-story`
-- PR : #<à créer>
-- Commit head : `<à remplir>`
+- PR : #1582 (https://github.com/aveca/sargagame/pull/1582)
+- Commit head : `c4b2cceac`
 
 ---
 
