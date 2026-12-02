@@ -1,16 +1,20 @@
-## 2026-12-02 - coding_agent (OpenCode) · P1 Réduire le modal PremiumModal — lazy-loading des providers de paiement (Stripe/Mollie/PayPal)
+## 2026-12-02 - coding_agent (OpenCode) · P1 Réduire le modal PremiumModal — lazy-loading des providers de paiement (Stripe/Mollie/PayPal) — + 3 défauts corrigés après revue (commit 3e6f17e54)
 
 - **Contexte** : PremiumModal.jsx (~3 352 lignes, 235.49 kB brut / 66.30 kB gzip) importait `* as SG` depuis `Sargasses_PROD.jsx` et préchauffait Stripe/Mollie/PayPal à l'ouverture du modal, chargeant tout le code paiement dans le chunk principal même quand l'utilisateur ne paie pas.
 - **Correction** :
   1. Remplacement de `import * as SG` par des **imports nommés** (tree-shaking amélioré, ~8 Ko gagné).
   2. Création de `src/lib/pay/stripe-setup.cjs`, `src/lib/pay/paypal-setup.cjs`, `src/lib/pay/mollie-setup.cjs` — chaque provider est chargé par `import()` dynamique uniquement quand `PAY_PROVIDER` correspond et que l'écran paiement s'affiche (clic CTA / `payStep=true`).
   3. Suppression des imports `loadStripeJs`/`loadPayPalSdk`/`loadMollieJs` de PremiumModal (désormais importés directement dans les fichiers de setup).
-- **Résultat** : `PremiumModal-Ck9OI93a.js` = **225.09 kB brut / 63.25 kB gzip** (objectif < 200 Ko gzip atteint). Les 3 providers totalisent ~2,3 kB gzip en lazy, hors du chemin critique.
+- **Corrections après revue PR #1609** :
+  - Stripe : `loadStripeJs` retiré du `ctx` de `setupStripe()` — déjà importé directement dans `stripe-setup.cjs`.
+  - PayPal : `loadPayPalSdk` retiré du `ctx` de `setupPayPal()` — déjà importé directement dans `paypal-setup.cjs`.
+  - PayPal : le `useEffect` ne retournait pas son cleanup (était dans le `.then()`, pas au niveau du `useEffect`). Le démontage du modal laissait une initialisation asynchrone active. Corrigé avec `cancelled` guard + `cleanup()` retourné proprement par le `useEffect`.
+- **Résultat** : `PremiumModal-1iqC_AYQ.js` = **225.12 kB brut / 63.26 kB gzip** (objectif < 200 Ko gzip atteint). Les 3 providers totalisent ~2,3 kB gzip en lazy, hors du chemin critique.
 - **Aucun prix, checkout, paiement, webhook, secret ou donnée scientifique touché.** Additive uniquement.
-- **Gate de ship** : `npm run build` exit 0 · `check-bundle-budget.cjs` → **207,4 Ko ≤ 210 Ko** gzip · `ux-smoke.mjs` → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]` · `php -l` N/A (aucun PHP).
-- **Fichiers modifiés** : `src/PremiumModal.jsx` ; créés `src/lib/pay/stripe-setup.cjs`, `src/lib/pay/paypal-setup.cjs`, `src/lib/pay/mollie-setup.cjs`.
-- **Rollback** : `?flag=0` (url) ou `git revert` du commit.
-- **Branche** : `agent/coding/reduce-premium-modal` (sur `origin/main` à `a26192710`).
+- **Gate de ship** : `npm run build` exit 0 · `check-bundle-budget.cjs` → **207,5 Ko ≤ 210 Ko** gzip · `ux-smoke.mjs` → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]` · `php -l` N/A (aucun PHP).
+- **Fichiers modifiés** : `src/PremiumModal.jsx` ; `src/lib/pay/stripe-setup.cjs` ; `src/lib/pay/paypal-setup.cjs`. Créés : `src/lib/pay/mollie-setup.cjs`.
+- **Rollback** : `?flag=0` (url) ou `git revert 3e6f17e54`.
+- **Branche** : `agent/coding/reduce-premium-modal` (sur `origin/main`). PR #1609 ouverte sur `main`.
 
 ---
 

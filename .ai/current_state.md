@@ -1,30 +1,31 @@
-## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — P1 Réduire le modal PremiumModal — lazy-loading des providers de paiement (Stripe/Mollie/PayPal) — TERMINÉ, branche `agent/coding/reduce-premium-modal` prête à committer
+## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — P1 Réduire le modal PremiumModal — lazy-loading des providers de paiement (Stripe/Mollie/PayPal) — TERMINÉ + 3 défauts corrigés, branche `agent/coding/reduce-premium-modal` poussée sur PR #1609
 
 ### Travail effectué
-- **Résumé 1 ligne** : PremiumModal réduit de 235.49 kB (66.30 kB gzip) à 225.09 kB (63.25 kB gzip) via lazy-loading des providers de paiement + imports nommés.
+- **Résumé 1 ligne** : PremiumModal réduit de 235.49 kB (66.30 kB gzip) à 225.12 kB (63.26 kB gzip) via lazy-loading des providers de paiement + imports nommés. 3 défauts de chargement lazy corrigés après revue.
 - **Détails** :
   1. `src/PremiumModal.jsx` : `import * as SG` → imports nommés (tree-shaking) ; `loadStripeJs`/`loadPayPalSdk`/`loadMollieJs` retirés des imports du modal.
   2. Créé `src/lib/pay/stripe-setup.cjs` : SetupIntent + Elements + Payment Element, importé dynamiquement uniquement si `PAY_PROVIDER==="stripe"`.
   3. Créé `src/lib/pay/paypal-setup.cjs` : bouton d'abo PayPal, importé dynamiquement uniquement si `PAY_PROVIDER==="paypal"` et `payStep=true`.
   4. Créé `src/lib/pay/mollie-setup.cjs` : montage composants Mollie, importé dynamiquement uniquement si `PAY_PROVIDER==="mollie"` et `payStep=true`.
-  5. Tous les `useEffect` de prewarm/montage passent par `import("./lib/pay/*-setup.cjs")` avec gestion d'annulation (`cancelled`).
+  5. **Corrections (revue #1609)** :
+     - Stripe : `loadStripeJs` retiré du `ctx` de `setupStripe()` (déjà importé directement dans `stripe-setup.cjs`, ligne 7).
+     - PayPal : `loadPayPalSdk` retiré du `ctx` de `setupPayPal()` (déjà importé directement dans `paypal-setup.cjs`, ligne 5).
+     - PayPal : le `useEffect` ne retournait pas son cleanup (était dans le `.then()`, pas au niveau du `useEffect`). Corrigé avec `let cleanup=()=>{}`, garde `if(cancelled)return` avant `setupPayPal()`, et `return()=>{cancelled=true;cleanup()}` au niveau du `useEffect`.
+  6. Tous les `useEffect` de prewarm/montage passent par `import("./lib/pay/*-setup.cjs")` avec gestion d'annulation (`cancelled`).
 - **Aucun prix, checkout, paiement, webhook, secret ou donnée scientifique touché.** Additive uniquement.
-- **Fichiers modifiés** : `src/PremiumModal.jsx` ; créés `src/lib/pay/stripe-setup.cjs`, `src/lib/pay/paypal-setup.cjs`, `src/lib/pay/mollie-setup.cjs`.
+- **Fichiers modifiés** : `src/PremiumModal.jsx` ; `src/lib/pay/stripe-setup.cjs` ; `src/lib/pay/paypal-setup.cjs`. Créés : `src/lib/pay/mollie-setup.cjs`.
 
 ### Tests réalisés
 - [x] `npm run build` → exit 0
-- [x] `node scripts/check-bundle-budget.cjs` → **207,4 Ko ≤ 210 Ko** gzip (exact: 212361 / 215040 bytes)
+- [x] `node scripts/check-bundle-budget.cjs` → **207,5 Ko ≤ 210 Ko** gzip (exact: 212491 / 215040 bytes)
 - [x] `php -l` → N/A (aucun fichier PHP touché)
 - [x] `node scripts/ux-smoke.mjs` → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`, `RAW_CSS_TEXT=[]`, `H1={"home":{"h1":1,"h2":2}}`
 
-### Problèmes restants
-- Aucun
-
 ### Travail terminé
-- Commit `17b92b4c4` sur branche `agent/coding/reduce-premium-modal`
-- Pushed sur `origin/main`
-- PR #1609 créé sur `main` → https://github.com/aveca/sargagame/pull/1609
-- Rollback : `?flag=0` (url) ou `git revert 17b92b4c4`
+- Commit `3e6f17e54` (fix) sur branche `agent/coding/reduce-premium-modal` (sur `17b92b4c4` feat initial)
+- Pushed sur `origin`
+- PR #1609 mise à jour → https://github.com/aveca/sargagame/pull/1609
+- Rollback : `?flag=0` (url) ou `git revert 3e6f17e54`
 
 ### Prochaine action recommandée
 - Attendre CI vert puis merge auto sur `main` (déploiement automatique)
