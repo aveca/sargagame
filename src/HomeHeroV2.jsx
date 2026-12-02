@@ -29,13 +29,34 @@
  *
  * MOTION : chaque animation a un plancher `prefers-reduced-motion` (bas de HH_CSS).
  */
-import React, { useEffect } from "react"
+import React, { useEffect, useMemo } from "react"
 import { lcLastObservationLabel } from "./lib/format-freshness.mjs"
+import beaches from "../public/data/beaches-list.json"
 
 const INK = "#0D0D0D"
 const PAPER = "#FDFCF7"
 /* Statuts trio sacrés — jamais d'or ici. */
 const STATUS = { clean: "#22C55E", moderate: "#B87A00", avoid: "#E8522A" }
+
+/* Photo hero : vraie image de scène depuis le scene-atlas (pas d'IA). */
+const HERO_PHOTO = (island) =>
+  `/public/scene-atlas/${island === "gp" ? "gp001" : "mq012"}-golden-short-9x16.png`
+
+/* Données plage réelles depuis sargData.levels (erddap) + beaches-list.json.
+   Retourne le tableau trié par score desc, limité à 4, avec N°1 sur le meilleur. */
+const rankedBeaches = (sargData, island) => {
+  if (!sargData?.levels) return []
+  const byId = Object.fromEntries(beaches.map((b) => [b.id, b]))
+  return sargData.levels
+    .filter((l) => byId[l.id]?.island === island)
+    .map((l) => ({ ...l, ...byId[l.id] }))
+    .sort((a, b) => (b.score || 0) - (a.score || 0))
+    .slice(0, 4)
+}
+
+/* Statut lisible pour une puce. */
+const statusChip = (status) =>
+  status === "clean" ? "Propre" : status === "moderate" ? "Modéré" : "À éviter"
 
 /* Styles en classes (PRODUCT.md §5 : pas de styles inline éparpillés). Le bloc est
    auto-contenu et préfixé `hh-` : zéro fuite dans le reste de l'app. */
@@ -107,6 +128,94 @@ const HH_CSS = `
   .hh-in{animation:none!important}
   .hh-pulse::after{animation:none!important;opacity:0}
   .hh-root .hh-go.gbtn:active,.hh-ghost:active,.hh-close:active{transform:none!important}
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════
+   HISTOIRE VISUELLE — hero photo + rangées horizontales
+   Contenu ajouté sous hh-inner, AVANT la légende et les cartes valeur.
+   ═════════════════════════════════════════════════════════════════════════════════ */
+.hh-hero-frame{
+  position:relative;
+  border:3px solid ${INK};
+  background:#1EC8B0;
+  box-shadow:6px 6px 0 ${INK};
+  overflow:hidden;
+  aspect-ratio:16/9;
+  max-width:100%;
+  margin:0 auto 14px;
+}
+.hh-hero-photo{
+  width:100%;height:100%;object-fit:cover;object-position:center;
+  filter:contrast(1.05)saturate(1.1);
+}
+.hh-hero-halftone{
+  position:absolute;inset:0;
+  background-image:radial-gradient(circle, rgba(13,13,13,.05) 1px, transparent 1px);
+  background-size:10px 10px;pointer-events:none;
+}
+.hh-hero-badge{
+  position:absolute;top:-12px;left:-12px;z-index:2;
+  background:#FFC72C;color:${INK};
+  border:3px solid ${INK};border-radius:999px;
+  padding:4px 14px;font-size:11px;font-weight:900;
+  letter-spacing:.1em;text-transform:uppercase;
+  box-shadow:5px 5px 0 ${INK};
+}
+.hh-rail-title{
+  font-family:Anton,sans-serif;
+  font-size:19px;font-weight:800;letter-spacing:.06em;color:${INK};
+  display:flex;align-items:center;gap:10px;margin:22px 0 10px;
+}
+.hh-rail-title .n1{color:#FFC72C;font-size:15px}
+.hh-rails{
+  display:flex;gap:12px;overflow-x:auto;padding-bottom:16px;
+  margin-bottom:10px;scrollbar-width:none;
+}
+.hh-rails::-webkit-scrollbar{display:none}
+.hh-rail-card{
+  position:relative;width:148px;height:196px;flex:0 0 auto;
+  background:${PAPER};border:3px solid ${INK};border-radius:14px;
+  box-shadow:7px 7px 0 ${INK};
+  transition:transform .1s,box-shadow .1s;
+}
+.hh-rail-card:hover{transform:translate(-3px,-3px);box-shadow:10px 10px 0 ${INK}}
+.hh-rail-card:active{transform:translate(2px,2px);box-shadow:4px 4px 0 ${INK}}
+.hh-rail-card .frame{
+  width:100%;height:100px;border-bottom:3px solid ${INK};
+  background:#1EC8B0;overflow:hidden;position:relative;
+}
+.hh-rail-card .pic{width:100%;height:100%;object-fit:cover;object-position:center}
+.hh-rail-card .badge-n1{
+  position:absolute;top:8px;left:8px;z-index:3;
+  background:#FFC72C;color:${INK};border:3px solid ${INK};border-radius:999px;
+  padding:3px 9px;font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
+  box-shadow:3px 3px 0 ${INK};
+}
+.hh-rail-card .info{padding:8px 8px 6px}
+.hh-rail-card .name{font-size:13px;font-weight:900;color:${INK};line-height:1.3;margin-bottom:2px}
+.hh-rail-card .commune{font-size:10px;color:#666;margin-bottom:6px}
+.hh-rail-card .chip{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:10px;font-weight:900;padding:3px 7px;border-radius:8px;
+  letter-spacing:.04em;text-transform:uppercase;box-shadow:2px 2px 0 rgba(0,0,0,.2)
+}
+.hh-rail-card .chip.clean{background:#22C55E;color:#fff}
+.hh-rail-card .chip.moderate{background:#B87A00;color:#fff}
+.hh-rail-card .chip.avoid{background:#E8522A;color:#fff}
+.hh-rail-card .meta{font-size:10px;color:${INK};display:flex;gap:8px;margin-top:6px}
+.hh-rail-card .meta b{color:#1EC8B0}
+
+/* Desktop : hero plus large, rangées en grille */
+@media (min-width: 768px){
+  .hh-hero-frame{height:320px;max-width:440px}
+  .hh-rails{gap:16px;padding-bottom:20px}
+  .hh-rail-card{width:180px;height:230px}
+  .hh-rail-card .frame{height:118px}
+  .hh-rail-card .name{font-size:15px}
+  .hh-rail-card .commune{font-size:11px}
+  .hh-rail-card .chip{font-size:11px;padding:4px 8px}
+  .hh-rail-card .meta{font-size:11px}
+  .hh-rail-card .badge-n1{font-size:11px;padding:4px 10px}
 }
 `
 
@@ -246,6 +355,10 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
   // Fraîcheur HONNÊTE : lib existante, fail-closed (jamais de date inventée).
   const freshLabel = lcLastObservationLabel(sargData, l)
 
+  // Plages de l'île triées par score (N°1 en tête) — données réelles sargData + beaches-list.
+  const ranked = useMemo(() => rankedBeaches(sargData, island), [sargData, island])
+  const top1 = ranked[0]
+
   const handleCta = () => {
     try { track && track("sg_home_hero_cta_click", { section: "hero" }) } catch (_) {}
     onPremium && onPremium("home_hero_v2")
@@ -277,6 +390,13 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
           </div>
         </header>
 
+        {/* Acte 1 — Hero photo plein écran (vraie scène, pas d'IA). */}
+        <div className="hh-hero-frame hh-in" aria-hidden="true">
+          <img className="hh-hero-photo" src={HERO_PHOTO(island)} alt={`Scène ${island === "gp" ? "Guadeloupe" : "Martinique"}`} />
+          <div className="hh-hero-halftone" />
+          <div className="hh-hero-badge">{island === "gp" ? "Guadeloupe" : "Martinique"}</div>
+        </div>
+
         <h1 className="hh-title hh-in">{t.title}</h1>
         <p className="hh-sub hh-in">{t.sub}</p>
 
@@ -293,6 +413,69 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
           <span className="hh-pulse" aria-hidden="true" />
           <span>{freshLabel}</span>
         </div>
+
+        {/* Acte 2 — Rangées horizontales de plages réelles (scroll mobile / grille desktop). */}
+        {ranked.length > 0 && (
+          <>
+            <section className="hh-rail-title hh-in">
+              Vos plages suivies
+            </section>
+            <div className="hh-rails hh-in">
+              {ranked.map((b) => (
+                <article className="hh-rail-card" key={b.id}>
+                  <div className="frame">
+                    <img className="pic" src={`/public/scene-atlas/${b.id}-golden-short-9x16.png`} alt={b.name} />
+                  </div>
+                  <div className="info">
+                    <div className="name">{b.name}</div>
+                    <div className="commune">{b.commune} · {island === "gp" ? "Guadeloupe" : "Martinique"}</div>
+                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
+                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <section className="hh-rail-title hh-in">
+              <span className="n1">N°1</span> Les plus propres aujourd'hui
+            </section>
+            <div className="hh-rails hh-in">
+              {ranked.slice(0, 4).map((b, i) => (
+                <article className="hh-rail-card" key={`top-${b.id}`}>
+                  {i === 0 && <div className="badge-n1">N°1</div>}
+                  <div className="frame">
+                    <img className="pic" src={`/public/scene-atlas/${b.id}-golden-short-9x16.png`} alt={b.name} />
+                  </div>
+                  <div className="info">
+                    <div className="name">{b.name}</div>
+                    <div className="commune">{b.commune} · {island === "gp" ? "Guadeloupe" : "Martinique"}</div>
+                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
+                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <section className="hh-rail-title hh-in">
+              À éviter aujourd'hui
+            </section>
+            <div className="hh-rails hh-in">
+              {[...ranked].reverse().slice(0, 2).map((b) => (
+                <article className="hh-rail-card" key={`avoid-${b.id}`}>
+                  <div className="frame">
+                    <img className="pic" src={`/public/scene-atlas/${b.id}-golden-short-9x16.png`} alt={b.name} />
+                  </div>
+                  <div className="info">
+                    <div className="name">{b.name}</div>
+                    <div className="commune">{b.commune} · {island === "gp" ? "Guadeloupe" : "Martinique"}</div>
+                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
+                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
 
         {/* A-HA : le code de lecture de la carte, AVANT la carte.
             Statuts trio sacrés (jamais d'or sur un statut). */}
