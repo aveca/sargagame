@@ -16,12 +16,22 @@ const EMAIL_STATS_URL = 'https://script.google.com/macros/s/AKfycbwkV1tQSEmrZ_zF
 const METRICS_PATH = path.join(__dirname, 'data', 'daily-metrics.json')
 const SARG_PATH = path.join(__dirname, '../../public/api/copernicus/sargassum.json')
 
-function fetchJSON(url) {
+// Timeout APPS SCRIPT — mesuré LIVE 2026-12-02 : `?action=funnel` répond en
+// 35-48 s CHAÎNE COMPLÈTE (302 → googleusercontent → 200, JSON valide) ;
+// `?action=stats` et `?action=email_stats` en ~2-3 s. L'ancien timeout de 10 s
+// tuait SYSTEMATIQUEMENT la requête funnel avant même le 302 → fetch null →
+// carry-forward silencieux → la série funnel de daily-metrics.json est restée
+// FIGÉE (mêmes valeurs, dates qui avancent) du 2026-11-24 au 2026-12-02 :
+// 8+ jours de mesure fantôme. 90 s = ~2× la latence mesurée la plus lente
+// (marge cold start), surchargeable par env en CI sans changer le code.
+const FETCH_TIMEOUT_MS = Number(process.env.STATS_TIMEOUT_MS || 90000)
+
+function fetchJSONOnce(url) {
   return new Promise((resolve, reject) => {
     const req = https.get(url, res => {
       // Follow redirects (Apps Script returns 302)
       if (res.statusCode === 302 || res.statusCode === 301) {
-        return fetchJSON(res.headers.location).then(resolve).catch(reject)
+        return fetchJSONOnce(res.headers.location).then(resolve).catch(reject)
       }
       let data = ''
       res.on('data', d => data += d)
@@ -30,7 +40,19 @@ function fetchJSON(url) {
       })
     })
     req.on('error', () => resolve(null))
-    req.setTimeout(10000, () => { req.destroy(); resolve(null) })
+    req.setTimeout(FETCH_TIMEOUT_MS, () => { req.destroy(); resolve(null) })
+  })
+}
+
+// UNE seconde tentative en cas de timeout/erreur socket : le cold start Apps
+// Script échoue souvent à la première requête (2e mesure LIVE du 2026-12-02 :
+// 48 s, JSON valide). Retry UNIQUEMENT sur échec réel (null) — jamais sur une
+// réponse valide (la fonction ne fait que lire, aucun double comptage possible).
+function fetchJSON(url, attempt = 0) {
+  return fetchJSONOnce(url).then(r => {
+    if (r != null || attempt > 0) return r
+    console.log(`  (timeout/erreur ${FETCH_TIMEOUT_MS} ms — nouvelle tentative)`)
+    return fetchJSON(url, attempt + 1)
   })
 }
 
@@ -276,10 +298,14 @@ async function main() {
       console.log(`⚠️  EMAIL STATS IMPOSSIBLES (ignorés, carry-forward): sent=${c.sent} delivered=${c.delivered} opened=${c.opened} — bug endpoint Apps Script email_stats`)
       emailStats.error = 'invalid_counts'
     } else {
-      // opened/delivered/clicked/bounced = FIGÉS (Resend retiré, SMTP n'émet pas
-      // d'événements) → on ne persiste que `sent`. Les chiffres ci-dessous sont
-      // les derniers Resend connus, affichés pour mémoire seulement.
-      console.log(`Email: ${c.sent} envoyés (réel). Opens/clics indisponibles sous SMTP — mesurer via attribution conversion (stripe.emailAttributed, email-roi.cjs). [dernier Resend gelé: ${c.opened} opens / ${c.clicked} clics]`)
+      // ⚠️ delivered/opened/clicked/bounced = CUMULS encore servis par
+      // l'endpoint (mesuré LIVE 2026-12-02 : 836 / 907 / 538 / 37) — ils ne
+      // bougeront plus (envoi de masse arrêté depuis 2026-06-19, SMTP sans
+      // événements) mais ils sont RÉELS et désormais persistés tels quels
+      // (tracking `endpoint_cumul_resend`) : la mesure du niveau email redevient
+      // possible. La vérité du JOUR reste le pixel first-party (uniques) ou
+      // l'attribution conversion (stripe.emailAttributed, email-roi.cjs).
+      console.log(`Email: ${c.sent} envoyés (réel) | cumuls endpoint: ${c.delivered} delivered · ${c.opened} opens · ${c.clicked} clics · ${c.bounced} bounced (figés depuis l'arrêt Resend — persistance honnête)`)
     }
   }
 
@@ -318,11 +344,47 @@ async function main() {
     }
     return null
   }
+  // Ligne complète de la dernière valeur connue d'un champ — sert à DATER
+  // précisément une valeur reportée (carry-forward). Sans ça, une ligne
+  // « fraîche » (date du jour) peut porter des valeurs d'il y a 8 jours sans
+  // qu'aucun lecteur ne puisse le savoir — exactement le défaut qui a figé la
+  // série funnel du 2026-11-24 au 2026-12-02.
+  const lastKnownRow = (field) => {
+    for (let i = priorRows.length - 1; i >= 0; i--) {
+      if (priorRows[i][field] != null) return priorRows[i]
+    }
+    return null
+  }
   // Upsert by date: drop any prior same-day rows so the last write of the day wins.
   // Without this, 4x/day crons + local runs bloat the file (90-day cap = ~15 real days)
   // and trend detection below would compare same-day dups instead of day-over-day.
   metrics = metrics.filter(r => r.date !== today)
   const statsOk = stats && !stats.error // fetch réussi → on prend la valeur live (0 inclus)
+  const funnelOk = !!(funnel && !funnel.error)
+  const emailOk = !!(emailStats && !emailStats.error && emailStats.counts) ||
+    !!(emailEventsResult && emailEventsResult.opens)
+  // Vérités money — consultées UNE fois ici (lecture seule) pour pouvoir
+  // estampiller leur fraîcheur réelle dans dataQuality ci-dessous.
+  const stripeVal = await stripeTruth()
+  const mollieVal = await mollieTruth()
+  const ga4Val = await ga4Yesterday()
+  // Fraîcheur par source : 'live' (mesurée à ce run) | 'carry' (valeur
+  // antérieure réutilisée) | 'missing' (jamais mesurée). Une ligne porte
+  // désormais la preuve de ce qu'elle mesure — un lecteur (revenue-watch,
+  // session-startup, autopilot) peut détecter une mesure fantôme au lieu de
+  // prendre des datées fraîches pour des valeurs fraîches.
+  const mark = (live, field) => (live ? 'live' : (lastKnownRow(field) ? 'carry' : 'missing'))
+  const dataQuality = {
+    stats: mark(statsOk, 'payments'),
+    funnel: mark(funnelOk, 'funnel'),
+    email: mark(emailOk, 'email'),
+    stripe: mark(!!stripeVal, 'stripe'),
+    mollie: mark(!!mollieVal, 'mollie'),
+    ga4: mark(!!ga4Val, 'ga4'),
+  }
+  const staleSources = Object.entries(dataQuality)
+    .filter(([, v]) => v !== 'live')
+    .map(([k]) => k)
   metrics.push({
     date: today,
     time: now.toISOString(),
@@ -333,7 +395,7 @@ async function main() {
     avgRating: statsOk ? (stats.avgRating ?? null) : lastKnown('avgRating'),
     pipelineOk,
     // Série funnel (cumuls Apps Script — les DELTAS jour-à-jour font la série)
-    funnel: funnel && !funnel.error ? {
+    funnel: funnelOk ? {
       sessions: funnel.session_start ?? null,
       lockClicks: funnel.forecast_lock_click ?? null,
       modalOpens: funnel.premium_modal_open ?? null,
@@ -351,39 +413,72 @@ async function main() {
     // email-events-from-supabase.cjs. Fallback : volume envoyé depuis Apps Script.
     email: (() => {
       const ev = emailEventsResult
-      const sent = emailStats && !emailStats.error && emailStats.counts
-        ? (emailStats.counts.sent ?? lastKnown('email')?.sent ?? null)
-        : lastKnown('email')?.sent ?? null
+      const endpointCounts = emailStats && !emailStats.error && emailStats.counts
+      const prevEmail = lastKnown('email') || {}
+      // Cumuls endpoint — mesuré LIVE 2026-12-02 : sent 5882, delivered 836,
+      // opened 907, clicked 538, bounced 37. L'ancien code ne persistait QUE
+      // `sent` et jetait opened/clicked/delivered à null (« SMTP n'émet pas
+      // d'événements ») → daily-metrics affichait 0 ouvert / 0 clic alors que
+      // la source sert les vrais cumuls : le ROI email devenait invisible.
+      // On persiste les cumuls EN LES NOMMANT (`endpoint_cumul_resend`) : le
+      // NIVEAU redevient mesurable ; les deltas resteront ~0 tant que l'envoi
+      // de masse est arrêté (dernier dispatch 2026-06-19) — c'est honnête. La
+      // vérité du JOUR reste le pixel first-party (uniques) quand il existe.
+      const base = endpointCounts
+        ? {
+            sent: emailStats.counts.sent ?? null,
+            delivered: emailStats.counts.delivered ?? null,
+            opened: emailStats.counts.opened ?? null,
+            clicked: emailStats.counts.clicked ?? null,
+            bounced: emailStats.counts.bounced ?? null,
+            cumulFromEndpoint: true,
+          }
+        : {
+            sent: prevEmail.sent ?? null,
+            delivered: prevEmail.delivered ?? null,
+            opened: prevEmail.opened ?? null,
+            clicked: prevEmail.clicked ?? null,
+            bounced: prevEmail.bounced ?? null,
+            cumulFromEndpoint: false,
+          }
+      const rate = (n, d) => (n != null && d ? Math.round((n / d) * 10000) / 100 : null)
       if (ev && ev.opens) {
         return {
-          sent,
-          delivered: null,
+          ...base,
           opened: ev.opens.unique ?? null,
           clicked: ev.clicks?.unique ?? null,
-          bounced: null,
-          openRate: ev.opens.unique && sent ? Math.round((ev.opens.unique / sent) * 10000) / 100 : null,
-          clickRate: ev.clickRate ?? null,
+          openRate: rate(ev.opens.unique, base.sent),
+          clickRate: ev.clickRate ?? rate(ev.clicks?.unique, base.sent),
           tracking: 'pixel_first_party',
         }
       }
       return {
-        sent,
-        delivered: null,
-        opened: null,
-        clicked: null,
-        bounced: null,
-        openRate: null,
-        clickRate: null,
-        tracking: 'smtp_no_events',
+        ...base,
+        openRate: rate(base.opened, base.sent),
+        clickRate: rate(base.clicked, base.sent),
+        tracking: base.cumulFromEndpoint ? 'endpoint_cumul_resend' : 'smtp_no_events',
       }
     })(),
     // Vérité Stripe (CI + local depuis 2026-07-02) — carry-forward dernière valeur connue
-    stripe: (await stripeTruth()) || lastKnown('stripe'),
+    stripe: stripeVal || lastKnown('stripe'),
     // Vérité Mollie (caisse active) — carry-forward dernière valeur connue
-    mollie: (await mollieTruth()) || lastKnown('mollie'),
+    mollie: mollieVal || lastKnown('mollie'),
     // GA4 veille (runs CI seulement) — carry-forward dernière valeur connue
-    ga4: (await ga4Yesterday()) || lastKnown('ga4'),
+    ga4: ga4Val || lastKnown('ga4'),
+    // Preuve de fraîcheur de CETTE ligne (voir mark() plus haut).
+    dataQuality,
+    staleSources,
   })
+  // Bannière de mesure partielle — VISIBLE dans les logs CI. Une ligne peut
+  // être écrite avec des valeurs sûres mais anciennes ; personne ne doit pouvoir
+  // confondre ça avec une mesure du jour (le défaut d'origine était muet).
+  if (staleSources.length) {
+    const detail = staleSources
+      .filter(s => dataQuality[s] === 'carry')
+      .map(s => `${s} (valeur du ${lastKnownRow(s === 'stats' ? 'payments' : s)?.date ?? '?'})`)
+      .join(', ')
+    console.log(`⚠️ MESURE PARTIELLE — non mesuré à ce run, valeur antérieure réutilisée : ${detail || staleSources.join(', ')}`)
+  }
 
   // Keep last 90 days
   if (metrics.length > 90) metrics = metrics.slice(-90)

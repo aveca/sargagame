@@ -1,3 +1,43 @@
+## 2026-12-02 (nuit, plus tard) · Agent: data_agent (OpenCode) — MESURE RÉPARÉE : funnel dégelé (timeout 10 s vs latence réelle 35-48 s), honnêteté structurelle `dataQuality`, cumuls email restaurés
+
+### Travail effectué
+- **Résumé 1 ligne** : la série funnel de `daily-metrics.json` était figée depuis 8+ jours à cause d'un timeout de 10 s plus court que la latence réelle de l'endpoint (35-48 s mesurés) ; le feed est repassé live, chaque ligne porte désormais la preuve de sa fraîcheur, et les vrais cumuls email (907 opens / 538 clics) sont persistés au lieu d'être écrits 0.
+- **Détails** :
+  - `scripts/automation/daily-stats-check.cjs` : `FETCH_TIMEOUT_MS` 90 s (env `STATS_TIMEOUT_MS`, mesuré contre la latence réelle) + retry unique sur échec réel ; `dataQuality`{stats,funnel,email,stripe,mollie,ga4} = live/carry/missing + `staleSources[]` + bannière `⚠️ MESURE PARTIELLE (valeur du <date>)` dans les logs ; bloc `email` persisté depuis `?action=email_stats` (delivered/opened/clicked/bounced, `tracking:'endpoint_cumul_resend'`, `cumulFromEndpoint:true`), pixel first-party toujours prioritaire.
+  - `tests/unit/daily-stats-feed-honesty.test.cjs` : verrou neuf — **PASS** (inclut `node --check`, contrôle négatif `setTimeout(10000)`, non-régression des blocs funnel/stripe/mollie + carry-forward conservé).
+  - `scripts/automation/data/daily-metrics.json` : ligne 2026-12-02 réécrite par un RUN RÉEL — funnel LIVE (20 926 / 1 905 / **21 CTA** / 5 conv), email complet (openRate 15,42 %, clickRate 9,15 %), `dataQuality` = stats/funnel/email live · stripe/mollie/ga4 carry (pas de clés en local).
+- **Fait d'honnêteté** : la mesure fantôme avait produit un chiffre faux donné au fondateur ce soir (taux modal→CTA « 0,37 % ») — la vérité mesurée est **1,10 %** (21/1 905). Les deux sont catastrophiques ; la décision doit reposer sur la valeur réelle.
+- **NON VÉRIFIÉ** : fraîcheur réelle des blocs money en CI (clés absentes en local → `carry` estampillé, `live` attendu au run CI) ; GA4 gp/mq non configurées (contrôle non applicable).
+
+### Fichiers modifiés
+- `scripts/automation/daily-stats-check.cjs` — correctif (timeout, retry, estampillage, email)
+- `tests/unit/daily-stats-feed-honesty.test.cjs` — verrou neuf
+- `scripts/automation/data/daily-metrics.json` — ligne réparée par run réel
+- `.ai/changelog.md` · `.ai/tasks.md` · `.ai/current_state.md` — mémoire
+
+### Tests réalisés
+- [x] `node --check` (via le verrou) → OK
+- [x] verrou `daily-stats-feed-honesty.test.cjs` → PASS
+- [x] `run-tests.cjs` → **229/229** (228 avant + ce verrou)
+- [x] run réel du script contre l'endpoint LIVE → funnel live + bannière de mesure partielle correcte
+
+### Problèmes restants
+- [ ] Prochain run CI (`daily-copernicus`) : confirmer `dataQuality.stripe/mollie = live` (clés en CI) — vérifiable dans les logs du job
+- [ ] Action #2 (fondateur) : SLA fraîcheur `erddapTimestamp` — le JSON local montre erddap 27 h vs SLA 900 min avec `stale:false` ; à trancher sur les 6 domaines LIVE
+- [ ] Action #3 : fuite modal→CTA (vérité mesurée 1,10 %) — bannière premium persistante (P0 backlog) + tracking `sg_paywall_view`
+- [ ] Action #4 : boucle B2B à relancer (152 contactés, 0 payé, dernier run = 11 envois)
+
+### Prochaine action recommandée
+1. Merger ce correctif (gate vert local : 229/229 + run réel) puis surveiller le premier run CI `daily-copernicus` — rôle data/devops.
+2. Enchaîner sur l'action #3 (paywall : bannière persistante + `sg_paywall_view`), la seule à impact revenu direct — rôle coding, PR dédiée.
+3. Recadrer le diagnostic fondateur avec le taux réel (1,10 %) — fait dans ce handoff.
+
+### Branche / PR
+- Branche : `agent/data/daily-stats-feed-honesty` (base `origin/main` `963970559`)
+- Rollback : `git revert` — aucun impact UI/prix/paiement
+
+---
+
 ## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — BUG-2026-020 (b') : copie incohérente du panneau dormant `pw_hot_intent` CORRIGÉE — ACTION alignée sur la PROMESSE (branche `agent/coding/bug-2026-020-hot-intent-copy`, base `origin/main` mergé)
 
 ### Travail effectué
