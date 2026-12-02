@@ -1,4 +1,34 @@
-## 2026-12-02 - coding_agent (OpenCode) · SG-P1-002 Gater /previsions/ : J+0+J+1 gratuits, J+2→J+7 derrière paywall — branche agent/coding/gate-previsions-page (PR #1583)
+## 2026-12-02 - coding_agent (OpenCode) · TASK-P2-001 Spliter PremiumModal.jsx — PR #1586 ouverte sur main, commit 9b0144b08
+
+- **Défaut** : PremiumModal.jsx (~3 352 lignes) contenait inline la logique de paiement (doSubscribe, doSubscribeRef, useEffect, blocs walletRedirect/payWithWallet Apple/Google Pay, capturePayEmail/onPayEmailInput) rendant le composant difficile à maintenir et faisant circuler l'import circulaire avec CompareTable.
+- **Correction** : extraction en sous-composants dédiés :
+  - `src/lib/use-pay-gateway.js` — hook doSubscribe (logique Silver), walletRedirect, payWithWallet (sync, geste utilisateur), capturePayEmail, onPayEmailInput + état/ref associés
+  - `src/components/PayGatewayHandler.jsx` — boutons wallet Apple Pay / Google Pay + réassurance, importe CompareTable depuis ./CompareTable.jsx
+  - `src/components/PayErrorModal.jsx` — modal d'erreur présentationnel
+  - `src/components/CompareTable.jsx` — CompareRow + CompareTable extraits (brise l'import circulaire avec PremiumModal)
+  - `src/PremiumModal.jsx` — import usePayGateway + PayGatewayHandler, appel au hook, suppressions des blocs doSubscribe/wallet inline (remplacés par commentaires pointeurs)
+  - `tests/unit/price-parity.test.cjs` — vérification sg_price_mismatch étendue au fichier hook
+- **Fichiers** : 6 fichiers (700 insertions, 433 suppressions)
+- **Gate de ship local** : `npm run build` exit 0 · budget 208.0 ≤ 210 Ko gzip · smoke 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]) · `npm test` PASS · esbuild 6 fichiers exit 0
+- **Rollback** : `?flag=0` (URL) ou `git revert 9b0144b08`
+- **Hors périmètre** : aucun prix, checkout, paiement, webhook, secret, DNS, Supabase écriture, RLS, données scientifiques/ERDDAP.
+- **Déploiement** : PR #1586 ouverte sur `main` → auto-merge si CI verte (cloudflare-production.yml) → vérifier LIVE 6 domaines.
+- **Branche/PR** : `agent/coding/TASK-P2-001` → PR #1586, commit `9b0144b08`, base `main`.
+
+---
+
+- **Défaut** : sur `dist/_gp/previsions/index.html` (mirror GP), og:site_name, JSON-LD WebApplication/Organization org names, JSON-LD Article headline/description/publisher/author et contenu noscript restaient en "Martinique" (cannibalisation GSC, données structurées incohérentes avec le domaine guadeloupe).
+- **Correction** : `vite.config.js` (boucle toGpMirror) — 4 swaps ajoutés après protection des composites "Martinique et Guadeloupe" : (1) og:site_name → "Sargasses Guadeloupe", (2) "name":"Sargasses Martinique" → "Sargasses Guadeloupe" (couvre WebApplication + Organization + Article publisher + author), (3) Article headline/description standalone → Guadeloupe, (4) contenu noscript → Guadeloupe (composites protégés).
+- **Fichier** : `vite.config.js` uniquement (1 file, 8 insertions).
+- **Gate de ship local** : `npm run build` exit 0 · budget 208.0 ≤ 210 Ko gzip · smoke 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]).
+- **Vérif dist** : `dist/_gp/previsions/index.html` — headline Guadeloupe, canonical/og URL guadeloupe, publisher Sargasses Guadeloupe, noscript H1 "Martinique et Guadeloupe" (composite protégé).
+- **Rollback** : `git revert 3503c1440`.
+- **Hors périmètre** : aucun prix, checkout, paiement, webhook, secret, DNS, Supabase écriture, RLS, données scientifiques/ERDDAP.
+- **Déploiement** : PR #1585 ouverte sur `main` → auto-merge si CI verte (cloudflare-production.yml) → vérifier LIVE 6 domaines.
+- **Branche/PR** : `agent/seo/sg-seo-tech-001` → PR #1585, commit `3503c1440`, base `63ddd9358`.
+
+---
+## 2026-12-02 - coding_agent (OpenCode) · SG-P1-002 Gater /previsions/ : J+0+J+1 gratuits, J+2→J+7 derrière paywall — PR #1583 MERGÉE (merge commit `63ddd9358`)
 
 - **Défaut** : la page `/previsions/` affichait tout le forecast (J+0→J+7) gratuitement pour tous les visiteurs, sans aucun gating.
 - **Correction** : `freeThreshold` passé de 1 à 2 dans `src/Sargasses_PROD.jsx` (`ForecastChart`) : J+0 et J+1 restent gratuits pour tous ; J+2→J+7 sont floutés pour les non-premium avec badge PREMIUM visible, bandeau de déverrouillage + CTA, et teaser strip des jours suivants. Hard block CTA supprimé au profit d'un gating partiel calqué sur `ForecastChart` / `BeachSheet`. Rollback : `?forecastgate=0`.
@@ -6,8 +36,8 @@
 - **Gate de ship** : `npm run build` exit 0 · budget 208.0 ≤ 210 Ko gzip · smoke 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]) · `npm test` PASS.
 - **Rollback** : `?forecastgate=0` (URL) ou `git revert 99a8e7c01`.
 - **Hors périmètre** : aucun prix, checkout, paiement, webhook, secret, DNS, Supabase écriture, RLS, données scientifiques/ERDDAP.
-- **Déploiement** : en attente de merge PR #1583 sur `main` → cloudflare-production.yml auto.
-- **Branche/PR** : `agent/coding/gate-previsions-page` → PR #1583, commit `99a8e7c01`.
+- **Déploiement** : PR #1583 mergée sur `main` → déploiement auto `cloudflare-production.yml` déclenché.
+- **Branche/PR** : `agent/coding/gate-previsions-page` → PR #1583, commit `99a8e7c01`, merge `63ddd9358`.
 
 ---
 

@@ -1,3 +1,69 @@
+## 2026-12-02 · Agent: coding_agent (OpenCode) — TASK-P2-001 Spliter PremiumModal.jsx — branche agent/coding/TASK-P2-001 — PR #1586 ouverte sur main
+
+### Travail effectué
+- **Résumé 1 ligne** : PremiumModal.jsx (~3 352 lignes) split en sous-composants de paiement (use-pay-gateway hook, PayGatewayHandler wallet Apple/Google Pay, PayErrorModal présentationnel, CompareTable/CompareRow extraits).
+- **Détails** :
+  - `src/lib/use-pay-gateway.js` (créé) : doSubscribe, walletRedirect, payWithWallet (sync, geste utilisateur), capturePayEmail, onPayEmailInput + état/ref associés
+  - `src/components/PayGatewayHandler.jsx` (créé) : boutons wallet Apple Pay / Google Pay + réassurance, importe CompareTable
+  - `src/components/PayErrorModal.jsx` (créé) : modal d'erreur présentationnel
+  - `src/components/CompareTable.jsx` (créé) : CompareRow + CompareTable extraits (brise l'import circulaire avec PremiumModal)
+  - `src/PremiumModal.jsx` (modifié) : import du hook + PayGatewayHandler, appel au hook, suppressions des blocs doSubscribe/wallet inline (remplacés par commentaires pointeurs)
+  - `tests/unit/price-parity.test.cjs` (modifié) : vérification sg_price_mismatch étendue au fichier hook
+- **Fichiers modifiés** : `src/PremiumModal.jsx`, `src/components/CompareTable.jsx`, `src/components/PayGatewayHandler.jsx`, `src/components/PayErrorModal.jsx`, `src/lib/use-pay-gateway.js`, `tests/unit/price-parity.test.cjs` (6 fichiers, 700 insertions, 433 suppressions)
+- **Commit** : `9b0144b08`, branche poussée sur origin, PR #1586 ouverte sur `main`
+
+### Tests réalisés (Gate de ship local, passé)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208.0 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `php -l` → N/A (fichiers .jsx uniquement)
+- [x] `npm test` → toutes suites PASS
+- [x] esbuild sur les 6 fichiers → exit 0
+
+### Problèmes restants
+- [ ] Vérification LIVE post-merge sur les 6 domaines (attente merge PR #1586)
+
+### Prochaine action recommandée
+1. TASK-P2-001 terminée — PR #1586 en attente de review/merge sur main
+
+### Branche / PR
+- Branche : `agent/coding/TASK-P2-001`
+- PR : #1586 — https://github.com/aveca/sargagame/pull/1586
+- Commit head : `9b0144b08`
+- Rollback : `git revert 9b0144b08` ou `?flag=0`
+
+---
+
+### Travail effectué
+- **Résumé 1 ligne** : swap Martinique→Guadeloupe appliqué au JSON-LD Article, og:site_name, WebApplication/Organization org names et contenu noscript editorial du mirror GP `/previsions/` (vite.config.js, boucle toGpMirror). Composites "Martinique et Guadeloupe" protégés comme le texte visible.
+- **Détails** :
+  - `vite.config.js` (+8 lignes) : 4 nouveaux swaps après la protection des composites — (1) og:site_name → "Sargasses Guadeloupe", (2) "name":"Sargasses Martinique" → "Sargasses Guadeloupe" (couvre WebApplication + Organization + Article publisher + author), (3) Article headline/description standalone → Guadeloupe, (4) contenu noscript → Guadeloupe (composites protégés)
+  - Aucun changement prix/checkout/paiements/webhooks/secrets/ERDDAP
+- **Fichiers modifiés** : `vite.config.js` (1 file, 8 insertions)
+- **Commit** : `3503c1440`, branche poussée sur origin, PR #1585 MERGÉE sur `main`
+- **Merge commit** : `e91db80b14cff703bdfc4d08716e051c7d94e3e5`
+
+### Tests réalisés (Gate de ship local + CI, passé)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208.0 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `dist/_gp/previsions/index.html` vérifié : headline Guadeloupe, canonical/og URL guadeloupe, publisher Sargasses Guadeloupe, noscript H1 "Martinique et Guadeloupe" (composite protégé)
+- [x] CI PR #1585 : tous les checks `pass` (tous Build and package = pass, test-frontend = pass, lighthouse-report = pass, perf = pass, Devin Review = pass, GitGuardian = pass)
+
+### Problèmes restants
+- [ ] (aucun)
+
+### Prochaine action recommandée
+1. TASK-P1-004 terminée — marquer [x] done dans .ai/tasks.md
+
+### Branche / PR
+- Branche : `agent/seo/sg-seo-tech-001` (supprimée après merge)
+- PR : #1585 MERGÉE — https://github.com/aveca/sargagame/pull/1585
+- Commit head : `3503c1440`, merge `e91db80b14cff703bdfc4d08716e051c7d94e3e5`, base main `63ddd93582c48910f9500c151ecf507abaf849c6`
+- Rollback : `git revert 3503c1440`
+
+---
+
 ## 2026-12-02 · Agent: coding_agent (OpenCode) — SG-P1-002 Gater /previsions/ — branche agent/coding/gate-previsions-page — PR #1583
 
 ### Travail effectué
@@ -15,15 +81,15 @@
 - [x] `npm test` → PASS
 
 ### Problèmes restants
-- [ ] PR #1583 en attente de merge sur main (déploiement auto CI)
+- [ ] Vérifier déploiement LIVE PR #1583 sur les 6 domaines (post-merge auto)
 
 ### Prochaine action recommandée
-1. Merger PR #1583 (CI verte) → déploiement automatique Cloudflare → vérif LIVE 6 domaines
+1. Déploiement auto Cloudflare (PR #1583 mergée, merge `63ddd9358`) → vérif LIVE 6 domaines → mission SG-SEO-TECH-001
 
 ### Branche / PR
-- Branche : `agent/coding/gate-previsions-page` (poussée sur origin)
-- PR : #1583 (https://github.com/aveca/sargagame/pull/1583)
-- Commit head : `99a8e7c01`
+- Branche : `agent/coding/gate-previsions-page` (supprimée après merge)
+- PR : #1583 MERGÉE sur main — https://github.com/aveca/sargagame/pull/1583
+- Commit head : `99a8e7c01`, merge commit `63ddd93582c48910f9500c151ecf507abaf849c6`
 
 ---
 

@@ -34,7 +34,7 @@
 
 ### P0 — Paywall sur toutes les pages (bloquer l'accès gratuit)
 - [x] P0 - **Gater le détail plage** (@coding_agent) — **FAIT** (2026-11-27) : ForecastChart gate les non-premium derrière CTA premium. Rollback `?forecastgate=0`. PR #1517 merged + deployed on all 6 domains (build b=2f3fe632).
-- [x] P0 - **Gater la page /previsions/** (@coding_agent) : J+0 et J+1 gratuits pour tous, J+2→J+7 verrouillés derrière le paywall avec badge PREMIUM + CTA déverrouillage. Rollback `?forecastgate=0`. PR #1583 ouverte sur `agent/coding/gate-previsions-page`, commit `99a8e7c01`, build exit 0, bundle 208,0/210 Ko, smoke 4 tokens OK.
+- [x] P0 - **Gater la page /previsions/** (@coding_agent) : J+0 et J+1 gratuits pour tous, J+2→J+7 verrouillés derrière le paywall avec badge PREMIUM + CTA déverrouillage. Rollback `?forecastgate=0`. PR #1583 **MERGÉE** sur `main` (merge commit `63ddd9358`), branche `agent/coding/gate-previsions-page` supprimée, commit `99a8e7c01`, build exit 0, bundle 208,0/210 Ko, smoke 4 tokens OK, CI 5/5 verte sur SHA exact. Déploiement auto Cloudflare déclenché.
 - [ ] P0 - **Gater la page /alertes/** (@coding_agent) : les alertes email sont un service premium. La page affiche le formulaire de capture email (gratuit, pour le drip) mais le CTA premium est mis en avant.
 - [ ] P0 - **Bannière premium persistante** (@ui_ux_agent) : sur toutes les pages, un bandeau sticky en bas affiche "Découvrir Premium — 14,99 €" pour les non-premium. Disparaît après dismiss (localStorage).
 
@@ -191,6 +191,13 @@
 - **Estimation** : 3h
 - **Statut** : [x] done by coding_agent
 
+### TASK-P1-004 SG-SEO-TECH-001 ├öliminer erreurs Ahrefs sur les 6 domaines (JS cass├®, H1, Article Schema, hreflang/lang, performance)
+- **Priorit├®** : P1
+- **R├┤le** : coding_agent + ui_ux_agent
+- **Description** : Ordre obligatoire — 1) JS cass├®, 2) H1/structure HTML, 3) canonical/hreflang/indexabilit├®/sitemap, 4) donn├®es structur├®es, 5) performance/Core Web Vitals, 6) maillage interne, 7) m├®tadonn├®es/r├®seaux sociaux, 8) IndexNow. Pas d'audit sans correction. Publier r├®ellement. Tests sur 6 domaines, acc├¿s direct des URLs. Budget JS gzip 210 Ko conserv├®. Jamais toucher prix, paiements, secrets, configs sensibles. Ne pas supprimer noindex volontaire. Rollback ?forecastgate=0 conserv├® (PR #1583).
+- **Estimation** : 4h
+- **Statut** : [x] done by coding_agent — PR #1585 MERGÉE (merge commit e91db80b14cff703bdfc4d08716e051c7d94e3e5), CI verte, déployé LIVE sur sargasses-guadeloupe.com/previsions/ : og:site_name="Sargasses Guadeloupe", JSON-LD Article/Organization en Guadeloupe, noscript swappé, composites protégés. Vérifié LIVE sur le mirror GP.
+
 ---
 
 ## P2 ÔÇö Backlog normal
@@ -206,7 +213,7 @@
 - **R├┤le** : coding_agent
 - **Description** : Extraire en sous-composants : doSubscribe (logique Silver), ErrorModal, PayGatewayHandler (Apple/Google)
 - **Estimation** : 4h
-- **Statut** : [~] TASK-P2-001 ÔÇö in_progress by coding_agent
+- **Statut** : [x] done — P2 (TASK-P2-001) — PR #1586 sur main, commit 9b0144b08, branche agent/coding/TASK-P2-001 push. Gate de ship vert : build exit 0, bundle 208.0 <= 210 Ko gzip, ux-smoke 4 tokens OK, npm test suites PASS, esbuild 6 fichiers OK. PremiumModal.jsx split en use-pay-gateway.js (doSubscribe/wallet), PayGatewayHandler (Apple/Google Pay + réassurance), PayErrorModal (présentationnel), CompareTable/CompareRow (brise import circulaire). Chemin argent additif uniquement, rollback ?flag=0, aucun changement prix/checkout/paiement/webhook.
 
 ### TASK-P2-002 BCD reccurring ÔåÆ expose enti├¿rement
 - **Priorit├®** : P2
