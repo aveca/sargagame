@@ -21,16 +21,22 @@
 
 ### Problèmes restants
 - [ ] Bundle : 208.1 / 210 Ko gzip (marge ~1,9 Ko), très serré — surveiller toute ajout ultérieur.
-- [ ] Vérification LIVE post-merge sur les 6 domaines — à compléter au déploiement.
+- [x] Vérification LIVE post-merge sur les 6 domaines — TERMINÉE (tous HTTP 200, contenu correct, aucun claim "EN DIRECT"/"LIVE", prix inchangés)
 
 ### Prochaine action recommandée
-1. Committer + pousser la branche `agent/coding/home-hero-visual-story` — Rôle : coding_agent
-2. Créer PR sur `main` (auto-merge si CI vert) — Rôle : release_agent
-3. Vérifier LIVE 6 domaines après déploiement — Rôle : qa_agent
+1. ✅ Committer + pousser la branche `agent/coding/home-hero-visual-story` — fait
+2. ✅ Créer PR sur `main` (auto-merge si CI vert) — fait, PR #1582 MERGED
+3. ✅ Vérifier LIVE 6 domaines après déploiement — fait, 6/6 LIVE et conformes
+
+### Déploiement
+- SHA déployé : `b6967b89800f4bce58508e24896f1680e3ff2cf6`
+- Workflows CI : Cloudflare Production ✓ · Pages Code-Only Release ✓ · CI Tests ✓ · Perf Budget + Lighthouse ✓
+- 6 domaines LIVE : sargasses-martinique.com, sargasses-guadeloupe.com, sargassummiami.com, sargassumpuntacana.com, sargassumcancun.com, sargazotulum.com — tous HTTP 200, contenu conforme
+- Version LIVE déclarée : v221 (règle de publication respectée : CI validée → Cloudflare Production → 6 domaines LIVE)
 
 ### Branche / PR
 - Branche : `agent/coding/home-hero-visual-story`
-- PR : #1582 (https://github.com/aveca/sargagame/pull/1582)
+- PR : #1582 (https://github.com/aveca/sargagame/pull/1582) — MERGED sur main
 - Commit head : `c4b2cceac`
 
 ---
