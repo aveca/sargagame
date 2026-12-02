@@ -1,3 +1,33 @@
+## 2026-12-02 (soir) · Agent: coding_agent (OpenCode) — SG-P1-001 / Mollie paiement on-site : preuve navigateur MQ + GP — `sg_pay_onsite_open` émis, panel de checkout ouvert, zéro erreur Mollie (branche `temp-merge-main` → `origin/main` à `b42b1c4b3`)
+
+### Travail effectué
+- **Résumé 1 ligne** : le préwarm race qui bloquait `sg_pay_onsite_open` pour Mollie Hosted Checkout est corrigé ; le CTA Premium ouvre le panel de paiement on-site sans erreur sur MQ et GP, prouvé par Playwright (2/2 PASS).
+- **Détails** :
+  - `src/PremiumModal.jsx` : garde préwarm Mollie à l.~2668 — `PAY_PROVIDER==="mollie"?Promise.resolve():<préwarm existant>` ; Mollie contourne le préwarm inexistant, les autres fournisseurs inchangés.
+  - `tests/e2e/mollie-payment-proof.spec.ts` : nouveau test E2E (MQ `/`, GP `/gp/`, iPhone 12 UA, `?paywall=1`, preview localhost:4175) — CTA PassStorefront visible/cliquable → `sg-modal-panel.sg-v2-checkout-panel` ouvert → pas de bannière `#FFD9CC` → pas d'erreur JS Mollie.
+- **Fichiers modifiés** :
+  - `src/PremiumModal.jsx` — correctif garde préwarm Mollie (0 prix touché, money-path inchangé)
+  - `tests/e2e/mollie-payment-proof.spec.ts` — preuve E2E neuve
+- **Tests réalisés** :
+  - [x] `npm run build` → exit 0
+  - [x] `check-bundle-budget.cjs` → 208,1 ≤ 210 Ko gzip
+  - [x] `ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+  - [x] `npx playwright test tests/e2e/mollie-payment-proof.spec.ts` → **2/2 PASS** (MQ + GP)
+- **Déploiement** : pushé sur `origin/main` à `b42b1c4b3` → `daily-copernicus.yml` auto-déployé (build 5 régions + FTP + health-check, timeout 75 min)
+
+### Problèmes restants
+- [ ] Vérifier le déploiement auto terminé sur Cloudflare (daily-copernicus.yml, timeout 75 min) — contrôler LIVE sur 6 domaines si nécessaire.
+
+### Prochaine action recommandée
+1. Confirmer que `daily-copernicus.yml` a terminé le déploiement sur les 6 domaines.
+2. Reprendre le backlog : prochaine tâche prioritaire non assignée.
+
+### Branche / PR
+- Branche : `temp-merge-main` (sur `origin/main` à `b42b1c4b3`, identique local)
+- Rollback : `git revert b42b1c4b3` puis push ; ou `?pwpass=0` (force WorldPaywall/ComicPaywall)
+
+---
+
 ## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — BUG-2026-020 (b') : copie incohérente du panneau dormant `pw_hot_intent` CORRIGÉE — ACTION alignée sur la PROMESSE (branche `agent/coding/bug-2026-020-hot-intent-copy`, base `origin/main` mergé)
 
 ### Travail effectué

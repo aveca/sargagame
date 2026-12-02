@@ -1,3 +1,14 @@
+## 2026-12-02 - coding_agent (OpenCode) · SG-P1-001 / Mollie paiement on-site : preuve navigateur MQ + GP — `sg_pay_onsite_open` émis, panel de checkout ouvert, zéro erreur Mollie
+
+- **Contexte** : `Promise.race([payPrewarmPromiseRef.current || Promise.reject("no prewarm"), …])` rejetait immédiatement pour Mollie (aucune promesse de prewarm définie), bloquant le checkout et empêchant l'émission de `sg_pay_onsite_open`. Corrigé sur `main` (commit `b42b1c4b3`, pushé sur `origin/main`, auto-déployé `daily-copernicus.yml`) : `PAY_PROVIDER==="mollie"?Promise.resolve():<préwarm existant>` — Mollie contourne le préwarm inexistant, les autres fournisseurs inchangés.
+- **F1/F2 déjà présents** sur `main` (`sg_pay_onsite_open` + `sg_checkout_started`) — seule la garde de race préwarm manquait.
+- **Preuve navigateur réelle** : `tests/e2e/mollie-payment-proof.spec.ts` — 2 tests (MQ `/`, GP `/gp/`) sur `localhost:4175` (vite preview, iPhone 12 UA, `?paywall=1`) : CTA visible et cliquable → panel `sg-modal-panel.sg-v2-checkout-panel` ouvert → pas de bannière d'erreur `#FFD9CC` → pas d'erreur JS Mollie. **2/2 PASS**.
+- **Gate de ship** : `npm run build` exit 0 · `check-budget` **208,1 Ko ≤ 210 Ko** gzip · `ux-smoke.mjs` 4 tokens OK (FUNNEL_REACHED=paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]).
+- **Fichier modifié** : `src/PremiumModal.jsx` (garde préwarm Mollie à l.~2668) ; test ajouté `tests/e2e/mollie-payment-proof.spec.ts`.
+- **Branche/PR** : `temp-merge-main` → pushé sur `origin/main` à `b42b1c4b3` (déploiement auto déclenché).
+
+---
+
 ## 2026-12-02 - coding_agent (OpenCode) · BUG-2026-020 (b') : copie incohérente du panneau dormant `pw_hot_intent` CORRIGÉE — l'ACTION alignée sur la PROMESSE (PASS one-time, aucun abonnement)
 
 - **Arbitrage appliqué** : option (b') de BUG-2026-020 — « laisser le panneau dormant MAIS corriger la copie incohérente pour qu'aucune future réouverture n'expose un CTA dont l'action contredit la promesse ». La purge (a') du panneau reste au prochain sprint. Le panneau reste inatteignable par aucune porte naturelle (recensement des émissions des 8 sources hot = 0 site d'émission vivant, cf. `.ai/bugs.md`) — le correctif est donc inobservable aujourd'hui et vaut pour toute future réouverture.
