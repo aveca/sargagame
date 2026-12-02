@@ -1918,12 +1918,17 @@ export const s=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
 const AB_FREEZE_MAP = {
   // Tests CONVERSION — garder actifs (revenu direct)
   "pw_copy": null,           // 3-way CTA copy (urgency/value/trust) — LIRE le variant
-  "pw_pass_seq": null,       // Pass offer sequencing — LIRE le variant
+  // ⚠️ TASK-P1-001 (2026-12-02) : entrée "pw_pass_seq": null SUPPRIMÉE. Le tirage
+  // abVariant("pw_pass_seq") a été retiré du code le 2026-11-27 (défaut dormant,
+  // cf tests/unit/dormant-paywall-defects.test.cjs) — mais `null` signifie « test
+  // ACTIF » : l'entrée aurait fait tourner un futur tirage 50/50 EN PRODUCTION
+  // sans que personne ne le sache. Sans entrée, un futur tirage retombe sur
+  // variants[0] (control) = défaut SÛR. Verrouillé par le test dormant.
   "pass_copy": null,          // PassOffer CTA/transparency copy — 85% benefit / 15% control
 
   // TOUT LE RESTE → gelé sur control (index 0) sauf si promu (variante dominante)
   "dataviz": "control",
-  "pw_beat": "beat",         // Promu 85% → garder la variante dominante
+  "pw_beat": "beat",         // Promu 85% → garder la variante dominante. TASK-P1-001 (2026-12-02) : le tirage est déjà retiré du code (champ constant ?pwbeat=1/0, Sargasses_PROD:3384) — entrée gardée en FILET anti-régression : sans elle, un futur tirage abVariant("pw_beat") redéfauterait sur variants[0] = control (bras PERDU, écran beat de la carte).
   "pw_beach_story": "control",
   "pw_verdict_guess": "control",
   "pw_planb": "control",
@@ -1937,7 +1942,7 @@ const AB_FREEZE_MAP = {
   "nav_maree": "control",
   "pw_mapground": "control",
   "aw_press_verdict": "control",
-  "pw_freshness": "control",
+  "pw_freshness": "control",  // TASK-P1-001 (2026-12-02) : tirage déjà retiré du code (champ constant ?pwfresh=1/0, PremiumModal:1816) — entrée gardée en FILET : control = la valeur gelée d'origine, et variants[0] d'un futur tirage vaut aussi "control" → redondante mais explicite.
   "stations": "control",
   "prev_az": "control",
   "clean_list": "control",
@@ -2007,9 +2012,14 @@ const SG_FUNNEL_EVENTS=new Set(["sg_session_start","sg_forecast_lock_click","sg_
   "sg_home_hero_cta_click","sg_home_hero_map_click","sg_home_hero_dismiss",
   // Funnel B2B séquentiel (2026-07-02) : view→step→intent→activated par écran/cohorte.
   "sg_b2b_offer_view","sg_b2b_step","sg_b2b_intent","sg_b2b_trial_activated","sg_pass_offer_view",
-  // Paywall B2C offre-first (A/B pw_pass_seq, 2026-07-02) : ouverture de l'écran preuve
-  // opt-in (critère de mort <3 % → default-off) + retour. Le bras A/B ride en ab_pw_pass_seq.
-  "sg_pass_proof_open","sg_pass_seq_back",
+  // ⚠️ TASK-P1-001 (2026-12-02) : « sg_pass_proof_open » / « sg_pass_seq_back »
+  // RETIRÉS de l'allowlist — ils appartenaient à l'A/B pw_pass_seq (écran preuve
+  // séquentiel) dont le câblage n'a JAMAIS existé (props ignorées par PassOffer,
+  // retrait du 2026-11-27) : les deux événements n'ont donc jamais été émis.
+  // Entrées mortes dans l'allowlist = bruit de mesure, pas un risque — mais la
+  // doctrine « honnêteté » dit de ne pas laisser croire à un funnel mesuré qui
+  // ne l'est pas. Verrou dormant : tests/unit/dormant-paywall-defects.test.cjs
+  // interdit toute réémission.
   // Mode vitrine "Le Registre du Veilleur" (?demo=1, attract mode, 2026-07-02) : impression
   // display + tap + scan QR de hall. Volume FAIBLE assumé (rétention/fierté B2B, cf. critère de mort).
   "sg_attract_view","sg_attract_tap","sg_attract_share","sg_lobby_scan",

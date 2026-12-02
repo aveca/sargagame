@@ -1807,7 +1807,12 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   // par plage (descend à 23% en saison calme = self-harm, cf reliability-badge).
   const[_trackRec,_setTrackRec]=useState(null)
   useEffect(()=>{let ok=true;fetch("/api/copernicus/track-record.json").then(r=>r.json()).then(d=>{if(ok)_setTrackRec(d)}).catch(()=>{});return()=>{ok=false}},[])
-  const pwProof=(()=>{try{const q=SG_QS();if(/[?&]pwproof=1/.test(q))return true;if(/[?&]pwproof=0/.test(q))return false;return abVariant("pw_proof",["control","record"],[.5,.5])==="record"}catch(_){return false}})()
+  // TASK-P1-001 (2026-12-02) : tirage abVariant("pw_proof") RETIRÉ — le test est
+  // gelé sur "control" depuis la freeze map 2026-08-04, donc le tirage aléatoire
+  // (et son coût : appel + poids) ne pouvait retourner QUE "control". Le drapeau
+  // reste un override URL simple : ?pwproof=1 prévisualise le bras « record »
+  // (QA), ?pwproof=0 est le rollback (défaut = control).
+  const pwProof=(()=>{try{const q=SG_QS();if(/[?&]pwproof=1/.test(q))return true;if(/[?&]pwproof=0/.test(q))return false;return false}catch(_){return false}})()
   // A/B preuve sociale (PassOffer) : badge communauté HONNÊTE (__COMM = plancher leads email).
   // PROMU EN DÉFAUT — preuve sociale honnête toujours visible. Rollback ?pwsocial=0.
   const pwSocial=(()=>{try{if(/[?&]pwsocial=0/.test(SG_QS()))return false;if(/[?&]pwsocial=1/.test(SG_QS()))return true;return true}catch(_){return true}})()
@@ -1852,7 +1857,10 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   const _allCalm=_totalCount>0&&(_cleanCount/_totalCount)>=0.8
   // PROMU EN DÉFAUT (cohérence élévation premium) : la value-prop POSITIVE en saison
   // calme (« Sache où sera la mer demain ») est le défaut 85%, 15% holdout mesurable.
-  const pwCalm=(()=>{try{const q=SG_QS();if(/[?&]pwcalm=1/.test(q))return true;if(/[?&]pwcalm=0/.test(q))return false;return abVariant("pw_calm",["control","calm"],[.15,.85])==="calm"}catch(_){return false}})()
+  // TASK-P1-001 (2026-12-02) : tirage abVariant("pw_calm") RETIRÉ — test gelé sur
+  // "calm" (promu 85 %) → le tirage ne pouvait retourner QUE "calm". Défaut = true
+  // (valeur promue) ; ?pwcalm=0 reste le ROLLBACK documenté du pivot saison calme.
+  const pwCalm=(()=>{try{const q=SG_QS();if(/[?&]pwcalm=1/.test(q))return true;if(/[?&]pwcalm=0/.test(q))return false;return true}catch(_){return true}})()
   const _topBeach=[..._islandLvls].sort((a,b)=>b.score-a.score)[0]
   // Nouvelles régions : ids opaques (pc001…) → nom réel depuis REGION.beaches.
   // MQ/GP : derivation slug historique inchangée.
