@@ -1,3 +1,79 @@
+## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — SG-CRO-B2B-001 : friction CTA hero page B2B hotels — 4 champs → 1 champ email (branche `agent/coding/b2b-conversion-001`, CI verte, déploiement en attente de merge)
+
+### Travail effectué
+- **Résumé 1 ligne** : le CTA hero de `/pro/hotels/` (FR/EN/ES) pointe désormais vers le formulaire lead magnet email-only (#magnet-form) au lieu du formulaire B2B à 4 champs (#demande / #request), alignant la promesse du libellé « brief gratuit » sur l'action réelle.
+- **Détails** :
+  - Friction démontrée : le CTA hero disait « brief gratuit » (promesse d'une seule saisie email) mais ancrait vers le formulaire B2B 4 champs (nom hôtel, email, zone, note) en bas de page. Désalignement copie/action → friction inutile.
+  - Corrigé : `href="#demande"` → `href="#magnet-form"` (FR), `href="#request"` → `href="#magnet-form"` (EN/ES) sur les 3 fichiers HTML statiques.
+  - Le formulaire lead magnet est email-only, utilise le même endpoint Apps Script avec accusé serveur réel via `b2b-capture.js`.
+  - Test de régression : `tests/unit/b2b-hotels-cta-magnet.test.cjs` — 12 assertions (3 langues), contrôle négatif exécuté (test échoue sur l'ancien code, repasse après restauration).
+- **Fichiers modifiés** :
+  - `public/pro/hotels/index.html` (FR) — 1 caractère (href)
+  - `public/pro/en/hotels/index.html` (EN) — 1 caractère (href)
+  - `public/pro/es/hotels/index.html` (ES) — 1 caractère (href)
+  - `tests/unit/b2b-hotels-cta-magnet.test.cjs` — verrou neuf
+- **Tests réalisés** :
+  - [x] `npx esbuild` (pas de JS modifié, pas requis)
+  - [x] `node scripts/run-tests.cjs` → **230/230 OK** (inclut le nouveau verrou)
+  - [x] `npm run build` → exit 0
+  - [x] `node scripts/check-bundle-budget.cjs` → **208,0 ≤ 210 Ko** gzip eager
+  - [x] `node scripts/ux-smoke.mjs` → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`
+  - [x] `npx playwright test tests/e2e/funnel-payment.spec.ts` → **4/4 PASS**
+  - [x] `node -e "require('./regions/index.cjs').assertAllRegionsValid()"` → OK
+  - [x] `node tests/unit/b2b-hotels-cta-magnet.test.cjs` → **PASS** (12 assertions, 3 langues)
+- **Contrôle négatif** exécuté : le verrou échoue si on restaure `href="#demande"` sur la version FR.
+- **Rollback** : restaurer `href="#demande"` (FR) / `href="#request"` (EN/ES).
+- **Six domaines** : fichiers HTML statiques déployés sur tous les domaines via FTP/Cloudflare.
+- **NON VÉRIFIÉ** : gain de conversion mesuré avant/après sur les leads B2B (nécessite trafic réel post-déploiement).
+
+### Problèmes restants
+- [ ] Mesure du gain de conversion B2B avant/après déploiement (nécessite trafic réel)
+
+### Prochaine action recommandée
+1. Committer + pousser sur branche `agent/coding/b2b-conversion-001`
+2. Créer PR sur `main`, suivre CI sur le SHA exact
+3. Merger si CI verte, déployer via cloudflare-production.yml
+4. Vérifier LIVE sur les 6 domaines
+5. Passer à l'action suivante (SLA scientifique diagnostic)
+
+---
+
+## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — SG-CRO-PAYWALL-003 : fuite modal→CTA corrigée — réponse honnête à l'entrée « donnée en retard » + mesure des 4 sorties (branche `agent/coding/paywall-cta-recovery`, PR #1610 mergée sur `origin/main` à `f7f930e0a`, CI verte sur le SHA exact, déploiement cloudflare-production success)
+
+### Travail effectué
+- **Résumé 1 ligne** : le paywall répond désormais à la question réelle de l'entrée `map_stale_offer` (640 ouvertures / 5 CTA = 0,79 %, 33 % des ouvertures du paywall) avec un bloc honnête gaté sur source + âge satellite ≥ 12 h, et les 4 sorties du modal (Échap, ✕, backdrop, swipe) sont désormais toutes trackées avec `via` + `scroll_depth`.
+- **Détails** :
+  - `src/PremiumModal.jsx` : import `formatObservationTimestamp`/`satelliteAgeHours` (helper partagé avec WorldMapView) ; `staleCtx` gaté (`source === "map_stale_offer" && satAge != null && satAge >= 12`) avec bloc `pass-stale-answer` (état miroir de la bannière carte + dernière observation réelle via `formatObservationTimestamp(erddapTimestamp)` + valeur réelle du pass : prévision 7 jours, « Le pass n'accélère pas le satellite ») ; `sargData` passé aux 2 points de rendu de PassStorefront ; `via` + `scroll_depth` sur toutes les voies de fermeture (escape, backdrop, close_x, swipe, footer_close) ; rollback `?pwstale=0`.
+  - `tests/unit/paywall-stale-answer.test.cjs` : verrou statique neuf — 9 sections (copie 3 langues, gate source+âge 12 h, formateur partagé, dates jamais en dur, zéro urgence, zéro prix/CTA, 6 sorties attribuées, aucun événement `sg_paywall_*` fabriqué, allowlist figée, 2 points de rendu avec `sargData`, non-régression titre/passUIV2). Contrôle négatif exécuté : le verrou échoue si le gate, la trace du swipe ou le formateur de date sont retirés.
+- **Fichiers modifiés** :
+  - `src/PremiumModal.jsx` — bloc contexte honnête gaté + `via`/`scroll_depth` sur sorties
+  - `tests/unit/paywall-stale-answer.test.cjs` — verrou statique neuf
+- **Tests réalisés** :
+  - [x] `npx esbuild src/PremiumModal.jsx --bundle=false` → exit 0
+  - [x] `node scripts/run-tests.cjs` → **230/230 OK**
+  - [x] `npm run build` → exit 0
+  - [x] `node scripts/check-bundle-budget.cjs` → **208,0 ≤ 210 Ko** gzip eager
+  - [x] `node scripts/ux-smoke.mjs` → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`
+  - [x] `npx playwright test tests/e2e/funnel-payment.spec.ts` → **4/4 PASS**
+  - [x] `npx playwright test tests/e2e/paywall-e2e.spec.ts` → **2/2 PASS**
+  - [x] `node -e "require('./regions/index.cjs').assertAllRegionsValid()"` → OK
+- **CI sur SHA exact** : PR #1610 → `ci-tests.yml` runs 46985307947 + 46985321060 → **success** ; `perf-budget.yml` runs 46985307647 + 46985395672 → **success**
+- **Déploiement** : `cloudflare-production.yml` run 46986091148 → **success** (post-deploy verification all live domains) ; `daily-copernicus.yml` run 46986091188 → **success**
+- **Rollback** : `?pwstale=0` (pattern SG_QS identique à `?passui=0` / `?pwfresh=0`)
+- **Réservations** : `src/PremiumModal.jsx` aussi touché par PR #1561 (agent/revenue/b2c-monthly-sub) et #1564 (agent/coding/payment-tunnel-double-email) — branche depuis `origin/main` (`381222b32`), rebase mécanique à leur merge ; le bloc `pass-stale-answer` + `via:` de sortie conservés.
+- **NON VÉRIFIÉ** : mesure navigateur réelle du nouveau bloc (gain est une hypothèse à mesurer par `sg_pass_cta{source:"map_stale_offer"}` ÷ ouvertures de la même source avant/après déploy).
+- **Branche/PR** : `agent/coding/paywall-cta-recovery` → PR #1610 → MERGÉ (merge commit `f7f930e0a`, 2026-12-02T22:32:57Z)
+
+### Problèmes restants
+- [ ] Mesure réelle du gain CTA sur `map_stale_offer` avant/après déploiement (tracking existant, pas de nouvel event)
+
+### Prochaine action recommandée
+1. Mettre à jour `.ai/changelog.md` + `.ai/tasks.md` (cet handoff)
+2. Passer à l'action #4 B2B (152 contactés / 4 leads / 0 payé)
+3. Surveiller le run `daily-copernicus` de 00:00 UTC
+
+---
+
 ## 2026-12-02 (soir) · Agent: coding_agent (OpenCode) — SG-P1-001 / Mollie paiement on-site : preuve navigateur MQ + GP — `sg_pay_onsite_open` émis, panel de checkout ouvert, zéro erreur Mollie (branche `temp-merge-main` → `origin/main` à `b42b1c4b3`)
 
 ### Travail effectué

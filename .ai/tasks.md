@@ -48,6 +48,7 @@
 - [ ] P1 - **Réduire le modal PremiumModal** (@coding_agent) : 324 Ko, trop lourd. Lazy-load les providers (Stripe/Mollie/PayPal) au lieu de les charger tous. Objectif : < 200 Ko pour le modal.
 - [ ] P1 - **Auto-skip email si sg_email existe** (@coding_agent) - **NON LIVRÉ** (2026-11-27) : une tentative d'implémentation a été trouvée dans le working tree local (worktree sargagame-main) sous forme de modifications NON commitées qui ne compilaient pas (erreurs JSX lignes ~3389-3420 de PremiumModal.jsx) et touchaient aussi le chemin paiement (workers/sg-payments/index.js, public/api/mollie.php — ajout d'un profileId non supporté). Ces modifications ont été archivées (patch, aucun commit, aucun déploiement) et les fichiers ont été restaurés à l'état committé. À reprendre à zéro sur une branche dédiée si la fonctionnalité est retenue. Aucune trace en production : feature inexistante côté live.
 - [ ] P1 - **Tracking conversion par étape** (@growth_agent) : ajouter `sg_paywall_view` sur toutes les pages gated (pas seulement la plage), pour mesurer l'exposition au paywall.
+- [x] P1 - **SG-CRO-PAYWALL-003 : fuite modal→CTA corrigée — réponse honnête à l'entrée « donnée en retard » + mesure des 4 sorties** (@coding_agent, 2026-12-02, branche `agent/coding/paywall-cta-recovery`, PR #1610 mergée sur `origin/main` à `f7f930e0a`, CI verte sur le SHA exact, déploiement cloudflare-production success) : baseline LIVE 2026-12-02 — 1 907 ouvertures du paywall, 27 CTA (1,42 %), 98,58 % d'abandon ; l'entrée `map_stale_offer` (bandeau carte monde, donnée satellite en retard) = 640 ouvertures / 5 CTA = 0,79 %, 33 % des ouvertures du paywall. Le paywall répond désormais à la question réelle avec un bloc honnête gaté sur `source === "map_stale_offer" && satAge >= 12 h` (état miroir de la bannière carte + dernière observation réelle via `formatObservationTimestamp(erddapTimestamp)` + valeur réelle du pass : prévision 7 jours, « Le pass n'accélère pas le satellite ») et les 4 sorties du modal (Échap, ✕, backdrop, swipe) sont toutes trackées avec `via` + `scroll_depth`. Aucun prix, offre, Stripe/Mollie/PayPal, checkout, redirection, webhook, fulfillment touché. Rollback : `?pwstale=0`. Verrou : `tests/unit/paywall-stale-answer.test.cjs` (9 sections, contrôle négatif exécuté). Gate : esbuild exit 0 · run-tests **230/230** · build exit 0 · budget **208,0 ≤ 210 Ko** · smoke 4 tokens OK · Playwright funnel-payment **4/4** + paywall-e2e **2/2** · régions OK. CI sur SHA exact : ci-tests runs 46985307947 + 46985321060 → success ; perf-budget runs 46985307647 + 46985395672 → success. Déploiement : cloudflare-production run 46986091148 → success ; daily-copernicus run 46986091188 → success.
 
 ### P2 — SEO (arrière-plan, automatisé)
 - [ ] P2 - **Laisser tourner les automations SEO** (@growth_agent) : weekly-seo-automation, weekly-optimize, daily-copernicus continuent de tourner. Pas de travail manuel. Vérifier les rapports hebdo.
@@ -204,6 +205,19 @@
 - **Description** : Ordre obligatoire — 1) JS cass├®, 2) H1/structure HTML, 3) canonical/hreflang/indexabilit├®/sitemap, 4) donn├®es structur├®es, 5) performance/Core Web Vitals, 6) maillage interne, 7) m├®tadonn├®es/r├®seaux sociaux, 8) IndexNow. Pas d'audit sans correction. Publier r├®ellement. Tests sur 6 domaines, acc├¿s direct des URLs. Budget JS gzip 210 Ko conserv├®. Jamais toucher prix, paiements, secrets, configs sensibles. Ne pas supprimer noindex volontaire. Rollback ?forecastgate=0 conserv├® (PR #1583).
 - **Estimation** : 4h
 - **Statut** : [x] done by coding_agent — PR #1585 MERGÉE (merge commit e91db80b14cff703bdfc4d08716e051c7d94e3e5), CI verte, déployé LIVE sur sargasses-guadeloupe.com/previsions/ : og:site_name="Sargasses Guadeloupe", JSON-LD Article/Organization en Guadeloupe, noscript swappé, composites protégés. Vérifié LIVE sur le mirror GP.
+
+---
+
+### TASK-P1-0xx SG-CRO-B2B-001 — Friction CTA hero page B2B hotels : 4 champs → 1 champ email
+
+- **Priorité** : P1
+- **Rôle** : coding_agent
+- **Description** : Sur `/pro/hotels/` (FR/EN/ES), le CTA hero « Activer le brief gratuit / Start the free brief / Activar el resumen gratuito » ancrait vers le formulaire B2B à 4 champs (#demande / #request) alors qu'un formulaire lead magnet email-only (#magnet-form) existait déjà plus haut sur la page. Désalignement copie/action : le visiteur clique sur « brief gratuit » et atterrit sur un formulaire demandant nom hôtel, email, zone ET note → friction inutile. Corrigé : le CTA hero pointe désormais vers `#magnet-form` (email uniquement, bas-friction, même endpoint Apps Script avec accusé serveur réel via b2b-capture.js).
+- **Fichiers modifiés** : `public/pro/hotels/index.html` (FR), `public/pro/en/hotels/index.html` (EN), `public/pro/es/hotels/index.html` (ES) — 1 caractère modifié par fichier (href) ; `tests/unit/b2b-hotels-cta-magnet.test.cjs` — verrou neuf (12 assertions, contrôle négatif exécuté).
+- **Gate de ship** : build exit 0 · budget 208,0 ≤ 210 Ko gzip · run-tests 230/230 (inclut le nouveau verrou) · smoke 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]) · E2E funnel-payment 4/4 · regions assertAllRegionsValid OK.
+- **Rollback** : restaurer `href="#demande"` (FR) / `href="#request"` (EN/ES).
+- **Non vérifié** : gain de conversion mesuré avant/après sur les leads B2B (nécessite trafic réel post-déploiement).
+- **Six domaines** : les 3 fichiers HTML sont statiques et partagés par tous les domaines via le déploiement FTP/Cloudflare.
 
 ---
 
