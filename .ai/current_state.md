@@ -1,3 +1,44 @@
+## 2026-12-02 — BUG-2026-020 RÉVISÉ : recensement exhaustif des émissions → AUCUNE porte naturelle vers le panneau chaud (P2 LATENT, était P1 atteignable) + demande fondateur « fait voir » traitée par parcours navigateur réel — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
+
+### Travail effectué
+- **Résumé 1 ligne** : la demande fondateur « fait voir » sur la surface BUG-2026-020 est cloturée par un recensement exhaustif des sites d'émission des 8 sources hot + un parcours carte réel en navigateur — **verdict : la surface « Payer 4,99 €/mois » n'est atteignable par aucun parcours nominal en production** ; l'affirmation « atteignabilité PROUVÉE » de l'entrée précédente est corrigée dans les 3 docs (`.ai/bugs.md`, `.ai/changelog.md`, ce fichier).
+- **Détails** :
+  - **Recensement (grep exhaustif `src/`, 5 commandes rejouables consignées dans `.ai/bugs.md`)** : `forecast_lock`/`forecast_cta`/`forecast_scrub`/`beach_dive_footer` = **0 émission** (listes de constantes seulement) ; `forecast_beat` intercepté par le PAYWALL GATE 2026-11-27 (`Sargasses_PROD.jsx:3397`, CTA du gate = source non hot `forecast_gate` `:3406`) ; `list_forecast_lock` mort (`BottomNav` non rendu, `view` figé à `"map"` `:11625`) ; `rel_hot_cta` (`:5242`) et `urgency_banner` (`:5293**) DANS la fiche de repli ErrBound `BeachSheet` (`:4832-5564`) — la fiche vivante `BeachSheetComic` (`:4457-4831`) n'émet que `beach_sheet` (`:4624`, non hot), et `?beachdive=0` n'est plus lu nulle part (override mort, commentaire `:12623` périmé).
+  - **Parcours navigateur réel (preview port 4199, `?fcup=1&pwhot=1`)** : « Plage des Salines » ouverte depuis la carte → fiche vivante comic (« À VÉRIFIER », « Prévisions suspendues », 68/100) — **aucun badge ✅ `rel_hot_cta`, aucun bandeau `urgency_banner`** ; seul CTA premium de la fiche → storefront PASS standard. L'URL survit au nettoyage des deep-links (`search=?fcup=1&pwhot=1` vérifié en direct).
+  - **Conservé de l'audit précédent** : pas de paiement abonnement pré-monté hors écran (`PremiumModal.jsx:3698-3699` `translateX(-200vw)`, mesuré `left:-1680`/`-3084`) ; incohérence action/promesse du CTA chaud (`:2910` `startCheckout("monthly","hot_intent")` vs `:2917` « Pass dès 7,99 € · paiement unique, sans abonnement ») = **défaut DORMANT** ; storefront par défaut sain (PASS-ONLY, `pwPass` codé ON `:2737`).
+  - **Arbitrage BUG-2026-020 simplifié** : recâbler/éteindre = sans objet ; recommandation agent = (b') corriger la copie incohérente du panneau dormant + (a') purger le code mort au prochain sprint. 0 prix touché, 0 risque paiement.
+- **Aucun code produit modifié dans cette session** : docs uniquement (`.ai/*`).
+
+### Fichiers modifiés
+- `.ai/bugs.md` — entrée BUG-2026-020 réécrite : sévérité P2 LATENT (était P1 CONFIRMÉE atteignable), recensement des émissions des 8 sources hot avec lignes exactes, reproduction inversée (elle prouve l'INATTEIGNABILITÉ), limites explicites, décision fondateur réencadrée. Les faits vérifiés la veille (pré-montage, copie incohérente, PASS-ONLY sain) sont conservés tels quels.
+- `.ai/changelog.md` — entrée du jour en tête + correction explicite de l'affirmation « atteignabilité prod PROUVÉE par le code ».
+- `.ai/current_state.md` — ce bloc (handoff).
+- `NEXT_SESSION.md` — pointeur d'arbitrage BUG-2026-020 mis à jour (P2 LATENT, options simplifiées).
+
+### Tests réalisés
+- [ ] npm run build → non requis (0 fichier code touché ; docs seul — même règle que les 6 commits docs précédents de cette branche)
+- [ ] check-bundle-budget → non requis (même raison)
+- [ ] php -l → non applicable
+- [ ] ux-smoke → non requis (même raison) ; smoke 4 tokens PASS sur le head code `bb352810e` (vérifié sessions précédentes)
+- [ ] Preuves nouvelles : recensement grep (5 commandes rejouables) + parcours navigateur preview (faits observés listés ci-dessus) ; CI 4/4 verte sur `bb352810e` (vérifiée via API GitHub)
+
+### Problèmes restants
+- [ ] BUG-2026-019 (P0) — arbitrage fondateur en attente : voie 1 « câbler » recommandée ; SEUL vrai bloquant utilisateur du lot. Merge #1579 suspendu dessus.
+- [ ] BUG-2026-020 (P2 LATENT) — copie incohérente du panneau chaud dormant (`PremiumModal.jsx:2910` vs `:2917`) à corriger tôt (aucune urgence utilisateur : 0 parcours nominal) ; purge du code mort (4 sources + `BeachListView`/`BottomNav`) au prochain sprint.
+- [ ] Erreur console preview `[sg] referral_claim Unexpected token '<'` (pas de PHP en preview) — à recontrôler sur prod, non bloquant.
+- [ ] Libellé « SHA final » des docs attaché à `879ca6b53` alors que le head réel est `bb352810e` (le fond est exact : CI 4/4 vérifiée sur tous les SHA du lot) — à corriger après le merge.
+
+### Prochaine action recommandée
+1. Arbitrage fondateur BUG-2026-019 (voie 1 « câbler » recommandée) — Rôle : coding_agent. Déclenche le merge de #1579 puis les vérifs post-merge (CI + 6 `version.json`).
+2. Corrections docs post-merge (« SHA final » `bb352810e`) — Rôle : coding_agent.
+3. Correctif copie BUG-2026-020 (b') — PR dédiée hors money-path chaud, rollback par nature (panneau dormant) — Rôle : ui-ux-agent.
+4. Purge code mort BUG-2026-020 (a') — Rôle : coding_agent, sprint dédié.
+
+### Branche / PR
+- Branche : `agent/ux/task-p1-014-compare-honesty`
+- PR : #1579 (head `bb352810e`, CI 4/4 verte, MERGEABLE — suspendue sur arbitrage BUG-2026-019)
+- Commit head : `bb352810e` (+ ce commit docs à pousser)
+
 ## 2026-12-02 — VÉRIFICATION MOBILE + DESKTOP (`VIEWPORT_PROOF=PASS`) + BUG-2026-020 atteignabilité PROD PROUVÉE par le code — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
 
 ### Travail effectué
