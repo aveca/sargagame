@@ -11,6 +11,10 @@ import { legalHref as _legalHref } from "./lib/legal-links.js"
 import { PASS_DAYS, PASS_KEYS, passBaseCents, passCopy, passEffectiveCents, formatCents, resolvePass } from "./lib/pricing.js"
 import { getSegment } from "./lib/segment.js"
 import { selectB2bPaylink } from "./lib/b2b-paylink-offer.mjs"
+// Âge réel de l'observation satellite + libellé de date — MÊME source que le
+// bandeau de la carte monde (WorldMapView → format-freshness.mjs) : les deux
+// surfaces doivent dire la même chose, jamais une fraîcheur inventée.
+import { formatObservationTimestamp, satelliteAgeHours } from "./lib/format-freshness.mjs"
 // Accusés serveur réels du parcours B2B (lead + essai) : le succès n'est
 // affiché qu'après confirmation de persistance. Même règle que les pages
 // statiques /pro/** (public/b2b-capture.js, PR #1412).
@@ -149,7 +153,7 @@ const PremiumModalSkeleton=()=>(<div style={{display:"flex",flexDirection:"colum
 const SEG_URL = "https://script.google.com/macros/s/AKfycbwkV1tQSEmrZ_zFPcIHBXh1EidFy16z72lx6ztABtVp4Ae3AikFHeGwN6JFMccbpoU07w/exec"
 function sbeacon(p) { try { const b = JSON.stringify({ type: "analytics_event", e: "sg_pass_seg", p: p || {}, t: Date.now() }); if (typeof navigator !== "undefined" && navigator.sendBeacon) navigator.sendBeacon(SEG_URL, b); else fetch(SEG_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: b }).catch(() => {}) } catch (_) {} }
 
-const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "eur", source = "unknown", setPayStep, passCtxRef, highlightedKey }) {
+const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "eur", source = "unknown", setPayStep, passCtxRef, highlightedKey, sargData = null }) {
   const cur = currency === "usd" ? "usd" : "eur"
   const featuredKey = "p30" // produit mis en avant (offre validée 2026-11-09)
   const seg = getSegment()
@@ -163,6 +167,37 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // des deep-links (?paywall=1 → URL nue), sinon le rollback ?passui=0 serait
   // lu APRÈS nettoyage et donc ignoré sans trace.
   const passUIV2=(()=>{try{const q=SG_QS();return !/[?&]passui=0(?:&|$)/.test(q)}catch(_){return true}})()
+  // ── Réponse honnête « observation en retard » (SG-CRO-PAYWALL-003) ─────────
+  // Le modal s'ouvre AUSSI depuis la carte monde quand l'observation satellite
+  // est en retard (source `map_stale_offer` — mesure live 2026-12-02 : 640
+  // ouvertures pour 5 CTA = 0,79 %, contre 7,4 % depuis une fiche plage).
+  // L'utilisateur demande « quand reviennent mes prévisions ? » et tombait sur
+  // une liste de prix muette = 33 % des ouvertures du paywall sans réponse.
+  // On répond à SA question avec l'état RÉEL (même seuil 12 h et même
+  // vocabulaire que le bandeau de la carte) puis l'offre réelle (prévision
+  // 7 jours, ligne auditée TASK-P1-014). Aucune date de retour inventée,
+  // aucune urgence, aucun prix ajouté, aucune promesse non vérifiée.
+  // Le pass n'accélère PAS le satellite — c'est écrit, pas masqué.
+  // Rollback : ?pwstale=0.
+  const pwStale=(()=>{try{return !/[?&]pwstale=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
+  const satAge=(()=>{try{return satelliteAgeHours(sargData)}catch(_){return null}})()
+  // Source + âge RÉEL ≥ 12 h = exactement la condition du bandeau carte
+  // (worldMapFreshness : décision disponible seulement < 12 h). Si la donnée
+  // est repartie entre-temps, le bloc ne s'affiche plus — jamais de statufigé.
+  const staleCtx=pwStale&&source==="map_stale_offer"&&satAge!=null&&satAge>=12
+  // Dernière observation RÉELLE (jamais de date fabriquée) — même formateur que
+  // WorldMapView pour que carte et modal affichent la même mesure.
+  const lastObsLine=(()=>{
+    try{
+      if(!staleCtx)return null
+      const sat=sargData?.erddapTimestamp
+      if(!sat)return null
+      return _t(lang,
+        `Dernière observation satellite : ${formatObservationTimestamp(sat,"fr")}`,
+        `Last satellite observation: ${formatObservationTimestamp(sat,"en")}`,
+        `Última observación satelital: ${formatObservationTimestamp(sat,"es")}`)
+    }catch(_){return null}
+  })()
   const pdCents=(k)=>passEffectiveCents(k,cur)/100/PASS_DAYS[k]
   // « Le moins cher par jour » = CALCULÉ (argmin), pas une opinion.
   const bestRateKey=PASS_KEYS.reduce((a,b)=>pdCents(b)<pdCents(a)?b:a)
@@ -297,6 +332,40 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       <p style={{ margin: "0 0 11px", fontSize: 12.5, lineHeight: 1.45, color: "rgba(234,247,244,.68)" }}>
         {_t(lang, "Un prix fixe pour une durée fixe. Pas d'abonnement, rien qui se renouvelle.", "One fixed price for a fixed duration. No subscription, nothing renews.", "Un precio fijo por una duración fija. Sin suscripción, nada se renueva.")}
       </p>
+      {/* Réponse à la question réelle de l'entrée « donnée en retard » (cf.
+          staleCtx plus haut) : état RÉEL de l'observation + date réelle + ce
+          que le pass fait VRAIMENT (auditable, CompareTable TASK-P1-014).
+          Volontairement au-dessus des prix : la question est répondue AVANT
+          que l'œil tombe sur les montants. Rollback : ?pwstale=0. */}
+      {staleCtx && (
+        <div data-testid="pass-stale-answer" style={{
+          margin: "0 0 11px", padding: "9px 11px", borderRadius: 12, textAlign: "left",
+          background: "rgba(255,199,44,.07)", border: "1px solid rgba(255,199,44,.30)",
+          display: "flex", flexDirection: "column", gap: 5,
+        }}>
+          <span data-testid="pass-stale-answer-status" style={{
+            font: "800 11.5px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "#FFD27A",
+          }}>
+            {"⏳ "}{_t(lang,
+              "Observation satellite en retard ou en cours de vérification — verdicts et prévisions suspendus. Aucune date de retour n'est annoncée : la prochaine mesure satellite fait foi.",
+              "Satellite observation delayed or being verified — verdicts and forecasts are paused. No return date is announced: the next satellite reading decides.",
+              "Observación satelital atrasada o en verificación — veredictos y pronósticos suspendidos. No se anuncia fecha de regreso: decide la próxima medición satelital.")}
+          </span>
+          {lastObsLine && (
+            <span data-testid="pass-stale-answer-last" style={{
+              font: "700 10.5px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.55)",
+            }}>{lastObsLine}</span>
+          )}
+          <span data-testid="pass-stale-answer-offer" style={{
+            font: "700 11px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.72)",
+          }}>
+            {_t(lang,
+              "Le pass n'accélère pas le satellite : il débloque la prévision 7 jours de toutes les plages, à chaque mesure publiée pendant sa durée.",
+              "A pass doesn't speed up the satellite: it unlocks the 7-day forecast for all beaches, on every measurement published while it is valid.",
+              "El pase no acelera el satélite: desbloquea el pronóstico de 7 días de todas las playas, en cada medición publicada mientras siga vigente.")}
+          </span>
+        </div>
+      )}
       <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
         {PASS_KEYS.map((key) => {
           const base = passBaseCents(key, cur)
@@ -1941,12 +2010,15 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   const onTouchEndModal=e=>{
     if(panelRef.current&&panelRef.current.scrollTop>5){if(panelRef.current)panelRef.current.style.transform="";return}
     const dy=(e.changedTouches[0]?.clientY||0)-startYRef.current
-    if(dy>60)onClose()
+    // 4e voie de sortie, TRACKÉE comme les 3 autres (✕ / Échap / backdrop) :
+    // sans ça, le swipe-down — sortie la plus naturelle sur mobile, écran
+    // principal du produit — était invisible dans les 98,9 % d'abandon mesurés.
+    if(dy>60){const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);const maxScroll=panelRef.current?Math.round((panelRef.current.scrollTop/(panelRef.current.scrollHeight-panelRef.current.clientHeight||1))*100):0;try{track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,scroll_depth:maxScroll,via:"swipe"})}catch(_){};onClose()}
     else if(panelRef.current){panelRef.current.style.transition="transform .3s cubic-bezier(.32,.72,0,1)";panelRef.current.style.transform="";setTimeout(()=>{if(panelRef.current)panelRef.current.style.transition=""},300)}
   }
   // Escape key to close (close TRACKÉ → géré ici, pas dans useModalA11y : escClose=false)
   useEffect(()=>{
-    const h=e=>{if(e.key==="Escape"){const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);const maxScroll=panelRef.current?Math.round((panelRef.current.scrollTop/(panelRef.current.scrollHeight-panelRef.current.clientHeight||1))*100):0;track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,scroll_depth:maxScroll});onClose()}}
+    const h=e=>{if(e.key==="Escape"){const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);const maxScroll=panelRef.current?Math.round((panelRef.current.scrollTop/(panelRef.current.scrollHeight-panelRef.current.clientHeight||1))*100):0;track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,scroll_depth:maxScroll,via:"escape"});onClose()}}
     document.addEventListener("keydown",h)
     return()=>document.removeEventListener("keydown",h)
   },[onClose,source])
@@ -2963,7 +3035,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
 
   return(
     <>
-      <div className="backdrop" style={passOnly?{background:"rgba(6,3,14,.80)"}:undefined} onClick={(e)=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts});const x=e.clientX,y=e.clientY;onClose();/* pass-through : si le clic tombe pile sur un pin de la carte (sous le backdrop), ouvrir cette plage au lieu de juste fermer — sinon le clic paraît "mort" */requestAnimationFrame(()=>{try{const el=document.elementFromPoint(x,y);const pin=el&&el.closest&&el.closest(".leaflet-marker-icon");if(pin)pin.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y}))}catch(_){}})}}/>
+      <div className="backdrop" style={passOnly?{background:"rgba(6,3,14,.80)"}:undefined} onClick={(e)=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);const maxScroll=panelRef.current?Math.round((panelRef.current.scrollTop/(panelRef.current.scrollHeight-panelRef.current.clientHeight||1))*100):0;track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,scroll_depth:maxScroll,via:"backdrop"});const x=e.clientX,y=e.clientY;onClose();/* pass-through : si le clic tombe pile sur un pin de la carte (sous le backdrop), ouvrir cette plage au lieu de juste fermer — sinon le clic paraît "mort" */requestAnimationFrame(()=>{try{const el=document.elementFromPoint(x,y);const pin=el&&el.closest&&el.closest(".leaflet-marker-icon");if(pin)pin.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y}))}catch(_){}})}}/>
       <div ref={panelRef} className={"sg-modal-panel"+(v2Enabled?(payStep?" sg-v2-checkout-panel":" sg-v2-paywall-panel"):"")} role="dialog" aria-modal="true" aria-label={_t(lang,"Prévisions premium","Premium forecast","Pronóstico premium")} onTouchStart={onTouchStartModal} onTouchMove={onTouchMoveModal} onTouchEnd={onTouchEndModal} style={{
         position:"fixed",bottom:0,left:0,right:0,zIndex:1100,
         // Refonte CONTINUATION DE SCÈNE (arm constellation = défaut) : le golden-hour
@@ -2998,7 +3070,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             zIndex:6,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
         {/* ── PASS-ONLY : seul storefront affiché (sombre, design A). onBuy → Mollie on-site :
             wallet (Apple/Google Pay) = paiement direct ; carte = écran de paiement (email+carte). ── */}
-        {passOnly&&<PassStorefront lang={lang} currency={PAY_CUR} source={source||"unknown"} setPayStep={setPayStep} passCtxRef={passCtxRef} highlightedKey={_passFromUrl}/>}
+        {passOnly&&<PassStorefront lang={lang} currency={PAY_CUR} source={source||"unknown"} setPayStep={setPayStep} passCtxRef={passCtxRef} highlightedKey={_passFromUrl} sargData={sargData}/>}
         {!passOnly&&pwComic&&pwWorld&&<WorldPaywall lang={lang} beach={beach} source={source}
           topName={_topName} topScore={_topScore} exSwitch={_exSwitch} wkend={_wkend}
           ctxName={_ctxName} ctxStatus={_ctxStatus} cleanCount={_cleanCount} totalCount={_totalCount}
@@ -3028,7 +3100,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         {!passOnly&&!pwComic&&(<>
         {!scenePay&&<div style={{borderTop:`3px solid ${C.gold}`,borderRadius:"3px 3px 0 0",
           margin:"-8px -24px 20px",padding:0}}/>}
-        {!PAY_CAPTURE_ONLY&&pwPass&&<PassStorefront lang={lang} currency={PAY_CUR} source={source||"unknown"} setPayStep={setPayStep} passCtxRef={passCtxRef} highlightedKey={_passFromUrl}/>}
+        {!PAY_CAPTURE_ONLY&&pwPass&&<PassStorefront lang={lang} currency={PAY_CUR} source={source||"unknown"} setPayStep={setPayStep} passCtxRef={passCtxRef} highlightedKey={_passFromUrl} sargData={sargData}/>}
         {/* A/B pw_scene : le paywall = CONTINUATION du monde golden-hour (Veilleur + promesse),
             pas un mur sombre plat. Calme (statique). Logique de paiement INCHANGÉE en dessous. */}
         {scenePay&&!pwConstel&&(<>
@@ -3715,7 +3787,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           color:"rgba(255,255,255,.55)",fontSize:12,cursor:"pointer",fontFamily:"inherit",
         }}>{_t(lang,"J'ai déjà un pass","I already have a pass","Ya tengo un pase")}</button>
 
-        <button onClick={()=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts});onClose()}} style={{
+        <button onClick={()=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,via:"footer_close"});onClose()}} style={{
           width:"100%",padding:"12px",marginTop:8,background:"none",
           border:"1px solid rgba(255,255,255,.15)",borderRadius:16,
           color:"#8b949e",fontSize:13,cursor:"pointer",fontFamily:"inherit",
