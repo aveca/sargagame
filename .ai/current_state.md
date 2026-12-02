@@ -59,9 +59,14 @@
 2. Enchaîner sur l'action #3 (paywall : bannière persistante + `sg_paywall_view`), la seule à impact revenu direct — rôle coding, PR dédiée.
 3. Recadrer le diagnostic fondateur avec le taux réel (1,10 %) — fait dans ce handoff.
 
+### CLÔTURE (21:23 UTC) — PR #1607 MERGÉE, preuves de publication
+- Tête de `main` : `100278bdb` (merge PR #1607). CI verte sur les DEUX SHA : tour 1 `6ae877ea2` (ci-tests 46971128237 + perf-budget 46971134536, success) ; tour 2 après résolution du conflit `.ai/` avec l'entrée SG-P1-001 de l'agent parallèle (les deux entrées conservées), SHA `a7ccda817` (ci-tests 46973199036 + perf-budget 46973207890, success).
+- Déploiement : `cloudflare-production.yml` run **46973862932 success** sur `100278bdb` ; pipeline `daily-copernicus.yml` run 46973862759 success (builds 6 régions + health-check).
+- DERNIÈRE VÉRIFICATION RESTANTE (fenêtre précise) : le job `revenue-metrics` (exécute `daily-stats-check.cjs`) ne tourne que sur `schedule` (cron `0 0 * * *`) → **prochain run 00:00 UTC** : contrôler dans ses logs que `dataQuality.stripe/mollie = live` (plus de bannière `MESURE PARTIELLE`) et que les artefacts dépendants sont resynchronisés. Jusque-là les blocs money de `daily-metrics.json` restent estampillés `carry` — honnête, jamais simulé.
+
 ### Branche / PR
-- Branche : `agent/data/daily-stats-feed-honesty` (base `origin/main` `963970559`)
-- Rollback : `git revert` — aucun impact UI/prix/paiement
+- Branche : `agent/data/daily-stats-feed-honesty` (base `origin/main` `963970559`) → PR #1607 mergée (`100278bdb`), branche distante supprimée après merge
+- Rollback : `git revert` du merge — aucun impact UI/prix/paiement
 
 ---
 
