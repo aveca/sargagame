@@ -28,8 +28,8 @@
 - [ ] BUG-2026-020 (P1, atteignabilité prouvée) : arbitrage fondateur — recâbler sur PASS / aligner la copie / éteindre le bras chaud.
 
 ### Branche / PR
-- Branche : `agent/ux/task-p1-014-compare-honesty` · PR #1579 · `mergeable=MERGEABLE` · **CI 4/4 verte vérifiée sur `900de92f6` (SHA final)** (`test-frontend` · `perf` · `lighthouse-report` · `GitGuardian Security Checks`, toutes `success`) — et sur `f0b9bd95b`, `91bd85315`, `f00977900`, `164ff6444`
-- Commits de ce lot : `8ec9f1ebd` (audit) → `3ec824481` (handoff) → `f0b9bd95b` (correctif structure + verdict CI) → `900de92f6` (verdict CI final gravé). **Tout commit poussé après `900de92f6` exige une nouvelle vérification CI avant merge.**
+- Branche : `agent/ux/task-p1-014-compare-honesty` · PR #1579 · `mergeable=MERGEABLE` · **CI 4/4 verte vérifiée sur `879ca6b53` (SHA final, head de la branche)** (`test-frontend` · `perf` · `lighthouse-report` · `GitGuardian Security Checks`, toutes `success`) — et sur `900de92f6`, `f0b9bd95b`, `91bd85315`, `f00977900`, `164ff6444`
+- Commits de ce lot : `8ec9f1ebd` (audit) → `3ec824481` (handoff) → `f0b9bd95b` (correctif structure + verdict CI) → `900de92f6` (verdict CI intermédiaire) → `879ca6b53` (verdict CI final gravé — head de la branche). **Tout commit poussé après `879ca6b53` exige une nouvelle vérification CI avant merge.**
 
 ---
 
