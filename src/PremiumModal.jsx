@@ -2820,6 +2820,23 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
     try{const _em=localStorage.getItem("sg_email")||"";localStorage.setItem("sg_checkout_abandoned",JSON.stringify({email:_em,ts:Date.now()}))}catch(_){}
     setPayStep(true)
   },[source,setPayStep])
+  // ── pw_hot_intent : CTA = ce que la copie PROMET (BUG-2026-020 b') ─────────
+  // Le CTA du panneau chaud annonce « Pass dès 7,99 € · paiement unique, sans
+  // abonnement » (l.2925) ; il appelait pourtant startCheckout("monthly") =
+  // abonnement récurrent (passCtxRef.current=null → create_subscription). Une
+  // promesse et une action contradictoires dans le MÊME bouton. La copie disait
+  // la vérité du produit (doctrine PASS-ONLY, 2026-06-26) : c'est l'action qui
+  // était fausse. On pose donc le pass ANNRONCÉ (trip7, prix tiré de pricing.js,
+  // jamais codé en dur) + relance panier abandonné, puis on révèle l'étape de
+  // paiement — exactement le chemin de startTripPass/startTripPassEur. Aucun
+  // payPlanRef.current : aucun abonnement ne peut plus être déclenché ici.
+  const startHotIntentCheckout=useCallback(()=>{
+    const _cur=PAY_CUR==="usd"?"usd":"eur"
+    passCtxRef.current={pass:"trip7",cents:passBaseCents("trip7",_cur),eff:passBaseCents("trip7",_cur),days:PASS_DAYS.trip7,cur:_cur}
+    try{track("sg_pass_cta",{pass:"trip7",cents:(_cur==="usd"?899:799),source:source||"unknown",onsite:1,kind:"trip",via:"hot_intent"})}catch(_){}
+    try{const _em=localStorage.getItem("sg_email")||"";localStorage.setItem("sg_checkout_abandoned",JSON.stringify({email:_em,ts:Date.now()}))}catch(_){}
+    setPayStep(true)
+  },[source,setPayStep])
   const[showPrelude,setShowPrelude]=useState(false)
   // Compute upcoming dates for the Prelude ledger
   const _preludeDates=(()=>{
@@ -2843,6 +2860,13 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // ── pw_hot_intent : paywall in-scene ancré plage (hot intent + beach ctx) ──
   // A/B 50/50 vs cold modal. Override ?pwhot=1/0. Actif SEULEMENT si source
   // est hot-intent ET que beach est disponible dans le contexte courant.
+  // BUG-2026-020 (b', 2026-12-02) : le CTA de ce panneau appelait
+  // startCheckout("monthly","hot_intent") — abonnement récurrent — alors que sa
+  // copie vend un PASS 7,99 € one-time. Le clic est désormais recâblé sur le
+  // pass annoncé (startHotIntentCheckout / startTripPass pour l'USD). Le panneau
+  // reste DORMANT : les 8 sources hot n'ont aucun site d'émission vivant
+  // (cf. .ai/bugs.md, recensement). Corriger l'action, pas la copie : la copie
+  // disait déjà la vérité.
   const HOT_INTENT_SRCS=["forecast_lock","forecast_cta","forecast_scrub","forecast_beat","urgency_banner","list_forecast_lock","rel_hot_cta","beach_dive_footer"]
   const _isHot=!!(beach&&HOT_INTENT_SRCS.includes(source||""))
   const pwHot=_isHot&&(()=>{try{const q=SG_QS();if(/[?&]pwhot=1/.test(q))return true;if(/[?&]pwhot=0/.test(q))return false;return abVariant("pw_hot_intent",["control","hot"],[.5,.5])==="hot"}catch(_){return false}})()
@@ -2915,7 +2939,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               </div>
             </div>
           )}
-          <button onClick={()=>startCheckout("monthly","hot_intent")}
+          <button onClick={()=>{try{track("sg_premium_modal_cta",{source:source||"unknown",via:"hot_intent_pass"})}catch(_){}(IS_NEW_REGION?startTripPass:startHotIntentCheckout)()}}
             style={{display:"block",width:"100%",border:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"center",borderRadius:15,padding:"16px 18px",
               background:"linear-gradient(135deg,#FFC72C,#E8A800)",color:"#1A2B26",boxShadow:"0 10px 30px rgba(232,168,0,.30)"}}>
             <div style={{font:"800 16.5px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".005em"}}>

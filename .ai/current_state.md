@@ -1,3 +1,43 @@
+## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — BUG-2026-020 (b') : copie incohérente du panneau dormant `pw_hot_intent` CORRIGÉE — ACTION alignée sur la PROMESSE (branche `agent/coding/bug-2026-020-hot-intent-copy`, base `origin/main` mergé)
+
+### Travail effectué
+- **Résumé 1 ligne** : l'arbitrage fondateur (b') est exécuté — le CTA du panneau dormant ne déclenche plus un abonnement récurrent en promettant un pass one-time ; il vend désormais le pass qu'il annonce (trip7, prix tiré de `src/lib/pricing.js`).
+- **Détails** :
+  - `src/PremiumModal.jsx` : nouveau `startHotIntentCheckout` (`useCallback`, après `startTripPassEur`) posant `passCtxRef.current={pass:"trip7",cents:passBaseCents("trip7",PAY_CUR),eff:passBaseCents("trip7",PAY_CUR),days:PASS_DAYS.trip7,cur:PAY_CUR}` + relance panier abandonné (`sg_checkout_abandoned`) + `sg_pass_cta` + `setPayStep(true)` — **aucun `payPlanRef.current`** ; clic du CTA recâblé sur `(IS_NEW_REGION?startTripPass:startHotIntentCheckout)` (EUR LIVE → pass annoncé ; USD capture → pass USD existant) ; commentaire du panneau réécrit.
+  - `tests/unit/bug-2026-020b-hot-intent-copy.test.cjs` : verrou neuf, 8 assertions — **PASS**.
+- **Fait d'honnêteté — piège d'aiguillage retraversé** : deux mesures (budget + suite de tests) avaient été lancées **sans workdir** et ont interrogé l'autre checkout `C:/Users/user/sargagame-sub-monthly-sg-p1-002` (224/224 sans le verrou, `has021=false`) — invalidées puis rejouées dans le dépôt de mission avec `Set-Location` en tête de commande : **228/228** avec le verrou. Le workdir du tool n'est pas fiable en background : toujours préfixer la commande.
+- **Gate de ship (dépôt `C:/Users/user/sg-cro-aha-002`)** : esbuild exit 0 · `npm run build` exit 0 (`b=32cae4f3`) · budget **208,1 ≤ 210 Ko** · tests **228/228** · ux-smoke `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `RAW_CSS_TEXT=[]`, `RM_INFINITE=[]`, `H1={"home":{"h1":1,"h2":2}}`, `pinCount=53` · régions `REGIONS_ALL_VALID`.
+- **NON VÉRIFIÉ** : le panneau n'a aucune porte naturelle (recensement des 8 sources hot : 0 émission vivante) → le correctif est inobservable en prod aujourd'hui ; aucune mesure de bout en bout possible sans faux parcours. La purge (a') reste au sprint suivant.
+
+### Fichiers modifiés
+- `src/PremiumModal.jsx` — correctif (money-path, 0 prix touché)
+- `tests/unit/bug-2026-020b-hot-intent-copy.test.cjs` — verrou neuf
+- `.ai/bugs.md` · `.ai/changelog.md` · `.ai/tasks.md` · `.ai/current_state.md` — mémoire
+
+### Tests réalisés
+- [x] esbuild (`src/PremiumModal.jsx --bundle=false`) → exit 0
+- [x] `npm run build` → exit 0 (b=32cae4f3)
+- [x] `check-bundle-budget.cjs` → 208,1 ≤ 210 Ko
+- [x] `run-tests.cjs` → 228/228
+- [x] `ux-smoke.mjs` → 4 tokens + H1 + pinCount OK
+- [x] validation régions → `REGIONS_ALL_VALID`
+
+### Problèmes restants
+- [ ] (a') purge du panneau dormant `pw_hot_intent` + sources mortes — P2, sprint suivant
+- [ ] BUG-2026-019 : recette terrain OneSignal `sg_premium` — en attente d'un run planifié réel
+- [ ] gp/mq restent `NOT_VERIFIED` (aucun GA4 — contrôle non applicable, jamais simulé)
+
+### Prochaine action recommandée
+1. Committer le correctif (4 fichiers ciblés), pousser `agent/coding/bug-2026-020-hot-intent-copy`, créer la PR — rôle coding.
+2. Relancer la CI sur le SHA exact (`gh workflow run ci-tests.yml --ref <branche>` + `perf-budget.yml`, les runs `pull_request` ne se créent pas automatiquement) puis merger si vert — rôle release.
+3. Recette BUG-2026-019 au prochain brief avec bascule réelle.
+
+### Branche / PR
+- Branche : `agent/coding/bug-2026-020-hot-intent-copy` (base `origin/main`, merge de PR #1590 inclus)
+- Rollback : `?pwhot=0` (éteint le bras chaud) ; `git revert` du commit
+
+---
+
 ## 2026-12-02 (soirée) · Agent: coding_agent (OpenCode) — BUG-2026-021 : ARBITRAGE FONDATEUR « OPTION 2 » EXÉCUTÉ — hero V2 activé à 100 % EN BANDEAU non bloquant au-dessus d'une carte montée, un seul `<h1>`, gate de ship VERT puis MERGÉ (PR #1590)
 
 ### Travail effectué
