@@ -21,13 +21,21 @@
 ### Problèmes restants
 - Aucun
 
+### Déploiement production (terminé)
+- **Cloudflare Production** run 46951200341 → conclusion `success`, merged SHA `db65e6a40`
+- Étape "Inject Mollie config (webhook secret) into ftp api/" exécutée sur les jobs `deploy` de mq, tulum, puntacana (et toutes les régions via matrix)
+- `certification-gate` ✓ (40s) — `test-frontend` + `perf` verts sur le SHA exact
+- `post-deploy-verify` ✓ (28s) — tous les 6 domaines vérifiés LIVE
+- `verify-fleet` ✓ (18s)
+- Webhook signature vérification active sur les 6 régions (MQ, GP, Florida, Punta Cana, Riviera Maya, Tulum)
+
 ### Prochaine action recommandée
-1. PR #1591 en attente de merge sur `main` → auto-merge si CI verte — Rôle : release_agent / founder
+1. Aucun — TASK-P0-001 terminé et déployé en production
 
 ### Branche / PR
-- Branche : `agent/coding/TASK-P0-001`
-- PR : #1591
-- Commit head : `01d63333a`
+- Branche : `agent/coding/TASK-P0-001` (supprimée après merge)
+- PR : #1591 — MERGÉE sur `main`
+- Commit head : `db65e6a40` (merge commit sur main)
 
 ---
 

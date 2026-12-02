@@ -7,6 +7,7 @@
 - **Branche** : `agent/coding/TASK-P0-001` (basée sur `origin/main`)
 - **Gate de ship** : build exit 0, budget 208.0 ≤ 210 Ko, smoke 4 tokens OK, tests verts, `php -l` N/A
 - **PR** : #1591 — commit `01d63333a`
+- **Déploiement production** : Cloudflare Production run 46951200341 → `success`, merged SHA `db65e6a40`. Étape "Inject Mollie config (webhook secret) into ftp api/" exécutée sur toutes les 6 régions. `certification-gate` ✓, `post-deploy-verify` ✓ (6/6 domaines LIVE), `verify-fleet` ✓. Webhook signature vérification active sur MQ, GP, Florida, Punta Cana, Riviera Maya, Tulum.
 
 ---
 
