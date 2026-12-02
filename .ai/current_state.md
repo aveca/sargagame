@@ -20,14 +20,15 @@
 ### Problèmes restants
 - Aucun
 
-### Prochaine action recommandée
-1. Committer + pousser la branche `agent/coding/reduce-premium-modal`
-2. Créer PR sur `main` (auto-merge si CI vert)
-3. Marquer TASK P1 PremiumModal comme `[x] done` dans `.ai/tasks.md` (déjà fait)
+### Travail terminé
+- Commit `17b92b4c4` sur branche `agent/coding/reduce-premium-modal`
+- Pushed sur `origin/main`
+- PR #1609 créé sur `main` → https://github.com/aveca/sargagame/pull/1609
+- Rollback : `?flag=0` (url) ou `git revert 17b92b4c4`
 
-### Branche / PR
-- Branche : `agent/coding/reduce-premium-modal` (sur `origin/main` à `a26192710`, non commitée, non pushée)
-- Rollback : `?flag=0` (url) ou `git revert`
+### Prochaine action recommandée
+- Attendre CI vert puis merge auto sur `main` (déploiement automatique)
+- Tâche P1 PremiumModal considérée comme terminées
 
 ---
 
