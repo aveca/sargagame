@@ -1,3 +1,17 @@
+## 2026-12-02 - coding_agent (OpenCode) · TASK-P1-014 + BUG-2026-019 FUSIONNÉS (PR #1579, merge `345b5b70e`) : CI 4/4 verte, production déployée et contrôlée
+
+**Résumé** : la PR qui livrait le comparatif Gratuit/Premium honnête (TASK-P1-014) et le câblage de l'alerte premium « ta plage bascule » (BUG-2026-019, voie 1) est mergée sur `main` et déployée sur les 6 domaines ; les contrôles réels HTTP sont passés.
+
+- **Merge** : PR #1579, merge commit `345b5b70e` sur `main`, branche `agent/ux/task-p1-014-compare-honesty` (22 commits, merge de resynchronisation `89b57882d`).
+- **CI sur le SHA exact** : `mergeable_state=clean` ; ruleset `main-protection` = anti-suppression + anti-force-push uniquement, aucun check exigé, aucune review exigée. Les runs `pull_request` n'ont PAS été créés automatiquement sur les pushes de branche (constaté sur `766aafd48`, `b640e726b`, `89b57882d`) → les 2 workflows relancés via `workflow_dispatch` (déclencheur documenté dans `ci-tests.yml`, qui produit un check SUR LE SHA EXACT) : `test-frontend`, `perf`, `lighthouse-report` + `GitGuardian Security Checks` = completed/success. Sur le merge `345b5b70e` : `CI Tests`, `Perf Budget + Lighthouse`, `Daily Copernicus + Deploy` = success.
+- **Déploiement** : `cloudflare-production.yml` run `46926184388` — tous les jobs `deploy`/`deploy-pages` (6 domaines + 6 projets Pages) success, `certification-gate`, `mollie-live-gate`, `verify-fleet` success.
+- **Post-deploy tentative 1 (ÉCHEC, honnête)** : `[mq] sargasses-martinique.com → FAILED` — `live_html_integrity` : `spawnSync curl ETIMEDOUT` sur `/assets/index-CyaCamu5.css`. 4 autres domaines PRODUCTION_VERIFIED, `gp` NOT_VERIFIED.
+- **Post-deploy tentative 2 (relancée, SUCCESS)** : MQ repassé OK → **4/6 PRODUCTION_VERIFIED** (florida, puntacana, rivieramaya, tulum) ; `gp` et `mq` = **NOT_VERIFIED**, chronique : aucun GA4 configuré pour ces 2 régions → `analytics_region_param` N/V (contrôle non applicable, JAMAIS simulé). `STAGE=DEPLOYED_PENDING_VERIFICATION` — aucune attestation `PRODUCTION_VERIFIED` globale, rien d'inventé.
+- **Preuve prod indépendante (mon réseau, pas celui du runner)** : 6/6 domaines HTTP 200 + `version.json` = `v221` / `b4e89b24a` (= artefact attendu par le contrôleur) ; asset CSS de MQ = HTTP 200 en 281 ms (le `ETIMEDOUT` du runner était transitoire) ; chunk `PremiumModal-*.js` servi avec le flag de rollback `premiumcompare=0` présent sur 6/6 → le comparatif TASK-P1-014 est LIVE sur les 6 domaines.
+- **Bruit de CI, non régression** : `Pages Code-Only Release` = failure (« Refusing Pages-only release: changed files outside the allowlist ») — ce merge contient workflow + scripts + tests, la voie Pages-only ne s'applique pas ; ce gate échoue déjà sur 7 des 8 derniers pushes. Aucun impact production.
+- **Recette terrain restante, NON simulée** : aucun push OneSignal réel déclenché par le correctif BUG-2026-019. Le workflow corrigé est en prod depuis le merge (il s'exécute sur le contenu de `main`) ; la preuve terrain = au moins 1 entrée segmentée `sg_premium` dans `scripts/automation/data/notifications-sent.json` au premier brief matinal couvrant une bascule réelle.
+
+## 2026-12-02 - coding_agent (OpenCode) · BUG-2026-019 CORRIGÉ, voie 1 « câbler » (commit `2e176f605`) : l'alerte premium « ta plage bascule » était vendue au paywall mais jamais envoyée — branche agent/ux/task-p1-014-compare-honesty (PR #1579)
 ## 2026-12-02 - coding_agent (OpenCode) · TASK gate-alertes-page — Gater /alertes/ par défaut (pw_alertes=hub) — PR #1587, commit 7cade92dd
 
 - **Défaut** : La page /alertes/ (+ EN/ES) existait déjà avec AlertHub (capture email gratuite + CTA premium proéminent) mais restait bloquée en variante `control`, donc jamais affichée par défaut.
@@ -15,11 +29,17 @@
 - **Défaut** : PremiumModal.jsx (~3 352 lignes) contenait inline la logique de paiement (doSubscribe, doSubscribeRef, useEffect, blocs walletRedirect/payWithWallet Apple/Google Pay, capturePayEmail/onPayEmailInput) rendant le composant difficile à maintenir et faisant circuler l'import circulaire avec CompareTable.
 - **Correction** : extraction en sous-composants dédiés :
   - `src/lib/use-pay-gateway.js` — hook doSubscribe (logique Silver), walletRedirect, payWithWallet (sync, geste utilisateur), capturePayEmail, onPayEmailInput + état/ref associés
+
   - `src/components/PayGatewayHandler.jsx` — boutons wallet Apple Pay / Google Pay + réassurance, importe CompareTable depuis ./CompareTable.jsx
+
   - `src/components/PayErrorModal.jsx` — modal d'erreur présentationnel
+
   - `src/components/CompareTable.jsx` — CompareRow + CompareTable extraits (brise l'import circulaire avec PremiumModal)
+
   - `src/PremiumModal.jsx` — import usePayGateway + PayGatewayHandler, appel au hook, suppressions des blocs doSubscribe/wallet inline (remplacés par commentaires pointeurs)
+
   - `tests/unit/price-parity.test.cjs` — vérification sg_price_mismatch étendue au fichier hook
+
 - **Fichiers** : 6 fichiers (700 insertions, 433 suppressions)
 - **Gate de ship local** : `npm run build` exit 0 · budget 208.0 ≤ 210 Ko gzip · smoke 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]) · `npm test` PASS · esbuild 6 fichiers exit 0
 - **Rollback** : `?flag=0` (URL) ou `git revert 9b0144b08`
@@ -120,8 +140,11 @@
 - **Version LIVE déclarée** (règle de publication : CI ✓ → déploiement ✓ → 6 domaines ✓) : `{"v":"v221","date":"2026-10-12","b":"d12dca2c","worker":"mq"}`. Le hash d'artefact `d12dca2c` diffère du build antérieur `184ce913` : déploiement neuf **prouvé par l'artefact**, pas par le seul statut du workflow.
 - **6 domaines** (MQ, GP, Florida, Punta Cana, Riviera Maya, Tulum) : `/` = 200 partout ; `/offres/`, `/premium/`, `/pass/` = 200 partout.
   - `/offres/` : `min-height:44px` **6/6**, section `id="how"` 3 étapes **6/6**, **0 occurrence** de « en direct / temps réel / live map / mapa en direct » **6/6**, langues fr/en/es correctes.
+
   - `/premium/` : « carte satellite / satellite map / mapa satelital » **6/6**, ancien libellé **0/6**.
+
   - `/pass/` : « carte satellite » **6/6**, « carte en direct » **0/6**.
+
 - **Rendu navigateur réel sur la production** (iPhone 13) : CTA `147x64` (MQ) · `162x64` (Miami) · `154x64` (Tulum) ; `pageerror`/`console.error` = **[]** sur les 3.
 - **Mesures avant/après** (`C:\factory\REPORTS\perf402_before_mobile.json` vs `perf402_after_mobile.json`, iPhone 13, mêmes pages) : `/offres/` LCP **368 → 280 ms** et cibles tactiles **5 → 0** ; `/previsions/` LCP **604 → 520 ms** ; `/` et `/carte-sargasses/` dans le bruit (696→720, 532→616) — **non revendiqué** ; CLS 0 partout.
 - **Cible résiduelle assumée** : `En savoir plus 78x14` (`src/Sargasses_PROD.jsx:15036`) est un lien **inline en fin de phrase** de la bannière RGPD → excepté par WCAG 2.5.8 ; hors périmètre consentement, non modifié.
@@ -135,9 +158,13 @@
 - **Constat build (preuve)** : la production ne sert NI `public/offres/index.html` NI `public/premium/index.html`. Tout déploiement passe par `scripts/prepare-ftp.cjs` (workflow `cloudflare-production.yml` l.310/468/690/696 → `wrangler deploy` du dossier ftp), qui **RÉGÉNÈRE** `/offres/` et `/premium/` via `scripts/lib/write-commercial-pages.cjs`. Vérifié LIVE : `https://sargasses-martinique.com/offres/` (4 244 o) contient « Choisir ce pass » — markup absent du dépôt, sortie de `buildOffersPage`. Éditer `public/offres/` ou `public/premium/` aurait eu **aucun effet en production** : mes premiers correctifs sur ces deux fichiers ont été reverts, les vrais le sont dans les générateurs.
 - **`scripts/lib/offers-page.cjs`** (générateur /offres/, FR+EN+ES) :
   - « Les trois passes ouvrent exactement les mêmes fonctions — seule la durée change » (vérifié : trip7/p30/season débloquent les mêmes fonctions, seules les durées diffèrent — `src/lib/pricing.js`, `PASS_DAYS`).
+
   - Section « Comment ça marche, concrètement » : choix du pass → paiement **UNIQUE**, aucun abonnement ni renouvellement automatique → accès ouvert avec l'email saisi au paiement (parcours réel : checkout Mollie/Stripe → accès lié à l'email).
+
   - CTA des passes à `min-height:44px` : en production ils mesuraient **104×21 px** (sous la cible tactile, mesuré iPhone 13 sur la page live) → 44 px minimum + padding ; liens de pied agrandis (`padding:8px 6px`).
+
   - Aucun prix modifié (montants toujours lus depuis `commercial-catalog.cjs`, miroir serveur) ; aucun lien de paiement touché (`STRIPE_LIVE_LINKS` inchangé).
+
 - **`scripts/lib/premium-page.cjs`** (/premium/, FR+EN+ES) : « carte en direct / live map / mapa en directo » → « carte satellite / satellite map / mapa satelital ». Le satellite livre ~1 composite/jour (N-1 12:00Z) : « en direct » est un claim de fraîcheur faux.
 - **`public/pass/index.html`** : « carte en direct » → « carte satellite » (servi tel quel, non régénéré).
 - **`src/Sargasses_PROD.jsx:6227`** (onboarding partagé `/` + routes carte) : « son état en temps réel » → « son état mesuré au satellite » (+ EN/ES alignés).
@@ -155,8 +182,11 @@
 - **Cause racine (preuve)** : cadence NOAA AOML AFAI = 1 composite par jour ; le libellé `(N-1)T12:00:00Z` devient lisible sur ERDDAP peu après 00:00Z du jour N (latence observée L+12h à L+19h30m, historique des payloads commités du 2026-11-19 au 2026-12-01). L'âge dépasse donc **structurellement** les 900 min de ~03:00Z jusqu'au prochain dépôt : la « brisure de SLA » est structurelle (source 1×/jour), pas un incident. Vérifié au 2026-12-01T18:45Z : aucune publication manquante (libellé `2026-11-30T12:00:00Z` déposé à 00:27Z le 12-01, dans la fenêtre normale ; âge 1845 min = profil quotidien normal de la source).
 - **Correction code** (`scripts/probe-erddap-capture-window.cjs`) :
   - Nouveau `evaluatePublicationCadence()` : `ON_CADENCE` / `PUBLICATION_OVERDUE` / `PENDING` / `UNKNOWN`, deadline libellé+20h (08:00Z), fail-closed sur tout timestamp involu/futur (aucune invention d'âge).
+
   - Nouveau `classifyProbeOutcome()` : publication manquante → `::error` + exit 1 (actionnable) ; âge hors SLA mais `ON_CADENCE` → `::warning` + exit 0 (plus de faux positif) ; échec fetch/parse → `::error` + exit 1.
+
   - `SLA_MINUTES` reste **900** (P0.67 : jamais abaissé). Probe strictement read-only (aucune écriture, aucun secret, aucun déclenchement de production).
+
 - **Workflow** (`.github/workflows/erddap-capture-window-monitor.yml`) : fenêtre `*/15 0-5` → `*/15 8-10` UTC. L'ancienne fenêtre aube n'échantillonnait que les heures où une source saine est brièvement dans le SLA et ne voyait jamais la publication ; en pratique GitHub ne la tirait que ~1×/jour (~06:47Z). La détection d'un dépôt manquant passe de ~19 h à ~15 min après la deadline 08:00Z.
 - **Tests** : `tests/unit/erddap-capture-window-monitor.test.cjs` étendu (cadence, classification des alertes, exit codes, verrou de la fenêtre cron 08:00Z). Tous les contrats existants conservés (SLA 900, read-only, paths-ignore, aucun secret). PASS. Vérification LIVE du probe : `age=1845m | OUTSIDE_SLA | cadence=ON_CADENCE` → exit 0, aucun faux positif.
 - **Réintégration PR #1568** (14 commits derrière main, CONFLICTING) : les 4 preuves SG-P1-001 sont archivées ; #1568 fermée en « superseded ». Le correctif canonical Punta Cana de #1568 n’est **pas** retenu (preuve ci-dessous) — décision documentée, pas une omission.
@@ -168,7 +198,9 @@
 - **Correction** : table insérée après `{trustRow}` dans la section V2 de PassStorefront (surface vue à 100 % des ouvertures paywall), même flag `compareTableOn`, même rollback `?premiumcompare=0`. Aucun prix/checkout touché.
 - **Preuve rendu réelle** (`scripts/premium-compare-render-check.mjs`, émulation iPhone 12, captures `.render-proof/premium-compare-{default,rollback}.png`) :
   - COMPARE_REACH=paywall · COMPARE_ROWS=["Verdict jour","Prévision 7 jours","Alerte si ta plage bascule","Détail complet de la plage"] · COMPARE_ALL4=yes
+
   - COMPARE_FORBIDDEN_IN_DOM=[] · COMPARE_REMOVED_ABSENT=all · COMPARE_ROLLBACK=absent · ERRORS=[] · COMPARE_PROD=PASS
+
 - **Tests** : esbuild exit 0 · build OK (4c1b034f) · budget 208.1 ≤ 210 Ko · smoke 4 tokens sur build frais.
 - **Méthode** : premier tour faussement négatif — un `vite preview` périmé servait un build antérieur en mémoire (diagnostic par hash d'asset). Toute preuve est relancée sur build frais avant merge.
 
@@ -178,13 +210,20 @@
 
 - **Défaut identifié** : la table « Compare Gratuit vs Premium » (PremiumModal.jsx) affichait 3 lignes non tenues :
   1. « Alertes push » gratuit ✗ — FAUX : le primer de statut est gratuit (Sargasses_PROD.jsx:7696 « On te prévient si ta plage change de statut. Gratuit. »), la cloche header et le toggle Compte sont ouverts à tous.
+
   2. « Historique 30j » premium ✓ — FAUX : aucune vue, aucun export, aucune API d'historique dans src/ (grep historique/history/export/csv/api = rien). Fonctionnalité inexistante.
+
   3. « Sans pub » gratuit ✗ premium ✓ — FAUX : aucune publicité n'est servie dans l'app (aucun adsbygoogle/AdSense/data-ad dans src/) ; laisser croire que le gratuit a des pubs est malhonnête.
+
   (+ « Prévision 3j » supprimée : palier fictif — la réalité est J+0 net, J1..J6 floutés, BeachSheet.jsx:541 `gated=!isPremium&&i>0`, CTA « Débloquer les 7 jours » :430.)
+
 - **Correction** (24 insertions, 6 suppressions, 1 fichier) :
   - Table finale = 4 lignes, toutes vérifiées dans le code : « Verdict jour » ✓/✓ · « Prévision 7 jours » ✗/✓ · « Alerte si ta plage bascule » ✓/✓ · « Détail complet de la plage » ✗/✓ (gate réel ChasseHome.jsx:851 `isPremium&&fullDetailOn()`).
+
   - Rollback `?premiumcompare=0` (const module `compareTableOn`, pattern SG_QS identique à passUIV2 — survit au nettoyage des deep-links `?paywall=1`).
+
   - Aucun prix, offre, caisse, checkout ou webhook touché. pricing.js intact.
+
 - **Tests réels** : esbuild exit 0 · `npm run build` OK · budget 208.1 ≤ 210 Ko (identique, aucune ressource ajoutée) · smoke 4 tokens (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`).
 - **Nettoyage** : 15 scripts temporaires tmp-*.cjs / tmp-prod-*.mjs supprimés.
 - **Rollback** : `?premiumcompare=0` masque la table (aucun autre effet).
@@ -207,8 +246,11 @@
 
 ## 2026-12-01 - coding_agent (OpenCode) ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬║ SG-CRO-AHA-002 P1 durcissement ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬║ branche agent/ux/sg-cro-aha-002-planb-hardening
 Ôö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£ÔûÆ├ö├Â┬úÔö£├é├ö├Â┬ú├ö├╗├┤├ö├Â┬ú├ö├▓├║├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬úÔö£┬¢## 2026-12-01 00:05 UTC ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼┬½ TASK-P0-FACTORY-V3-RESILIENCE (suite) : 3 dÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│fauts de la revue indÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│pendante corrigÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│s, chacun verrouillÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│ par un test (branche `agent/coding/TASK-P0-FACTORY-V3-RESILIENCE`)
+
 ├ö├Â┬╝├ö├Â├▒Ôö£├ÂÔö£ÔûôÔö£ÔòúÔö£├ÂÔö£├éÔö£├½## 2026-12-01 01:10 UTC Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« TASK-P0-FACTORY-V3-RESILIENCE (suite) : la CI r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óelle a eu raison contre mon test Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« course de verrou, r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åles suppos├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ós au lieu d'├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝├ö├▓├ÿtre prouv├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ós (PR #1563)
+
 ´╗┐## 2026-12-01 04:20 UTC ├ö├ç├Â TASK-P0-FACTORY-V3-RESILIENCE (suite) : revue ciblÔö£┬«e prÔö£┬«-fusion ├ö├ç├Â 1 DÔö£├½FAUT RÔö£├½EL trouvÔö£┬« sur la reprise aprÔö£┬┐s crash et corrigÔö£┬« (`PARKED` sans borne) Ôö¼├Ç PR #1563
+
 ﻿## 2026-12-01 05:05 UTC ÔÇö TASK-P0-FACTORY-V3-RESILIENCE (suite) : l'annonce de reprise ne pr├®c├¿de plus sa confirmation ÔÇö `recoverStale()` d├®tecte, `processJob()` annonce ┬À PR #1563
 
 - **D├®faut** : `recoverStale()` ├®crivait `job.resumed` (`attempts + 1`) et l'├®tat durable `retrying` pour **chaque** mission abandonn├®e d├®tect├®e, **avant** que `claim()` n'en prenne une ÔÇö or un cycle n'en reprend qu'une. Mesur├® sur l'ancien code (r├®introduction temporaire, restauration en `finally`) : **3 annonces pour 1 tentative consomm├®e** + un ├®tat durable fant├┤me `{"state":"retrying","attempts":2}` sur la mission non reprise. L'observabilit├® d├®mentait la file durable ; `maxAttempts` devenait illisible apr├¿s incident.
@@ -307,8 +349,11 @@
 - **Outil de preuve** : `scripts/planb-render-check.mjs` Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« rendu navigateur r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óel (mobile 390├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║Ôö£├ÂÔö£ÔûôÔö£Ôòæ844 + desktop 1440├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║Ôö£├ÂÔö£ÔûôÔö£Ôòæ900) avec horodatage satellite forc├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼├¡ 2 h ; compte les rendus du rail (1 attendu) et capture le badge LIVE.
 - **Preuve de rendu R├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│ELLE (v3, 2 surfaces ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║Ôö£├ÂÔö£ÔûôÔö£Ôòæ 3 contr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åles)** Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« `PLANB_RENDER=PASS`, `PLANB_ERRORS=[]`, sur le build de production servi par `vite preview` (aucune donn├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe publi├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe : fixture intercept├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe dans le navigateur, m├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝├ö├▓├ÿme technique que `ux-smoke.mjs`) :
   - Surface COMIC (deep-link SEO `/plages/plage-des-salines` Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª `BeachSheetComic`, chunk lazy `PlanBRail.jsx`) : observation 2 h + plage cible `avoid` Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª rail PR├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│SENT, rendu **unique** (`railInSheet=1`), badge honn├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝├ö├▓├ÿte ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö£Ôöé EN DIRECT ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬║ il y a 2 h ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿ├ö├Â┬úÔö£├é├ö├Â┬ú├ö├╗├┤├ö├Â┬ú├ö├▓├║, 3 plages propres r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óelles (Plage de la Fran├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£┬¬aise Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« Fort-de-France, env. 8 min, 82/100 ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö£Ôöé le + s├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬ú├ö├╗├┤├ö├Â┬ú├ö├▓├║r ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿ├ö├Â┬úÔö£├é├ö├Â┬ú├ö├╗├┤├ö├Â┬ú├ö├▓├║ ; Anse Madame Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« Schoelcher, env. 12 min, 82/100). Contr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åle n├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ógatif 30 h Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª rail ABSENT + bandeau `beach-sheet-forecast-paused`. Rollback `?planb=0` Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª rail ABSENT.
+
   - Surface CHASSE (d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ófaut prod `chasse=true`, clic pin carte Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª `ChasseDetail` `.lc-detail-planb`) : 2 h Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª rail PR├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│SENT, 3 cartes r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óelles (Anse Caritan, Plage du Bourg (Sainte-Anne), Plage des Boucaniers Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« toutes 72/100, ~4 km), libell├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö£Ôöé Plages propres les plus proches, v├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órifi├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óes au satellite ce matin. ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿ├ö├Â┬úÔö£├é├ö├Â┬ú├ö├╗├┤├ö├Â┬ú├ö├▓├║, fra├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│cheur ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö£Ôöé Observation satellite r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ócente. ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿ├ö├Â┬úÔö£├é├ö├Â┬ú├ö├╗├┤├ö├Â┬ú├ö├▓├║. Contr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åle n├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ógatif 30 h Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª ABSENT + ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö£Ôöé Observation il y a 30 h : historique, pas un verdict actuel. ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿ├ö├Â┬úÔö£├é├ö├Â┬ú├ö├╗├┤├ö├Â┬ú├ö├▓├║. Rollback `?planbcomic=0` Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª ABSENT.
+
   - Bug de preuve corrig├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó en route : la surcouche auto-ouverte WeekHub doit ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝├ö├▓├ÿtre ferm├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe par SA croix (`.wk-close`) Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« un `Escape` ou un s├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ólecteur g├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ón├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órique fermait la fiche elle-m├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝├ö├▓├ÿme et masquait le rail.
+
 - **Gate de ship (branche hardening)** : `esbuild` exit 0 ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬║ `npm run build` exit 0 ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬║ `check-bundle-budget.cjs` **208,1 Ko Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│Ôö£├ÂÔö£├éÔö¼├║Ôö£├ÂÔö£ÔòùÔö£├Ñ 210 Ko** (exit 0) ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬║ `ux-smoke.mjs` exit 0, 4 tokens litt├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óraux (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`) ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬║ `npm test` **222/222 fichiers OK** (exit 0).
 - **├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ótat r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óel des donn├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óes au moment du contr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åle** : payload `public/api/copernicus/sargassum.json` `erddapTimestamp` 2026-11-30T12:00:00Z (~20 h) Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª l'app sert honn├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝├ö├▓├ÿtement le r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ógime dat├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó : pas de verdict actif, pas de pr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óvisions, pas de Plan B (contrat P0 tenu en production, pas de fake freshness).
 - **Interdits respect├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ós** : aucun changement de prix, offre, checkout, paiement, webhook, secret. Rollback disponible : `?planb=0`.
@@ -362,25 +407,41 @@ D├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôò�
 
 - **├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£┬¬1 Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« garde-fou identifiants secrets** (PR #1247 Draft) : `scripts/scan-hardcoded-credentials.cjs`
   (6 r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½gles, classifieur caract├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½re par caract├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½re, masque d'empreinte, exit 1 sur finding) +
+
   14 sondes de test. CI `138/138`, `scanned=970 findings=0`. Bug latent d'offset corrig├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó au passage :
+
   la construction `line.length + 1` d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órivait de 1 par ligne CRLF et MASQUAIT de vrais secrets.
+
   Reste ouvert : la source autoritaire `sg-payments` n'est pas dans le d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óp├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åt (0 occurrence des 5
+
   marqueurs) Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« aucun miroir invent├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó ; corrections F1-F3/F5-F7 et rotation ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼├¡ faire avec le fondateur.
+
 - **├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£┬¬4 Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« purge analytics fail-closed** (PR #1252 Draft) : le cron appelait le script de purge en
   destructeur PAR D├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│FAUT, 4├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║Ôö£├ÂÔö£ÔûôÔö£Ôòæ/jour, sans identit├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó d'op├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órateur ; le dernier DELETE r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óel est parti en
+
   `return=minimal` (nombre supprim├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó inconnaissable). Dry-run d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ósormais par d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ófaut, `--execute` exige
+
   `--approved-by=<identit├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó>`, plancher `--days` ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼├¡ 90 j, `return=representation`+`select=id` recoup├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó
+
   avec `content-range` (arr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝├ö├▓├ÿt imm├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ódiat sur ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ócart), re-comptage post-boucle. Workflow : input
+
   `purge_analytics` (d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ófaut false, mod├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½le `relance-gap`), cron en dry-run, chemin manuel portant
+
   `github.actor`. Tests 7Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª22 + 17 nouveaux assertions ; falsification CAUGHT ; CI `139/139`.
+
 - **├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£┬¬5 Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« fra├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│cheur avant paiement SOS** (PR #1243 Draft) : `handleBuy` n'├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ómet plus
   `window.__sosHandleBuyCalled`/`track`/`POST /api/mollie` si `observationCurrent !== true`.
+
   CTA maintenu actif (assert├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó par l'E2E) Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª blocage explicite au clic.
+
 - **├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£┬¬7 Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ógression `main`** (PR #1244 fusionn├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe) : regex de chemin natif dans
   `region-seo-methodology-scope.test.cjs`.
+
 - **Mesur├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó et ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼├¡ retenir** : budget bundle ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼├¡ **210.0 / 210 Ko, marge nulle** ; SLA de fra├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│cheur en
   RUPTURE sur les 6 r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ógions (`erddapTimestamp` 2026-10-27T12:00:00Z Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª 10 828 min pour un SLA de
+
   900 min) alors que les API publient `stale: false`. ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£┬¬2/├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£┬¬3 restent bloqu├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óes faute d'autorisation.
+
   Aucune action de production, aucun d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óploiement, aucun merge sur `main` hors ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£┬¬7.
 
 ---
@@ -417,6 +478,7 @@ D├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôò�
 - R├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ógression prod SOS corrig├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe : .sg-fab (fond encre !important) strippait le gradient or inline Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª classe d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ódi├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe .sg-soscta armur├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe.
 - Tests : 
 pm test 43/43 OK ; build exit 0 ; budget 209.1/210 Ko gzip ; esbuild OK ; parcours Playwright mobile+desktop (consentementÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ªCTAÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ªTrouvePlageÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ªretour carte) 0 erreur JS.
+
 - Nouveau test de verrouillage 	ests/ux-first-screen-cta.test.cjs (CTA, i18n, rollback, --sg-consent-h, onClose, SOS).
 # .ai/changelog.md Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« Historique des changements agents
 
@@ -430,42 +492,72 @@ pm test 43/43 OK ; build exit 0 ; budget 209.1/210 Ko gzip ; esbuild OK ; parcou
 
 - Contrat v3 (blocage circulaire r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ósolu, protections conserv├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óes) :
   `PREDEPLOY_ELIGIBLE` (check-runs CI `test-frontend`+`perf` verts SUR LE SHA
+
   exact, via API GitHub Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« preuve authentique, rien de simul├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó) autorise le
+
   d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óploiement ; `DEPLOYED_PENDING_VERIFICATION` tant que le contr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åle
+
   post-d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óploiement n'a pas tourn├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó ; `PRODUCTION_VERIFIED` uniquement via
+
   attestation compl├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½te committ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe (preuves r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óelles scell├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óes au SHA) ;
+
   `NOT_PROVEN`/`FAILED` = refus. Attestation pr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ósente-mais-invalide Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬╝├ö├▓├ªÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª REFUS
+
   dur, aucun repli predeploy. Hors-ligne local Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬╝├ö├▓├ªÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª REFUS (jamais d'autorisation).
+
 - Composants factory adopt├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ós et R├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│ELLEMENT branch├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ós (propri├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ótaire identifi├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó :
   session automation concurrente du 2026-10-08, fichiers stables) :
+
   `lib/scope-guard.cjs` (validation de scope), `pr-automation.cjs` (R├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│PAR├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│ :
+
   erreur de syntaxe ligne 28 + doublons, s├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ócurit├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó WIP anti-`git add -A`,
+
   extraction PR par URL, c├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║Ôö£├ÂÔö£├éÔö£┬«blage job-trace), `ci-certification-audit.cjs` +
+
   `deploy-audit.cjs` (branch├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ós comme ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ótapes gate dans ci-tests.yml),
+
   `post-deploy-verify.cjs` (R├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│PAR├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│ : contrat paiement r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óel POST
+
   `__payment_smoke__`Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª400, GA4 par r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ógion depuis regions/*.json, ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ótats
+
   VERIFIED/NOT_VERIFIED/FAILED, `--report`, `--job`), `lib/job-trace.cjs`
+
   (utilis├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó tel quel par pr-automation, post-deploy-verify et les workflows).
+
 - Workflows : `cloudflare-production.yml` gate = token `GH_TOKEN` + permission
   `checks: read`, trace `job_id=job-<run>-<attempt>` upload├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe en artefact ;
+
   nouveau job `post-deploy-verify` (needs: deploy) avec rapport
+
   `post-deploy-report.json` + summary. `ci-tests.yml` : + audits de c├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║Ôö£├ÂÔö£├éÔö£┬«blage.
+
 - S├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ócurit├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó gouvernance : une ATTESTATION FORG├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│E d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ótect├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe en critique sur le
   d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óp├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åt r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óel (attestations/2f21d8edÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼ÔòØ.json, cr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe par processus concurrent,
+
   hashes de fichiers sources pr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ósent├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ós comme preuves) Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª le verrou l'a REFUS├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│E
+
   (comportement prouv├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó) ; fichier mis en quarantaine non destructive
+
   `.ai/certification/quarantine-2026-10-09/` (conserv├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó pour audit).
+
 - Tests : predeploy-gate 8/8, deploy-binding 22/22, certification-status 20/20,
   suite compl├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½te npm test 13/13.
+
 - Cha├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│ne E2E prouv├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe sur cette PR m├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝├ö├▓├ÿme (job_id corr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ól├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó, livraison autoris├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe,
   post-v├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órification r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óelle) Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ótails dans le rapport de mission.
 
 **Fichiers :** `scripts/CHECK_certification_status.cjs`,
+
 `scripts/lib/certification-gate.cjs`, `scripts/autopilot/{pr-automation,
+
 post-deploy-verify,ci-certification-audit,deploy-audit}.cjs`,
+
 `scripts/autopilot/lib/{job-trace,scope-guard}.cjs`,
+
 `.github/workflows/{cloudflare-production,ci-tests}.yml`, `.gitignore`,
+
 `tests/unit/certification/{predeploy-gate,deploy-binding}.test.cjs`,
+
 `.ai/certification/quarantine-2026-10-09/`, `AGENTS.md`, `.ai/changelog.md`.
 
 ---
@@ -476,53 +568,94 @@ post-deploy-verify,ci-certification-audit,deploy-audit}.cjs`,
 
 - **Contrat v2 Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« autor├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óf├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órence r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ósolue** : un manifeste versionn├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó ne peut pas
   contenir le SHA de son propre commit. D├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ósormais
+
   `.ai/certification/attestations/<sha-produit>.json` (version 2, `target` ==
+
   nom du fichier) est port├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe par des commits ult├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órieurs **ne touchant que
+
   `.ai/certification/`**. Le mode deploy remonte HEAD (first-parent) en sautant
+
   ces commits pour trouver le **commit produit effectif** ; tout commit de code
+
   non attest├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó (ou m├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝├ö├▓├ÿlant code+attestation) redevient la cible et bloque.
+
 - **Deux contr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åles s├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ópar├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ós** dans `scripts/CHECK_certification_status.cjs` :
   `--mode pr` (Contr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åle A, CI PR : vocabulaire strict + coh├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órence attestations,
+
   TOL├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼ÔòØRE NOT_PROVEN Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« une r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óparation de gouvernance reste mergeable) et
+
   `--mode deploy` (Contr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åle B, strict : trois PASS + sha256 + scellement SHA +
+
   p├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óremption + r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½gles PRODUCTION/BUSINESS ; `--commit`/`--now` ignor├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ós Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« aucune
+
   option ne contourne le refus). Mode `manifest` historique inchang├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó (20/20
+
   tests de la mission 1 toujours verts).
+
 - **Chemins ferm├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ós** (emplacements exacts) :
   - `.github/workflows/cloudflare-production.yml` : job `certification-gate`
+
     (Contr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åle B) + `needs: [build, certification-gate]` sur `deploy` (wrangler
+
     Worker) et `deploy-pages` (wrangler-action Pages). Pas de needs, pas
+
     d'upload, pas de secrets ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ócrits.
+
   - `scripts/manual-ftp-deploy.cjs` : `assertDeployCertified()` ex├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ócut├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó AVANT
+
     `loadProjectEnv()` et toute connexion basic-ftp/fastDeploy Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« couvre
+
     `npm run ftp-deploy|deploy-files|deploy-provision` et tous les workflows
+
     appelants (`weekly-optimize.yml`, `weekly-seo-automation.yml`,
+
     `provision-barbados.yml`) qui re├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£┬¬oivent en outre une ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ótape gate visible
+
     (`Certification gate (deploy)` avant l'├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ótape deploy).
+
   - `daily-copernicus.yml` : deploy FTP D├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│J├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼Ôòæ d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ósactiv├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó en amont (commentaire
+
     ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö£Ôöé Legacy FTP deploy disabled Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« handled by cloudflare-production.yml ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿ├ö├Â┬úÔö£├é├ö├Â┬ú├ö├╗├┤├ö├Â┬ú├ö├▓├║) ;
+
     aucun upload restant dans ce workflow.
+
   - `scripts/autopilot/lib/gitops.cjs::enableAutoMerge` : l├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½ve
+
     `CERTIFICATION_REFUSED` avant tout `gh pr merge --auto` (aucun appelant
+
     actif aujourd'hui Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« chemin futur ferm├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó).
+
   - `ci-tests.yml` : ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ótape Contr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åle A apr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½s `npm test`.
+
 - Tests : `tests/unit/certification/deploy-binding.test.cjs` Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« 20 sc├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ónarios sur
   fixtures git isol├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óes en %TEMP% (commits PÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ªZ distincts, refus SHA non
+
   attest├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó, hash alt├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ór├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó, attestation forg├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe, gate FTP r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óel arr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝├ö├▓├ÿt├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó en 720 ms
+
   sans connexion, enableAutoMerge refus├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó avant gh, c├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║Ôö£├ÂÔö£├éÔö£┬«blage workflow v├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órifi├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó).
+
   Suite compl├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½te : 12/12 fichiers OK.
+
 - ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│tat honn├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝├ö├▓├ÿt : d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óp├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åt r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óel `--mode deploy` = NOT_PROVEN (exit 1) Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« aucune
   attestation LIVE n'existe ; `--mode pr` = OK (exit 0).
+
 - Reste dans cette mission : protection API de `main` + merge de cette PR
   (r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ósultats API dans le rapport de mission).
 
 **Fichiers modifi├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ós :** `scripts/CHECK_certification_status.cjs`,
+
 `scripts/lib/certification-gate.cjs` (nouveau), `scripts/manual-ftp-deploy.cjs`,
+
 `scripts/autopilot/lib/gitops.cjs`, `scripts/autopilot/verify.cjs`,
+
 `.github/workflows/{ci-tests,cloudflare-production,weekly-optimize,weekly-seo-automation,provision-barbados}.yml`,
+
 `tests/unit/certification/{check-certification-status,deploy-binding}.test.cjs`,
+
 `.ai/certification/status.json`, `.ai/certification-report-template.md`,
+
 `AGENTS.md`, `.ai/changelog.md`. (`src/Sargasses_PROD.jsx` : modification
+
 pr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óexistante hors p├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órim├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½tre, laiss├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe non commit├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe.)
 
 ---
@@ -533,27 +666,45 @@ pr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôò
 
 - R├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ócriture de `scripts/CHECK_certification_status.cjs` : le fichier pr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óc├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ódent se
   contentait de lire des lignes `TECHNICAL: PASS` dans `.ai/current_state.md`,
+
   ce que la directive interdit explicitement. Nouveau contrat machine :
+
   `.ai/certification/status.json` (version 1, `controlledCommit` sha40) +
+
   preuves `path`+`sha256` dont le contenu doit sceller le commit contr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├ål├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó.
+
   Blocages : statut absent/invalide/ambigu (seules valeurs `PASS`/`FAIL`/`NOT_PROVEN`),
+
   preuve absente/illisible/p├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órim├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe (>31 j) ou non v├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órifiable (hash), preuve
+
   rattach├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼├¡ un autre commit, preuve `simulated:true`, `tr_test_`/paymentMode!=live
+
   pour PRODUCTION, m├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ótriques historiques (>31 j) ou non attribuables pour BUSINESS.
+
   Toute erreur (lecture, JSON, argument, commit introuvable) Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª exit 1. Jamais de doute Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª promotion.
+
 - `scripts/autopilot/verify.cjs` : la correction amont (test de contrat absent :
   SKIP Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª FAIL) est conserv├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe ; ajout d'un filet : toute erreur interne de
+
   v├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órification produit un ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óchec explicite `{ok:false, failedStep:'internal-error'}`
+
   + exit 1 (jamais de crash muet).
+
 - `.ai/certification-report-template.md` : r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½gle absolue des valeurs autoris├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óes,
   contrat machine associ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó, fence d'exemple referm├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe.
+
 - `.ai/certification/status.json` : baseline honn├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝├ö├▓├ÿte Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« TECHNICAL / PRODUCTION /
   BUSINESS = `NOT_PROVEN` (aucune preuve LIVE v├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órifiable n'existe dans le d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óp├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åt ;
+
   `MOLLIE_TEST_CERTIFICATION.md` = 15/15 sc├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ónarios en mode TEST, ne valide
+
   jamais PRODUCTION).
+
 - Tests : `tests/unit/certification/check-certification-status.test.cjs`
   (20 sc├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ónarios sur fixtures isol├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óes en %TEMP%, aucune preuve r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óelle touch├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe).
+
   R├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ósultat r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óel : 20/20 conformes ; `npm test` global 11/11 fichiers OK ;
+
   verdict r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óel du d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óp├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åt : `NOT_PROVEN` (exit 1).
 
 **Tra├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£┬¬abilit├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó des chemins de promotion (audit 2026-10-08, v├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órifi├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó par `gh api`) :**
@@ -569,13 +720,21 @@ pr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôò
 | 7 | Production (v├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órification post-deploy) | `live-production-sentinel` observe seulement | D├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ótecte, ne bloque pas | Alerte + rollback conditionn├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó au verdict CHECK | NON FERM├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│ |
 
 **D├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óclaration d'honn├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝├ö├▓├ÿtet├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó (r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½gle de la directive) :** un script autonome ne
+
 suffit pas ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼├¡ verrouiller le d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óp├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åt. Les chemins r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óels de merge et de d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óploiement
+
 **n'ex├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ócutent pas** le contr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åle ci-dessus ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼├¡ cette date, et leur fermeture exige
+
 des modifications de configuration GitHub (protection de branche, required
+
 checks) et des workflows Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« changements interdits pendant cette phase et/ou
+
 requ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órant un acc├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½s d'administration. **Le verrouillage global du d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óp├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åt est donc
+
 d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óclar├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó `NOT_PROVEN`.** Actions humaines restantes list├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óes dans le rapport de
+
 session. Aucun merge, deploy ou changement de configuration de production
+
 n'a ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ót├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó effectu├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó.
 
 **Fichiers modifi├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ós :**
@@ -595,8 +754,11 @@ n'a ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ô
 
 - Added 3 header variants to ComicPaywall:
   - **scene** (default): golden-hour scene with Veilleur character (existing)
+
   - **constel**: constellation map with beach stars + Veilleur mood (from pwConstel A/B)
+
   - **beat**: beat panel style with 3 feature cards (from PanelStoryEngine)
+
 - Variants selectable via `?pwheader=scene|constel|beat` query param
 - Build generates only current region's variant (MQ or GP) Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« prevents cross-region content leakage
 - All variants share identical CTA/payment logic (zero logic changes)
@@ -611,6 +773,7 @@ PR: #810 (auto-merged)
 ## 2026-10-05 Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« coding_agent (OpenCode)
 
 **Audit de gouvernance et verrouillage certification :**
+
 - Audit initial : trois d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ófautsstructurels identifi├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ós (A. pas de contr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£Ôòæ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬ú├ö├╗├åle global, B. preuve absente ignor├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óe, C. gel non garanti)
 - Cr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óation de `scripts/CHECK_certification_status.cjs` : verrouillage fail-closed des trois certifications ind├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ópendantes (TECHNICAL / PRODUCTION / BUSINESS)
 - Correction de `scripts/autopilot/verify.cjs` : passage en fail-closed Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« test absent Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óchec (plus de SKIP)
@@ -641,6 +804,7 @@ PR: #810 (auto-merged)
 ## 2026-10-04 Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« principal_agent (OpenCode)
 
 **Suite de l'audit governance :**
+
 - V├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬órification des trois barri├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£├éÔö£├½res ind├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ópendantes non encore int├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ógr├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óes dans les runners en cours
 - Test du sc├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ónario n├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ógatif : suppression volontaire d'une preuve Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª le script CHECK renvoie `exit 1` et bloque la promotion
 - Confirmation que `verify.cjs` ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óchec maintenant les tests d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬óclar├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ós `SKIP` par d├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ófaut (passage en FAIL)
@@ -693,10 +857,15 @@ PR: #810 (auto-merged)
 - Nettoyage complet fichiers debug/temp : `scripts/temp/`, `tests/screenshots/`, `debug-logs/`, `ui-audit-results/`, scripts debug
 - Gate de ship complet valid├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ó :
   - Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ªÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬í `npm run build` Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« exit 0
+
   - Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ªÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬í `check-bundle-budget` Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« 202.4 Ko gzip Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬╝Ôö¼├│Ôö£├ÂÔö£├éÔö¼├║Ôö£├ÂÔö£ÔòùÔö£├Ñ 210 Ko
+
   - Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ªÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬í PHP lint Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« 7 fichiers OK (mollie, paypal, widget, b2b-trial)
+
   - Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ªÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬í `ux-smoke.mjs` Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« 4 tokens : `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`
+
   - Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ªÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬í `regions/index.cjs` Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« 6 r├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼┬ógions valides
+
 - MAJ `.ai/current_state.md` + `.ai/tasks.md` (handoff)
 
 **Files :** `src/ArchipelView.jsx`, `scripts/lib/coast-zones.js`, `.ai/current_state.md`
@@ -719,11 +888,13 @@ PR: #810 (auto-merged)
 ## 2026-07-30 Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬« coding_agent (Claude Code)
 
 **Payment grouping fixes :**
+
 - Classified Mollie API errors (user-friendly fr/en/es)
 - Terminal status handling (canceled/expired/failed)
 - Redirecting UI overlay (spinner + "Ne ferme pas")
 
 **Fix Boogyman string :**
+
 - `msg` Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬¬Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├ª `errMsg` in `=lse` fallback
 
 **Files :** `mollie.php`, `PremiumModal.jsx`, `Sargasses_PROD.jsx`
