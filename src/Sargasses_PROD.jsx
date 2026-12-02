@@ -11637,8 +11637,10 @@ export default function App(){
   })
   const[view,setView]=useState("map") // map | list | learn | premium
   // A/B home_hero_v2 : hero V2 PROMU à 100 % (arbitrage fondateur 2026-12-02,
-  // BUG-2026-021 voie 1 — entrée AB_FREEZE_MAP "home_hero_v2":"hero"). Ex-commentaire
+  // BUG-2026-021 voie 2 — entrée AB_FREEZE_MAP "home_hero_v2":"hero"). Ex-commentaire
   // mensonger : il annonçait « 10 % » alors que le mécanisme servait 0 %.
+  // Le hero est un BANDEAU en haut de l'écran (HomeHeroV2, z 1425) : la carte
+  // s'auto-ouvre DERRIÈRE lui et reste tappable (pas de garde anti-Archipel).
   // ?homeherov2=1 force le variant ; ?homeherov2=0 force le control (rollback).
   const homeHeroV2=(()=>{try{const q=window.location.search;if(/[?&]homeherov2=1/.test(q))return"hero";if(/[?&]homeherov2=0/.test(q))return"control";return abVariant("home_hero_v2",["control","hero"],[0,1])}catch(_){return"control"}})()
   const[search,setSearch]=useState("")
@@ -12434,8 +12436,10 @@ export default function App(){
   const[showSolutions,setShowSolutions]=useState(()=>{try{return /[?&]solutions=1/.test(window.location.search)}catch(_){return false}})
   // L'Archipel du Veilleur (monde SVG libre pan/zoom, tournoi gagnant). QA ?archipel=1.
   const[showArchipel,setShowArchipel]=useState(()=>{try{return /[?&](archipel|view3d)=1/.test(window.location.search)}catch(_){return false}})
-  // Hero V2 (A/B home_hero_v2) : dismissal local session. Le hero above-the-fold ne doit
-  // JAMAIS etre vole par l'auto-open Archipel (navWorld=true) ni par le cache premap.
+  // Hero V2 (A/B home_hero_v2) : dismissal local session. Depuis l'arbitrage
+  // BUG-2026-021 « voie 2 » (2026-12-02) le hero est un BANDEAU en haut : il n'a plus
+  // besoin de garde contre l'auto-open Archipel (la carte s'ouvre derrière lui) ni
+  // contre le cache premap (le bandeau est au-dessus du cache, z 1425 > 1019).
   const[heroDismissed,setHeroDismissed]=useState(false)
   // A/B nav_world : le cohort "world" ATTERRIT dans l'Archipel par defaut (le monde
   // DEVIENT le produit principal, plus un flag cache). 50/50, control = carte actuelle.
@@ -12571,13 +12575,18 @@ export default function App(){
   // landings (hero/prev/clean/alertes/station : early-return comme avant).
   useLayoutEffect(()=>{
     if(!navWorld||archAutoRef.current)return
-    // Hero V2 a l'ecran : lui seul decide de la sortie (CTA carte / fermeture). Sans cette
-    // garde, l'auto-open Archipel demontait le hero avant le premier paint (gate !showArchipel).
-    if(homeHeroV2==="hero"&&!heroDismissed)return
+    // AUCUNE garde hero ici (arbitrage fondateur 2026-12-02, BUG-2026-021 « voie 2 ») :
+    // le hero est un BANDEAU en haut de l'écran, la carte s'auto-ouvre DERRIÈRE lui.
+    // L'ancienne garde `if(homeHeroV2==="hero"&&!heroDismissed)return` bloquait
+    // setShowArchipel(true) → la carte n'était JAMAIS montée (0 pin au premier paint,
+    // mesuré : 53 pins après dismiss). Carte-first = la carte EST le premier écran.
     if(showHero||showMapIntro||showPrevLanding||showCleanList||showAlertHub||selectedBeach||showPremium||showSolutions||showWorld||showArchipel||showStation)return
     if(view!=="map"||!(allBeaches&&allBeaches.length>=3))return
     archAutoRef.current=true;setShowArchipel(true);try{track("sg_archipel_open",{from:"nav_world_default"})}catch(_){}
-  },[navWorld,showHero,showMapIntro,showPrevLanding,showCleanList,showAlertHub,view,allBeaches,selectedBeach,showPremium,showSolutions,showWorld,showArchipel,showStation,heroDismissed,homeHeroV2])
+  // heroDismissed/homeHeroV2 volontairement SORTIS des deps : le corps de cet
+    // effet ne les lit plus (bandeau « voie 2 »), les garder laisserait croire à
+    // une garde fantôme (BUG-2026-021).
+  },[navWorld,showHero,showMapIntro,showPrevLanding,showCleanList,showAlertHub,view,allBeaches,selectedBeach,showPremium,showSolutions,showWorld,showArchipel,showStation])
   // ENGAGEMENT CONTINU : à chaque changement d'écran, on clôt la mesure du précédent
   // (temps/actions/inactivité/scroll/ennui) → GA4. C'est la donnée qui fait "réfléchir" le produit
   // (où ça bloque, où ça s'ennuie), à chaque étape. Voir engInit/engScreen/engFlush.
@@ -14060,10 +14069,15 @@ export default function App(){
           </div>
         )})()}
 
-        {/* HOME HERO V2 — PROMU 100 % (arbitrage fondateur 2026-12-02, BUG-2026-021 voie 1).
-            Ex-« A/B home_hero_v2 (10% traffic) » : l'entrée AB_FREEZE_MAP manquait, le
-            tirage réel était 0 %. Rollback ?homeherov2=0. */}
-        {homeHeroV2==="hero"&&view==="map"&&!selectedBeach&&!showPremium&&!showHero&&!showWorld&&!showArchipel&&!heroDismissed&&(
+        {/* HOME HERO V2 — BANDEAU au-dessus de la carte (arbitrage fondateur 2026-12-02,
+            BUG-2026-021). Ex-« A/B home_hero_v2 » : l'entrée AB_FREEZE_MAP manquait, le
+            tirage réel était 0 %. Promotion 100 % + bandeau non bloquant : la carte est
+            montée derrière (auto-open Archipel SANS garde hero), visible et tappable.
+            Volontairement SANS `!showArchipel` dans le prédicat : le bandeau survit à
+            l'ouverture de la carte (sinon il serait démonté au premier paint). Sorties :
+            `.hh-close`, le CTA secondaire « Voir l'état des plages », ou l'ouverture d'une
+            fiche (selectedBeach). Rollback ?homeherov2=0. */}
+        {homeHeroV2==="hero"&&view==="map"&&!selectedBeach&&!showPremium&&!showHero&&!showWorld&&!heroDismissed&&(
           <ErrBound fallback={null}><Suspense fallback={null}>
             <LazyHomeHeroV2 lang={lang} sargData={sargData} island={island}
               onPremium={(src)=>{try{track("sg_home_hero_cta_click",{source:src})}catch(_){};openPremium(src)}}
@@ -14852,9 +14866,12 @@ export default function App(){
         {/* Cache anti-premap : sombre plein écran tant que la carte-monde par défaut est EN
             ATTENTE d'ouverture (data → showArchipel via layoutEffect gaté allBeaches>=3).
             Masque le rendu de base (fond + bande orange dorée) sous z1020 → sombre uniforme
-            → carte. Prédicat = miroir de l'auto-open (moins allBeaches). ?premapcover=0. */}
+            → carte. Prédicat = miroir de l'auto-open (moins allBeaches). ?premapcover=0.
+            Cohabite avec le hero V2 (BUG-2026-021 « voie 2 ») : le bandeau hero (z 1425)
+            est AU-DESSUS du cache (1019) → bandeau papier sur fond sombre le temps que
+            la carte s'ouvre. Plus d'exception hero ici (elle ramenait le flash « bande
+            orange dorée » que ce cache existe justement pour masquer). */}
         {!premapCoverOff&&!premapDone&&navWorld&&view==="map"&&!showArchipel
-          &&!(homeHeroV2==="hero"&&!heroDismissed)
           &&!showHero&&!showMapIntro&&!showPrevLanding&&!showCleanList&&!showAlertHub
           &&!selectedBeach&&!showPremium&&!showSolutions&&!showWorld&&!showStation&&(
           homeVidOff

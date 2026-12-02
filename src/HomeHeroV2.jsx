@@ -16,16 +16,19 @@
  *   golden-hour. Zéro emoji OS (pictos SVG), zéro image/vidéo IA, zéro donnée
  *   inventée (la fraîcheur vient de lcLastObservationLabel, fail-closed).
  *
- * EMPILEMENT (bug corrigé 2026-11-28) : le hôte rend ce hero DANS le conteneur
- *   `.sg-screen-1-hero` (flex column, height:100%, overflow:hidden) qui contient
- *   AUSSI `.sg-screen-2-map` (position:absolute, z-auto) peinte en dernier, PLUS
- *   un wrapper `.sg-map-chrome` en z-index:700 (barre îles MQ/GP, langues,
- *   champ recherche), ainsi qu'une pastille d'onboarding en z=1400
- *   ("Tape une plage", pointer-events:none) et les FAB cartes en 960/1030.
- *   D'où `position:relative;z-index:1425` sur la racine — au-dessus de TOUTE
- *   la chrome carte, SOUS la bannière cookies (1600) et la Fab thème (99998) —
- *   `max-height:100svh;overflow-y:auto` : sur 380 px, le hero scrolle
- *   INTERNEMENT au lieu d'être coupé par le conteneur hôte.
+ * EMPILEMENT — BANDEAU, PAS ÉCRAN PLEIN (arbitrage fondateur 2026-12-02,
+ * BUG-2026-021 « voie 2 »). Le hôte rend ce hero DANS le conteneur
+ * `.sg-screen-1-hero` (flex column, height:100%, overflow:hidden) qui contient
+ * AUSSI la carte (`LazyWorldMapView` via showArchipel, `position:absolute`,
+ * inset:0), le wrapper `.sg-map-chrome` en z-index:700 (barre îles MQ/GP,
+ * langues, champ recherche — ancré en BAS de l'écran), les FAB cartes en
+ * 960/1030 et une pastille d'onboarding en z=1400 ("Tape une plage").
+ * Le hero est donc un BANDEAU ancré en HAUT (`position:absolute;top:0;
+ * z-index:1425;max-height:min(58svh,560px);overflow-y:auto`) : la carte est
+ * montée, VISIBLE et TAPPABLE autour de lui (atterrissage CARTE-FIRST
+ * conservé — cf. Sargasses_PROD.jsx « on atterrit sur la CARTE »).
+ * `z-index:1425` reste SOUS la bannière cookies (1600, obligation légale,
+ * doit rester cliquable) et sous la Fab thème (99998) — ne PAS dépasser 1599.
  *
  * MOTION : chaque animation a un plancher `prefers-reduced-motion` (bas de HH_CSS).
  */
@@ -62,28 +65,33 @@ const statusChip = (status) =>
    auto-contenu et préfixé `hh-` : zéro fuite dans le reste de l'app. */
 const HH_CSS = `
 /* z-index:1425 CALIBRÉ (sonde navigateur 2026-11-28) — pile mesurée DANS
-   .sg-screen-1-hero : chrome carte (sg-map-chrome 700) · FAB sg-fab (960/1030) ·
-   pastille onboarding "Tape une plage" (1400, pointer-events:none) · bannière
-   cookies (1600) · Fab thème (99998). 1425 couvre TOUTE la chrome carte —
-   pastille d'onboarding comprise (elle n'a aucun sens au-dessus du hero) —
-   tout en restant SOUS la bannière cookies (obligation légale, doit rester
-   cliquable) et sous la Fab thème (99998, toujours accessible). Contrepartie
-   assumée : les FAB cartes (960/1030) sont masquées pendant le hero — les
-   sorties sont la croix du hero ET le CTA secondaire "Voir l'état des plages".
-   Ne PAS dépasser 1599 : la bannière cookies doit survivre. */
-.hh-root{position:relative;z-index:1425;box-sizing:border-box;width:100%;min-height:100svh;max-height:100svh;overflow-y:auto;overscroll-behavior:contain;background:${PAPER};color:${INK};padding:18px 16px calc(30px + env(safe-area-inset-bottom));font-family:"Bricolage Grotesque",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+   .sg-screen-1-hero : chrome carte (sg-map-chrome 700, ancrée en BAS) · FAB
+   sg-fab (960/1030, en bas) · pastille onboarding "Tape une plage" (1400,
+   pointer-events:none) · bannière cookies (1600) · Fab thème (99998).
+   Depuis l'arbitrage BUG-2026-021 « voie 2 » (2026-12-02), le hero n'est PLUS
+   un écran plein : c'est un BANDEAU ancré en HAUT (position:absolute;top:0)
+   qui ne couvre que la partie haute de l'écran. La chrome carte (bas), les FAB
+   et la pastille restent donc visibles et cliquables ; la carte est montée
+   derrière. 1425 reste SOUS la bannière cookies (obligation légale, doit
+   rester cliquable) et sous la Fab thème. Ne PAS dépasser 1599. */
+.hh-root{position:absolute;top:0;left:0;right:0;z-index:1425;box-sizing:border-box;width:100%;max-height:min(58svh,560px);overflow-y:auto;overscroll-behavior:contain;background:${PAPER};color:${INK};padding:12px 16px 16px;font-family:"Bricolage Grotesque",system-ui,sans-serif;-webkit-font-smoothing:antialiased;border-bottom:3px solid ${INK};border-radius:0 0 20px 20px;box-shadow:0 5px 0 rgba(13,13,13,.18)}
 .hh-root *{box-sizing:border-box}
 .hh-bg{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(115% 75% at 90% -12%,rgba(255,213,116,.40) 0%,rgba(255,213,116,0) 58%),radial-gradient(95% 55% at 4% 104%,rgba(30,200,176,.15) 0%,rgba(30,200,176,0) 62%),radial-gradient(circle at 1px 1px,rgba(13,13,13,.06) 1px,transparent 1.7px);background-size:auto,auto,8px 8px}
-.hh-inner{position:relative;z-index:1;display:flex;flex-direction:column;flex:1 1 auto;min-height:100%}
-.hh-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.hh-inner{position:relative;z-index:1;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;max-width:680px;width:100%;margin:0 auto}
+.hh-top{position:sticky;top:0;z-index:3;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 -16px 12px;padding:12px 16px 8px;background:${PAPER};border-bottom:1.5px solid rgba(13,13,13,.10)}
 .hh-brand{font-family:Anton,sans-serif;font-weight:400;font-size:19px;line-height:1;letter-spacing:.02em;text-transform:uppercase;color:${INK}}
 .hh-brand-sub{margin-top:4px;font-size:9.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.62)}
 .hh-top-right{display:flex;align-items:center;gap:10px}
 .hh-stamp{font-family:Anton,sans-serif;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:${PAPER};background:${INK};padding:5px 9px;border-radius:4px;transform:rotate(-2.5deg);box-shadow:2px 2px 0 rgba(13,13,13,.28);white-space:nowrap}
 .hh-close{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 auto;padding:0;background:#fff;border:2.5px solid ${INK};border-radius:10px;color:${INK};cursor:pointer;box-shadow:3px 3px 0 ${INK}}
 .hh-close:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
-.hh-title{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;margin:0 0 10px}
-.hh-sub{color:rgba(13,13,13,.80);max-width:34ch;margin:0 0 14px}
+/* Taille EXPLICITE (le titre était un <h1> qui héritait de .sg-screen-1-hero h1
+   dans sg-ctr-responsive.css ; il est désormais un <h2> — voir BUG-2026-021 :
+   la home ne doit rendre qu'UN SEUL <h1>, le sr-only SEO de Sargasses_PROD). */
+.hh-title{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;margin:0 0 10px;font-size:clamp(24px,6.6vw,32px);line-height:1.04}
+.hh-root .hh-sub{font-size:13.5px!important;line-height:1.42!important;color:rgba(13,13,13,.80);max-width:38ch;margin:0 0 12px!important}
+@media (min-width:641px){.hh-title{font-size:clamp(30px,3.4vw,38px)}}
+@media (min-width:1025px){.hh-title{font-size:38px}}
 .hh-acts{display:flex;flex-direction:column;gap:9px;margin:0 0 14px}
 .hh-root .hh-go.gbtn{width:100%!important;max-width:360px!important;margin:0 auto!important;padding:15px 22px!important;font-family:Anton,"Bricolage Grotesque",sans-serif!important;font-size:15px!important;font-weight:400!important;letter-spacing:.05em!important;text-transform:uppercase!important;color:${INK}!important;background:linear-gradient(180deg,#FFE47A 0%,#FFC72C 55%,#E8A800 100%)!important;border:2.5px solid ${INK}!important;border-radius:14px!important;box-shadow:4px 4px 0 ${INK}!important}
 .hh-root .hh-go.gbtn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 ${INK}!important}
@@ -120,7 +128,7 @@ const HH_CSS = `
    3. .theme-comic [class*="cta"]{dégradé OR} → nos classes sont RENOMMÉES SANS la
       sous-chaîne "cta" (.hh-go/.hh-acts/.hh-hint) : le catch-all or ne nous atteint
       plus. L'or reste sur le SEUL CTA premium (.hh-go.gbtn), comme la BIBLE veut. */
-.hh-root h1.hh-title{font-family:Anton,sans-serif!important;letter-spacing:.01em!important;text-shadow:none!important}
+.hh-root h2.hh-title{font-family:Anton,sans-serif!important;letter-spacing:.01em!important;text-shadow:none!important}
 .hh-root .hh-close{font-family:inherit!important;border:2.5px solid ${INK}!important;border-radius:10px!important;box-shadow:3px 3px 0 ${INK}!important;color:${INK}!important;background:#fff!important;text-shadow:none!important}
 .hh-root .hh-ghost{font-family:inherit!important;border:2.5px solid ${INK}!important;border-radius:12px!important;box-shadow:3px 3px 0 ${INK}!important;color:${INK}!important;background:${PAPER}!important;text-shadow:none!important}
 /* Plancher reduced-motion : aucune animation, aucun décalage — tout est posé d'office. */
@@ -312,25 +320,32 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
     try { track && track("sg_home_hero_view", { variant: "hero" }) } catch (_) {}
   }, [])  // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ACCESSIBILITÉ — le hero RECOUVRE la chrome carte (z 1425). Un bouton peint
-  // sous le hero mais présent dans l'arbre a11y capterait le focus clavier
-  // sans être visible (WCAG 2.4.7). Donc, tant que le hero est monté, on
-  // neutralise (inert + aria-hidden) les enfants directs de .sg-screen-1-hero
-  // QUE LE HERO COUVRE — c.-à-d. ceux dont le z-index calculé est <= 1425.
+  // ACCESSIBILITÉ — depuis l'arbitrage BUG-2026-021 « voie 2 » (2026-12-02), le
+  // hero n'est plus un écran plein : c'est un BANDEAU en haut de l'écran et la
+  // carte reste montée, visible ET interactive autour de lui. « Neutraliser
+  // tout ce qui est sous le hero » (ancienne règle au z-index) rendrait donc
+  // des zones VISIBILES inutilisables au clavier (WCAG 2.4.7 — focus obscurci)
+  // et mentirait à l'utilisateur voyant la carte sans pouvoir la toucher.
+  // Nouvelle règle, géométrique et vérifiable : on neutralise (inert +
+  // aria-hidden) UNIQUEMENT les enfants de .sg-screen-1-hero ENTIÈREMENT
+  // couverts par le bandeau (les 4 bords dans son rect, tolérance 8 px).
   // Sont volontairement ÉPARGNÉS : la bannière cookies (1600, obligation
-  // légale, doit rester cliquable) et la Fab thème (99998). Restauration
-  // STRICTE au démontage (on ne retire que ce qu'on a posé).
+  // légale, doit rester cliquable) et la Fab thème (99998), jamais couvertes.
+  // Restauration STRICTE au démontage (on ne retire que ce qu'on a posé).
   useEffect(() => {
     const touched = []
     try {
       const host = document.querySelector(".sg-screen-1-hero")
       const me = document.querySelector(".hh-root")
       if (host && me) {
+        const band = me.getBoundingClientRect()
         for (const child of host.children) {
           if (child === me || me.contains(child)) continue
-          let z = null
-          try { z = parseInt(getComputedStyle(child).zIndex, 10) } catch (_) {}
-          if (Number.isFinite(z) && z > 1425) continue // au-dessus du hero : on n'y touche pas
+          const r = child.getBoundingClientRect()
+          if (r.width <= 0 || r.height <= 0) continue
+          const covered = r.top >= band.top - 8 && r.bottom <= band.bottom + 8
+            && r.left >= band.left - 8 && r.right <= band.right + 8
+          if (!covered) continue // hors bandeau : il reste utilisable
           touched.push({
             el: child,
             hadInert: child.hasAttribute("inert"),
@@ -397,7 +412,9 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
           <div className="hh-hero-badge">{island === "gp" ? "Guadeloupe" : "Martinique"}</div>
         </div>
 
-        <h1 className="hh-title hh-in">{t.title}</h1>
+        {/* <h2> et NON <h1> : la home ne rend qu'UN SEUL <h1> (le sr-only SEO de
+            Sargasses_PROD). Mesuré avant correctif : 2 <h1> avec le hero monté. */}
+        <h2 className="hh-title hh-in">{t.title}</h2>
         <p className="hh-sub hh-in">{t.sub}</p>
 
         <div className="hh-acts hh-in">
