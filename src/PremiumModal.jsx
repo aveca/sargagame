@@ -2661,7 +2661,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
       // Le prewarm a déjà tout lancé à l'ouverture du modal. Budget large :
       // l'étape est visible avec spinner ; en cas d'échec → erreur + réessayer.
       await Promise.race([
-        payPrewarmPromiseRef.current||Promise.reject(new Error("no prewarm")),
+        // Mollie = Hosted Checkout : pas de SDK/Components à préchauffer localement,
+        // payReady est déjà true (effet d'init). Ne pas attendre de prewarm inexistant
+        // sinon Promise.reject("no prewarm") bloque le checkout et sg_pay_onsite_open
+        // n'est jamais émis (bug P0-1, même schéma que l'ancien startCheckout).
+        PAY_PROVIDER==="mollie"?Promise.resolve():(payPrewarmPromiseRef.current||Promise.reject(new Error("no prewarm"))),
         new Promise((_,rej)=>setTimeout(()=>rej(new Error("prewarm timeout")),20000)),
       ])
       track("sg_pay_onsite_open",{plan,via,ms:Date.now()-t0,ready:payReadyRef.current})

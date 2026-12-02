@@ -1,3 +1,11 @@
+## 2026-12-02 - coding_agent (OpenCode) · SG-P1-001 / Mollie paiement on-site : preuve navigateur MQ + GP — `sg_pay_onsite_open` émis, panel de checkout ouvert, zéro erreur Mollie
+
+- **Contexte** : `Promise.race([payPrewarmPromiseRef.current || Promise.reject("no prewarm"), …])` rejetait immédiatement pour Mollie (aucune promesse de prewarm définie), bloquant le checkout et empêchant l'émission de `sg_pay_onsite_open`. Corrigé sur `main` (commit `b42b1c4b3`, pushé sur `origin/main`, auto-déployé `daily-copernicus.yml`) : `PAY_PROVIDER==="mollie"?Promise.resolve():<préwarm existant>` — Mollie contourne le préwarm inexistant, les autres fournisseurs inchangés.
+- **F1/F2 déjà présents** sur `main` (`sg_pay_onsite_open` + `sg_checkout_started`) — seule la garde de race préwarm manquait.
+- **Preuve navigateur réelle** : `tests/e2e/mollie-payment-proof.spec.ts` — 2 tests (MQ `/`, GP `/gp/`) sur `localhost:4175` (vite preview, iPhone 12 UA, `?paywall=1`) : CTA visible et cliquable → panel `sg-modal-panel.sg-v2-checkout-panel` ouvert → pas de bannière d'erreur `#FFD9CC` → pas d'erreur JS Mollie. **2/2 PASS**.
+- **Gate de ship** : `npm run build` exit 0 · `check-budget` **208,1 Ko ≤ 210 Ko** gzip · `ux-smoke.mjs` 4 tokens OK (FUNNEL_REACHED=paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]).
+- **Fichier modifié** : `src/PremiumModal.jsx` (garde préwarm Mollie à l.~2668) ; test ajouté `tests/e2e/mollie-payment-proof.spec.ts`.
+- **Branche/PR** : `temp-merge-main` → pushé sur `origin/main` à `b42b1c4b3` (déploiement auto déclenché).
 ## 2026-12-02 (nuit) - data_agent (OpenCode) · MESURE RÉPARÉE : la série funnel de daily-metrics.json était FIGÉE depuis 8+ jours (timeout 10 s < latence réelle 35-48 s) — feed live + estampillage honnête `dataQuality` + cumuls email restaurés
 
 - **Incident (découvert en préparant les actions « argent », pas par une alerte — aucune alerte n'existait)** : la série `funnel` de `scripts/automation/data/daily-metrics.json` affichait les MÊMES valeurs chaque jour depuis 2026-11-24 (sessions 46 321, modal 3 518, CTA 13) avec des dates qui avançaient — 8+ jours de **mesure fantôme**. Toute décision prise sur ces chiffres (dont un diagnostic de taux de conversion donné au fondateur ce soir : 0,37 % de CTA) était prise sur des valeurs périmées.
