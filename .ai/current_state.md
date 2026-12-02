@@ -1,3 +1,16 @@
+## 2026-12-02 — TOUR VISUEL navigateur (demande fondateur « fait voir a quoi ca ressemble ») + BUG-2026-020 decouvert — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579)
+
+### Travail effectue
+- **Tour visuel reel dans le navigateur in-app** (skill `browser` + `tools.browser.*`, onglets visibles par le fondateur) : preview `vite preview --port 4199` du worktree + onglet prod `sargasses-martinique.com` ouverts cote a cote. Montre au fondateur : paywall passes (14,99 € / 7,99 € / 24,99 €), **comparatif CORRIGE de la branche vs PROD** (les 2 cellules corrigees sont visibles a l'oeil nu : « Alerte si ta plage bascule » gratuit ✓→✗, « Detail complet de la plage » gratuit ✗→✓), etape email Mollie « ACTIVE TON PASS 7 JOURS » (7,99 €, email avant wallets). Clics dans le tunnel de paiement faits UNIQUEMENT sur le preview local, jamais sur prod.
+- **BUG-2026-020 (nouveau, P1 potentiel)** : seconde surface de paiement legacy ABONNEMENT dans `PremiumModal.jsx` (titre « Active ta reco du jour » l.3726, copie `${PRICE_MO}/mois · annule en 2 clics » l.3737-3742, `payPlanRef` defaut `"monthly"` l.2102, checkout `create_subscription` l.2603) — CTA « Payer 4,99 € — activer maintenant » RENDUE et VISIBLE dans le preview (mesure : display flex, visible, opacity 1, 360x55, presente dans l'arbre d'accessibilite). **Atteignabilite prod NON VÉRIFIÉE** : mesure prod timeoutE (page lourde), racine nue du preview ne rend pas la surface. Documente sans severite gonflee ; prochaine etape = tracer les appelants de `startCheckout(plan)` + mesurer les 6 domaines AVANT toute correction money-path.
+- **Artefact de preview note (pas un bug produit)** : `[sg] referral_claim Unexpected token '<'` — appel PHP referral absent de `vite preview` ; a re-controler sur prod.
+- **Fichiers modifies** : `.ai/bugs.md` (BUG-2026-020), `.ai/changelog.md`, `.ai/current_state.md` — docs uniquement.
+
+### Prochaine action recommandee
+1. Arbitrage fondateur BUG-2026-019 (voie 1 recommandee) → merge #1579 (CI 4/4 verte sur 4 SHA).
+2. BUG-2026-020 : tracer `startCheckout(plan)` (appelants) puis verification prod 6 domaines ; si expose = decision fondateur money-path.
+3. Post-merge : surveiller `cloudflare-production.yml` + `post-deploy-verify`, controler les 6 `version.json`.
+
 ## 2026-12-02 — TASK-P1-014 (suite 5) : PR #1579 MERGEABLE + CI 4/4 VERTE sur le SHA exact + preuve a11y par ARBRE D'ACCESSIBILITÉ + tests unitaires VÉRTS — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
 
 ### Travail effectué
