@@ -1,3 +1,46 @@
+## 2026-12-02 — BUG-2026-019 CORRIGÉ, voie 1 « câbler » (commit `2e176f605`, gate complet VERT) : l'alerte premium « ta plage bascule » était vendue au paywall et jamais envoyée — Agent: coding_agent (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur vérification CI du nouveau head)
+
+### Travail effectué
+- **Résumé 1 ligne** : le bénéfice le plus vendeur du paywall (alerte ciblée par plage, tag OneSignal `sg_premium`) n'était délivré à PERSONNE — le seul déclenchement automatique en production (`--morning-brief`, cron 11h57 UTC) faisait `return` AVANT `detectChanges`, donc `sendAllFavoriteAlerts` n'était jamais appelé. Décision fondateur « câble tout ce qui n'est pas câblé » → voie 1 appliquée, alerts câblées, verrouillées par un test neuf, gate de ship intégralement vert.
+- **Détails** :
+  - **Preuve du trou AVANT correction** : grep sur `.github/workflows` + `scripts` → le SEUL appel prod de `send-notifications.cjs` est `--morning-brief` ; le mode nominal (qui envoyait bien les ciblées) n'était déclenché qu'à la main. Broadcast quotidien = livré à tous ; ciblé premium = livré à personne.
+  - **`scripts/automation/send-notifications.cjs`** : nouvelle fonction `sendFavoriteChangeAlerts(sargassum)` (rejoue `detectChanges` puis `sendAllFavoriteAlerts`), appelée par `MODE_MORNING_BRIEF` **après** le brief — le `return` n'est plus un mur, il clôt les DEUX envois ; try par région (une région en erreur ne coupe jamais les autres ni le brief) ; même garde-fou de fraîcheur opérationnelle 900 min que le brief (observation périmée = 0 envoi, moat = honnêteté) ; dédup factorisée en helpers **partagés** `loadSentDedup` / `persistSentDedup` (`NOTIF_SENT_PATH`) et réinjectée dans le mode nominal — une seule implémentation, plus de dérive possible. Message du mode corrigé (il ne « skip » plus la détection des changements). Coquille `sendAllFavoriteAlgorithm` → `sendAllFavoriteAlerts`.
+  - **`.github/workflows/morning-brief.yml`** : la trace de dédup est persistée par `actions/cache` (restore + save, `restore-keys` préfixe, clé unique au save, `if: always()`) au lieu d'un commit git — tout push sur `main` hors `paths-ignore` déclenche le parcours de production complet (build + certification-gate + deploy + post-deploy-verify), un commit bot quotidien = déploiement prod quotidien inutile. Aucun `git push` ajouté, `permissions: contents: read` inchangé.
+  - **Ciblage** : le gate premium existait déjà dans `sendFavoriteAlert` (filtre `fav_<id>` OR **ET** `sg_premium=1`, échappatoire `ALERT_PREMIUM_GATE=0`) → rien à ajouter côté segmentation, seule l'absence de déclenchement était en cause.
+
+### Fichiers modifiés
+- `scripts/automation/send-notifications.cjs` — `sendFavoriteChangeAlerts` ajoutée et câblée dans `MODE_MORNING_BRIEF` ; helpers dédup partagés ; mode nominal réfactoré dessus.
+- `.github/workflows/morning-brief.yml` — étapes `actions/cache` (restore + save) + commentaires expliquant le refus du commit git.
+- `tests/unit/bug-2026-019-premium-favorite-alert.test.cjs` — **nouveau verrou** (bac à sable `vm` + faux `fs`/`https`).
+- `.ai/bugs.md` — BUG-2026-019 passée en « CORRIGÉ » avec point 10 (preuve du correctif + limites assumées).
+- `.ai/changelog.md` — entrée du jour en tête.
+
+### Tests réalisés
+- [x] `node --check scripts/automation/send-notifications.cjs` → exit 0
+- [x] `npm test` → **226/226 fichiers OK** (225 + le verrou neuf `bug-2026-019-premium-favorite-alert.test.cjs`)
+- [x] `npm run build` → exit 0
+- [x] `check-bundle-budget.cjs` → **208,1 Ko gzip ≤ 210 Ko**
+- [x] ux-smoke → **4 tokens** (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
+- [x] Contenu du verrou (SANS réseau, SANS fichier réel) : run 1 = 6 changements détectés + 6 pushes ciblés tentés + 4 clés de dédup distinctes persistées, **florida skippée « observation hors SLA »** ; run 2 (même jour) = **0 push ciblé renvoyé**, brief quotidien toujours envoyé (4 broadcasts, comportement d'avant préservé) ; run 3 sans trace de dédup = 6 pushes ré-émis ; contrat workflow = 2 étapes `actions/cache` sur `notifications-sent.json`, `restore-keys` présent, **aucun `git push` / `git commit`**, `permissions: contents: read`.
+- [ ] CI 4/4 sur le nouveau head `2e176f605` → à vérifier après push (`node scripts/tmp-ci-check.cjs <sha>`)
+
+### Problèmes restants
+- [ ] CI du nouveau head à revérifier (4 checks) puis **merge #1579** + surveillance `cloudflare-production.yml` / `post-deploy-verify` / 6 `version.json`.
+- [ ] Recette terrain BUG-2026-019 : constater ≥ 1 push segmenté `sg_premium` sur `scripts/automation/data/notifications-sent.json` après le premier run planifié lors d'une bascule réelle (aucun envoi OneSignal réel n'a été déclenché — le test interdit le réseau).
+- [ ] Tulum reste hors périmètre alerte (pas de `ONESIGNAL_API_KEY_TULUM`) — inchangé, à assumer dans la copie tant qu'aucune clé n'existe.
+- [ ] BUG-2026-020 (P2 LATENT) — arbitrage fondateur en attente : (b') corriger la copie incohérente du panneau dormant puis (a') purger le code mort.
+- [ ] BUG-2026-021 (P2) — arbitrage fondateur en attente : activer le hero V2 (entrée freeze + poids) ou abandonner le rollout et réaligner les commits.
+- [ ] Écart TASK-P1-001 (filet `pw_beat` / `pw_freshness` conservé) — à confirmer ou à ordonner le retrait.
+
+### Prochaine action recommandée
+1. Push + vérification CI 4/4 sur `2e176f605`, puis merge de la PR #1579 (comparatif honnête + purge A/B + correctif BUG-2026-019).
+2. Présenter en bloc les arbitrages restants : BUG-2026-020 (P2) · BUG-2026-021 (P2) · écart filet TASK-P1-001.
+
+### Branche / PR
+- Branche : `agent/ux/task-p1-014-compare-honesty`
+- PR : #1579 — comparaison honnête Gratuit/Premium livrée + purge TASK-P1-001 + correctif BUG-2026-019
+- Commits head : `eb27c790a` (purge code + verrou) · `695f9b768` (docs) · `675b66148` (confirmation CI 4/4) · **`2e176f605` (correctif BUG-2026-019 + verrou)**
+
 ## 2026-12-02 — TASK-P1-001 PURGÉ ET VERROUILLÉ (commit `eb27c790a`, gate complet VERT) + BUG-2026-021 découvert : HomeHeroV2 déployé mais ÉTEINT depuis sa naissance (rollout 0 %) — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
 
 ### Travail effectué
