@@ -34,7 +34,7 @@
 
 ### P0 — Paywall sur toutes les pages (bloquer l'accès gratuit)
 - [x] P0 - **Gater le détail plage** (@coding_agent) — **FAIT** (2026-11-27) : ForecastChart gate les non-premium derrière CTA premium. Rollback `?forecastgate=0`. PR #1517 merged + deployed on all 6 domains (build b=2f3fe632).
-- [ ] P0 - **Gater la page /previsions/** (@coding_agent) : la page de prévisions affiche le J+0 et J+1 (gratuit), mais J+2 à J+7 sont masqués derrière un paywall. Actuellement tout est visible.
+- [x] P0 - **Gater la page /previsions/** (@coding_agent) : J+0 et J+1 gratuits pour tous, J+2→J+7 verrouillés derrière le paywall avec badge PREMIUM + CTA déverrouillage. Rollback `?forecastgate=0`. PR #1583 ouverte sur `agent/coding/gate-previsions-page`, commit `99a8e7c01`, build exit 0, bundle 208,0/210 Ko, smoke 4 tokens OK.
 - [ ] P0 - **Gater la page /alertes/** (@coding_agent) : les alertes email sont un service premium. La page affiche le formulaire de capture email (gratuit, pour le drip) mais le CTA premium est mis en avant.
 - [ ] P0 - **Bannière premium persistante** (@ui_ux_agent) : sur toutes les pages, un bandeau sticky en bas affiche "Découvrir Premium — 14,99 €" pour les non-premium. Disparaît après dismiss (localStorage).
 

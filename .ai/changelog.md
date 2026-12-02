@@ -1,3 +1,16 @@
+## 2026-12-02 - coding_agent (OpenCode) · SG-P1-002 Gater /previsions/ : J+0+J+1 gratuits, J+2→J+7 derrière paywall — branche agent/coding/gate-previsions-page (PR #1583)
+
+- **Défaut** : la page `/previsions/` affichait tout le forecast (J+0→J+7) gratuitement pour tous les visiteurs, sans aucun gating.
+- **Correction** : `freeThreshold` passé de 1 à 2 dans `src/Sargasses_PROD.jsx` (`ForecastChart`) : J+0 et J+1 restent gratuits pour tous ; J+2→J+7 sont floutés pour les non-premium avec badge PREMIUM visible, bandeau de déverrouillage + CTA, et teaser strip des jours suivants. Hard block CTA supprimé au profit d'un gating partiel calqué sur `ForecastChart` / `BeachSheet`. Rollback : `?forecastgate=0`.
+- **Fichier** : `src/Sargasses_PROD.jsx` uniquement (14 insertions, 18 suppressions).
+- **Gate de ship** : `npm run build` exit 0 · budget 208.0 ≤ 210 Ko gzip · smoke 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]) · `npm test` PASS.
+- **Rollback** : `?forecastgate=0` (URL) ou `git revert 99a8e7c01`.
+- **Hors périmètre** : aucun prix, checkout, paiement, webhook, secret, DNS, Supabase écriture, RLS, données scientifiques/ERDDAP.
+- **Déploiement** : en attente de merge PR #1583 sur `main` → cloudflare-production.yml auto.
+- **Branche/PR** : `agent/coding/gate-previsions-page` → PR #1583, commit `99a8e7c01`.
+
+---
+
 ## 2026-12-01 - coding_agent (OpenCode) · SG-HOME-HERO-V2 : hero photo + rangées horizontales + badge N°1 sur HomeHeroV2 — branche agent/coding/home-hero-visual-story
 
 - **Défaut** : le hero d'accueil (`src/HomeHeroV2.jsx`) n'était qu'une structure minimale sans contenu visuel riche ni données réelles.

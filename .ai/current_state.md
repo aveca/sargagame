@@ -1,3 +1,32 @@
+## 2026-12-02 · Agent: coding_agent (OpenCode) — SG-P1-002 Gater /previsions/ — branche agent/coding/gate-previsions-page — PR #1583
+
+### Travail effectué
+- **Résumé 1 ligne** : gating partiel sur /previsions/ — J+0 et J+1 gratuits pour tous, J+2→J+7 verrouillés derrière le paywall avec badge PREMIUM + CTA déverrouillage. Rollback ?forecastgate=0.
+- **Détails** :
+  - `src/Sargasses_PROD.jsx` : `freeThreshold` passé de 1 à 2 (J+0+J+1 gratuits au lieu de J+0 seul) ; hard block CTA supprimé, remplacé par un gating partiel (jours J+2+ floutés, badge PREMIUM visible, bandeau de déverrouillage + teaser strip des jours suivants)
+  - Pas de modification des prix, checkout, paiements, webhooks, secrets, données scientifiques/ERDDAP
+- **Fichiers modifiés** : `src/Sargasses_PROD.jsx` (14 insertions, 18 suppressions)
+
+### Tests réalisés
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208.0 Ko ≤ 210 Ko gzip
+- [x] `php -l` → N/A (fichier .jsx uniquement)
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `npm test` → PASS
+
+### Problèmes restants
+- [ ] PR #1583 en attente de merge sur main (déploiement auto CI)
+
+### Prochaine action recommandée
+1. Merger PR #1583 (CI verte) → déploiement automatique Cloudflare → vérif LIVE 6 domaines
+
+### Branche / PR
+- Branche : `agent/coding/gate-previsions-page` (poussée sur origin)
+- PR : #1583 (https://github.com/aveca/sargagame/pull/1583)
+- Commit head : `99a8e7c01`
+
+---
+
 ## 2026-12-01 22:00 UTC · Agent: coding_agent (OpenCode) — SG-HOME-HERO-V2 (P2) — branche agent/coding/home-hero-visual-story
 
 ### Travail effectué
