@@ -12,6 +12,7 @@
 - **Rollback** : `?pwhot=0` (éteint le bras chaud — déjà documenté) ; `git revert` du commit.
 - **NON VÉRIFIÉ (limites)** : le panneau n'a toujours aucune porte naturelle ; le correctif n'a **pas** pu être mesuré de bout en bout dans un parcours réel (aucun parcours réel ne l'atteint). Vérifié par lecture de code + verrou unitaire + gate de ship local. La recette visuelle de bout en bout attendrait la purge (a') ou une réouverture volontaire — jamais un faux parcours utilisateur.
 - **RESTE OUVERT (a')** : purge du panneau dormant (`:2841-2926` + 4 sources sans émission + branches mortes `BeachListView`/`BottomNav`) — sprint suivant, PR dédiée hors money-path chaud, gain bundle budget.
+- **STATUT** : CI vérifiée sur le SHA exact `281ffc16f` (`test-frontend` + `perf` + `lighthouse-report` = success, GitGuardian pass — runs `pull_request` relancés via `workflow_dispatch`) puis **MERGÉ sur `main`** (PR #1604, merge `2946acdc3`, 2026-12-02T20:27Z).
 
 ---
 

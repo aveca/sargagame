@@ -28,12 +28,12 @@
 - [ ] gp/mq restent `NOT_VERIFIED` (aucun GA4 — contrôle non applicable, jamais simulé)
 
 ### Prochaine action recommandée
-1. Committer le correctif (4 fichiers ciblés), pousser `agent/coding/bug-2026-020-hot-intent-copy`, créer la PR — rôle coding.
-2. Relancer la CI sur le SHA exact (`gh workflow run ci-tests.yml --ref <branche>` + `perf-budget.yml`, les runs `pull_request` ne se créent pas automatiquement) puis merger si vert — rôle release.
+1. ✅ FAIT — correctif commité (`281ffc16f`), poussé, CI verte sur le SHA exact (`test-frontend` + `perf` + `lighthouse-report` = success, GitGuardian pass) puis **MERGÉ sur `main`** (PR #1604, merge `2946acdc3`, 2026-12-02T20:27Z) → déploiement auto Cloudflare attendu (vérifier `cloudflare-production.yml`).
+2. (a') purge du panneau dormant `pw_hot_intent` + sources mortes — sprint suivant, PR dédiée hors money-path chaud.
 3. Recette BUG-2026-019 au prochain brief avec bascule réelle.
 
 ### Branche / PR
-- Branche : `agent/coding/bug-2026-020-hot-intent-copy` (base `origin/main`, merge de PR #1590 inclus)
+- Branche : `agent/coding/bug-2026-020-hot-intent-copy` — **MERGÉE** via PR #1604 (merge `2946acdc3`), branche distante supprimée au merge
 - Rollback : `?pwhot=0` (éteint le bras chaud) ; `git revert` du commit
 
 ---
