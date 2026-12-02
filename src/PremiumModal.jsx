@@ -2186,14 +2186,16 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   useEffect(()=>{
     if(!payStep||PAY_PROVIDER!=="paypal"||passCtxRef.current||typeof window==="undefined")return
     let cancelled=false
+    let cleanup=()=>{}
     import("./lib/pay/paypal-setup.cjs").then(({setupPayPal})=>{
-      const cleanup=setupPayPal({
+      if(cancelled)return
+      cleanup=setupPayPal({
         paypalBtnRef, payReadyRef, setPayReady, payPlanRef, payEmailRef,
         PAYPAL_CLIENT_ID, PAYPAL_PLANS, IS_NEW_REGION, REGION, source,
         onActivated, onClose, submitLead, track, _t, lang, setPayError,
       })
-      return()=>{cancelled=true;cleanup()}
     })
+    return()=>{cancelled=true;cleanup()}
   },[payStep])
   const ppSub=PAY_PROVIDER==="paypal"&&!passCtxRef.current // abo PayPal (bouton) vs pass/capture
   // Capture l'email DÈS qu'il quitte le champ (onBlur) sur l'écran de paiement —

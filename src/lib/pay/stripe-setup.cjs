@@ -8,7 +8,7 @@ import { loadStripeJs } from "../../Sargasses_PROD.jsx"
 
 export function setupStripe(ctx) {
   const {
-    loadStripeJs, setupSecretRef, stripeRef, STRIPE_PK, elementsRef, lang,
+    setupSecretRef, stripeRef, STRIPE_PK, elementsRef, lang,
     payMountedRef, payDivRef, expressDivRef, payEmailRef, doSubscribeRef,
     IS_NEW_REGION, REGION, payReadyRef, setPayReady,
   } = ctx

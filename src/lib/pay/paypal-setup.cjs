@@ -6,7 +6,7 @@ import { loadPayPalSdk } from "../../Sargasses_PROD.jsx"
 
 export function setupPayPal(ctx) {
   const {
-    loadPayPalSdk, paypalBtnRef, payReadyRef, setPayReady, payPlanRef, payEmailRef,
+    paypalBtnRef, payReadyRef, setPayReady, payPlanRef, payEmailRef,
     PAYPAL_CLIENT_ID, PAYPAL_PLANS, IS_NEW_REGION, REGION, source,
     onActivated, onClose, submitLead, track, _t, lang, setPayError,
   } = ctx
