@@ -1,3 +1,35 @@
+## 2026-12-02 — TASK-P1-014 + BUG-2026-019 : PR #1579 MERGÉE (`345b5b70e`) et DÉPLOYÉE — CI 4/4 verte, post-deploy contrôlé (4/6 PRODUCTION_VERIFIED, 2/6 NOT_VERIFIED chronique)
+
+### Travail effectué
+- **Résumé 1 ligne** : la PR « comparatif honnête + alerte premium câblée » est mergée sur `main` (merge `345b5b70e`) et déployée sur les 6 domaines ; contrôles réels HTTP passés.
+- **Détails** :
+  - Résolution des conflits de resynchronisation avec `main` (uniquement `.ai/changelog.md` et `.ai/current_state.md`, les deux historiques conservés) puis merge de la PR.
+  - Anomalie de déclenchement constatée : les runs `pull_request` ne sont pas créés automatiquement sur un push de branche ici (3 constats successifs) ; contourné par `workflow_dispatch` sur les 2 workflows de PR, ce qui produit les checks SUR LE SHA EXACT.
+  - Post-deploy tentative 1 en échec sur MQ (`curl ETIMEDOUT` transitoire du runner) → relancé → tentative 2 success.
+- **Fichiers modifiés** : `aucun fichier de code dans ce bloc (mémoire uniquement)` — `.ai/current_state.md`, `.ai/changelog.md`, `.ai/tasks.md`
+
+### Tests réalisés
+- [x] `test-frontend` + `perf` + `lighthouse-report` + `GitGuardian Security Checks` = completed/success sur les SHA poussés (`766aafd48`, `b640e726b`, `89b57882d`)
+- [x] Gate de ship local sur le code mergé : `npm test` **226/226** · `npm run build` exit 0 · `check-bundle-budget.cjs` **208.0 ≤ 210 Ko** · `ux-smoke.mjs` 4 tokens (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
+- [x] Sondes HTTP réelles : 6/6 domaines 200 + `version.json` `v221`/`b4e89b24a` ; chunk `PremiumModal` avec flag `premiumcompare=0` sur 6/6
+- [x] `post-deploy-verify` tentative 2 = success (job `143633963339`, run `46926184388` attempt 2)
+
+### Problèmes restants
+- [ ] Pas d'attestation `PRODUCTION_VERIFIED` globale : `gp` et `mq` restent `NOT_VERIFIED` (aucun GA4 — contrôle non applicable, non simulé). Sévérité faible, chronique.
+- [ ] Runs `pull_request` non créés automatiquement sur push de branche (3 constats) — anomalie de déclenchement à documenter/corriger.
+- [ ] `Pages Code-Only Release` en échec sur le merge (hors allowlist) — attendu, non applicable.
+- [ ] Recette terrain BUG-2026-019 non réalisée (aucune bascule réelle depuis le merge).
+
+### Prochaine action recommandée
+1. Recette terrain BUG-2026-019 : vérifier `scripts/automation/data/notifications-sent.json` après le prochain brief matinal (≥ 1 entrée segmentée `sg_premium` lors d'une bascule réelle) — rôle data.
+2. Arbitrage BUG-2026-021 (hero V2, éteint depuis sa naissance, rollout 0 %) — rôle product.
+3. Arbitrage BUG-2026-020 (panneau hot dormant dans `PremiumModal.jsx`) — rôle product.
+
+### Branche / PR
+- PR : #1579 — mergée
+- Merge : `345b5b70e`
+- Run déploiement : `46926184388` (attempt 2)
+
 ## 2026-12-02 — BUG-2026-019 CORRIGÉ, voie 1 « câbler » (commit `2e176f605`, gate complet VERT) : l'alerte premium « ta plage bascule » était vendue au paywall et jamais envoyée — Agent: coding_agent (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur vérification CI du nouveau head)
 
 ### Travail effectué
