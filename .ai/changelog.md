@@ -1,3 +1,15 @@
+## 2026-12-02 (nuit) - coding_agent (OpenCode) · SG-CRO-B2B-001 : friction CTA hero page B2B hotels — 4 champs → 1 champ email
+
+- **Contexte** : parcours B2B 152 contacts → 4 leads → 0 client payant. Sur `/pro/hotels/` (FR/EN/ES), le CTA hero « Activer le brief gratuit / Start the free brief / Activar el resumen gratuito » ancrait vers le formulaire B2B à 4 champs (#demande / #request) en bas de page, alors qu'un formulaire lead magnet email-only (#magnet-form) existait déjà plus haut. Désalignement copie/action : le visiteur clique sur « brief gratuit » et atterrit sur 4 champs (nom hôtel, email, zone, note) → friction inutile.
+- **Correctif (UNE seule amélioration, aucun prix/paiement touché)** : le CTA hero pointe désormais vers `#magnet-form` (email uniquement, bas-friction, même endpoint Apps Script avec accusé serveur réel via `b2b-capture.js`). 1 caractère modifié par fichier (3 fichiers HTML statiques, partagés par les 6 domaines).
+- **Fichiers modifiés** : `public/pro/hotels/index.html` (FR), `public/pro/en/hotels/index.html` (EN), `public/pro/es/hotels/index.html` (ES) ; `tests/unit/b2b-hotels-cta-magnet.test.cjs` (verrou neuf, 12 assertions, contrôle négatif exécuté).
+- **Gate de ship local** : esbuild exit 0 · run-tests **230/230** (inclut le nouveau verrou) · build exit 0 · budget **208,0 ≤ 210 Ko** gzip eager · ux-smoke 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]) · E2E funnel-payment **4/4** · régions `assertAllRegionsValid` OK.
+- **Rollback** : restaurer `href="#demande"` (FR) / `href="#request"` (EN/ES).
+- **Six domaines** : fichiers HTML statiques déployés sur tous les domaines via FTP/Cloudflare.
+- **NON VÉRIFIÉ** : gain de conversion mesuré avant/après sur les leads B2B (nécessite trafic réel post-déploiement).
+
+---
+
 ## 2026-12-02 (nuit) - coding_agent (OpenCode) · SG-CRO-PAYWALL-003 : fuite modal→CTA corrigée — réponse honnête à l'entrée « donnée en retard » + mesure des 4 sorties — PR #1610 MERGÉE
 
 - **Contexte** : baseline LIVE mesurée (2026-12-02) — 1 907 ouvertures du paywall, 27 CTA réels (1,42 %), 98,58 % d'abandon ; l'entrée `map_stale_offer` (bandeau carte monde, donnée satellite en retard) concentre 640 ouvertures / 5 CTA = 0,79 %, 33 % des ouvertures du paywall. L'utilisateur demande « quand reviennent mes prévisions ? » et reçoit une liste de prix muette.

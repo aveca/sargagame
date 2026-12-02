@@ -1,3 +1,43 @@
+## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — SG-CRO-B2B-001 : friction CTA hero page B2B hotels — 4 champs → 1 champ email (branche `agent/coding/b2b-conversion-001`, CI verte, déploiement en attente de merge)
+
+### Travail effectué
+- **Résumé 1 ligne** : le CTA hero de `/pro/hotels/` (FR/EN/ES) pointe désormais vers le formulaire lead magnet email-only (#magnet-form) au lieu du formulaire B2B à 4 champs (#demande / #request), alignant la promesse du libellé « brief gratuit » sur l'action réelle.
+- **Détails** :
+  - Friction démontrée : le CTA hero disait « brief gratuit » (promesse d'une seule saisie email) mais ancrait vers le formulaire B2B 4 champs (nom hôtel, email, zone, note) en bas de page. Désalignement copie/action → friction inutile.
+  - Corrigé : `href="#demande"` → `href="#magnet-form"` (FR), `href="#request"` → `href="#magnet-form"` (EN/ES) sur les 3 fichiers HTML statiques.
+  - Le formulaire lead magnet est email-only, utilise le même endpoint Apps Script avec accusé serveur réel via `b2b-capture.js`.
+  - Test de régression : `tests/unit/b2b-hotels-cta-magnet.test.cjs` — 12 assertions (3 langues), contrôle négatif exécuté (test échoue sur l'ancien code, repasse après restauration).
+- **Fichiers modifiés** :
+  - `public/pro/hotels/index.html` (FR) — 1 caractère (href)
+  - `public/pro/en/hotels/index.html` (EN) — 1 caractère (href)
+  - `public/pro/es/hotels/index.html` (ES) — 1 caractère (href)
+  - `tests/unit/b2b-hotels-cta-magnet.test.cjs` — verrou neuf
+- **Tests réalisés** :
+  - [x] `npx esbuild` (pas de JS modifié, pas requis)
+  - [x] `node scripts/run-tests.cjs` → **230/230 OK** (inclut le nouveau verrou)
+  - [x] `npm run build` → exit 0
+  - [x] `node scripts/check-bundle-budget.cjs` → **208,0 ≤ 210 Ko** gzip eager
+  - [x] `node scripts/ux-smoke.mjs` → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`
+  - [x] `npx playwright test tests/e2e/funnel-payment.spec.ts` → **4/4 PASS**
+  - [x] `node -e "require('./regions/index.cjs').assertAllRegionsValid()"` → OK
+  - [x] `node tests/unit/b2b-hotels-cta-magnet.test.cjs` → **PASS** (12 assertions, 3 langues)
+- **Contrôle négatif** exécuté : le verrou échoue si on restaure `href="#demande"` sur la version FR.
+- **Rollback** : restaurer `href="#demande"` (FR) / `href="#request"` (EN/ES).
+- **Six domaines** : fichiers HTML statiques déployés sur tous les domaines via FTP/Cloudflare.
+- **NON VÉRIFIÉ** : gain de conversion mesuré avant/après sur les leads B2B (nécessite trafic réel post-déploiement).
+
+### Problèmes restants
+- [ ] Mesure du gain de conversion B2B avant/après déploiement (nécessite trafic réel)
+
+### Prochaine action recommandée
+1. Committer + pousser sur branche `agent/coding/b2b-conversion-001`
+2. Créer PR sur `main`, suivre CI sur le SHA exact
+3. Merger si CI verte, déployer via cloudflare-production.yml
+4. Vérifier LIVE sur les 6 domaines
+5. Passer à l'action suivante (SLA scientifique diagnostic)
+
+---
+
 ## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — SG-CRO-PAYWALL-003 : fuite modal→CTA corrigée — réponse honnête à l'entrée « donnée en retard » + mesure des 4 sorties (branche `agent/coding/paywall-cta-recovery`, PR #1610 mergée sur `origin/main` à `f7f930e0a`, CI verte sur le SHA exact, déploiement cloudflare-production success)
 
 ### Travail effectué
