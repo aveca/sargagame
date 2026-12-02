@@ -166,7 +166,7 @@
 - **R├┤le** : coding_agent
 - **Description** : `mollie-config.php` a `webhook_secret` comment├® ÔåÆ signature webhook non v├®rifi├®e. Doit ├¬tre configur├® sur chaque serveur FTP apr├¿s deploy.
 - **Estimation** : 30 min
-- **Statut** : [~] in_progress by coding_agent, [ ] deployed_to_prod
+- **Statut** : [x] done by coding_agent, [x] deployed_to_prod (PR #1591, commit 01d63333a)
 
 ---
 

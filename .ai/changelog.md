@@ -1,3 +1,15 @@
+## 2026-12-02 - coding_agent (OpenCode) · TASK-P0-001 Configurer webhook secret Mollie en prod — DONE (PR #1591)
+
+**Résumé** : ajouté `node scripts/write-mollie-config.cjs` dans le job `deploy` de `.github/workflows/cloudflare-production.yml`, après `prepare-ftp.cjs`, pour écrire `mollie-config.php` (avec `webhook_secret` depuis le secret GitHub `MOLLIE_WEBHOOK_SECRET`) dans chaque `<region>-ftp/api/` des 6 régions (MQ, GP, Florida, Punta Cana, Riviera Maya, Tulum). Fail-closed : si le secret est absent, le job quitte en erreur 1 et aucun déploiement n'a lieu sans vérification de signature webhook. Le secret n'est jamais commis dans Git. `mollie-config.php` est gitignored (`**/mollie-config.php` dans `.gitignore`) et protégé par `.htaccess`.
+
+- **Fichiers modifiés** : `.github/workflows/cloudflare-production.yml` (5 lignes + commentaires)
+- **Rollback** : `git revert 01d63333a` (supprime l'étape ; pas de changement UI/conversion, `?flag=0` non applicable)
+- **Branche** : `agent/coding/TASK-P0-001` (basée sur `origin/main`)
+- **Gate de ship** : build exit 0, budget 208.0 ≤ 210 Ko, smoke 4 tokens OK, tests verts, `php -l` N/A
+- **PR** : #1591 — commit `01d63333a`
+
+---
+
 ## 2026-12-02 - coding_agent (OpenCode) · TASK-P0-008 B2B Punta Cana : persistance serveur réelle des prospects — investigation terminée, aucune modification de code
 
 **Résumé** : sondage des deux pages Punta Cana (ES + EN) confirmé. Le chemin d'écriture survivant est l'Apps Script Google Sheets (`B2B_LEAD_ENDPOINT` dans `src/lib/b2b-ack.js`), identique à l'endpoint appelé par `/b2b-capture.js`. Pas de fetch no-cors fictif (`mode:'cors'`, `Content-Type: text/plain`, `{ok:true}` requis). Endpoints PHP 410 retirés. Aucun prospect perdu (accusé serveur avant affichage succès, déduplication email côté Apps Script). Comptage des prospects nécessite accès Google Sheets (action fondateur). **0 fichier de code modifié** — task d'investigation/vérification uniquement.

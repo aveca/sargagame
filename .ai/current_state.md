@@ -1,3 +1,36 @@
+## 2026-12-02 · Agent: coding_agent (OpenCode) — TASK-P0-001 Configurer webhook secret Mollie en prod — DONE (PR #1591)
+
+### Travail effectué
+- **Résumé 1 ligne** : ajouté l'appel à `scripts/write-mollie-config.cjs` dans `cloudflare-production.yml` pour écrire `mollie-config.php` (avec `webhook_secret` depuis `MOLLIE_WEBHOOK_SECRET`) dans chaque `<region>-ftp/api/`, fail-closed si secret absent (exit 1, aucun déploiement sans signature webhook vérifiée) sur les 6 régions (MQ, GP, Florida, Punta Cana, Riviera Maya, Tulum).
+- **Détails** :
+  - `write-mollie-config.cjs` génère `mollie-config.php` au déploiement depuis les GitHub Secrets ; le secret n'est jamais commis dans Git
+  - Chaque `<region>-ftp/api/mollie-config.php` est protégé par `.htaccess` (`Require all denied`)
+  - Étape ajoutée après `prepare-ftp.cjs` dans le job `deploy` de `cloudflare-production.yml`, avant `Validate deploy HTML CSP`
+  - `cloudflare-production.yml` exige déjà `MOLLIE_WEBHOOK_SECRET` (ligne ~401) et le passe au contexte du script
+
+### Fichiers modifiés
+- `.github/workflows/cloudflare-production.yml` — ajout de l'étape "Inject Mollie config (webhook secret) into ftp api/" (5 lignes + commentaires)
+
+### Tests réalisés (Gate de ship local)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208.0 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `npm test` → suite verte
+- [x] `php -l` → N/A (aucun fichier PHP touché)
+
+### Problèmes restants
+- Aucun
+
+### Prochaine action recommandée
+1. PR #1591 en attente de merge sur `main` → auto-merge si CI verte — Rôle : release_agent / founder
+
+### Branche / PR
+- Branche : `agent/coding/TASK-P0-001`
+- PR : #1591
+- Commit head : `01d63333a`
+
+---
+
 ## 2026-12-02 · Agent: coding_agent (OpenCode) — TASK-P0-008 B2B Punta Cana : persistance serveur réelle des prospects — investigation terminée, aucune modification de code
 
 ### Travail effectué
