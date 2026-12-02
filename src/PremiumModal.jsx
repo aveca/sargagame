@@ -19,16 +19,14 @@ import { formatObservationTimestamp, satelliteAgeHours } from "./lib/format-fres
 // affiché qu'après confirmation de persistance. Même règle que les pages
 // statiques /pro/** (public/b2b-capture.js, PR #1412).
 import { submitB2BWithAck, b2bAckMessage } from "./lib/b2b-ack.js"
-import * as SG from "./Sargasses_PROD.jsx"
-const {
+import {
   BEACHES_FALLBACK, BEACH_TO_SARG, C, COMIC, EUR_TRIP_CENTS, IS_NEW_REGION, LINK_ANNUAL, LINK_MONTHLY,
   LINK_PRO, MOLLIE_PROFILE, MOLLIE_TESTMODE, MOL_FIELD, MOL_LABEL, NO_TRIAL, PAYPAL_CLIENT_ID, PAYPAL_PLANS,
   PAYWALL_READY, PAY_CAPTURE_ONLY, PAY_CUR, PAY_LABEL, PAY_PROVIDER, PRICE_MO, PRICE_TRIP, PRICE_TRIP_EUR,
   PRICE_YR, REGION, REGION_PAY, SARG_TO_BEACH, STRIPE_PK, SUPPORT_EMAIL, T, TRIP_CENTS,
-  VEILLEUR_MOOD, __COMM, __REL, _t, abVariant, fmtPassPrice, loadMollieJs, loadPayPalSdk,
-  loadStripeJs, miVeil, moodFromStatus, sgMyReferralCode, sgReferredBy, sgToast, sgVerifySub, submitLead,
+  VEILLEUR_MOOD, __COMM, __REL, _t, abVariant, fmtPassPrice, miVeil, moodFromStatus, sgMyReferralCode, sgReferredBy, sgToast, sgVerifySub, submitLead,
   track, walletAvail
-} = SG
+} from "./Sargasses_PROD.jsx"
 
 /* SG-P1-002 — query ORIGINE, capturée par main.jsx:14 AVANT les replaceState qui
    nettoient l'URL des deep-links (?paywall=1 → pathname nu, Sargasses_PROD.jsx:11764
@@ -2213,72 +2211,29 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
     if(PAY_PROVIDER==="paypal"){payReadyRef.current=true;setPayReady(true);return}
   },[PAYWALL_READY,PAY_CAPTURE_ONLY,PAY_PROVIDER,lang])
 
-  // MONTAGE des Components Mollie : ne s'exécute QUE quand payStep=true (refs disponibles)
+  // MONTAGE des Components Mollie : code lazy-loadé (hors chunk principal du modal)
   useEffect(()=>{
     if(!payStep||PAY_CAPTURE_ONLY||PAY_PROVIDER!=="mollie"||payMountedRef.current)return
-    if(!mollieRef.current||!molNumberRef.current)return
-    const _molBg="#0B2230"
-    const styles={base:{color:"#eef2f7",backgroundColor:_molBg,fontSize:"16px",fontWeight:"500","::placeholder":{color:"rgba(255,255,255,.32)"}},valid:{color:"#7CE0B0",backgroundColor:_molBg},invalid:{color:"#FF8A66",backgroundColor:_molBg}}
-    const M=mollieRef.current
-    const holder=M.createComponent("cardHolder",{styles})
-    const number=M.createComponent("cardNumber",{styles})
-    const expiry=M.createComponent("expiryDate",{styles})
-    const cvc=M.createComponent("verificationCode",{styles})
-    holder.mount(molHolderRef.current)
-    number.mount(molNumberRef.current)
-    expiry.mount(molExpiryRef.current)
-    cvc.mount(molCvcRef.current)
-    mollieCardRef.current={holder,number,expiry,cvc}
-    payMountedRef.current=true
-  },[payStep,lang])
+    import("./lib/pay/mollie-setup.cjs").then(({setupMollie})=>{
+      setupMollie({mollieRef,molHolderRef,molNumberRef,molExpiryRef,molCvcRef,mollieCardRef,payMountedRef})
+    })
+  },[payStep])
 
-  // Stripe prewarm : charge SetupIntent + Elements + Payment Element DANS l'overlay caché
-  // (toujours rendu). Budget 20s : prewarm→ready→user clique→pas d'attente.
+  // Stripe prewarm : SetupIntent + Elements + Payment Element, code lazy-loadé
+  // (hors chunk principal du modal). Ne s'exécute QUE si PAY_PROVIDER==="stripe".
   useEffect(()=>{
     if(PAY_CAPTURE_ONLY||PAY_PROVIDER!=="stripe")return
-    const prewarm=async()=>{
-      const[r]=await Promise.all([
-        fetch("/api/create-checkout.php",{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({action:"setup"})}),
-        loadStripeJs(),
-      ])
-      if(!r.ok)throw new Error("http "+r.status)
-      const{clientSecret}=await r.json()
-      if(!clientSecret)throw new Error("no clientSecret")
-      setupSecretRef.current=clientSecret
-      stripeRef.current=window.Stripe(STRIPE_PK)
-      elementsRef.current=stripeRef.current.elements({
-        clientSecret,
-        locale:lang,
-        appearance:{theme:"night",variables:{
-          colorPrimary:"#FFC72C",colorBackground:"#13261F",colorText:"#e6edf3",
-          colorDanger:"#E8522A",borderRadius:"12px",fontSizeBase:"15px",
-        }},
+    let cancelled=false
+    import("./lib/pay/stripe-setup.cjs").then(({setupStripe})=>{
+      if(cancelled)return
+      payPrewarmPromiseRef.current=setupStripe({
+        setupSecretRef, stripeRef, STRIPE_PK, elementsRef, lang,
+        payMountedRef, payDivRef, expressDivRef, payEmailRef, doSubscribeRef,
+        IS_NEW_REGION, REGION, payReadyRef, setPayReady,
       })
-      // Pré-mount dans l'overlay caché (toujours rendu) — ready pendant la lecture
-      if(!payMountedRef.current&&payDivRef.current){
-        const brandName=IS_NEW_REGION
-          ?((lang==="es"?"Sargazo ":"Sargassum ")+String(REGION.name||""))
-          :"Sargasses Martinique"
-        const pe=elementsRef.current.create("payment",{layout:"tabs",
-          business:{name:brandName},
-          ...(IS_NEW_REGION?{defaultValues:{billingDetails:{address:{country:REGION.countryCode||"US"}}}}:{}),
-        })
-        pe.mount(payDivRef.current)
-        pe.on("ready",()=>{payReadyRef.current=true;setPayReady(true)})
-        try{
-          const ece=elementsRef.current.create("expressCheckout")
-          ece.mount(expressDivRef.current)
-          ece.on("confirm",(ev)=>{
-            try{const em=ev?.billingDetails?.email;if(em&&payEmailRef.current&&!payEmailRef.current.value)payEmailRef.current.value=em}catch(_){}
-            doSubscribeRef.current()
-          })
-        }catch(_){/* wallets indisponibles : la carte suffit */}
-        payMountedRef.current=true
-      }
-    }
-    payPrewarmPromiseRef.current=prewarm()
-    payPrewarmPromiseRef.current.catch(()=>{})
+      payPrewarmPromiseRef.current.catch(()=>{})
+    })
+    return()=>{cancelled=true}
   },[])
   // Reduced motion media query
   const [reduceMotion, setReduceMotion] = useState(false)
@@ -2298,40 +2253,26 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
       dateEl.textContent = new Date(exp).toLocaleDateString(lang==="en"?"en-US":lang==="es"?"es-ES":"fr-FR",{day:"numeric",month:"long"})
     }
   },[lang, passCtxRef.current])
-  // ── Pont PayPal : rend le bouton d'abo quand l'écran paiement s'ouvre (abo only ;
-  // les passes restent en capture). createSubscription(plan_id) → popup PayPal →
-  // onApprove pose sg_premium + confirme côté serveur (forward Apps Script). ───────
+  // ── Pont PayPal : rend le bouton d'abo quand l'écran paiement s'ouvre.
+  // Code lazy-loadé (hors chunk principal du modal), uniquement PAY_PROVIDER==="paypal".
   useEffect(()=>{
     if(!payStep||PAY_PROVIDER!=="paypal"||passCtxRef.current||typeof window==="undefined")return
     let cancelled=false
-    ;(async()=>{
-      try{
-        await loadPayPalSdk(PAYPAL_CLIENT_ID)
-        if(cancelled||!paypalBtnRef.current||!window.paypal)return
-        try{paypalBtnRef.current.replaceChildren()}catch(_){} // re-render propre
-        payReadyRef.current=true;setPayReady(true)
-        const plan=payPlanRef.current==="annual"?"annual":"monthly"
-        const isl=IS_NEW_REGION?REGION.id:(window.location.hostname.includes("guadeloupe")?"gp":"mq")
-        window.paypal.Buttons({
-          style:{layout:"vertical",color:"gold",shape:"pill",label:"subscribe"},
-          createSubscription:(d,actions)=>actions.subscription.create({
-            plan_id:PAYPAL_PLANS[plan],
-            custom_id:(isl+"_"+plan+"_"+(source||"unknown")).slice(0,127),
-          }),
-          onApprove:(d)=>{
-            const email=((payEmailRef.current&&payEmailRef.current.value)||localStorage.getItem("sg_email")||"").trim()
-            try{localStorage.setItem("sg_email",email)
-              localStorage.setItem("sg_premium","1");if(email)localStorage.setItem("sg_premium_email",email)}catch(_){}
-            try{submitLead(email,"paypal_sub")}catch(_){}
-            try{fetch("/api/paypal.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"confirm_subscription",subscriptionId:d.subscriptionID,email,plan})}).catch(()=>{})}catch(_){}
-            track("sg_conversion",{session_id:d.subscriptionID,method:"paypal",plan})
-            onActivated&&onActivated();onClose&&onClose()
-          },
-          onError:(err)=>{try{console.error("paypal onError",err)}catch(_){}setPayError("PayPal: "+String((err&&err.message)||err).slice(0,140));track("sg_pay_onsite_error",{plan,provider:"paypal",message:String((err&&err.message)||err).slice(0,120)});track("sg_payment_failed",{plan,source:source||"unknown",provider:"paypal",reason:String((err&&err.message)||"unknown").slice(0,50)})},
-        }).render(paypalBtnRef.current)
-      }catch(e){if(!cancelled)setPayError(_t(lang,"PayPal n'a pas pu démarrer. Réessaie.","PayPal couldn't start. Retry.","PayPal no pudo iniciar. Reintenta."))}
-    })()
-    return ()=>{cancelled=true}
+    let cleanup=()=>{}
+    import("./lib/pay/paypal-setup.cjs").then(({setupPayPal})=>{
+      if(cancelled)return
+      cleanup=setupPayPal({
+        paypalBtnRef, payReadyRef, setPayReady, payPlanRef, payEmailRef,
+        PAYPAL_CLIENT_ID, PAYPAL_PLANS, IS_NEW_REGION, REGION, source,
+        onActivated, onClose, submitLead, track, _t, lang, setPayError,
+      })
+    }).catch((err) => {
+      if (!cancelled) {
+        setPayError(_t(lang, "PayPal n'a pas pu charger. Réessaie.", "PayPal couldn't load. Retry.", "PayPal no se pudo cargar. Reintenta."))
+        track("sg_pay_onsite_error", { plan: "unknown", provider: "paypal", reason: "chunk_load_failed" })
+      }
+    })
+    return()=>{cancelled=true;cleanup()}
   },[payStep])
   const ppSub=PAY_PROVIDER==="paypal"&&!passCtxRef.current // abo PayPal (bouton) vs pass/capture
   // Capture l'email DÈS qu'il quitte le champ (onBlur) sur l'écran de paiement —

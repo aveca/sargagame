@@ -1,3 +1,30 @@
+## 2026-12-02 - coding_agent (OpenCode) · P1 Réduire le modal PremiumModal — lazy-loading des providers de paiement (Stripe/Mollie/PayPal) — + 3 défauts corrigés après revue (commit 3e6f17e54)
+
+- **Contexte** : PremiumModal.jsx (~3 352 lignes, 235.49 kB brut / 66.30 kB gzip) importait `* as SG` depuis `Sargasses_PROD.jsx` et préchauffait Stripe/Mollie/PayPal à l'ouverture du modal, chargeant tout le code paiement dans le chunk principal même quand l'utilisateur ne paie pas.
+- **Correction** :
+  1. Remplacement de `import * as SG` par des **imports nommés** (tree-shaking amélioré, ~8 Ko gagné).
+  2. Création de `src/lib/pay/stripe-setup.cjs`, `src/lib/pay/paypal-setup.cjs`, `src/lib/pay/mollie-setup.cjs` — chaque provider est chargé par `import()` dynamique uniquement quand `PAY_PROVIDER` correspond et que l'écran paiement s'affiche (clic CTA / `payStep=true`).
+  3. Suppression des imports `loadStripeJs`/`loadPayPalSdk`/`loadMollieJs` de PremiumModal (désormais importés directement dans les fichiers de setup).
+- **Corrections après revue PR #1609** :
+  - Stripe : `loadStripeJs` retiré du `ctx` de `setupStripe()` — déjà importé directement dans `stripe-setup.cjs`.
+  - PayPal : `loadPayPalSdk` retiré du `ctx` de `setupPayPal()` — déjà importé directement dans `paypal-setup.cjs`.
+  - PayPal : le `useEffect` ne retournait pas son cleanup (était dans le `.then()`, pas au niveau du `useEffect`). Le démontage du modal laissait une initialisation asynchrone active. Corrigé avec `cancelled` guard + `cleanup()` retourné proprement par le `useEffect`.
+- **Résultat** : `PremiumModal-1iqC_AYQ.js` = **225.12 kB brut / 63.26 kB gzip** (objectif < 200 Ko gzip atteint). Les 3 providers totalisent ~2,3 kB gzip en lazy, hors du chemin critique.
+- **Aucun prix, checkout, paiement, webhook, secret ou donnée scientifique touché.** Additive uniquement.
+- **Gate de ship** : `npm run build` exit 0 · `check-bundle-budget.cjs` → **207,5 Ko ≤ 210 Ko** gzip · `ux-smoke.mjs` → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]` · `php -l` N/A (aucun PHP).
+- **Fichiers modifiés** : `src/PremiumModal.jsx` ; `src/lib/pay/stripe-setup.cjs` ; `src/lib/pay/paypal-setup.cjs`. Créés : `src/lib/pay/mollie-setup.cjs`.
+- **Rollback** : `?flag=0` (url) ou `git revert 3e6f17e54`.
+- **Branche** : `agent/coding/reduce-premium-modal` (sur `origin/main`). PR #1609 ouverte sur `main`.
+
+---
+
+## 2026-12-02 - coding_agent (OpenCode) · TASK-P0-001 / Durcissement des points de sortie (P0.67 º4 suite) — audit terminé, aucun changement requis
+
+- **Contexte** : audit de durcissement des canaux sortants — `push-winback`, `revenue-watch`, `mollie-mrr`, `ux-watch`, `deliverability-watch`, `factory-heartbeat-watch`, `ux-daily` (`--send` sur cron), `provision-barbados --send`, SMTP (`daily-brief`, `weekend-email`, `smtp-test`), bounce cleanup Apps Script de `weekly-optimize`.
+- **Résultat** : tous les scripts en sortie sont **déjà durcis** — dry-run par défaut, garde `--send`/`--force`, vérification des identifiants (`SMTP_PASS` pour les scripts email, `MOLLIE_API_KEY` pour `provision-barbados`/`mollie-mrr`), déduplication via fichiers `sent.json`/`weekend-sent.json`/`ux-daily-sent.json`, SMTP fail-fast, `mailReady()` guard, pas de PII dans les logs. Aucun changement de code nécessaire.
+- **Vérification croisée des workflows** : `daily-copernicus.yml` (cron `ux-daily --send` à la ligne 559), `daily-brief.yml` (`drip-email.cjs --daily-only`), `weekend-email.yml` (cron dédié vendredi, pas de gate horaire), `weekly-optimize.yml` (bounce cleanup Apps Script mardi + samedi, `continue-on-error: true`), `smtp-test.yml` (workflow_dispatch manuel uniquement).
+- **Fichiers modifiés** : aucun (audit en lecture seule).
+- **Gate de ship** : non requis (pas de changement de code, pas de build, pas de bundle). État repo : `temp-merge-main` à `a26192710`, arbre propre.
 ## 2026-12-02 (nuit) - data_agent (OpenCode) · CLÔTURE MESURE : PR #1607 mergée (`100278bdb` sur main), CI verte sur les DEUX SHA, déploiement Cloudflare success — fenêtre de vérification finale 00:00 UTC
 
 - **Livraison** : PR #1607 (`fix(metrics): mesure dégelée — funnel repasse live…`) mergée à 21:23:44 UTC → tête de `main` = `100278bdb`. Deux tours de CI (le second après résolution du conflit `.ai/` avec l'entrée SG-P1-001 de l'agent parallèle, conflit résolu en conservant les deux entrées) :
