@@ -1,3 +1,73 @@
+## 2026-12-02 — TASK-P1-014 (suite 4) : AUDIT ADVERSE + copie exacte + a11y réel + gate local VERT (worktree) — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
+
+### Travail effectué
+- **Résumé 1 ligne** : audit adversarial du comparatif contre le code **vivant** → 2 libellés gratuits corrigés pour dire l'exactitude, 1 vrai défaut d'accessibilité corrigé, gate + preuve de rendu locaux **verts** dans le worktree, et un faux fait corrigé par re-lecture du code (le tag `sg_premium` EST posé par le front).
+- **Fait déterminant corrigé** : note intermédiaire affirmait que le tag `sg_premium` n'était jamais posé (grep `sendTag` = 0). **Faux** : l'API est `O.User.addTag` → `Sargasses_PROD.jsx:12205` `if(isPremium)O.User.addTag("sg_premium","1")` + `removeTag` l.12206. ⇒ `sendFavoriteAlert` (complet, segmenté `fav_*` OR ids satellite/plage l.577-587 **ET** `sg_premium=1` l.595-597) ne manque **que** d'un déclencheur automatique : le cron `--morning-brief` `return` l.1025 avant `detectChanges` l.1031 → `sendAllFavoriteAlerts` l.1108 injoignable. Seul `push-debug.yml --test-fav-alert` (manuel) envoie.
+- **Copie corrigée** (`src/PremiumModal.jsx` `CompareTable`) : « Alerte si ta plage bascule » gratuit **✓→✗** (certain) ; « Détail complet de la plage » gratuit **✗→✓** (réel : bouton « Fiche complète → » `ChasseHome.jsx:873-875` sans condition premium, pont `onFull` `Sargasses_PROD.jsx:14916` → fiche data, filet ErrBound `Sargasses_PROD.jsx:14561-14572` qui rend la fiche data en secours, sans condition premium). Les 3 commentaires de preuve recâblés sur le code vivant (`BeachSheetComic` `Sargasses_PROD.jsx:4757/4778/4606`, le flou J+1..J6 est `gated=!isPremium&&i>0` l.4757) ; preuves fantômes retirées (`BeachSheet.jsx`, `InlinePushCTA` `Sargasses_PROD.jsx:7696` supprimé).
+- **A11y réel corrigé** : `CompareRow` — glyphes ✓/✗ `aria-hidden` + doublure i18n sr-only (« inclus/non inclus » · « included/not included » · « incluido/no incluido »), pattern de `Sargasses_PROD.jsx:13950`. Zéro changement visuel ; 4 appels passent `lang={lang}`.
+- **Précision d'honnêteté ajoutée (re-vérification sur l'arbre mergé)** : l'accès à la fiche complète est libre pour tous (bouton d'action `ChasseHome.jsx:873-875`), mais le CTA *proéminent* « VOIR LE DÉTAIL JOUR PAR JOUR » est réservé Premium (`ChasseHome.jsx:851-853`, gate `satelliteDecisionCurrent && isPremium && fullDetailOn`). Les deux faits sont désormais écrits dans le commentaire de preuve de `PremiumModal.jsx` : le CTA premium = raccourci, pas l'accès. Aucune ligne non tenue, aucune ligne tenue jamais rendue.
+
+### Tests réalisés (worktree, branche à jour — PAS le dépôt principal)
+- [x] npm run build → exit 0 (`BUILD_EXIT=0`)
+- [x] check-bundle-budget → ≤ 210 Ko (`BUDGET_EXIT=0`)
+- [x] esbuild → `ESBUILD_EXIT=0`
+- [x] ux-smoke → 4 tokens : `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`
+- [x] preuve rendu comparatif → `COMPARE_PROD=PASS` (4 libellés, `COMPARE_ALL4=yes`, `COMPARE_FORBIDDEN_IN_DOM=[]`, rollback absent, captures 4/4 paywall + étape email, comic 4/4)
+- [ ] **prod 6 domaines** → NON FAITE (merge suspendu, arbitrage fondateur)
+
+### Piège d'exécution corrigé (à retenir)
+Le shell de la session **ignore `workdir`** : les deux premières exécutions du gate/smoke ont mesuré le dépôt principal (`sargagame-sub-monthly-sg-p1-002`, branche `agent/coding/TASK-P0-FACTORY-V3-RESILIENCE`), pas le worktree. Correction : wrappers `.cmd` avec `cd /d C:\Users\user\sg-cro-aha-002` en tête (`scripts/tmp-gate-wt.cmd`, `tmp-proof-wt.cmd`, `tmp-preview-wt.cmd`, `tmp-git.cmd`). **Toute preuve ultérieure doit afficher `CWD=` pour être valide.**
+
+### Problèmes restants
+- [ ] **BUG-2026-019 (P0)** : alerte « ta plage bascule » vendue Premium, code complet et segmenté, **jamais déclenchée automatiquement** — arbitrage fondateur : câbler (cron + secret Tulum) ou retirer la promesse. Le tag existe, donc la voie « câbler » est réaliste.
+- [ ] Copies de vente alentour (`PremiumModal.jsx:1281/1328/1622/1706-1712/1720`, `PushPrimer`) non auditées → chantier dédié.
+- [ ] BUG-2026-018 (P3) : clé morte `premiumFeatures` (« Sans pub » + « 4,99 €/mois ») à purger.
+- [ ] BUG-2026-017 (P2) : skin comic écrase les styles inline du paywall.
+
+### Prochaine action recommandée
+1. Committer `src/PremiumModal.jsx` + `.ai/*.md` (chemins explicites ; **jamais** `public/api/*` ni `public/version.json`) et pousser.
+2. Attendre CI 4/4 sur le SHA exact (`gh pr checks 1579 --watch`).
+3. **Arbitrage fondateur BUG-2026-019** : câbler la livraison (tâche data dédiée) ou retirer la promesse de la copie.
+4. Après arbitrage : merge → surveiller `cloudflare-production.yml` + `post-deploy-verify` → re-vérifier les 6 `version.json` avant toute déclaration prod.
+5. Nettoyage `tmp-*`, `.proof-prod-*`, `.render-proof/` (gitignorés).
+
+### Branche / PR
+- Branche : `agent/ux/task-p1-014-compare-honesty`
+- PR : #1579
+- Commit head local : `89db36a20` + modifs non committées (`src/PremiumModal.jsx`, `.ai/*.md`)
+
+## 2026-12-01 — TASK-P1-014 (suite 3) : PREUVE PROD 6 DOMAINES après déploiement `7ac1be87f` — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty
+
+### Travail effectué
+- **Résumé 1 ligne** : production vérifiée sur les 6 domaines — comparatif honnête 4 lignes rendu partout dans la bonne langue, Plan B (carte → verdict → paywall) rendu partout, rollback absent partout — après correction de 3 défauts de HARNAIS (aucun défaut produit restant).
+- **État PROD prouvé** : merge commit `7ac1be87f` (PR #1574) · run `cloudflare-production.yml` `46746044421` `success` · 6 domaines = `version.json` `{"v":"v221","b":"d4f1151c"}` HTTP 200.
+- **Preuve Plan B** : `PLANB_DOMAINS_PASS=6/6` — rail 3 cartes sur scénario frais (MQ/GP/Miami/PuntaCana/Cancun/Tulum), rail masqué sur rollback, `PLANB_ERRORS=[]` partout.
+- **Défauts de harnais corrigés (diagnostic avant correction, dans l'ordre)** :
+  1. Slug MQ codé en dur + PASS trop permissif dans `scripts/planb-render-check-prod.mjs` → remplacé par table `REGION_BEACH` région-aware (sitemap + `levels[]` de chaque domaine), garde HTTP ≥ 400, PASS = `errors.length === 0`.
+  2. Clic sur `PIN_SEL[0]` (plage au hasard) → comportement honnête du produit lu comme défaut (gp). Remplacé par le LABEL de carte `[role="button"][aria-label]` de la plage ciblée (WorldMapView.jsx:1736), `state:'attached'`.
+  3. Langue puntacana supposée `es` → produit = `en` (`regions/puntacana.json:7`), re-mesure prod = 4/4 lignes EN. Corrigé côté harnais.
+- **Dette documentée pas masquée** : BUG-2026-018 (clé morte `premiumFeatures`, « Sans pub » + « 4,99 €/mois » legacy, 0 lecture, bundle prod) — voir `.ai/bugs.md`.
+
+### Fichiers modifiés
+- `scripts/planb-render-check-prod.mjs` — région-aware, PASS durci, visée par label de carte.
+- `scripts/premium-compare-render-check.mjs` — langue puntacana corrigée (`en`).
+- `.ai/bugs.md` — BUG-2026-018 (P3, dette à purger).
+- `.ai/current_state.md`, `.ai/changelog.md`, `.ai/tasks.md` — ce handoff.
+
+### Tests réalisés
+- [x] `PLANB_DOMAINS_PASS=6/6` (mq, gp, florida, puntacana, rivieramaya, tulum)
+- [x] `COMPARE_PROD_6DOMAINS=PASS` — `COMPARE_ALL4=yes` ×6, libellés exacts par langue (mq/gp fr · florida/puntacana en · rivieramaya/tulum es), `COMPARE_FORBIDDEN_IN_DOM=[]`, rollback absent, capture 4/4 (paywall + étape email), comic 4/4
+- [x] `version.json` 6 domaines = v221 / b=d4f1151c (HTTP 200)
+- [x] Aucun prix / caisse / webhook / secret / donnée scientifique touché
+
+### Problèmes restants
+- BUG-2026-018 (P3) : copie morte `premiumFeatures` dans le bundle prod — purge sur tâche dédiée.
+- Bruit CI : canal « Pages Code-Only Release » en échec gate (hors périmètre, non régression).
+
+### Prochaine action recommandée
+1. Purge BUG-2026-018 (P3) — rôle coding, tâche dédiée money-path safe.
+2. Réponse argumentée au fondateur sur « c'est tout ? » (capacités outils utilisées vs non utilisées dans cette session).
+
 ## 2026-12-01 · Agent: growth_agent (OpenCode) — SG-SEO-honesty-month-pages (P2) — PR #1578 — branche agent/ux/month-pages-honesty
 
 ### Travail effectué
@@ -1935,7 +2005,6 @@ Merge de la PR (non mergÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£�
 
 ---
 
-
 ## 2026-11-08 06:15 UTC Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£├┐├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼Ôòæ Agent: OpenCode (coding/autopilot)
 
 ### Travail effectuÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│
@@ -2256,7 +2325,6 @@ Close the measured attribution gap in the B2C pass funnel without changing price
 
 ---
 
-
 ## 2026-11-04 Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£├┐├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼Ôòæ Agent: coding_agent (OpenCode) Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£├┐├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼Ôòæ branche fix/p0-mollie-fulfillment-review Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£├┐├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝Ôö£ÔòæÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö¼Ôòæ commit c294d11c8
 
 ### Travail effectuÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│
@@ -2543,8 +2611,6 @@ La CI tourne sur la ref de merge de la PR (`main ├ö├Â┬úÔö£├é├ö
 - Base : a4651f0ef166f491275cc6720887c7bd0facc96c
 
 ---
-
-
 
 ### Travail effectuÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│
 - **RÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│sumÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│ 1 ligne** : CTA primaire Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£├┐├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├Â├® Trouve ta plage Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØÔö£├ÂÔö£ÔûôÔö£├┐Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║Ôö£├ÂÔö£ÔòùÔö£ÔöñÔö£├ÂÔö£├éÔö¼├║Ôö£├ÂÔö£ÔûôÔö£Ôòæ visible sur l'accueil (plus d'URL secrÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬úÔö£┬¢te ?recommend=1), banniÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿ├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬úÔö£┬¢re cookies ne masque plus le chrome bas, SOS dorÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│ restaurÔö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£├®Ôö£├ÂÔö£├éÔö¼├║├ö├Â┬úÔö£┬«Ôö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬ú├ö├▓├ª├ö├Â┬úÔö£├é├ö├Â┬úÔö£├®├ö├Â┬╝├ö├▓├ÿÔö£├ÂÔö£├éÔö¼ÔòØ├ö├Â┬╝Ôö¼├│.
