@@ -22,7 +22,7 @@
 - [x] `check-bundle-budget.cjs` → **208,1 Ko gzip ≤ 210 Ko**
 - [x] ux-smoke → **4 tokens** (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
 - [x] Contenu du verrou (SANS réseau, SANS fichier réel) : run 1 = 6 changements détectés + 6 pushes ciblés tentés + 4 clés de dédup distinctes persistées, **florida skippée « observation hors SLA »** ; run 2 (même jour) = **0 push ciblé renvoyé**, brief quotidien toujours envoyé (4 broadcasts, comportement d'avant préservé) ; run 3 sans trace de dédup = 6 pushes ré-émis ; contrat workflow = 2 étapes `actions/cache` sur `notifications-sent.json`, `restore-keys` présent, **aucun `git push` / `git commit`**, `permissions: contents: read`.
-- [ ] CI 4/4 sur le nouveau head `2e176f605` → à vérifier après push (`node scripts/tmp-ci-check.cjs <sha>`)
+- [x] CI 4/4 sur le nouveau head `766aafd48` → **VÉRIFIÉE VERTE** : `test-frontend` + `perf` + `lighthouse-report` + `GitGuardian Security Checks` = completed/success (runs `workflow_dispatch` 46922364638 / 46922369805 — les runs `pull_request` n'ont pas été créés automatiquement pour ce push, cf. commit de confirmation)
 
 ### Problèmes restants
 - [ ] CI du nouveau head à revérifier (4 checks) puis **merge #1579** + surveillance `cloudflare-production.yml` / `post-deploy-verify` / 6 `version.json`.
