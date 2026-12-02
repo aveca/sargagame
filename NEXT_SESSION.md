@@ -1,6 +1,22 @@
 # NEXT_SESSION — sargagame
 
-> **🎯 2026-07-30 — PAYMENT FLOW FIX + UI IMPROVEMENTS**
+---
+
+> **🎯 2026-12-02 — ÉTAT COURANT (reprendre ICI avant tout le reste)**
+>
+> **Handoff complet et détaillé : `.ai/current_state.md`** (entrée en tête datée du 2026-12-02) + `.ai/bugs.md` + `.ai/changelog.md` + `.ai/tasks.md` (TASK-P1-014 SUITE 6). Cette section n'est qu'un pointeur ; ne pas coder sans lire les 4 fichiers.
+>
+> **Prochaine action = arbitrage fondateur (bloquant, money-path)** :
+> 1. **BUG-2026-019 (P0)** — l'alerte « ta plage bascule » est vendue Premium mais aucun job planifié ne l'envoie (`send-notifications.cjs:1025` : `return` avant `detectChanges`). Recommandation agent : **voie 1 (câbler)** — le tag `sg_premium` existe et `sendAllFavoriteAlerts` existe, seul l'ordonnanceur manque. Voie 2 (retirer la promesse) = chirurgie de 9 fichiers / ~25 libellés dont la tagline.
+> 2. **BUG-2026-020 (P1, atteignabilité PROUVÉE par le code)** — l'écran de paiement legacy **abonnement 4,99 €/mois** (« Active ta reco du jour ») est atteignable en prod via l'A/B `pw_hot_intent` (50/50) : le CTA vend « Pass dès 7,99 € · paiement unique, sans abonnement » (`PremiumModal.jsx:2917`) et déclenche `startCheckout("monthly","hot_intent")` → `{action:"create_subscription"}` récurrent (l.2346/2507/2603). Ce n'est pas un écran mort : le pas est pré-monté hors écran (`translateX(-200vw)` l.3698, mesuré `left:-1680`). Options : (a) recâbler le CTA sur le PASS, (b) aligner la copie sur l'abonnement, (c) éteindre le bras chaud (rollback `?pwhot=0`). Recommandation agent : (a).
+>
+> **Statut PR** : #1579 (`agent/ux/task-p1-014-compare-honesty`) — CI verte sur les SHA vérifiés, `mergeable=MERGEABLE` ; merge suspendu sur l'arbitrage ci-dessus. Le travail de la mission est livré : comparatif Gratuit/Premium honnête (rollback `?premiumcompare=0`), a11y glyphes (`A11Y_ARIA_PROOF=PASS`), viewports réels (`VIEWPORT_PROOF=PASS` 320/390/1280), budget 208,1 ≤ 210 Ko, smoke 4 tokens, tests unitaires verts.
+>
+> **Aucun prix touché, aucun code money-path modifié** : les deux bugs ci-dessus sont des constats d'audit documentés, pas des corrections.
+
+---
+
+> **🎯 2026-07-30 — PAYMENT FLOW FIX + UI IMPROVEMENTS** (historique conservé)
 
 ### 2026-07-30 — Mollie payment flow fixes and checkout UI improvements
 
