@@ -1,4 +1,4 @@
-## 2026-12-02 (soirée) · Agent: coding_agent (OpenCode) — BUG-2026-021 : ARBITRAGE FONDATEUR « OPTION 2 » EXÉCUTÉ — hero V2 activé à 100 % EN BANDEAU non bloquant au-dessus d'une carte montée, un seul `<h1>`, gate de ship VERT (branch `agent/coding/bug-2026-021-hero-activation`, PR #1590)
+## 2026-12-02 (soirée) · Agent: coding_agent (OpenCode) — BUG-2026-021 : ARBITRAGE FONDATEUR « OPTION 2 » EXÉCUTÉ — hero V2 activé à 100 % EN BANDEAU non bloquant au-dessus d'une carte montée, un seul `<h1>`, gate de ship VERT puis MERGÉ (PR #1590)
 
 ### Travail effectué
 - **Résumé 1 ligne** : l'arbitrage fondateur « option 2 — activer le hero à 100 % AVEC le chantier correctif » est implémenté et mesuré sur le build réel du dépôt ; les 3 défauts qui avaient bloqué la voie 1 (écran plein opaque, carte jamais montée, 2 `<h1>`) sont corrigés et re-mesurés.
@@ -26,15 +26,84 @@
 - [ ] ⚠️ Piège d'aiguillage traversé une 6ᵉ fois : `vite preview` + sonde lancés SANS `workdir` ont interrogé l'autre checkout → preuve invalide (`band:null`). Toute mesure de gate dans ce poste DOIT porter `workdir:"C:/Users/user/sg-cro-aha-002"`.
 
 ### Prochaine action recommandée
-1. Committer le chantier (fichiers ciblés), pousser la branche, vérifier la CI sur le SHA exact (`test-frontend`, `perf`, `lighthouse-report`, GitGuardian) puis merger PR #1590 → déploiement auto → vérif LIVE 6 domaines (bandeau visible, carte montée, h1 unique) — rôle release.
-2. BUG-2026-020 (b') : corriger la copie incohérente du panneau dormant `PremiumModal.jsx` (~:2910 facture un abonnement, :2917 promet un pass) — arbitrage déjà reçu, branche dédiée.
+1. ✅ FAIT — chantier commité (`6682b7698`), poussé, CI verte sur le SHA exact (`CI Tests` + `Perf Budget + Lighthouse` = success, GitGuardian pass), PR #1590 mergée → vérif LIVE 6 domaines attendue après le déploiement auto (bandeau visible en haut, carte montée derrière, un seul `<h1>`, pins montés) — rôle release.
+2. BUG-2026-020 (b') : corriger la copie incohérente du panneau dormant `PremiumModal.jsx` (CTA `startCheckout("monthly","hot_intent")` ~:2918 facture un abonnement récurrent, sous-texte ~:2925 promet « Pass dès 7,99 € · paiement unique, sans abonnement ») — arbitrage déjà reçu, branche dédiée.
 3. Recette BUG-2026-019 au prochain brief avec bascule réelle.
 
 ### Branche / PR
-- Branche : `agent/coding/bug-2026-021-hero-activation`
-- PR : #1590 (draft → à passer prête)
-- Commit head avant ce chantier : `47ca18e96` ; `main` = `d50fd4c5f` (PR #1589)
+- Branche : `agent/coding/bug-2026-021-hero-activation` (supprimée après merge)
+- PR : #1590 — MERGÉE, commit du chantier `6682b7698` (+ commit de resynchronisation `main`)
 - Rollback : `?homeherov2=0` (mesuré) ; retrait de l'entrée `AB_FREEZE_MAP` = retour au contrôle
+
+---
+
+## 2026-12-02 · Agent: coding_agent (OpenCode) — TASK-P0-001 Configurer webhook secret Mollie en prod — DONE (PR #1591)
+
+### Travail effectué
+- **Résumé 1 ligne** : ajouté l'appel à `scripts/write-mollie-config.cjs` dans `cloudflare-production.yml` pour écrire `mollie-config.php` (avec `webhook_secret` depuis `MOLLIE_WEBHOOK_SECRET`) dans chaque `<region>-ftp/api/`, fail-closed si secret absent (exit 1, aucun déploiement sans signature webhook vérifiée) sur les 6 régions (MQ, GP, Florida, Punta Cana, Riviera Maya, Tulum).
+- **Détails** :
+  - `write-mollie-config.cjs` génère `mollie-config.php` au déploiement depuis les GitHub Secrets ; le secret n'est jamais commis dans Git
+  - Chaque `<region>-ftp/api/mollie-config.php` est protégé par `.htaccess` (`Require all denied`)
+  - Étape ajoutée après `prepare-ftp.cjs` dans le job `deploy` de `cloudflare-production.yml`, avant `Validate deploy HTML CSP`
+  - `cloudflare-production.yml` exige déjà `MOLLIE_WEBHOOK_SECRET` (ligne ~401) et le passe au contexte du script
+
+### Fichiers modifiés
+- `.github/workflows/cloudflare-production.yml` — ajout de l'étape "Inject Mollie config (webhook secret) into ftp api/" (5 lignes + commentaires)
+
+### Tests réalisés (Gate de ship local)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208.0 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `npm test` → suite verte
+- [x] `php -l` → N/A (aucun fichier PHP touché)
+
+### Problèmes restants
+- Aucun
+
+### Prochaine action recommandée
+1. PR #1591 en attente de merge sur `main` → auto-merge si CI verte — Rôle : release_agent / founder
+
+### Branche / PR
+- Branche : `agent/coding/TASK-P0-001`
+- PR : #1591
+- Commit head : `01d63333a`
+
+---
+
+## 2026-12-02 · Agent: coding_agent (OpenCode) — TASK-P0-008 B2B Punta Cana : persistance serveur réelle des prospects — investigation terminée, aucune modification de code
+
+### Travail effectué
+- **Résumé 1 ligne** : sondage des deux pages Punta Cana (ES + EN) — le chemin d'écriture survivant est l'Apps Script Google Sheets (`B2B_LEAD_ENDPOINT`), aucun prospect perdu, rollback non requis (task d'investigation uniquement).
+- **Détails** :
+  - Les deux pages incluent `/b2b-capture.js` : `public/pro/es/pronostico-sargazo-punta-cana-hoteles/index.html` (l.393) + `public/pro/en/sargassum-forecast-punta-cana-hotels/index.html` (l.545)
+  - Endpoint : `https://script.google.com/macros/s/AKfycbwkV1tQSEmrZ_zFPcIHBXh1EidFy16z72lx6ztABtVp4Ae3AikFHeGwN6JFMccbpoU07w/exec` — identique à `B2B_LEAD_ENDPOINT` dans `src/lib/b2b-ack.js` (l.24-25)
+  - `mode:'cors'` + `Content-Type: text/plain` + exigence `{ok:true}` du serveur avant affichage succès (`b2b-capture.js` l.70-125, `src/lib/b2b-ack.js` l.145-175)
+  - Endpoints PHP `/api/b2b-prospects.php|contacts|events|scores` (410 `endpoint_retired`) retirés ; le seul chemin d'écriture est l'Apps Script
+  - Aucun prospect perdu : accusé serveur avant affichage succès ; déduplication par email côté Apps Script
+  - Comptage des prospects : nécessite accès Google Sheets de l'Apps Script (action fondateur — pas d'outil côté dépôt pour lire le sink externe)
+
+### Fichiers modifiés
+- Aucun (task d'investigation/vérification uniquement — 0 fichier de code touché)
+
+### Tests réalisés (Gate de ship local)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208.0 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `npm test` → suite verte
+- [x] `php -l` → N/A (aucun fichier PHP touché)
+
+### Problèmes restants
+- [ ] Comptage prospect réel : nécessite accès Google Sheets de l'Apps Script (action fondateur)
+
+### Prochaine action recommandée
+1. Créer branche `agent/coding/TASK-P0-001` et traiter le webhook secret Mollie en prod (P0) — Rôle : coding_agent
+
+### Branche / PR
+- Branche : `agent/coding/TASK-P0-008`
+- PR : aucune (task d'investigation uniquement, pas de PR)
+- Commit head : aucun (aucun changement de code)
+
+---
 
 ## 2026-12-02 — TASK-P1-014 + BUG-2026-019 : PR #1579 MERGÉE (`345b5b70e`) et DÉPLOYÉE — CI 4/4 verte, post-deploy contrôlé (4/6 PRODUCTION_VERIFIED, 2/6 NOT_VERIFIED chronique)
 

@@ -467,6 +467,11 @@ jobs:
           set -euo pipefail
           node scripts/prepare-ftp.cjs
           node -e "const fs=require('fs');const d=require('./regions/index.cjs').getRegion(process.env.VITE_REGION).ftpDir;for(const f of ['index.html','sitemap.xml','robots.txt','version.json','api/copernicus/sargassum.json']){if(!fs.existsSync(d+'/'+f)){console.error('missing: '+d+'/'+f);process.exit(1)}}console.log('assets dir OK -> '+d)"
+      # Écrit mollie-config.php (avec webhook_secret) dans chaque <region>-ftp/api/.
+      # MOLLIE_WEBHOOK_SECRET est fail-closed : si absent, le job échoue (exit 1)
+      # et aucun déploiement ne se fait sans signature webhook vérifiée.
+      - name: Inject Mollie config (webhook secret) into ftp api/
+        run: node scripts/write-mollie-config.cjs
       - name: Validate deploy HTML CSP and bundle references
         env:
           VITE_REGION: ${{ matrix.id }}
