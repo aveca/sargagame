@@ -76,6 +76,7 @@ export function OnsiteCheckout({
   const payScrollRef = useRef(null)
   const payContentRef = useRef(null)
   const payStartYRef = useRef(0)
+  const [mollieInitError, setMollieInitError] = useState(null)
 
   const onTouchStartPay = e => { payStartYRef.current = e.touches[0].clientY }
   const onTouchMovePay = e => {
@@ -115,12 +116,22 @@ export function OnsiteCheckout({
         payReadyRef.current = true
       } catch (e) {
         try { console.error("sg_mollie_init_failed", e) } catch (_) {}
+        setMollieInitError(e?.message || "Mollie init failed")
       }
     }).catch(e => {
       try { console.error("sg_mollie_js_load_failed", e) } catch (_) {}
+      setMollieInitError(e?.message || "Mollie.js load failed")
     })
     return () => { cancelled = true }
   }, [PAY_PROVIDER, PAY_CAPTURE_ONLY, lang, MOLLIE_PROFILE, MOLLIE_TESTMODE])
+
+  // Effet 0 — tracker l'ouverture de l'écran de paiement on-site.
+  // pay_onsite_open était absent du code refactorisé → le funnel affichait 0
+  // alors que pay_onsite_back prouve que l'écran s'ouvre bien.
+  useEffect(() => {
+    if (!payStep || PAY_CAPTURE_ONLY || PAY_PROVIDER !== "mollie") return
+    track("sg_pay_onsite_open", { plan: payPlanRef.current, via: passCtxRef.current ? "pass" : "sub", source: source || "unknown", ready: payReadyRef.current })
+  }, [payStep, PAY_CAPTURE_ONLY, PAY_PROVIDER, payPlanRef, passCtxRef, source, track, payReadyRef])
 
   // Effet 2 — montage des 4 Mollie Components (uniquement quand payStep=true).
   useEffect(() => {
@@ -392,6 +403,20 @@ export function OnsiteCheckout({
         )}
 
         {/* Erreur */}
+        {mollieInitError && (
+          <div role="alert" style={{
+            display: "flex", alignItems: "flex-start", gap: 9, marginTop: 12,
+            padding: "11px 13px", borderRadius: 12, background: "rgba(232,82,42,.12)",
+            borderLeft: "4px solid #E8522A"
+          }}>
+            <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" style={{ flexShrink: 0, marginTop: 1, color: "#F4845F" }}>
+              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+            <div style={{ color: "#FFD9CC", fontSize: 15, lineHeight: 1.4, fontWeight: 600 }}>
+              {_t(lang,"Le service de paiement n'a pas pu se charger. Réessaie.","Payment service couldn't load. Please retry.","El servicio de pago no pudo cargarse. Reintenta.")} ({mollieInitError})
+            </div>
+          </div>
+        )}
         {payError && (
           <div role="alert" style={{
             display: "flex", alignItems: "flex-start", gap: 9, marginTop: 12,

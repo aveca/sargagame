@@ -197,6 +197,7 @@ export function usePaymentLogic({
   const doSubscribe=useCallback(async()=>{
     const plan=payPlanRef.current
     if(payBusy)return
+    track("sg_checkout_started",{plan,source:source||"unknown",provider:PAY_PROVIDER,pass:passCtxRef.current?passCtxRef.current.pass:null})
     if(PAY_PROVIDER!=="paypal"&&!PAY_CAPTURE_ONLY&&!payReadyRef.current){
       setPayError(_t(lang,"Le paiement sécurisé se charge… patiente un instant.","Secure checkout is loading… one moment.","El pago seguro está cargando… un momento."))
       return
