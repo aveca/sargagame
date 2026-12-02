@@ -1,3 +1,40 @@
+## 2026-12-02 — TASK-P1-014 (suite 5) : PR #1579 MERGEABLE + CI 4/4 VERTE sur le SHA exact + preuve a11y par ARBRE D'ACCESSIBILITÉ + tests unitaires VÉRTS — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
+
+### Travail effectué
+- **Résumé 1 ligne** : conflits du merge avec origin/main résolus sans perte, branche fast-forwardée sur le merge commit `91bd85315` (aucun force-push), CI 4/4 verte sur le SHA exact, preuve d'accessibilité faite par ARBRE d'accessibilité en navigateur réel (iPhone 12 émulé), tests unitaires verts, et la promesse d'alerte entièrement recensée (9 fichiers) pour l'arbitrage fondateur.
+- **Détails** :
+  - Merge `origin/main` intégral (HEAD^1 = `fded98f66` main, HEAD^2 = `d2ef9705e` branche) → plus aucune divergence ; branche passée en fast-forward `d2ef9705e` → `91bd85315571cef501aadcbd3a21553b5b015c8e` ; `git push origin` propre (`d2ef9705e..91bd85315`).
+  - **PR #1579 : `mergeable=MERGEABLE`** (était DIRTY) — la cause était le conflit restant, pas la CI.
+  - **CI 4/4 sur le SHA exact `91bd853155…`** : `test-frontend` pass 2m18s · `perf` pass 26s · `lighthouse-report` pass 3m26s · `GitGuardian Security Checks` pass (+ `Devin Review` pass = skip trial). Aucun check échoué.
+  - **PREUVE a11y PAR ARBRE D'ACCESSIBILITÉ (navigateur réel, iPhone 12 émulé) = PASS** — `tmp-a11y-aria.txt` : `A11Y_ARIA_PROOF=PASS`, `rowCount=4`, `hiddenSpans=8`, `bareGlyphs=0`, `A11Y_ARIA_TREE_GLYPH_ABSENT=yes`, `A11Y_320_NO_H_OVERFLOW=yes`, `ERRORS=[]`. DOM rendu des 4 lignes : `Verdict jour✓inclus✓inclus` · `Prévision 7 jours✗non inclus✓inclus` · `Alerte si ta plage bascule✗non inclus✓inclus` · `Détail complet de la plage✓inclus✓inclus`. Les 8 glyphes sont bien `aria-hidden` avec doublure texte sr-only lue par le lecteur d'écran.
+  - **Tests unitaires réels VÉRTS** : `node scripts/run-tests.cjs` → `TESTS_EXIT=0` (dont GITOPS, régions, chasse-home-cta-freshness).
+  - **Citation fantôme corrigée** : la preuve citait `Sargasses_PROD.jsx:5348` comme « filet d'accès » → c'était un teaser de prévision ; rebranchée sur les vrais ponts (`onFull` l.14916 + filet ErrBound l.14561-14572).
+  - **Recensement complet de la promesse d'alerte** (grep `src/**/*.jsx`) : **9 fichiers / ~25 libellés**, dont `PaidOnboarding` et la tagline de l'app (`Sargasses_PROD.jsx:3`) → consigné dans `BUG-2026-019` points 7-9 avec **recommandation voie 1 (câbler)** : le ciblage premium existe déjà, seule la planification manque.
+- **Fichiers modifiés** : `.ai/changelog.md`, `.ai/current_state.md`, `.ai/tasks.md` (SUITE 5), `.ai/bugs.md` (points 7-9 recensement) — docs uniquement ; le code (`src/PremiumModal.jsx`) était déjà commité dans `91bd85315`.
+
+### Fichiers modifiés (commit `91bd85315` inclus)
+- `src/PremiumModal.jsx` — comparatif honnête (suite 4) + a11y glyphes + commentaire de preuve (citation fantôme corrigée, précision CTA premium vs accès libre).
+- `.ai/tasks.md`, `.ai/changelog.md`, `.ai/current_state.md`, `.ai/bugs.md` — suites 4+5, BUG-2026-019 réécrit + points 7-9.
+
+### Tests réalisés
+- [x] build → `BUILD_EXIT=0` · budget → `BUDGET_EXIT=0` (208,1 ≤ 210 Ko) · esbuild → `ESBUILD_EXIT=0`
+- [x] tests unitaires → `TESTS_EXIT=0`
+- [x] ux-smoke → 4 tokens (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
+- [x] preuve rendu comparatif → `COMPARE_PROD=PASS` (captures 4/4, comic 4/4, `COMPARE_FORBIDDEN_IN_DOM=[]`, rollback absent)
+- [x] preuve a11y arbre d'accessibilité → `A11Y_ARIA_PROOF=PASS` (rowCount=4, bareGlyphs=0)
+- [x] CI distante sur SHA exact → 4/4 pass
+- [ ] prod 6 domaines → NON FAITE (merge suspendu sur arbitrage BUG-2026-019)
+
+### Problèmes restants
+- [ ] **BUG-2026-019 (P0) — ARBITRAGE FONDATEUR EN ATTENTE** : câbler (voie 1 recommandée : déplacer le `return` `--morning-brief` l.1025 / ajouter `--favorite-alerts` + provisionner `ONESIGNAL_API_KEY_TULUM` ou assumer Tulum hors périmètre et l'écrire) vs retirer la promesse (voie 2 = chirurgie de 9 fichiers dont la tagline). **Le merge de #1579 reste suspendu sur cette décision** ; le comparatif dit déjà l'exactitude des deux côtés, mais la ligne « Alerte … Premium ✓ » reste une promesse non déclenchée automatiquement.
+- [ ] BUG-2026-018 (P3) copy morte `premiumFeatures` · BUG-2026-017 (P2) skin comic.
+
+### Prochaine action recommandée
+1. **Arbitrage fondateur BUG-2026-019** (faits dans `.ai/bugs.md` points 5-9) → puis merge #1579 (CI déjà verte sur le SHA exact).
+2. Après merge : surveiller `cloudflare-production.yml` + `post-deploy-verify`, contrôler les 6 `version.json` avant toute déclaration de production vérifiée.
+3. Si voie 1 choisie : tâche data dédiée (`agent/data/favorite-alerts-cron`) + re-jeu manuel `push-debug.yml --test-fav-alert`.
+4. Nettoyage : `tmp-*`, `.proof-prod-*`, `.render-proof/` (non versionnés) ; branche `tmp-merge-test` si encore présente.
+
 ## 2026-12-02 — TASK-P1-014 (suite 4) : AUDIT ADVERSE + copie exacte + a11y réel + gate local VERT (worktree) — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
 
 ### Travail effectué
