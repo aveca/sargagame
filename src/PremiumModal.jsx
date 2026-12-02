@@ -59,11 +59,18 @@ function useMediaQuery(query){
 // CompareRow for Gratuit vs Premium table. `ink` = variante peau CLAIRE
 // (skins comic WorldPaywall/ComicPaywall : fond doré, texte encre) ; défaut =
 // peaux sombres (PassStorefront, flux classique, overlay capture).
-const CompareRow=({label,free,pro,ink})=>(
+// ACCESSIBILITÉ (TASK-P1-014, déc. 2026) : les glyphes ✓/✗ sont décoratifs pour
+// les lecteurs d'écran (`aria-hidden`) et doublés d'un texte visuellement caché
+// (« inclus / non inclus ») — sans ça, un utilisateur de NVDA/VoiceOver
+// entendait le libellé de la ligne puis RIEN (les glyphes Unicode sont annoncés
+// de façon erratique selon le couple lecteur/voix). Pattern « visuellement
+// caché » repris tel quel de Sargasses_PROD.jsx:13950 (pas de classe créée).
+// Aucun changement visuel : les glyphes restent rendered à l'identique.
+const CompareRow=({label,free,pro,ink,lang})=>(
   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",alignItems:"center",borderTop:`1px solid ${ink?"rgba(13,11,20,.12)":"rgba(255,255,255,.04)"}`,padding:"7px 4px",gap:4}}>
     <div style={{color:ink?"rgba(13,11,20,.75)":"rgba(255,255,255,.5)",fontSize:12}}>{label}</div>
-    <div style={{textAlign:"center",color:free?(ink?"#15803D":"#22C55E"):(ink?"#B42318":"#E8522A"),fontSize:14}}>{free?"✓":"✗"}</div>
-    <div style={{textAlign:"center",color:pro?(ink?"#15803D":"#22C55E"):(ink?"#B42318":"#E8522A"),fontSize:14}}>{pro?"✓":"✗"}</div>
+    <div style={{textAlign:"center",color:free?(ink?"#15803D":"#22C55E"):(ink?"#B42318":"#E8522A"),fontSize:14}}><span aria-hidden="true">{free?"✓":"✗"}</span><span style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{_t(lang,free?"inclus":"non inclus",free?"included":"not included",free?"incluido":"no incluido")}</span></div>
+    <div style={{textAlign:"center",color:pro?(ink?"#15803D":"#22C55E"):(ink?"#B42318":"#E8522A"),fontSize:14}}><span aria-hidden="true">{pro?"✓":"✗"}</span><span style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{_t(lang,pro?"inclus":"non inclus",pro?"included":"not included",pro?"incluido":"no incluido")}</span></div>
   </div>
 )
 
@@ -71,13 +78,37 @@ const CompareRow=({label,free,pro,ink})=>(
 // Une seule source de vérité pour les 4 lignes, réutilisée par CHAQUE surface du
 // paywall (PassStorefront, skins classiques, overlay capture) : impossible
 // qu'une surface raconte autre chose qu'une autre. Rollback : ?premiumcompare=0.
-// Chaque ligne est vérifiée contre le code, jamais contre l'envie de vendre :
-// · « Verdict jour » gratuit ✓ : verdict servi à tous (payload public).
-// · « Prévision 7 jours » gratuit ✗ : J+0 net, J1..J6 floutés (BeachSheet.jsx:541
-//   `gated=!isPremium&&i>0`, CTA « Débloquer les 7 jours » :430).
-// · « Alerte si ta plage bascule » gratuit ✓ : primer statut gratuit
-//   (Sargasses_PROD.jsx:7696 « On te prévient si ta plage change de statut. Gratuit. »).
-// · « Détail complet de la plage » gratuit ✗ : réservé Premium (ChasseHome.jsx:851).
+// Chaque ligne est vérifiée contre le code VIVANT, jamais contre l'envie de vendre.
+// AUDIT ADVERSARIAL 2026-12-01 (TASK-P1-014) : 2 preuves citées étaient du CODE
+// MORT — recâblées ici sur les fichiers réellement rendus :
+// · « Verdict jour » gratuit ✓ : verdict rendu à tous, aucun gate isPremium
+//   (WorldMapView.jsx:235 ne gate que la couche prévision ; ChasseDetail
+//   ChasseHome.jsx:587 rend verdict/score/fraîcheur sans condition premium).
+//   Si données périmées : verdict suspendu pour TOUT LE MONDE (offre honnête).
+// · « Prévision 7 jours » gratuit ✗ : J+0 net, J1..J6 floutés dans la fiche
+//   réellement montée, BeachSheetComic (Sargasses_PROD.jsx:4757
+//   `gated=!isPremium&&i>0`, bouton l.4778, cellules neutres l.4606 — aucune
+//   valeur fabriquée). Même gate sur ChasseDetail (ChasseHome.jsx:818).
+//   [ancienne preuve BeachSheet.jsx:541/:430 = fichier mort, importé nulle part]
+// · « Alerte si ta plage bascule » gratuit ✗ : l'alerte ciblée par plage est
+//   RÉSERVÉE aux Premium par le code (send-notifications.cjs:595-597, tag
+//   sg_premium) et AUCUN job planifié ne la déclenche : morning-brief.yml ne
+//   fait que le brief quotidien (retour anticipé send-notifications.cjs:1025,
+//   avant detectChanges l.1031 / sendAllFavoriteAlerts l.1108) ; seuls
+//   push-debug.yml --test-fav-alert (manuel) et le journal des envois figé au
+//   2026-08-05 (dernier commit du fichier `4759ef67d`) le confirment.
+//   ⇒ gratuit ✗ certain ; Premium ✓ = intent
+//   design (copie du paywall alignée), LIVRAISON NON CÂBLÉE = BUG-2026-019 (P0).
+// · « Détail complet de la plage » gratuit ✓ : le bouton « Fiche complète → »
+//   (ChasseHome.jsx:873-875) n'a AUCUNE condition premium — un gratuit ouvre la
+//   fiche réelle en un tap. Le seul contenu réservé Premium DANS la fiche = le
+//   flou J+1..J+6, déjà couvert par la ligne « Prévision 7 jours ». L'ancien ✗
+//   sous-estimait le gratuit (sur-promesse inversée) ⇒ corrigé en ✓.
+// SUPPRIMÉ car non honnête : « Historique 30j » (fonctionnalité inexistante —
+// aucune vue/export/API dans src/), « Sans pub » (aucune pub servie dans l'app),
+// « Prévision 3j » (palier fictif). En mode capture (PAY_CAPTURE_ONLY, ex. Tulum),
+// l'offre = « 7 jours premium offerts, email seul » : les 4 lignes restent
+// exactes (le pass offert débloque ce que la colonne Premium promet).
 // SUPPRIMÉ car non honnête : « Historique 30j » (fonctionnalité inexistante —
 // aucune vue/export/API dans src/), « Sans pub » (aucune pub servie dans l'app),
 // « Prévision 3j » (palier fictif). En mode capture (PAY_CAPTURE_ONLY, ex. Tulum),
@@ -90,10 +121,10 @@ const CompareTable=({lang,ink})=>(
       <div style={{padding:"8px 4px",fontWeight:600,color:ink?"#5A3A00":"#FFC72C"}}>{_t(lang,"Gratuit","Free","Gratis")}</div>
       <div style={{padding:"8px 4px",fontWeight:600,color:ink?"#0d0b14":"#fff"}}>{_t(lang,"Premium","Premium","Premium")}</div>
     </div>
-    <CompareRow ink={ink} label={_t(lang,"Verdict jour","Daily verdict","Veredicto diario")} free={true} pro={true}/>
-    <CompareRow ink={ink} label={_t(lang,"Prévision 7 jours","7-day forecast","Pronóstico 7 días")} free={false} pro={true}/>
-    <CompareRow ink={ink} label={_t(lang,"Alerte si ta plage bascule","Alert when your beach flips","Alerta si tu playa cambia")} free={true} pro={true}/>
-    <CompareRow ink={ink} label={_t(lang,"Détail complet de la plage","Full beach detail","Detalle completo de la playa")} free={false} pro={true}/>
+    <CompareRow lang={lang} ink={ink} label={_t(lang,"Verdict jour","Daily verdict","Veredicto diario")} free={true} pro={true}/>
+    <CompareRow lang={lang} ink={ink} label={_t(lang,"Prévision 7 jours","7-day forecast","Pronóstico 7 días")} free={false} pro={true}/>
+    <CompareRow lang={lang} ink={ink} label={_t(lang,"Alerte si ta plage bascule","Alert when your beach flips","Alerta si tu playa cambia")} free={false} pro={true}/>
+    <CompareRow lang={lang} ink={ink} label={_t(lang,"Détail complet de la plage","Full beach detail","Detalle completo de la playa")} free={true} pro={true}/>
   </div>
 )
 
@@ -356,13 +387,19 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       {trustRow}
       {/* Comparatif Gratuit / Premium — AUDIT HONNÊTETÉ 2026-12-01 (TASK-P1-014).
           Surface RÉELLEMENT affichée (PassStorefront = flux par défaut du modal).
-          Chaque ligne est vérifiée contre le code, jamais contre l'envie de vendre :
-          · « Verdict jour » gratuit ✓ : verdict servi à tous (payload public).
-          · « Prévision 7 jours » gratuit ✗ : J+0 net, J1..J6 floutés (BeachSheet.jsx:541
-            `gated=!isPremium&&i>0`, CTA « Débloquer les 7 jours » :430).
-          · « Alerte si ta plage bascule » gratuit ✓ : primer statut gratuit
-            (Sargasses_PROD.jsx:7696 « On te prévient si ta plage change de statut. Gratuit. »).
-          · « Détail complet de la plage » gratuit ✗ : réservé Premium (ChasseHome.jsx:851).
+          AUDIT ADVERSARIAL 2026-12-01 : chaque ligne recâblée sur le code VIVANT
+          (les 2 preuves d'origine étaient du code mort — voir Commentaire de
+          définition CompareTable, plus haut, pour le détail des fichiers/lignes) :
+          · « Verdict jour » gratuit ✓ : verdict rendu à tous, aucun gate premium.
+          · « Prévision 7 jours » gratuit ✗ : flou J+1..J6 (BeachSheetComic
+            Sargasses_PROD.jsx:4757/4778/4606 — PAS BeachSheet.jsx, fichier mort).
+          · « Alerte si ta plage bascule » gratuit ✗ : réservée Premium par le code
+            (send-notifications.cjs:595-597) et AUCUN cron ne la déclenche
+            (morning-brief.yml = brief seul ; retour l.1025 avant la détection) ⇒
+            BUG-2026-019 (P0) si la copie Premium est gardée telle quelle.
+          · « Détail complet de la plage » gratuit ✓ : bouton « Fiche complète → »
+            sans condition premium (ChasseHome.jsx:873-875) — l'ancien ✗ sous-
+            estimait le gratuit.
           SUPPRIMÉ car non honnête : « Historique 30j » (fonctionnalité inexistante —
           aucune vue/export/API dans src/), « Sans pub » (aucune pub servie dans l'app),
           « Prévision 3j » (palier fictif). Rollback : ?premiumcompare=0. */}
@@ -3778,13 +3815,17 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                   <a href="/fiabilite/" target="_blank" rel="noopener" style={{color:"#ffc72c",textDecoration:"underline"}}>{_t(lang,"Pourquoi on est transparents","Why we're transparent","Por qué somos transparentes")}</a>
                 </div>
                 {/* Compare table Gratuit vs Premium — AUDIT HONNÊTETÉ 2026-12-01 (SG-CRO-AHA-002 / TASK-P1-014).
-                    Chaque ligne est vérifiée contre le code, jamais contre l'envie de vendre :
-                    · « Verdict jour » gratuit = vrai (verdict servi à tous, payload public).
+                    AUDIT ADVERSARIAL 2026-12-01 : preuves recâblées sur le code VIVANT
+                    (détail des fichiers/lignes dans le Commentaire de définition
+                    CompareTable, en tête de fichier) :
+                    · « Verdict jour » gratuit = vrai (verdict rendu à tous, aucun gate).
                     · « Prévision 7 jours » gratuit ✗ : J+0 net, J1..J6 floutés
-                      (BeachSheet.jsx:541 `gated=!isPremium&&i>0`, CTA « Débloquer les 7 jours » :430).
-                    · « Alerte si ta plage bascule » gratuit ✓ : le primer de statut est gratuit
-                      (Sargasses_PROD.jsx:7696 « On te prévient si ta plage change de statut. Gratuit. »).
-                    · « Détail complet de la plage » gratuit ✗ : réservé Premium (ChasseHome.jsx:851).
+                      (BeachSheetComic Sargasses_PROD.jsx:4757 — PAS BeachSheet.jsx, fichier mort).
+                    · « Alerte si ta plage bascule » gratuit ✗ : réservée Premium par le code
+                      (send-notifications.cjs:595-597) et AUCUN cron ne la déclenche
+                      (retour anticipé l.1025 avant detectChanges l.1031) ⇒ BUG-2026-019 (P0).
+                    · « Détail complet de la plage » gratuit ✓ : bouton « Fiche complète → »
+                      sans condition premium (ChasseHome.jsx:873-875) — l'ancien ✗ sous-estimait.
                     SUPPRIMÉ car non honnête : « Prévision 3j » (tiers inexistant : le gratuit
                     n'a pas de palier 3j, il a J+0 + jours floutés), « Historique 30j »
                     (aucune vue, export ou API d'historique dans src/ — fonctionnalité

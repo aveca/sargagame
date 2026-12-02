@@ -1,3 +1,40 @@
+## 2026-12-02 — TASK-P1-014 (suite 4) : AUDIT ADVERSE + copie exacte + a11y réel + gate local VERT (worktree) — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
+
+### Travail effectué
+- **Résumé 1 ligne** : audit adversarial du comparatif contre le code **vivant** → 2 libellés gratuits corrigés pour dire l'exactitude, 1 vrai défaut d'accessibilité corrigé, gate + preuve de rendu locaux **verts** dans le worktree, et un faux fait corrigé par re-lecture du code (le tag `sg_premium` EST posé par le front).
+- **Fait déterminant corrigé** : note intermédiaire affirmait que le tag `sg_premium` n'était jamais posé (grep `sendTag` = 0). **Faux** : l'API est `O.User.addTag` → `Sargasses_PROD.jsx:12205` `if(isPremium)O.User.addTag("sg_premium","1")` + `removeTag` l.12206. ⇒ `sendFavoriteAlert` (complet, segmenté `fav_*` OR ids satellite/plage l.577-587 **ET** `sg_premium=1` l.595-597) ne manque **que** d'un déclencheur automatique : le cron `--morning-brief` `return` l.1025 avant `detectChanges` l.1031 → `sendAllFavoriteAlerts` l.1108 injoignable. Seul `push-debug.yml --test-fav-alert` (manuel) envoie.
+- **Copie corrigée** (`src/PremiumModal.jsx` `CompareTable`) : « Alerte si ta plage bascule » gratuit **✓→✗** (certain) ; « Détail complet de la plage » gratuit **✗→✓** (réel : `ChasseHome.jsx:873-875` sans condition premium, filet `Sargasses_PROD.jsx:5348`). Les 3 commentaires de preuve recâblés sur le code vivant (`BeachSheetComic` `Sargasses_PROD.jsx:4757/4778/4606`, le flou J+1..J6 est `gated=!isPremium&&i>0` l.4757) ; preuves fantômes retirées (`BeachSheet.jsx`, `InlinePushCTA` `Sargasses_PROD.jsx:7696` supprimé).
+- **A11y réel corrigé** : `CompareRow` — glyphes ✓/✗ `aria-hidden` + doublure i18n sr-only (« inclus/non inclus » · « included/not included » · « incluido/no incluido »), pattern de `Sargasses_PROD.jsx:13950`. Zéro changement visuel ; 4 appels passent `lang={lang}`.
+
+### Tests réalisés (worktree, branche à jour — PAS le dépôt principal)
+- [x] npm run build → exit 0 (`BUILD_EXIT=0`)
+- [x] check-bundle-budget → ≤ 210 Ko (`BUDGET_EXIT=0`)
+- [x] esbuild → `ESBUILD_EXIT=0`
+- [x] ux-smoke → 4 tokens : `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`
+- [x] preuve rendu comparatif → `COMPARE_PROD=PASS` (4 libellés, `COMPARE_ALL4=yes`, `COMPARE_FORBIDDEN_IN_DOM=[]`, rollback absent, captures 4/4 paywall + étape email, comic 4/4)
+- [ ] **prod 6 domaines** → NON FAITE (merge suspendu, arbitrage fondateur)
+
+### Piège d'exécution corrigé (à retenir)
+Le shell de la session **ignore `workdir`** : les deux premières exécutions du gate/smoke ont mesuré le dépôt principal (`sargagame-sub-monthly-sg-p1-002`, branche `agent/coding/TASK-P0-FACTORY-V3-RESILIENCE`), pas le worktree. Correction : wrappers `.cmd` avec `cd /d C:\Users\user\sg-cro-aha-002` en tête (`scripts/tmp-gate-wt.cmd`, `tmp-proof-wt.cmd`, `tmp-preview-wt.cmd`, `tmp-git.cmd`). **Toute preuve ultérieure doit afficher `CWD=` pour être valide.**
+
+### Problèmes restants
+- [ ] **BUG-2026-019 (P0)** : alerte « ta plage bascule » vendue Premium, code complet et segmenté, **jamais déclenchée automatiquement** — arbitrage fondateur : câbler (cron + secret Tulum) ou retirer la promesse. Le tag existe, donc la voie « câbler » est réaliste.
+- [ ] Copies de vente alentour (`PremiumModal.jsx:1281/1328/1622/1706-1712/1720`, `PushPrimer`) non auditées → chantier dédié.
+- [ ] BUG-2026-018 (P3) : clé morte `premiumFeatures` (« Sans pub » + « 4,99 €/mois ») à purger.
+- [ ] BUG-2026-017 (P2) : skin comic écrase les styles inline du paywall.
+
+### Prochaine action recommandée
+1. Committer `src/PremiumModal.jsx` + `.ai/*.md` (chemins explicites ; **jamais** `public/api/*` ni `public/version.json`) et pousser.
+2. Attendre CI 4/4 sur le SHA exact (`gh pr checks 1579 --watch`).
+3. **Arbitrage fondateur BUG-2026-019** : câbler la livraison (tâche data dédiée) ou retirer la promesse de la copie.
+4. Après arbitrage : merge → surveiller `cloudflare-production.yml` + `post-deploy-verify` → re-vérifier les 6 `version.json` avant toute déclaration prod.
+5. Nettoyage `tmp-*`, `.proof-prod-*`, `.render-proof/` (gitignorés).
+
+### Branche / PR
+- Branche : `agent/ux/task-p1-014-compare-honesty`
+- PR : #1579
+- Commit head local : `89db36a20` + modifs non committées (`src/PremiumModal.jsx`, `.ai/*.md`)
+
 ## 2026-12-01 — TASK-P1-014 (suite 3) : PREUVE PROD 6 DOMAINES après déploiement `7ac1be87f` — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty
 
 ### Travail effectué
