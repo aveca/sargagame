@@ -1,3 +1,69 @@
+## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — P1 Réduire le modal PremiumModal — lazy-loading des providers de paiement (Stripe/Mollie/PayPal) — TERMINÉ, branche `agent/coding/reduce-premium-modal` prête à committer
+
+### Travail effectué
+- **Résumé 1 ligne** : PremiumModal réduit de 235.49 kB (66.30 kB gzip) à 225.09 kB (63.25 kB gzip) via lazy-loading des providers de paiement + imports nommés.
+- **Détails** :
+  1. `src/PremiumModal.jsx` : `import * as SG` → imports nommés (tree-shaking) ; `loadStripeJs`/`loadPayPalSdk`/`loadMollieJs` retirés des imports du modal.
+  2. Créé `src/lib/pay/stripe-setup.cjs` : SetupIntent + Elements + Payment Element, importé dynamiquement uniquement si `PAY_PROVIDER==="stripe"`.
+  3. Créé `src/lib/pay/paypal-setup.cjs` : bouton d'abo PayPal, importé dynamiquement uniquement si `PAY_PROVIDER==="paypal"` et `payStep=true`.
+  4. Créé `src/lib/pay/mollie-setup.cjs` : montage composants Mollie, importé dynamiquement uniquement si `PAY_PROVIDER==="mollie"` et `payStep=true`.
+  5. Tous les `useEffect` de prewarm/montage passent par `import("./lib/pay/*-setup.cjs")` avec gestion d'annulation (`cancelled`).
+- **Aucun prix, checkout, paiement, webhook, secret ou donnée scientifique touché.** Additive uniquement.
+- **Fichiers modifiés** : `src/PremiumModal.jsx` ; créés `src/lib/pay/stripe-setup.cjs`, `src/lib/pay/paypal-setup.cjs`, `src/lib/pay/mollie-setup.cjs`.
+
+### Tests réalisés
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → **207,4 Ko ≤ 210 Ko** gzip (exact: 212361 / 215040 bytes)
+- [x] `php -l` → N/A (aucun fichier PHP touché)
+- [x] `node scripts/ux-smoke.mjs` → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`, `RAW_CSS_TEXT=[]`, `H1={"home":{"h1":1,"h2":2}}`
+
+### Problèmes restants
+- Aucun
+
+### Prochaine action recommandée
+1. Committer + pousser la branche `agent/coding/reduce-premium-modal`
+2. Créer PR sur `main` (auto-merge si CI vert)
+3. Marquer TASK P1 PremiumModal comme `[x] done` dans `.ai/tasks.md` (déjà fait)
+
+### Branche / PR
+- Branche : `agent/coding/reduce-premium-modal` (sur `origin/main` à `a26192710`, non commitée, non pushée)
+- Rollback : `?flag=0` (url) ou `git revert`
+
+---
+
+## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — TASK-P0-001 / Durcissement des points de sortie (P0.67 º4 suite) — audit terminé, aucun changement requis
+
+### Travail effectué
+- **Résumé 1 ligne** : audit des canaux sortants terminé — tous les scripts en sortie sont déjà durcis, aucun changement de code nécessaire.
+- **Détails** :
+  - `push-winback.cjs`, `ux-daily.cjs`, `daily-brief.cjs`, `drip-email.cjs`, `email-weekend.cjs`, `notify-failure.cjs`, `smtp-selftest.cjs` : dry-run par défaut, garde `--send`/`--force`, `mailReady()` / `SMTP_PASS` check, déduplication via fichiers `sent.json`.
+  - `provision-barbados.cjs` : dry-run par défaut, `--send` exige `MOLLIE_API_KEY` (exit 1 si absent), profileId placeholder en dry-run.
+  - `mollie-mrr.cjs` : `MOLLIE_API_KEY` requis, skip propre si absent, `--send` pour écrire le rapport.
+  - `email-send.cjs` (lib partagé) : `normalizeFrom`, `mailReady()` guard, pas de PII dans les logs.
+  - Workflows vérifiés : `daily-copernicus.yml` (cron `ux-daily --send` ligne 559), `daily-brief.yml` (`drip-email.cjs --daily-only`), `weekend-email.yml` (cron vendredi dédié, pas de gate horaire), `weekly-optimize.yml` (bounce cleanup Apps Script mardi + samedi, `continue-on-error: true`), `smtp-test.yml` (workflow_dispatch manuel uniquement).
+- **Fichiers modifiés** : aucun (audit en lecture seule).
+
+### Tests réalisés
+- [ ] `npm run build` → non requis (pas de changement de code)
+- [ ] `node scripts/check-bundle-budget.cjs` → non requis (pas de changement de code)
+- [ ] `php -l` → non requis (aucun fichier PHP touché)
+- [ ] `node scripts/ux-smoke.mjs` → non requis (pas de changement de code, pas de régression UI)
+- [ ] Audit des 13 scripts de sortie : tous confirmés durcis (dry-run par défaut + garde d'envoi)
+
+### Problèmes restants / Blockers
+- [ ] TASK-P0-007 Mollie LIVE key + PR #1411 rollout — bloqué sur le secret fondateur `MOLLIE_API_KEY` (jamais dans Git ni dans les logs).
+- [ ] P0.67 º2/º3 SLA fraîcheur rupture sur 6 régions — bloqué, autorisation fondateur requise, SLA 900 min jamais abaissé.
+
+### Prochaine action recommandée
+1. Reprendre le backlog : prochaine tâche prioritaire non assignée (P0 > P1 > P2 > P3).
+2. Si TASK-P0-007 se débloque : préparer la branche + PR pour le rollout de la clé Mollie LIVE.
+
+### Branche / PR
+- Branche : `temp-merge-main` (sur `origin/main` à `a26192710`, identique local, arbre propre)
+- Rollback : N/A (aucun changement de code)
+
+---
+
 ## 2026-12-02 (soir) · Agent: coding_agent (OpenCode) — SG-P1-001 / Mollie paiement on-site : preuve navigateur MQ + GP — `sg_pay_onsite_open` émis, panel de checkout ouvert, zéro erreur Mollie (branche `temp-merge-main` → `origin/main` à `b42b1c4b3`)
 
 ### Travail effectué
