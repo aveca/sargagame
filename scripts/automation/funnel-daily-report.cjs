@@ -21,7 +21,7 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://rswdmjtdzrucqzzukfmd.s
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || ''
 const OUT_PATH = path.join(__dirname, 'data', 'funnel-daily-report.json')
 const PAGE = 1000
-const { parseEventParams, normalizeEvent, classifyAnalyticsHost, sessionIdFromParams } = require('./funnel-analytics-classification.cjs')
+const { parseEventParams, normalizeEvent, classifyAnalyticsHost } = require('./funnel-analytics-classification.cjs')
 
 // Funnel steps dans l'ordre (top → bottom)
 const FUNNEL_STEPS = [
@@ -120,7 +120,10 @@ function computeReport(rows) {
 
     const sessionStepIndex = SESSION_STEP_BY_EVENT.get(evt)
     if (attribution.hostClass === 'production' && sessionStepIndex !== undefined) {
-      const sid = sessionIdFromParams(params)
+      // Only the current `sid` field is emitted after explicit analytics consent.
+      // Do not join legacy `session_id` / `sessionId` values without consent proof.
+      const rawSid = params.sid
+      const sid = typeof rawSid === 'string' && rawSid.trim() && rawSid.trim() !== 'x' ? rawSid.trim() : null
       if (!sid) {
         productionFunnelRowsWithoutSid++
       } else {
