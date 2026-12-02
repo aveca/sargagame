@@ -1,3 +1,14 @@
+## 2026-12-02 - coding_agent (OpenCode) · TASK-P0-008 B2B Punta Cana : persistance serveur réelle des prospects — investigation terminée, aucune modification de code
+
+**Résumé** : sondage des deux pages Punta Cana (ES + EN) confirmé. Le chemin d'écriture survivant est l'Apps Script Google Sheets (`B2B_LEAD_ENDPOINT` dans `src/lib/b2b-ack.js`), identique à l'endpoint appelé par `/b2b-capture.js`. Pas de fetch no-cors fictif (`mode:'cors'`, `Content-Type: text/plain`, `{ok:true}` requis). Endpoints PHP 410 retirés. Aucun prospect perdu (accusé serveur avant affichage succès, déduplication email côté Apps Script). Comptage des prospects nécessite accès Google Sheets (action fondateur). **0 fichier de code modifié** — task d'investigation/vérification uniquement.
+
+- **Fichiers modifiés** : aucun
+- **Rollback** : non requis (aucun changement)
+- **Branche** : `agent/coding/TASK-P0-008` (basée sur `origin/main` @ `d50fd4c5f`)
+- **Gate de ship** : build exit 0, budget 208.0 ≤ 210 Ko, smoke 4 tokens OK, tests verts, `php -l` N/A
+
+---
+
 ## 2026-12-02 - coding_agent (OpenCode) · BUG-2026-022 documenté : 3 échecs transitoires de déploiement/vérification (P3, non régression) + réparation d'un bloc orphelin dans `bugs.md`
 
 **Résumé** : les trois échecs rouges croisés pendant les déploiements du jour (MQ `live_html_integrity` ETIMEDOUT, tulum `deploy-pages` `fetch failed`, gp `artifact_identity` retard de propagation) sont documentés comme transitoires connus, avec la méthode de reconnaissance (sonder `/version.json` AVANT de conclure) et le repli (`gh run rerun --job`). Aucun n'a été « corrigé » par un commit de code — un transitoire ne se corrige pas, il se reconnaît.
