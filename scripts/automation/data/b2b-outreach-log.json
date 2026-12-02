@@ -535,8 +535,48 @@
     "tortugabayhotel.com": {
       "date": "2026-11-24T20:41:46.260Z",
       "status": "no-email"
+    },
+    "thereserveatpuntacana.com": {
+      "date": "2026-12-02T07:44:36.454Z",
+      "status": "no-email"
+    },
+    "zoetrypuntacana.com": {
+      "date": "2026-12-02T07:44:36.490Z",
+      "status": "no-email"
+    },
+    "cataloniahotels.com": {
+      "date": "2026-12-02T07:45:09.853Z",
+      "status": "no-email"
+    },
+    "bavarobeachresort.com": {
+      "date": "2026-12-02T07:46:05.852Z",
+      "status": "no-email"
+    },
+    "godominicanrepublic.com": {
+      "date": "2026-12-02T07:46:08.327Z",
+      "emailHash": "b07acb382512acdfa70522fe93e57140",
+      "emailDomain": "otrepubliquedominicaine.com",
+      "island": "puntacana",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "asonahores.com": {
+      "date": "2026-12-02T07:46:19.139Z",
+      "emailHash": "c86531b66d8d46719ff0c65e8326f3b7",
+      "emailDomain": "asonahores.com",
+      "island": "puntacana",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "puntacanavillage.com": {
+      "date": "2026-12-02T07:46:20.590Z",
+      "status": "no-email"
+    },
+    "bavaroprincess.com": {
+      "date": "2026-12-02T07:46:20.879Z",
+      "status": "no-email"
     }
   },
-  "lastRun": "2026-11-24T20:41:46.260Z",
+  "lastRun": "2026-12-02T07:46:20.879Z",
   "totalSent": 11
 }
