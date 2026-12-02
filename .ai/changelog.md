@@ -1,3 +1,15 @@
+## 2026-12-02 - coding_agent (OpenCode) · TASK gate-alertes-page — Gater /alertes/ par défaut (pw_alertes=hub) — PR #1587, commit 7cade92dd
+
+- **Défaut** : La page /alertes/ (+ EN/ES) existait déjà avec AlertHub (capture email gratuite + CTA premium proéminent) mais restait bloquée en variante `control`, donc jamais affichée par défaut.
+- **Correction** : Le défaut `pw_alertes` passe de `"control"` à `"hub"` dans `src/Sargasses_PROD.jsx` (useState par défaut ~line 12505 + `AB_FREEZE_MAP["pw_alertes"]` ~line 1944). `?pw_alertes=0` conserve le rollback `control`. Aucun auto-open de PremiumModal sur /alertes/.
+- **Fichiers** : 1 fichier (2 insertions, 2 suppressions) — `src/Sargasses_PROD.jsx`
+- **Gate de ship local** : `npm run build` exit 0 · budget 208.0 ≤ 210 Ko gzip · smoke 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]) · `npm test` 358/361 OK (3 échecs pré-existants, aucun lié) · esbuild exit 0 · `php -l` N/A
+- **Rollback** : `?pw_alertes=0` (URL) ou `git revert 7cade92dd`
+- **Hors périmètre** : aucun prix, checkout, paiement, webhook, secret, DNS, Supabase écriture, RLS, données scientifiques/ERDDAP. Pas de dépendance ajoutée.
+- **Déploiement** : PR #1587 ouverte sur `main` → auto-merge si CI verte (cloudflare-production.yml) → vérifier LIVE /alertes/ sur les 6 domaines.
+
+---
+
 ## 2026-12-02 - coding_agent (OpenCode) · TASK-P2-001 Spliter PremiumModal.jsx — PR #1586 ouverte sur main, commit 9b0144b08
 
 - **Défaut** : PremiumModal.jsx (~3 352 lignes) contenait inline la logique de paiement (doSubscribe, doSubscribeRef, useEffect, blocs walletRedirect/payWithWallet Apple/Google Pay, capturePayEmail/onPayEmailInput) rendant le composant difficile à maintenir et faisant circuler l'import circulaire avec CompareTable.

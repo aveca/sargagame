@@ -1,3 +1,38 @@
+## 2026-12-02 · Agent: coding_agent (OpenCode) — TASK gate-alertes-page — branche agent/coding/gate-alertes-page — PR #1587 sur main
+
+### Travail effectué
+- **Résumé 1 ligne** : La page /alertes/ (+ EN/ES) existait déjà avec AlertHub (capture email gratuite + CTA premium proéminent) mais restait bloquée en variante `control`, donc jamais affichée par défaut. Le défaut `pw_alertes` passe de `"control"` à `"hub"` ; `?pw_alertes=0` conserve le rollback `control`.
+- **Détails** :
+  - `src/Sargasses_PROD.jsx` (~line 12505) : `alertHubVariant` useState par défaut passé de `"control"` à `"hub"`
+  - `src/Sargasses_PROD.jsx` (~line 1944) : `AB_FREEZE_MAP["pw_alertes"]` passé de `"control"` à `"hub"`
+  - Aucun auto-open de PremiumModal sur /alertes/ (respecte `no-cold-paywall-autopen.test.cjs`)
+  - Rollback préservé via `?pw_alertes=0`
+- **Fichiers modifiés** : `src/Sargasses_PROD.jsx` (1 fichier, 2 insertions, 2 suppressions)
+- **Commit** : `7cade92dd`, branche poussée sur origin, PR #1587 ouverte sur `main`
+
+### Tests réalisés (Gate de ship local, passé)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208.0 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `php -l` → N/A (fichier .jsx uniquement)
+- [x] `npm test` → 358/361 OK (3 échecs pré-existants, aucun lié à alerte)
+- [x] esbuild sur `Sargasses_PROD.jsx` → exit 0
+
+### Problèmes restants
+- [ ] PR #1587 en attente de review/merge sur main (auto-merge si CI verte)
+- [ ] PR #1586 (TASK-P2-001) toujours ouverte sur main
+
+### Prochaine action recommandée
+1. Attendre/verifier le merge auto de PR #1587 sur main → déploiement auto
+2. Vérifier LIVE sur les 6 domaines que /alertes/ affiche bien AlertHub par défaut
+
+### Branche / PR
+- Branche : `agent/coding/gate-alertes-page`
+- PR : #1587
+- Commit head : `7cade92dd`
+
+---
+
 ## 2026-12-02 · Agent: coding_agent (OpenCode) — TASK-P2-001 Spliter PremiumModal.jsx — branche agent/coding/TASK-P2-001 — PR #1586 ouverte sur main
 
 ### Travail effectué
