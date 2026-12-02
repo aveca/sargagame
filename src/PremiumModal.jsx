@@ -15,6 +15,8 @@ import { selectB2bPaylink } from "./lib/b2b-paylink-offer.mjs"
 // affiché qu'après confirmation de persistance. Même règle que les pages
 // statiques /pro/** (public/b2b-capture.js, PR #1412).
 import { submitB2BWithAck, b2bAckMessage } from "./lib/b2b-ack.js"
+import { usePayGateway } from "./lib/use-pay-gateway.js"
+import { PayGatewayHandler } from "./components/PayGatewayHandler.jsx"
 import * as SG from "./Sargasses_PROD.jsx"
 const {
   BEACHES_FALLBACK, BEACH_TO_SARG, C, COMIC, EUR_TRIP_CENTS, IS_NEW_REGION, LINK_ANNUAL, LINK_MONTHLY,
@@ -2065,6 +2067,26 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   const paypalBtnRef=useRef(null) // pont PayPal : conteneur du bouton d'abo
   const payDivRef=useRef(null)
   const expressDivRef=useRef(null)
+  // ── Hook de paiement (extrait dans src/lib/use-pay-gateway.js, TASK-P2-001) ──
+  const { doSubscribe, doSubscribeRef, walletRedirect, payWithWallet, capturePayEmail, onPayEmailInput } = usePayGateway({
+    lang,
+    source,
+    onActivated,
+    onClose,
+    payPlanRef,
+    payEmailRef,
+    passCtxRef,
+    payReadyRef,
+    payBusy, setPayBusy,
+    payError, setPayError,
+    payStep, setPayStep,
+    payRedirecting, setPayRedirecting,
+    paySuccess, setPaySuccess,
+    consentOk, setConsentOk,
+    consentFlag,
+    elementsRef, stripeRef, setupSecretRef,
+    payPrewarmPromiseRef,
+  })
   const mollieRef=useRef(null)        // pont Mollie : objet Mollie(profileId)
   const mollieCardRef=useRef(null)    // pont Mollie : composant carte (Components)
   // Composants Mollie INDIVIDUELS (au lieu du composant "card" combiné) : on contrôle
@@ -2212,226 +2234,8 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
     return ()=>{cancelled=true}
   },[payStep])
   const ppSub=PAY_PROVIDER==="paypal"&&!passCtxRef.current // abo PayPal (bouton) vs pass/capture
-  // Capture l'email DÈS qu'il quitte le champ (onBlur) sur l'écran de paiement —
-  // càd au moment exact où l'user clique sur la carte/PayPal = « juste avant Stripe ».
-  // Le partant qui tape son email puis hésite sur la carte est un lead chaud : enrôlé
-  // dans le drip + panier abandonné armé, MÊME sans paiement (carte refusée, 3DS
-  // abandonné, simple fermeture). Avant ce fix, submitLead ne partait qu'au clic final
-  // « Payer » (doSubscribe) ou onApprove PayPal → tout ce trafic email était perdu.
-  // Idempotent (garde sur la dernière valeur) ; purement additif, zéro logique paiement.
-  const capturePayEmail=useCallback(()=>{
-    try{
-      const email=(payEmailRef.current?.value||"").trim()
-      if(!email||!email.includes("@")||!email.includes("."))return
-      if(payEmailCapturedRef.current===email)return
-      payEmailCapturedRef.current=email
-      try{localStorage.setItem("sg_email",email)}catch(_){}
-      try{submitLead(email,"pay_intent")}catch(_){}
-      // Arme la relance panier abandonné avec l'email désormais connu (sinon la
-      // bannière/recover-abandoned-cart restaient muets faute d'email).
-      try{localStorage.setItem("sg_checkout_abandoned",JSON.stringify({email,ts:Date.now()}))}catch(_){}
-      try{track("sg_pay_email_captured",{plan:payPlanRef.current,source:source||"unknown"})}catch(_){}
-    }catch(_){}
-  },[source])
-  // Capture email sur chaque saisie (debounced 800ms) — pas juste au blur.
-  // Le user qui tape son email puis hésite est un lead chaud : enrôlé tôt = récupérable.
-  const onPayEmailInput=useCallback(()=>{
-    clearTimeout(payEmailDebounceRef.current)
-    payEmailDebounceRef.current=setTimeout(()=>{capturePayEmail()},800)
-  },[capturePayEmail])
-  const doSubscribe=useCallback(async()=>{
-    const plan=payPlanRef.current
-    if(payBusy)return
-    // Components pas encore prêts (SDK chargé ≠ composants montés chez Mollie) :
-    // message clair au lieu de l'erreur SDK brute « Components are not yet loaded ».
-    if(PAY_PROVIDER!=="paypal"&&PAY_PROVIDER!=="mollie"&&!PAY_CAPTURE_ONLY&&!payReadyRef.current){
-      setPayError(_t(lang,"Le paiement sécurisé se charge… patiente un instant.","Secure checkout is loading… one moment.","El pago seguro está cargando… un momento."))
-      return
-    }
-    const email=(payEmailRef.current?.value||"").trim()
-    if(!email||!email.includes("@")||!email.includes(".")){
-      setPayError(_t(lang,"Entre ton email pour recevoir ton accès.","Enter your email to receive your access.","Introduce tu email para recibir tu acceso."))
-      return
-    }
-    // Consentement requis sur le chemin Pass B2C payant (renonciation rétractation 14 j).
-    // Pas de gate en capture (offre gratuite, pas de paiement) ni sur l'abo (passCtxRef null),
-    // ni si le flag ?consent=0 désactive la case.
-    if(consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk){
-      setPayError(_t(lang,"Coche la case pour activer ton accès immédiat.","Tick the box to activate your immediate access.","Marca la casilla para activar tu acceso inmediato."))
-      return
-    }
-    // ── Mode CAPTURE : aucun paiement dispo → on enregistre l'email (waitlist) +
-    // état succès. Relance à la réouverture (source 'mollie_waitlist'). ──────────
-    if(PAY_CAPTURE_ONLY){
-      // GAP FREEMIUM : paiements indispo → on OFFRE 7j de premium contre l'email
-      // (liste chaude + accroche au produit). Relance à la réouverture (source
-      // 'gap_freemium') : « garde ton accès pour 4,99 € ». Accès time-boxé = pas de
-      // fuite premium permanente + urgence de conversion.
-      setPayBusy(true);setPayError("")
-      try{submitLead(email,"gap_freemium")}catch(_){}
-      try{localStorage.setItem("sg_email",email)
-        localStorage.setItem("sg_premium_pass_end",String(Date.now()+7*86400000))
-      }catch(_){}
-      track("sg_gap_freemium_unlock",{plan:payPlanRef.current,pass:passCtxRef.current?passCtxRef.current.pass:null,source:source||"unknown"})
-      setPayBusy(false);onActivated&&onActivated();onClose&&onClose();return
-    }
-    // Lane « paiement indirect par mails » : enrôle l'email haute-intention dans le
-    // drip AVANT de tenter le paiement → récupérable si carte refusée / 3DS abandonné /
-    // fermeture. NON-capture uniquement (en capture, gap_freemium ci-dessus suffit —
-    // évite le double submitLead qui gonflait les métriques de 2× par déblocage).
-    try{submitLead(email,"onsite_checkout")}catch(_){}
-    // P0.7 (2026-10-22) : début réel du checkout ON-SITE, tous providers. Avant ce
-    // fix le funnel Apps Script ne comptait que sg_checkout_redirect (PayPal seul)
-    // → métrique checkout=0 malgré les PAID réels. Mesure réparée.
-    track("sg_checkout_started",{plan:payPlanRef.current||plan,source:source||"unknown",provider:PAY_PROVIDER})
-    // ── Pont Mollie : hosted checkout ─────────────────────────────────────
-    // Le Worker Cloudflare crée le paiement Mollie et renvoie l'URL de checkout.
-    // Aucun token Mollie Components n'est nécessaire ici : le token était collecté
-    // côté navigateur mais ignoré par le Worker, ce qui pouvait bloquer le paiement
-    // avant même l'appel serveur. Mollie collecte désormais la carte sur son checkout
-    // sécurisé et gère elle-même le 3DS/les wallets.
-    if(PAY_PROVIDER==="mollie"){
-      setPayBusy(true);setPayError("")
-      try{
-        const _pc=passCtxRef.current
-        const _pcCur=_pc?_pc.cur:undefined
-        // Parrainage (Mollie) : transmet le code parrain + le mien (attribution
-        // enregistrée côté serveur ; la récompense est appliquée au go-live Mollie,
-        // cf. MOLLIE_MIGRATION.md — Mollie n'a pas de coupon/balance comme Stripe).
-        const _refBy=sgReferredBy(),_myRef=sgMyReferralCode()
-        const body=_pc
-          ?{action:"create_payment",pass:_pc.pass,cents:_pc.cents,cur:_pc.cur,email,source:source||"unknown",lang,referredBy:_refBy,myReferralCode:_myRef,consent:{accepted:true,v:"2026-06-29",lang}}
-          :{action:"create_subscription",plan,email,cur:_pcCur,source:source||"unknown",lang,referredBy:_refBy,myReferralCode:_myRef}
-         const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
-         const d=await r.json().catch(()=>({}))
-         // ── CONTRÔLE affichage = débit ────────────────────────────────────────
-         // Le serveur renvoie le montant EFFECTIF qu'il va débiter (champ
-         // `amount`, additif). Si le client a affiché autre chose (ex. bascule
-         // de mois côté serveur vs navigateur autour du 1er juin / 1er déc.),
-         // on MESURE l'écart au lieu de le laisser invisible.
-         if(_pc&&d&&d.amount&&d.amount.value!=null){
-           try{
-             const _srvCents=Math.round(Number(d.amount.value)*100)
-             const _shownCents=_pc.eff||_pc.cents
-             if(Number.isFinite(_srvCents)&&_srvCents!==_shownCents){
-               track("sg_price_mismatch",{pass:_pc.pass,cur:_pc.cur||d.amount.currency,shown_cents:_shownCents,server_cents:_srvCents,source:source||"unknown"})
-             }
-           }catch(_){}
-         }
-         if(!r.ok||d.error||(!d.paymentId&&!d.subscriptionId)){
-           const errMsg=d.error||""
-           let userMsg
-           if(/Unauthorized|Invalid Authorization|api_key/i.test(errMsg)){
-             userMsg=_t(lang,"Le paiement est temporairement indisponible. Réessaie dans quelques instants.","Payment is temporarily unavailable. Please try again shortly.","El pago no está disponible temporalmente. Intenta de nuevo en unos instantes.")
-           }else if(/price tamper|Prix invalide/i.test(errMsg)){
-             userMsg=_t(lang,"Le prix a été modifié. Réessaie depuis le début.","The price was modified. Please restart the checkout.","El precio fue modificado. Reinicia el pago.")
-           }else if(/already in progress|déjà en cours/i.test(errMsg)){
-             userMsg=_t(lang,"Un paiement est déjà en cours pour cette commande. Attends quelques secondes ou réessaie.","A payment is already in progress for this order. Wait a few seconds or retry.","Ya hay un pago en curso para este pedido. Espera unos segundos o reintenta.")
-           }else{
-              userMsg=errMsg||_t(lang,"Paiement impossible. Réessaie.","Payment failed. Retry.","Pago imposible. Reintenta.")
-           }
-           throw new Error(userMsg)
-         }
-          if(d.checkoutUrl){ // redirection caisse : le navigateur ne confirme pas le paiement
-            if(String(d.checkoutUrl).indexOf("buy.stripe.com")>=0){try{track("checkout_started",{livemode:true,correlation_id:d.orderId||"",provider:"stripe_link"})}catch(_){}}
-            try{sessionStorage.setItem("sg_mollie_pending",JSON.stringify({paymentId:d.paymentId,plan,pass:_pc?_pc.pass:null,days:_pc?_pc.days:null,email}));localStorage.setItem("sg_mollie_pending",JSON.stringify({paymentId:d.paymentId,plan,pass:_pc?_pc.pass:null,days:_pc?_pc.days:null,email}))}catch(_){}
-            setPayRedirecting(true)
-            // Ensure redirect UI shows before navigation
-            setTimeout(()=>window.location.href=d.checkoutUrl,50);return
-          }
-        // Pas de 3DS : confirme côté serveur (source de vérité) puis débloque.
-        const cr=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:d.paymentId,email})})
-        const cd=await cr.json().catch(()=>({}))
-        if(cd.terminal&&cd.status){
-          const statusMsg={canceled:_t(lang,"Paiement annulé","Payment canceled","Pago cancelado"),expired:_t(lang,"Paiement expiré","Payment expired","Pago expirado"),failed:_t(lang,"Paiement échoué","Payment failed","Pago fallido")}
-          throw new Error(statusMsg[cd.status]||_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
-        }
-        if(!cd.paid)throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
-        localStorage.setItem("sg_email",email)
-        if(_pc){localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000));track("sg_conversion",{session_id:d.paymentId,method:"mollie_pass",plan:_pc.pass,pass_days:_pc.days})}
-        else{localStorage.setItem("sg_premium","1");localStorage.setItem("sg_premium_email",email);track("sg_conversion",{session_id:d.paymentId,method:"mollie",plan});if(_refBy)track("sg_referral_convert",{ref_code:_refBy,plan,provider:"mollie"})}
-        setPayBusy(false)
-        setPaySuccess(true)
-        setTimeout(()=>{onActivated?.();onClose()},900);return
-      }catch(e){
-        setPayBusy(false)
-        const msg=(e&&e.message)?String(e.message):""
-        // Erreur SDK brute (« Components are not yet loaded ») → message clair,
-        // jamais de jargon technique devant l'utilisateur.
-        setPayError(/not yet loaded|not loaded/i.test(msg)
-          ?_t(lang,"Le paiement sécurisé se charge… patiente un instant.","Secure checkout is loading… one moment.","El pago seguro está cargando… un momento.")
-          :(msg||_t(lang,"Paiement impossible. Réessaie.","Payment failed. Retry.","Pago imposible. Reintenta.")))
-        track("sg_pay_onsite_error",{plan,provider:"mollie",message:msg.slice(0,90)})
-        track("sg_payment_failed",{plan,source:source||"unknown",provider:"mollie",reason:msg.slice(0,50)})
-        return
-      }
-    }
-    setPayBusy(true);setPayError("")
-    try{
-      const{error:subErr}=await elementsRef.current.submit()
-      if(subErr)throw subErr
-      const{error,setupIntent}=await stripeRef.current.confirmSetup({
-        elements:elementsRef.current,clientSecret:setupSecretRef.current,
-        redirect:"if_required",
-        confirmParams:{return_url:window.location.origin+"/?setup_return=1",payment_method_data:{billing_details:{email}}},
-      })
-      if(error)throw error
-      // PASS one-time (pw_pass_onsite) : MÊME carte collectée, on facture UNE fois (PaymentIntent), pas d'abo.
-      const _pc=passCtxRef.current
-      if(_pc){
-        const pr=await fetch("/api/create-checkout.php",{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({action:"pay_once",email,pass:_pc.pass,cents:_pc.cents,setupIntentId:setupIntent.id,lang,source:source||"unknown"})})
-        const pd=await pr.json().catch(()=>({}))
-        if(!pr.ok||pd.error||!pd.paymentIntentId)throw new Error(pd.error||"pay_once failed")
-        if(pd.paymentFailed)throw new Error(_t(lang,"Carte refusée. Essaie une autre carte.","Card declined. Try another card.","Tarjeta rechazada. Prueba otra tarjeta."))
-        if(pd.requiresAction&&pd.piClientSecret){
-          const{error:payErr,paymentIntent}=await stripeRef.current.confirmCardPayment(pd.piClientSecret)
-          if(payErr)throw payErr
-          if(paymentIntent&&paymentIntent.status!=="succeeded"&&paymentIntent.status!=="processing")throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
-        }
-        localStorage.setItem("sg_email",email)
-        localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000))
-        track("sg_conversion",{session_id:pd.paymentIntentId,method:"onsite_pass",plan:_pc.pass,pass_days:_pc.days})
-        setPayBusy(false);onActivated?.();onClose();return
-      }
-      // Parrainage : transmet le code parrain (le filleul ramené crédite le parrain
-      // de jours de pass — cf. mollie.php refcredit) + mon propre code en metadata customer.
-      const _refBy=sgReferredBy(),_myRef=sgMyReferralCode()
-      const r=await fetch("/api/create-checkout.php",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({action:"subscribe",email,plan,setupIntentId:setupIntent.id,lang,source:source||"unknown",referredBy:_refBy,myReferralCode:_myRef})})
-      const d=await r.json().catch(()=>({}))
-      if(!r.ok||d.error||!d.subscriptionId)throw new Error(d.error||"subscribe failed")
-      // NO_TRIAL (USD) : la 1re facture part immédiatement — si la banque
-      // exige une confirmation (3DS), on la joue ici, dans le même écran.
-      if(d.paymentFailed)throw new Error(_t(lang,"Carte refusée. Essaie une autre carte.","Card declined. Try another card.","Tarjeta rechazada. Prueba otra tarjeta."))
-      if(d.requiresAction&&d.piClientSecret){
-        const{error:payErr,paymentIntent}=await stripeRef.current.confirmCardPayment(d.piClientSecret)
-        if(payErr)throw payErr
-        if(paymentIntent&&paymentIntent.status!=="succeeded"&&paymentIntent.status!=="processing"){
-          throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
-        }
-        track("sg_pay_onsite_3ds",{plan,status:paymentIntent?.status||"unknown"})
-      }
-      // SUCCÈS — premium activé en place, zéro redirect
-      localStorage.setItem("sg_email",email)
-      localStorage.setItem("sg_premium","1")
-      localStorage.setItem("sg_premium_email",email)
-      if(d.trialEnd)localStorage.setItem("sg_premium_trial_end",String(d.trialEnd))
-      track("sg_conversion",{session_id:d.subscriptionId,method:"onsite",plan})
-      if(_refBy)track("sg_referral_convert",{ref_code:_refBy,plan})
-      setPayBusy(false)
-      onActivated?.()
-      onClose()
-    }catch(e){
-      setPayBusy(false)
-      const msg=(e&&e.message)?String(e.message):""
-      setPayError(msg||_t(lang,"Paiement impossible. Réessaie.","Payment failed. Retry.","Pago imposible. Reintenta."))
-      track("sg_pay_onsite_error",{plan,message:msg.slice(0,90)})
-      track("sg_payment_failed",{plan,source:source||"unknown",provider:PAY_PROVIDER,reason:msg.slice(0,50)})
-    }
-  },[lang,source,payBusy,onActivated,onClose,consentFlag,consentOk])
-  const doSubscribeRef=useRef(doSubscribe)
-  useEffect(()=>{doSubscribeRef.current=doSubscribe},[doSubscribe])
+  // capturePayEmail / onPayEmailInput proviennent du hook usePayGateway (TASK-P2-001)
+  // doSubscribe / doSubscribeRef proviennent du hook usePayGateway (TASK-P2-001)
   // Keyboard: Escape ferme, Enter = payer (si payStep et pas busy).
   // Placé APRÈS la déclaration de doSubscribe (TDZ) — avant, le deps array
   // lisait doSubscribe pendant le render → ReferenceError au moindre montage.
@@ -2451,143 +2255,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   // même confirmation serveur que la 3DS carte. Card reste 100% on-site (Components).
   // Wallet via REDIRECT Mollie (checkout hébergé) — fallback universel : Google Pay, ou
   // Apple Pay quand l'intégration directe n'est pas dispo / domaine pas encore validé.
-const walletRedirect=useCallback(async(method)=>{
-      const _pc=passCtxRef.current
-      const _pcCur=_pc?_pc.cur:undefined
-      const email=((payEmailRef.current&&payEmailRef.current.value)||"").trim()
-      const plan=payPlanRef.current
-      setPayBusy(true);setPayError("")
-      if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){try{submitLead(email,"onsite_wallet")}catch(_){}try{localStorage.setItem("sg_email",email)}catch(_){}}
-      try{
-        const _refBy=sgReferredBy(),_myRef=sgMyReferralCode()
-       const body=_pc
-           ?{action:"create_payment",paymentMethod:method,pass:_pc.pass,cents:_pc.cents,cur:_pc.cur,email,source:source||"unknown",lang,referredBy:_refBy,myReferralCode:_myRef,consent:{accepted:true,v:"2026-06-29",lang}}
-           :{action:"create_subscription",paymentMethod:method,plan,email,cur:_pcCur,source:source||"unknown",lang,referredBy:_refBy,myReferralCode:_myRef}
-       const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
-       const d=await r.json().catch(()=>({}))
-       if(!r.ok||d.error||(!d.paymentId&&!d.subscriptionId)){
-         const errMsg=d.error||""
-         let userMsg
-         if(/Unauthorized|Invalid Authorization|api_key/i.test(errMsg)){
-           userMsg=_t(lang,"Le paiement est temporairement indisponible. Réessaie dans quelques instants.","Payment is temporarily unavailable. Please try again shortly.","El pago no está disponible temporalmente. Intenta de nuevo en unos instantes.")
-         }else if(/price tamper|Prix invalide/i.test(errMsg)){
-           userMsg=_t(lang,"Le prix a été modifié. Réessaie depuis le début.","The price was modified. Please restart the checkout.","El precio fue modificado. Reinicia el pago.")
-         }else if(/already in progress|déjà en cours/i.test(errMsg)){
-           userMsg=_t(lang,"Un paiement est déjà en cours pour cette commande. Attends quelques secondes ou réessaie.","A payment is already in progress for this order. Wait a few seconds or retry.","Ya hay un pago en curso para este pedido. Espera unos segundos o reintenta.")
-         }else{
-           userMsg=d.error||_t(lang,"Paiement impossible. Réessaie.","Payment failed. Retry.","Pago imposible. Reintenta.")
-         }
-         throw new Error(userMsg)
-       }
-        track("sg_pay_wallet_start",{plan,provider:d.provider||"mollie",method,pass:_pc?_pc.pass:null})
-        if(d.checkoutUrl){
-          if(String(d.checkoutUrl).indexOf("buy.stripe.com")>=0){try{track("checkout_started",{livemode:true,correlation_id:d.orderId||"",provider:"stripe_link"})}catch(_){}}
-          try{sessionStorage.setItem("sg_mollie_pending",JSON.stringify({paymentId:d.paymentId,plan,pass:_pc?_pc.pass:null,days:_pc?_pc.days:null,email}));localStorage.setItem("sg_mollie_pending",JSON.stringify({paymentId:d.paymentId,plan,pass:_pc?_pc.pass:null,days:_pc?_pc.days:null,email}))}catch(_){}
-          // État "Redirection…" visible avant de quitter la page
-          setPayRedirecting(true)
-          window.location.href=d.checkoutUrl;return
-        }
-        // Pas de 3DS : confirme côté serveur (source de vérité) puis débloque.
-        // `email` est transmis pour que le serveur applique le CONTRÔLE
-        // PROPRIÉTAIRE (payment_owner_mismatch) : l'email de la commande est
-        // exactement celui stocké dans metadata.email par create_payment.
-        const cr=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:d.paymentId,email})})
-        const cd=await cr.json().catch(()=>({}))
-        if(cd.terminal&&cd.status){
-          const statusMsg={canceled:_t(lang,"Paiement annulé","Payment canceled","Pago cancelado"),expired:_t(lang,"Paiement expiré","Payment expired","Pago expirado"),failed:_t(lang,"Paiement échoué","Payment failed","Pago fallido")}
-          throw new Error(statusMsg[cd.status]||_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
-        }
-        if(!cd.paid)throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
-        if(_pc){localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000))}
-        else{localStorage.setItem("sg_premium","1");localStorage.setItem("sg_premium_email",email)}
-        setPayBusy(false)
-        setPaySuccess(true)
-        setTimeout(()=>{onActivated?.();onClose()},900)
-     }catch(e){
-       setPayBusy(false)
-       const msg=(e&&e.message)?String(e.message):""
-       setPayError(msg||_t(lang,"Paiement impossible. Réessaie.","Payment failed. Retry.","Pago imposible. Reintenta."))
-       try{setPayStep(true)}catch(_){}
-       track("sg_pay_onsite_error",{plan,provider:"mollie",method,message:msg.slice(0,90)})
-       track("sg_payment_failed",{plan,source:source||"unknown",provider:"mollie",reason:msg.slice(0,50)})
-     }
-   },[lang,source,onActivated,onClose])
-  // Apple Pay ON-SITE direct + fallback redirect. Pas async : new ApplePaySession()+begin()
-  // DOIVENT être synchrones dans le geste utilisateur (sinon Safari refuse la feuille).
-  const payWithWallet=useCallback((method)=>{
-    if(PAY_PROVIDER!=="mollie"||PAY_CAPTURE_ONLY)return
-    const _pc=passCtxRef.current
-    if(consentFlag&&_pc&&!consentOk){
-      setPayError(_t(lang,"Coche la case pour activer ton accès immédiat.","Tick the box to activate your immediate access.","Marca la casilla para activar tu acceso inmediato."))
-      return
-    }
-    const email=((payEmailRef.current&&payEmailRef.current.value)||"").trim()
-    const emailOk=!!email&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
-    if(!_pc&&!emailOk){
-      setPayError(_t(lang,"Ajoute ton email d'abord.","Add your email first.","Añade tu email primero."))
-      try{payEmailRef.current&&payEmailRef.current.focus()}catch(_){}
-      return
-    }
-    // ── Apple Pay ON-SITE (direct) : feuille NATIVE sur notre page, zéro redirect ──
-    // Nécessite domaine validé chez Apple + Mollie. Si pas validé → fallback hosted.
-    const applePayDomainReady = typeof window !== "undefined" && window.__SG_APPLEPAY_DOMAIN_READY === true
-    if(method==="applepay"&&typeof window!=="undefined"&&window.ApplePaySession){
-      let canAP=false;try{canAP=window.ApplePaySession.canMakePayments()}catch(_){}
-      if(canAP && applePayDomainReady){
-        try{
-          // Repli = Trip Pass (offre validée 2026-11-09 : 7,99 € / $8.99).
-          const cents=_pc?_pc.cents:(PAY_CUR==="usd"?899:799)
-          const ses=new window.ApplePaySession(3,{countryCode:"FR",currencyCode:(PAY_CUR==="usd"?"USD":"EUR"),merchantCapabilities:["supports3DS"],
-            supportedNetworks:["visa","masterCard","amex","cartesBancaires","maestro"],
-            total:{label:_t(lang,"Pass Sargasses","Sargasses Pass","Pase Sargazo"),amount:(cents/100).toFixed(2)},
-            requiredBillingContactFields:["email"]})
-          setPayBusy(true);setPayError("")
-          track("sg_pay_wallet_start",{plan:payPlanRef.current,provider:"mollie",method:"applepay_native",pass:_pc?_pc.pass:null})
-          ses.onvalidatemerchant=async(ev)=>{
-            try{
-              const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"applepay_session",validationUrl:ev.validationURL})})
-              const sess=await r.json().catch(()=>null)
-              if(!r.ok||!sess||sess.error)throw new Error("validation")
-              ses.completeMerchantValidation(sess)
-            }catch(_){try{ses.abort()}catch(__){}; walletRedirect("applepay")}
-          }
-          ses.onpaymentauthorized=async(ev)=>{
-            try{
-              const token=JSON.stringify(ev.payment.token)
-              const apEmail=(ev.payment.billingContact&&ev.payment.billingContact.emailAddress)||email||""
-              const _pcCur=_pc?_pc.cur:undefined
-              const body=_pc
-                ?{action:"create_payment",applePayPaymentToken:token,pass:_pc.pass,cents:_pc.cents,cur:_pc.cur,email:apEmail,source:source||"unknown",lang,referredBy:sgReferredBy(),myReferralCode:sgMyReferralCode(),consent:{accepted:true,v:"2026-06-29",lang}}
-                :{action:"create_subscription",applePayPaymentToken:token,plan:payPlanRef.current,email:apEmail,cur:_pcCur,source:source||"unknown",lang,referredBy:sgReferredBy(),myReferralCode:sgMyReferralCode()}
-const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
-              const d=await r.json().catch(()=>({}))
-              if(!r.ok||d.error||(!d.paymentId&&!d.subscriptionId)){ses.completePayment(window.ApplePaySession.STATUS_FAILURE);throw new Error(d.error||"payment failed")}
-              const cr=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:d.paymentId,email:apEmail})})
-              const cd=await cr.json().catch(()=>({}))
-              if(cd.terminal&&cd.status){
-                const statusMsg={canceled:_t(lang,"Paiement annulé","Payment canceled","Pago cancelado"),expired:_t(lang,"Paiement expiré","Payment expired","Pago expirado"),failed:_t(lang,"Paiement échoué","Payment failed","Pago fallido")}
-                throw new Error(statusMsg[cd.status]||_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
-              }
-              let paid=cd.paid===true
-              if(!paid){for(let a=0;a<3;a++){await new Promise(r=>setTimeout(r,2000));try{const r2=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:d.paymentId,email:apEmail})});const d2=await r2.json().catch(()=>({}));if(d2.paid===true||d2.status==="paid"){paid=true;break}}catch(_){}}if(!paid){ses.completePayment(window.ApplePaySession.STATUS_FAILURE);throw new Error("not paid")}}
-              ses.completePayment(window.ApplePaySession.STATUS_SUCCESS)
-              if(apEmail){try{localStorage.setItem("sg_email",apEmail)}catch(_){}}
-              if(_pc){localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000));track("sg_conversion",{session_id:d.paymentId,method:"applepay",plan:_pc.pass,pass_days:_pc.days})}
-              else{localStorage.setItem("sg_premium","1");localStorage.setItem("sg_premium_email",apEmail);track("sg_conversion",{session_id:d.paymentId,method:"applepay",plan:payPlanRef.current})}
-              setPayBusy(false)
-              setPaySuccess(true)
-              setTimeout(()=>{onActivated?.();onClose()},900)
-            }catch(e){setPayBusy(false);setPayError(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."));try{setPayStep(true)}catch(_){};track("sg_pay_onsite_error",{provider:"mollie",method:"applepay_native",message:String((e&&e.message)||"").slice(0,90)});track("sg_payment_failed",{plan:payPlanRef.current,source:source||"unknown",provider:"mollie",reason:String((e&&e.message)||"unknown").slice(0,50)})}
-          }
-          ses.oncancel=()=>{setPayBusy(false)}
-          ses.begin()
-          return
-        }catch(_){ /* échec init ApplePaySession → fallback redirect ci-dessous */ }
-      }
-    }
-    // ── Fallback / Google Pay : redirect Mollie hébergé (marche sans domaine validé) ──
-    walletRedirect(method)
-  },[lang,source,onActivated,onClose,walletRedirect,consentFlag,consentOk])
+  // walletRedirect / payWithWallet proviennent du hook usePayGateway (TASK-P2-001)
   const startCheckout=useCallback(async(plan,via)=>{
     passCtxRef.current=null // entrée ABONNEMENT : ce n'est pas un pass one-time
     if(PAY_PROVIDER==="paypal"){payPlanRef.current=plan;track("sg_checkout_redirect",{plan,source:source||"unknown",destination:"paypal",via,provider:PAY_PROVIDER,product:plan});setPayStep(true);return}
@@ -3735,81 +3403,17 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               uniquement si le device les supporte (state `wallet`, résolu par
               effet — JAMAIS `walletAvail()` dans le rendu : c'est une Promise).
               Carte = repli on-site. */}
-          {!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&(()=>{
-            const w=wallet||{apple:false,google:false}
-            if(!w.apple&&!w.google)return null
-            // Repli = Trip Pass (offre validée 2026-11-09 : 7,99 € / $8.99).
-            const cents = passCtxRef.current?.cents ?? (PAY_CUR==="usd"?899:799)
-            const amountStr = (cents/100).toFixed(2) + (PAY_CUR==="usd"?" $":" €")
-            // Ordre : device natif en premier
-            const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
-            const isAndroid = /Android/.test(navigator.userAgent)
-            const order = isIOS ? ["apple","google"] : isAndroid ? ["google","apple"] : ["apple","google"]
-            return(
-              <div style={{marginBottom:14}}>
-                {order.includes("apple") && w.apple && (
-                  <button type="button" aria-label="Apple Pay" disabled={payBusy} onClick={()=>payWithWallet("applepay")}
-                    className="sg-wbtn sg-wbtn-dark"
-                    style={{width:"100%",padding:"14px",borderRadius:12,border:"none",background:"#000",color:"#fff",
-                      fontFamily:"inherit",fontWeight:600,fontSize:17,cursor:payBusy?"wait":"pointer",opacity:payBusy?.6:1,
-                      display:"flex",alignItems:"center",justifyContent:"center",gap:6,marginBottom:w.google?8:0}}>
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M17.564 13.13c-.03-2.79 2.28-4.13 2.38-4.2-1.3-1.9-3.32-2.16-4.04-2.19-1.72-.17-3.36 1.01-4.23 1.01-.87 0-2.21-.99-3.64-.96-1.87.03-3.6 1.09-4.56 2.77-1.95 3.38-.5 8.38 1.39 11.13.93 1.34 2.03 2.85 3.47 2.8 1.39-.06 1.92-.9 3.6-.9 1.67 0 2.15.9 3.62.87 1.5-.03 2.45-1.37 3.36-2.72 1.06-1.56 1.5-3.07 1.52-3.15-.03-.01-2.92-1.12-2.95-4.44zM14.78 4.62c.77-.93 1.29-2.22 1.15-3.51-1.11.04-2.45.74-3.24 1.67-.71.82-1.33 2.14-1.16 3.4 1.24.1 2.51-.63 3.25-1.56z"/></svg>
-                    <span>{_t(lang,`Payer ${amountStr} — Face ID / Touch ID`,`Pay ${amountStr} — Face ID / Touch ID`,`Pagar ${amountStr} — Face ID / Touch ID`)}</span>
-                  </button>
-                )}
-                {order.includes("google") && w.google && (
-                  <button type="button" aria-label="Google Pay" disabled={payBusy} onClick={()=>payWithWallet("googlepay")}
-                    className="sg-wbtn sg-wbtn-light"
-                    style={{width:"100%",padding:"13px",borderRadius:12,border:"none",background:"#fff",color:"#3c4043",
-                      fontFamily:"inherit",fontWeight:600,fontSize:15.5,cursor:payBusy?"wait":"pointer",opacity:payBusy?.6:1,
-                      display:"flex",alignItems:"center",justifyContent:"center",gap:7}}>
-                    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-                    <span>{_t(lang,`Payer ${amountStr} — empreinte / code`,`Pay ${amountStr} — fingerprint / PIN`,`Pagar ${amountStr} — huella / PIN`)}</span>
-                  </button>
-                )}
-                <div style={{display:"flex",alignItems:"center",gap:10,marginTop:14}}>
-                  <div style={{flex:1,height:1,background:"rgba(255,255,255,.14)"}}/>
-                  <span style={{fontSize:11,color:"rgba(255,255,255,.45)"}}>{_t(lang,"ou par carte","or by card","o con tarjeta")}</span>
-                  <div style={{flex:1,height:1,background:"rgba(255,255,255,.14)"}}/>
-                </div>
-                <div style={{fontSize:11,color:"rgba(255,255,255,.35)",marginTop:10,textAlign:"center"}}>{_t(lang,"Un e-mail de confirmation et d'accès te sera envoyé après le paiement.","A confirmation and access email will be sent after payment.","Se enviará un correo de confirmación y acceso después del pago.")}</div>
-                <div style={{fontSize:10,color:"rgba(255,199,44,.6)",marginTop:6,textAlign:"center"}}>
-                  🔒 {_t(lang,"Paiement sécurisé par Mollie (PCI-DSS Level 1) · ","Payment secured by Mollie (PCI-DSS Level 1) · ","Pago seguro por Mollie (PCI-DSS Level 1) · ")}
-                  <a href="/fiabilite/" target="_blank" rel="noopener" style={{color:"#ffc72c",textDecoration:"underline"}}>{_t(lang,"Pourquoi on est transparents","Why we're transparent","Por qué somos transparentes")}</a>
-                </div>
-                {/* Compare table Gratuit vs Premium — AUDIT HONNÊTETÉ 2026-12-01 (SG-CRO-AHA-002 / TASK-P1-014).
-                    Chaque ligne est vérifiée contre le code, jamais contre l'envie de vendre :
-                    · « Verdict jour » gratuit = vrai (verdict servi à tous, payload public).
-                    · « Prévision 7 jours » gratuit ✗ : J+0 net, J1..J6 floutés
-                      (BeachSheet.jsx:541 `gated=!isPremium&&i>0`, CTA « Débloquer les 7 jours » :430).
-                    · « Alerte si ta plage bascule » gratuit ✓ : le primer de statut est gratuit
-                      (Sargasses_PROD.jsx:7696 « On te prévient si ta plage change de statut. Gratuit. »).
-                    · « Détail complet de la plage » gratuit ✗ : réservé Premium (ChasseHome.jsx:851).
-                    SUPPRIMÉ car non honnête : « Prévision 3j » (tiers inexistant : le gratuit
-                    n'a pas de palier 3j, il a J+0 + jours floutés), « Historique 30j »
-                    (aucune vue, export ou API d'historique dans src/ — fonctionnalité
-                    inexistante), « Sans pub » (aucune publicité n'est servie dans l'app).
-                    Rollback : ?premiumcompare=0 (compareTableOn, module level). */}
-                {compareTableOn && <CompareTable lang={lang}/>}
-                {/* Email preview accordion */}
-                <details style={{marginTop:12,fontSize:11,color:"rgba(255,255,255,.55)"}}>
-                  <summary style={{cursor:"pointer",display:"flex",alignItems:"center",gap:6}}>
-                    <span style={{fontWeight:600}}>{_t(lang,"📧 À quoi ressemble l'email de confirmation ?","📧 What the confirmation email looks like?","📧 ¿Cómo es el email de confirmación?")}</span>
-                  </summary>
-                  <div style={{marginTop:10,padding:12,borderRadius:8,background:"rgba(0,0,0,.3)",border:"1px solid rgba(255,199,44,.15)",fontFamily:"monospace",fontSize:11,color:"#eef2f7",lineHeight:1.6}}>
-                    <div style={{color:"#ffc72c",marginBottom:6}}>Objet: ✅ {_t(lang,"Votre accès Premium Sargasses est activé","Your Sargasses Premium access is activated","Tu acceso Premium Sargasses está activado")}</div>
-                    <div>{_t(lang,"Votre pass expire le","Your pass expires on","Tu pase expira el")} <strong id="sg-email-preview-date"></strong></div>
-                    <div style={{marginTop:10}}><a href="#" style={{color:"#ffc72c"}}>{_t(lang,"Ouvrir l'app →","Open app →","Abrir app →")}</a></div>
-                  </div>
-                </details>
-                {/* Garantie */}
-                <div style={{marginTop:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6,padding:"10px 12px",borderRadius:10,background:"rgba(22,101,52,.15)",border:"1px solid rgba(34,197,94,.2)"}}>
-                  <span style={{fontSize:16}}>🔁</span>
-                  <span style={{fontSize:11.5,fontWeight:600,color:"#86efac"}}>{_t(lang,"Pas satisfait ? Remboursé sous 48h — sans justification.","Not happy? Refund within 48h — no questions.","¿No convencido? Reembolso en 48h — sin preguntas.")}</span>
-                </div>
-              </div>
-            )
-          })()}
+          {!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&(
+            <PayGatewayHandler
+              wallet={wallet}
+              payBusy={payBusy}
+              payWithWallet={payWithWallet}
+              lang={lang}
+              passCtx={passCtxRef.current}
+              PAY_CUR={PAY_CUR}
+              compareTableOn={compareTableOn}
+            />
+          )}
           {/* Mollie Hosted Checkout : email + résumé, puis redirection vers Mollie.
               Ne jamais afficher de champs carte locaux : le checkout Mollie est la
               surface de paiement sécurisée et gère lui-même 3DS / wallets. */}
