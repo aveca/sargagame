@@ -1,3 +1,42 @@
+## 2026-12-02 (soirée) · Agent: coding_agent (OpenCode) — BUG-2026-021 : ARBITRAGE FONDATEUR « OPTION 2 » EXÉCUTÉ — hero V2 activé à 100 % EN BANDEAU non bloquant au-dessus d'une carte montée, un seul `<h1>`, gate de ship VERT puis MERGÉ (PR #1590)
+
+### Travail effectué
+- **Résumé 1 ligne** : l'arbitrage fondateur « option 2 — activer le hero à 100 % AVEC le chantier correctif » est implémenté et mesuré sur le build réel du dépôt ; les 3 défauts qui avaient bloqué la voie 1 (écran plein opaque, carte jamais montée, 2 `<h1>`) sont corrigés et re-mesurés.
+- **Détails** :
+  - `src/HomeHeroV2.jsx` : `.hh-root` passe de `position:relative;min-height:100svh;max-height:100svh` à `position:absolute;top:0;left:0;right:0;z-index:1425;max-height:min(58svh,560px);overflow-y:auto` (+bordure basse 3 px encrée, coins bas arrondis, ombre dure) ; `.hh-inner` borné 680 px centré, `min-height:0` ; `.hh-top` rendu sticky avec fond papier ; tailles titre/sous-titre EXPLICITES (`clamp(24px,6.6vw,32px)` → 38 px desktop) car ils n'héritent plus de la feuille hôte ; `<h1 className="hh-title">` → `<h2 className="hh-title">` (+ sélecteur CSS) ; effet a11y réécrit en règle GÉOMÉTRIQUE : mesure du rect du bandeau puis `inert` + `aria-hidden` UNIQUEMENT sur les enfants de `.sg-screen-1-hero` entièrement couverts (tolérance 8 px) — l'ancienne règle au z-index aurait rendu la carte visible mais inutilisable au clavier.
+  - `src/Sargasses_PROD.jsx` : garde `if(homeHeroV2==="hero"&&!heroDismissed)return` SUPPRIMÉE de l'auto-open Archipel (useLayoutEffect ~:12576) → `setShowArchipel(true)` s'exécute, la carte est montée au premier paint ; `heroDismissed`/`homeHeroV2` sortis des deps de cet effet ; prédicat de rendu hero (~:14070) SANS `!showArchipel` (le bandeau survit à l'ouverture de la carte ET d'une fiche) ; exception hero SUPPRIMÉE du cache premap (~:14864) ; 4 commentaires réécrits (dont `:11639` qui annonçait encore « voie 1 »).
+  - `tests/unit/bug-2026-021-hero-promo.test.cjs` : verrou réécrit, 9 assertions (4 d'origine + 5 propres à la voie 2). `scripts/ux-smoke.mjs` NON touché.
+  - Entrée `AB_FREEZE_MAP "home_hero_v2":"hero"` : déjà sur la branche (commit `47ca18e96`, voie 1), conservée telle quelle.
+
+- **Fichiers modifiés** : `src/HomeHeroV2.jsx`, `src/Sargasses_PROD.jsx`, `tests/unit/bug-2026-021-hero-promo.test.cjs`, `.ai/bugs.md`, `.ai/changelog.md`, `.ai/tasks.md`, `.ai/current_state.md` (mémoire). Bruit pipeline `public/**` purgé (`git checkout -- public/`), aucun `dist/`, aucun `tmp-*` committé.
+
+### Tests réalisés
+- [x] `npx esbuild` sur les 2 fichiers → exit 0 / exit 0
+- [x] `npm run build` → exit 0, `b=9b959e6f` (dépôt de mission)
+- [x] `node scripts/check-bundle-budget.cjs` → **208,1 ≤ 210 Ko** gzip
+- [x] `node scripts/run-tests.cjs` → **227/227 fichiers de test OK**
+- [x] `node scripts/ux-smoke.mjs` (non modifié) → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`, `RAW_CSS_TEXT=[]`, `pinCount=53` (mobile + desktop), `H1={h1:1,h2:1}`
+- [x] Sonde bundle → **TOUS LES INDEX GELEES SUR "hero"**
+- [x] Sonde Playwright iPhone 12 (13 verdicts) → **TOUT PASSE** : bandeau `top=0,h=490` (≤ 490 = 58 % écran), UN SEUL `<h1>`, 53 pins au premier paint, chrome carte bas (685-734) non neutralisée, pin hors bandeau (`cy=505`) cliquable → fiche ouverte, bandeau survivant, 0 erreur JS, rollback `?homeherov2=0` → aucun bandeau, dismiss `.hh-close` → bandeau retiré + 53 pins
+
+### Problèmes restants
+- [ ] Le contenu du bandeau DÉBORDE (`scrollHeight 1158` vs `clientHeight 487`) → scroll interne assumé ; bandeau = 58 % du premier écran, carte = ~42 % du bas. Réglage d'une ligne (`max-height:min(58svh,560px)`) si le fondateur veut plus court — à re-mesurer alors.
+- [ ] Recette terrain BUG-2026-019 toujours en attente d'une bascule réelle (≥ 1 push `sg_premium` sur `notifications-sent.json`).
+- [ ] Version globale non déclarable `PRODUCTION_VERIFIED` : `gp` et `mq` restent `NOT_VERIFIED` (aucun GA4, contrôle non applicable, jamais simulé).
+- [ ] ⚠️ Piège d'aiguillage traversé une 6ᵉ fois : `vite preview` + sonde lancés SANS `workdir` ont interrogé l'autre checkout → preuve invalide (`band:null`). Toute mesure de gate dans ce poste DOIT porter `workdir:"C:/Users/user/sg-cro-aha-002"`.
+
+### Prochaine action recommandée
+1. ✅ FAIT — chantier commité (`6682b7698`), poussé, CI verte sur le SHA exact (`CI Tests` + `Perf Budget + Lighthouse` = success, GitGuardian pass), PR #1590 mergée → vérif LIVE 6 domaines attendue après le déploiement auto (bandeau visible en haut, carte montée derrière, un seul `<h1>`, pins montés) — rôle release.
+2. BUG-2026-020 (b') : corriger la copie incohérente du panneau dormant `PremiumModal.jsx` (CTA `startCheckout("monthly","hot_intent")` ~:2918 facture un abonnement récurrent, sous-texte ~:2925 promet « Pass dès 7,99 € · paiement unique, sans abonnement ») — arbitrage déjà reçu, branche dédiée.
+3. Recette BUG-2026-019 au prochain brief avec bascule réelle.
+
+### Branche / PR
+- Branche : `agent/coding/bug-2026-021-hero-activation` (supprimée après merge)
+- PR : #1590 — MERGÉE, commit du chantier `6682b7698` (+ commit de resynchronisation `main`)
+- Rollback : `?homeherov2=0` (mesuré) ; retrait de l'entrée `AB_FREEZE_MAP` = retour au contrôle
+
+---
+
 ## 2026-12-02 · Agent: coding_agent (OpenCode) — TASK-P0-001 Configurer webhook secret Mollie en prod — DONE (PR #1591)
 
 ### Travail effectué
