@@ -921,6 +921,14 @@ export default defineConfig({
               .replace(/Martinique &amp; Guadeloupe/g, '\u0000MQ_AMPE_GP\u0000')
               .replace(/Martinique & Guadeloupe/g, '\u0000MQ_AMP_GP\u0000')
               .replace(/Martinique and Guadeloupe/g, '\u0000MQ_AND_GP\u0000')
+              // og:site_name — non couvert par les swaps texte visibles ci-dessus
+              .replace(/<meta property="og:site_name" content="[^"]*"\s*\/?>/, '<meta property="og:site_name" content="Sargasses Guadeloupe" />')
+              // JSON-LD org name — couvre WebApplication publisher, Organization, Article publisher + author
+              .replace(/"name":"Sargasses Martinique"/g, '"name":"Sargasses Guadeloupe"')
+              // JSON-LD Article headline + description — Martinique standalone uniquement (composites protégés ci-dessus)
+              .replace(/(("headline"|"description"):"[^"]*?)Martinique([^"]*?")/g, '$1Guadeloupe$3')
+              // noscript editorialContent — swap Martinique standalone → Guadeloupe (composites protégés ci-dessus)
+              .replace(/(<noscript>[\s\S]*?<\/noscript>)/g, (m) => m.replace(/Martinique/g, 'Guadeloupe'))
               .replace(/(<title>[^<]*?)Martinique([^<]*?<\/title>)/g, '$1Guadeloupe$2')
               .replace(/(<meta name="description" content="[^"]*?)Martinique([^"]*?")/g, '$1Guadeloupe$2')
               .replace(/(<meta property="og:title" content="[^"]*?)Martinique([^"]*?")/g, '$1Guadeloupe$2')
