@@ -79,6 +79,18 @@
 - **Bruit de CI non régression** : run « Pages Code-Only Release » `46746043882` échoue au job `gate` (« changed files outside the allowlist ») — canal Pages-only séparé, n'affecte pas `cloudflare-production.yml`.
 - **Non vérifié / limites** : artifacts `tmp-*`, `.proof-prod-*`, `scripts/tmp-*.mjs` = preuves locales gitignorées (non committées par conception) ; `.vault` (secrets) absent du worktree — vit dans le dépôt principal, NON versionné (vérifié : `git ls-files .vault` vide).
 
+## 2026-12-01 - coding_agent (OpenCode) · SG-HOME-HERO-V2 : hero photo + rangées horizontales + badge N°1 sur HomeHeroV2 — branche agent/coding/home-hero-visual-story
+
+- **Défaut** : le hero d'accueil (`src/HomeHeroV2.jsx`) n'était qu'une structure minimale sans contenu visuel riche ni données réelles.
+- **Correction** : réécriture du composant avec hero photo réelle (scene-atlas, pas d'IA), 3 rails horizontaux de plages réelles (sargassum.json + beaches-list.json), badge N°1 sur la plage la mieux notée, fraîcheur honnête via `lcLastObservationLabel` (fail-closed, pas de claim "EN DIRECT"), rollback `?homeherov2=0`.
+- **Fichier** : `src/HomeHeroV2.jsx` uniquement.
+- **Gate de ship** : build exit 0 · budget 208.1 ≤ 210 Ko gzip · smoke 4 tokens OK · guard tests PASS · 359/361 tests OK (2 échecs pré-existants).
+- **Rollback** : `?homeherov2=0` (force control) ou `git revert` du commit.
+- **Hors périmètre** : aucun prix, checkout, paiement, webhook, secret, DNS, Supabase écriture, RLS, données scientifiques/ERDDAP.
+- **Déploiement** : à effectuer après merge PR sur `main` (cloudflare-production.yml auto).
+
+---
+
 ## 2026-12-01 - growth_agent (OpenCode) · SG-HONESTY-APP-PILLS : suppression des claims de fraîcheur non fondés ("EN DIRECT"/"LIVE"/"en vivo") sur les surfaces app src/ · branche agent/growth/sg-honesty-app-pills (PR #1580)
 
 - **Défaut** : claims de fraîcheur non fondés ("EN DIRECT", "LIVE", "en vivo", "en temps réel") sur 11 surfaces app (pilule, aria-label, CTAs carte, h1 SEO, clés de traduction `live:`).
@@ -87,6 +99,9 @@
 - **Gate de ship** : build exit 0 · budget 208.1 ≤ 210 Ko gzip · smoke 4 tokens OK · `git diff --check` OK · tests ciblés PASS (rendered-dom-h1, chasse-home-cta-freshness, reliability-page, regional-homepage, puntacana-es).
 - **Rollback** : `git revert 7129eeaf7` sur main → re-deploy auto < 15 min.
 - **Hors périmètre** : aucun prix, checkout, paiement, webhook, secret, DNS, Supabase écriture, RLS, données scientifiques/ERDDAP.
+- **Déploiement** : `cloudflare-production.yml` run #46769820110 → succès (6 régions : mq, gp, florida, puntacana, rivieramaya, tulum). Post-deploy-verify initial KO sur gp/rivieramaya (hash build différent = délai de propagation CDN), résolu : tous les 6 domaines servent v=v221 b=5900617c.
+- **Vérification LIVE** : 6 domaines (sargasses-martinique.com, sargasses-guadeloupe.com, sargassummiami.com, sargassumpuntacana.com, sargassumcancun.com, sargazotulum.com) — aucun claim "EN DIRECT"/"LIVE"/"en vivo" de l'app détecté (matches trouvés = titres liens SEO, faux positifs).
+- **Version LIVE déclarée** : v221 / b=5900617c (règle de publication respectée : CI validée → Cloudflare Production → 6 domaines LIVE).
 
 ## 2026-12-01 - coding_agent / qa (OpenCode) · TASK-P1-014 (suite 2) : comparatif honnête rendu sur les surfaces CAPTURE (Tulum) + preuve rendu des 2 étapes · branche agent/ux/task-p1-014-compare-honesty (PR #1574)
 

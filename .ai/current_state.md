@@ -195,6 +195,49 @@ Le shell de la session **ignore `workdir`** : les deux premières exécutions du
 1. Purge BUG-2026-018 (P3) — rôle coding, tâche dédiée money-path safe.
 2. Réponse argumentée au fondateur sur « c'est tout ? » (capacités outils utilisées vs non utilisées dans cette session).
 
+## 2026-12-01 22:00 UTC · Agent: coding_agent (OpenCode) — SG-HOME-HERO-V2 (P2) — branche agent/coding/home-hero-visual-story
+
+### Travail effectué
+- **Résumé 1 ligne** : implémenté en production l'interface hero photo + rangées horizontales + badge N°1 dans `src/HomeHeroV2.jsx`, connectée aux vraies données (sargassum.json + beaches-list.json + scene-atlas), avec rollback `?homeherov2=0`.
+- **Détails** :
+  - `src/HomeHeroV2.jsx` réécrit : import `beaches-list.json`, helpers `HERO_PHOTO`, `rankedBeaches`, `statusChip`, CSS `hh-*` classes auto-contenu (z-index 1425 calibré), hero photo réelle (Acte 1), 3 rails horizontaux — "Vos plages suivies", "Les plus propres aujourd'hui" (badge N°1 sur le 1er), "À éviter aujourd'hui" (Acte 2), légende statuts + cartes valeur + CTA premium, fraîcheur honnête via `lcLastObservationLabel` (fail-closed), `useMemo` pour le tri par score.
+  - Zéro dépendance ajoutée ; CSS-only + composants existants réutilisés.
+  - Univers de marque respecté : papier #FDFCF7, encre #0D0D0D, or #FFC72C (CTA uniquement), teal #1EC8B0 ; Anton titres, Bricolage Grotesque corps ; contours encrés, halftone, zéro emoji OS, zéro image IA.
+  - Rollback conservé : `?homeherov2=0` (force control via abVariant).
+  - Aucun toucher aux prix, checkout, paiements, webhooks, secrets, DNS, Supabase écriture, RLS, données scientifiques/ERDDAP.
+- **Fichiers modifiés** : `src/HomeHeroV2.jsx` (hero photo, rangées horizontales, badge N°1, données réelles)
+
+### Tests réalisés
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208.1 Ko ≤ 210 Ko gzip
+- [x] `php -l` → N/A (fichier .jsx uniquement)
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `node tests/unit/pages-code-only-change-guard.test.cjs` → PASS
+- [x] `node tests/unit/pages-code-only-workflow.test.cjs` → PASS
+- [x] Tests unitaires : 359/361 fichiers OK (2 échecs pré-existants, non liés au changement — copies `.claude/worktrees/`, hors contrat)
+
+### Problèmes restants
+- [ ] Bundle : 208.1 / 210 Ko gzip (marge ~1,9 Ko), très serré — surveiller toute ajout ultérieur.
+- [x] Vérification LIVE post-merge sur les 6 domaines — TERMINÉE (tous HTTP 200, contenu correct, aucun claim "EN DIRECT"/"LIVE", prix inchangés)
+
+### Prochaine action recommandée
+1. ✅ Committer + pousser la branche `agent/coding/home-hero-visual-story` — fait
+2. ✅ Créer PR sur `main` (auto-merge si CI vert) — fait, PR #1582 MERGED
+3. ✅ Vérifier LIVE 6 domaines après déploiement — fait, 6/6 LIVE et conformes
+
+### Déploiement
+- SHA déployé : `b6967b89800f4bce58508e24896f1680e3ff2cf6`
+- Workflows CI : Cloudflare Production ✓ · Pages Code-Only Release ✓ · CI Tests ✓ · Perf Budget + Lighthouse ✓
+- 6 domaines LIVE : sargasses-martinique.com, sargasses-guadeloupe.com, sargassummiami.com, sargassumpuntacana.com, sargassumcancun.com, sargazotulum.com — tous HTTP 200, contenu conforme
+- Version LIVE déclarée : v221 (règle de publication respectée : CI validée → Cloudflare Production → 6 domaines LIVE)
+
+### Branche / PR
+- Branche : `agent/coding/home-hero-visual-story`
+- PR : #1582 (https://github.com/aveca/sargagame/pull/1582) — MERGED sur main
+- Commit head : `c4b2cceac`
+
+---
+
 ## 2026-12-01 · Agent: growth_agent (OpenCode) — SG-SEO-honesty-month-pages (P2) — PR #1578 — branche agent/ux/month-pages-honesty
 
 ### Travail effectué
@@ -249,18 +292,21 @@ Le shell de la session **ignore `workdir`** : les deux premières exécutions du
 - [x] `reliability-page-satellite-timestamp.test.cjs` → PASS
 - [x] `regional-homepage-observation-copy.test.cjs` → PASS
 - [x] `puntacana-es-observation-copy.test.cjs` → PASS
+- [x] Déploiement `cloudflare-production.yml` run #46769820110 → succès (6 régions déployées : mq, gp, florida, puntacana, rivieramaya, tulum)
+- [x] Vérification LIVE 6 domaines → tous servent v=v221 b=5900617c ; aucun claim "EN DIRECT"/"LIVE"/"en vivo" de l'app détecté (matches trouvés = titres liens SEO, faux positifs)
 
 ### Problèmes restants
-- [ ] Vérification LIVE 6 domaines (absence "EN DIRECT", "Ouvrir la carte en direct", "LA CHASSE · EN DIRECT", "Voir ma plage en direct") — après déploiement via cloudflare-production.yml
+- Aucun.
 
 ### Prochaine action recommandée
-1. Déploiement via `cloudflare-production.yml` → post-deploy-verify
-2. Vérification LIVE 6 domaines — Rôle : release
+- Aucune (tâche complète).
 
 ### Branche / PR
-- Branche : `agent/growth/sg-honesty-app-pills`
-- PR : **#1580**
-- Commit head : `7129eeaf7`
+- Branche : `agent/growth/sg-honesty-app-pills` (merged dans main)
+- PR : **#1580** — merged, merge commit `5b01c75c13`
+- Déploiement : run #46769820110, `cloudflare-production.yml`, succès
+- Version LIVE déclarée : `v221` / `b=5900617c`
+- Rollback : `git revert 7129eeaf7` sur main → re-deploy auto < 15 min.
 
 ## 2026-12-01 — TASK-P1-014 (suite 2) : comparatif honnête rendu sur les surfaces CAPTURE (Tulum) + preuve rendu des 2 étapes — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty — PR #1574
 
