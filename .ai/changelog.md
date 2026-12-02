@@ -1,3 +1,15 @@
+## 2026-12-02 (nuit) - data_agent (OpenCode) · CLÔTURE MESURE : PR #1607 mergée (`100278bdb` sur main), CI verte sur les DEUX SHA, déploiement Cloudflare success — fenêtre de vérification finale 00:00 UTC
+
+- **Livraison** : PR #1607 (`fix(metrics): mesure dégelée — funnel repasse live…`) mergée à 21:23:44 UTC → tête de `main` = `100278bdb`. Deux tours de CI (le second après résolution du conflit `.ai/` avec l'entrée SG-P1-001 de l'agent parallèle, conflit résolu en conservant les deux entrées) :
+  - tour 1 (SHA `6ae877ea2`) : `ci-tests.yml` run 46971128237 **success** · `perf-budget.yml` run 46971134536 **success** ;
+  - tour 2 après merge avec `main` (SHA `a7ccda817`) : `ci-tests.yml` run 46973199036 **success** · `perf-budget.yml` run 46973207890 **success** ;
+  - déploiement : `cloudflare-production.yml` run 46973862932 **success** sur `100278bdb` (head du merge) ; pipeline `daily-copernicus.yml` run 46973862759 success (jobs build 6 régions + health-check).
+- **Rappel de portée du run pipeline** : le job `revenue-metrics` (qui exécute `daily-stats-check.cjs`) est conditionné à `github.event_name == 'schedule'` — il ne tourne PAS sur push. La prochaine exécution (cron `0 0 * * *`) est **00:00 UTC** : c'est la fenêtre où `dataQuality.stripe/mollie` doit passer `live` (clés en CI) et où les artefacts dépendants (`daily-metrics.json`, `funnel-daily-report.json`, `funnel-snapshot.json`) seront régénérés depuis le feed live. Contrôle à faire : logs du job `revenue-metrics` — absence de bannière `⚠️ MESURE PARTIELLE … stripe/mollie`, présence des valeurs live.
+- **État des artefacts au moment de la clôture** : la ligne 2026-12-02 de `daily-metrics.json` est réparée par un RUN RÉEL (funnel live : 20 926 / 1 905 / **21 CTA** / 5 conv · email complet · `dataQuality`estampillé). Les fichiers de rapport (`funnel-daily-report/snapshot`) régénérés à 21:01 par le run d'avant portent les valeurs du feed antérieur ; ils seront resynchronisés au run 00:00 UTC.
+- **Vérité de décision** : taux modal→CTA réel = **1,10 %** (21/1 905), pas 0,37 % — base de l'action #3 (paywall : bannière premium persistante + `sg_paywall_view`).
+
+---
+
 ## 2026-12-02 - coding_agent (OpenCode) · SG-P1-001 / Mollie paiement on-site : preuve navigateur MQ + GP — `sg_pay_onsite_open` émis, panel de checkout ouvert, zéro erreur Mollie
 
 - **Contexte** : `Promise.race([payPrewarmPromiseRef.current || Promise.reject("no prewarm"), …])` rejetait immédiatement pour Mollie (aucune promesse de prewarm définie), bloquant le checkout et empêchant l'émission de `sg_pay_onsite_open`. Corrigé sur `main` (commit `b42b1c4b3`, pushé sur `origin/main`, auto-déployé `daily-copernicus.yml`) : `PAY_PROVIDER==="mollie"?Promise.resolve():<préwarm existant>` — Mollie contourne le préwarm inexistant, les autres fournisseurs inchangés.
