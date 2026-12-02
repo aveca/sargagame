@@ -26,7 +26,7 @@
 - [x] `check-bundle-budget.cjs` → **208,1 Ko gzip ≤ 210 Ko** (confirme le gain ≈ 0 attendu : les bras restent atteignables par override URL)
 - [x] ux-smoke → **4 tokens** (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
 - [x] `git diff --check` / staging fichier par fichier (aucun `git add -A`)
-- [ ] CI 4/4 sur le nouveau head `eb27c790a` → **à revérifier** (`test-frontend`, `perf`, `lighthouse-report`, `GitGuardian`)
+- [x] CI 4/4 sur le nouveau head `695f9b768` → **VÉRIFIÉE VERTE** : `test-frontend` + `perf` + `lighthouse-report` + `GitGuardian Security Checks`, toutes `completed/success` (via `scripts/tmp-ci-check.cjs`)
 
 ### Problèmes restants
 - [ ] BUG-2026-019 (P0) — arbitrage fondateur en attente (voie 1 « câbler » recommandée) — SEUL vrai bloquant utilisateur ; merge #1579 suspendu dessus.
@@ -37,14 +37,13 @@
 - [ ] Erreur console preview `[sg] referral_claim Unexpected token '<'` (pas de PHP en preview) — à recontrôler sur prod, non bloquant.
 
 ### Prochaine action recommandée
-1. Pousser `eb27c790a` + ce commit docs, puis **revérifier la CI 4/4 sur le nouveau head** — Rôle : coding_agent / qa.
-2. Arbitrages fondateur à présenter en bloc : BUG-2026-019 (P0, voie 1) · BUG-2026-020 (P2, (b') puis (a')) · BUG-2026-021 (P2, hero V2) · écart filet TASK-P1-001 — Rôle : fondateur.
-3. Après arbitrage BUG-2026-019 : merge #1579, puis surveillance `cloudflare-production.yml` + `post-deploy-verify` et vérification des 6 `version.json` avant toute déclaration de prod vérifiée.
+1. Arbitrages fondateur à présenter en bloc : BUG-2026-019 (P0, voie 1) · BUG-2026-020 (P2, (b') puis (a')) · BUG-2026-021 (P2, hero V2) · écart filet TASK-P1-001 — Rôle : fondateur.
+2. Après arbitrage BUG-2026-019 : merge #1579, puis surveillance `cloudflare-production.yml` + `post-deploy-verify` et vérification des 6 `version.json` avant toute déclaration de prod vérifiée.
 
 ### Branche / PR
-- Branche : `agent/ux/task-p1-014-compare-honesty`
-- PR : #1579 (head de code `eb27c790a`, CI 4/4 verte sur `a7a162074`, MERGEABLE — suspendue sur arbitrage BUG-2026-019)
-- Commit head : `a7a162074` en prod-track + `eb27c790a` local (purge code) — **CI à revérifier avant tout merge ou déclaration**
+- Branche : `agent/ux/task-p1-014-compare-honesty` (poussée, à jour avec le distant)
+- PR : #1579 — **CI 4/4 VERTE sur le head poussé `695f9b768`** (`test-frontend` + `perf` + `lighthouse-report` + `GitGuardian`), `mergeable=MERGEABLE` ; suspendue sur arbitrage BUG-2026-019
+- Commits head : `eb27c790a` (purge code + verrou) · `695f9b768` (docs + confirmation CI)
 
 ## 2026-12-02 — BUG-2026-020 RÉVISÉ : recensement exhaustif des émissions → AUCUNE porte naturelle vers le panneau chaud (P2 LATENT, était P1 atteignable) + demande fondateur « fait voir » traitée par parcours navigateur réel — Agent: coding_agent / qa (OpenCode) — branche agent/ux/task-p1-014-compare-honesty (PR #1579, merge suspendu sur arbitrage BUG-2026-019)
 

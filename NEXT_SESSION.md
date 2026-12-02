@@ -16,7 +16,7 @@
 > 3. **BUG-2026-021 (P2)** — activer le hero V2 (entrée freeze) ou abandonner le rollout, cf. ci-dessus.
 > 4. **Écart TASK-P1-001** — confirmer ou ordonner le retrait des 2 entrées filet (`pw_beat`, `pw_freshness`).
 >
-> **Statut PR** : #1579 (`agent/ux/task-p1-014-compare-honesty`) — CI 4/4 verte sur `a7a162074`, `mergeable=MERGEABLE` ; merge suspendu sur l'arbitrage ci-dessus. **Attention : le head local est désormais `eb27c790a` (+ commit docs à venir) — la CI est à REVÉRIFIER sur le nouveau head avant tout merge.** Le travail de la mission est livré : comparatif Gratuit/Premium honnête (rollback `?premiumcompare=0`), a11y glyphes (`A11Y_ARIA_PROOF=PASS`), viewports réels (`VIEWPORT_PROOF=PASS` 320/390/1280), budget 208,1 ≤ 210 Ko, smoke 4 tokens, tests unitaires verts.
+> **Statut PR** : #1579 (`agent/ux/task-p1-014-compare-honesty`) — **CI 4/4 VERTE sur le head poussé `695f9b768`** (`test-frontend` + `perf` + `lighthouse-report` + `GitGuardian Security Checks`, toutes `success`), `mergeable=MERGEABLE` ; merge suspendu sur l'arbitrage ci-dessus. Le travail de la mission est livré : comparatif Gratuit/Premium honnête (rollback `?premiumcompare=0`), a11y glyphes (`A11Y_ARIA_PROOF=PASS`), viewports réels (`VIEWPORT_PROOF=PASS` 320/390/1280), budget 208,1 ≤ 210 Ko, smoke 4 tokens, 225/225 tests unitaires.
 >
 > **Aucun prix touché, aucun code money-path modifié** : les bugs ci-dessus sont des constats d'audit documentés, pas des corrections ; la purge TASK-P1-001 ne touches que du code A/B (0 money-path, 0 prix).
 
