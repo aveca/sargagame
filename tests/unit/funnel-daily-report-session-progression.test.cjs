@@ -63,6 +63,24 @@ async function main() {
   assert.equal(fullPath.map_to_conversion_sessions, 1)
   assert.equal(fullPath.rates.every(step => step.rate === 100), true)
 
+  const legacyOnly = computeReport([
+    {
+      event: 'sg_map_open',
+      island: 'mq',
+      ts: '2026-10-30T05:00:00Z',
+      params: { hostname: 'sargazotulum.com', session_id: 'legacy-session' },
+    },
+    {
+      event: 'sg_beach_open',
+      island: 'mq',
+      ts: '2026-10-30T05:01:00Z',
+      params: { hostname: 'sargazotulum.com', session_id: 'legacy-session' },
+    },
+  ])
+  assert.equal(legacyOnly.data_quality.production_funnel_rows_with_sid, 0)
+  assert.equal(legacyOnly.data_quality.production_funnel_rows_without_sid, 2)
+  assert.equal(legacyOnly.session_funnel.find(step => step.key === 'map_open').sessions, 0, 'legacy IDs without explicit consent proof must not be joined')
+
   const formatted = formatReport(report, 24)
   assert.match(formatted, /Sequential session progression/)
   assert.match(formatted, /Event volume ratios \(NOT conversion rates\)/)
