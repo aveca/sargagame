@@ -3401,24 +3401,10 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
   const openLock=via=>{try{track("sg_forecast_lock_click",{variant:via,beat:pwBeat?1:0})}catch(_){};if(pwBeat)setBeatOpen(true);else onPremiumClick("forecast")}
   // Analytics : forecast chart viewed (one-shot)
   useEffect(()=>{if(forecast&&forecast.length){try{track("sg_forecast_view",{days:forecast.length,reliable_horizon:weeklyData?.reliableHorizon||3})}catch(_){}}},[])
-  // PAYWALL GATE (2026-11-27) : les non-premium ne voient PAS le forecast.
-  // Ils voient un CTA premium à la place. Rollback ?forecastgate=0.
+  // PAYWALL GATE (2026-11-27 / révisé 2026-12-02) : J+0 + J+1 gratuits pour tous,
+  // J+2→J+7 verrouillés derrière le paywall pour les non-premium.
+  // Rollback ?forecastgate=0 = tout gratuit (défaut désactivé).
   const forecastGateOn=(()=>{try{return !/[?&]forecastgate=0/.test(window.location.search)}catch(_){return true}})()
-  if(!isPremium&&forecastGateOn){
-    return (
-      <div style={{padding:"16px",borderRadius:12,background:"rgba(255,199,44,.08)",border:"1px solid rgba(255,199,44,.25)",textAlign:"center",margin:"10px 0"}}>
-        <div style={{fontSize:13,fontWeight:700,color:"var(--sg-ink,#13241F)",marginBottom:8}}>
-          {_t(lang,"Prévision 7 jours — Premium","7-day forecast — Premium","Pronóstico 7 días — Premium")}
-        </div>
-        <div style={{fontSize:11.5,color:"var(--sg-mid,#5A5A5A)",marginBottom:12,lineHeight:1.4}}>
-          {_t(lang,"Débloque la prévision complète, plage par plage, pour savoir où sera la mer propre demain.","Unlock the full forecast, beach by beach, to know where the sea will be clean tomorrow.","Desbloquea el pronóstico completo, playa por playa, para saber dónde estará el mar limpio mañana.")}
-        </div>
-        <button onClick={()=>onPremiumClick&&onPremiumClick("forecast_gate")} style={{background:"#FFC72C",color:"#0D0D0D",border:"none",borderRadius:10,padding:"10px 20px",fontSize:13,fontWeight:800,cursor:"pointer",fontFamily:"inherit",minHeight:40}}>
-          {_t(lang,"Découvrir Premium →","Discover Premium →","Descubrir Premium →")}
-        </button>
-      </div>
-    )
-  }
   if(!forecast||!forecast.length)return null
   const LL=T[lang]||T.fr
   // v3: cap visible days at J+3 (horizon beyond that is unreliable per backtest)
@@ -3445,7 +3431,8 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
   // Guard: a single NaN/undefined afai would poison max → NaN heights (React warning)
   const max=Math.max(...visible.map(d=>d.afai).filter(Number.isFinite),.1)
   // free1 A/B test ended: control (1 free day) 3.29% vs two_free 2.99% — 1 free day wins.
-  const freeThreshold=1
+  // Révisé 2026-12-02 : J+0 + J+1 gratuits (2 jours) pour les non-premium sur /previsions/.
+  const freeThreshold=2
   const lockedCount=visibleDays-freeThreshold
   // lock1 A/B test ended: control (simple CTA) 3.66% vs loss framing 2.35% — simple CTA wins.
   const inSeason=SARGASSES_SEASON==="high"
@@ -3533,6 +3520,15 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
         </div>
       </div>}
     </div>
+    {/* Badge PREMIUM visible pour non-premium (hors rollback) */}
+    {!isPremium&&forecastGateOn&&(
+      <div style={{display:"inline-flex",alignItems:"center",gap:6,marginBottom:10}}>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <span style={{font:"700 10px/1 'Bricolage Grotesque'",color:"var(--sg-ink,#0D0D0D)",background:"#FFC72C",border:"1.5px solid var(--sg-ink,#0D0D0D)",borderRadius:999,padding:"3px 8px",textTransform:"uppercase",letterSpacing:".05em"}}>
+          {_t(lang,"PREMIUM","PREMIUM","PREMIUM")}
+        </span>
+      </div>
+    )}
     {/* Locked-days teaser strip — outside the chart overlay so always visible */}
     {lockedDays.length>0&&(
       <div onClick={()=>openLock("strip")} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openLock("strip")}}}
