@@ -1,3 +1,17 @@
+## 2026-12-02 - coding_agent (OpenCode) · BUG-2026-021 : activation voie 1 implémentée puis MISE EN ATTENTE (gate rouge mesuré) — arbitrage fondateur à reprendre
+
+- **Correctif de code livré sur branche `agent/coding/bug-2026-021-hero-activation` (NON MERGÉ)** : `src/Sargasses_PROD.jsx` — ajout de l'entrée manquante `"home_hero_v2":"hero"` dans `AB_FREEZE_MAP` + remise en accord des deux commentaires mensongers (« 10 % des visiteurs », « 10% traffic »). Tirage `abVariant("home_hero_v2",["control","hero"],[0,1])` inchangé. Verrou neuf `tests/unit/bug-2026-021-hero-promo.test.cjs` (5 assertions) — PASS.
+- **Preuve build (dépôt de mission, pas l'autre checkout — piège d'aiguillage traversé et documenté)** : `npm run build` → `b=ab03fbb1`, bundle `index-D7mOQzbX.js` contenant bien `home_hero_v2:"hero"` (vérifié par grep sur `dist/assets`). Budget : **208,0 ≤ 210 Ko** (le hero est lazy = chunk `HomeHeroV2-*`, coût nul au chemin critique).
+- **DÉCOUVERTE QUI CHANGE L'ARBITRAGE** : activer le hero = **remplacer le premier écran**. Mesures Playwright (iPhone 12 390×844, build local) :
+  - `/` → `.hh-root` plein écran visible (`.hh-root{position:relative;z-index:1425;min/max-height:100svh;overflow-y:auto;background:PAPER}`), **pins `svg[data-sg-live=1]` = 0**, **`h1` = 2**.
+  - `/` + clic `.hh-close` → hero démonté, **pins = 53**, h1 = 1 (parcours atteignable en 1 tap).
+  - `/?homeherov2=0` → pins = 53, h1 = 1 (identique au comportement d'avant).
+  - Cause exacte : garde `src/Sargasses_PROD.jsx:12576` (`if(homeHeroV2==="hero"&&!heroDismissed)return`) BLOQUE l'auto-open `setShowArchipel(true)` sans lequel `LazyWorldMapView` (`:14886`) n'est pas monté.
+- **Gate de ship ROUGE → non mergé, conformément à la règle** : `node scripts/ux-smoke.mjs` → `FUNNEL_REACHED=paywall` (attendu `map+fiche+paywall`), `ERRORS=["STALE_MAP_DECISION_LEAK (mobile…) pinCount:0", "(desktop…) pinCount:0"]`, `H1={"h1":2}` — alors que build + budget sont verts.
+- **Contexte doctrine (rappeler au fondateur)** : le produit est CARTE-FIRST (`:12407` « on atterrit sur la CARTE, pas sur le jeu » ; `showHero=false` par défaut) et le fichier documente le rejet d'un écran d'intro qui enterrait la carte (`:12447-12450`, MapIntroStory désactivée le 2026-06-19 pour ce motif). La promotion réintroduit ce défaut, en 1 tap.
+- **Options proposées (non appliquées)** : (1) annuler l'activation (retrait 1 ligne, hero redevient dormant et documenté) — recommandé maintenant ; (2) chantier dédié « hero non bloquant + h1 unique + smoke adapté » si le fondateur veut le hero.
+- **Aucun prix, paiement, checkout, donnée scientifique touché.** Rollback immédiat disponible : `?homeherov2=0` (vérifié : pins 53, h1 1) ou retrait de l'entrée freeze.
+
 ## 2026-12-02 - coding_agent (OpenCode) · BUG-2026-022 documenté : 3 échecs transitoires de déploiement/vérification (P3, non régression) + réparation d'un bloc orphelin dans `bugs.md`
 
 **Résumé** : les trois échecs rouges croisés pendant les déploiements du jour (MQ `live_html_integrity` ETIMEDOUT, tulum `deploy-pages` `fetch failed`, gp `artifact_identity` retard de propagation) sont documentés comme transitoires connus, avec la méthode de reconnaissance (sonder `/version.json` AVANT de conclure) et le repli (`gh run rerun --job`). Aucun n'a été « corrigé » par un commit de code — un transitoire ne se corrige pas, il se reconnaît.

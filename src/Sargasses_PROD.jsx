@@ -1946,6 +1946,13 @@ const AB_FREEZE_MAP = {
   "stations": "control",
   "prev_az": "control",
   "clean_list": "control",
+  // BUG-2026-021 (2026-12-02, arbitrage fondateur VOIE 1) : HomeHeroV2 PROMU à
+  // 100 %. L'entrée manquait depuis la naissance de la feature → hors map,
+  // abVariant renvoyait variants[0] = "control", soit 0 % de rollout malgré des
+  // poids [0,1] qui annoncent 100 % (le « rollout » n'avait JAMAIS tourné).
+  // L'entrée "hero" exécute enfin l'intention du commit. Rollback : ?homeherov2=0
+  // (retrait de l'entrée = retour au control, cf. convention de la map).
+  "home_hero_v2": "hero",
   "pw_alertes": "hub",
   "pw_conditions": "control",
   "landing_funnel": "control",
@@ -11629,8 +11636,10 @@ export default function App(){
     return"mq"
   })
   const[view,setView]=useState("map") // map | list | learn | premium
-  // A/B home_hero_v2 : 10% des visiteurs voient le nouveau hero (valeur + CTA premium above the fold).
-  // ?homeherov2=1 force le variant ; ?homeherov2=0 force le control (map actuelle).
+  // A/B home_hero_v2 : hero V2 PROMU à 100 % (arbitrage fondateur 2026-12-02,
+  // BUG-2026-021 voie 1 — entrée AB_FREEZE_MAP "home_hero_v2":"hero"). Ex-commentaire
+  // mensonger : il annonçait « 10 % » alors que le mécanisme servait 0 %.
+  // ?homeherov2=1 force le variant ; ?homeherov2=0 force le control (rollback).
   const homeHeroV2=(()=>{try{const q=window.location.search;if(/[?&]homeherov2=1/.test(q))return"hero";if(/[?&]homeherov2=0/.test(q))return"control";return abVariant("home_hero_v2",["control","hero"],[0,1])}catch(_){return"control"}})()
   const[search,setSearch]=useState("")
   const[filter,setFilter]=useState(0) // index in T.filters
@@ -14051,8 +14060,9 @@ export default function App(){
           </div>
         )})()}
 
-        {/* HOME HERO V2 — A/B home_hero_v2 (10% traffic). Nouveau hero above-the-fold
-            avec valeur + CTA premium. Rollback ?homeherov2=0. */}
+        {/* HOME HERO V2 — PROMU 100 % (arbitrage fondateur 2026-12-02, BUG-2026-021 voie 1).
+            Ex-« A/B home_hero_v2 (10% traffic) » : l'entrée AB_FREEZE_MAP manquait, le
+            tirage réel était 0 %. Rollback ?homeherov2=0. */}
         {homeHeroV2==="hero"&&view==="map"&&!selectedBeach&&!showPremium&&!showHero&&!showWorld&&!showArchipel&&!heroDismissed&&(
           <ErrBound fallback={null}><Suspense fallback={null}>
             <LazyHomeHeroV2 lang={lang} sargData={sargData} island={island}
