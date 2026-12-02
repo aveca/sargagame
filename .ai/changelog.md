@@ -1,3 +1,20 @@
+## 2026-12-02 (nuit) - coding_agent (OpenCode) · SG-CRO-PAYWALL-003 : fuite modal→CTA corrigée — réponse honnête à l'entrée « donnée en retard » + mesure des 4 sorties — PR #1610 MERGÉE
+
+- **Contexte** : baseline LIVE mesurée (2026-12-02) — 1 907 ouvertures du paywall, 27 CTA réels (1,42 %), 98,58 % d'abandon ; l'entrée `map_stale_offer` (bandeau carte monde, donnée satellite en retard) concentre 640 ouvertures / 5 CTA = 0,79 %, 33 % des ouvertures du paywall. L'utilisateur demande « quand reviennent mes prévisions ? » et reçoit une liste de prix muette.
+- **Correctif (UNE seule amélioration, money-path intact)** :
+  1. Bloc `pass-stale-answer` dans `PassStorefront` (surface V2, 100 % des ouvertures paywall) : gaté sur `source === "map_stale_offer" && satAge >= 12 h` (même seuil que la bannière carte) ; affiche l'état réel (miroir du bandeau) + dernière observation réelle via `formatObservationTimestamp(erddapTimestamp)` (jamais de date en dur) + ce que le pass fait vraiment (prévision 7 jours) + « Le pass n'accélère pas le satellite ». Aucune date de retour inventée, aucune urgence, aucun prix ajouté, aucun clic sur le bloc.
+  2. Mesure des 4 sorties : `via` (`escape`, `backdrop`, `close_x`, `swipe`, `footer_close`) + `scroll_depth` sur chaque voie de fermeture — le swipe-down (sortie naturelle mobile) n'était pas tracké avant.
+- **Fichiers modifiés** : `src/PremiumModal.jsx` ; `tests/unit/paywall-stale-answer.test.cjs` (verrou statique neuf, 9 sections, contrôle négatif exécuté).
+- **Gate de ship local** : esbuild exit 0 · run-tests **230/230** · build exit 0 · budget **208,0 ≤ 210 Ko** gzip eager · ux-smoke 4 tokens OK · Playwright funnel-payment **4/4** + paywall-e2e **2/2** · régions `assertAllRegionsValid` OK.
+- **CI sur SHA exact** : `ci-tests.yml` runs 46985307947 + 46985321060 → success ; `perf-budget.yml` runs 46985307647 + 46985395672 → success.
+- **Déploiement** : `cloudflare-production.yml` run 46986091148 → success (post-deploy vérifié sur tous les domaines live) ; `daily-copernicus.yml` run 46986091188 → success.
+- **Rollback** : `?pwstale=0` (pattern SG_QS, défaut ON).
+- **Réservations** : `src/PremiumModal.jsx` aussi touché par PR #1561 et #1564 — branche depuis `origin/main` (`381222b32`), rebase mécanique ; le bloc `pass-stale-answer` + `via:` de sortie conservés.
+- **NON VÉRIFIÉ** : mesure navigateur réelle du bloc en production (gain à mesurer par `sg_pass_cta{source:"map_stale_offer"}` ÷ ouvertures de la même source avant/après déploiement).
+- **Merge commit** : `f7f930e0a` (2026-12-02T22:32:57Z)
+
+---
+
 ## 2026-12-02 (nuit) - data_agent (OpenCode) · CLÔTURE MESURE : PR #1607 mergée (`100278bdb` sur main), CI verte sur les DEUX SHA, déploiement Cloudflare success — fenêtre de vérification finale 00:00 UTC
 
 - **Livraison** : PR #1607 (`fix(metrics): mesure dégelée — funnel repasse live…`) mergée à 21:23:44 UTC → tête de `main` = `100278bdb`. Deux tours de CI (le second après résolution du conflit `.ai/` avec l'entrée SG-P1-001 de l'agent parallèle, conflit résolu en conservant les deux entrées) :
