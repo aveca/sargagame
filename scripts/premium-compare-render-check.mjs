@@ -35,14 +35,20 @@ const BASE = process.env.SMOKE_BASE || 'http://localhost:4173';
 const IS_LOCAL = /localhost|127\.0\.0\.1/.test(BASE);
 const SHOTS = process.env.SHOTS_DIR || '.render-proof';
 
-/* Locale attendue = celle du domaine servi (3 langues réelles de la flotte) :
-   MQ/GP = fr, florida = en, puntacana/cancun/tulum = es. Local = fr (défaut).
+/* Locale attendue = celle du domaine servi (langue primaire RÉELLE de la région,
+   pas une supposition). Vérifié contre regions/<id>.json `primaryLang` :
+   · mq/gp = fr
+   · florida = en · puntacana = en (primaryLang "en", secondaire "es" — sonde
+     2026-12-01 : le paywall rend bien les libellés EN, avec bouton de bascule ES)
+   · rivieramaya (cancun)/tulum = es
+   Local = fr (défaut).
    Les libellés sont ceux des appels _t(lang,...) de PremiumModal.jsx — la preuve
    couvre donc AUSSI la justesse des traductions, pas seulement le contenu. */
 const LANG = (() => {
   const h = BASE.toLowerCase();
   if (/sargassummiami/.test(h)) return 'en';
-  if (/puntacana|cancun|tulum/.test(h)) return 'es';
+  if (/puntacana/.test(h)) return 'en';
+  if (/cancun|tulum/.test(h)) return 'es';
   return 'fr';
 })();
 const I18N = {
@@ -100,7 +106,7 @@ try {
   // La table vit sous le trustRow : on la scroll dans le viewport avant capture.
   await a.page.evaluate(() => {
     const g = [...document.querySelectorAll('div[style*="grid-template-columns"]')]
-      .find((d) => (d.innerText || '').includes('Verdict jour'));
+      .find((d) => EXPECTED.some((l) => (d.innerText || '').includes(l)));
     if (g && g.scrollIntoView) g.scrollIntoView({ block: 'center' });
   }).catch(() => {});
   await a.page.screenshot({ path: `${SHOTS}/premium-compare-default.png` });

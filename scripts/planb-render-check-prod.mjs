@@ -15,6 +15,13 @@
 //   PLANB_RENDER=PASS|FAIL
 //   PLANB_ERRORS=[...]
 //
+// CONTRAT DE PASS (durci 2026-12-01 après constat prod) :
+//   PLANB_PROD=PASS exige que CHAQUE scénario soit conforme — rail rendu sur
+//   les scénarios « fresh », rail MASQUÉ sur les scénarios « rollback », et
+//   page HTTP < 400. Un HTTP 4xx est journalisé `PLANB_<LABEL>_HTTP_<code>`
+//   et fait échouer la preuve au lieu de produire un faux PASS sur une 404.
+//   La cible fiche/id est RÉGION-AWARE (table REGION_BEACH ci-dessous).
+//
 // DEUX PIÈGES DE MESURE RÉGLÉS ICI (constats prod, déc. 2026) :
 //
 // 1) La fiche SEO statique. L'URL `/plages/:slug` est d'abord rendue par le
@@ -38,11 +45,24 @@
 // `aria-label` « …, propre, score NN/100 ») + 1 bouton « Voir sur la carte » +
 // le soft-ask géoloc « 📍 Trier par distance » = 5 `<button>`. Compter les
 // `<button>` bruts donnerait 5 pour 3 plages : on compte donc les `aria-label`.
+//
+// 3) Le clic sur la carte. Les pins SVG ne portent AUCUN identifiant
+//    (`<g style={{cursor:"pointer"}}>`, WorldMapView.jsx:1562/1572) : cliquer le
+//    premier pin ouvrait une plage AU HASARD selon la région. Or `cleanNearby`
+//    ne rend le rail QUE si la plage ouverte est avoid/moderate
+//    (ChasseHome.jsx:362-363) → sur gp (premier pin = plage propre) le rail
+//    absent était un comportement produit HONNÊTE, lu À TORT comme un défaut.
+//    Le harnais tape donc le LABEL de carte (`[role="button"][aria-label]`,
+//    WorldMapView.jsx:1736) de la plage ciblée — le geste utilisateur réel, et
+//    déterministe. La cible étant forcée en « avoid » par la fixture, son label
+//    survit au plafond d'affichage des labels (`impacted` d'abord, l.692-723).
+//    Label introuvable = refus de mesurer (`PLANB_<LABEL>_PIN_MISSING`).
 
 import { chromium, devices } from 'playwright';
-import { existsSync } from 'node:fs';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join, dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const BASE = (process.env.PLANB_BASE || '').replace(/\/+$/, '');
 if (!/^https?:\/\//.test(BASE)) {
@@ -52,10 +72,61 @@ if (!/^https?:\/\//.test(BASE)) {
 const OUT = 'C:/Users/user/AppData/Local/Temp/opencode/planb-prod';
 if (!existsSync(OUT)) mkdirSync(OUT, { recursive: true });
 
-const SARG_ID = 'les-salines'; // Plage des Salines = mq001
+// Région-aware : le harnais codait en dur le slug MQ (`plage-des-salines`) —
+// sur les 5 autres domaines il mesurait donc une page 404 et son PASS ne
+// prouvait RIEN (constat 2026-12-01, gp : `GET /plages/plage-des-salines` = 404).
+// Chaque entrée est vérifiée contre le sitemap de prod + `levels[]` du JSON
+// /api/copernicus/sargassum.json du domaine (sonde du 2026-12-01) :
+//   · préfixe de build = langue de la région : MQ/GP=/plages/, EN=/beaches/, ES=/playas/ ;
+//   · sargId = id réellement présent dans `levels[]` du domaine (gp/sargasses-
+//     guadeloupe sert des ids `gp-<slug>` ; les 4 autres régions des ids numérotés).
+const REGION_BEACH = {
+  'sargasses-martinique.com': { regionId: 'mq', sargId: 'les-salines', page: '/plages/plage-des-salines' },
+  'sargasses-guadeloupe.com': { regionId: 'gp', sargId: 'gp-grande-anse', page: '/plages/plage-de-grande-anse' },
+  'sargassummiami.com': { regionId: 'florida', sargId: 'fl001', page: '/beaches/miami-beach' },
+  'sargassumpuntacana.com': { regionId: 'puntacana', sargId: 'pc001', page: '/beaches/bavaro-beach' },
+  'sargassumcancun.com': { regionId: 'rivieramaya', sargId: 'rm001', page: '/playas/playa-delfines' },
+  'sargazotulum.com': { regionId: 'tulum', sargId: 'tu001', page: '/playas/playa-paraiso' },
+};
+// Nom d'affichage de la plage ciblée — repère DOM NATIF de la carte : le label de
+// carte est un `<div role="button" aria-label={b.name}>` (WorldMapView.jsx:1736),
+// exactement ce que tape un utilisateur. Les pins SVG, eux, ne portent AUCUN id
+// (`<g style={{cursor:"pointer"}}>`, WorldMapView.jsx:1562/1572) : cliquer le
+// premier pin (`PIN_SEL[0]`) ouvre une plage AU HASARD selon la région.
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+function resolvePinName(regionId, sargId) {
+  if (regionId === 'mq' || regionId === 'gp') {
+    // MQ/GP : beaches-list.json (ids mq0XX/gp0XX) + table de correspondance
+    // sentinelle→plage (scripts/lib/sarg-to-beach.cjs, source = Sargasses_PROD.jsx:1741).
+    const SARG_TO_BEACH = createRequire(import.meta.url)(resolve(ROOT, 'scripts/lib/sarg-to-beach.cjs')).SARG_TO_BEACH;
+    const beachId = SARG_TO_BEACH[sargId];
+    if (!beachId) return null;
+    const list = JSON.parse(readFileSync(resolve(ROOT, 'public/data/beaches-list.json'), 'utf8'));
+    const b = list.find(x => x.id === beachId);
+    return b ? b.name : null;
+  }
+  // Régions récentes : les plages sont INLINE dans regions/<id>.json, idées = id de niveau.
+  const region = JSON.parse(readFileSync(resolve(ROOT, `regions/${regionId}.json`), 'utf8'));
+  const b = (region.beaches || []).find(x => x.id === sargId);
+  return b ? b.name : null;
+}
+const HOST = (() => { try { return new URL(BASE).hostname; } catch { return ''; } })();
+const TARGET = REGION_BEACH[HOST] || null;
+if (!TARGET) {
+  console.error(`PLANB_BASE hors flotte connue (${HOST || BASE}) — region->beach inconnue, refus de mesurer (eviter un faux PASS).`);
+  process.exit(2);
+}
+const SARG_ID = TARGET.sargId;
 const COMIC_SEL = '[data-testid="beach-sheet-verdict"]';
 const PAUSED_SEL = '[data-testid="beach-sheet-forecast-paused"]';
 const PIN_SEL = 'svg[data-sg-live="1"] g[style*="cursor"]';
+const PIN_NAME = TARGET ? resolvePinName(TARGET.regionId, SARG_ID) : null;
+if (!PIN_NAME) {
+  console.error(`Nom de plage introuvable pour ${HOST}/${SARG_ID} — refus de mesurer (eviter un faux PASS).`);
+  process.exit(2);
+}
+// Label de carte cliquable (chemin utilisateur réel) — sélecteur échappé.
+const PIN_LABEL_SEL = `[role="button"][aria-label="${PIN_NAME.replace(/["\\]/g, '\\$&')}"]`;
 const errors = [];
 const shots = [];
 
@@ -101,16 +172,36 @@ for (const scenario of SCENARIOS) {
       }
     });
 
-    const url = map ? `${BASE}/${scenario.query}` : `${BASE}/plages/plage-des-salines${scenario.query}`;
-    await page.goto(url, { waitUntil: 'load', timeout: 90000 });
+    const url = map ? `${BASE}/${scenario.query}` : `${BASE}${TARGET.page}${scenario.query}`;
+    const resp = await page.goto(url, { waitUntil: 'load', timeout: 90000 });
+    // Garde anti-faux-positif : mesurer une page 404 ne prouve rien (le harnais
+    // codait le slug MQ en dur — 5 domaines sur 6 tombaient en 404, décembre 2026).
+    const httpStatus = resp && typeof resp.status === 'function' ? resp.status() : 0;
+    if (httpStatus >= 400) {
+      console.log(`PLANB_${label.toUpperCase()}: http_${httpStatus} surface=none | url=${url} | NON MESURÉ (harness refusant un 404)`);
+      errors.push(`PLANB_${label.toUpperCase()}_HTTP_${httpStatus}`);
+      continue;
+    }
 
     await page.waitForFunction(sel => document.querySelectorAll(sel).length >= 1, PIN_SEL, { timeout: 60000 }).catch(() => {});
+    // Le LABEL de la plage ciblée doit EXISTER : sinon on refuse de mesurer (un
+    // clic sur un pin arbitraire ne prouve rien, et un « rail absent » sur une
+    // plage propre est le comportement attendu du produit).
+    // `state:'attached'` — le label peut être masqué par CSS (plafond d'affichage,
+    // scrim) tout en restant dans le DOM : le clic synthétique passe outre, et
+    // exiger la visibilité ferait échouer la mesure À TORT (constat gp, déc. 2026).
+    const pinLabel = await page.waitForSelector(PIN_LABEL_SEL, { state: 'attached', timeout: 60000 }).catch(() => null);
+    if (map && !pinLabel) {
+      console.log(`PLANB_${label.toUpperCase()}: pin_introuvable surface=none | sel=${PIN_LABEL_SEL} | NON MESURÉ (harness refusant un clic arbitraire)`);
+      errors.push(`PLANB_${label.toUpperCase()}_PIN_MISSING`);
+      continue;
+    }
 
     if (map) {
       await page.evaluate(sel => {
-        const g = document.querySelectorAll(sel)[0];
-        if (g) g.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
-      }, PIN_SEL).catch(() => {});
+        const el = document.querySelector(sel);
+        if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+      }, PIN_LABEL_SEL).catch(() => {});
       await page.waitForSelector('.lc-detail', { timeout: 30000 }).catch(() => {});
       await page.waitForTimeout(3500);
     } else {
@@ -218,7 +309,12 @@ for (const scenario of SCENARIOS) {
   }
 }
 await browser.close();
-const pass = errors.filter(e => e.endsWith('_ERROR')).length === 0;
+// Ancien critère : `errors.filter(e => e.endsWith('_ERROR')).length === 0` —
+// il laissait PASSer un run dont TOUS les scénarios étaient absents (les 5
+// domaines non-MQ mesuraient une 404 : rail=0, « absent_or_ko », et PASS quand
+// même). Tout signal manqué (scénario, rollback, HTTP 4xx) doit désormais
+// faire échouer la preuve.
+const pass = errors.length === 0;
 console.log('PLANB_ERRORS=' + JSON.stringify(errors));
 console.log('PLANB_SHOTS=' + shots.join(','));
 console.log(pass ? 'PLANB_PROD=PASS' : 'PLANB_PROD=FAIL');
