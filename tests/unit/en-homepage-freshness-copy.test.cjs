@@ -47,4 +47,31 @@ assert.ok(mqSitemap.includes('https://sargasses-martinique.com/en/sargassum-map/
 assert.ok(gpSitemap.includes('https://sargasses-guadeloupe.com/en/sargassum-map/'), 'GP CTA destination must remain in the published sitemap')
 assert.match(cta[2], /Explore the beach map/i)
 
-console.log('PASS: English fallback freshness copy, canonical/hreflang and non-looping map CTA for MQ/GP.')
+// LOCK (2026-12-03): the DEPLOYED /en/ home page is generated at build time by
+// vite.config.js (the EN block hard-codes <title>/<meta>/JSON-LD), which used to
+// overwrite this honest copy with "real-time ... 7-day outlook" claims. A live
+// check on 2026-12-03 proved the served HTML still carried them. Lock the
+// generated block itself so the fallback page cannot lie again.
+const vite = fs.readFileSync(path.join(root, 'vite.config.js'), 'utf8')
+const genStart = vite.indexOf(".replace(/<html lang=\"fr\">/, '<html lang=\"en\">')")
+const genEnd = vite.indexOf("writeFileSync(resolve(enDir, 'index.html')", genStart)
+assert.ok(genStart !== -1 && genEnd !== -1, 'EN home generation block must exist in vite.config.js')
+const genBlock = vite.slice(genStart, genEnd)
+for (const claim of [...unsupportedClaims, '7-day', 'clean or avoid beaches']) {
+  assert.equal(
+    genBlock.toLowerCase().includes(claim.toLowerCase()),
+    false,
+    `vite.config.js EN home generation keeps an unsupported claim: ${claim}`
+  )
+}
+assert.ok(
+  genBlock.includes('<title>Sargassum observations in Martinique | Satellite beach map</title>'),
+  'generated EN home title must describe published observations'
+)
+assert.ok(genBlock.includes('satellite passes are intermittent'), 'generated EN home description must state satellite intermittency')
+assert.ok(
+  genBlock.includes('"name":"Sargassum observations in Martinique"'),
+  'generated EN home JSON-LD must not claim real-time monitoring'
+)
+
+console.log('PASS: English fallback freshness copy, canonical/hreflang, non-looping map CTA for MQ/GP, and the generated /en/ home block in vite.config.js.')
