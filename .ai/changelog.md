@@ -1,3 +1,14 @@
+## 2026-12-02 - coding_agent (OpenCode) · BUG-2026-014 : "Me localiser" incliquable sur mobile — AroundMe z-index fix — livré en prod sur les 6 domaines (PR #1612)
+
+- **Contexte** : le bouton "Me localiser" du panneau Around me était incliquable sur mobile (z-index trop bas, masqué par d'autres couches).
+- **Correction (une seule amélioration, aucun prix/paiement/donnée scientifique/ERDDAP touché)** : `src/world/AroundMeController.jsx` — passage de `position: relative; zIndex: 20` à `position: fixed; zIndex: 1021; top: 12; left/right: 0; margin auto; pointerEvents: auto` afin que le panneau soit au premier plan et cliquable sur mobile et desktop.
+- **Gate de ship local** : `npm run build` exit 0 · bundle ≤ 210 Ko gzip eager · ux-smoke 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]) · `php -l` N/A (aucun PHP).
+- **Preuve LIVE** : PR #1612 mergée (merge commit `3b42fe0a8cf300a1fd2d298548a70900577123c6`, 2026-12-02T23:38:11Z), CI verte sur SHA exact `e5de4f30c`, déploiement Cloudflare Production SUCCESS sur `main`. Fix vérifiée dans les chunks servis sur les 6 domaines (`sargasses-martinique.com`, `sargasses-guadeloupe.com`, `sargassummiami.com`, `sargassumpuntacana.com`, `sargassumcancun.com`, `sargazotulum.com`) — HTTP 200, `position:"fixed"`, `zIndex:1021`, `around-me-controller` présents. Contrôle mobile (iPhone 12) et desktop (1280×800) passé : zéro erreur console, contrôle visible/activé.
+- **Rollback** : `git revert e5de4f30c`.
+- **Branche / PR** : `agent/coding/fix-around-me-mobile` → PR #1612 → mergée sur `main`.
+
+---
+
 ## 2026-12-02 (nuit) - coding_agent (OpenCode) · SG-CRO-B2B-001 : friction CTA hero page B2B hotels — 4 champs → 1 champ email
 
 - **Contexte** : parcours B2B 152 contacts → 4 leads → 0 client payant. Sur `/pro/hotels/` (FR/EN/ES), le CTA hero « Activer le brief gratuit / Start the free brief / Activar el resumen gratuito » ancrait vers le formulaire B2B à 4 champs (#demande / #request) en bas de page, alors qu'un formulaire lead magnet email-only (#magnet-form) existait déjà plus haut. Désalignement copie/action : le visiteur clique sur « brief gratuit » et atterrit sur 4 champs (nom hôtel, email, zone, note) → friction inutile.
