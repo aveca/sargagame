@@ -1,3 +1,24 @@
+## 2026-12-03 - coding_agent (OpenCode) — PR #1616 : la release Pages « code-only » refuse un payload vide ou en erreur (la double lecture reste la condition de publication)
+
+- **Contexte** : la PR #1616 exige deux lectures indépendantes (normale + cache-bustée) et n'autorise que `dataAgeMinutes`/`stale` à diverger. Trou restant : un HTTP 200 dont le corps est une enveloppe d'erreur (`{"ok":false,...}`), un `null`/tableau/chaîne, ou un shell `{source:"erddap-live", levels:[], weekly:{}}` passait les deux lectures ; `preparePayload` le marquait `stale:true`/`dataAgeMinutes:null` puis `main()` l'écrivait dans `<ftpDir>/api/copernicus/sargassum.json`. Un artefact « sans données » remplaçait donc un payload régional fonctionnel (fail-open).
+- **Correctif (aucune donnée scientifique, aucun timestamp, aucun seuil 36 h / 900 min, aucun prix/paiement touché)** :
+  1. `assertPayloadObject` — refuse `null`, tableau, chaîne et scalaires sur les deux lectures.
+  2. `assertSatellitePayload` — refuse un corps sans aucune donnée de plage (`levels`/`beaches`/`weekly` tous vides) ; une source de repli **portant de vraies plages** reste acceptée et reste marquée `stale`/`unknown` par `preparePayload`.
+  3. `livePayloadUrl(region)` — URL publique exacte `https://<domain>/api/copernicus/sargassum.json`, testée pour les six régions live.
+- **Fichiers modifiés** : `scripts/automation/prepare-pages-code-only-payload.cjs` (+44/−3) ; `tests/unit/pages-code-only-payload-double-read.test.cjs` (227+/36−, 60 assertions au total).
+- **Gate de ship local** :
+  - `node --check` sur les deux fichiers → exit 0
+  - `node tests/unit/pages-code-only-payload-double-read.test.cjs` → **PASS 60 assertions**
+  - `tests/unit/pages-code-only-payload.test.cjs` + `tests/unit/pages-code-only-workflow.test.cjs` → PASS
+  - `npm test` → **367/369** ; les 2 échecs sont **préexistants** dans `.claude/worktrees/jolly-yalow-eaa4d3` (worktree local non suivi, `public/api/copernicus/sargassum.json` absent), hors périmètre de ce diff
+  - `npm run build` → exit 0 ; `check-bundle-budget` → **208,0 Ko ≤ 210 Ko** gzip eager
+  - `ux-smoke` → `FUNNEL_REACHED`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`
+- **Preuve réelle (réseau, lecture seule)** : double lecture exécutée sur les six domaines live → **6/6 concordants**, `source=erddap-live`, `erddap=2026-12-02T12:00:00Z`, `levels` 5 à 20 (florida 20, gp 10, mq 11, puntacana 12, rivieramaya 20, tulum 5).
+- **Rollback** : `git revert` du commit. Aucun flag runtime : le script n'est exécuté que par `.github/workflows/pages-code-only-release.yml`.
+- **NON VÉRIFIÉ** : exécution du workflow `pages-code-only-release.yml` (exige les secrets FTP) ; aucun déploiement effectué dans cette mission.
+
+---
+
 ## 2026-12-02 (nuit) - coding_agent (OpenCode) · SG-CRO-B2B-001 : friction CTA hero page B2B hotels — 4 champs → 1 champ email
 
 - **Contexte** : parcours B2B 152 contacts → 4 leads → 0 client payant. Sur `/pro/hotels/` (FR/EN/ES), le CTA hero « Activer le brief gratuit / Start the free brief / Activar el resumen gratuito » ancrait vers le formulaire B2B à 4 champs (#demande / #request) en bas de page, alors qu'un formulaire lead magnet email-only (#magnet-form) existait déjà plus haut. Désalignement copie/action : le visiteur clique sur « brief gratuit » et atterrit sur 4 champs (nom hôtel, email, zone, note) → friction inutile.
