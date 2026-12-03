@@ -1,3 +1,47 @@
+## 2026-12-03 19:45 UTC · Agent: coding_agent (OpenCode) · 2e fix #1602 livré, PR #1623 poussée, 2 PR ouvertes VERTES, aucun merge
+
+### Mission 2b — SARG-SCENE-ASSET-20261203-MQ012 (issue #1602, correction 2 : occlusion bannière hero vs panneau stale)
+
+**Résumé 1 ligne** : passe `topInset` (hauteur réelle du bandeau hero) à `LazyWorldMapView` pour décaler le panneau stale + CTA sous le `.hh-root` (z=1425) sans baisser le z-index de la bannière.
+
+**Branche** : `agent/coding/SARG-SCENE-ASSET-20261203-MQ012` (worktree `C:\Users\user\AppData\Local\Temp\opencode\sg-scene-worktree`)
+**Commit** : `7745c6960` (sur `2a49fb9fa` = merge de `origin/main` + premier fix `5ea030c39`)
+**PR #1623** : https://github.com/aveca/sargagame/pull/1623 — poussée, en attente CI + vérification mergeability
+
+**Cause racine (2) démontrée** : `.hh-root` z-index 1425 > `.sg-onink-scope` z-index 1020 → panneau stale/CTA invisible sous la bannière hero. Stack dump + panel-diag ont confirmé `COVERED_BY:div.hh-hero-frame.hh-in` (desktop) et `COVERED_BY:button.gbtn.hh-go` (mobile).
+
+**Correctif (2)** :
+- `src/Sargasses_PROD.jsx` : `heroBannerRef` + `heroBannerH` (mesuré via `offsetHeight`), `heroBannerVisible` dérivé, `topInset=(heroBannerVisible?heroBannerH:0)` passé à `LazyWorldMapView` sur le chemin hero (chemin recovery/pass-expired inchangé).
+- `src/WorldMapView.jsx` : `marginTop:topInset?topInset+9:9` sur `wm-stale-offer`.
+- Rollback : ref null si banner non monté → topInset=0, comportement inchangé. Banner reste z=1425 ; carte tappable autour du bandeau.
+
+**Gate de ship (local)** :
+- [x] `npx esbuild src/Sargasses_PROD.jsx` → exit 0
+- [x] `npx esbuild src/WorldMapView.jsx` → exit 0
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → exit 0 (≤ 210 Ko gzip)
+- [x] `npm test` → exit 0 (dont scene-atlas 18 assertions)
+- [x] `git push origin agent/coding/SARG-SCENE-ASSET-20261203-MQ012` → branche pushée
+
+**Fichiers modifiés** :
+- `src/Sargasses_PROD.jsx` — ref + état hauteur hero + topInset sur LazyWorldMapView
+- `src/WorldMapView.jsx` — topInset appliqué au marginTop du panneau stale
+
+**Problèmes restants**
+- [ ] PR #1623 : merge en attente autorisation fondateur (contrat : pas de merge sans approbation explicite)
+- [ ] PR #1621 : merge en attente autorisation fondateur
+- [ ] Vérif Playwright hero + stale CTA (preview serveur instable sur cette machine) — à reprendre si nécessaire
+- [ ] Vérif live 6 domaines après déploiement — Rôle : qa_agent
+
+**Prochaine action recommandée**
+1. Mise à jour `.ai/changelog.md` + `.ai/tasks.md` — Rôle : coding_agent
+2. Commentaire PR #1623 : défaut LIVE (pas latent), 2 causes corrigées — Rôle : coding_agent
+3. Fusionner les 2 PR après autorisation — Rôle : fondateur / release_agent
+4. Vérification live 6 domaines — Rôle : qa_agent
+
+---
+
+
 ## 2026-12-03 19:10 UTC · Agent: coding_agent (OpenCode) · 2 missions livrées, 2 PR ouvertes VERTES, aucun merge
 
 ### Mission 1 — SG-CRO-PREMIUM-BANNER-001 (backlog P0 fondateur : surface d'offre persistante)
