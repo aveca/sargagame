@@ -1,4 +1,14 @@
 ﻿
+## 2026-12-02 - coding_agent (OpenCode) · BUG-2026-014 / "Me localiser" incliquable sur mobile — AroundMe z-index fix — livré en production sur les 6 domaines (PR #1612)
+
+- **Contexte** : le bouton "Me localiser" du panneau Around me était incliquable sur mobile (z-index trop bas, masqué par d'autres couches).
+- **Correction** : `src/world/AroundMeController.jsx` — passage de `position: relative; zIndex: 20` à `position: fixed; zIndex: 1021; top: 12; left/right: 0; margin auto; pointerEvents: auto` afin que le panneau soit au premier plan et cliquable sur mobile et desktop.
+- **Gate de ship** : `npm run build` exit 0 · bundle ≤ 210 Ko gzip eager · ux-smoke 4 tokens OK · `php -l` N/A (aucun PHP).
+- **Preuve LIVE** : PR #1612 mergée (merge commit `3b42fe0a8cf300a1fd2d298548a70900577123c6`), déployée sur Cloudflare Production, fix vérifiée dans les chunks servis sur les 6 domaines (`sargasses-martinique.com`, `sargasses-guadeloupe.com`, `sargassummiami.com`, `sargassumpuntacana.com`, `sargassumcancun.com`, `sargazotulum.com`) — HTTP 200, `position:"fixed"`, `zIndex:1021`, `around-me-controller` présents. Contrôle mobile (iPhone 12) et desktop (1280×800) passé : zéro erreur console, contrôle visible/activé.
+- **Rollback** : `git revert e5de4f30c`.
+- **Branche** : `agent/coding/fix-around-me-mobile` → PR #1612 → mergée sur `main`.
+
+---
 ## 2026-10-27 - coding_agent (OpenCode) · branche agent/coding/p0-first-screen-chat · commit abc721593
 
 **Mission P0 UI/UX premier écran : le chat d'hésitation ne s'occlut plus le premier écran.**

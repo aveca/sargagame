@@ -1,4 +1,39 @@
 
+## 2026-12-02 · Agent: coding_agent (OpenCode) · BUG-2026-014 "Me localiser" incliquable sur mobile
+
+### Travail effectué
+- **Résumé 1 ligne** : le bouton "Me localiser" du panneau Around me est rendu cliquable sur mobile et livré en production sur les 6 domaines.
+- **Détails** :
+  - Cause racine : `position: relative; zIndex: 20` sur le contrôleur Around me le plaçait sous d'autres couches (z-index trop bas), rendant le bouton incliquable sur mobile.
+  - Fix : `src/world/AroundMeController.jsx` — passage à `position: fixed; zIndex: 1021; top: 12; left/right: 0; margin auto; pointerEvents: auto` pour que le panneau soit au premier plan et cliquable sur mobile et desktop.
+  - Aucun prix, checkout, donnée scientifique ou ERDDAP touché (single file, additive UI seulement).
+  - PR #1612 créée sur branche `agent/coding/fix-around-me-mobile`, CI 5/5 verte sur SHA exact `e5de4f30c`, mergée sur `main` (merge commit `3b42fe0a8cf300a1fd2d298548a70900577123c6`, 2026-12-02T23:38:11Z).
+  - Déploiement Cloudflare Production sur `main` SUCCESS. Fix vérifiée LIVE dans les chunks servis sur les 6 domaines (HTTP 200, `position:"fixed"`, `zIndex:1021`, `around-me-controller`).
+  - Contrôle Playwright mobile (iPhone 12) sur sargazotulum.com + sargasses-martinique.com : contrôle visible/activé, zéro erreur console. Contrôle desktop (1280×800) sur sargasses-martinique.com : visible/fixed/zIndex 1021/pointerEvents auto, zéro erreur console.
+  - div.hh-root (zIndex 1425, hero bandeau) préexistant, indépendant de BUG-2026-014, hors périmètre.
+
+### Fichiers modifiés
+- `src/world/AroundMeController.jsx` — panneau Around me passé en `position: fixed; zIndex: 1021`
+
+### Tests réalisés
+- [x] npm run build → exit 0
+- [x] check-bundle-budget → ≤ 210 Ko gzip eager
+- [x] ux-smoke → 4 tokens OK (FUNNEL_REACHED, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [ ] php -l → n/a (aucun .php touché)
+- [x] Preuve en production (post-deploy) : chunks servis sur 6 domaines contiennent le fix ; mobile + desktop passés, zéro erreur console
+
+### Problèmes restants
+- (none)
+
+### Prochaine action recommandée
+- Aucune (tâche terminée, en production)
+
+### Branche / PR
+- Branche : `agent/coding/fix-around-me-mobile`
+- PR : #1612 (mergée sur main)
+- Commit head : `e5de4f30c` (merge `3b42fe0a8cf300a1fd2d298548a70900577123c6`)
+
+---
 ## 2026-10-27 · Agent: coding_agent (OpenCode) · Mission P0 UI/UX premier écran
 
 ### Travail effectué
