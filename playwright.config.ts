@@ -1,5 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// PREVIEW_URL pilote AUSSI le webServer. Sans ça, sur un poste partagé (plusieurs
+// worktrees/agents avec chacun leur `vite preview` sur ports fixes), le
+// reuseExistingServer réutilise le serveur d'un AUTRE agent : les tests
+// tourneraient contre son build → fausse preuve verte (mission V-01, 2026-11-29).
+const PREVIEW_URL = process.env.PREVIEW_URL || 'http://localhost:4173';
+
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
@@ -9,7 +15,7 @@ export default defineConfig({
   reporter: [['html', { outputFolder: 'test-results/report' }], ['line']],
 
   use: {
-    baseURL: process.env.PREVIEW_URL || 'http://localhost:4173',
+    baseURL: PREVIEW_URL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -26,8 +32,8 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: 'npx vite preview --port 4173',
-    url: 'http://localhost:4173',
+    command: `npx vite preview --port ${new URL(PREVIEW_URL).port || 4173}`,
+    url: PREVIEW_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 30000,
   },

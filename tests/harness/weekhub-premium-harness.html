@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>HARNESS WeekHub — preuve de rendu (dev-only)</title>
+    <!--
+      HARNESS DE RENDU — DEV-ONLY, JAMAIS dans le build de production.
+      Vite build ne traite que index.html et son graphe : ce fichier n'est
+      jamais bundlé. Il monte le VRAI src/WeekHub.jsx (cf. le .jsx voisin).
+
+      Raison d'être : la carte « Ton Veilleur personnel » est inatteignable en
+      production (entrée hub abonné-only × carte non-abonné-only, cf.
+      docs/mission-reviews/REV-V-01-weekhub-price.md). Ce harness est la seule
+      façon honnête de PROUVER le rendu de la carte (mission V-01 : prix annoncé).
+
+      Usage :
+        npx vite --port 5173
+        http://127.0.0.1:5173/tests/harness/weekhub-premium-harness.html?lang=fr&island=mq
+        node scripts/weekhub-audit-shots.mjs
+      Rollback : rien à rollbacker — fichier de test, hors bundle eager.
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #2a2438;
+        min-height: 100%;
+      }
+      #root {
+        display: flex;
+        justify-content: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./weekhub-premium-harness.jsx"></script>
+  </body>
+</html>
