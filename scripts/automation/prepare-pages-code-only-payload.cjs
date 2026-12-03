@@ -44,6 +44,96 @@ function preparePayload(livePayload, now = Date.now()) {
   return payload;
 }
 
+/**
+ * Fail closed on anything that is not a real satellite payload object.
+ * `null`, an array, a bare string or an error envelope of the wrong shape must
+ * never reach the artifact: the release gate must not publish "no data" as if
+ * it were an observation.
+ */
+function assertPayloadObject(payload, label) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error(label + ' live payload is not a JSON object');
+  }
+  return payload;
+}
+
+/**
+ * A 200 response can still be an error envelope (`{"ok":false,...}`) or an
+ * empty shell. Publishing it would replace a working regional payload with
+ * "no data", so the release refuses instead of deploying a degraded artifact.
+ * A fallback source is still allowed as long as it carries real beach data.
+ */
+function assertSatellitePayload(payload, label) {
+  const levels = Array.isArray(payload.levels) && payload.levels.length > 0;
+  const beaches = Array.isArray(payload.beaches) && payload.beaches.length > 0;
+  const weekly = payload.weekly
+    && typeof payload.weekly === 'object'
+    && !Array.isArray(payload.weekly)
+    && Object.keys(payload.weekly).length > 0;
+  if (!levels && !beaches && !weekly) {
+    throw new Error(label + ' live payload carries no beach observation data');
+  }
+  return payload;
+}
+
+/** Exact public URL for a region; the six domains serve the payload at `/api/copernicus/sargassum.json`. */
+function livePayloadUrl(region) {
+  if (!region || !region.domain) throw new Error('region domain missing');
+  return 'https://' + region.domain + '/api/copernicus/sargassum.json';
+}
+
+async function fetchVerifiedLivePayload(url, fetchImpl = fetch, now = Date.now()) {
+  const headers = {
+    accept: 'application/json',
+    'user-agent': 'Sargagame-Pages-Code-Only-Release/1.0',
+  };
+  const normalResponse = await fetchImpl(url, {
+    headers,
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!normalResponse.ok) {
+    throw new Error('normal live payload fetch failed: HTTP ' + normalResponse.status);
+  }
+
+  let normalPayload;
+  try {
+    normalPayload = await normalResponse.json();
+  } catch {
+    throw new Error('normal live payload response is not valid JSON');
+  }
+  assertPayloadObject(normalPayload, 'normal');
+  assertSatellitePayload(normalPayload, 'normal');
+
+  const cacheBustUrl = new URL(url);
+  cacheBustUrl.searchParams.set('_sg_verify', String(now));
+  const cacheBustResponse = await fetchImpl(cacheBustUrl.toString(), {
+    headers: {
+      ...headers,
+      'cache-control': 'no-cache, no-store',
+      pragma: 'no-cache',
+    },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!cacheBustResponse.ok) {
+    throw new Error('cache-busted live payload fetch failed: HTTP ' + cacheBustResponse.status);
+  }
+
+  let cacheBustPayload;
+  try {
+    cacheBustPayload = await cacheBustResponse.json();
+  } catch {
+    throw new Error('cache-busted live payload response is not valid JSON');
+  }
+  assertPayloadObject(cacheBustPayload, 'cache-busted');
+  assertSatellitePayload(cacheBustPayload, 'cache-busted');
+
+  if (dataSignature(normalPayload) !== dataSignature(cacheBustPayload)) {
+    throw new Error('normal and cache-busted live payloads differ outside freshness metadata');
+  }
+  return cacheBustPayload;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const idx = args.indexOf('--region');
@@ -53,13 +143,7 @@ async function main() {
   const region = getRegion(regionId);
   if (!region.domain || !region.ftpDir) throw new Error('region domain/ftpDir missing: ' + regionId);
 
-  const url = 'https://' + region.domain + '/api/copernicus/sargassum.json';
-  const response = await fetch(url, {
-    headers: { accept: 'application/json', 'cache-control': 'no-cache', pragma: 'no-cache', 'user-agent': 'Sargagame-Pages-Code-Only-Release/1.0' },
-    signal: AbortSignal.timeout(20000),
-  });
-  if (!response.ok) throw new Error('live payload fetch failed for ' + regionId + ': HTTP ' + response.status);
-  const livePayload = await response.json();
+  const livePayload = await fetchVerifiedLivePayload(livePayloadUrl(region));
   const payload = preparePayload(livePayload);
 
   const output = path.join(ROOT, region.ftpDir, 'api', 'copernicus', 'sargassum.json');
@@ -88,10 +172,10 @@ async function main() {
     dataAgeMinutes: written.dataAgeMinutes,
     stale: written.stale,
     nonMetadataFieldsPreserved: true,
+    dualReadVerified: true,
     output: path.relative(ROOT, output),
   }));
 }
-
 if (require.main === module) {
   main().catch(error => {
     console.error('PAGES_CODE_ONLY_PAYLOAD_FAIL: ' + error.message);
@@ -99,4 +183,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { METADATA_FIELDS, dataSignature, preparePayload };
+module.exports = { METADATA_FIELDS, dataSignature, preparePayload, fetchVerifiedLivePayload, livePayloadUrl, assertPayloadObject, assertSatellitePayload };

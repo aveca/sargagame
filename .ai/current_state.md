@@ -1,3 +1,42 @@
+## 2026-12-03 — Agent: coding_agent (OpenCode) — PR #1616 : fail-closed sur payload vide/en erreur avant publication Pages (branche `fix/pages-code-only-double-read-20261203`, non mergée, non déployée)
+
+### Travail effectué
+- **Résumé 1 ligne** : la release Pages « code-only » refuse désormais de publier un artefact quand l'un des deux GET renvoie 200 mais sans données de plage réelles (enveloppe d'erreur, `null`, tableau, `levels`/`weekly` vides), au lieu de le marquer stale puis de l'écrire.
+- **Détails** :
+  - La double lecture de la PR #1616 (normale + `_sg_verify` `no-store`) et la comparaison de signature (seuls `dataAgeMinutes`/`stale` divergents tolérés) sont **conservées telles quelles**.
+  - Ajout `assertPayloadObject` (refuse non-objet) et `assertSatellitePayload` (refuse un corps sans aucune plage) sur **les deux** lectures → le fail-open « 200 sans données » devient un refus dur.
+  - Ajout `livePayloadUrl(region)` : URL publique exacte, vérifiée pour les six régions live.
+  - Une source de repli **avec de vraies plages** reste acceptée, et reste marquée `stale`/`unknown` par `preparePayload` : aucune fausse fraîcheur.
+- **Fichiers modifiés** :
+  - `scripts/automation/prepare-pages-code-only-payload.cjs`
+  - `tests/unit/pages-code-only-payload-double-read.test.cjs`
+- **Tests réalisés** :
+  - [x] `node --check` (script + test) → exit 0
+  - [x] `node tests/unit/pages-code-only-payload-double-read.test.cjs` → PASS **60 assertions**
+  - [x] `tests/unit/pages-code-only-payload.test.cjs` → PASS
+  - [x] `tests/unit/pages-code-only-workflow.test.cjs` → PASS
+  - [x] `npm test` → 367/369 (2 échecs préexistants dans `.claude/worktrees/jolly-yalow-eaa4d3`, worktree local non suivi)
+  - [x] `npm run build` → exit 0
+  - [x] `node scripts/check-bundle-budget.cjs` → **208,0 Ko ≤ 210 Ko** gzip eager
+  - [x] `node scripts/ux-smoke.mjs` → 4 tokens OK
+  - [x] double lecture réelle sur les 6 domaines live → **6/6 concordants** (`erddap-live`, `erddap=2026-12-02T12:00:00Z`, levels 5–20)
+- **Rollback** : `git revert` du commit ; aucun flag runtime, script utilisé uniquement par `pages-code-only-release.yml`.
+
+### Problèmes restants
+- [ ] Les 2 échecs `npm test` viennent d'un worktree local `.claude/worktrees/jolly-yalow-eaa4d3` non suivi (fichier `public/api/copernicus/sargassum.json` absent) — hors périmètre, à nettoyer côté poste, pas dans ce diff.
+- [ ] PR #1616 reste **Draft**, sans review ; merge et déploiement non autorisés dans cette mission.
+
+### Prochaine action recommandée
+1. Attendre la CI sur le SHA exact du nouveau commit puis relire les checks de la PR #1616 — Rôle : devops
+2. Demander la review/levée du Draft avant tout merge (déploiement interdit sans autorisation) — Rôle : release
+
+### Branche / PR
+- Branche : `fix/pages-code-only-double-read-20261203`
+- PR : #1616 (Draft)
+- Base : `main`
+
+---
+
 ## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — SG-CRO-B2B-001 : friction CTA hero page B2B hotels — 4 champs → 1 champ email (branche `agent/coding/b2b-conversion-001`, CI verte, déploiement en attente de merge)
 
 ### Travail effectué
