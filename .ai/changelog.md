@@ -1,3 +1,16 @@
+## 2026-12-03 - security_agent (OpenCode) · SG-SECURITY-001 : prévision premium J+2→J+7 retirée du dépôt PUBLIC (8 fichiers _private) + garde CI
+
+- **Contexte** : `aveca/sargagame` est PUBLIC. 8 `_private/forecast-full.json` (racine + mq, gp, florida, puntacana, rivieramaya, tulum, barbados) étaient suivis par git → lisibles via raw.githubusercontent.com (preuve HTTP 200, 21 318 o) malgré `.htaccess Deny` (FTP) et le Worker (404 en prod). ~697 commits touchaient ces chemins depuis 2026-06-29.
+- **Correction** : suppression des 8 payloads de l'arbre courant ; `.gitignore` couvre `public/api/copernicus/**/_private/*.json` (+ `.pending.*`/`.previous.*`) en conservant le `.htaccess` ; `daily-copernicus.yml`/`data-refresh.yml` ne stag(ent) plus et refusent un index contaminé ; garde `scripts/check-private-data-exposure.cjs` (git + dist + workflows + .gitignore) branchée dans `ci-tests.yml` ; test `tests/unit/private-forecast-exposure.test.cjs` (39 assertions).
+- **Non modifié** : données scientifiques publiques, SLA 900 min, prix/paiements/abonnements, secrets. Aucun déploiement, aucun merge.
+- **Aucun impact prod attendu** : le premium live est servi par le Worker `sg-payments` (routes `*/api/copernicus/forecast*`) depuis le payload public ; le fichier privé était déjà exclu des assets (`.assetsignore`) et 404 en HTTP.
+- **Limite assumée** : un nouveau commit n'efface pas l'historique public (forks, caches raw). Purge historique = action irréversible (autorisation humaine).
+- **Exposition résiduelle** : `forecast-archive.json` (1,27 Mo) publie encore les snapshots 7 jours, dont le courant (J+2→J+7) — HTTP 200 sur raw GitHub, 403 en prod. Redesign requis (autorisation humaine).
+- **PR #1324** : laissée ouverte ; containment préservé, uploader FTPS non requis (aucune route PHP premium live).
+- **Rollback** : `git revert` du commit (aucun état serveur modifié).
+
+---
+
 ## 2026-12-02 - coding_agent (OpenCode) · BUG-2026-014 : "Me localiser" incliquable sur mobile — AroundMe z-index fix — livré en prod sur les 6 domaines (PR #1612)
 
 - **Contexte** : le bouton "Me localiser" du panneau Around me était incliquable sur mobile (z-index trop bas, masqué par d'autres couches).
