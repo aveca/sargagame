@@ -1,3 +1,50 @@
+## 2026-12-03 15:20 UTC · Agent: security_agent (OpenCode) — SG-SECURITY-001: prévision premium J+2→J+7 retirée du dépôt PUBLIC + garde CI (branche `agent/security/SG-SECURITY-001-private-forecast`)
+
+### Travail effectué
+- **Résumé 1 ligne** : les 8 fichiers `_private/forecast-full.json` (racine + 7 régions) ne sont plus suivis par git sur une branche issue de `origin/main` = `4e8d4d946f577da290b18b56bc05e84b664bcb92` ; staging workflow supprimé, `.gitignore` + garde CI + test de non-régression ajoutés. Aucun merge, aucun déploiement.
+- **Exposition prouvée** : dépôt `PUBLIC` ; `https://raw.githubusercontent.com/aveca/sargagame/main/public/api/copernicus/mq/_private/forecast-full.json` → HTTP 200, 53 803 o (idem racine 21 318 o, barbados 12 497 o) ; API contents GitHub → 200. En face, prod → 404 (Worker + `.assetsignore`), `forecast.php` → 403 sans auth, `_private` FTP → `.htaccess Require all denied`. Le serveur protégeait, git publiait.
+- **Contenu exposé** : prévision par plage sur 7 jours (J+0→J+6) avec `afai`, `status`, `confidence`, `type=observation|tendance|horizon` — c'est exactement la donnée payante. ~697 commits touchaient ces chemins depuis `2114face6` (2026-06-29).
+- **Correction** : `git rm --cached` des 8 payloads ; `.gitignore` ignore `public/api/copernicus/_private/*.json`, `public/api/copernicus/*/_private/*.json` (+ `.pending.*`/`.previous.*`) en gardant le `.htaccess` suivi ; `daily-copernicus.yml` et `data-refresh.yml` refusent explicitement un index contenant `_private/*.json` ; `scripts/check-private-data-exposure.cjs` échoue si payload suivi, présent dans `dist/`, stagé par un workflow, ou si `.gitignore` ne couvre plus le chemin ; étape CI dans `ci-tests.yml` ; `tests/unit/private-forecast-exposure.test.cjs` (39 assertions, dont simulation de régression).
+- **Aucun impact prod attendu** : Cloudflare servait déjà 404 (`public/.assetsignore` → `**/_private/` + garde Worker) ; le premium live est servi par le Worker `sg-payments` (routes `*/api/copernicus/forecast*`) à partir du payload public, pas par `forecast.php`. Barbados `live:false`. Donc supprimer les fichiers ne change pas ce que voit l'utilisateur.
+- **PR #1324 non fermée** : delta sécurité partiellement préservé (containment) ; son uploader FTPS n'est pas requis tant qu'aucun domaine live n'exécute `forecast.php` (prouvé par les routes `workers/sg-payments/wrangler.jsonc`). À réévaluer si une voie PHP premium redevient live.
+- **Limite assumée** : un nouveau commit ne supprime pas l'historique public (ni forks, ni caches raw). Purge = `git filter-repo` + force-push, irréversible → autorisation humaine.
+- **Exposition résiduelle mesurée (hors PR)** : `public/api/copernicus/forecast-archive.json` (1 272 854 o) contient les snapshots 7 jours, dont le snapshot courant `2026-12-03` avec J+2→J+7 ; lisible sur raw.githubusercontent (HTTP 200) alors que la prod le renvoie 403 (route `forecast*`). Correctif = redesign de l'archive publique + pipeline track-record → autorisation humaine.
+
+### Fichiers modifiés
+- 8 × `public/api/copernicus/**/_private/forecast-full.json` — supprimés de l'index (`.htaccess` conservés)
+- `.gitignore` — règles premium + rationale
+- `.github/workflows/daily-copernicus.yml`, `.github/workflows/data-refresh.yml` — plus de staging, refus si index contaminé
+- `.github/workflows/ci-tests.yml` — garde CI
+- `scripts/check-private-data-exposure.cjs` — nouvelle garde
+- `tests/unit/private-forecast-exposure.test.cjs` — non-régression
+- `package.json` — script `check-private-data`
+
+### Tests réalisés
+- [x] `node scripts/check-private-data-exposure.cjs` → OK (exit 0) ; échoue bien après `git add -f` simulé (exit 1)
+- [x] `node tests/unit/private-forecast-exposure.test.cjs` → 39 assertions OK
+- [x] `tests/unit/worker-private-guard.test.cjs` → 22 checks OK
+- [x] `tests/unit/worker-assetsignore.test.cjs` → 4/4
+- [x] `tests/unit/prepare-ftp-region.test.cjs` → 14/14
+- [x] `tests/unit/workflows-yaml-syntax.test.cjs` → 44 workflows YAML valides
+- [x] `tests/unit/data-publish-idempotence.test.cjs`, `tests/track-record-publication-workflow.test.cjs`, `tests/track-record-packaging-global-artifact.test.cjs`, `tests/deploy-trigger-contract.test.cjs`, `tests/daily-copernicus-outbound-gate.test.cjs`, `tests/daily-copernicus-revenue-metrics.test.cjs`, `tests/unit/copernicus-workflow-status-contract.test.cjs`, `tests/unit/financial-artifact-privacy.test.cjs` → PASS
+- [ ] `npm run build` non requis : aucun code applicatif modifié (workflows/scripts/docs uniquement)
+
+### Problèmes restants
+- [ ] Historique git public non purgé (697 commits) — purge irréversible = autorisation humaine.
+- [ ] `forecast-archive.json` expose encore J+2→J+7 (raw GitHub) — redesign nécessaire, autorisation humaine.
+
+### Prochaine action recommandée
+1. Ouvrir la PR ciblée et laisser la CI valider (`test-frontend`). — Rôle : security
+2. Décider (humain) de la purge d'historique + éventuelle demande de purge des caches GitHub. — Rôle : security
+3. Traiter `forecast-archive.json` dans une mission dédiée (données publiques + track-record). — Rôle : data + security
+
+### Branche / PR
+- Branche : `agent/security/SG-SECURITY-001-private-forecast`
+- PR : ouverte depuis cette branche (base `main`), non mergée
+- Commit head : renseigné au push
+
+---
+
 ## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — SG-CRO-B2B-001 : friction CTA hero page B2B hotels — 4 champs → 1 champ email (branche `agent/coding/b2b-conversion-001`, CI verte, déploiement en attente de merge)
 
 ### Travail effectué
