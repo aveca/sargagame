@@ -40,8 +40,10 @@
 
 ### Branche / PR
 - Branche : `agent/security/SG-SECURITY-001-private-forecast`
-- PR : ouverte depuis cette branche (base `main`), non mergée
-- Commit head : renseigné au push
+- PR : #1617 (base `main`), non mergée, `MERGEABLE`
+- Commit head : `56d5362061c6500f23036fb74fbe9898a8417600`
+- CI : 12 checks verts (`test-frontend`, `perf`, 6 × `Build and package`, `lighthouse-report`, `GitGuardian`, `Devin Review`) — l'étape `No private premium payload committed (SG-SECURITY-001)` a tourné et est passée
+- Preuve post-correction : raw.githubusercontent.com sur la BRANCHE → HTTP 404 pour `mq/_private/forecast-full.json` et `_private/forecast-full.json` ; sur `main` → HTTP 200 (53 803 o) tant que la PR n'est pas mergée
 
 ---
 
