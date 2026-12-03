@@ -11810,6 +11810,38 @@ export default function App(){
     run()
     return()=>ac.abort()
   },[])
+  // Handle ?success=1&session_id=... (retour Stripe Checkout) → vérifie l'abonnement
+  // via sgVerifySub (email) puis déverrouille Premium. Jamais de déverrouillage sur
+  // le seul paramètre d'URL : sgVerifySub interroge l'API Stripe directement, et le
+  // webhook signé reste la source de vérité asynchrone. L'URL est nettoyée avant
+  // vérification pour éviter tout re-grant au refresh.
+  useEffect(()=>{
+    const q=window.location.search
+    if(!/[?&]success=1/.test(q))return
+    try{window.history.replaceState({},document.title,window.location.pathname+window.location.hash)}catch(_){}
+    const email=localStorage.getItem("sg_email")||""
+    if(!email)return
+    sgVerifySub(email).then(d=>{
+      if(d&&d.active){
+        try{
+          localStorage.setItem("sg_premium","1")
+          localStorage.setItem("sg_premium_email",email)
+          if(d.trialEnd)localStorage.setItem("sg_premium_trial_end",String(d.trialEnd))
+          localStorage.setItem("sg_premium_welcome","1")
+        }catch(_){}
+        track("sg_conversion",{session_id:new URLSearchParams(q).get("session_id")||"",method:"stripe_checkout",plan:new URLSearchParams(q).get("plan")||""})
+      }
+    }).catch(_=>{})
+  },[])
+  // Handle ?canceled=1 → feedback annulation + nettoyage URL
+  useEffect(()=>{
+    const q=window.location.search
+    if(!/[?&]canceled=1/.test(q))return
+    try{
+      sgToast({tone:"info",title:_t(lang,"Paiement annulé","Payment canceled","Pago cancelado"),msg:_t(lang,"Tu peux réessayer quand tu veux.","You can retry anytime.","Puedes reintentar cuando quieras.")})
+      window.history.replaceState({},document.title,window.location.pathname+window.location.hash)
+    }catch(_){}
+  },[lang])
   // Handle ?payment_failed=1 → relance automatique (email retry link)
   // Le client revient ici depuis l'email de relance (ou après un retour 3DS échoué).
   // On stocke le contexte (email, plan) pour que le paywall s'affiche en mode "retry"
