@@ -1,3 +1,52 @@
+## 2026-12-03 19:10 UTC · Agent: coding_agent (OpenCode) · 2 missions livrées, 2 PR ouvertes VERTES, aucun merge
+
+### Mission 1 — SG-CRO-PREMIUM-BANNER-001 (backlog P0 fondateur : surface d'offre persistante)
+- **Branche** : `agent/coding/SG-CRO-PREMIUM-BANNER-001` (worktree `C:\Users\user\Documents\Backup\sg-pbanner-worktree`)
+- **Commit** : `b775eb6b8b3b2286566d53b03537b5013a72c3d6` (contient `b191a37b5` + merge de `origin/main`)
+- **PR #1621** : https://github.com/aveca/sargagame/pull/1621 — **MERGEABLE**, checks `test-frontend` + `perf` + `lighthouse-report` + `GitGuardian` tous **SUCCESS sur le SHA exact**
+- **Livré** : `src/PremiumBanner.jsx` (137 l.) + montage dans `src/Sargasses_PROD.jsx` (20 l.) + `tests/unit/premium-banner-persistent.test.cjs` (205 l., 33 assertions)
+- **Contrat respecté** : porte canonique UNIQUE `onPremium` → `openPremium("banner_persistent")` (zéro nouveau chemin de paiement), **zéro prix affiché** (le miroir mensuel 4,99 € < pass 7 j 7,99 € aurait été un faux), zéro urgence inventée, tap targets ≥44 px, montage lazy, dismiss TTL 7 j (`sg_premium_banner_until`), tracking `sg_premium_banner_view/cta/dismiss` avec `src:"banner_persistent"`, rollback `?pbanner=0`
+- **Levier mesuré à l'origine** : 1 907 ouvertures paywall → 27 CTA (1,42 %) ; `map_stale_offer` = 640 ouvertures / 5 CTA, soit 33 % des entrées depuis UN point d'entrée
+- **Tests** : `node scripts/run-tests.cjs` dans le worktree = **238/238 OK** ; esbuild exit 0 ; bundle dans le budget
+
+### Mission 2 — SARG-SCENE-ASSET-20261203-MQ012 (issue #1602, médias Scene Atlas 404)
+- **Branche** : `agent/coding/SARG-SCENE-ASSET-20261203-MQ012` (worktree `C:\Users\user\AppData\Local\Temp\opencode\sg-scene-worktree`)
+- **Commit** : `8078b4c6b0609ab5543b8f0ab124abc418ac935e`
+- **PR #1623** : https://github.com/aveca/sargagame/pull/1623 — **MERGEABLE**, checks verts sur le SHA exact
+- **Cause racine (démontrée)** : les 4 vignettes du hero chargeaient des PNG de `public/scene-atlas/` (L46 `HERO_PHOTO` + L444/464/483). Ces médias sont `.gitignore`és (.gitignore L121-123, doctrine « on COMMIT le manifest + la galerie, PAS les médias ») et le build Cloudflare part d'un checkout git → **aucun déploiement ne les a jamais contenus**. Le workflow `scene-clips.yml` les fabrique mais ne fait qu'un `upload-artifact`, jamais un déploiement. Second bug de préfixe : `/public/…` en URL alors que Vite copie `public/` à la racine de `dist/` (404 structurel même déployé)
+- **Preuve HTTP (lecture seule)** : `/scene-atlas/*.png|mp4` → 404 sur les **6 domaines** ; `/scene-atlas/manifest.json` → 200 (lui est versionné) ; `/api/copernicus/sargassum.json` → 200 (référence saine). Domaines réels lus dans `regions/*.json` : `sargasses-martinique.com`, `sargasses-guadeloupe.com`, `sargazotulum.com`, `sargassumpuntacana.com`, `sargassumcancun.com`, `sargassummiami.com`
+- **Correctif** : retrait des références cassées. Cadres encrés teal + halftone conservés (état voulu par le design system), CSS mort retiré (`.hh-hero-photo`, `.hh-rail-card .pic`), `aria-hidden` ajouté (l'`alt` dupliquait le nom de plage). **Zéro média inventé**, zéro dépendance, impact budgétaire nul
+- **Fix non retenu, argumenté** : publier les médias (50,2 Mo — interdit par la doctrine sans arbitrage fondateur + pipeline de déploiement média orphelin) ; remplacer par le SVG maison `scripts/lib/scene-svg.cjs` (12,1 Ko gzip = 71 % de la marge du budget eager)
+- **Test** : `tests/unit/scene-atlas-deployed-assets.test.cjs` — **18 assertions** : aucune référence `src/` → média gitignoré, aucune URL `/public/` (imports de build exemptés), intégrité du manifeste déployé (24 clips uniques au triplet id+durée+ratio, 12 plages × 2 durées, clés/phases/durées/ratios/sec, motif de nommage, pas de traversal, domaines réels, ids présents dans `beaches-list.json`), cohérence disque **conditionnelle** (exigée seulement si l'arbre média existe localement), mise en page préservée
+- **Efficacité du verrou prouvée hors repo** : 7/7 cas de détection (les 2 lignes exactes du bug d'origine flaguées ; `/api/…`, `/data/…` et mention en commentaire ignorés)
+
+### Correction factuelle auto-imposée (honnêteté)
+J'ai sondé le **JS réellement servi** par les 6 domaines : le bundle de prod ne contient ni `hh-hero-frame`, ni `scene-atlas`. La prod tourne sur un build **antérieur** au commit fautif `c4b2cceac` (2026-12-01). Donc : **les médias sont bien 404 partout, mais aucune image cassée n'est actuellement visible** — le défaut est **latent**, il se serait manifesté au prochain déploiement de `main`. Conservation du correctif arguée dans un commentaire de PR #1623 (bogue réel dans le code + redéploiement imminent + verrou anti-réintroduction).
+
+### Gate de ship (local, les deux missions)
+- [x] `npx esbuild` → exit 0 · [x] `npx vite build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → **208,0 / 210 Ko gzip**
+- [x] `node scripts/run-tests.cjs` → **238/238 OK** (dont les 2 nouveaux fichiers de test)
+- [x] `git diff --check` → exit 0
+
+### Problèmes restants
+- [ ] **Aucun merge effectué** — les 2 PR restent ouvertes en attente du fondateur (contrat : pas de merge sans autorisation explicite)
+- [ ] Les 2 échecs de `fb-gate.test.cjs` / `orientation.test.cjs` vus ailleurs = bruit d'un worktree orphelin d'un autre agent (`.claude/worktrees/jolly-yalow-eaa4d3`), **hors périmètre**, non reproduits dans un worktree frais
+- [ ] Vérif live post-déploiement (#1623) : à faire **après** merge, par sonde HTTP lecture seule
+- [ ] Question produit ouverte (arbitrage fondateur) : faut-il une vraie étape de déploiement des médias scene-atlas (50,2 Mo) plutôt que leur retrait du hero ?
+
+### Prochaine action recommandée
+1. Fusionner les 2 PR (vertes, SHA exact) — Rôle : fondateur / release_agent
+2. Vérification live 6 domaines après déploiement — Rôle : qa_agent
+3. Arbitrage médias scene-atlas (déploiement vs retrait définitif) — Rôle : product_agent
+4. Puis reprendre le backlog P0 fraîcheur (SLA 900 min) — Rôle : data_agent
+
+### Rollback documenté
+- Bannière : `?pbanner=0`
+- Hero : `?homeherov2=0` ou `git revert 8078b4c6b`
+- Aucun état serveur touché (aucune écriture Cloudflare / FTP / Supabase / DNS)
+---
+
 ## 2026-12-03 15:20 UTC · Agent: security_agent (OpenCode) — SG-SECURITY-001: prévision premium J+2→J+7 retirée du dépôt PUBLIC + garde CI (branche `agent/security/SG-SECURITY-001-private-forecast`)
 
 ### Travail effectué
