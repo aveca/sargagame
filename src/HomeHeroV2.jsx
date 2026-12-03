@@ -31,6 +31,30 @@
  * doit rester cliquable) et sous la Fab thème (99998) — ne PAS dépasser 1599.
  *
  * MOTION : chaque animation a un plancher `prefers-reduced-motion` (bas de HH_CSS).
+ *
+ * SCÈNES — PAS DE PHOTO SCENE-ATLAS (correctif #1602, 2026-12-03) :
+ *   Les 4 vignettes du hero chargeaient des PNG de `public/scene-atlas/`
+ *   (photo hero + vignette de chaque carte plage). CAUSE RACINE : ces médias
+ *   sont `.gitignore`és (.gitignore L121-123, doctrine « on COMMIT le manifest
+ *   + la galerie, PAS les médias ») et le build Cloudflare (`npm run build`
+ *   par région + prepare-ftp) part d'un checkout git → AUCUN déploiement ne les
+ *   contient jamais. Le workflow `scene-clips.yml` les fabrique mais ne fait
+ *   qu'un `upload-artifact`, jamais un déploiement. Résultat MESURÉ en
+ *   production (six domaines, sonde HTTP) : `/scene-atlas/*.png` → 404 sur
+ *   `sargasses-martinique.com`, `sargasses-guadeloupe.com` et `sargazotulum.com`
+ *   — donc une icône d'image cassée dans le hero ET dans les 3 rails de plages,
+ *   sur toutes les régions. Le préfixe était de surcroît faux (`/public/…` en
+ *   URL alors que Vite copie `public/` à la racine de `dist/` : seuls
+ *   `/scene-atlas/…` et `/manifest.json` existent, eux aussi sans les médias).
+ *   CORRECTIF : on retire les références cassées. Le hero et les rails gardent
+ *   leur cadre encré teal + halftone (déjà dessinés en CSS) — c'est l'état
+ *   VOULU par le design system, pas une dégradation : l'image n'a jamais été
+ *   visible en production. Aucune vignette inventée, aucun faux visuel (moat =
+ *   honnêteté). Les rails gagnent au passage en a11y : l'`alt` de l'image
+ *   dupliquait le nom de la plage déjà écrit juste en dessous.
+ *   Verrou : `tests/unit/scene-atlas-deployed-assets.test.cjs` — plus AUCUNE
+ *   référence depuis `src/` vers un média gitignoré, et plus AUCUNE URL
+ *   `/public/…` émise dans le DOM (404 garanti en prod).
  */
 import React, { useEffect, useMemo } from "react"
 import { lcLastObservationLabel } from "./lib/format-freshness.mjs"
@@ -41,9 +65,8 @@ const PAPER = "#FDFCF7"
 /* Statuts trio sacrés — jamais d'or ici. */
 const STATUS = { clean: "#22C55E", moderate: "#B87A00", avoid: "#E8522A" }
 
-/* Photo hero : vraie image de scène depuis le scene-atlas (pas d'IA). */
-const HERO_PHOTO = (island) =>
-  `/public/scene-atlas/${island === "gp" ? "gp001" : "mq012"}-golden-short-9x16.png`
+/* Photo hero : AUCUNE image scene-atlas — voir l'en-tête (#1602). Le cadre
+   `.hh-hero-frame` (teal + halftone + badge île) porte seul le visuel. */
 
 /* Données plage réelles depuis sargData.levels (erddap) + beaches-list.json.
    Retourne le tableau trié par score desc, limité à 4, avec N°1 sur le meilleur. */
@@ -152,10 +175,6 @@ const HH_CSS = `
   max-width:100%;
   margin:0 auto 14px;
 }
-.hh-hero-photo{
-  width:100%;height:100%;object-fit:cover;object-position:center;
-  filter:contrast(1.05)saturate(1.1);
-}
 .hh-hero-halftone{
   position:absolute;inset:0;
   background-image:radial-gradient(circle, rgba(13,13,13,.05) 1px, transparent 1px);
@@ -192,7 +211,6 @@ const HH_CSS = `
   width:100%;height:100px;border-bottom:3px solid ${INK};
   background:#1EC8B0;overflow:hidden;position:relative;
 }
-.hh-rail-card .pic{width:100%;height:100%;object-fit:cover;object-position:center}
 .hh-rail-card .badge-n1{
   position:absolute;top:8px;left:8px;z-index:3;
   background:#FFC72C;color:${INK};border:3px solid ${INK};border-radius:999px;
@@ -405,9 +423,9 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
           </div>
         </header>
 
-        {/* Acte 1 — Hero photo plein écran (vraie scène, pas d'IA). */}
+        {/* Acte 1 — Bandeau hero (scène CSS teal + halftone, pas d'image :
+            les médias scene-atlas ne sont pas déployés — cf. en-tête #1602). */}
         <div className="hh-hero-frame hh-in" aria-hidden="true">
-          <img className="hh-hero-photo" src={HERO_PHOTO(island)} alt={`Scène ${island === "gp" ? "Guadeloupe" : "Martinique"}`} />
           <div className="hh-hero-halftone" />
           <div className="hh-hero-badge">{island === "gp" ? "Guadeloupe" : "Martinique"}</div>
         </div>
@@ -440,8 +458,8 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
             <div className="hh-rails hh-in">
               {ranked.map((b) => (
                 <article className="hh-rail-card" key={b.id}>
-                  <div className="frame">
-                    <img className="pic" src={`/public/scene-atlas/${b.id}-golden-short-9x16.png`} alt={b.name} />
+                  <div className="frame" aria-hidden="true">
+                    {/* Vignette : cadre teal encré, PAS d'image scene-atlas (#1602). */}
                   </div>
                   <div className="info">
                     <div className="name">{b.name}</div>
@@ -460,8 +478,8 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
               {ranked.slice(0, 4).map((b, i) => (
                 <article className="hh-rail-card" key={`top-${b.id}`}>
                   {i === 0 && <div className="badge-n1">N°1</div>}
-                  <div className="frame">
-                    <img className="pic" src={`/public/scene-atlas/${b.id}-golden-short-9x16.png`} alt={b.name} />
+                  <div className="frame" aria-hidden="true">
+                    {/* Vignette : cadre teal encré, PAS d'image scene-atlas (#1602). */}
                   </div>
                   <div className="info">
                     <div className="name">{b.name}</div>
@@ -479,8 +497,8 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
             <div className="hh-rails hh-in">
               {[...ranked].reverse().slice(0, 2).map((b) => (
                 <article className="hh-rail-card" key={`avoid-${b.id}`}>
-                  <div className="frame">
-                    <img className="pic" src={`/public/scene-atlas/${b.id}-golden-short-9x16.png`} alt={b.name} />
+                  <div className="frame" aria-hidden="true">
+                    {/* Vignette : cadre teal encré, PAS d'image scene-atlas (#1602). */}
                   </div>
                   <div className="info">
                     <div className="name">{b.name}</div>
