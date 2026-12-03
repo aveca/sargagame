@@ -1,3 +1,39 @@
+## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
+
+### Travail effectué
+- Run fautif 47192603054 analysé : 12 défauts bloquants identiques (`[primary-cta-dead] <domaine> / stale-offer-entry`, `locator.click` timeout 5 s sur `[data-testid="wm-stale-offer-cta"]`), 1 par domaine/viewport, incidents existants #1593/#1595/#1597/#1599/#1601/#1603.
+- Cause racine prouvée : bandeau HomeHeroV2 (`.hh-root`, z 1425, max-height 58svh, absolute top:0) qui recouvre le header de carte où vit le CTA ; `visible()` passe, clic intercepté. Bandeau non-`[role=dialog]` → `closeChat()` inopérant ; audit antérieur à `6682b7698` (2026-12-02).
+- Correctif : étape `hero-banner` (fermeture `.hh-close` → fallback aria-label `fermer|close|cerrar` → repli `.hh-ghost`) + `closeChat()` insensible à la casse et ouvert à `[role="button"]`.
+
+### Fichiers modifiés
+- `scripts/automation/user-journey-audit.cjs` — fermeture du bandeau hero avant les branches stale/fraîche (+30 l.)
+- `tests/unit/user-journey-hero-dismiss.test.cjs` — verrou neuf (contrat produit + ordre fermeture<clic + closeChat)
+
+### Tests réalisés
+- [x] `node --check scripts/automation/user-journey-audit.cjs` → exit 0
+- [x] `node tests/unit/user-journey-hero-dismiss.test.cjs` → exit 0
+- [x] `node tests/unit/user-journey-stale-selector-contract.test.cjs` → PASS
+- [x] `node tests/unit/user-journey-notify.test.cjs` → 35 assertions PASS
+- [x] `node tests/unit/user-journey-report.test.cjs` → 39 assertions PASS
+- [x] `git diff --check` → exit 0
+- [ ] `npm run build` + smoke — NON REJOUABLES localement (`node_modules` absent dans le worktree) → CI
+- [ ] Preuve navigateur réelle (audit 6 domaines × 2 viewports sur la branche) → `workflow_dispatch`
+
+### Problèmes restants
+- [x] Preuve E2E réelle : run `47209499057` (workflow_dispatch branche, 21:42-21:45Z) = `{"runs":12,"defects":0,"blocking":0,"ux":0}`, 12/12 `hero-banner via=closed`, 12/12 `stale-offer-entry ok`, 12/12 `paywall-open ok`
+- [x] Branche poussée + PR #1627 créée (https://github.com/aveca/sargagame/pull/1627) + commentaire de preuve
+- [x] CI PR #1627 verte : `test-frontend` 2m54s · `perf` 19s · `lighthouse-report` 3m18s · GitGuardian
+- [ ] Merge : validation fondatrice requise (Phase 13) — aucun merge/déploiement automatique malgré la règle repo « auto-merge »
+
+### Prochaine action recommandée
+1. Merge fondateur de #1627 après relecture du diff — Rôle : fondateur
+2. Surveiller le prochain run programmé de l'audit sur `main` (0 défaut attendu) — Rôle : qa_agent
+
+### Branche / PR
+- Branche : `agent/qa/TASK-E2E-HERO-BAND`
+- PR : #1627 — https://github.com/aveca/sargagame/pull/1627
+- Commit head : `a026b385b49a40c254cd994316b3c4ec3c886e56`
+
 ## 2026-12-03 19:10 UTC · Agent: coding_agent (OpenCode) · 2 missions livrées, 2 PR ouvertes VERTES, aucun merge
 
 ### Mission 1 — SG-CRO-PREMIUM-BANNER-001 (backlog P0 fondateur : surface d'offre persistante)
