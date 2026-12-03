@@ -142,7 +142,7 @@ export default function WorldView3D({
 
     const veilleurGroup = new THREE.Group()
     const bodyGeo = new THREE.CylinderGeometry(0.8, 1.2, 1.5, 8)
-    const bodyMat = new THREE.MeshPhongMaterial({ color: 0x5b3a8e, shininess: 80 })
+    const bodyMat = new THREE.MeshPhongMaterial({ color: 0xC9971F, shininess: 80 })
     veilleurGroup.add(new THREE.Mesh(bodyGeo, bodyMat))
 
     const eyeGeo = new THREE.SphereGeometry(0.4, 16, 16)

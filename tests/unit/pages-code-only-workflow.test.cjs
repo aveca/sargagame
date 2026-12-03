@@ -11,6 +11,80 @@ const payloadScript = fs.readFileSync(path.join(ROOT, 'scripts/automation/prepar
 const rollbackScript = fs.readFileSync(path.join(ROOT, 'scripts/automation/pages-code-only-rollback.cjs'), 'utf8')
 
 assert.match(workflow, /workflow_dispatch:[\s\S]*confirm_production/)
+// ─────────────────────────────────────────────────────────────────────────────
+// FACTORY V3 (2026-12-03) : VOIE DE LIVRAISON UNIQUE VERS LES SIX DOMAINES.
+//
+// Ce workflow ne se declenche PLUS sur `push` vers `main`. `cloudflare-production.yml`
+// est la SEULE voie automatique (certification-gate + mollie-live-gate + Worker +
+// Pages + verify-fleet). Avant, les DEUX publiaient les memes six projets
+// Cloudflare Pages (`pages deploy --branch=main`) depuis des portes differentes :
+// 5 echecs consecutifs du gate (dont run 46986091048, code + test neuf refuse)
+// et un risque de publication concurrente de deux SHA divergents.
+// Verrou : pas de declenchement automatique = pas de publication concurrente.
+// ─────────────────────────────────────────────────────────────────────────────
+assert.doesNotMatch(workflow, /^\s*push:/m,
+  'Pages-only release must not auto-deploy on push (single canonical pipeline)')
+assert.doesNotMatch(workflow, /github\.event_name == 'push'/,
+  'no push branch remains in the Pages-only release')
+assert.match(workflow, /workflow_dispatch:/)
+assert.match(workflow, /inputs\.confirm_production == true/)
+assert.match(workflow, /verify-pages-code-only-change\.cjs/)
+// La porte de perimetre reste fail-closed quand un SHA de comparaison est fourni.
+assert.match(workflow, /inputs\.before_sha != ''/)
+assert.match(workflow, /PAGES_CODE_ONLY_BEFORE: \$\{\{ inputs\.before_sha \}\}/)
+assert.match(workflow, /PAGES_CODE_ONLY_AFTER: \$\{\{ github\.sha \}\}/)
+// La voie canonique, elle, se declenche bien sur push vers main et publie les Pages.
+assert.match(production, /^ {2}push:/m)
+assert.match(production, /branches:\s*\n\s*- main/)
+assert.match(production, /pages deploy \$\{\{ steps\.prep\.outputs\.dir \}\}/)
+// Les six projets Cloudflare Pages sont publies par la voie canonique.
+for (const p of ["sargagame","sargagame-gp","sargagame-florida","sargagame-puntacana","sargagame-rivieramaya","sargagame-tulum"]) {
+  assert.ok(production.includes("project: " + p), "canonical production workflow must publish " + p)
+}
+// La meme surface doit etre dans l'allowlist du verificateur de perimetre,
+// sinon une release declenchee par ces fichiers serait refusee par
+// verify-pages-code-only-change.cjs (refus de release, pas un bug silencieux).
+const {
+  ALLOWED_PAGES_ONLY_PATHS,
+} = require('../../scripts/automation/verify-pages-code-only-change.cjs')
+const conversionSurfaces = [
+  "src/WorldMapView.jsx",
+  "src/PremiumModal.jsx",
+  "src/Sargasses_PROD.jsx",
+  "src/BeachSheet.jsx",
+  "src/WeekHub.jsx",
+  "src/HomeHeroV2.jsx",
+  "src/main.jsx",
+]
+for (const p of conversionSurfaces) {
+  assert.ok(ALLOWED_PAGES_ONLY_PATHS.includes(p), "Pages-only verify allowlist must include " + p)
+}
+// Non-regression (2026-11-28) : PR #1536 (paywall PassStorefront V2) posait le
+// snapshot `window.__SG_INITIAL_QS` dans `src/main.jsx` — le point d'entree du
+// bundle servi. Le push sur `main` a bien DECLENCHE la release (via
+// `src/PremiumModal.jsx`) mais le gate l'a REFUSEE (run 46202713137, job gate :
+// « changed files outside the allowlist: ... src/main.jsx,
+// tests/unit/paywall-pass-storefront-v2.test.cjs, scripts/paywall-*.mjs »).
+// Sans ces entrees, tout correctif touchant l'entree ou son outillage de
+// verification reste sur `main` sans jamais sortir sur les six domaines.
+const paywallV2Paths = [
+  'src/main.jsx',
+  'scripts/paywall-audit-shots.mjs',
+  'scripts/paywall-rollback-check.mjs',
+  'tests/unit/paywall-pass-storefront-v2.test.cjs',
+]
+for (const p of paywallV2Paths) {
+  assert.ok(ALLOWED_PAGES_ONLY_PATHS.includes(p),
+    "Pages-only verify allowlist must include " + p + " (sinon la release est refusee)")
+}
+// Le point d'entree du bundle doit etre accepte par la porte de perimetre.
+assert.ok(ALLOWED_PAGES_ONLY_PATHS.includes('src/main.jsx'),
+  "Pages-only scope guard must accept src/main.jsx (bundle entry — a rollback fix there must reach production)")
+// Le garde-fou de perimetre reste ferme sur le chemin de l'argent.
+assert.equal(ALLOWED_PAGES_ONLY_PATHS.includes('public/api/mollie.php'), false,
+  'payment surface must never be Pages-only publishable')
+assert.equal(ALLOWED_PAGES_ONLY_PATHS.includes('workers/sg-payments/index.js'), false,
+  'payment worker must never be Pages-only publishable')
 assert.match(workflow, /CLOUDFLARE_DEPLOY_ENABLED == 'true'/)
 assert.match(workflow, /prepare-pages-code-only-payload\.cjs/)
 assert.match(workflow, /pages deploy/)
@@ -79,6 +153,9 @@ assert.ok(
   'cloudflare-production.yml must ignore pushes touching this guard (a guard-only change must not redeploy the Worker)'
 )
 
+for (const p of ["scripts/lib/hotel-landing-fr.cjs","scripts/lib/region-seo-pages.cjs","scripts/automation/prepare-pages-code-only-payload.cjs","src/ChasseHome.jsx","src/lib/format-freshness.mjs","tests/unit/b2b-hotel-form-contract.test.cjs","tests/unit/bug-2026-015-offer-decoupling.test.cjs"]) {
+  assert.ok(productionPathsIgnore.includes(p), "full Worker production workflow must ignore Pages-only path " + p)
+}
 assert.match(payloadScript, /refreshSatellitePayload/)
 assert.match(payloadScript, /METADATA_FIELDS = new Set\(\['dataAgeMinutes', 'stale'\]\)/)
 assert.match(payloadScript, /nonMetadataFieldsPreserved: true/)

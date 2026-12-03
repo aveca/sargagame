@@ -1,0 +1,120 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Delivery Ledger (Factory V3)",
+  "type": "object",
+  "required": ["version", "updated_at", "entries"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "entries": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/entry" }
+    }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": [
+        "task_id",
+        "repository",
+        "title",
+        "state",
+        "branch",
+        "created_at",
+        "history"
+      ],
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "pattern": "^[A-Z0-9][A-Z0-9._-]{2,}$",
+          "description": "Identifiant stable, unique, jamais réutilisé."
+        },
+        "repository": {
+          "type": "string",
+          "const": "aveca/sargagame"
+        },
+        "title": { "type": "string", "minLength": 1 },
+        "branch": { "type": "string", "minLength": 1 },
+        "commit_sha": {
+          "type": ["string", "null"],
+          "description": "SHA du commit livré (40 hex). Null tant que non codé."
+        },
+        "pr_url": { "type": ["string", "null"] },
+        "merge_sha": { "type": ["string", "null"] },
+        "ci_status": {
+          "enum": [null, "pending", "success", "failure", "cancelled"],
+          "description": "Statut CI réel. Ne prouve JAMAIS à lui seul un état LIVE."
+        },
+        "deployment_run_id": { "type": ["string", "null"] },
+        "deployment_sha": { "type": ["string", "null"] },
+        "domains_verified": {
+          "type": "array",
+          "description": "Les 6 domaines de production, vérifiés LIVE. Champ vide ou incomplet = pas de LIVE.",
+          "items": {
+            "type": "object",
+            "required": ["domain", "status"],
+            "properties": {
+              "domain": {
+                "type": "string",
+                "enum": [
+                  "sargasses-martinique.com",
+                  "sargasses-guadeloupe.com",
+                  "sargassummiami.com",
+                  "sargassumpuntacana.com",
+                  "sargassumcancun.com",
+                  "sargazotulum.com"
+                ]
+              },
+              "status": {
+                "enum": ["live", "unreachable", "mismatch", "unverified"],
+                "description": "Statut réel observé. 'unverified' n'autorise aucun LIVE."
+              },
+              "observed_at": { "type": ["string", "null"], "format": "date-time" },
+              "evidence": {
+                "type": ["string", "null"],
+                "description": "Preuve : HTTP 200 + fingerprint/SHA attendu observé."
+              }
+            }
+          }
+        },
+        "rollback_ref": { "type": ["string", "null"] },
+        "blocked_reason": {
+          "type": ["string", "null"],
+          "description": "Obligatoire dès que state == BLOCKED."
+        },
+        "state": { "$ref": "#/definitions/state" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" },
+        "history": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Journal des transitions horodatées (aucune réécriture).",
+          "items": {
+            "type": "object",
+            "required": ["at", "from", "to"],
+            "properties": {
+              "at": { "type": "string", "format": "date-time" },
+              "from": { "$ref": "#/definitions/state" },
+              "to": { "$ref": "#/definitions/state" },
+              "note": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "state": {
+      "enum": [
+        "QUEUED",
+        "CODING",
+        "TESTING",
+        "PR_OPEN",
+        "BLOCKED",
+        "MERGED",
+        "DEPLOYING",
+        "VERIFYING",
+        "LIVE",
+        "ROLLED_BACK"
+      ]
+    }
+  }
+}

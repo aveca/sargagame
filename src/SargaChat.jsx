@@ -240,7 +240,7 @@ export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,o
   return(
     <div role="dialog" aria-modal="true" aria-label={t("Assistant","Assistant","Asistente")} style={{position:"fixed",right:0,bottom:0,left:0,zIndex:1090,display:"flex",justifyContent:"flex-end",pointerEvents:"none"}}>
       <div style={{pointerEvents:"auto",width:"100%",maxWidth:420,margin:"0 10px calc(10px + env(safe-area-inset-bottom))",
-        background:"#120821",border:"1px solid rgba(255,255,255,.12)",borderRadius:20,overflow:"hidden",
+        background:"#0B2230",border:"1px solid rgba(255,255,255,.12)",borderRadius:20,overflow:"hidden",
         boxShadow:"0 18px 60px rgba(0,0,0,.55)",display:"flex",flexDirection:"column",maxHeight:"min(72vh,560px)"}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"12px 14px",
           borderBottom:"1px solid rgba(255,255,255,.10)"}}>
@@ -273,7 +273,7 @@ export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,o
         <div ref={bodyRef} style={{overflowY:"auto",overflowX:"hidden",padding:"14px 12px",display:"flex",flexDirection:"column",gap:10}}>
           {msgs.map((m,i)=>(
             <div key={i} style={{alignSelf:m.who==="me"?"flex-end":"flex-start",maxWidth:"86%",
-              background:m.who==="me"?"#FFC72C":"rgba(255,255,255,.07)",color:m.who==="me"?"#120821":"#fff",
+              background:m.who==="me"?"#FFC72C":"rgba(255,255,255,.07)",color:m.who==="me"?"#0D0D0D":"#fff",
               fontSize:13.5,lineHeight:1.5,padding:"10px 13px",
               borderRadius:m.who==="me"?"16px 16px 4px 16px":"16px 16px 16px 4px"}}>{m.text}</div>
           ))}
@@ -323,7 +323,7 @@ export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,o
                 borderRadius:12,
                 padding:"0 18px",
                 minHeight:44,
-                color:"#120821",
+                color:"#0D0D0D",
                 fontWeight:700,
                 fontSize:13.5,
                 cursor:"pointer",

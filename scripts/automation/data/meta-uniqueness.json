@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-11-09T21:42:52.458Z",
+  "generatedAt": "2026-12-01T00:19:23.683Z",
   "sites": {
     "mq": {
-      "pageCount": 366,
-      "uniqueTitles": 208,
+      "pageCount": 368,
+      "uniqueTitles": 209,
       "uniqueDescs": 186,
-      "duplicateTitleGroups": 1,
+      "duplicateTitleGroups": 2,
       "duplicateDescGroups": 2,
-      "duplicateTitlePages": 3,
+      "duplicateTitlePages": 5,
       "duplicateDescPages": 9,
       "duplicateTitles": [
         {
@@ -17,6 +17,14 @@
             "en/widget/index.html",
             "es/widget/index.html",
             "widget/index.html"
+          ]
+        },
+        {
+          "title": "Paiement — Sargasses",
+          "count": 2,
+          "sample": [
+            "merci/index.html",
+            "merci-pass/index.html"
           ]
         }
       ],
@@ -40,7 +48,7 @@
           ]
         }
       ],
-      "issueCount": 565,
+      "issueCount": 568,
       "issues": [
         {
           "file": "404.html",
@@ -206,12 +214,12 @@
       ]
     },
     "gp": {
-      "pageCount": 405,
-      "uniqueTitles": 247,
+      "pageCount": 407,
+      "uniqueTitles": 248,
       "uniqueDescs": 226,
-      "duplicateTitleGroups": 1,
+      "duplicateTitleGroups": 2,
       "duplicateDescGroups": 2,
-      "duplicateTitlePages": 3,
+      "duplicateTitlePages": 5,
       "duplicateDescPages": 8,
       "duplicateTitles": [
         {
@@ -221,6 +229,14 @@
             "en/widget/index.html",
             "es/widget/index.html",
             "widget/index.html"
+          ]
+        },
+        {
+          "title": "Paiement — Sargasses",
+          "count": 2,
+          "sample": [
+            "merci/index.html",
+            "merci-pass/index.html"
           ]
         }
       ],
@@ -243,7 +259,7 @@
           ]
         }
       ],
-      "issueCount": 618,
+      "issueCount": 621,
       "issues": [
         {
           "file": "404.html",

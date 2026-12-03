@@ -141,19 +141,19 @@ const CHASSE_MAP_CTA_COPY = {
     unknown: "Horodatage satellite à vérifier · aucun statut en direct",
     delayed: hours => `Dernière mesure satellite il y a ${hours} h · pas de statut en direct`,
     stale: "Données satellite en retard · vérifie avant de choisir",
-    live: (clean, total) => `${clean}/${total} plages propres aujourd'hui · en direct`,
+    live: (clean, total) => `${clean}/${total} plages propres aujourd'hui · observation du jour`,
   },
   en: {
     unknown: "Satellite timestamp needs checking · no live status",
     delayed: hours => `Last satellite reading ${hours}h ago · no live status`,
     stale: "Satellite data delayed · check before choosing",
-    live: (clean, total) => `${clean}/${total} clean beaches today · live`,
+    live: (clean, total) => `${clean}/${total} clean beaches today · today's observation`,
   },
   es: {
     unknown: "Hora satelital por verificar · sin estado en vivo",
     delayed: hours => `Última medición satelital hace ${hours} h · sin estado en vivo`,
     stale: "Datos satelitales atrasados · verifica antes de elegir",
-    live: (clean, total) => `${clean}/${total} playas limpias hoy · en directo`,
+    live: (clean, total) => `${clean}/${total} playas limpias hoy · observación del día`,
   },
 };
 
@@ -251,6 +251,95 @@ export function formatObservationTimestamp(raw, lang = "fr") {
   }).formatToParts(new Date(timestamp));
   const part = type => parts.find(item => item.type === type)?.value || "";
   return `${part("day")} ${part("month")} ${part("hour")}:${part("minute")} UTC`;
+}
+
+/**
+ * BUG-2026-015 — contrat de découplage commercial.
+ *
+ * Trois notions à ne JAMAIS confondre :
+ *   1. l'OFFRE commerciale (pass B2C) reste disponible même quand l'observation
+ *      satellite est ancienne : la présence du bouton d'achat ne prouve rien
+ *      sur la fraîcheur, et son absence ne doit pas fermer le tunnel ;
+ *   2. l'OBSERVATION (erddapTimestamp) décide ce qui peut être affiché comme
+ *      statut actuel ;
+ *   3. le VERDICT (prévision J+1..J+7) reste suspendu sans observation courante.
+ *
+ * Règle d'honnêteté : hors verdict courant, le CTA ne promet PAS une prévision ;
+ * il promet l'accès (pass + alertes) et affiche la date de la dernière observation.
+ */
+const OFFER_CTA_COPY = {
+  fr: {
+    forecastCta: "VOIR LES 7 PROCHAINS JOURS →",
+    pausedCta: "PRÉPARER MES ALERTES →",
+    pausedNote: "Prévision en pause tant que le satellite n'est pas à jour. L'offre reste ouverte : ton pass démarre maintenant et tes alertes reprennent avec la donnée.",
+  },
+  en: {
+    forecastCta: "SEE THE NEXT 7 DAYS →",
+    pausedCta: "SET UP MY ALERTS →",
+    pausedNote: "Forecast paused until the satellite is current. The offer stays open: your pass starts now and your alerts resume with the data.",
+  },
+  es: {
+    forecastCta: "VER LOS 7 DÍAS →",
+    pausedCta: "ACTIVAR MIS AVISOS →",
+    pausedNote: "Pronóstico en pausa hasta que el satélite esté al día. La oferta sigue abierta: tu pase empieza ahora y tus avisos se reanudan con el dato.",
+  },
+};
+
+/**
+ * Décide du libellé du CTA commercial selon l'état du verdict, SANS jamais
+ * conditionner la disponibilité de l'offre à la fraîcheur satellite.
+ *
+ * @param {object} sargData   payload satellite (source/stale/erddapTimestamp)
+ * @param {string} lang       fr | en | es
+ * @param {number} now        horloge de rendu (jamais figée)
+ * @param {boolean|null} verdictCurrent  contrat local du verdict (ex. statut de
+ *        plage valide). null => déduit de la provenance + fraîcheur 12 h.
+ * @returns {{offerAvailable: boolean, forecastCurrent: boolean, label: string, note: string}}
+ */
+export function lcOfferCtaCopy(sargData, lang = 'fr', now = Date.now(), verdictCurrent = null) {
+  const locale = lang === 'en' ? 'en' : lang === 'es' ? 'es' : 'fr';
+  const copy = OFFER_CTA_COPY[locale];
+  const current = verdictCurrent == null
+    ? (sargData?.source === 'erddap-live' && sargData?.stale === false && isSatelliteFresh12h(sargData, now))
+    : !!verdictCurrent;
+  return {
+    offerAvailable: true,
+    forecastCurrent: current,
+    label: current ? copy.forecastCta : copy.pausedCta,
+    note: current ? '' : copy.pausedNote,
+  };
+}
+
+/**
+ * Date explicite de la dernière observation satellite (UTC) — exigence produit
+ * BUG-2026-015 : « afficher clairement la date de la dernière observation ».
+ * Jamais de date inventée : un horodatage absent/invalide reste « à vérifier ».
+ */
+export function lcLastObservationLabel(sargData, lang = 'fr', now = Date.now()) {
+  const locale = lang === 'en' ? 'en' : lang === 'es' ? 'es' : 'fr';
+  const prefix = locale === 'es' ? 'Última observación satelital'
+    : locale === 'en' ? 'Last satellite observation'
+    : 'Dernière observation satellite';
+  const raw = sargData?.erddapTimestamp;
+  const timestamp = typeof raw === 'number' ? raw : Date.parse(String(raw ?? ''));
+  /* Fail-closed : horodatage absent, invalide ou FUTUR => « à vérifier ».
+     On n'affiche jamais une date qui n'a pas de preuve. */
+  if (!Number.isFinite(timestamp) || timestamp <= 0 || timestamp > now) {
+    return locale === 'es' ? `${prefix}: hora por verificar (sin dato inventado).`
+      : locale === 'en' ? `${prefix}: timestamp needs checking (no data invented).`
+      : `${prefix}: horodatage à vérifier (aucune donnée inventée).`;
+  }
+  return `${prefix} : ${formatObservationTimestamp(timestamp, locale)}`;
+}
+
+// BUG-2026-015 — état de fraîcheur du verdict de plage : current (<12h), dated (12-36h), stale (>=36h), unknown. erddapTimestamp uniquement.
+export function satelliteVerdictFreshness(sargData, now = Date.now()) {
+  const ageH = satelliteAgeHours(sargData, now)
+  if (ageH == null) return { state: 'unknown', ageHours: null, ageMinutes: null, showVerdict: false, showForecast: false, label: 'unknown', badge: 'unknown' }
+  const m = Math.round(ageH * 60)
+  if (ageH < 12) return { state: 'current', ageHours: ageH, ageMinutes: m, showVerdict: true, showForecast: true, label: 'current', badge: 'current' }
+  if (ageH < 36) return { state: 'dated', ageHours: ageH, ageMinutes: m, showVerdict: true, showForecast: false, label: 'dated', badge: 'dated' }
+  return { state: 'stale', ageHours: ageH, ageMinutes: m, showVerdict: false, showForecast: false, label: 'stale', badge: 'stale' }
 }
 
 /**

@@ -23,7 +23,7 @@ import React,{useState,useEffect,useRef,useMemo,useCallback} from "react"
 const VCOL={clean:"#22C55E",moderate:"#B87A00",avoid:"#E8522A"}
 
 const STR={
-  fr:{live:"EN DIRECT",map:"Voir la carte",
+  fr:{live:"OBSERVATION DU JOUR",map:"Voir la carte",
       kicker:"Ton équipe qui ne dort jamais",h2:"Le Veilleur veille chaque crique",
       sub:"Pendant que tu dors, il lit la mer plage par plage. Voici ta côte, ce matin.",
       verd:{clean:["Propre","aujourd'hui"],moderate:["Modéré","aujourd'hui"],avoid:["À éviter","aujourd'hui"]},
@@ -39,7 +39,7 @@ const STR={
       offerBig:"Une plage. Un verdict. Zéro mauvaise surprise.",
       offerCta:"Commencer maintenant",sig:"« il regarde la mer, jamais vos clients »",
       measured:h=>"MESURÉ "+h+" UTC",afai:v=>"AFAI "+v},
-  en:{live:"LIVE",map:"See the map",
+  en:{live:"TODAY'S OBSERVATION",map:"See the map",
       kicker:"Your team that never sleeps",h2:"The Watchman watches every cove",
       sub:"While you sleep, he reads the sea beach by beach. Here's your coast, this morning.",
       verd:{clean:["Clean","today"],moderate:["Moderate","today"],avoid:["Avoid","today"]},
@@ -55,7 +55,7 @@ const STR={
       offerBig:"One beach. One verdict. Zero bad surprises.",
       offerCta:"Get started now",sig:"“he watches the sea, never your guests”",
       measured:h=>"MEASURED "+h+" UTC",afai:v=>"AFAI "+v},
-  es:{live:"EN DIRECTO",map:"Ver el mapa",
+  es:{live:"OBSERVACIÓN DEL DÍA",map:"Ver el mapa",
       kicker:"Tu equipo que nunca duerme",h2:"El Vigía vigila cada cala",
       sub:"Mientras duermes, él lee el mar playa por playa. Aquí tu costa, esta mañana.",
       verd:{clean:["Limpia","hoy"],moderate:["Moderada","hoy"],avoid:["Evitar","hoy"]},

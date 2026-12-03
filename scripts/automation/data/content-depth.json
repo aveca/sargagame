@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-09T21:42:52.796Z",
+  "generatedAt": "2026-12-01T00:19:24.097Z",
   "sites": {
     "mq": {
-      "pageCount": 366,
+      "pageCount": 368,
       "medianWords": 44,
-      "thinCount": 221,
+      "thinCount": 223,
       "richCount": 78,
       "thinPages": [
         {
@@ -85,47 +85,47 @@
         },
         {
           "url": "/widget/embed/saint-felix/",
-          "words": 7
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-a-l-ane/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-a-l-eau/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-a-sable/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-belleville/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-bertrand-nord/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-bonneville/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-cafard/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-caritan/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-champagne/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-charpentier/",
-          "words": 8
+          "words": 9
         }
       ],
       "topPages": [
@@ -151,11 +151,11 @@
         },
         {
           "url": "/plages/plage-du-marin/",
-          "words": 1852
+          "words": 1854
         },
         {
           "url": "/plages/plage-du-bourg-sainte-anne/",
-          "words": 1845
+          "words": 1847
         },
         {
           "url": "/plages/anse-mitan/",
@@ -166,15 +166,15 @@
           "words": 1835
         },
         {
-          "url": "/plages/grande-anse-du-carbet/",
-          "words": 1831
+          "url": "/plages/bourg-de-tartane/",
+          "words": 1832
         }
       ]
     },
     "gp": {
-      "pageCount": 405,
-      "medianWords": 195,
-      "thinCount": 219,
+      "pageCount": 407,
+      "medianWords": 191,
+      "thinCount": 221,
       "richCount": 109,
       "thinPages": [
         {
@@ -255,47 +255,47 @@
         },
         {
           "url": "/widget/embed/saint-felix/",
-          "words": 7
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-a-l-ane/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-a-l-eau/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-a-sable/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-belleville/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-bertrand-nord/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-bonneville/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-cafard/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-caritan/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-champagne/",
-          "words": 8
+          "words": 9
         },
         {
           "url": "/widget/embed/anse-charpentier/",
-          "words": 8
+          "words": 9
         }
       ],
       "topPages": [
@@ -337,7 +337,7 @@
         },
         {
           "url": "/plages/plage-de-la-desirade-sud/",
-          "words": 1850
+          "words": 1852
         }
       ]
     }

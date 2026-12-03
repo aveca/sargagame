@@ -109,7 +109,7 @@ function LeVeilleurSatellite({x=720,y=160,size=1}) {
       <path d="M0 0 L-48 290 L48 290 Z" fill={GLIT} opacity=".08" />
       <rect x="-18" y="-4" width="12" height="8" rx="2" fill={RIM} opacity=".8" />
       <rect x="10" y="-4" width="12" height="8" rx="2" fill={RIM} opacity=".8" />
-      <rect x="-8" y="-9" width="16" height="16" rx="4" fill="#5b3a8e" />
+      <rect x="-8" y="-9" width="16" height="16" rx="4" fill="#1A5852" />
       <rect x="-8" y="-9" width="16" height="5" rx="4" fill={GOLD} />
       <circle cx="0" cy="1.5" r="4" fill="#07201E" />
       <circle cx="0" cy="1.5" r="2.8" fill={GLIT} />

@@ -82,7 +82,122 @@ function normalizePlanKey(raw) {
   return PLAN_ALIASES[k] || k;
 }
 __name(normalizePlanKey, "normalizePlanKey");
-var CLICK_REDIRECT_HOSTS = ["sargasses-martinique.com", "sargasses-guadeloupe.com", "sargassumpuntacana.com", "sargassummiami.com", "sargassumcancun.com"];
+// ── P0 money path (2026-11-10) ─────────────────────────────────────────────
+// Le SERVEUR décide de l'offre, du montant, de la devise et de la cible.
+// Défauts PROUVÉS sur la version live de cette Worker, corrigés ici :
+//   E1 `Host` client → URL du webhook Mollie (exfiltration des métadonnées).
+//   E2 `metadata.source` / `metadata.plan` choisis par le client → 29 € pour
+//      365 JOURS d'accès B2B (l'offre annuelle approuvée coûte 690 €).
+//   E3 `redirectUrl` 100 % client → open redirect après paiement.
+//   E4 `MOLLIE_PROFILE_ID` lu puis JAMAIS utilisé, avec un `pfl_…` codé en dur.
+//   E5 SKU inconnu / absent → montant libre accepté (argent sans service).
+// Ces règles ne modifient AUCUN prix : le catalogue reste `PASS_PRICES`.
+
+// Host de la requête : seul un domaine de la flotte est accepté. L'en-tête
+// `Host` est fourni par le client — sans ce filtre il devenait l'URL du
+// webhook Mollie et l'URL de retour.
+function requestHost(request) {
+  const raw = String((request && request.headers && request.headers.get("Host")) || "").toLowerCase();
+  const host = raw.split(":")[0];
+  if (ALLOWED_HOSTS.includes(host)) return host;
+  try {
+    const urlHost = new URL(request.url).hostname.toLowerCase();
+    if (ALLOWED_HOSTS.includes(urlHost)) return urlHost;
+  } catch (_) {
+  }
+  return ALLOWED_HOSTS[0];
+}
+__name(requestHost, "requestHost");
+
+// URL de retour : acceptée uniquement si son origine est un domaine de la
+// flotte (sinon open redirect / phishing après paiement).
+function safeRedirectUrl(candidate, fallback) {
+  try {
+    const u = new URL(String(candidate || ""));
+    if (ALLOWED_ORIGINS.includes(u.origin)) return u.toString();
+  } catch (_) {
+  }
+  return fallback;
+}
+__name(safeRedirectUrl, "safeRedirectUrl");
+
+// Identifiant de profil marchand Mollie : uniquement s'il vient du binding
+// `MOLLIE_PROFILE_ID`. La valeur codée en dur (`pfl_…`) était lue mais JAMAIS
+// utilisée — un identifiant de profil en dur dans le dépôt est une fuite
+// d'information marchande et une source de divergence entre comptes.
+function mollieProfileId(env) {
+  const raw = String((env && env.MOLLIE_PROFILE_ID) || "").trim();
+  return /^pfl_[A-Za-z0-9]+$/.test(raw) ? raw : "";
+}
+__name(mollieProfileId, "mollieProfileId");
+
+// Résolution SERVEUR d'une offre B2C : le catalogue de CRÉATION est la seule
+// autorité. `sos` est ABSENT de PASS_PRICES (offre retirée du parcours) : il
+// n'est donc pas créable — la LIVRAISON d'un paiement `sos` déjà encaissé
+// reste possible via FULFILL_PRICES (argent pris, accès dû).
+// Retourne null si le SKU est inconnu ou si la devise n'est pas vendue.
+function resolvePassOffer(pass, currency) {
+  const key = String(pass || "").trim();
+  if (!key || !Object.prototype.hasOwnProperty.call(PASS_PRICES, key)) return null;
+  const row = PASS_PRICES[key];
+  const cur = String(currency || "EUR").toUpperCase();
+  if (!Object.prototype.hasOwnProperty.call(row, cur)) return null;
+  const value = row[cur];
+  if (value === null || value === undefined) return null;
+  const cents = Math.round(Number(value) * 100);
+  if (!Number.isFinite(cents) || cents <= 0) return null;
+  return { pass: key, currency: cur, cents, amount: cents / 100, days: PASS_DURATIONS[key] || 30 };
+}
+__name(resolvePassOffer, "resolvePassOffer");
+
+// Allowlist de centimes PAR SKU, DÉRIVÉE du catalogue (source unique).
+// Une seconde table de prix écrite à la main serait une divergence de plus —
+// c'est exactement le défaut qui rendait l'ancien `trip7` USD incohérent
+// entre le front, le PHP et la Worker.
+function passCentsAllowlist(sku) {
+  const row = PASS_PRICES[String(sku || "")] || null;
+  const out = {};
+  if (!row) return out;
+  for (const [cur, value] of Object.entries(row)) {
+    if (value === null || value === undefined) continue;
+    const cents = Math.round(Number(value) * 100);
+    if (Number.isFinite(cents) && cents > 0) out[cur] = [cents];
+  }
+  return out;
+}
+__name(passCentsAllowlist, "passCentsAllowlist");
+
+// Clés de métadonnées RÉSERVÉES au SERVEUR : le client ne peut ni écrire ni
+// usurper la classification d'une offre (`offer_kind`), le SKU (`pass`), le
+// plan (`plan`), l'email, l'attribution (`source`) ni les champs de
+// souscription (`customerId`, `interval`) — ces derniers déclenchaient la
+// création d'un abonnement de suivi.
+var RESERVED_METADATA_KEYS = new Set([
+  "offer_kind",
+  "pass",
+  "plan",
+  "source",
+  "email",
+  "customerId",
+  "interval",
+  "subscriptionId",
+  "return_ref",
+  "mode"
+]);
+
+// Copie filtrée des métadonnées client : aucune clé réservée ne survit.
+function stripReservedMetadata(userMeta) {
+  const out = {};
+  if (userMeta && typeof userMeta === "object" && !Array.isArray(userMeta)) {
+    for (const [k, v] of Object.entries(userMeta)) {
+      if (RESERVED_METADATA_KEYS.has(k)) continue;
+      out[k] = v;
+    }
+  }
+  return out;
+}
+__name(stripReservedMetadata, "stripReservedMetadata");
+var CLICK_REDIRECT_HOSTS = ["sargasses-martinique.com", "sargasses-guadeloupe.com", "sargassumpuntacana.com", "sargassummiami.com", "sargassumcancun.com", "sargazotulum.com"];
 var COLLECT_HOSTS = [
   "sargasses-martinique.com",
   "sargasses-guadeloupe.com",
@@ -141,6 +256,68 @@ function kv(env) {
   };
 }
 __name(kv, "kv");
+// ─────────────────────────────────────────────────────────────────────────────
+// P0.7 — revocation B2C : helpers STRICTS.
+//
+// Le wrapper `kv()` ci-dessus avale volontairement les erreurs (lecture
+// best-effort). Une revocation ne peut PAS etre best-effort : si la
+// suppression du jeton ou l'ecriture Supabase echoue, on doit le savoir et
+// laisser Mollie rejouer, jamais repondre `revoked: true` a tort.
+// ─────────────────────────────────────────────────────────────────────────────
+function sanitizeMarkerPart(value) {
+  return String(value || "").replace(/[^A-Za-z0-9_.-]/g, "_");
+}
+__name(sanitizeMarkerPart, "sanitizeMarkerPart");
+async function kvGetChecked(env, key) {
+  const binding = env?.TRANSIENTS;
+  // Absence de binding = environnement sans KV (tests historiques). La
+  // production lie toujours TRANSIENTS ; on ne transforme pas cette absence
+  // en erreur de lecture pour ne pas casser les parcours sans KV.
+  if (!binding) return { ok: true, value: null };
+  try {
+    return { ok: true, value: await binding.get(key) };
+  } catch (e) {
+    return { ok: false, value: null, error: String(e?.message || e).slice(0, 120) };
+  }
+}
+__name(kvGetChecked, "kvGetChecked");
+async function kvPutChecked(env, key, value, opts) {
+  const binding = env?.TRANSIENTS;
+  if (!binding) return { ok: false, error: "kv_binding_absent" };
+  try {
+    await binding.put(key, value, opts);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: String(e?.message || e).slice(0, 120) };
+  }
+}
+__name(kvPutChecked, "kvPutChecked");
+async function kvDeleteChecked(env, key) {
+  const binding = env?.TRANSIENTS;
+  if (!binding) return { ok: false, error: "kv_binding_absent" };
+  try {
+    await binding.delete(key);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: String(e?.message || e).slice(0, 120) };
+  }
+}
+__name(kvDeleteChecked, "kvDeleteChecked");
+function amountToCents(amount) {
+  if (!amount || typeof amount !== "object") return 0;
+  const n = Math.round(Number.parseFloat(String(amount.value == null ? "" : amount.value)) * 100);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+__name(amountToCents, "amountToCents");
+function isNegativePaymentState(payment) {
+  return amountToCents(payment?.amountRefunded) > 0 || amountToCents(payment?.amountChargedBack) > 0;
+}
+__name(isNegativePaymentState, "isNegativePaymentState");
+var REVOKING_EVENTS = /* @__PURE__ */ new Set(["payment.refunded", "refund.refunded", "chargeback.received"]);
+function isRevokingWebhookEvent(event) {
+  return REVOKING_EVENTS.has(String(event || ""));
+}
+__name(isRevokingWebhookEvent, "isRevokingWebhookEvent");
 var RATE_LIMIT_CACHE = /* @__PURE__ */ new Map();
 var FLUSH_INTERVAL_MS = 6e4;
 var FLUSH_THRESHOLD = 100;
@@ -699,6 +876,15 @@ var index_default = {
       if (request.method !== "POST") return new Response(JSON.stringify({ error: "POST only" }), { status: 405, headers: cors(request) });
       return handleMollie(request, env);
     }
+    if (path === "/api/stripe-webhook" || path === "/api/stripe-webhook.php") {
+      return handleStripeWebhook(request, env);
+    }
+    if (path === "/api/stripe-status") {
+      return handleStripeStatus(request, env);
+    }
+    if (path === "/api/stripe-track") {
+      return handleStripeTrack(request, env);
+    }
     if (path === "/api/mollie-webhook" || path === "/api/mollie-webhook.php") {
       if (request.method === "GET") return new Response(JSON.stringify({ ok: true }), { headers: { "Content-Type": "application/json" } });
       return handleWebhook(request, env, ctx);
@@ -768,6 +954,36 @@ var index_default = {
     }
     if (path === "/api/mollie-health") {
       return new Response(JSON.stringify({ ok: true, worker: "sg-payments", version: "payfix-20261110-b2c", routes: 48 }), { headers: { "Content-Type": "application/json" } });
+    }
+    if (path === "/api/mollie-mode") {
+      // DIAGNOSTIC DU MODE DU BACKEND MOLLIE — LECTURE SEULE.
+      // - ne cree AUCUNE transaction : aucun POST vers api.mollie.com ;
+      // - ne retourne JAMAIS la cle ni un fragment de cle (un mode, rien de plus) ;
+      // - `mode` = contrat Mollie sur le prefixe de la cle (`live_` / `test_`) ;
+      // - `api_mode` = champ `mode` renvoye par l'API Mollie elle-meme
+      //   (GET /v2/payments?limit=1 : lecture seule, aucune creation) ;
+      // - sert a verifier le mode LIVE sur les six domaines SANS transaction.
+      const key = String(env.MOLLIE_API_KEY || "");
+      const mode = key.startsWith("live_") ? "live" : key.startsWith("test_") ? "test" : "unknown";
+      let apiMode = "not_checked";
+      if (key) {
+        try {
+          const r = await fetch("https://api.mollie.com/v2/payments?limit=1", {
+            headers: { Authorization: "Bearer " + key },
+          });
+          if (r.status === 401) apiMode = "unauthorized";
+          else if (r.ok) {
+            const j = await r.json();
+            const p = j && j._embedded && j._embedded.payments && j._embedded.payments[0];
+            apiMode = p && p.mode ? String(p.mode) : "no_payment_yet";
+          } else apiMode = "http_" + r.status;
+        } catch {
+          apiMode = "unreachable";
+        }
+      }
+      return new Response(JSON.stringify({ ok: true, mode, api_mode: apiMode }), {
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+      });
     }
     if (path === "/api/mollie-kv-test") {
       const k = env.TRANSIENTS;
@@ -853,6 +1069,9 @@ var index_default = {
         headers: { "Content-Type": "application/json", "Cache-Control": isFree ? "public, max-age=1800" : "no-store" }
       });
     }
+    if (path === "/api/b2b-lead" || path === "/api/b2b-lead.php") {
+      return handleB2BLead(request, env);
+    }
     if (path === "/api/b2b-prospects.php" || path === "/api/b2b-concierge.php") {
       return new Response(JSON.stringify({ error: "endpoint_retired" }), {
         status: 410,
@@ -870,22 +1089,67 @@ var index_default = {
       const island = (input.island || "mq").replace(/[^A-Za-z]/g, "").toLowerCase();
       const ISLAND_MAP = { mq: "MQ", gp: "GP", florida: "florida", puntacana: "puntacana", rivieramaya: "rivieramaya" };
       const islandNorm = ISLAND_MAP[island] || "MQ";
-      const token = await widgetSign(env, { exp: Math.floor(Date.now() / 1e3) + 30 * 86400, type: "b2b_pro" });
+      // ── CONSENTEMENT MARKETING (optionnel, JAMAIS pré-coché) ────────────────
+      // Aligné sur public/api/b2b-trial.php : version + horodatage + source
+      // sont conservés avec le lead. L'essai reste TRANSACTIONNEL : cet
+      // endpoint n'envoie AUCUNE campagne marketing (email d'essai seul).
+      const CONSENT_VERSION = "2026-11-04";
+      const rawConsent = input.marketingConsent;
+      const marketingConsent = rawConsent === true || rawConsent === 1 || rawConsent === "1" || rawConsent === "true" || rawConsent === "on";
+      const consentSource = String(input.consentSource || "b2b_trial_form").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40).toLowerCase() || "b2b_trial_form";
+      const consentTs = marketingConsent ? new Date().toISOString() : "";
       const domainMap = { MQ: "sargasses-martinique.com", GP: "sargasses-guadeloupe.com", florida: "sargassummiami.com", puntacana: "sargassumpuntacana.com", rivieramaya: "sargassumcancun.com" };
       const domain = domainMap[islandNorm] || "sargasses-martinique.com";
       const lang = ["florida", "puntacana", "rivieramaya"].includes(islandNorm) ? "en" : "fr";
+      // ── PERSISTANCE ATTENDUE (accusé serveur) ────────────────────────────────
+      // AVANT, les 3 écritures étaient en ctx.waitUntil (fire-and-forget) :
+      // `{ok:true}` ne prouvait RIEN — un lead perdu se voyait quand même
+      // activé (faux succès, issue #1273). Ici l'écriture du lead est ATTENDUE
+      // et son accusé est exigé : sans `{ok:true}` du sink, PAS de token et
+      // PAS de succès (fail-closed). Le sink déduplique par email → un
+      // réessai de l'hôtelier ne crée jamais de doublon.
+      const leadPayload = {
+        type: "email_signup",
+        email,
+        source: "b2b_trial",
+        island: islandNorm,
+        org: name,
+        marketing_consent: marketingConsent ? 1 : 0,
+        consent_v: marketingConsent ? CONSENT_VERSION : "",
+        consent_ts: consentTs,
+        consent_source: marketingConsent ? consentSource : ""
+      };
+      let leadSaved = false;
+      try {
+        const r = await fetch("https://script.google.com/macros/s/AKfycbwkV1tQSEmrZ_zFPcIHBXh1EidFy16z72lx6ztABtVp4Ae3AikFHeGwN6JFMccbpoU07w/exec", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(leadPayload) });
+        const j = r.ok ? await r.json().catch(() => null) : null;
+        leadSaved = !!(j && j.ok === true);
+      } catch (e) {
+        leadSaved = false;
+      }
+      if (!leadSaved) {
+        // Aucun accusé → aucun token, aucun faux succès (message sans PII).
+        console.log("b2b_trial: lead non confirmé par le sink — refus fail-closed");
+        return new Response(JSON.stringify({ ok: false, error: "lead_not_persisted" }), { status: 503, headers: cors(request) });
+      }
+      const token = await widgetSign(env, { exp: Math.floor(Date.now() / 1e3) + 30 * 86400, type: "b2b_pro" });
       const accessUrl = `https://${domain}/?k=${token}${beach ? `&beach=${beach}` : ""}${name ? `&name=${encodeURIComponent(name)}` : ""}`;
       const title = lang === "en" ? "Your PRO trial is active" : "Ton essai PRO est actif";
       const bodyText = lang === "en" ? `Hi ${name} Your 30-day PRO trial is ready.` : `Bonjour ${name} Ton essai PRO de 30 jours est actif.`;
       const cta = lang === "en" ? "Open my dashboard" : "Ouvrir mon espace";
       const html = `<div style="font-family:system-ui;max-width:520px;margin:0 auto;padding:20px;font-size:15px;color:#1a1a1a"><h2 style="margin:0 0 12px;color:#0D1E1C">${title}</h2><p>${bodyText}</p><p><a href="${accessUrl}" style="display:inline-block;background:linear-gradient(135deg,#FFC72C,#E8A800);color:#0D1E1C;font-weight:700;padding:14px 32px;border-radius:999px;text-decoration:none;font-size:16px">${cta} &rarr;</a></p></div>`;
+      // Email TRANSACTIONNEL + télémétrie : best-effort (ce ne sont pas la
+      // preuve de persistance — c'est l'écriture du lead ci-dessus qui l'est).
       ctx.waitUntil(resendEmail(env, `Sargasses Pro <alerte@${domain}>`, [email], title, html).catch(() => {
-      }));
-      ctx.waitUntil(fetch("https://script.google.com/macros/s/AKfycbwkV1tQSEmrZ_zFPcIHBXh1EidFy16z72lx6ztABtVp4Ae3AikFHeGwN6JFMccbpoU07w/exec", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "email_signup", email, source: "b2b_trial", island: islandNorm, org: name }) }).catch(() => {
       }));
       ctx.waitUntil(supa(env, "analytics_events", "POST", { event: "b2b_trial_started", params: { org: name, beach }, island: islandNorm }).catch(() => {
       }));
-      return new Response(JSON.stringify({ ok: true, token, days: 30 }), { headers: cors(request) });
+      // Consentement marketing : on ne trace QUE l'opt-in explicite (sans envoi).
+      if (marketingConsent) {
+        ctx.waitUntil(supa(env, "analytics_events", "POST", { event: "b2b_marketing_consent", params: { consent: 1, v: CONSENT_VERSION, ts: consentTs, src: consentSource }, island: islandNorm }).catch(() => {
+        }));
+      }
+      return new Response(JSON.stringify({ ok: true, token, days: 30, persisted: true }), { headers: cors(request) });
     }
     if (path === "/api/b2b-meeting.php") {
       if (request.method !== "POST") return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers: cors(request) });
@@ -900,46 +1164,30 @@ var index_default = {
       const html = `<div style="font-family:system-ui;max-width:520px;margin:0 auto;padding:20px;font-size:15px;color:#1a1a1a"><h2>Nouvelle demande B2B \u2014 ${org}</h2><table style="width:100%;border-collapse:collapse"><tr><td style="padding:6px 0;font-weight:700;width:100px">Email</td><td>${email}</td></tr><tr><td style="padding:6px 0;font-weight:700">Organisation</td><td>${org}</td></tr><tr><td style="padding:6px 0;font-weight:700">Littoral</td><td>${littoral}</td></tr><tr><td style="padding:6px 0;font-weight:700">T\xE9l\xE9phone</td><td>${phone}</td></tr><tr><td style="padding:6px 0;font-weight:700">\xCEle</td><td>${island}</td></tr></table></div>`;
       ctx.waitUntil(resendEmail(env, "Sargasses B2B <alerte@sargasses-martinique.com>", ["contact@sargasses-martinique.com"], `Nouvelle demande B2B \u2014 ${org}`, html).catch(() => {
       }));
-      ctx.waitUntil(fetch("https://script.google.com/macros/s/AKfycbwkV1tQSEmrZ_zFPcIHBXh1EidFy16z72lx6ztABtVp4Ae3AikFHeGwN6JFMccbpoU07w/exec", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "email_signup", email, source: "b2b_territoire_meeting", island: island || "MQ", org }) }).catch(() => {
-      }));
-      return new Response(JSON.stringify({ ok: true }), { headers: cors(request) });
+      // PERSISTANCE ATTENDUE : la demande de RDV doit être enregistrée dans le
+      // sink AVANT d'accuser réception (sinon `{ok:true}` = faux succès et le
+      // prospect est perdu — issue #1273). Échec → 503, le front réessaie.
+      let meetingSaved = false;
+      try {
+        const r = await fetch("https://script.google.com/macros/s/AKfycbwkV1tQSEmrZ_zFPcIHBXh1EidFy16z72lx6ztABtVp4Ae3AikFHeGwN6JFMccbpoU07w/exec", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "email_signup", email, source: "b2b_territoire_meeting", island: island || "MQ", org }) });
+        const j = r.ok ? await r.json().catch(() => null) : null;
+        meetingSaved = !!(j && j.ok === true);
+      } catch (e) {
+        meetingSaved = false;
+      }
+      if (!meetingSaved) {
+        console.log("b2b_meeting: demande non confirmée par le sink — refus fail-closed");
+        return new Response(JSON.stringify({ ok: false, error: "lead_not_persisted" }), { status: 503, headers: cors(request) });
+      }
+      return new Response(JSON.stringify({ ok: true, persisted: true }), { headers: cors(request) });
     }
     if (path === "/api/b2b-create-checkout.php") {
       if (request.method !== "POST") return new Response(JSON.stringify({ error: "POST only" }), { status: 405, headers: cors(request) });
-      if (!await rateLimit(env, "b2b_checkout", 100)) return new Response(JSON.stringify({ error: "rate_limited" }), { status: 429, headers: cors(request) });
-      const input = await request.json();
-      if (!input.prospect_id || !input.concierge_id || !input.email) {
-        return new Response(JSON.stringify({ error: "prospect_id, concierge_id, email required" }), { status: 400, headers: cors(request) });
-      }
-      try {
-        const apiKey = env.MOLLIE_API_KEY;
-        const plan = B2B_PLANS.brief_monthly;
-        const customers = await mollieReq("GET", "v2/customers?limit=50", apiKey);
-        let cid = null;
-        for (const c of customers._embedded?.customers || []) {
-          if (c.email === input.email) {
-            cid = c.id;
-            break;
-          }
-        }
-        if (!cid) {
-          const nc = await mollieReq("POST", "v2/customers", apiKey, { email: input.email, name: input.name || "", metadata: { source: "b2b_concierge_checkout" } });
-          cid = nc.id;
-        }
-        const host = request.headers.get("Host") || ALLOWED_HOSTS[0];
-        const subscription = await mollieReq("POST", `v2/customers/${cid}/subscriptions`, apiKey, {
-          amount: { value: plan.amount.toFixed(2), currency: plan.currency },
-          description: plan.description,
-          webhookUrl: `https://${host}/api/mollie-webhook`,
-          metadata: { source: "b2b_concierge", prospect_id: input.prospect_id, concierge_id: input.concierge_id, plan: "brief_monthly" },
-          interval: plan.interval
-        });
-        const checkoutUrl = subscription._links?.checkout?.href || null;
-        await supa(env, "b2b_payments", "POST", { prospect_id: input.prospect_id, concierge_id: input.concierge_id, amount: plan.amount, status: "pending", mollie_payment_id: subscription.id });
-        return new Response(JSON.stringify({ checkoutUrl, customerId: cid, subscriptionId: subscription.id }), { headers: cors(request) });
-      } catch (e) {
-        return new Response(JSON.stringify({ error: e.message }), { status: 500, headers: cors(request) });
-      }
+      const host = requestHost(request);
+      return new Response(JSON.stringify({ error: "use_pricing_page", url: "https://" + host + "/pro/pricing/" }), {
+        status: 410,
+        headers: { ...cors(request), "Cache-Control": "no-store" }
+      });
     }
     if (path === "/api/b2b-contacts.php" || path === "/api/b2b-events.php" || path === "/api/b2b-scores.php" || path === "/api/b2b-forecast-delivery.php") {
       return new Response(JSON.stringify({ error: "endpoint_retired" }), {
@@ -959,11 +1207,21 @@ var index_default = {
       return new Response(JSON.stringify({ error: "not_found" }), { status: 404, headers: { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" } });
     }
     if (request.method === "GET" && path === "/api/b2b-paylinks.json") {
-      const host = request.headers.get("Host") || ALLOWED_HOSTS[0];
+      const host = requestHost(request);
+      // `value` + `reachable: true` = contrat exigé par selectB2bPaylink()
+      // (src/lib/b2b-paylink-offer.mjs, CTA annuel du paywall) ET urlFromCatalog()
+      // (scripts/automation/lib/b2b-paylinks.cjs, emails B2B). Sans EUX, le garde
+      // `reachable !== true` renvoie null → le CTA annuel ne s'affichait JAMAIS
+      // (retombée silencieuse /?pro=1) — mesuré 2026-11-26 : catalogue live
+      // publié avec amount/currency seuls. Preuve de vivacité du jour :
+      // GET /api/mollie-pay?plan=pro_annual → 200 · pro_annual_usd → 200.
+      // brief_annual / territory_annual restent ABSents : leur page de paiement
+      // répond 404 (plan hors B2B_PLANS) — le garde a raison de les cacher.
+      // Aucun prix touché : `value` est le MIROIR de `amount` (690 / 790).
       return new Response(JSON.stringify({
         links: {
-          pro_annual: { url: `https://${host}/api/mollie-pay?plan=pro_annual`, amount: 690, currency: "EUR" },
-          pro_annual_usd: { url: `https://${host}/api/mollie-pay?plan=pro_annual_usd`, amount: 790, currency: "USD" }
+          pro_annual: { url: `https://${host}/api/mollie-pay?plan=pro_annual`, amount: 690, currency: "EUR", value: "690.00", reachable: true },
+          pro_annual_usd: { url: `https://${host}/api/mollie-pay?plan=pro_annual_usd`, amount: 790, currency: "USD", value: "790.00", reachable: true }
         }
       }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...cors(request) } });
     }
@@ -1468,137 +1726,67 @@ async function handleMollie(request, env) {
   if (!await rateLimit(env, `mol_${action}`, 100)) return new Response(JSON.stringify({ error: "rate_limited" }), { status: 429, headers: h });
   try {
     const apiKey = env.MOLLIE_API_KEY;
-    const profileId = env.MOLLIE_PROFILE_ID || "pfl_t8KCk4Cm2C";
-    const host = request.headers.get("Host") || ALLOWED_HOSTS[0];
+    const host = requestHost(request);
     if (action === "create_payment") {
       if (String(body.pass || "") === "sos" || String(body.source || "") === "sos_plage") {
         return new Response(JSON.stringify({ error: "offre_indisponible" }), { status: 410, headers: h });
       }
-      const { pass, email, source, description, method: payMethod, cardToken, cents, amount: amountObj, locale, metadata: userMeta, applePayPaymentToken, redirectUrl: userRedirect, referredBy, myReferralCode, lang } = body;
-      let amount;
-      let amountVal;
-      let currency;
+      const { email, cents, amount: amountObj } = body;
+      // ── P0 money path : le SERVEUR décide du SKU, de la devise et du montant ──
+      // AVANT : un `pass` inconnu (ou ABSENT) court-circuitait l'allowlist
+      // (montant libre accepté jusqu'à 300 €) et le montant DÉBITÉ pouvait être
+      // dicté par le client. Le catalogue serveur est la seule autorité :
+      // SKU inconnu ou devise non vendue => 400, AUCUN appel Mollie.
+      const pass = String(body.pass || "").trim();
+      // Garde explicite (fail-closed) : un SKU inconnu n'atteint jamais la
+      // résolution d'offre, ni un appel Mollie, ni une écriture de metadata.
+      if (!Object.prototype.hasOwnProperty.call(PASS_PRICES, pass)) {
+        return new Response(JSON.stringify({ error: "Prix invalide", reason: "unknown_offer" }), { status: 400, headers: h });
+      }
+      const requestedCurrency = String(body.cur || body.currency || amountObj?.currency || "EUR").toUpperCase();
+      const offer = resolvePassOffer(pass, requestedCurrency);
+      // Le message d'erreur public reste « Prix invalide » (contrat affiché au
+      // client et déjà vérifié par les tests) ; `reason` porte le diagnostic
+      // technique pour les logs et la mesure.
+      if (!offer) return new Response(JSON.stringify({ error: "Prix invalide", reason: "unknown_offer" }), { status: 400, headers: h });
+      // Montant ANNONCÉ par le client : il doit concorder avec le catalogue.
+      // Le montant DÉBITÉ est celui du serveur, jamais celui du client.
+      let announcedCents = null;
       if (cents != null) {
-        const c = parseInt(cents);
-        if (c <= 0) throw new Error("cents invalide");
-        currency = (body.cur || "EUR").toUpperCase();
-        if (!["EUR", "USD"].includes(currency)) currency = "EUR";
-        amountVal = c / 100;
-        amount = { value: amountVal.toFixed(2), currency };
-      } else if (amountObj?.value && amountObj?.currency) {
-        amount = amountObj;
-        currency = amount.currency;
-        amountVal = parseFloat(amount.value);
-      } else throw new Error("cents ou amount requis");
-      // ── Grille de CRÉATION (fail-closed) ─────────────────────────────────
-      // AVANT : `if (pass && PASS_PRICES[pass]) … else if (!pass …)`. Un pass
-      // INCONNU (`sos`, retiré du parcours client, ou n'importe quelle chaîne
-      // arbitraire) NE PASSAIT dans aucune branche : AUCUN contrôle de prix
-      // n'était appliqué → un montant libre (0,01 €, 1 €, 999 €) pouvait être
-      // encaissé, sans jamais délivrer d'accès (argent sans service).
-      // Règle : pass connu → montant contrôlé ; pass inconnu → REFUS.
-      if (pass) {
-        if (!Object.prototype.hasOwnProperty.call(PASS_PRICES, pass)) throw new Error("Prix invalide");
-        const expected = PASS_PRICES[pass][currency];
-        if (expected !== null && Math.abs(amountVal - expected) >= 0.02) throw new Error("Prix invalide");
-        if (expected === null && (amountVal <= 0.5 || amountVal >= 50)) throw new Error("Prix invalide");
-      } else if (amountVal <= 0 || amountVal >= 300) throw new Error("Prix invalide");
-      const metadata = userMeta || {};
-      metadata.source = source || "unknown";
-      metadata.pass = pass || "";
-      metadata.email = email || "";
-      metadata.lang = lang || "fr";
-      if (referredBy) metadata.referredBy = referredBy;
-      if (myReferralCode) metadata.myReferralCode = myReferralCode;
-      let userId = null;
-      if (body.authToken) {
-        const sess = await authVerify(env, String(body.authToken));
-        if (sess) userId = String(sess.uid);
+        const c = parseInt(cents, 10);
+        if (!Number.isFinite(c) || c <= 0) return new Response(JSON.stringify({ error: "Prix invalide", reason: "invalid_amount" }), { status: 400, headers: h });
+        announcedCents = c;
+      } else if (amountObj && amountObj.value != null) {
+        const v = Number.parseFloat(amountObj.value);
+        if (!Number.isFinite(v)) return new Response(JSON.stringify({ error: "Prix invalide", reason: "invalid_amount" }), { status: 400, headers: h });
+        announcedCents = Math.round(v * 100);
       }
-      if (!userId && email && String(email).includes("@")) {
-        const u = await userUpsert(env, String(email).toLowerCase().trim(), "email", null);
-        if (u) userId = u.id;
+      const allowedCents = passCentsAllowlist(pass)[offer.currency] || [];
+      if (announcedCents != null && !allowedCents.some((n) => Math.abs(announcedCents - n) <= 2)) {
+        return new Response(JSON.stringify({ error: "Prix invalide", reason: "price_mismatch" }), { status: 400, headers: h });
       }
-      if (userId) metadata.user_id = userId;
-      const kind = pass ? "pass" : "pro";
-      const returnRef = crypto.randomUUID();
-      const backUrl = userRedirect || `https://${host}/?paid=1&kind=${kind}&email=${encodeURIComponent(email || "")}&plan=${encodeURIComponent(pass || "annual")}`;
-      metadata.return_ref = returnRef;
-      const redirectUrl = `https://${host}/api/mollie-return?ref=${encodeURIComponent(returnRef)}`;
-      if (pass && email) {
-        const idemKey = `mol_${await hashString(email + "|" + pass)}`;
-        const ex = await kv(env).get(idemKey);
-        if (ex) throw new Error("Paiement d\xE9j\xE0 en cours.");
-        await kv(env).put(idemKey, "1", { expirationTtl: 60 });
+      // Email obligatoire : sans email, le grant durable ne peut être rattaché
+      // à personne => argent payé sans accès livré (trou de confiance).
+      const normalizedEmail = String(email || "").trim().toLowerCase();
+      if (!EMAIL_RE.test(normalizedEmail)) {
+        return new Response(JSON.stringify({ error: "Email invalide", reason: "invalid_email" }), { status: 400, headers: h });
       }
-      const pd = { amount, description: description || (pass ? `Sargasses Pass ${pass}` : "Sargasses"), redirectUrl, webhookUrl: `https://${host}/api/mollie-webhook`, metadata, locale: locale || (currency === "USD" ? "en_US" : "fr_FR") };
-      if (applePayPaymentToken) pd.applePayPaymentToken = applePayPaymentToken;
-      if (cardToken) pd.cardToken = cardToken;
-      if (payMethod) pd.method = payMethod;
-      const payment = await mollieReq("POST", "v2/payments", apiKey, pd);
-      await kv(env).put(`mol_return_${returnRef}`, JSON.stringify({ paymentId: payment.id, back: backUrl }), { expirationTtl: 14 * 86400 });
-      return new Response(JSON.stringify({ checkoutUrl: payment._links?.checkout?.href || null, paymentId: payment.id, user_id: userId || null }), { headers: h });
+      const stripeCheckout = await stripeLinkCheckout(env, { pass, currency: offer.currency, email: normalizedEmail, days: offer.days, amount: offer.amount });
+      if (!stripeCheckout) {
+        return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_mollie_fallback" }), { status: 503, headers: h });
+      }
+      return new Response(JSON.stringify(stripeCheckout), { headers: h });
     }
     if (action === "create_subscription") {
-      const { plan: rawPlan, hosted = true, customerId, email, name, mandateId, method: payMethod, metadata: userMeta } = body;
+      const { plan: rawPlan, email } = body;
       const planKey = normalizePlanKey(rawPlan);
       const b2c = B2C_SUB_PLANS[planKey];
       const b2b = B2B_PLANS[planKey];
       if (!b2c && !b2b) throw new Error(`Plan inconnu: ${rawPlan || ""}`);
       const plan = b2c || b2b;
-      let cid = customerId;
-      if (!cid && email) {
-        const customers = await mollieReq("GET", "v2/customers?limit=50", apiKey);
-        const existing = (customers._embedded?.customers || []).find((c) => c.email === email);
-        if (existing) cid = existing.id;
-        else {
-          const nc = await mollieReq("POST", "v2/customers", apiKey, { email, name: name || "", metadata: { source: b2c ? "b2c_premium_signup" : "b2b_monthly_signup" } });
-          cid = nc.id;
-        }
-      }
-      if (!cid) throw new Error("customerId ou email requis");
-      if (mandateId) {
-        const sub = await mollieReq("POST", `v2/customers/${cid}/subscriptions`, apiKey, {
-          amount: { value: Number(plan.amount).toFixed(2), currency: plan.currency },
-          description: plan.description,
-          webhookUrl: `https://${host}/api/mollie-webhook`,
-          metadata: { ...userMeta || {}, source: b2c ? "premium_subscription" : "b2b_monthly", plan: planKey, email: email || "", pass: b2c ? b2c.pass : "" },
-          interval: plan.interval || "1 month",
-          mandateId,
-          ...payMethod ? { method: payMethod } : {}
-        });
-        const result = { subscriptionId: sub.id, customerId: cid, status: sub.status };
-        if (hosted && sub._links?.checkout?.href) result.checkoutUrl = sub._links.checkout.href;
-        return new Response(JSON.stringify(result), { headers: h });
-      }
-      const isAnnualB2B = !!(b2b && !b2b.interval);
-      const returnRef = crypto.randomUUID();
-      const metadata = {
-        ...userMeta || {},
-        source: b2c ? (body.source || "premium_subscription") : isAnnualB2B ? "b2b_annual" : "b2b_first",
-        plan: planKey,
-        email: email || "",
-        pass: b2c ? b2c.pass : "",
-        lang: body.lang || "fr",
-        customerId: cid,
-        interval: plan.interval || "",
-        return_ref: returnRef
-      };
-      const backUrl = `https://${host}/?paid=1&kind=${b2c ? "pass" : "pro"}&email=${encodeURIComponent(email || "")}&plan=${encodeURIComponent(planKey)}`;
-      const pd = {
-        amount: { value: Number(plan.amount).toFixed(2), currency: plan.currency },
-        description: plan.description,
-        redirectUrl: `https://${host}/api/mollie-return?ref=${encodeURIComponent(returnRef)}`,
-        webhookUrl: `https://${host}/api/mollie-webhook`,
-        metadata,
-        locale: body.locale || "fr_FR",
-        customerId: cid
-      };
-      if (!isAnnualB2B) pd.sequenceType = "first";
-      if (payMethod) pd.method = payMethod;
-      const payment = await mollieReq("POST", "v2/payments", apiKey, pd);
-      await kv(env).put(`mol_return_${returnRef}`, JSON.stringify({ paymentId: payment.id, back: backUrl }), { expirationTtl: 14 * 86400 });
-      return new Response(JSON.stringify({ checkoutUrl: payment._links?.checkout?.href || null, paymentId: payment.id, customerId: cid, user_id: null }), { headers: h });
+      const stripePlan = await stripeLinkCheckout(env, { pass: planKey, currency: plan.currency, email: String(email || "").trim().toLowerCase(), days: plan.interval ? 30 : 365, amount: Number(plan.amount) });
+      if (!stripePlan) return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_mollie_fallback" }), { status: 503, headers: h });
+      return new Response(JSON.stringify(stripePlan), { headers: h });
     }
     if (action === "payment_status") {
       const paymentId = String(body.paymentId || "").trim();
@@ -1608,7 +1796,11 @@ async function handleMollie(request, env) {
       if (!/^tr_[A-Za-z0-9]+$/.test(paymentId)) return new Response(JSON.stringify({ error: "invalid_payment_id" }), { status: 400, headers: h });
       const p = await mollieReq("GET", `v2/payments/${paymentId}`, apiKey);
       const status = p.status || "unknown";
-      const paid = ["paid", "settled"].includes(status);
+      // Un paiement de TEST (`mode:"test"`) ne débloque JAMAIS Premium : le
+      // front déverrouille sur `paid` (src/PremiumModal.jsx). L'état
+      // autoritatif est relu auprès de l'API Mollie, jamais pris du client.
+      const isTestMode = String(p.mode || "") === "test";
+      const paid = !isTestMode && ["paid", "settled"].includes(status);
       // ── Contrôle du PROPRIÉTAIRE (P0 2026-11-09) ─────────────────────────
       // La redirection navigateur ne vaut RIEN : l'état est relu auprès de
       // l'API Mollie. Mais `payment_status` ne doit pas devenir une source de
@@ -1631,7 +1823,7 @@ async function handleMollie(request, env) {
           grant = { granted: false, error: String(err?.message || err).slice(0, 80) };
         }
       }
-      const out = { paid, status, paymentId, terminal: ["canceled", "expired", "failed"].includes(status), granted, grant };
+      const out = { paid, status, paymentId, mode: p.mode || null, terminal: ["canceled", "expired", "failed"].includes(status), granted, grant };
       // Fin d'accès servie au client : la durée vient de la grille serveur.
       const passKey = String(metadata.pass || "");
       if (granted && passKey && PASS_DURATIONS[passKey]) {
@@ -1727,6 +1919,17 @@ __name(handleMollie, "handleMollie");
 //      AVANT tout marqueur KV. Un marqueur pose sans grant durable = argent
 //      paye sans droit servi, et plus de rejeu possible.
 // ─────────────────────────────────────────────────────────────────────────────
+function deriveSnapshotEvent(resource, snapshot) {
+  if (resource === "refund") {
+    const status = String(snapshot?.status || "").trim();
+    return status ? `refund.${status}` : "";
+  }
+  if (resource === "chargeback") {
+    return snapshot?.reversedAt ? "chargeback.reversed" : "chargeback.received";
+  }
+  return "";
+}
+__name(deriveSnapshotEvent, "deriveSnapshotEvent");
 function parseMollieWebhook(request, raw) {
   const contentType = String(request.headers.get("content-type") || "").toLowerCase();
   if (contentType.includes("application/x-www-form-urlencoded")) {
@@ -1738,6 +1941,10 @@ function parseMollieWebhook(request, raw) {
       generation: "classic",
       eventId: id,
       entityId: id,
+      // Format Classique : le corps ne contient que l'identifiant du
+      // paiement. Un remboursement/chargeback est detecte plus tard sur
+      // l'etat AUTORITATIF du paiement (amountRefunded / amountChargedBack).
+      paymentId: resource === "payment" ? id : "",
       resource,
       event,
       type: event,
@@ -1751,27 +1958,79 @@ function parseMollieWebhook(request, raw) {
     data = null;
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) {
-    return { generation: "unknown", eventId: "", entityId: "", resource: "", event: "", type: "", malformed: true };
+    return { generation: "unknown", eventId: "", entityId: "", paymentId: "", resource: "", event: "", type: "", malformed: true };
   }
   const eventId = String(data.id || "").trim();
-  const type = String(data.type || "").trim();
+  let type = String(data.type || "").trim();
+  const rawResource = String(data.resource || "").trim();
+  let resource = rawResource;
   let entityId = String(data.entityId || data.entity_id || "").trim();
+  let paymentId = String(data.paymentId || data.payment_id || "").trim();
+  const embedded = data._embedded && typeof data._embedded === "object" && data._embedded.entity && typeof data._embedded.entity === "object"
+    ? data._embedded.entity
+    : null;
+
+  // Enveloppe Next-gen : { resource:"event", id:"event_...", type,
+  // entityId, _embedded.entity }. L'entite embarquee porte le vrai
+  // identifiant et, pour un remboursement/chargeback, le paymentId.
+  if (resource === "event") {
+    const prefix = type.split(".")[0];
+    resource = ["payment", "subscription", "refund", "chargeback"].includes(prefix)
+      ? prefix
+      : String(embedded?.resource || "").trim();
+    if (!entityId && embedded?.id) entityId = String(embedded.id).trim();
+    if (!paymentId && embedded?.paymentId) paymentId = String(embedded.paymentId).trim();
+  } else if (resource === "refund" || resource === "chargeback") {
+    // Snapshot direct (webhook d'entite Refunds/Chargebacks API) : le corps
+    // EST l'entite, sans champ `type`. On derive l'evenement du statut.
+    if (!entityId) entityId = eventId;
+    if (!type) type = deriveSnapshotEvent(resource, data);
+  } else if (!resource) {
+    const prefix = type.split(".")[0];
+    if (["payment", "subscription", "refund", "chargeback"].includes(prefix)) resource = prefix;
+  }
+
   // Un identifiant d'evenement ("event_xxx") n'est JAMAIS un identifiant
   // d'entite ("tr_xxx" / "sub_xxx") : on ne confond pas les deux.
-  if (!entityId && /^(tr|sub)_/.test(eventId)) entityId = eventId;
-  const resource = String(data.resource || (type.startsWith("subscription.") ? "subscription" : type.startsWith("payment.") ? "payment" : "")).trim();
+  if (!entityId && /^(tr|sub|re|chb)_/.test(eventId)) entityId = eventId;
+  if (!paymentId && resource === "payment") paymentId = entityId;
+
+  const isNegativeResource = resource === "refund" || resource === "chargeback";
   return {
     generation: "nextgen",
     eventId,
     entityId,
+    paymentId,
     resource,
     event: type,
     type,
-    malformed: !eventId || !type || !entityId
+    malformed: isNegativeResource ? !eventId || !paymentId : !eventId || !type || !entityId
   };
 }
 __name(parseMollieWebhook, "parseMollieWebhook");
 function classifyPayment(metadata) {
+  // La classification vient EXCLUSIVEMENT de `offer_kind`, écrit par le
+  // SERVEUR à la création du paiement. Avant, elle dérivait de
+  // `metadata.source` / `metadata.plan` — deux champs choisis par le client :
+  // `source:"b2b_annual"` + `plan:"brief_monthly"` + 29 € suffisaient à
+  // obtenir 365 JOURS d'accès B2B (l'offre annuelle approuvée coûte 690 €).
+  const kind = String(metadata?.offer_kind || "");
+  if (kind === "b2b_annual") return "b2b_annual";
+  if (kind === "b2b_first") return "b2b_first";
+  if (kind === "b2b_subscription") return "b2b_subscription_only";
+  if (kind === "b2b_onboarding") return "b2b_onboarding";
+  if (kind === "b2c_subscription" || kind === "b2c_pass") return "b2c";
+  // Paiement créé AVANT le correctif : aucun `offer_kind`. La source ne
+  // sélectionne plus AUCUN chemin de livraison B2B « annuel » ou « premier »
+  // sur la seule foi d'un champ client. On conserve les canaux historiques
+  // pour ne pas laisser de l'argent DÉJÀ encaissé sans accès livré, mais le
+  // droit reste dérivé du CATALOGUE du plan (durée) et le MONTANT reste
+  // validé contre ce même plan : un `offer_kind`/`source` « annuel » sur un
+  // plan MENSUEL est refusé (cf. `offer_kind_plan_mismatch`).
+  // Un pass B2C LÉGITIME reste B2C : une source forgée ne doit pas priver
+  // l'acheteur de l'accès qu'il a payé (ni le transformer en 365 jours).
+  const pass = String(metadata?.pass || "");
+  if (pass && Object.prototype.hasOwnProperty.call(FULFILL_PRICES, pass)) return "b2c";
   const source = String(metadata?.source || "");
   if (source === "b2b_annual" || source === "b2b_espace_annual") return "b2b_annual";
   if (source === "b2b_first" || source === "b2b_espace_monthly") return "b2b_first";
@@ -1827,6 +2086,360 @@ function validateB2BAmount(payment, planKey) {
 }
 __name(validateB2BAmount, "validateB2BAmount");
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+async function handleB2BLead(request, env) {
+  const headers = { ...cors(request), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(request) });
+  if (request.method !== "POST") return new Response(JSON.stringify({ ok: false, error: "method_not_allowed" }), { status: 405, headers });
+  let body = {};
+  try { body = await request.json(); } catch (_) {
+    return new Response(JSON.stringify({ ok: false, error: "invalid_json" }), { status: 400, headers });
+  }
+  const email = String(body.email || "").trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return new Response(JSON.stringify({ ok: false, error: "invalid_email" }), { status: 400, headers });
+  const host = requestHost(request);
+  const region = String(body.region || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 32) || host;
+  const organization = String(body.organization || "").replace(/[<>]/g, "").trim().slice(0, 120);
+  const row = { email, domain: host, region, status: "new" };
+  if (organization) row.organization = organization;
+  let saved = await supa(env, "b2b_leads", "POST", row);
+  if (saved == null && organization) {
+    delete row.organization;
+    saved = await supa(env, "b2b_leads", "POST", row);
+  }
+  if (saved == null) return new Response(JSON.stringify({ ok: false, error: "not_stored" }), { status: 503, headers });
+  return new Response(JSON.stringify({ ok: true, stored: "b2b_leads" }), { headers });
+}
+__name(handleB2BLead, "handleB2BLead");
+const STRIPE_LIVE_LINKS = {
+  trip7_eur: { url: "https://buy.stripe.com/8x2dR95oa5S1awpbfiebu00", amount: 799, currency: "eur", kind: "b2c", pass: "trip7", days: 7 },
+  trip7_usd: { url: "https://buy.stripe.com/28EcN5bMyfsB5c53MQebu01", amount: 899, currency: "usd", kind: "b2c", pass: "trip7", days: 7 },
+  p30_eur: { url: "https://buy.stripe.com/8x200jg2O6W56g997aebu02", amount: 1499, currency: "eur", kind: "b2c", pass: "p30", days: 30 },
+  p30_usd: { url: "https://buy.stripe.com/9B69ATbMycgpeMFabeebu03", amount: 1699, currency: "usd", kind: "b2c", pass: "p30", days: 30 },
+  season_eur: { url: "https://buy.stripe.com/4gMcN55oagwF4816Z2ebu04", amount: 2499, currency: "eur", kind: "b2c", pass: "season", days: 210 },
+  season_usd: { url: "https://buy.stripe.com/4gM28r8AmfsB481eruebu05", amount: 2799, currency: "usd", kind: "b2c", pass: "season", days: 210 },
+  pro_monthly_eur: { url: "https://buy.stripe.com/4gM28rcQCeox7kd6Z2ebu06", amount: 7900, currency: "eur", kind: "b2b", plan: "pro_monthly", days: 30 },
+  pro_monthly_usd: { url: "https://buy.stripe.com/cNi4gzdUGbcl1ZTcjmebu07", amount: 8900, currency: "usd", kind: "b2b", plan: "pro_monthly_usd", days: 30 },
+  pro_annual_eur: { url: "https://buy.stripe.com/cNifZhcQC1BL1ZTbfiebu08", amount: 69000, currency: "eur", kind: "b2b", plan: "pro_annual", days: 365 },
+  pro_annual_usd: { url: "https://buy.stripe.com/cNi8wP4k6gwF33X4QUebu09", amount: 79000, currency: "usd", kind: "b2b", plan: "pro_annual_usd", days: 365 }
+};
+function stripeSpec(pass, currency) {
+  const raw = String(pass || "");
+  if (STRIPE_LIVE_LINKS[raw]) return STRIPE_LIVE_LINKS[raw];
+  const key = raw + "_" + (String(currency || "").toUpperCase() === "USD" ? "usd" : "eur");
+  return STRIPE_LIVE_LINKS[key] || null;
+}
+__name(stripeSpec, "stripeSpec");
+function stripePriceKey(metadata, amount, currency) {
+  const meta = metadata && typeof metadata === "object" ? metadata : {};
+  const fromMeta = typeof meta.price_key === "string" ? meta.price_key : "";
+  const cur = String(currency || "").toLowerCase();
+  const cents = Number(amount);
+  let fromAmount = "";
+  for (const [key, row] of Object.entries(STRIPE_LIVE_LINKS)) {
+    if (row.amount === cents && row.currency === cur) fromAmount = key;
+  }
+  if (fromMeta && !STRIPE_LIVE_LINKS[fromMeta]) return { error: "unknown_price_key" };
+  if (fromMeta && fromAmount && fromMeta !== fromAmount) return { error: "price_key_mismatch" };
+  const priceKey = fromMeta || fromAmount;
+  if (!priceKey) return { error: "unknown_amount" };
+  return { priceKey, spec: STRIPE_LIVE_LINKS[priceKey] };
+}
+__name(stripePriceKey, "stripePriceKey");
+async function stripeLinkCheckout(env, opts) {
+  const spec = stripeSpec(opts.pass, opts.currency);
+  if (!spec) return null;
+  const orderId = crypto.randomUUID();
+  const url = new URL(spec.url);
+  url.searchParams.set("client_reference_id", orderId);
+  if (opts.email && String(opts.email).includes("@")) url.searchParams.set("prefilled_email", String(opts.email).trim());
+  try {
+    await kv(env).put("stripe_order_" + orderId, JSON.stringify({ state: "pending", email: opts.email || "", currency: spec.currency }), { expirationTtl: 14 * 86400 });
+  } catch (_) {}
+  return { checkoutUrl: url.toString(), provider: "stripe_link", orderId, amount: { value: (spec.amount / 100).toFixed(2), currency: spec.currency.toUpperCase() }, pass: spec.pass || spec.plan, days: spec.days };
+}
+__name(stripeLinkCheckout, "stripeLinkCheckout");
+async function stripeSignatureOk(payload, header, secret) {
+  const items = String(header || "").split(",");
+  let t = "";
+  const v1 = [];
+  for (const item of items) {
+    const i = item.indexOf("=");
+    if (i < 0) continue;
+    const k = item.slice(0, i).trim();
+    const v = item.slice(i + 1).trim();
+    if (k === "t") t = v;
+    if (k === "v1") v1.push(v);
+  }
+  if (!t || !v1.length || !secret) return false;
+  const age = Math.abs(Date.now() / 1000 - Number(t));
+  if (!Number.isFinite(age) || age > 300) return false;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, enc.encode(t + "." + payload));
+  const hex = Array.from(new Uint8Array(mac)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return v1.some((sig) => sig.length === hex.length && sig === hex);
+}
+__name(stripeSignatureOk, "stripeSignatureOk");
+function stripeCorrelation(obj, eventId) {
+  const ref = obj && (obj.client_reference_id || obj.id);
+  return String(ref || eventId || "").slice(0, 80);
+}
+__name(stripeCorrelation, "stripeCorrelation");
+function stripeTrack(env, name, fields) {
+  const params = {
+    livemode: fields.livemode === true,
+    correlation_id: String(fields.correlation_id || "").slice(0, 80),
+    price_key: fields.price_key || null,
+    reason: fields.reason || null
+  };
+  return supa(env, "analytics_events", "POST", { event: name, params, island: "stripe" }).catch(() => {});
+}
+__name(stripeTrack, "stripeTrack");
+const STRIPE_CLIENT_EVENTS = new Set(["pricing_view", "CTA_click", "checkout_started"]);
+async function handleStripeTrack(request, env) {
+  if (request.method !== "POST") return new Response(null, { status: 405 });
+  let data = {};
+  try { data = await request.json(); } catch (_) { data = {}; }
+  const event = String(data.event || "");
+  if (!STRIPE_CLIENT_EVENTS.has(event)) return new Response(null, { status: 204 });
+  const correlation = String(data.correlation_id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
+  const priceKey = typeof data.price_key === "string" ? data.price_key.slice(0, 40) : null;
+  await stripeTrack(env, event, { livemode: data.livemode === true, correlation_id: correlation, price_key: priceKey });
+  return new Response(null, { status: 204 });
+}
+__name(handleStripeTrack, "handleStripeTrack");
+function stripeMeta(obj) {
+  if (!obj || typeof obj !== "object") return {};
+  if (obj.metadata && Object.keys(obj.metadata).length) return obj.metadata;
+  const parent = obj.parent && obj.parent.subscription_details && obj.parent.subscription_details.metadata;
+  if (parent && Object.keys(parent).length) return parent;
+  const lines = obj.lines && Array.isArray(obj.lines.data) ? obj.lines.data : [];
+  for (const line of lines) {
+    if (line && line.metadata && Object.keys(line.metadata).length) return line.metadata;
+  }
+  return {};
+}
+__name(stripeMeta, "stripeMeta");
+function stripeMoney(obj) {
+  const item = obj.items && Array.isArray(obj.items.data) ? obj.items.data[0] : null;
+  const price = item && (item.price || item.plan);
+  const amount = obj.amount_total != null ? obj.amount_total : obj.amount_paid != null ? obj.amount_paid : obj.plan && obj.plan.amount != null ? obj.plan.amount : price && price.unit_amount != null ? price.unit_amount : null;
+  const currency = obj.currency || (obj.plan && obj.plan.currency) || (price && price.currency) || "";
+  return { amount, currency };
+}
+__name(stripeMoney, "stripeMoney");
+function stripeEmail(obj) {
+  return String(
+    obj.customer_details && obj.customer_details.email
+    || obj.customer_email
+    || (obj.metadata && obj.metadata.email)
+    || ""
+  ).trim().toLowerCase();
+}
+__name(stripeEmail, "stripeEmail");
+async function stripeEndAccess(env, grantId) {
+  const id = String(grantId || "");
+  if (!id) return false;
+  await revokeB2CAccess(env, id, "stripe_end");
+  await supaExec(env, "payment_grants", "PATCH", { expires_at: new Date().toISOString() }, "?subscription_id=eq." + encodeURIComponent(id) + "&type=eq.b2b_pro");
+  const prev = await kv(env).get("stripe_session_" + id);
+  let rec = { state: "ended", accessUrl: null, livemode: true };
+  try { if (prev) rec = Object.assign(JSON.parse(prev), { state: "ended", accessUrl: null }); } catch (_) {}
+  await kv(env).put("stripe_session_" + id, JSON.stringify(rec), { expirationTtl: 400 * 86400 });
+  return true;
+}
+__name(stripeEndAccess, "stripeEndAccess");
+function stripeLiveSecret(env) {
+  const key = String(env && env.STRIPE_SECRET_KEY || "");
+  return /^sk_live_|^rk_live_/.test(key) ? key : "";
+}
+__name(stripeLiveSecret, "stripeLiveSecret");
+async function stripePortalUrl(env, customerId, returnUrl) {
+  const key = stripeLiveSecret(env);
+  const customer = String(customerId || "");
+  if (!key || !customer.startsWith("cus_")) return null;
+  const body = new URLSearchParams({ customer, return_url: returnUrl });
+  const response = await fetch("https://api.stripe.com/v1/billing_portal/sessions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + key, "Content-Type": "application/x-www-form-urlencoded" },
+    body
+  });
+  if (!response.ok) return null;
+  const data = await response.json().catch(() => null);
+  return data && typeof data.url === "string" && data.url.startsWith("https://") ? data.url : null;
+}
+__name(stripePortalUrl, "stripePortalUrl");
+function proWidgetSnippet(host, token) {
+  const src = "https://" + host + "/widget/embed/?k=" + encodeURIComponent(token);
+  return '<iframe src="' + src + '" width="100%" height="168" style="border:0;width:100%" title="Sargasses"></iframe>';
+}
+__name(proWidgetSnippet, "proWidgetSnippet");
+async function sendStripeProEmail(env, options) {
+  const opts = options || {};
+  const email = String(opts.email || "").trim();
+  const token = String(opts.token || "");
+  const grantId = String(opts.grantId || "").trim();
+  if (!email || !token || !grantId) return { sent: false, reason: "missing_email_or_token" };
+  if (!env.RESEND_API_KEY) return { sent: false, reason: "resend_key_missing" };
+  const markerKey = "stripe_pro_mail_" + grantId;
+  if (await kv(env).get(markerKey)) return { sent: false, reason: "already_delivered" };
+  const host = String(opts.host || ALLOWED_HOSTS[0]).toLowerCase().replace(/^www\./, "");
+  const lang = host.includes("miami") || host.includes("puntacana") ? "en" : host.includes("cancun") || host.includes("tulum") ? "es" : "fr";
+  const accessUrl = "https://" + host + "/pro/espace/?k=" + encodeURIComponent(token);
+  const snippet = proWidgetSnippet(host, token);
+  let portal = null;
+  try { portal = await stripePortalUrl(env, opts.customerId, "https://" + host + "/pro/pricing/"); } catch (_) { portal = null; }
+  const subject = lang === "en" ? "Sargassum Pro — your access" : lang === "es" ? "Sargassum Pro — tu acceso" : "Sargasses Pro — votre accès";
+  const lead = lang === "en" ? "Your Pro payment is confirmed. This email is the access." : lang === "es" ? "Tu pago Pro está confirmado. Este correo es el acceso." : "Votre paiement Pro est confirmé. Cet e-mail est l'accès.";
+  const open = lang === "en" ? "Open Pro access" : lang === "es" ? "Abrir el acceso Pro" : "Ouvrir l'accès Pro";
+  const widgetLabel = lang === "en" ? "Paste this widget code on the hotel website:" : lang === "es" ? "Pega este código del widget en el sitio del hotel:" : "Collez ce code du widget sur le site de l'hôtel :";
+  const manage = portal
+    ? (lang === "en" ? "Manage or cancel the subscription: " : lang === "es" ? "Gestiona o cancela la suscripción: " : "Gérer ou résilier l'abonnement : ")
+    : (lang === "en" ? "To manage or cancel, reply to this email. Support is by email only." : lang === "es" ? "Para gestionar o cancelar, responde a este correo. El soporte es solo por correo." : "Pour gérer ou résilier, répondez à cet e-mail. Le support se fait uniquement par e-mail.");
+  const portalHtml = portal ? `<p>${manage}<a href="${portal}">${portal}</a></p>` : `<p>${manage}</p>`;
+  const html = `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:20px;color:#1a1408;line-height:1.5"><p>${lead}</p><p><a href="${accessUrl}">${open}</a></p><p>${widgetLabel}</p><pre style="white-space:pre-wrap;background:#f6f1e6;padding:12px;border-radius:8px">${snippet.replace(/</g, "&lt;")}</pre>${portalHtml}</div>`;
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: "Sargasses Pro <alerte@" + host + ">", to: [email], subject, html })
+  });
+  if (!response.ok) throw new Error("resend_http_" + response.status);
+  await kv(env).put(markerKey, "sent", { expirationTtl: 400 * 86400 });
+  return { sent: true, portal: !!portal };
+}
+__name(sendStripeProEmail, "sendStripeProEmail");
+async function stripeGrantPaid(env, request, obj, priceKey, spec, livemode) {
+  const email = stripeEmail(obj);
+  if (!EMAIL_RE.test(email)) return { granted: false, reason: "missing_email" };
+  const grantId = String(obj.id || "");
+  if (!grantId) return { granted: false, reason: "missing_id" };
+  let accessUrl = null;
+  if (spec.kind === "b2c") {
+    await grantB2C(env, grantId, spec.pass, email, { price_key: priceKey, brand: "sargasses", provider: "stripe_link", livemode }, spec.currency.toUpperCase());
+  } else {
+    const granted = await grantB2B(env, String(obj.customer || email), spec.plan, grantId, spec.days, { metadata: { price_key: priceKey, brand: "sargasses", email, livemode } });
+    if (granted && granted.token) {
+      const host = requestHost(request);
+      accessUrl = "https://" + host + "/pro/espace/?k=" + encodeURIComponent(granted.token);
+      await sendStripeProEmail(env, { email, token: granted.token, grantId, host, customerId: obj.customer, planKey: spec.plan });
+    }
+  }
+  const record = { state: "paid", livemode: livemode === true, pass: spec.pass || null, plan: spec.plan || null, days: spec.days, accessUrl, price_key: priceKey };
+  const keys = ["stripe_session_" + grantId];
+  if (obj.client_reference_id) keys.push("stripe_order_" + String(obj.client_reference_id).slice(0, 200));
+  for (const key of keys) await kv(env).put(key, JSON.stringify(record), { expirationTtl: 400 * 86400 });
+  if (typeof obj.payment_intent === "string" && obj.payment_intent) await kv(env).put("stripe_pi_" + obj.payment_intent, grantId, { expirationTtl: 400 * 86400 });
+  if (typeof obj.subscription === "string" && obj.subscription) await kv(env).put("stripe_sub_" + obj.subscription, grantId, { expirationTtl: 400 * 86400 });
+  return { granted: true, price_key: priceKey };
+}
+__name(stripeGrantPaid, "stripeGrantPaid");
+async function handleStripeStatus(request, env) {
+  const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
+  if (request.method !== "GET") return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers });
+  const id = new URL(request.url).searchParams.get("session_id") || "";
+  if (!/^cs_[A-Za-z0-9_]+$/.test(id)) return new Response(JSON.stringify({ error: "invalid_session" }), { status: 400, headers });
+  const raw = await kv(env).get("stripe_session_" + id);
+  if (!raw) return new Response(JSON.stringify({ state: "pending" }), { headers });
+  let rec = {};
+  try { rec = JSON.parse(raw); } catch (_) { rec = {}; }
+  if (rec.state === "ended") return new Response(JSON.stringify({ state: "ended", livemode: rec.livemode === true }), { headers });
+  if (rec.state !== "paid" || rec.livemode !== true) return new Response(JSON.stringify({ state: "pending", livemode: rec.livemode === true }), { headers });
+  return new Response(JSON.stringify({ state: "paid", livemode: true, pass: rec.pass || null, plan: rec.plan || null, days: rec.days || null, accessUrl: rec.accessUrl || null }), { headers });
+}
+__name(handleStripeStatus, "handleStripeStatus");
+async function handleStripeWebhook(request, env) {
+  const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
+  if (request.method !== "POST") return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers });
+  const payload = await request.text();
+  const sig = request.headers.get("Stripe-Signature") || request.headers.get("stripe-signature") || "";
+  if (!sig) return new Response(JSON.stringify({ error: "missing_signature" }), { status: 400, headers });
+  const secret = String(env.STRIPE_WEBHOOK_SECRET || "");
+  if (!secret || !await stripeSignatureOk(payload, sig, secret)) {
+    return new Response(JSON.stringify({ error: "invalid_signature" }), { status: 400, headers });
+  }
+  let event;
+  try { event = JSON.parse(payload); } catch (_) {
+    return new Response(JSON.stringify({ error: "invalid_json" }), { status: 400, headers });
+  }
+  const eventId = String(event.id || "");
+  if (eventId && await kv(env).get("stripe_evt_" + eventId)) {
+    return new Response(JSON.stringify({ ok: true, duplicate: true }), { headers });
+  }
+  const obj = event.data && event.data.object || {};
+  const type = String(event.type || "");
+  const livemode = event.livemode === true;
+  const correlation = stripeCorrelation(obj, eventId);
+  const finish = async (body, status) => {
+    if (eventId && status < 500) await kv(env).put("stripe_evt_" + eventId, JSON.stringify({ livemode, type }), { expirationTtl: 30 * 86400 });
+    return new Response(JSON.stringify(body), { status, headers });
+  };
+  try {
+    if (type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded") {
+      if (!livemode) return finish({ ok: true, granted: false, reason: "not_live", livemode: false }, 200);
+      if (String(obj.payment_status || "") !== "paid") {
+        await stripeTrack(env, "payment_failed", { livemode, correlation_id: correlation, reason: "not_paid" });
+        return finish({ ok: true, granted: false, reason: "not_paid", livemode: true }, 200);
+      }
+      const resolved = stripePriceKey(obj.metadata, obj.amount_total, obj.currency);
+      if (resolved.error) return finish({ ok: false, error: resolved.error, livemode: true }, 400);
+      await stripeTrack(env, "payment_success", { livemode, correlation_id: correlation, price_key: resolved.priceKey });
+      const granted = await stripeGrantPaid(env, request, obj, resolved.priceKey, resolved.spec, true);
+      if (granted.granted) await stripeTrack(env, "entitlement_granted", { livemode: true, correlation_id: correlation, price_key: resolved.priceKey });
+      return finish({ ok: true, granted: granted.granted === true, reason: granted.reason || null, livemode: true }, 200);
+    }
+    if (type === "checkout.session.async_payment_failed" || type === "invoice.payment_failed") {
+      await stripeTrack(env, "payment_failed", { livemode, correlation_id: correlation, reason: type });
+      return finish({ ok: true, granted: false, reason: "payment_failed", livemode }, 200);
+    }
+    if (type === "invoice.paid") {
+      const invoicePaid = obj.status === "paid" || obj.paid === true;
+      if (!livemode || !invoicePaid) {
+        return finish({ ok: true, granted: false, reason: livemode ? "not_paid" : "not_live", livemode }, 200);
+      }
+      const money = stripeMoney(obj);
+      const resolved = stripePriceKey(stripeMeta(obj), money.amount, money.currency);
+      if (resolved.error) return finish({ ok: true, granted: false, reason: resolved.error, livemode: true }, 200);
+      await stripeTrack(env, "payment_success", { livemode: true, correlation_id: correlation, price_key: resolved.priceKey });
+      const granted = await stripeGrantPaid(env, request, obj, resolved.priceKey, resolved.spec, true);
+      if (granted.granted) await stripeTrack(env, "entitlement_granted", { livemode: true, correlation_id: correlation, price_key: resolved.priceKey });
+      return finish({ ok: true, granted: granted.granted === true, reason: granted.reason || null, livemode: true }, 200);
+    }
+    if (type === "customer.subscription.updated") {
+      const status = String(obj.status || "");
+      const money = stripeMoney(obj);
+      const resolved = stripePriceKey(stripeMeta(obj), money.amount, money.currency);
+      if (livemode && (status === "active" || status === "trialing") && !resolved.error) {
+        const granted = await stripeGrantPaid(env, request, obj, resolved.priceKey, resolved.spec, true);
+        if (granted.granted) await stripeTrack(env, "entitlement_granted", { livemode: true, correlation_id: correlation, price_key: resolved.priceKey });
+        return finish({ ok: true, granted: granted.granted === true, status, livemode: true }, 200);
+      }
+      if (status === "canceled" || status === "unpaid" || status === "incomplete_expired") {
+        const mapped = await kv(env).get("stripe_sub_" + String(obj.id || ""));
+        await stripeEndAccess(env, mapped || obj.id);
+        await stripeTrack(env, "payment_failed", { livemode, correlation_id: correlation, price_key: resolved.priceKey || null, reason: status });
+        return finish({ ok: true, ended: true, livemode }, 200);
+      }
+      return finish({ ok: true, granted: false, status, livemode }, 200);
+    }
+    if (type === "customer.subscription.deleted" || type === "charge.refunded" || type === "charge.dispute.created") {
+      let grantId = "";
+      if (type === "customer.subscription.deleted") grantId = await kv(env).get("stripe_sub_" + String(obj.id || "")) || String(obj.id || "");
+      else {
+        const pi = typeof obj.payment_intent === "string" ? obj.payment_intent : "";
+        grantId = pi ? await kv(env).get("stripe_pi_" + pi) || "" : "";
+      }
+      if (!grantId) return finish({ ok: true, ended: false, reason: "unknown_payment", livemode }, 200);
+      await stripeEndAccess(env, grantId);
+      await stripeTrack(env, "refund", { livemode, correlation_id: correlation, reason: type });
+      return finish({ ok: true, ended: true, livemode }, 200);
+    }
+    if (eventId) await kv(env).put("stripe_evt_" + eventId, JSON.stringify({ livemode, type }), { expirationTtl: 30 * 86400 });
+    return new Response(JSON.stringify({ ok: true, ignored: true, livemode }), { headers });
+  } catch (e) {
+    return new Response(JSON.stringify({ ok: false, error: String(e && e.message || e).slice(0, 160) }), { status: 500, headers });
+  }
+}
+__name(handleStripeWebhook, "handleStripeWebhook");
 function validatePaymentForFulfillment(payment, metadata) {
   const problems = [];
   const mode = String(payment?.mode || "");
@@ -1854,8 +2467,23 @@ function validatePaymentForFulfillment(payment, metadata) {
     }
     if (!EMAIL_RE.test(email)) problems.push("invalid_email");
   } else if (kind === "b2b_annual" || kind === "b2b_first") {
-    const amt = validateB2BAmount(payment, String(metadata?.plan || "pro_monthly"));
-    if (!amt.ok) problems.push(amt.reason);
+    // Le DROIT (durée) est dérivé du CATALOGUE du plan, jamais d'un indicateur
+    // choisi par le client. Un `offer_kind` « annuel » sur un plan MENSUEL
+    // (29 €) est refusé : c'est exactement le forged-metadata qui offrait
+    // 365 jours pour 29 €.
+    const planKey = String(metadata?.plan || "");
+    const plan = B2B_PLANS[planKey];
+    // Un paiement B2B ne porte JAMAIS de pass B2C : la contradiction est un
+    // signe de métadonnées forgées => refus explicite.
+    if (String(metadata?.pass || "")) problems.push("b2b_offer_with_pass");
+    if (!plan) {
+      problems.push("unknown_plan");
+    } else {
+      const annualPlan = !plan.interval;
+      if (annualPlan !== (kind === "b2b_annual")) problems.push("offer_kind_plan_mismatch");
+      const amt = validateB2BAmount(payment, planKey);
+      if (!amt.ok) problems.push(amt.reason);
+    }
     if (!EMAIL_RE.test(email)) problems.push("invalid_email");
   } else if (kind === "b2b_onboarding") {
     if (!EMAIL_RE.test(email)) problems.push("invalid_email");
@@ -1926,6 +2554,75 @@ async function supaGetChecked(env, table, query) {
   }
 }
 __name(supaGetChecked, "supaGetChecked");
+async function revokeB2CAccess(env, paymentId, reason) {
+  // Revocation VERIFIEE du droit B2C :
+  //   1. lire les lignes existantes (un echec Supabase doit etre visible) ;
+  //   2. expirer UNIQUEMENT les grants b2c_pass de CE paiement ;
+  //   3. relire et verifier qu'aucune ligne ne reste active ;
+  //   4. supprimer le jeton KV du pass (echec = echec, pas de faux succes) ;
+  //   5. poser le marqueur de revocation, distinct du marqueur d'attribution.
+  // Les autres paiements et les autres types de grants ne sont jamais touches.
+  const pid = String(paymentId || "").trim();
+  if (!pid) throw new Error("b2c_revoke_missing_payment_id");
+  const nowIso = new Date().toISOString();
+  const filter = `?payment_id=eq.${encodeURIComponent(pid)}&type=eq.b2c_pass`;
+  const select = "&select=payment_id,type,expires_at";
+  const before = await supaGetChecked(env, "payment_grants", `${filter}${select}`);
+  if (!before.ok) throw new Error(`b2c_revoke_read_failed:${before.error}`);
+  const patched = await supaExec(env, "payment_grants", "PATCH", { expires_at: nowIso }, filter);
+  if (!patched.ok) throw new Error(`b2c_revoke_failed:${patched.error}`);
+  const after = await supaGetChecked(env, "payment_grants", `${filter}${select}`);
+  if (!after.ok) throw new Error(`b2c_revoke_verify_read_failed:${after.error}`);
+  const nowMs = Date.now();
+  for (const row of after.rows) {
+    const exp = Date.parse(String(row.expires_at || ""));
+    if (!Number.isFinite(exp) || exp > nowMs + 1e3) throw new Error("b2c_revoke_verify_still_active");
+  }
+  const del = await kvDeleteChecked(env, `mol_b2c_pass_${pid}`);
+  if (!del.ok) throw new Error(`b2c_revoke_kv_failed:${del.error}`);
+  const marker = await kvPutChecked(
+    env,
+    `mollie_rev_${sanitizeMarkerPart(pid)}`,
+    JSON.stringify({ at: nowIso, reason: String(reason || "").slice(0, 80) }),
+    { expirationTtl: 30 * 86400 }
+  );
+  if (!marker.ok) throw new Error(`b2c_revoke_marker_failed:${marker.error}`);
+  return { ok: true, revokedRows: after.rows.length, previousRows: before.rows.length };
+}
+__name(revokeB2CAccess, "revokeB2CAccess");
+async function verifyNegativeMollieEntity(env, apiKey, parsed) {
+  // Un webhook Refunds/Chargebacks est un SNAPSHOT : son statut n'est pas
+  // repris tel quel. On relit l'entite chez Mollie avant de revoquer.
+  const event = String(parsed.event || "");
+  if (parsed.resource === "refund") {
+    if (event && event !== "refund.refunded") return { ok: true, revokes: false, reason: event };
+    if (!parsed.paymentId || !parsed.entityId) return { ok: true, revokes: false, reason: "refund_identifiers_missing" };
+    let refund;
+    try {
+      refund = await mollieReq("GET", `v2/payments/${parsed.paymentId}/refunds/${parsed.entityId}`, apiKey);
+    } catch (e) {
+      throw new Error(`refund_verification_failed:${String(e?.message || e).slice(0, 120)}`);
+    }
+    const status = String(refund?.status || "");
+    if (status !== "refunded") return { ok: true, revokes: false, reason: `refund_${status || "unknown"}` };
+    return { ok: true, revokes: true, paymentId: String(refund?.paymentId || parsed.paymentId) };
+  }
+  if (parsed.resource === "chargeback") {
+    if (event === "chargeback.reversed") return { ok: true, revokes: false, reason: "chargeback_reversed" };
+    if (event && event !== "chargeback.received") return { ok: true, revokes: false, reason: event };
+    if (!parsed.paymentId || !parsed.entityId) return { ok: true, revokes: false, reason: "chargeback_identifiers_missing" };
+    let chargeback;
+    try {
+      chargeback = await mollieReq("GET", `v2/payments/${parsed.paymentId}/chargebacks/${parsed.entityId}`, apiKey);
+    } catch (e) {
+      throw new Error(`chargeback_verification_failed:${String(e?.message || e).slice(0, 120)}`);
+    }
+    if (chargeback?.reversedAt) return { ok: true, revokes: false, reason: "chargeback_reversed" };
+    return { ok: true, revokes: true, paymentId: String(chargeback?.paymentId || parsed.paymentId) };
+  }
+  return { ok: true, revokes: false, reason: "unsupported_resource" };
+}
+__name(verifyNegativeMollieEntity, "verifyNegativeMollieEntity");
 async function callPaymentGrantRpc(env, args) {
   // P0.118 §7 — le grant B2C passe par la fonction SQL
   // public.sg_upsert_payment_grant(...) : ecriture idempotente et atomique
@@ -1970,8 +2667,19 @@ async function maybeCreateFollowupSubscription(env, apiKey, payment, metadata, h
   const customerId = String(metadata?.customerId || "");
   const planKey = String(metadata?.plan || "");
   if (!interval || !customerId || !apiKey) return { created: false, reason: "not_recurring" };
-  const k = `mol_sub_from_${payment.id}`;
-  if (await kv(env).get(k)) return { created: false, reason: "already" };
+  // GARDE-FOU « PAS DE DOUBLON D'ABONNEMENT » (P0 argent).
+  // Le paiement de RENOUVELLEMENT herite des metadata de l'abonnement, dont
+  // `firstPaymentId` : sans ce garde-fou, chaque renouvellement recraitait un
+  // NOUVEL abonnement pour le meme client → debit 2x, 3x… par mois.
+  if (metadata?.firstPaymentId) return { created: false, reason: "renewal_payment" };
+  const sequenceType = String(payment?.sequenceType || "");
+  if (sequenceType && sequenceType !== "first") return { created: false, reason: "not_first_sequence" };
+  // Marqueur par CLIENT + OFFRE (et non par paiement) : deux premiers
+  // paiements du meme client ne doivent creer qu'UN abonnement. L'ancienne
+  // cle par paiement est conservee en lecture (migration sans risque).
+  const k = `mol_sub_cust_${customerId}_${planKey}`;
+  const legacyKey = `mol_sub_from_${payment.id}`;
+  if (await kv(env).get(k) || await kv(env).get(legacyKey)) return { created: false, reason: "already" };
   const plan = B2B_PLANS[planKey] || B2C_SUB_PLANS[planKey];
   if (!plan || !plan.interval) return { created: false, reason: "no_plan_interval" };
   try {
@@ -1983,6 +2691,7 @@ async function maybeCreateFollowupSubscription(env, apiKey, payment, metadata, h
       interval: plan.interval
     });
     await kv(env).put(k, sub.id, { expirationTtl: 400 * 86400 });
+    await kv(env).put(legacyKey, sub.id, { expirationTtl: 400 * 86400 });
     return { created: true, subscriptionId: sub.id };
   } catch (e) {
     console.log("[sg] followup subscription failed:", String(e?.message || e).slice(0, 160));
@@ -1999,13 +2708,31 @@ async function fulfillPaidPayment(env, payment, ctx, host) {
     return { granted: true, kind: "b2b_onboarding", email: onboarding.email_sent ? "sent" : "failed" };
   }
   if (check.kind === "b2b_annual" || check.kind === "b2b_first") {
-    const planKey = String(metadata.plan || "pro_monthly");
-    const days = check.kind === "b2b_annual" ? 365 : 30;
-    await grantB2B(env, check.email, planKey, payment.id, days, { metadata });
+    // RÉSOLUTION DU CONFLIT #1406 + #1411 (P0 « chemin argent ») :
+    //   - la DURÉE vient du CATALOGUE du plan (intervalle absent = annuel),
+    //     jamais d'un indicateur de métadonnées : un client ne peut plus
+    //     transformer 29 € de Brief mensuel en 365 jours d'accès (#1406) ;
+    //   - le jeton retourné par grantB2B est UTILISÉ pour LIVRER l'accès par
+    //     email (sinon le client paie et ne reçoit rien) (#1411).
+    // Les deux intentions sont conservées : aucune n'est sacrifiée.
+    const planKey = String(metadata.plan || "");
+    const plan = B2B_PLANS[planKey];
+    const days = plan && !plan.interval ? 365 : 30;
+    const grant = await grantB2B(env, check.email, planKey, payment.id, days, { metadata });
+    // LIVRAISON : l'email qui porte le lien d'acces. AVANT ce correctif, le
+    // droit etait cree SANS email → le client payait et ne recevait rien.
+    const delivery = await deliverProAccessEmail(env, {
+      email: check.email,
+      token: grant.token,
+      planKey,
+      host,
+      subId: payment.id,
+      days,
+    });
     if (check.kind === "b2b_first") {
       ctx?.waitUntil?.(maybeCreateFollowupSubscription(env, env.MOLLIE_API_KEY, payment, metadata, host));
     }
-    return { granted: true, kind: check.kind, plan: planKey };
+    return { granted: true, kind: check.kind, plan: planKey, email: check.email, token: grant.token, delivery };
   }
   const email = check.email;
   await grantB2C(env, payment.id, check.pass, email, metadata, check.currency);
@@ -2030,12 +2757,13 @@ async function handleMollieReturn(request, env, ctx) {
     rec = null;
   }
   const paymentId = rec?.paymentId || "";
-  const host = request.headers.get("Host") || ALLOWED_HOSTS[0];
+  const host = requestHost(request);
   let status = "unknown";
   let granted = false;
   let pass = "";
   let email = "";
   let plan = "";
+  let accessToken = "";
   let reasons = [];
   if (paymentId && env.MOLLIE_API_KEY) {
     try {
@@ -2048,6 +2776,7 @@ async function handleMollieReturn(request, env, ctx) {
         const result = await fulfillPaidPayment(env, payment, ctx, host);
         granted = !!result.granted;
         reasons = result.reasons || [];
+        accessToken = String(result.token || "");
       }
     } catch (e) {
       reasons = [String(e?.message || e).slice(0, 80)];
@@ -2057,13 +2786,23 @@ async function handleMollieReturn(request, env, ctx) {
   const days = PASS_DURATIONS[pass] || (plan === "pro_annual" || plan === "pro_annual_usd" ? 365 : plan && B2B_PLANS[plan] ? 30 : 0);
   const home = `https://${host}/`;
   const espace = `https://${host}/pro/espace/`;
+  // LIVRAISON : le lien jeton est porte par la page de retour (2e canal de
+  // livraison, en plus de l'email). AVANT, le bouton « Espace Pro » menait a
+  // une page SANS jeton → le client payait et ne pouvait pas ouvrir son espace.
+  const espaceUrl = accessToken ? `${espace}?k=${encodeURIComponent(accessToken)}` : espace;
   const title = paid ? granted ? "Paiement confirmé" : "Paiement reçu" : status === "canceled" || status === "expired" || status === "failed" ? "Paiement non finalisé" : "Vérification du paiement";
   const lead = paid && granted ? "Votre accès est activé. Merci !" : paid ? "Votre paiement a bien été reçu. L'activation peut prendre quelques instants." : status === "canceled" || status === "expired" || status === "failed" ? "Le paiement n'a pas abouti. Vous pouvez réessayer depuis le site." : "Si vous venez de payer, cette page se met à jour automatiquement.";
+  const deliveryNote = paid && granted
+    ? (accessToken
+      ? "Votre accès Pro est actif. Le bouton ci-dessous ouvre votre Espace Pro avec votre accès — vous l'avez aussi reçu par email."
+      : "Votre accès Pro est actif. Vous l'avez reçu par email.")
+    : "";
   const showPro = !!(plan && String(plan).startsWith("pro"));
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} — Sargasses</title>
-<style>body{font-family:system-ui,sans-serif;background:#FDFCF7;color:#0D0D0D;margin:0;padding:40px 20px;text-align:center}.card{max-width:520px;margin:0 auto;background:#fff;border:1px solid rgba(13,13,13,.12);border-radius:20px;padding:32px 24px;box-shadow:0 10px 30px rgba(13,13,13,.08)}h1{margin:0 0 12px;font-size:28px}p{line-height:1.5;color:#5A5A5A}.cta{display:inline-block;margin:10px 6px 0;background:linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317);color:#190c2c;font-weight:800;text-decoration:none;padding:14px 22px;border-radius:999px}.sec{background:#fff;border:2px solid #0D0D0D}</style></head>
+<style>body{font-family:system-ui,sans-serif;background:#FDFCF7;color:#0D0D0D;margin:0;padding:40px 20px;text-align:center}.card{max-width:520px;margin:0 auto;background:#fff;border:1px solid rgba(13,13,13,.12);border-radius:20px;padding:32px 24px;box-shadow:0 10px 30px rgba(13,13,13,.08)}h1{margin:0 0 12px;font-size:28px}p{line-height:1.5;color:#5A5A5A}.cta{display:inline-block;margin:10px 6px 0;background:linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317);color:#0D0D0D;font-weight:800;text-decoration:none;padding:14px 22px;border-radius:999px}.sec{background:#fff;border:2px solid #0D0D0D}</style></head>
 <body><div class="card"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(lead)}</p>
-<p><a class="cta" href="${home}">Retour au site</a>${showPro ? `<a class="cta sec" href="${espace}">Espace Pro</a>` : ""}</p></div>
+${deliveryNote ? `<p>${escapeHtml(deliveryNote)}</p>` : ""}
+<p><a class="cta" href="${home}">Retour au site</a>${showPro ? `<a class="cta sec" href="${escapeHtml(espaceUrl)}">${granted ? "Mon Espace Pro" : "Espace Pro"}</a>` : ""}</p></div>
 <script>(function(){try{var e=${JSON.stringify(email)};var d=${Number(days) || 0};var isPaid=${paid ? "true" : "false"};
 if(e) localStorage.setItem("sg_email", e);
 if(isPaid && d){ localStorage.setItem("sg_premium","1"); localStorage.setItem("sg_premium_pass_end", String(Date.now()+d*864e5)); if(e) localStorage.setItem("sg_premium_email", e); }
@@ -2083,8 +2822,8 @@ async function handleMolliePayPage(request, env) {
   const plan = B2B_PLANS[planKey] || B2C_SUB_PLANS[planKey];
   if (!plan) return new Response("Plan inconnu", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paiement — ${escapeHtml(plan.description)}</title>
-<style>body{font-family:system-ui,sans-serif;background:#FDFCF7;color:#0D0D0D;margin:0;padding:40px 20px}.card{max-width:480px;margin:0 auto;background:#fff;border:1px solid rgba(13,13,13,.12);border-radius:20px;padding:28px 22px}h1{font-size:24px;margin:0 0 8px}p{color:#5A5A5A;line-height:1.45}label{display:block;font-weight:700;margin:16px 0 8px}input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(13,13,13,.2);font:inherit}button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:14px;background:linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317);color:#190c2c;font-weight:800;font:inherit;cursor:pointer}.err{color:#E8522A;font-weight:700;margin-top:12px}</style></head>
-<body><div class="card"><h1>${escapeHtml(plan.description)}</h1><p>Paiement sécurisé via Mollie. Entrez votre email pour recevoir l'accès.</p>
+<style>body{font-family:system-ui,sans-serif;background:#FDFCF7;color:#0D0D0D;margin:0;padding:40px 20px}.card{max-width:480px;margin:0 auto;background:#fff;border:1px solid rgba(13,13,13,.12);border-radius:20px;padding:28px 22px}h1{font-size:24px;margin:0 0 8px}p{color:#5A5A5A;line-height:1.45}label{display:block;font-weight:700;margin:16px 0 8px}input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(13,13,13,.2);font:inherit}button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:14px;background:linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317);color:#0D0D0D;font-weight:800;font:inherit;cursor:pointer}.err{color:#E8522A;font-weight:700;margin-top:12px}</style></head>
+<body><div class="card"><h1>${escapeHtml(plan.description)}</h1><p>Paiement sécurisé via Stripe. Entrez votre email pour recevoir l'accès.</p>
 <label for="em">Email</label><input id="em" type="email" autocomplete="email" required placeholder="vous@etablissement.com">
 <button id="go" type="button">Payer maintenant →</button><div class="err" id="err" hidden></div></div>
 <script>document.getElementById("go").onclick=async function(){var em=document.getElementById("em").value.trim();var err=document.getElementById("err");err.hidden=true;if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(em)){err.hidden=false;err.textContent="Email requis.";return;}this.disabled=true;this.textContent="Ouverture du paiement…";
@@ -2124,54 +2863,116 @@ async function handleWebhook(request, env, ctx) {
   const parsed = parseMollieWebhook(request, raw2);
   if (parsed.malformed) return new Response(JSON.stringify({ error: "invalid_payload" }), { status: 400 });
 
-  // Idempotence : Next-gen -> identifiant d'EVENEMENT, Classique ->
-  // identifiant d'entite (seul identifiant disponible dans ce format).
-  const markerSource = parsed.generation === "nextgen" ? parsed.eventId : parsed.entityId;
-  const markerKey = `mollie_${String(markerSource).replace(/[^A-Za-z0-9_.-]/g, "_")}`;
-  const existing = await kv(env).get(markerKey);
-  if (existing) return new Response(JSON.stringify({ received: true, duplicate: true }));
+  // Idempotence : namespaces separes pour eviter qu'un paiement deja honore
+  // (mollie_<pid>) bloque la revocation d'un remboursement/chargeback sur le
+  // meme paymentId (defaut P0.7).
+  // - Attribution (payment.paid)       : mollie_<pid>
+  // - Revocation (refund/chargeback)   : mollie_rev_<pid> (TTL 30j, pose par revokeB2CAccess)
+  const isRevoking = isRevokingWebhookEvent(parsed.event);
+  const revPid = String(parsed.paymentId || parsed.entityId || "").trim();
+  const markerKey = isRevoking
+    ? `mollie_rev_${sanitizeMarkerPart(revPid)}`
+    : `mollie_${sanitizeMarkerPart(String(parsed.eventId || parsed.entityId || "").trim())}`;
+  const existing = await kvGetChecked(env, markerKey);
+  if (existing.ok && existing.value !== null) return new Response(JSON.stringify({ received: true, duplicate: true }), { status: 200 });
 
   try {
     const apiKey = env.MOLLIE_API_KEY;
+
+    // ---------- REFUND / CHARGEBACK BRANCH ----------
+    if (parsed.resource === "refund" || parsed.resource === "chargeback") {
+      const attrKey = "mollie_attr_" + (parsed.entityId || parsed.paymentId || "");
+      const attrMarker = await kvGetChecked(env, attrKey);
+      if (attrMarker.ok && attrMarker.value !== null) {
+        // Deja revoke; on repond succes pour idempotence.
+        return new Response(JSON.stringify({ received: true, type: parsed.resource || "payment", processed: true, granted: false, revoked: true }), { status: 200 });
+      }
+
+      let verifyResult;
+      if (parsed.resource === "refund") {
+        verifyResult = await verifyNegativeMollieEntity(env, apiKey, parsed);
+      } else {
+        // chargeback
+        if (parsed.event === "chargeback.reversed") {
+          // Etat terminal non-revocateur : on marque pour eviter le rejeu
+          // infini sans revoquer l'acces (defaut P0.7).
+          await kvPutChecked(env, `mollie_rev_${sanitizeMarkerPart(parsed.paymentId || parsed.entityId || "")}`, "1", { expirationTtl: 30 * 86400 });
+          return new Response(JSON.stringify({ received: true, type: "chargeback", event: "chargeback.reversed", processed: true, granted: false, revoked: false, paymentId: parsed.paymentId || parsed.entityId || "" }), { status: 200 });
+        }
+        verifyResult = await verifyNegativeMollieEntity(env, apiKey, parsed);
+      }
+      if (!verifyResult.ok) throw new Error("verify_negative_failed:" + (verifyResult.error || "unknown"));
+
+      if (verifyResult.revokes) {
+        // Revocation effective par autorite Mollie.
+        const rev = await revokeB2CAccess(env, verifyResult.paymentId || parsed.entityId || "", parsed.resource === "refund" ? "refund" : "chargeback");
+        if (!rev.ok) throw new Error("b2c_revoke_failed:" + rev.error);
+        return new Response(JSON.stringify({ received: true, type: parsed.resource || "payment", processed: true, granted: false, revoked: true, paymentId: verifyResult.paymentId || parsed.entityId || parsed.paymentId || "" }), { status: 200 });
+      } else {
+        // Evenement non-revocateur (refund.failed, refund.pending, etc.)
+        // : on ne supprime rien, on laisse Mollie rejouer.
+        return new Response(JSON.stringify({ received: true, type: parsed.resource || "payment", processed: false, granted: false, revoked: false }), { status: 200 });
+      }
+    }
+
+    // ---------- PAYMENT BRANCH ----------
     if (parsed.resource === "payment") {
-      // Etat AUTORITATIVE : jamais le corps du webhook.
-      const payment = await mollieReq("GET", `v2/payments/${parsed.entityId}`, apiKey);
+      // Verifier idempotence par marqueur (Classic utilise entityId, Next-gen
+      // utilise eventId distinct -> pas de collision).
+      // Note: les events non revokeurs comme payment.failed ne marquent pas
+      // comme "traite" sauf quand c'est definitif, mais le handler en dessous
+      // gère cela.
+
+      const payment = await mollieReq("GET", "v2/payments/" + parsed.entityId, apiKey);
       const status = String(payment.status || "");
       const metadata = payment.metadata && typeof payment.metadata === "object" && !Array.isArray(payment.metadata) ? payment.metadata : {};
       const event = parsed.event || "";
       const pass = String(metadata.pass || "");
 
-      // Type d'evenement reconnu ? Un evenement inconnu ne cree AUCUN grant
-      // et n'est PAS marque comme traite (le rejeu doit rester possible).
-      const knownEvents = ["payment.paid", "payment.failed", "payment.canceled", "payment.expired", "payment.refunded"];
-      if (event && !knownEvents.includes(event)) {
+      // Check if payment already has a negative state (refund/chargeback) in Mollie
+      const hasRefundOrChargeback = isNegativePaymentState(payment);
+
+      // Known events that the classic format supports.
+      const knownEvents = ["payment.paid", "payment.failed", "payment.canceled", "payment.expired", "payment.refunded", "chargeback.received"];
+
+      // Un evenement inconnu ne cree AUCUN grant et n'est PAS marque comme
+      // traite (un rejeu ulterieur ne doit pas etre perdu).
+      if (event && !knownEvents.includes(event) && !parsed.resource.startsWith("subscription.")) {
+        // Pour les ressources payment non connues, on laisse Mollie rejouer
+        // et on ne pose AUCUN marqueur (kvPutChecked n'est pas appele).
         return new Response(JSON.stringify({ received: true, type: "payment", status, event, processed: false, granted: false, reasons: ["unsupported_event"] }));
       }
 
-      // Remboursement : on retire l'acces (revocation par expiration du
-      // grant durable — `public.payment_grants` n'a pas de colonne `status`)
-      // et on supprime la clef KV du pass.
-      if (event === "payment.refunded") {
-        if (pass && FULFILL_PRICES[pass]) await kv(env).delete(`mol_b2c_pass_${parsed.entityId}`);
-        const rev = await supaExec(env, "payment_grants", "PATCH", { expires_at: new Date().toISOString() }, `?payment_id=eq.${encodeURIComponent(parsed.entityId)}&type=eq.b2c_pass`);
-        if (!rev.ok) throw new Error(`b2c_revoke_failed:${rev.error}`);
-        await kv(env).put(markerKey, "1", { expirationTtl: 86400 });
-        return new Response(JSON.stringify({ received: true, type: "payment", status, event, processed: true, granted: false, revoked: true }));
+      // Remboursement/chargeback detecte via montant authoritaire
+      // (amountRefunded / amountChargedBack) OU event definitif.
+      if (hasRefundOrChargeback || event === "payment.refunded") {
+        if (parsed.generation === "classic") {
+          // Classic: use entityId (tr_xxx) for grant lookups.
+          // Payment may already be paid; revocation is authoritative.
+          await revokeB2CAccess(env, parsed.entityId || "", "refund");
+          if (pass && FULFILL_PRICES[pass]) await kvDeleteChecked(env, "mol_b2c_pass_" + parsed.entityId);
+          return new Response(JSON.stringify({ received: true, type: "payment", status, event, processed: true, granted: false, revoked: true, paymentId: parsed.entityId || "" }), { status: 200 });
+        } else {
+          // Next-gen: use paymentId for authoritative revocation.
+          await revokeB2CAccess(env, parsed.paymentId || parsed.entityId || "", "refund");
+          if (pass && FULFILL_PRICES[pass]) await kvDeleteChecked(env, "mol_b2c_pass_" + (parsed.entityId || parsed.paymentId || ""));
+          return new Response(JSON.stringify({ received: true, type: "payment", status, event, processed: true, granted: false, revoked: true, paymentId: parsed.paymentId || parsed.entityId || "" }), { status: 200 });
+        }
       }
 
-      // Etat terminal negatif : on libere un pass en attente et l'evenement
-      // est definitif -> marqueur pose.
+      // Etat terminal negatif : failed / canceled / expired
+      // -> on libere le pass en attente et pose le marqueur definitive.
       if (status === "failed" || status === "canceled" || status === "expired") {
-        if (pass && FULFILL_PRICES[pass]) await kv(env).delete(`mol_b2c_pass_${parsed.entityId}`);
-        await kv(env).put(markerKey, "1", { expirationTtl: 86400 });
-        return new Response(JSON.stringify({ received: true, type: "payment", status, event, processed: true, granted: false }));
+        if (pass && FULFILL_PRICES[pass]) await kvDeleteChecked(env, "mol_b2c_pass_" + (parsed.entityId || parsed.paymentId || ""));
+        await kvPutChecked(env, markerKey, "1", { expirationTtl: 86400 });
+        return new Response(JSON.stringify({ received: true, type: "payment", status, event, processed: true, granted: false }), { status: 200 });
       }
 
       const check = validatePaymentForFulfillment(payment, metadata);
       if (!check.ok) {
         // Aucun grant et AUCUN marqueur "traite" : l'evenement reste
         // rejouable et on ne pretend pas avoir honore le paiement.
-        console.log(`[sg] mollie payment non honore ${parsed.entityId}: ${check.problems.join(",")}`);
+        console.log("[sg] mollie payment non honore " + parsed.entityId + ": " + check.problems.join(","));
         // Evenement "paye" contredit par l'etat autoritaire : etat
         // transitoire -> on repond en erreur pour que Mollie rejoue.
         if (event === "payment.paid" && !check.problems.includes("not_live_mode")) {
@@ -2180,16 +2981,18 @@ async function handleWebhook(request, env, ctx) {
         return new Response(JSON.stringify({ received: true, type: "payment", status, event, processed: false, granted: false, reasons: check.problems }));
       }
 
-      const host = request.headers.get("Host") || ALLOWED_HOSTS[0];
+      const host = requestHost(request);
       const fulfilled = await fulfillPaidPayment(env, payment, ctx, host);
       if (!fulfilled.granted) {
         return new Response(JSON.stringify({ received: true, type: "payment", status, event, processed: false, granted: false, reasons: fulfilled.reasons || ["fulfillment_failed"] }), { status: fulfilled.retry ? 409 : 200 });
       }
-      await kv(env).put(markerKey, "1", { expirationTtl: 86400 });
+      await kvPutChecked(env, markerKey, "1", { expirationTtl: 86400 });
       return new Response(JSON.stringify({ received: true, type: "payment", status, processed: true, granted: true, kind: fulfilled.kind }));
     }
+
+    // ---------- SUBSCRIPTION BRANCH ----------
     if (parsed.resource === "subscription") {
-      const sub = await mollieReq("GET", `v2/subscriptions/${parsed.entityId}`, apiKey);
+      const sub = await mollieReq("GET", "v2/subscriptions/" + parsed.entityId, apiKey);
       const status = String(sub.status || "");
       const metadata = sub.metadata && typeof sub.metadata === "object" && !Array.isArray(sub.metadata) ? sub.metadata : {};
       const planKey = String(metadata.plan || "");
@@ -2197,14 +3000,10 @@ async function handleWebhook(request, env, ctx) {
       const event = parsed.event || "";
 
       if (["subscription.canceled", "subscription.expired"].includes(event)) {
-        await kv(env).delete(`mollie_grant_${sub.id}`);
-        // `public.payment_grants` n'a PAS de colonne `status` (cf.
-        // supabase/schema.sql) : la revocation par PATCH status echouait
-        // silencieusement. On expire le grant (colonne reelle) et on
-        // conserve la ligne pour l'audit.
-        const rev = await supaExec(env, "payment_grants", "PATCH", { expires_at: new Date().toISOString() }, `?subscription_id=eq.${encodeURIComponent(sub.id)}&type=eq.b2b_pro`);
-        if (!rev.ok) throw new Error(`b2b_revoke_failed:${rev.error}`);
-        await kv(env).put(markerKey, "1", { expirationTtl: 86400 });
+        await kv(env).delete("mollie_grant_" + sub.id);
+        const rev = await supaExec(env, "payment_grants", "PATCH", { expires_at: new Date().toISOString() }, "?subscription_id=eq." + encodeURIComponent(sub.id) + "&type=eq.b2b_pro");
+        if (!rev.ok) throw new Error("b2b_revoke_failed:" + rev.error);
+        await kvPutChecked(env, markerKey, "1", { expirationTtl: 86400 });
         return new Response(JSON.stringify({ received: true, type: "subscription", status, event, processed: true, granted: false, revoked: true }));
       }
 
@@ -2220,7 +3019,7 @@ async function handleWebhook(request, env, ctx) {
           return new Response(JSON.stringify({ received: true, type: "subscription", status, event, processed: false, granted: false, reasons: [amount.reason] }));
         }
         await grantB2B(env, cid, planKey, sub.id, 30, { metadata });
-        await kv(env).put(markerKey, "1", { expirationTtl: 86400 });
+        await kvPutChecked(env, markerKey, "1", { expirationTtl: 86400 });
         if (event === "subscription.created") {
           try {
             ctx?.waitUntil(supa(env, "analytics_events", "POST", { event: "subscription_created", params: { plan: planKey, subscription_id: sub.id } }).catch(() => {
@@ -2237,11 +3036,14 @@ async function handleWebhook(request, env, ctx) {
         }
         return new Response(JSON.stringify({ received: true, type: "subscription", status, event, processed: true, granted: true, kind: "b2b_subscription" }));
       }
-      // Evenement inconnu / plan inconnu : AUCUN grant et AUCUN marqueur.
+      // Evenement inconnu / plan inconnu : AUCUN grant, aucun marqueur (le rejeu
+      // doit rester possible si Mollie rejoue un evenement ulterivement
+      // reconnu).
       return new Response(JSON.stringify({ received: true, type: "subscription", status, event, processed: false, granted: false, reasons: ["unsupported_event"] }));
     }
+
     // Ressource inconnue : aucun grant, aucun marqueur "traite" (le rejeu
-    // doit rester possible si Mollie rejoue un evenement ulterieusement
+    // doit rester possible si Mollie rejoue un evenement ulteriellement
     // reconnu).
     return new Response(JSON.stringify({ received: true, type: parsed.resource || "unknown", processed: false, granted: false, reasons: ["unsupported_resource"] }));
   } catch (error) {
@@ -2252,7 +3054,10 @@ async function handleWebhook(request, env, ctx) {
 __name(handleWebhook, "handleWebhook");
 async function grantB2B(env, customerId, planKey, subId, days = 30, options = {}) {
   const k = `mollie_grant_${subId}`;
-  if (await kv(env).get(k)) return { ok: true, already: true };
+  // Le jeton d'acces est rendu a l'appelant : c'est lui qui doit pouvoir
+  // LIVRER l'acces au client (email + lien sur la page de retour).
+  const existingToken = await kv(env).get(k);
+  if (existingToken) return { ok: true, already: true, token: existingToken };
   const exp = Math.floor(Date.now() / 1e3) + days * 86400;
   const expiresAt = new Date(exp * 1e3).toISOString();
   const grantedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -2283,9 +3088,102 @@ async function grantB2B(env, customerId, planKey, subId, days = 30, options = {}
   // SEULEMENT maintenant : jeton KV d'acces.
   const token = await widgetSign(env, { plan: planKey, customer_id: customerId, subscription_id: subId, exp, type: "b2b_pro" });
   await kv(env).put(k, token, { expirationTtl: (days + 1) * 86400 });
-  return { ok: true };
+  return { ok: true, token };
 }
 __name(grantB2B, "grantB2B");
+/**
+ * LIVRAISON de l'acces Pro apres paiement (P0 « chemin argent »).
+ *
+ * DEFAUT CORRIGE : le webhook CREAIT le droit (grant durable + jeton KV) mais
+ * N'ENVOYAIT AUCUN email → le client payait 79 €/mois et ne recevait jamais
+ * son accès. La page de retour ne portait pas non plus de lien jeton.
+ *
+ * REGLES :
+ *   - IDEMPOTENT : un paiement n'envoie qu'UN email de livraison (marqueur KV
+ *     `mollie_pro_access_<id>`). Un rejeu du webhook ne duplique rien.
+ *   - HONNETE : le libelle de l'offre vient de B2B_PLANS (source de verite),
+ *     jamais d'un montant ou d'une date inventee.
+ *   - BEST-EFFORT : un echec d'envoi ne bloque NI le grant NI le webhook, mais il
+ *     est REMONTE (livraison non confirmee) et le marqueur est libere afin
+ *     qu'un rejeu puisse reessayer. En cas de resultat ambigu (le fournisseur a
+ *     PU accepter le message), le marqueur est conserve : on ne reessaie pas
+ *     (risque de doublon) — le lien de la page de retour reste disponible.
+ */
+async function deliverProAccessEmail(env, options) {
+  const opts = options || {};
+  const email = String(opts.email || "").trim();
+  const token = String(opts.token || "");
+  const planKey = String(opts.planKey || "");
+  const subId = String(opts.subId || "").trim();
+  const days = Number(opts.days) > 0 ? Number(opts.days) : 30;
+  if (!email || !token) return { sent: false, reason: "missing_email_or_token" };
+  if (!subId) return { sent: false, reason: "missing_subscription_id" };
+
+  const domain = String(opts.host || ALLOWED_HOSTS[0]).toLowerCase().replace(/^www\./, "");
+  const markerKey = `mollie_pro_access_${subId}`;
+  const previous = await kv(env).get(markerKey);
+  if (previous) return { sent: false, reason: "already_delivered", marker: previous };
+  await kv(env).put(markerKey, "pending", { expirationTtl: 400 * 86400 });
+
+  // Langue : MEME regle que la page /pro/espace/ (derivee du domaine).
+  const lang = domain.includes("miami") || domain.includes("puntacana") ? "en" : domain.includes("cancun") ? "es" : "fr";
+  const plan = B2B_PLANS[planKey] || null;
+  const planLabel = plan ? plan.description : planKey;
+  const recurring = !!(plan && plan.interval);
+  const espaceUrl = `https://${domain}/pro/espace/?k=${encodeURIComponent(token)}`;
+  const mapUrl = `https://${domain}/?k=${encodeURIComponent(token)}`;
+  const title = lang === "en" ? "Your Pro access is active" : lang === "es" ? "Tu acceso Pro esta activo" : "Votre acces Pro est actif";
+  const subject = lang === "en" ? "Sargassum Pro — your access is active" : lang === "es" ? "Sargassum Pro — tu acceso esta activo" : "Sargasses Pro — votre acces est actif";
+  const lead = lang === "en" ? `Hello, your <b>${planLabel}</b> subscription is active and paid.`
+    : lang === "es" ? `Hola, tu suscripcion <b>${planLabel}</b> esta activa y pagada.`
+    : `Bonjour, votre abonnement <b>${planLabel}</b> est actif et paye.`;
+  const what = lang === "en" ? "You now have access to your Pro workspace: professional widget, sargassum alerts and beach forecasts, updated from the latest satellite observation."
+    : lang === "es" ? "Ya tienes acceso a tu espacio Pro: widget profesional, avisos de sargazo y pronosticos por playa, actualizados con la ultima observacion satelital."
+    : "Vous avez acces a votre Espace Pro : widget professionnel, alertes sargasses et previsions par plage, mis a jour avec la derniere observation satellite.";
+  const cta = lang === "en" ? "Open my Pro workspace" : lang === "es" ? "Abrir mi espacio Pro" : "Ouvrir mon Espace Pro";
+  const cta2 = lang === "en" ? "View the map with my access" : lang === "es" ? "Ver el mapa con mi acceso" : "Voir la carte avec mon acces";
+  const renewal = recurring
+    ? (lang === "en" ? `Access valid for ${days} days, renewed automatically at each payment.`
+      : lang === "es" ? `Acceso valido ${days} dias, renovado automaticamente en cada pago.`
+      : `Acces valable ${days} jours, renouvele automatiquement a chaque paiement.`)
+    : (lang === "en" ? `Access valid for ${days} days.`
+      : lang === "es" ? `Acceso valido ${days} dias.`
+      : `Acces valable ${days} jours.`);
+  const help = lang === "en" ? "For any question, or to cancel, just reply to this email."
+    : lang === "es" ? "Para cualquier pregunta, o para cancelar, responde a este correo."
+    : "Pour toute question, ou pour resilier, repondez simplement a cet email.";
+  const html = `<div style="font-family:system-ui;max-width:540px;margin:0 auto;padding:20px;font-size:15px;color:#1a1a1a;line-height:1.5"><h2 style="margin:0 0 12px;color:#0D1E1C">${title}</h2><p>${lead}</p><p>${what}</p><p><a href="${espaceUrl}" style="display:inline-block;background:linear-gradient(135deg,#FFC72C,#E8A800);color:#0D1E1C;font-weight:700;padding:14px 30px;border-radius:999px;text-decoration:none;font-size:16px">${cta} &rarr;</a></p><p><a href="${mapUrl}" style="color:#0d7f63;font-weight:700">${cta2}</a></p><p style="font-size:13px;color:#555">${renewal}</p><p style="font-size:13px;color:#555">${help}</p></div>`;
+
+  let result = null;
+  let timer = null;
+  try {
+    result = await Promise.race([
+      sendEmail(email, subject, html, domain, env),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve({ success: false, ambiguous: true, error: "provider_timeout" }), 8000);
+      }),
+    ]);
+  } catch (e) {
+    await kv(env).delete(markerKey);
+    console.log("[sg] pro access email error:", String(e?.message || e).slice(0, 140));
+    return { sent: false, reason: "provider_exception" };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  if (result && result.success) {
+    await kv(env).put(markerKey, "sent", { expirationTtl: 400 * 86400 });
+    return { sent: true, provider: result.provider || null };
+  }
+  if (result && result.ambiguous) {
+    // Le fournisseur a PU accepter le message : on ne reessaie pas (doublon).
+    await kv(env).put(markerKey, "sent", { expirationTtl: 400 * 86400 });
+    return { sent: false, reason: "provider_delivery_unconfirmed", ambiguous: true, provider: result.provider || null };
+  }
+  await kv(env).delete(markerKey);
+  console.log("[sg] pro access email NOT confirmed:", String(result?.error || result?.provider || "unknown").slice(0, 120));
+  return { sent: false, reason: "provider_delivery_unconfirmed", provider: result?.provider || null };
+}
+__name(deliverProAccessEmail, "deliverProAccessEmail");
 async function grantB2C(env, paymentId, pass, email, meta, currency) {
   const k = `mol_b2c_pass_${paymentId}`;
   if (await kv(env).get(k)) return { ok: true, already: true };
@@ -2399,7 +3297,7 @@ async function handlePartnerCommerce(request, env, ctx, path) {
     }).catch((e) => {
       console.log("partner_orders insert failed (table may not exist):", e?.message);
     });
-    const host = request.headers.get("Host") || "sargasses-martinique.com";
+    const host = requestHost(request);
     const apiKey = env.MOLLIE_API_KEY;
     const description = `Commande partenaire ${firstItem.partner_id} \u2014 ${cart.length} article(s)`;
     const redirectUrl = `https://${host}/?partner_order_success=1&order_id=${orderId}`;

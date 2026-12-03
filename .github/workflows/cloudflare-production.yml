@@ -48,6 +48,19 @@ on:
       # Garde-fou de non-regression : tests/unit/pages-code-only-workflow.test.cjs
       - '.github/workflows/pages-code-only-release.yml'
       - 'tests/unit/pages-code-only-workflow.test.cjs'
+      - 'scripts/lib/hotel-landing-fr.cjs'
+      - 'scripts/lib/region-seo-pages.cjs'
+      - 'scripts/automation/prepare-pages-code-only-payload.cjs'
+      - 'scripts/automation/verify-pages-code-only-change.cjs'
+      - 'src/ChasseHome.jsx'
+      - 'src/lib/format-freshness.mjs'
+      - 'tests/unit/b2b-hotel-form-contract.test.cjs'
+      - 'tests/unit/bug-2026-015-offer-decoupling.test.cjs'
+      - 'tests/unit/pages-code-only-change-guard.test.cjs'
+      # Audit E2E/test-only : relancer les parcours sans redeployer sg-payments ni réécrire les secrets.
+      - 'scripts/automation/user-journey-audit.cjs'
+      - 'tests/unit/user-journey-report.test.cjs'
+      - '.github/workflows/user-journey-audit.yml'
       # Memoire des agents (handoff, backlog, changelog) : une mise a jour de
       # documentation NE doit jamais redployer le Worker ni reecrire les
       # secrets de paiement. Cette exclusion rend le chemin de handoff
@@ -264,6 +277,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
+      # Une région hors SLA ne doit pas annuler les builds des autres.
+      fail-fast: false
       matrix:
         include:
           - id: mq
@@ -378,16 +393,34 @@ jobs:
         run: |
           set -euo pipefail
           case "${MOLLIE_API_KEY:-}" in
-            live_*) echo "Mollie key mode: LIVE" ;;
-            *) echo "::error::MOLLIE_API_KEY must be configured with a live_ key before production deployment"; exit 1 ;;
+            live_*) echo "Mollie key mode: LIVE (option, Stripe Payment Links are the default cashier)" ;;
+            test_*) echo "::warning::Mollie key is TEST. Stripe Payment Links remain the default cashier." ;;
+            *) echo "::error::MOLLIE_API_KEY missing or unrecognized"; exit 1 ;;
           esac
           test -n "${SUPABASE_SERVICE_KEY:-}" || { echo "::error::SUPABASE_SERVICE_KEY is missing"; exit 1; }
           test -n "${MOLLIE_WEBHOOK_SECRET:-}" || { echo "::error::MOLLIE_WEBHOOK_SECRET is missing"; exit 1; }
           echo "Required payment backend secrets are present; values were not printed."
 
+  deploy-sg-payments:
+    needs: [certification-gate, scope]
+    if: needs.scope.outputs.production == 'true' && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Deploy sg-payments without touching existing secrets or routes
+        working-directory: workers/sg-payments
+        run: npx --yes wrangler@latest deploy --keep-vars
+
   deploy:
     needs: [build, certification-gate, scope, mollie-live-gate]
-    if: (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true' && needs.scope.outputs.production == 'true'
+    if: always() && needs.scope.result == 'success' && needs.scope.outputs.production == 'true' && needs.certification-gate.result == 'success' && needs.mollie-live-gate.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -434,6 +467,11 @@ jobs:
           set -euo pipefail
           node scripts/prepare-ftp.cjs
           node -e "const fs=require('fs');const d=require('./regions/index.cjs').getRegion(process.env.VITE_REGION).ftpDir;for(const f of ['index.html','sitemap.xml','robots.txt','version.json','api/copernicus/sargassum.json']){if(!fs.existsSync(d+'/'+f)){console.error('missing: '+d+'/'+f);process.exit(1)}}console.log('assets dir OK -> '+d)"
+      # Écrit mollie-config.php (avec webhook_secret) dans chaque <region>-ftp/api/.
+      # MOLLIE_WEBHOOK_SECRET est fail-closed : si absent, le job échoue (exit 1)
+      # et aucun déploiement ne se fait sans signature webhook vérifiée.
+      - name: Inject Mollie config (webhook secret) into ftp api/
+        run: node scripts/write-mollie-config.cjs
       - name: Validate deploy HTML CSP and bundle references
         env:
           VITE_REGION: ${{ matrix.id }}
@@ -618,7 +656,7 @@ jobs:
 
   deploy-pages:
     needs: [build, certification-gate, scope, mollie-live-gate]
-    if: (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true' && needs.scope.outputs.production == 'true'
+    if: always() && needs.scope.result == 'success' && needs.scope.outputs.production == 'true' && needs.certification-gate.result == 'success' && needs.mollie-live-gate.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

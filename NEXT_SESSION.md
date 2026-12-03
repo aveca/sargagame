@@ -1,6 +1,31 @@
 # NEXT_SESSION — sargagame
 
-> **🎯 2026-07-30 — PAYMENT FLOW FIX + UI IMPROVEMENTS**
+---
+
+> **🎯 2026-12-02 — ÉTAT COURANT (reprendre ICI avant tout le reste)**
+>
+> **Handoff complet et détaillé : `.ai/current_state.md`** (entrée en tête datée du 2026-12-02) + `.ai/bugs.md` + `.ai/changelog.md` + `.ai/tasks.md` (TASK-P1-014 SUITE 6). Cette section n'est qu'un pointeur ; ne pas coder sans lire les 4 fichiers.
+>
+> **Livré depuis la dernière lecture (commit `2e176f605`)** : **BUG-2026-019 = CORRIGÉ, voie 1 « câbler »** (décision fondateur « câble tout ce qui n'est pas câblé ») — l'alerte premium « ta plage bascule » était vendue au paywall et **jamais envoyée** : le seul déclenchement automatique en prod (`--morning-brief`, cron 11h57 UTC) faisait `return` AVANT `detectChanges`. `sendFavoriteChangeAlerts` est maintenant appelée APRÈS le brief (garde-fou fraîcheur 900 min conservé → Florida hors SLA = 0 envoi ; try par région ; ciblage `fav_<id>` OR **ET** `sg_premium=1` inchangé) ; dédup factorisée en helpers partagés ; workflow `morning-brief.yml` persiste la trace via `actions/cache` (aucun commit git — un push sur `main` aurait déclenché un déploiement prod complet chaque matin). Verrou neuf `tests/unit/bug-2026-019-premium-favorite-alert.test.cjs` (run 1 = 6 changements + 6 pushes ciblés tentés ; run 2 même jour = 0 renvoi ; brief quotidien préservé). Gate vert : 226/226 tests, build exit 0, 208,1/210 Ko, smoke 4 tokens. **Recette terrain restante** : constater ≥ 1 push segmenté `sg_premium` sur `notifications-sent.json` au premier run planifié lors d'une bascule réelle.
+>
+> **Aussi livré (commit `eb27c790a`)** : **TASK-P1-001 = purge des A/B morts RÉELLEMENT faite** — il ne restait que 2 tirages gelés (`pw_proof`, `pw_calm`, retirés avec défauts identiques au gelé, `catch()` aligné), 1 entrée freeze `null` dangereuse (`pw_pass_seq` supprimée) et 2 événements fantômes (allowlist nettoyée). Rollbacks `?pwproof=1/0` et `?pwcalm=1/0` conservés. Verrou neuf `tests/unit/ab-purge-tirages-morts.test.cjs`. **Écart assumé à arbitrer** : entrées freeze `"pw_beat": "beat"` / `"pw_freshness": "control"` gardées en filet anti-régression (les retirer = risque de bras perdu, gain nul).
+>
+> **Nouveau bug trouvé au passage — BUG-2026-021 (P2)** : **HomeHeroV2 est déployé mais ÉTEINT en production depuis sa naissance** — `home_hero_v2` n'a AUCUNE entrée dans `AB_FREEZE_MAP`, donc `abVariant` retourne `variants[0]` = `"control"` en toutes circonstances ⇒ le hero ne s'affiche jamais hors `?homeherov2=1`, et les 3 événements `sg_home_hero_*` ne sont jamais émis. Cause racine git : `854ee87dc` (naissance, « 10% rollout », poids `[.9,.1]`) **sans entrée freeze** ⇒ mort-né ; `650acf59d` passe les poids à `[0,1]` (intention 100 % hero) ⇒ résultat réel 100 % control. Le commentaire `Sargasses_PROD.jsx:11626` dit encore « 10 % ». Arbitrage (1 ligne, change le premier écran de 100 % des visiteurs) : entrée `"hero"` (exécute `[0,1]`) / `null` (test actif) / poids `[.9,.1]` + `null` (mesure réelle) — + réaligner le commentaire.
+>
+> **Prochaine action = arbitrages fondateur (bloquants, money-path)** :
+> 1. **BUG-2026-020 (P2 LATENT, révisé le 2026-12-02 — AUCUNE porte naturelle en prod)** — recensement exhaustif des émissions des 8 sources hot (`grep` sur `src/`) : 4 sources sans aucun site d'émission (`forecast_lock`/`forecast_cta`/`forecast_scrub`/`beach_dive_footer`), `forecast_beat` intercepté par le paywall gate du 2026-11-27 (`Sargasses_PROD.jsx:3397`, CTA du gate = source non hot `forecast_gate`), `list_forecast_lock` mort (`BottomNav` non rendu, `view` figé à `"map" l.11625`), `rel_hot_cta`/`urgency_banner` cantonnés à la fiche de repli ErrBound (`BeachSheet` :4832-5564, rendu uniquement si `BeachSheetComic` plante ; la fiche vivante n'émet que `beach_sheet` non hot, et `?beachdive=0` n'est plus lu nulle part). Parcours navigateur réel (`?fcup=1&pwhot=1` → Plage des Salines) : fiche vivante SANS badge ni bandeau chaud. L'incohérence action/promesse du CTA (`:2910` `startCheckout("monthly","hot_intent")` vs `:2917` « Pass dès 7,99 € · paiement unique, sans abonnement ») reste un **défaut DORMANT** : 0 parcours nominal ne l'affiche. Options simplifiées : (b') corriger la copie incohérente du panneau dormant, (a') purger le code mort (sources + `BeachListView`/`BottomNav`) au prochain sprint. Recommandation agent : (b') puis (a'). Recâbler/éteindre = sans objet (aucune porte vivante).
+> 2. **BUG-2026-021 (P2)** — activer le hero V2 (entrée freeze) ou abandonner le rollout, cf. ci-dessus.
+> 3. **Écart TASK-P1-001** — confirmer ou ordonner le retrait des 2 entrées filet (`pw_beat`, `pw_freshness`).
+>
+> **BUG-2026-019 (P0) = RÉSOLU, plus d'arbitrage nécessaire** — voie 1 appliquée et verrouillée (commit `2e176f605`). Reste la recette terrain ci-dessus (non simulable en local : aucun envoi OneSignal réel n'a été déclenché).
+>
+> **Statut PR** : #1579 (`agent/ux/task-p1-014-compare-honesty`) — **CI 4/4 VERTE revérifiée explicitement sur `695f9b768`** (`test-frontend` + `perf` + `lighthouse-report` + `GitGuardian Security Checks`, toutes `success`), `mergeable=MERGEABLE`. Le travail de la mission est livré : comparatif Gratuit/Premium honnête (rollback `?premiumcompare=0`), a11y glyphes (`A11Y_ARIA_PROOF=PASS`), viewports réels (`VIEWPORT_PROOF=PASS` 320/390/1280), budget 208,1 ≤ 210 Ko, smoke 4 tokens. **Le head a depuis avancé** (`2e176f605` = correctif BUG-2026-019 + verrou) : revérifier CI 4/4 sur ce SHA, puis merger.
+>
+> **Aucun prix touché, aucun code money-path modifié** : les bugs ci-dessus sont des constats d'audit documentés, pas des corrections ; la purge TASK-P1-001 ne touches que du code A/B (0 money-path, 0 prix).
+
+---
+
+> **🎯 2026-07-30 — PAYMENT FLOW FIX + UI IMPROVEMENTS** (historique conservé)
 
 ### 2026-07-30 — Mollie payment flow fixes and checkout UI improvements
 

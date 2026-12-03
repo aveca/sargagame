@@ -842,6 +842,18 @@ function writeRegionIndex(region, out) {
 </html>
 `
   fs.writeFileSync(path.join(out, 'index.html'), gpIndex, 'utf-8')
+  try {
+    const gpRegion = JSON.parse(fs.readFileSync(path.join(root, 'regions', 'gp.json'), 'utf8'))
+    const { injectFirstPaint, readObservationIso } = require('./lib/home-first.cjs')
+    const { writeCommercialPages } = require('./lib/write-commercial-pages.cjs')
+    const iso = readObservationIso(root)
+    const gpHtml = fs.readFileSync(path.join(out, 'index.html'), 'utf8')
+    fs.writeFileSync(path.join(out, 'index.html'), injectFirstPaint(gpHtml, gpRegion, iso), 'utf8')
+    writeCommercialPages(out, gpRegion, root)
+    console.log('   → Guadeloupe : accueil, /offres/ et /premium/ localisés')
+  } catch (e) {
+    console.warn('   ⚠ pages commerciales Guadeloupe:', e.message)
+  }
   console.log(`   → index.html Guadeloupe (SEO + PWA + perf parity) écrit avec script ${scriptSrc}`)
   return true
 }
@@ -888,7 +900,7 @@ function prepareNewRegion(region) {
     'legal.css', // charte partagée des pages légales FR (MQ/GP) — orpheline sur USD
     'en', // landing /en/ « Sargassum Monitoring Martinique »
     'a-propos', // page confiance 100% FR
-    'offres', // page offres/tarifs 100% FR (MQ/GP) — jamais sur les domaines USD
+    // /offres/ est régénérée par région (write-commercial-pages) avant cette copie.
     'veille', // landing de capture (Funnel A) 100% FR — jamais sur les domaines USD
   ])
   for (const other of getAllRegions()) {
@@ -905,6 +917,14 @@ function prepareNewRegion(region) {
   // oracle (region-langs.cjs) que region-seo-pages → cohérence build ↔ déploiement.
   for (const d of require('./lib/region-langs.cjs').secondaryLangDirs(region)) skip.delete(d)
   copyRecursive(dist, out, skip)
+  const { writeCommercialPages } = require('./lib/write-commercial-pages.cjs')
+  writeCommercialPages(out, region, root)
+  const merciSrc = path.join(root, 'public', 'merci')
+  const merciDest = path.join(out, 'merci')
+  if (fs.existsSync(path.join(merciSrc, 'index.html'))) fs.cpSync(merciSrc, merciDest, { recursive: true })
+  const { localizeProPricing } = require('./lib/localize-pro-pricing.cjs')
+  const pricing = localizeProPricing(out, region, root)
+  if (pricing.copied) console.log(`   → /pro/pricing/ en ${pricing.lang} pour ${region.domain}`)
   assertWorkerAssetIgnore(out, `${region.id} Worker assets package`)
 
   // Pages partagees (public/about, /research, /investigacion, /for-hotels) :
@@ -1183,7 +1203,26 @@ ${entries.join('\n')}
     // MQ/GP copiés depuis dist/ : sans remplacement régional, ils afficheraient
     // les bancs/grille de Martinique sur la carte PC. caribbean-afai.json est
     // conservé : couche AFAI à l'échelle du bassin, pertinente partout.
-    const REGION_SPECIFIC_OVERLAYS = ['sargassum-banks.json', 'sargassum-grid.json', 'forecast-archive.json', 'forecast-accuracy.json', 'track-record.json']
+    //
+    // INVARIANT de packaging : n'entre dans cette liste qu'un fichier qui possède
+    // AU MOINS une variante régionale (public/api/copernicus/<region>/<fichier>),
+    // parce que la boucle ci-dessous ne re-pose QUE les fichiers présents dans
+    // public/api/copernicus/<region.id>/ — tout le reste vient de dist/ et n'est
+    // jamais réinjecté. Purger un artefact GLOBAL le supprime donc du domaine.
+    // C'est exactement le bug qui a mis /api/copernicus/track-record.json en 404
+    // sur 4 des 6 domaines (paywall sans preuve de fiabilité) : 2bc0ddc23 avait
+    // classé track-record.json, forecast-archive.json et forecast-accuracy.json
+    // comme overlays régionaux alors qu'ils sont globaux (une seule copie à la
+    // racine de public/api/copernicus/, régions couvertes : mq/gp).
+    const REGION_SPECIFIC_OVERLAYS = ['sargassum-banks.json', 'sargassum-grid.json']
+    const copernicusRoot = path.join(root, 'public', 'api', 'copernicus')
+    for (const entry of REGION_SPECIFIC_OVERLAYS) {
+      const hasRegionalVariant = fs.readdirSync(copernicusRoot, { withFileTypes: true })
+        .some((d) => d.isDirectory() && fs.existsSync(path.join(copernicusRoot, d.name, entry)))
+      if (!hasRegionalVariant) {
+        throw new Error(`prepare-ftp: '${entry}' est classé overlay régional mais n'a aucune variante dans public/api/copernicus/<region>/ — c'est un artefact global, le retirer de REGION_SPECIFIC_OVERLAYS (sinon il est purgé de dist/ puis jamais re-posé → 404 sur le domaine)`)
+      }
+    }
     for (const entry of fs.readdirSync(outCopernicus)) {
       const full = path.join(outCopernicus, entry)
       if (fs.statSync(full).isDirectory()) { fs.rmSync(full, { recursive: true }); continue }
@@ -1225,7 +1264,7 @@ ${entries.join('\n')}
       if (fs.existsSync(htSrc)) fs.copyFileSync(htSrc, path.join(outPriv, '.htaccess'))
       else fs.writeFileSync(path.join(outPriv, '.htaccess'), 'Require all denied\n')
     }
-    console.log(`   → data sargasses région servie à la racine (${region.id}/ → api/copernicus/, overlays MQ purgés, banks/grid régionaux si présents, _private/ gaté si présent)`)
+    console.log(`   → data sargasses région servie à la racine (${region.id}/ → api/copernicus/, overlays carte MQ/GP purgés, artefacts globaux (track-record/forecast-*) conservés, banks/grid régionaux si présents, _private/ gaté si présent)`)
   } else {
     console.warn(`   ⚠ pas de public/api/copernicus/${region.id}/sargassum.json — lance d'abord node scripts/fetch-sargassum-live.cjs`)
   }

@@ -35,6 +35,35 @@ jobs:
 
       # No npm install — script uses only Node built-ins (https, fs, path)
 
+      # ── Dédup inter-runs (BUG-2026-019) ──────────────────────────
+      # Le mode --morning-brief envoie AUSSI les alertes ciblées par plage
+      # (sendFavoriteChangeAlerts). La détection compare « aujourd'hui » à
+      # « hier » TOUTE la journée → sans trace des envois déjà faits, un second
+      # déclenchement (workflow_dispatch manuel) renverrait le même push.
+      #
+      # Pourquoi PAS un commit git (comme daily-copernicus.yml) : tout push sur
+      # `main` dont le chemin n'est pas dans `paths-ignore` déclenche le
+      # parcours de PRODUCTION complet (build + certification-gate + deploy +
+      # post-deploy-verify). Un commit bot quotidien de données provoquerait
+      # donc un déploiement de production par jour pour un fichier qui ne
+      # change RIEN au produit. Le cache Actions donne la même persistance
+      # inter-runs sans toucher à `main`.
+      #
+      # Si le cache est évincé (ou au premier run), le repli est le fichier déjà
+      # commité dans le dépôt : la dédup perd une journée, elle ne rejette
+      # jamais les envois légitimes (l'historique avançant d'un jour, un
+      # changement déjà notifié n'est de toute façon plus détectable demain).
+      - name: Restaurer la dédup des notifications envoyées
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: scripts/automation/data/notifications-sent.json
+          # Clé exacte = jamais atteinte (voir l'étape de sauvegarde) :
+          # c'est `restore-keys` qui ramène le cache le plus récent du
+          # préfixe. Un cache évincé retombe sur le fichier commité.
+          key: notifications-dedup-${{ github.ref }}-v1
+          restore-keys: |
+            notifications-dedup-${{ github.ref }}-v1-
+
       - name: Send morning brief push
         env:
           ONESIGNAL_API_KEY_MQ: ${{ secrets.ONESIGNAL_API_KEY_MQ }}
@@ -43,6 +72,17 @@ jobs:
           ONESIGNAL_API_KEY_FLORIDA: ${{ secrets.ONESIGNAL_API_KEY_FLORIDA }}
           ONESIGNAL_API_KEY_RIVIERAMAYA: ${{ secrets.ONESIGNAL_API_KEY_RIVIERAMAYA }}
         run: node scripts/automation/send-notifications.cjs --morning-brief
+
+      - name: Sauvegarder la dédup des notifications envoyées
+        if: always()
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: scripts/automation/data/notifications-sent.json
+          # Clé unique par run : GitHub refuse d'écraser une clé existante, une
+          # clé fixe gelerait donc le PREMIER cache pour toujours. Le couple
+          # `restore-keys` (ci-dessus) + clé unique donne « le plus récent
+          # gagne ». Fichier de quelques centaines d'octets, purgé à 7 jours.
+          key: notifications-dedup-${{ github.ref }}-v1-${{ github.run_id }}
 
       - name: Upload log artifact (on failure)
         if: failure()

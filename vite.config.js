@@ -206,6 +206,18 @@ export default defineConfig({
         return html.replace('</head>', tags + '</head>')
       },
     },
+    {
+      name: 'first-paint-offer',
+      transformIndexHtml(html) {
+        try {
+          const { injectFirstPaint, readObservationIso } = _require('./scripts/lib/home-first.cjs')
+          return injectFirstPaint(html, REGION, readObservationIso(__dirname, REGION && REGION.id))
+        } catch (e) {
+          console.warn('first-paint-offer:', e.message)
+          return html
+        }
+      },
+    },
     // ── Meta région-aware de l'index.html (nouvelles régions EN/ES) ──
     // MQ/GP strictement inchangés (REGION null ou id mq/gp → html retourné tel quel).
     {
@@ -432,6 +444,10 @@ export default defineConfig({
       name: 'seo-pages',
       closeBundle() {
         const outDir = resolve(__dirname, 'dist')
+        try {
+          const { writeCommercialPages } = _require('./scripts/lib/write-commercial-pages.cjs')
+          if (REGION) writeCommercialPages(outDir, REGION, __dirname)
+        } catch (e) { console.warn('   ⚠ pages offres/premium:', e.message) }
         // Publier /api/reliability.json
         try {
           const btPath = resolve(__dirname, 'scripts/automation/data/backtest-results.json')
@@ -905,6 +921,14 @@ export default defineConfig({
               .replace(/Martinique &amp; Guadeloupe/g, '\u0000MQ_AMPE_GP\u0000')
               .replace(/Martinique & Guadeloupe/g, '\u0000MQ_AMP_GP\u0000')
               .replace(/Martinique and Guadeloupe/g, '\u0000MQ_AND_GP\u0000')
+              // og:site_name — non couvert par les swaps texte visibles ci-dessus
+              .replace(/<meta property="og:site_name" content="[^"]*"\s*\/?>/, '<meta property="og:site_name" content="Sargasses Guadeloupe" />')
+              // JSON-LD org name — couvre WebApplication publisher, Organization, Article publisher + author
+              .replace(/"name":"Sargasses Martinique"/g, '"name":"Sargasses Guadeloupe"')
+              // JSON-LD Article headline + description — Martinique standalone uniquement (composites protégés ci-dessus)
+              .replace(/(("headline"|"description"):"[^"]*?)Martinique([^"]*?")/g, '$1Guadeloupe$3')
+              // noscript editorialContent — swap Martinique standalone → Guadeloupe (composites protégés ci-dessus)
+              .replace(/(<noscript>[\s\S]*?<\/noscript>)/g, (m) => m.replace(/Martinique/g, 'Guadeloupe'))
               .replace(/(<title>[^<]*?)Martinique([^<]*?<\/title>)/g, '$1Guadeloupe$2')
               .replace(/(<meta name="description" content="[^"]*?)Martinique([^"]*?")/g, '$1Guadeloupe$2')
               .replace(/(<meta property="og:title" content="[^"]*?)Martinique([^"]*?")/g, '$1Guadeloupe$2')

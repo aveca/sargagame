@@ -1,18 +1,18 @@
-# Digest des Veilleurs — 2026-11-09
+# Digest des Veilleurs — 2026-12-03
 
 10 veilleur(s) ont rapporté aujourd'hui (du rivage à l'abysse).
 
 | Veilleur | Marché | Statut | Mode | Date | Headline |
 |---|---|---|---|---|---|
-| Sable | B2C voyageurs | live | script | 2026-11-09 | Sable en veille sur B2C voyageurs |
-| Récif | Hôtels & resorts (B2B) | emerging | recon | 2026-11-06 | Récif en veille sur Hôtels & resorts (B2B) |
-| Digue | Collectivités & offices de tourisme | greenfield | recon | 2026-11-09 | Digue en veille sur Collectivités & offices de tourisme |
-| Amarre | Immobilier côtier | greenfield | recon | 2026-11-03 | Amarre en veille sur Immobilier côtier |
-| Baromètre | Assurance & réassurance climat | greenfield | recon | 2026-11-04 | Baromètre en veille sur Assurance & réassurance climat |
-| Sillage | Croisière, ports & maritime | greenfield | recon | 2026-11-05 | Sillage en veille sur Croisière, ports & maritime |
-| Filet | Pêche & aquaculture | greenfield | recon | 2026-11-06 | Filet en veille sur Pêche & aquaculture |
-| Courant | Énergie & dessalement côtiers | greenfield | recon | 2026-11-07 | Courant en veille sur Énergie & dessalement côtiers |
-| Prisme | Licence data / API | emerging | recon | 2026-11-07 | Prisme en veille sur Licence data / API |
-| Abysse | Souverain, spatial & climat | greenfield | recon | 2026-11-08 | Abysse en veille sur Souverain, spatial & climat |
+| Sable | B2C voyageurs | live | script | 2026-12-03 | Sable en veille sur B2C voyageurs |
+| Récif | Hôtels & resorts (B2B) | emerging | recon | 2026-11-27 | Récif en veille sur Hôtels & resorts (B2B) |
+| Digue | Collectivités & offices de tourisme | greenfield | recon | 2026-11-30 | Digue en veille sur Collectivités & offices de tourisme |
+| Amarre | Immobilier côtier | greenfield | recon | 2026-11-24 | Amarre en veille sur Immobilier côtier |
+| Baromètre | Assurance & réassurance climat | greenfield | recon | 2026-12-02 | Baromètre en veille sur Assurance & réassurance climat |
+| Sillage | Croisière, ports & maritime | greenfield | recon | 2026-12-03 | Sillage en veille sur Croisière, ports & maritime |
+| Filet | Pêche & aquaculture | greenfield | recon | 2026-11-27 | Filet en veille sur Pêche & aquaculture |
+| Courant | Énergie & dessalement côtiers | greenfield | recon | 2026-11-28 | Courant en veille sur Énergie & dessalement côtiers |
+| Prisme | Licence data / API | emerging | recon | 2026-12-02 | Prisme en veille sur Licence data / API |
+| Abysse | Souverain, spatial & climat | greenfield | recon | 2026-11-29 | Abysse en veille sur Souverain, spatial & climat |
 
 > Généré par `scripts/veilleurs/synthesize.cjs` — orchestrateur cloud GitHub Actions (`.github/workflows/veilleurs.yml`).

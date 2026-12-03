@@ -1,0 +1,534 @@
+/**
+ * HomeHeroV2 — Hero section above the map (gradual rollout).
+ *
+ * Gated by abVariant("home_hero_v2", ["control","hero"], [0,1]) in Sargasses_PROD.
+ * 100% of visitors see this hero.
+ * Tracks: sg_home_hero_view, sg_home_hero_cta_click, sg_home_hero_dismiss.
+ *
+ * Rollback: ?homeherov2=0 (force control) or restore the abVariant gate.
+ *
+ * VISUEL — design system comic (design/BRAND-BIBLE.md) :
+ *   papier #FDFCF7, encre #0D0D0D, teal #1EC8B0, or #FFC72C RÉSERVÉ à l'accent
+ *   premium (le CTA). Statuts trio exclusifs : PROPRE #22C55E · MODÉRÉ #B87A00 ·
+ *   À ÉVITER #E8522A — jamais d'or sur un statut. Anton pour les titres (≤4 mots,
+ *   1 par écran), Bricolage Grotesque pour 95% des pixels, JetBrains Mono pour les
+ *   chiffres seuls. Contours encrés 2,5 px, ombre dure bas-droite, halftone
+ *   golden-hour. Zéro emoji OS (pictos SVG), zéro image/vidéo IA, zéro donnée
+ *   inventée (la fraîcheur vient de lcLastObservationLabel, fail-closed).
+ *
+ * EMPILEMENT — BANDEAU, PAS ÉCRAN PLEIN (arbitrage fondateur 2026-12-02,
+ * BUG-2026-021 « voie 2 »). Le hôte rend ce hero DANS le conteneur
+ * `.sg-screen-1-hero` (flex column, height:100%, overflow:hidden) qui contient
+ * AUSSI la carte (`LazyWorldMapView` via showArchipel, `position:absolute`,
+ * inset:0), le wrapper `.sg-map-chrome` en z-index:700 (barre îles MQ/GP,
+ * langues, champ recherche — ancré en BAS de l'écran), les FAB cartes en
+ * 960/1030 et une pastille d'onboarding en z=1400 ("Tape une plage").
+ * Le hero est donc un BANDEAU ancré en HAUT (`position:absolute;top:0;
+ * z-index:1425;max-height:min(58svh,560px);overflow-y:auto`) : la carte est
+ * montée, VISIBLE et TAPPABLE autour de lui (atterrissage CARTE-FIRST
+ * conservé — cf. Sargasses_PROD.jsx « on atterrit sur la CARTE »).
+ * `z-index:1425` reste SOUS la bannière cookies (1600, obligation légale,
+ * doit rester cliquable) et sous la Fab thème (99998) — ne PAS dépasser 1599.
+ *
+ * MOTION : chaque animation a un plancher `prefers-reduced-motion` (bas de HH_CSS).
+ */
+import React, { useEffect, useMemo } from "react"
+import { lcLastObservationLabel } from "./lib/format-freshness.mjs"
+import beaches from "../public/data/beaches-list.json"
+
+const INK = "#0D0D0D"
+const PAPER = "#FDFCF7"
+/* Statuts trio sacrés — jamais d'or ici. */
+const STATUS = { clean: "#22C55E", moderate: "#B87A00", avoid: "#E8522A" }
+
+/* Photo hero : vraie image de scène depuis le scene-atlas (pas d'IA). */
+const HERO_PHOTO = (island) =>
+  `/public/scene-atlas/${island === "gp" ? "gp001" : "mq012"}-golden-short-9x16.png`
+
+/* Données plage réelles depuis sargData.levels (erddap) + beaches-list.json.
+   Retourne le tableau trié par score desc, limité à 4, avec N°1 sur le meilleur. */
+const rankedBeaches = (sargData, island) => {
+  if (!sargData?.levels) return []
+  const byId = Object.fromEntries(beaches.map((b) => [b.id, b]))
+  return sargData.levels
+    .filter((l) => byId[l.id]?.island === island)
+    .map((l) => ({ ...l, ...byId[l.id] }))
+    .sort((a, b) => (b.score || 0) - (a.score || 0))
+    .slice(0, 4)
+}
+
+/* Statut lisible pour une puce. */
+const statusChip = (status) =>
+  status === "clean" ? "Propre" : status === "moderate" ? "Modéré" : "À éviter"
+
+/* Styles en classes (PRODUCT.md §5 : pas de styles inline éparpillés). Le bloc est
+   auto-contenu et préfixé `hh-` : zéro fuite dans le reste de l'app. */
+const HH_CSS = `
+/* z-index:1425 CALIBRÉ (sonde navigateur 2026-11-28) — pile mesurée DANS
+   .sg-screen-1-hero : chrome carte (sg-map-chrome 700, ancrée en BAS) · FAB
+   sg-fab (960/1030, en bas) · pastille onboarding "Tape une plage" (1400,
+   pointer-events:none) · bannière cookies (1600) · Fab thème (99998).
+   Depuis l'arbitrage BUG-2026-021 « voie 2 » (2026-12-02), le hero n'est PLUS
+   un écran plein : c'est un BANDEAU ancré en HAUT (position:absolute;top:0)
+   qui ne couvre que la partie haute de l'écran. La chrome carte (bas), les FAB
+   et la pastille restent donc visibles et cliquables ; la carte est montée
+   derrière. 1425 reste SOUS la bannière cookies (obligation légale, doit
+   rester cliquable) et sous la Fab thème. Ne PAS dépasser 1599. */
+.hh-root{position:absolute;top:0;left:0;right:0;z-index:1425;box-sizing:border-box;width:100%;max-height:min(58svh,560px);overflow-y:auto;overscroll-behavior:contain;background:${PAPER};color:${INK};padding:12px 16px 16px;font-family:"Bricolage Grotesque",system-ui,sans-serif;-webkit-font-smoothing:antialiased;border-bottom:3px solid ${INK};border-radius:0 0 20px 20px;box-shadow:0 5px 0 rgba(13,13,13,.18)}
+.hh-root *{box-sizing:border-box}
+.hh-bg{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(115% 75% at 90% -12%,rgba(255,213,116,.40) 0%,rgba(255,213,116,0) 58%),radial-gradient(95% 55% at 4% 104%,rgba(30,200,176,.15) 0%,rgba(30,200,176,0) 62%),radial-gradient(circle at 1px 1px,rgba(13,13,13,.06) 1px,transparent 1.7px);background-size:auto,auto,8px 8px}
+.hh-inner{position:relative;z-index:1;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;max-width:680px;width:100%;margin:0 auto}
+.hh-top{position:sticky;top:0;z-index:3;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 -16px 12px;padding:12px 16px 8px;background:${PAPER};border-bottom:1.5px solid rgba(13,13,13,.10)}
+.hh-brand{font-family:Anton,sans-serif;font-weight:400;font-size:19px;line-height:1;letter-spacing:.02em;text-transform:uppercase;color:${INK}}
+.hh-brand-sub{margin-top:4px;font-size:9.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.62)}
+.hh-top-right{display:flex;align-items:center;gap:10px}
+.hh-stamp{font-family:Anton,sans-serif;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:${PAPER};background:${INK};padding:5px 9px;border-radius:4px;transform:rotate(-2.5deg);box-shadow:2px 2px 0 rgba(13,13,13,.28);white-space:nowrap}
+.hh-close{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 auto;padding:0;background:#fff;border:2.5px solid ${INK};border-radius:10px;color:${INK};cursor:pointer;box-shadow:3px 3px 0 ${INK}}
+.hh-close:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
+/* Taille EXPLICITE (le titre était un <h1> qui héritait de .sg-screen-1-hero h1
+   dans sg-ctr-responsive.css ; il est désormais un <h2> — voir BUG-2026-021 :
+   la home ne doit rendre qu'UN SEUL <h1>, le sr-only SEO de Sargasses_PROD). */
+.hh-title{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;margin:0 0 10px;font-size:clamp(24px,6.6vw,32px);line-height:1.04}
+.hh-root .hh-sub{font-size:13.5px!important;line-height:1.42!important;color:rgba(13,13,13,.80);max-width:38ch;margin:0 0 12px!important}
+@media (min-width:641px){.hh-title{font-size:clamp(30px,3.4vw,38px)}}
+@media (min-width:1025px){.hh-title{font-size:38px}}
+.hh-acts{display:flex;flex-direction:column;gap:9px;margin:0 0 14px}
+.hh-root .hh-go.gbtn{width:100%!important;max-width:360px!important;margin:0 auto!important;padding:15px 22px!important;font-family:Anton,"Bricolage Grotesque",sans-serif!important;font-size:15px!important;font-weight:400!important;letter-spacing:.05em!important;text-transform:uppercase!important;color:${INK}!important;background:linear-gradient(180deg,#FFE47A 0%,#FFC72C 55%,#E8A800 100%)!important;border:2.5px solid ${INK}!important;border-radius:14px!important;box-shadow:4px 4px 0 ${INK}!important}
+.hh-root .hh-go.gbtn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 ${INK}!important}
+.hh-hint{text-align:center;font-size:11px;font-weight:500;color:rgba(13,13,13,.68);margin:0}
+.hh-ghost{display:block;width:100%;max-width:360px;margin:0 auto;background:${PAPER};color:${INK};border:2.5px solid ${INK};border-radius:12px;padding:12px 18px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:3px 3px 0 ${INK};min-height:44px}
+.hh-ghost:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
+.hh-fresh{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:500;color:rgba(13,13,13,.70);margin:0 0 18px;line-height:1.35}
+.hh-pulse{position:relative;width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:#1EC8B0;box-shadow:0 0 0 2.5px rgba(30,200,176,.22)}
+.hh-legend{margin:0 0 18px}
+.hh-legend-t{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.60);margin:0 0 9px}
+.hh-chip{display:flex;align-items:flex-start;gap:10px;background:#fff;border:2.5px solid ${INK};border-radius:12px;box-shadow:3px 3px 0 ${INK};padding:9px 11px;margin-bottom:9px}
+.hh-dot{width:18px;height:18px;flex:0 0 auto;margin-top:1px;border-radius:50%;border:2.5px solid ${INK}}
+.hh-chip-k{font-family:Anton,sans-serif;font-size:12px;font-weight:400;letter-spacing:.05em;text-transform:uppercase;color:${INK};margin-bottom:2px}
+.hh-chip-d{font-size:11.5px;line-height:1.35;color:rgba(13,13,13,.78)}
+.hh-cards{display:grid;gap:9px;margin:0 0 18px}
+.hh-card{display:flex;align-items:flex-start;gap:11px;background:${PAPER};border:2.5px solid ${INK};border-radius:12px;box-shadow:3px 3px 0 ${INK};padding:11px 12px}
+.hh-card-ic{flex:0 0 auto;margin-top:1px}
+.hh-card-t{font-family:Anton,sans-serif;font-size:12.5px;font-weight:400;letter-spacing:.03em;text-transform:uppercase;color:${INK};margin-bottom:2px}
+.hh-card-d{font-size:11.5px;line-height:1.35;color:rgba(13,13,13,.78)}
+.hh-prices{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.01em;text-align:center;color:rgba(13,13,13,.62);margin:0 0 14px}
+.hh-foot{display:flex;align-items:center;justify-content:center;gap:8px;font-size:10.5px;color:rgba(13,13,13,.56);border-top:1.5px solid rgba(13,13,13,.15);padding-top:14px}
+.hh-foot a{color:rgba(13,13,13,.70);text-decoration:none;border-bottom:1.5px solid rgba(13,13,13,.22)}
+.hh-in{animation:hh-in .42s cubic-bezier(.22,1,.36,1) both}
+@keyframes hh-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hh-pulse::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid rgba(30,200,176,.5);animation:hh-ring 2.6s ease-out infinite}
+@keyframes hh-ring{0%{transform:scale(.6);opacity:.85}70%{transform:scale(1.45);opacity:0}100%{transform:scale(1.45);opacity:0}}
+/* ---- Neutralisation des règles GLOBALES de body.theme-comic (Themes.css) ----
+   Pièges recensés et désamorcés :
+   1. .theme-comic button{border:3px;border-radius:11px;box-shadow:3px;color;background}
+      → forcé ci-dessus sur .hh-close/.hh-ghost en 2,5 px (contour encré BIBLE).
+   2. .theme-comic h1 & .theme-comic [class*="-title"]{Anton + letter-spacing .4px
+      + text-shadow 2px encre} → text-shadow SUPPRIMÉ (BIBLE : pas d'ombre portée
+      sur le titre) et letter-spacing ramené à .01em.
+   3. .theme-comic [class*="cta"]{dégradé OR} → nos classes sont RENOMMÉES SANS la
+      sous-chaîne "cta" (.hh-go/.hh-acts/.hh-hint) : le catch-all or ne nous atteint
+      plus. L'or reste sur le SEUL CTA premium (.hh-go.gbtn), comme la BIBLE veut. */
+.hh-root h2.hh-title{font-family:Anton,sans-serif!important;letter-spacing:.01em!important;text-shadow:none!important}
+.hh-root .hh-close{font-family:inherit!important;border:2.5px solid ${INK}!important;border-radius:10px!important;box-shadow:3px 3px 0 ${INK}!important;color:${INK}!important;background:#fff!important;text-shadow:none!important}
+.hh-root .hh-ghost{font-family:inherit!important;border:2.5px solid ${INK}!important;border-radius:12px!important;box-shadow:3px 3px 0 ${INK}!important;color:${INK}!important;background:${PAPER}!important;text-shadow:none!important}
+/* Plancher reduced-motion : aucune animation, aucun décalage — tout est posé d'office. */
+@media (prefers-reduced-motion:reduce){
+  .hh-in{animation:none!important}
+  .hh-pulse::after{animation:none!important;opacity:0}
+  .hh-root .hh-go.gbtn:active,.hh-ghost:active,.hh-close:active{transform:none!important}
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════
+   HISTOIRE VISUELLE — hero photo + rangées horizontales
+   Contenu ajouté sous hh-inner, AVANT la légende et les cartes valeur.
+   ═════════════════════════════════════════════════════════════════════════════════ */
+.hh-hero-frame{
+  position:relative;
+  border:3px solid ${INK};
+  background:#1EC8B0;
+  box-shadow:6px 6px 0 ${INK};
+  overflow:hidden;
+  aspect-ratio:16/9;
+  max-width:100%;
+  margin:0 auto 14px;
+}
+.hh-hero-photo{
+  width:100%;height:100%;object-fit:cover;object-position:center;
+  filter:contrast(1.05)saturate(1.1);
+}
+.hh-hero-halftone{
+  position:absolute;inset:0;
+  background-image:radial-gradient(circle, rgba(13,13,13,.05) 1px, transparent 1px);
+  background-size:10px 10px;pointer-events:none;
+}
+.hh-hero-badge{
+  position:absolute;top:-12px;left:-12px;z-index:2;
+  background:#FFC72C;color:${INK};
+  border:3px solid ${INK};border-radius:999px;
+  padding:4px 14px;font-size:11px;font-weight:900;
+  letter-spacing:.1em;text-transform:uppercase;
+  box-shadow:5px 5px 0 ${INK};
+}
+.hh-rail-title{
+  font-family:Anton,sans-serif;
+  font-size:19px;font-weight:800;letter-spacing:.06em;color:${INK};
+  display:flex;align-items:center;gap:10px;margin:22px 0 10px;
+}
+.hh-rail-title .n1{color:#FFC72C;font-size:15px}
+.hh-rails{
+  display:flex;gap:12px;overflow-x:auto;padding-bottom:16px;
+  margin-bottom:10px;scrollbar-width:none;
+}
+.hh-rails::-webkit-scrollbar{display:none}
+.hh-rail-card{
+  position:relative;width:148px;height:196px;flex:0 0 auto;
+  background:${PAPER};border:3px solid ${INK};border-radius:14px;
+  box-shadow:7px 7px 0 ${INK};
+  transition:transform .1s,box-shadow .1s;
+}
+.hh-rail-card:hover{transform:translate(-3px,-3px);box-shadow:10px 10px 0 ${INK}}
+.hh-rail-card:active{transform:translate(2px,2px);box-shadow:4px 4px 0 ${INK}}
+.hh-rail-card .frame{
+  width:100%;height:100px;border-bottom:3px solid ${INK};
+  background:#1EC8B0;overflow:hidden;position:relative;
+}
+.hh-rail-card .pic{width:100%;height:100%;object-fit:cover;object-position:center}
+.hh-rail-card .badge-n1{
+  position:absolute;top:8px;left:8px;z-index:3;
+  background:#FFC72C;color:${INK};border:3px solid ${INK};border-radius:999px;
+  padding:3px 9px;font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
+  box-shadow:3px 3px 0 ${INK};
+}
+.hh-rail-card .info{padding:8px 8px 6px}
+.hh-rail-card .name{font-size:13px;font-weight:900;color:${INK};line-height:1.3;margin-bottom:2px}
+.hh-rail-card .commune{font-size:10px;color:#666;margin-bottom:6px}
+.hh-rail-card .chip{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:10px;font-weight:900;padding:3px 7px;border-radius:8px;
+  letter-spacing:.04em;text-transform:uppercase;box-shadow:2px 2px 0 rgba(0,0,0,.2)
+}
+.hh-rail-card .chip.clean{background:#22C55E;color:#fff}
+.hh-rail-card .chip.moderate{background:#B87A00;color:#fff}
+.hh-rail-card .chip.avoid{background:#E8522A;color:#fff}
+.hh-rail-card .meta{font-size:10px;color:${INK};display:flex;gap:8px;margin-top:6px}
+.hh-rail-card .meta b{color:#1EC8B0}
+
+/* Desktop : hero plus large, rangées en grille */
+@media (min-width: 768px){
+  .hh-hero-frame{height:320px;max-width:440px}
+  .hh-rails{gap:16px;padding-bottom:20px}
+  .hh-rail-card{width:180px;height:230px}
+  .hh-rail-card .frame{height:118px}
+  .hh-rail-card .name{font-size:15px}
+  .hh-rail-card .commune{font-size:11px}
+  .hh-rail-card .chip{font-size:11px;padding:4px 8px}
+  .hh-rail-card .meta{font-size:11px}
+  .hh-rail-card .badge-n1{font-size:11px;padding:4px 10px}
+}
+`
+
+const T = {
+  fr: {
+    /* Titre Anton : 4 mots maximum, un seul par écran. */
+    title: "Sache où te baigner",
+    sub: "Observation satellite + prévision 7 jours, plage par plage. Mesuré, pas deviné.",
+    cta: "Découvrir Premium",
+    ctaSub: "Alerte la veille · Prévision 7 j · Meilleur jour de la semaine",
+    prices: "7,99 € (7 j) · 14,99 € (30 j) · 24,99 € (saison)",
+    mapCta: "Voir l'état des plages →",
+    legendTitle: "Comment lire la carte",
+    legend: [
+      { k: "clean", key: "Propre", desc: "L'eau est dégagée : tu peux y aller." },
+      { k: "moderate", key: "Modéré", desc: "Présence possible : on te dit ce que dit la mesure." },
+      { k: "avoid", key: "À éviter", desc: "Trop d'algues : reste au sable ou change de plage." },
+    ],
+    values: [
+      { icon: "satellite", title: "Observation satellite réelle", desc: "Pas de prédiction au doigt mouillé. On mesure, on te dit la vérité." },
+      { icon: "cal7", title: "Prévision 7 jours", desc: "Sache si ta plage sera propre demain, après-demain, et toute la semaine." },
+      { icon: "bell", title: "Alerte avant que ça bascule", desc: "On te prévient le matin même si le statut change. Tu ne rates rien." },
+    ],
+    close: "Fermer",
+    links: ["Notre méthode", "Comment ça marche"],
+  },
+  en: {
+    title: "Know where to swim",
+    sub: "Satellite observation + 7-day forecast, beach by beach. Measured, not guessed.",
+    cta: "Discover Premium",
+    ctaSub: "Alert the day before · 7-day forecast · Best day of the week",
+    prices: "$8.99 (7 d) · $16.99 (30 d) · $27.99 (season)",
+    mapCta: "See beach status →",
+    legendTitle: "How to read the map",
+    legend: [
+      { k: "clean", key: "Clean", desc: "The water is clear: you can go." },
+      { k: "moderate", key: "Moderate", desc: "Possible presence: we tell you what the measurement says." },
+      { k: "avoid", key: "Avoid", desc: "Too much seaweed: stay on the sand or switch beaches." },
+    ],
+    values: [
+      { icon: "satellite", title: "Real satellite observation", desc: "No finger-in-the-wind predictions. We measure, we tell you the truth." },
+      { icon: "cal7", title: "7-day forecast", desc: "Know if your beach will be clean tomorrow, the day after, and all week." },
+      { icon: "bell", title: "Alert before it turns", desc: "We warn you the same morning if the status changes. You miss nothing." },
+    ],
+    close: "Close",
+    links: ["Our method", "How it works"],
+  },
+  es: {
+    title: "Sabe dónde bañarte",
+    sub: "Observación satelital + pronóstico 7 días, playa por playa. Medido, no adivinado.",
+    cta: "Descubrir Premium",
+    ctaSub: "Alerta la víspera · Pronóstico 7 d · Mejor día de la semana",
+    prices: "$8.99 (7 d) · $16.99 (30 d) · $27.99 (temporada)",
+    mapCta: "Ver estado de las playas →",
+    legendTitle: "Cómo leer el mapa",
+    legend: [
+      { k: "clean", key: "Limpia", desc: "El agua está despejada: puedes ir." },
+      { k: "moderate", key: "Moderada", desc: "Presencia posible: te decimos lo que dice la medición." },
+      { k: "avoid", key: "Evitar", desc: "Demasiada alga: quédate en la arena o cambia de playa." },
+    ],
+    values: [
+      { icon: "satellite", title: "Observación satelital real", desc: "Sin predicciones al dedo. Medimos, te decimos la verdad." },
+      { icon: "cal7", title: "Pronóstico 7 días", desc: "Sabe si tu playa estará limpia mañana, pasado y toda la semana." },
+      { icon: "bell", title: "Alerta antes de que cambie", desc: "Te avisamos la misma mañana si el estado cambia. No te pierdes nada." },
+    ],
+    close: "Cerrar",
+    links: ["Nuestro método", "Cómo funciona"],
+  },
+}
+
+/* Pictos SVG maison : mono-trait, contour encre 2,5 px. Jamais d'emoji OS. */
+const GLYPH = {
+  satellite: `<path d="M9 9h6v6H9z"/><path d="M7.4 9.6 5 7.2M16.6 14.4l2.4 2.4"/><rect x="1.8" y="2.4" width="5" height="3.4" rx=".8" transform="rotate(45 4.3 4.1)"/><rect x="17.2" y="17.2" width="5" height="3.4" rx=".8" transform="rotate(45 19.7 18.9)"/><path d="M14.4 7.6c1.5-1.5 4.3-1.3 5.6 0" stroke="#FFC72C"/><path d="M15.8 5.6c2.2-2 5.6-1.8 7.1 0" stroke="#FFC72C" opacity=".55" transform="translate(-2.4 .8)"/>`,
+  cal7: `<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.6h17M8 3.2v3.4M16 3.2v3.4"/><path d="M10.6 7h7.8l-5.4 10" stroke="#FFC72C"/>`,
+  bell: `<path d="M6 16.4v-4.9a6 6 0 0 1 12 0v4.9l1.6 2.2H4.4z"/><path d="M10 21a2.2 2.2 0 0 0 4 0" stroke="#FFC72C"/>`,
+  arrow: `<path d="M5 12h13M12.5 6.5 19 12l-6.5 5.5"/>`,
+  close: `<path d="M5 5l14 14M19 5 5 19"/>`,
+}
+
+function Glyph({ name, size = 20, color = INK, className, style }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className} style={style}
+      dangerouslySetInnerHTML={{ __html: GLYPH[name] || "" }} />
+  )
+}
+
+export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMap, track }) {
+  const t = T[lang] || T.fr
+  const l = lang === "en" ? "en" : lang === "es" ? "es" : "fr"
+
+  // Track impression (once per mount)
+  useEffect(() => {
+    try { track && track("sg_home_hero_view", { variant: "hero" }) } catch (_) {}
+  }, [])  // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ACCESSIBILITÉ — depuis l'arbitrage BUG-2026-021 « voie 2 » (2026-12-02), le
+  // hero n'est plus un écran plein : c'est un BANDEAU en haut de l'écran et la
+  // carte reste montée, visible ET interactive autour de lui. « Neutraliser
+  // tout ce qui est sous le hero » (ancienne règle au z-index) rendrait donc
+  // des zones VISIBILES inutilisables au clavier (WCAG 2.4.7 — focus obscurci)
+  // et mentirait à l'utilisateur voyant la carte sans pouvoir la toucher.
+  // Nouvelle règle, géométrique et vérifiable : on neutralise (inert +
+  // aria-hidden) UNIQUEMENT les enfants de .sg-screen-1-hero ENTIÈREMENT
+  // couverts par le bandeau (les 4 bords dans son rect, tolérance 8 px).
+  // Sont volontairement ÉPARGNÉS : la bannière cookies (1600, obligation
+  // légale, doit rester cliquable) et la Fab thème (99998), jamais couvertes.
+  // Restauration STRICTE au démontage (on ne retire que ce qu'on a posé).
+  useEffect(() => {
+    const touched = []
+    try {
+      const host = document.querySelector(".sg-screen-1-hero")
+      const me = document.querySelector(".hh-root")
+      if (host && me) {
+        const band = me.getBoundingClientRect()
+        for (const child of host.children) {
+          if (child === me || me.contains(child)) continue
+          const r = child.getBoundingClientRect()
+          if (r.width <= 0 || r.height <= 0) continue
+          const covered = r.top >= band.top - 8 && r.bottom <= band.bottom + 8
+            && r.left >= band.left - 8 && r.right <= band.right + 8
+          if (!covered) continue // hors bandeau : il reste utilisable
+          touched.push({
+            el: child,
+            hadInert: child.hasAttribute("inert"),
+            hadHidden: child.getAttribute("aria-hidden"),
+          })
+          try { child.setAttribute("inert", "") } catch (_) {}
+          child.setAttribute("aria-hidden", "true")
+        }
+      }
+    } catch (_) {}
+    return () => {
+      for (const rec of touched) {
+        try { if (!rec.hadInert) rec.el.removeAttribute("inert") } catch (_) {}
+        try {
+          if (rec.hadHidden === null) rec.el.removeAttribute("aria-hidden")
+          else rec.el.setAttribute("aria-hidden", rec.hadHidden)
+        } catch (_) {}
+      }
+    }
+  }, [])
+
+  // Fraîcheur HONNÊTE : lib existante, fail-closed (jamais de date inventée).
+  const freshLabel = lcLastObservationLabel(sargData, l)
+
+  // Plages de l'île triées par score (N°1 en tête) — données réelles sargData + beaches-list.
+  const ranked = useMemo(() => rankedBeaches(sargData, island), [sargData, island])
+  const top1 = ranked[0]
+
+  const handleCta = () => {
+    try { track && track("sg_home_hero_cta_click", { section: "hero" }) } catch (_) {}
+    onPremium && onPremium("home_hero_v2")
+  }
+  const handleMap = () => {
+    try { track && track("sg_home_hero_map_click", {}) } catch (_) {}
+    onShowMap && onShowMap()
+  }
+  // Fermer le hero = revenir à la carte (même sortie que le CTA secondaire).
+  const handleDismiss = handleMap
+
+  return (
+    <div className="hh-root">
+      <style>{HH_CSS}</style>
+      <div className="hh-bg" aria-hidden="true" />
+
+      <div className="hh-inner">
+        <header className="hh-top hh-in">
+          <div>
+            <div className="hh-brand">Le Veilleur</div>
+            <div className="hh-brand-sub">Sargasses</div>
+          </div>
+          <div className="hh-top-right">
+            {/* Tampon comic : l'île réelle (prop `island`), pas une invention. */}
+            <span className="hh-stamp">{island === "gp" ? "Guadeloupe" : "Martinique"}</span>
+            <button className="hh-close" onClick={handleDismiss} aria-label={t.close}>
+              <Glyph name="close" size={16} />
+            </button>
+          </div>
+        </header>
+
+        {/* Acte 1 — Hero photo plein écran (vraie scène, pas d'IA). */}
+        <div className="hh-hero-frame hh-in" aria-hidden="true">
+          <img className="hh-hero-photo" src={HERO_PHOTO(island)} alt={`Scène ${island === "gp" ? "Guadeloupe" : "Martinique"}`} />
+          <div className="hh-hero-halftone" />
+          <div className="hh-hero-badge">{island === "gp" ? "Guadeloupe" : "Martinique"}</div>
+        </div>
+
+        {/* <h2> et NON <h1> : la home ne rend qu'UN SEUL <h1> (le sr-only SEO de
+            Sargasses_PROD). Mesuré avant correctif : 2 <h1> avec le hero monté. */}
+        <h2 className="hh-title hh-in">{t.title}</h2>
+        <p className="hh-sub hh-in">{t.sub}</p>
+
+        <div className="hh-acts hh-in">
+          <button className="gbtn hh-go" onClick={handleCta}>
+            {t.cta}
+            <Glyph name="arrow" size={17} color={INK} style={{ marginLeft: 2 }} />
+          </button>
+          <p className="hh-hint">{t.ctaSub}</p>
+          <button className="hh-ghost" onClick={handleMap}>{t.mapCta}</button>
+        </div>
+
+        <div className="hh-fresh hh-in">
+          <span className="hh-pulse" aria-hidden="true" />
+          <span>{freshLabel}</span>
+        </div>
+
+        {/* Acte 2 — Rangées horizontales de plages réelles (scroll mobile / grille desktop). */}
+        {ranked.length > 0 && (
+          <>
+            <section className="hh-rail-title hh-in">
+              Vos plages suivies
+            </section>
+            <div className="hh-rails hh-in">
+              {ranked.map((b) => (
+                <article className="hh-rail-card" key={b.id}>
+                  <div className="frame">
+                    <img className="pic" src={`/public/scene-atlas/${b.id}-golden-short-9x16.png`} alt={b.name} />
+                  </div>
+                  <div className="info">
+                    <div className="name">{b.name}</div>
+                    <div className="commune">{b.commune} · {island === "gp" ? "Guadeloupe" : "Martinique"}</div>
+                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
+                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <section className="hh-rail-title hh-in">
+              <span className="n1">N°1</span> Les plus propres aujourd'hui
+            </section>
+            <div className="hh-rails hh-in">
+              {ranked.slice(0, 4).map((b, i) => (
+                <article className="hh-rail-card" key={`top-${b.id}`}>
+                  {i === 0 && <div className="badge-n1">N°1</div>}
+                  <div className="frame">
+                    <img className="pic" src={`/public/scene-atlas/${b.id}-golden-short-9x16.png`} alt={b.name} />
+                  </div>
+                  <div className="info">
+                    <div className="name">{b.name}</div>
+                    <div className="commune">{b.commune} · {island === "gp" ? "Guadeloupe" : "Martinique"}</div>
+                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
+                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <section className="hh-rail-title hh-in">
+              À éviter aujourd'hui
+            </section>
+            <div className="hh-rails hh-in">
+              {[...ranked].reverse().slice(0, 2).map((b) => (
+                <article className="hh-rail-card" key={`avoid-${b.id}`}>
+                  <div className="frame">
+                    <img className="pic" src={`/public/scene-atlas/${b.id}-golden-short-9x16.png`} alt={b.name} />
+                  </div>
+                  <div className="info">
+                    <div className="name">{b.name}</div>
+                    <div className="commune">{b.commune} · {island === "gp" ? "Guadeloupe" : "Martinique"}</div>
+                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
+                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+
+        {/* A-HA : le code de lecture de la carte, AVANT la carte.
+            Statuts trio sacrés (jamais d'or sur un statut). */}
+        <section className="hh-legend hh-in">
+          <p className="hh-legend-t">{t.legendTitle}</p>
+          {t.legend.map((r) => (
+            <div className="hh-chip" key={r.k}>
+              <span className="hh-dot" style={{ background: STATUS[r.k] }} aria-hidden="true" />
+              <div>
+                <div className="hh-chip-k">{r.key}</div>
+                <div className="hh-chip-d">{r.desc}</div>
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <section className="hh-cards hh-in">
+          {t.values.map((v) => (
+            <div className="hh-card" key={v.icon}>
+              <Glyph name={v.icon} size={20} className="hh-card-ic" />
+              <div>
+                <div className="hh-card-t">{v.title}</div>
+                <div className="hh-card-d">{v.desc}</div>
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <p className="hh-prices hh-in">{t.prices}</p>
+
+        <div className="hh-foot hh-in">
+          <a href="/fiabilite/">{t.links[0]}</a>
+          <span aria-hidden="true">·</span>
+          <a href="/previsions/">{t.links[1]}</a>
+        </div>
+      </div>
+    </div>
+  )
+}

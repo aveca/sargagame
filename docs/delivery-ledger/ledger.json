@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-03T16:41:34.046Z",
+  "entries": [
+    {
+      "task_id": "SG-CRO-B2B-001",
+      "repository": "aveca/sargagame",
+      "title": "CTA hero page hotels pointe vers le formulaire lead magnet (#magnet-form)",
+      "branch": "agent/coding/b2b-conversion-001",
+      "commit_sha": "27298a0ac",
+      "pr_url": "https://github.com/aveca/sargagame/pull/1611",
+      "merge_sha": "70aaf9bb1b2c7feaf45eec3e4aa569192f072171",
+      "ci_status": "success",
+      "deployment_run_id": "47120915634",
+      "deployment_sha": "492aacd690778821be7817cbb9a7018d70af61db",
+      "domains_verified": [
+        {
+          "domain": "sargasses-martinique.com",
+          "status": "live",
+          "observed_at": "2026-12-03T00:00:00Z",
+          "evidence": "HTTP 200 sur /pro/hotels/ ; ancre #magnet-form présente dans le HTML servi"
+        },
+        {
+          "domain": "sargasses-guadeloupe.com",
+          "status": "live",
+          "observed_at": "2026-12-03T00:00:00Z",
+          "evidence": "HTTP 200 sur /pro/hotels/ ; ancre #magnet-form présente dans le HTML servi"
+        },
+        {
+          "domain": "sargassummiami.com",
+          "status": "live",
+          "observed_at": "2026-12-03T00:00:00Z",
+          "evidence": "HTTP 200 sur /pro/hotels/ ; ancre #magnet-form présente dans le HTML servi"
+        },
+        {
+          "domain": "sargassumpuntacana.com",
+          "status": "live",
+          "observed_at": "2026-12-03T00:00:00Z",
+          "evidence": "HTTP 200 sur /pro/hotels/ ; ancre #magnet-form présente dans le HTML servi"
+        },
+        {
+          "domain": "sargassumcancun.com",
+          "status": "live",
+          "observed_at": "2026-12-03T00:00:00Z",
+          "evidence": "HTTP 200 sur /pro/hotels/ ; ancre #magnet-form présente dans le HTML servi"
+        },
+        {
+          "domain": "sargazotulum.com",
+          "status": "live",
+          "observed_at": "2026-12-03T00:00:00Z",
+          "evidence": "HTTP 200 sur /pro/hotels/ ; ancre #magnet-form présente dans le HTML servi"
+        }
+      ],
+      "rollback_ref": "?b2bpreview=0 (verrou de surface, 12 assertions unitaires)",
+      "blocked_reason": null,
+      "state": "LIVE",
+      "created_at": "2026-12-02T00:00:00Z",
+      "updated_at": "2026-12-03T00:00:00Z",
+      "history": [
+        {
+          "at": "2026-12-02T00:00:00Z",
+          "from": null,
+          "to": "QUEUED",
+          "note": "mission SG-CRO-B2B-001 ouverte"
+        },
+        {
+          "at": "2026-12-02T00:00:00Z",
+          "from": "QUEUED",
+          "to": "CODING",
+          "note": "3 href #magnet-form posés (fr/en/es) + verrou 12 assertions"
+        },
+        {
+          "at": "2026-12-02T00:00:00Z",
+          "from": "CODING",
+          "to": "TESTING",
+          "note": "tests unitaires + build OK"
+        },
+        {
+          "at": "2026-12-02T00:00:00Z",
+          "from": "TESTING",
+          "to": "PR_OPEN",
+          "note": "PR #1611"
+        },
+        {
+          "at": "2026-12-02T00:00:00Z",
+          "from": "PR_OPEN",
+          "to": "MERGED",
+          "note": "merge 70aaf9bb1"
+        },
+        {
+          "at": "2026-12-02T00:00:00Z",
+          "from": "MERGED",
+          "to": "DEPLOYING",
+          "note": "ATTENTION : le run dédié au push 70aaf9bb1 (46993855489) a été CANCELLED ; le correctif atteint la production par un run postérieur construit sur main contenant 27298a0ac"
+        },
+        {
+          "at": "2026-12-03T00:00:00Z",
+          "from": "DEPLOYING",
+          "to": "VERIFYING",
+          "note": "run 47120915634 (492aacd69) conclu success ; ancéstralité de 27298a0ac prouvée par git merge-base"
+        },
+        {
+          "at": "2026-12-03T00:00:00Z",
+          "from": "VERIFYING",
+          "to": "LIVE",
+          "note": "vérification HTTP réelle des 6 domaines : /pro/hotels/ sert #magnet-form. Gain leads NON MESURABLE (pas de trafic post-déploiement) — non vérifié, non affirmé."
+        }
+      ]
+    },
+    {
+      "task_id": "SG-P1-001",
+      "repository": "aveca/sargagame",
+      "title": "Rapport de livraison auto-déclaré (SLA fraîcheur, publication)",
+      "branch": "n/a",
+      "commit_sha": null,
+      "pr_url": "https://github.com/aveca/sargagame/pull/1544",
+      "merge_sha": null,
+      "ci_status": null,
+      "deployment_run_id": null,
+      "deployment_sha": null,
+      "domains_verified": [],
+      "rollback_ref": null,
+      "blocked_reason": "Rapport auto-déclaré concluant ✅ classé NOT_PROVEN par le registre canonique : aucun run Cloudflare Production abouti, attestation .ai/certification/attestations/<sha>.json absente, --commit ignoré en mode deploy. Modification des seuils SLA/fraîcheur = autorisation fondateur requise (incident #1117).",
+      "state": "BLOCKED",
+      "created_at": "2026-11-27T00:00:00Z",
+      "updated_at": "2026-12-03T00:00:00Z",
+      "history": [
+        {
+          "at": "2026-11-27T00:00:00Z",
+          "from": null,
+          "to": "QUEUED",
+          "note": "mission SG-P1-001 ouverte"
+        },
+        {
+          "at": "2026-12-03T00:00:00Z",
+          "from": "QUEUED",
+          "to": "BLOCKED",
+          "note": "déclaration non étayée ; diagnostic documenté sans action sur les seuils"
+        }
+      ]
+    },
+    {
+      "task_id": "FACTORY-V3-001",
+      "repository": "aveca/sargagame",
+      "title": "Voie de livraison unique : gate Pages par périmètre + suppression du double publieur automatique",
+      "branch": "agent/devops/factory-v3-delivery-control",
+      "commit_sha": "636df6e8f",
+      "pr_url": "https://github.com/aveca/sargagame/pull/1618",
+      "merge_sha": "749e401fcb6d28c9ab44e2e12562ee20a18d8aa7",
+      "ci_status": "success",
+      "deployment_run_id": "47139135531",
+      "deployment_sha": "749e401fcb6d28c9ab44e2e12562ee20a18d8aa7",
+      "domains_verified": [
+        {
+          "domain": "sargasses-martinique.com",
+          "status": "live",
+          "observed_at": "2026-12-03T15:37:56Z",
+          "evidence": "HTTP 200 ; /version.json = v221/b248c4c80, identique au build deploye (jobs deploy : fingerprint OK) ; verifie aussi par controle HTTP independant"
+        },
+        {
+          "domain": "sargasses-guadeloupe.com",
+          "status": "live",
+          "observed_at": "2026-12-03T15:37:56Z",
+          "evidence": "HTTP 200 ; /version.json = v221/b248c4c80, identique au build deploye (jobs deploy : fingerprint OK) ; verifie aussi par controle HTTP independant"
+        },
+        {
+          "domain": "sargassummiami.com",
+          "status": "live",
+          "observed_at": "2026-12-03T15:37:56Z",
+          "evidence": "HTTP 200 ; /version.json = v221/b248c4c80, identique au build deploye (jobs deploy : fingerprint OK) ; verifie aussi par controle HTTP independant"
+        },
+        {
+          "domain": "sargassumpuntacana.com",
+          "status": "live",
+          "observed_at": "2026-12-03T15:37:56Z",
+          "evidence": "HTTP 200 ; /version.json = v221/b248c4c80, identique au build deploye (jobs deploy : fingerprint OK) ; verifie aussi par controle HTTP independant"
+        },
+        {
+          "domain": "sargassumcancun.com",
+          "status": "live",
+          "observed_at": "2026-12-03T15:37:56Z",
+          "evidence": "HTTP 200 ; /version.json = v221/b248c4c80, identique au build deploye (jobs deploy : fingerprint OK) ; verifie aussi par controle HTTP independant"
+        },
+        {
+          "domain": "sargazotulum.com",
+          "status": "live",
+          "observed_at": "2026-12-03T15:37:56Z",
+          "evidence": "HTTP 200 ; /version.json = v221/b248c4c80, identique au build deploye (jobs deploy : fingerprint OK) ; verifie aussi par controle HTTP independant"
+        }
+      ],
+      "rollback_ref": "git revert du commit sur main (rollback < 15 min)",
+      "blocked_reason": null,
+      "state": "LIVE",
+      "created_at": "2026-12-03T00:00:00Z",
+      "updated_at": "2026-12-03T16:41:34.045Z",
+      "history": [
+        {
+          "at": "2026-12-03T00:00:00Z",
+          "from": null,
+          "to": "QUEUED",
+          "note": "mission FACTORY V3 DELIVERY CONTROL"
+        },
+        {
+          "at": "2026-12-03T00:00:00Z",
+          "from": "QUEUED",
+          "to": "CODING",
+          "note": "cause racine #1 (gate en énumération) et #2 (double publieur Pages) prouvées"
+        },
+        {
+          "at": "2026-12-03T00:00:00Z",
+          "from": "CODING",
+          "to": "TESTING",
+          "note": "correctifs A et B committés (636df6e8f) ; 230/231 fichiers de test OK"
+        },
+        {
+          "at": "2026-12-03T15:25:53.994Z",
+          "from": "TESTING",
+          "to": "PR_OPEN",
+          "note": "PR #1618 mergee squash sur main ; CI test-frontend success sur le SHA exact"
+        },
+        {
+          "at": "2026-12-03T15:30:58.279Z",
+          "from": "PR_OPEN",
+          "to": "MERGED",
+          "note": "run cloudflare-production.yml declenche par le push main du merge"
+        },
+        {
+          "at": "2026-12-03T15:30:58.323Z",
+          "from": "MERGED",
+          "to": "DEPLOYING",
+          "note": "run cloudflare-production.yml declenche par le push main du merge"
+        },
+        {
+          "at": "2026-12-03T15:37:56.919Z",
+          "from": "DEPLOYING",
+          "to": "VERIFYING",
+          "note": "run 47139135531 completed/success : deploy 6 domaines + deploy-sg-payments + deploy-pages + verify-fleet + post-deploy-verify. Controle HTTP independant des 6 domaines : 200 + fingerprint v221/b248c4c80 conforme au build. Aucun changement de bundle servi (perimetre CI/workflow et outillage uniquement)."
+        },
+        {
+          "at": "2026-12-03T16:41:34.045Z",
+          "from": "VERIFYING",
+          "to": "LIVE",
+          "note": "run 47139135531 completed/success : deploy 6 domaines + deploy-sg-payments + deploy-pages + verify-fleet + post-deploy-verify. Controle HTTP independant des 6 domaines : 200 + fingerprint v221/b248c4c80 conforme au build. Aucun changement de bundle servi (perimetre CI/workflow et outillage uniquement)."
+        }
+      ]
+    }
+  ]
+}
