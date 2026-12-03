@@ -1,4 +1,43 @@
-## 2026-12-03 - security_agent (OpenCode) · SG-SECURITY-001 : prévision premium J+2→J+7 retirée du dépôt PUBLIC (8 fichiers _private) + garde CI
+## 2026-12-03 - coding_agent (OpenCode) · SARG-DATA-FRESHNESS-API-RECHECK-20261203 (issue #1117, evidence #7392100670) — `stale` public des 6 API passe au SLA opérationnel (900 min) au lieu du seuil d'affichage 36h
+
+- **Problème** : `satelliteFreshness` retournait `stale` à `>=36h` (SAT_STALE_HOURS) alors que `dataAgeMinutes` est comparé au SLA opérationnel 900 min et que le frontend `getObservationFreshness` traite `ageMinutes > 900` comme obsolète. Résultat : observation ~26h (>900 min) mais `stale: false` — métadonnée publique mensongère (observation ancienne, pas périmée).
+- **Correction** : `scripts/lib/satellite-freshness.cjs` — `satelliteFreshness` retourne `stale: ageMs >= OPERATIONAL_SLA_MINUTES * 60 * 1000` (900 min). `SAT_STALE_HOURS` (36h) conservé pour l'affichage frontend (`format-freshness.mjs` inchangé). `OPERATIONAL_SLA_MINUTES` (900) jamais modifié. `dataAgeMinutes`/`erddapTimestamp` restent des données réelles. `operationalSatelliteFreshness` (briefs) inchangé.
+- **Consommateurs mis à jour** : `scripts/fetch-sargassum-live.cjs` (import + messages SLA), `scripts/autopilot/post-deploy-verify.cjs` (vérification post-déploy 900 min, détail ">= 900min"), `scripts/lib/erddap-grid-freshness.cjs` (commentaire 1D).
+- **Preuve API** : `public/api/copernicus/sargassum.json` → `{source:"erddap-live", erddapTimestamp:"2026-12-02T12:00:00Z", dataAgeMinutes:2033, stale:true}` (était `stale:false`).
+- **Tests** : `satellite-freshness-metadata.test.cjs` (boundary 899/900/901 + 36h + 12h + missing/invalid/future/NaN), `erddap-1d-freshness.test.cjs` (14.99h fresh), `post-deploy-satellite-freshness.test.cjs` (900 min SLA, 36h failed ">= 900min"). Tous PASS. Frontend (36h d'affichage préservé) : worldmap-pill, observation-freshness, widget-satellite, satellite-verdict, satellite-freshness-12h — tous PASS.
+- **Gate de ship local** : `npm run build` exit 0 · `check-bundle-budget.cjs` → 208,1 / 210 Ko gzip (OK) · `ux-smoke.mjs` → 4 tokens OK · suites fraîcheur toutes PASS.
+- **Rollback** : `git revert <commit>` restaure `stale` à 36h (ancien comportement, métadonnée non-honnête mais non bloquante). Aucun état serveur touché.
+- Branche : `agent/coding/SARG-DATA-FRESHNESS-API-RECHECK-20261203` · Commit `fa9435af0` · PR #1630 sur `main` — en attente de merge fondateur.
+
+---
+
+## 2026-12-03 - coding_agent (OpenCode) · 2 missions livrées : bannière premium persistante (P0 fondateur) + images Scene Atlas 404 (cause racine #1602) — 2 PR VERTES, aucun merge
+
+### Mission 1 — SG-CRO-PREMIUM-BANNER-001 (backlog P0 fondateur : surface d'offre persistante)
+- **Branche** : `agent/coding/SG-CRO-PREMIUM-BANNER-001` (worktree `C:\Users\user\Documents\Backup\sg-pbanner-worktree`) · **Commit** : `b775eb6b8b3b2286566d53b03537b5013a72c3d6` (`b191a37b5` + merge de `origin/main`, aucun rebase/force-push)
+- **PR #1621** : https://github.com/aveca/sargagame/pull/1621 — **MERGEABLE**, checks `test-frontend` + `perf` + `lighthouse-report` + `GitGuardian` tous **SUCCESS sur le SHA exact**
+- **Livré** : `src/PremiumBanner.jsx` (137 l.) + montage dans `src/Sargasses_PROD.jsx` (20 l.) + `tests/unit/premium-banner-persistent.test.cjs` (205 l., 33 assertions)
+- **Contrat respecté** : porte canonique UNIQUE `onPremium` → `openPremium("banner_persistent")` (zéro nouveau chemin de paiement), **zéro prix affiché** (le miroir mensuel 4,99 € < pass 7 j 7,99 € aurait été un faux), zéro urgence inventée, tap targets ≥44 px, montage lazy (zéro octet eager), dismiss TTL 7 j (`sg_premium_banner_until`), tracking `sg_premium_banner_view/cta/dismiss` avec `src:"banner_persistent"`, rollback `?pbanner=0`
+- **Levier mesuré à l'origine** : 1 907 ouvertures paywall → 27 CTA (1,42 %) ; `map_stale_offer` = 640 ouvertures / 5 CTA, soit 33 % des entrées depuis UN point d'entrée
+- **Gate de ship** : esbuild exit 0 · `vite build` exit 0 · budget **208,0 / 210 Ko gzip** · tests **238/238 OK** · `git diff --check` exit 0
+
+### Mission 2 — SARG-SCENE-ASSET-20261203-MQ012 (issue #1602, médias Scene Atlas 404)
+- **Branche** : `agent/coding/SARG-SCENE-ASSET-20261203-MQ012` (worktree `C:\Users\user\AppData\Local\Temp\opencode\sg-scene-worktree`) · **Commit** : `8078b4c6b0609ab5543b8f0ab124abc418ac935e`
+- **PR #1623** : https://github.com/aveca/sargagame/pull/1623 — **MERGEABLE**, checks verts sur le SHA exact
+- **Cause racine (démontrée)** : les 4 vignettes du hero chargeaient des PNG de `public/scene-atlas/` (L46 `HERO_PHOTO` + L444/464/483). Ces médias sont `.gitignore`és (.gitignore L121-123, doctrine « on COMMIT le manifest + la galerie, PAS les médias ») et le build Cloudflare part d'un checkout git → **aucun déploiement ne les a jamais contenus**. Le workflow `scene-clips.yml` les fabrique mais ne fait qu'un `upload-artifact`, jamais un déploiement. Second bug de préfixe : `/public/…` en URL alors que Vite copie `public/` à la racine de `dist/` (404 structurel même déployé)
+- **Preuve HTTP (lecture seule)** : `/scene-atlas/*.png|mp4` → **404 sur les 6 domaines** ; `/scene-atlas/manifest.json` → 200 (lui est versionné) ; `/api/copernicus/sargassum.json` → 200 (référence saine). Domaines réels lus dans `regions/*.json` : `sargasses-martinique.com`, `sargasses-guadeloupe.com`, `sargazotulum.com`, `sargassumpuntacana.com`, `sargassumcancun.com`, `sargassummiami.com`
+- **Correctif** : retrait des références cassées. Cadres encrés teal + halftone conservés (état voulu par le design system), CSS mort retiré (`.hh-hero-photo`, `.hh-rail-card .pic`), `aria-hidden` ajouté (l'`alt` dupliquait le nom de plage). **Zéro média inventé**, zéro dépendance, impact budgétaire nul
+- **Fix non retenus, argumentés** : publier les médias (50,2 Mo — interdit par la doctrine sans arbitrage fondateur + pipeline de déploiement média orphelin) ; remplacer par le SVG maison `scripts/lib/scene-svg.cjs` (12,1 Ko gzip = 71 % de la marge du budget eager)
+- **Test** : `tests/unit/scene-atlas-deployed-assets.test.cjs` — **18 assertions** : aucune référence `src/` → média gitignoré, aucune URL `/public/` (imports de build exemptés), intégrité du manifeste déployé (24 clips uniques au triplet id+durée+ratio, 12 plages × 2 durées, clés/phases/durées/ratios/sec, motif de nommage, pas de traversal, domaines réels, ids présents dans `beaches-list.json`), cohérence disque **conditionnelle** (exigée seulement si l'arbre média existe localement), mise en page préservée. **Efficacité du verrou prouvée hors repo** : 7/7 cas de détection (les 2 lignes exactes du bug d'origine flaguées ; `/api/…`, `/data/…` et mention en commentaire ignorés)
+
+### Correction factuelle auto-imposée (honnêteté)
+Sondage du **JS réellement servi** par les 6 domaines : le bundle de prod ne contient ni `hh-hero-frame`, ni `scene-atlas`. La prod tourne sur un build **antérieur** au commit fautif `c4b2cceac` (2026-12-01). Donc : **les médias sont bien 404 partout, mais aucune image cassée n'est actuellement visible** — le défaut est **latent**, il se serait manifesté au prochain déploiement de `main`. Conservation du correctif arguée dans un commentaire de PR #1623 (bogue réel dans le code + redéploiement imminent + verrou anti-réintroduction).
+
+### Non fait (volontairement)
+- **Aucun merge, aucun déploiement** : les 2 PR restent ouvertes en attente du fondateur (contrat : pas de merge sans autorisation explicite)
+- Aucune écriture production (Cloudflare / FTP / Supabase / DNS), aucun prix/checkout/paiement/secret touché, aucune donnée scientifique ou source ERDDAP modifiée
+
+---## 2026-12-03 - security_agent (OpenCode) · SG-SECURITY-001 : prévision premium J+2→J+7 retirée du dépôt PUBLIC (8 fichiers _private) + garde CI
 
 - **Contexte** : `aveca/sargagame` est PUBLIC. 8 `_private/forecast-full.json` (racine + mq, gp, florida, puntacana, rivieramaya, tulum, barbados) étaient suivis par git → lisibles via raw.githubusercontent.com (preuve HTTP 200, 21 318 o) malgré `.htaccess Deny` (FTP) et le Worker (404 en prod). ~697 commits touchaient ces chemins depuis 2026-06-29.
 - **Correction** : suppression des 8 payloads de l'arbre courant ; `.gitignore` couvre `public/api/copernicus/**/_private/*.json` (+ `.pending.*`/`.previous.*`) en conservant le `.htaccess` ; `daily-copernicus.yml`/`data-refresh.yml` ne stag(ent) plus et refusent un index contaminé ; garde `scripts/check-private-data-exposure.cjs` (git + dist + workflows + .gitignore) branchée dans `ci-tests.yml` ; test `tests/unit/private-forecast-exposure.test.cjs` (39 assertions).

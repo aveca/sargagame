@@ -48,7 +48,7 @@ function getErddapGridAge(erddapTimestamp, now = Date.now()) {
 
 /**
  * The 1D correction is usable only when the grid has points and its source
- * timestamp passes the shared public freshness validator (36h boundary).
+ * timestamp passes the shared public freshness validator (operational SLA boundary).
  */
 function get1DGridFreshness(grid1D, now = Date.now()) {
   if (!grid1D || !Array.isArray(grid1D.points) || grid1D.points.length === 0) {

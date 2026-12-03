@@ -21,9 +21,11 @@ function satelliteFreshness(erddapTimestamp, now = Date.now()) {
   const dataAgeMinutes = Math.round(ageMs / 60_000);
   return {
     dataAgeMinutes,
-    // The public contract is stale at >=36h. Decide from exact elapsed time;
-    // rounded display minutes must never move an observation across the boundary.
-    stale: ageMs >= SAT_STALE_HOURS * 60 * 60 * 1000,
+    // The public contract is stale at the operational SLA (>=900min). Decide from
+    // exact elapsed time; rounded display minutes must never move an observation
+    // across the boundary. Keeping stale at 36h while dataAgeMinutes exceeds the
+    // 900min SLA made the public metadata dishonest (observation old, stale:false).
+    stale: ageMs >= OPERATIONAL_SLA_MINUTES * 60 * 1000,
   };
 }
 

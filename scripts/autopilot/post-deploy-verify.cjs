@@ -34,7 +34,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { compareHtmlFingerprint } = require('./html-integrity.cjs');
-const { SAT_STALE_HOURS, satelliteFreshness } = require('../lib/satellite-freshness.cjs');
+const { SAT_STALE_HOURS, OPERATIONAL_SLA_MINUTES, satelliteFreshness } = require('../lib/satellite-freshness.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -156,7 +156,7 @@ function checkSatelliteFreshness(payload, now = Date.now()) {
     return { status: 'FAILED', ageMinutes: null, detail: 'erddapTimestamp satellite absent/invalide/futur' };
   }
 
-  const limitMinutes = SAT_STALE_HOURS * 60;
+  const limitMinutes = OPERATIONAL_SLA_MINUTES;
   if (freshness.stale) {
     return {
       status: 'FAILED',
