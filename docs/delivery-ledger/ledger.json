@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-03T16:41:34.046Z",
+  "updated_at": "2026-12-03T19:43:45.462Z",
   "entries": [
     {
       "task_id": "SG-CRO-B2B-001",
@@ -241,6 +241,741 @@
           "from": "VERIFYING",
           "to": "LIVE",
           "note": "run 47139135531 completed/success : deploy 6 domaines + deploy-sg-payments + deploy-pages + verify-fleet + post-deploy-verify. Controle HTTP independant des 6 domaines : 200 + fingerprint v221/b248c4c80 conforme au build. Aucun changement de bundle servi (perimetre CI/workflow et outillage uniquement)."
+        }
+      ]
+    },
+    {
+      "task_id": "SG-SECURITY-001",
+      "repository": "aveca/sargagame",
+      "title": "Retrait de la prevision premium J+2->J+7 du depot public + garde CI",
+      "branch": "agent/security/SG-SECURITY-001-private-forecast",
+      "commit_sha": "05796af8f8d06b5c1c670707907e036b144357a1",
+      "pr_url": "https://github.com/aveca/sargagame/pull/1617",
+      "merge_sha": "c7ffb85478b5f29905b4c69d0f28eeef4bbe6ff1",
+      "ci_status": "success",
+      "deployment_run_id": "47170445097",
+      "deployment_sha": "c7ffb85478b5f29905b4c69d0f28eeef4bbe6ff1",
+      "domains_verified": [
+        {
+          "domain": "sargasses-martinique.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:14:30Z",
+          "evidence": "HTTP 200 + version.json v221/b248c4c80"
+        },
+        {
+          "domain": "sargasses-guadeloupe.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:14:30Z",
+          "evidence": "HTTP 200 + version.json v221/b248c4c80"
+        },
+        {
+          "domain": "sargassummiami.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:14:30Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumpuntacana.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:14:30Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumcancun.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:14:30Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargazotulum.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:14:30Z",
+          "evidence": "HTTP 200"
+        }
+      ],
+      "rollback_ref": "git revert c7ffb85478b5f29905b4c69d0f28eeef4bbe6ff1",
+      "blocked_reason": null,
+      "state": "LIVE",
+      "created_at": "2026-12-03T18:16:02.918Z",
+      "updated_at": "2026-12-03T18:16:55.079Z",
+      "history": [
+        {
+          "at": "2026-12-03T18:16:02.918Z",
+          "from": null,
+          "to": "QUEUED",
+          "note": "correctif implemente sur la branche PR"
+        },
+        {
+          "at": "2026-12-03T18:16:45.407Z",
+          "from": "QUEUED",
+          "to": "CODING",
+          "note": "CI run 47169529383 (05796af8) : 10 checks SUCCESS"
+        },
+        {
+          "at": "2026-12-03T18:16:45.448Z",
+          "from": "CODING",
+          "to": "TESTING",
+          "note": "CI run 47169529383 (05796af8) : 10 checks SUCCESS"
+        },
+        {
+          "at": "2026-12-03T18:16:45.494Z",
+          "from": "TESTING",
+          "to": "PR_OPEN",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T18:16:45.537Z",
+          "from": "PR_OPEN",
+          "to": "MERGED",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T18:16:45.579Z",
+          "from": "MERGED",
+          "to": "DEPLOYING",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T18:16:45.624Z",
+          "from": "DEPLOYING",
+          "to": "VERIFYING",
+          "note": "deploy run 47170445097 success (24 jobs); _private/forecast-full.json -> bloque (404)"
+        },
+        {
+          "at": "2026-12-03T18:16:55.079Z",
+          "from": "VERIFYING",
+          "to": "LIVE",
+          "note": "deploy run 47170445097 success (24 jobs); _private/forecast-full.json -> bloque (404)"
+        }
+      ]
+    },
+    {
+      "task_id": "SG-HANDOFF-LOOP-001",
+      "repository": "aveca/sargagame",
+      "title": "Suppression de la boucle handoff automatique 4h (cause racine de l'accumulation de PR)",
+      "branch": "fix/disable-fake-agent-handoff-schedule-20261110",
+      "commit_sha": "025bc2a89",
+      "pr_url": "https://github.com/aveca/sargagame/pull/1405",
+      "merge_sha": "4e5bc45940283b86089dbabce9ea8525de1a9077",
+      "ci_status": "success",
+      "deployment_run_id": "47172241475",
+      "deployment_sha": "4e5bc45940283b86089dbabce9ea8525de1a9077",
+      "domains_verified": [
+        {
+          "domain": "sargasses-martinique.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:25:52Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargasses-guadeloupe.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:25:52Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassummiami.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:25:52Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumpuntacana.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:25:52Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumcancun.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:25:52Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargazotulum.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:25:52Z",
+          "evidence": "HTTP 200"
+        }
+      ],
+      "rollback_ref": "git revert 4e5bc45940283b86089dbabce9ea8525de1a9077",
+      "blocked_reason": null,
+      "state": "LIVE",
+      "created_at": "2026-12-03T18:26:18.657Z",
+      "updated_at": "2026-12-03T18:26:18.948Z",
+      "history": [
+        {
+          "at": "2026-12-03T18:26:18.657Z",
+          "from": null,
+          "to": "QUEUED",
+          "note": "correctif implemente sur la branche PR"
+        },
+        {
+          "at": "2026-12-03T18:26:18.699Z",
+          "from": "QUEUED",
+          "to": "CODING",
+          "note": "CI run 47170964872 (025bc2a8) : 5 checks SUCCESS"
+        },
+        {
+          "at": "2026-12-03T18:26:18.740Z",
+          "from": "CODING",
+          "to": "TESTING",
+          "note": "CI run 47170964872 (025bc2a8) : 5 checks SUCCESS"
+        },
+        {
+          "at": "2026-12-03T18:26:18.781Z",
+          "from": "TESTING",
+          "to": "PR_OPEN",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T18:26:18.822Z",
+          "from": "PR_OPEN",
+          "to": "MERGED",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T18:26:18.863Z",
+          "from": "MERGED",
+          "to": "DEPLOYING",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T18:26:18.904Z",
+          "from": "DEPLOYING",
+          "to": "VERIFYING",
+          "note": "deploy run 47172241475 success (24 jobs); workflow agent-handoff.yml passe en workflow_dispatch seul"
+        },
+        {
+          "at": "2026-12-03T18:26:18.948Z",
+          "from": "VERIFYING",
+          "to": "LIVE",
+          "note": "deploy run 47172241475 success (24 jobs); workflow agent-handoff.yml passe en workflow_dispatch seul"
+        }
+      ]
+    },
+    {
+      "task_id": "SG-HONESTY-PC-COPY-001",
+      "repository": "aveca/sargagame",
+      "title": "Copy SEO es Punta Cana: retrait des promesses de fraicheur non tenues (4x/jour, en vivo, 7 jours garantis)",
+      "branch": "fix/puntacana-bavaro-freshness-copy-20261104",
+      "commit_sha": "e24a8a16",
+      "pr_url": "https://github.com/aveca/sargagame/pull/1268",
+      "merge_sha": "ec373849272ab8f6620af2c755ab976b5b22045f",
+      "ci_status": "success",
+      "deployment_run_id": "47174382396",
+      "deployment_sha": "ec373849272ab8f6620af2c755ab976b5b22045f",
+      "domains_verified": [
+        {
+          "domain": "sargasses-martinique.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:38:07Z",
+          "evidence": "HTTP 200 + version.json v221/b248c4c80"
+        },
+        {
+          "domain": "sargasses-guadeloupe.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:38:07Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassummiami.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:38:07Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumpuntacana.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:38:07Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumcancun.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:38:07Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargazotulum.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:38:07Z",
+          "evidence": "HTTP 200"
+        }
+      ],
+      "rollback_ref": "git revert ec373849272ab8f6620af2c755ab976b5b22045f",
+      "blocked_reason": null,
+      "state": "LIVE",
+      "created_at": "2026-12-03T18:38:23.610Z",
+      "updated_at": "2026-12-03T18:38:23.966Z",
+      "history": [
+        {
+          "at": "2026-12-03T18:38:23.610Z",
+          "from": null,
+          "to": "QUEUED",
+          "note": "entrée ouverte"
+        },
+        {
+          "at": "2026-12-03T18:38:23.661Z",
+          "from": "QUEUED",
+          "to": "CODING",
+          "note": "CI verte sur head e24a8a16 (test-frontend + perf + 6 builds)"
+        },
+        {
+          "at": "2026-12-03T18:38:23.711Z",
+          "from": "CODING",
+          "to": "TESTING",
+          "note": "CI verte sur head e24a8a16 (test-frontend + perf + 6 builds)"
+        },
+        {
+          "at": "2026-12-03T18:38:23.760Z",
+          "from": "TESTING",
+          "to": "PR_OPEN",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T18:38:23.810Z",
+          "from": "PR_OPEN",
+          "to": "MERGED",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T18:38:23.858Z",
+          "from": "MERGED",
+          "to": "DEPLOYING",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T18:38:23.912Z",
+          "from": "DEPLOYING",
+          "to": "VERIFYING",
+          "note": "deploy run 47174382396 success (24 jobs); contient aussi le merge 2db97915 (#1485) en ancestor"
+        },
+        {
+          "at": "2026-12-03T18:38:23.966Z",
+          "from": "VERIFYING",
+          "to": "LIVE",
+          "note": "deploy run 47174382396 success (24 jobs); contient aussi le merge 2db97915 (#1485) en ancestor"
+        }
+      ]
+    },
+    {
+      "task_id": "SG-PROD-RUN-GUARD-001",
+      "repository": "aveca/sargagame",
+      "title": "Garde de source sur le parcours workflow_run (TRIGGER_EVENT) de cloudflare-production.yml",
+      "branch": "fix/production-workflow-run-source-guard-20261124",
+      "commit_sha": "c0987149",
+      "pr_url": "https://github.com/aveca/sargagame/pull/1485",
+      "merge_sha": "2db97915986fc0a790262604e712595183915c66",
+      "ci_status": "success",
+      "deployment_run_id": "47176071170",
+      "deployment_sha": "ec373849272ab8f6620af2c755ab976b5b22045f",
+      "domains_verified": [
+        {
+          "domain": "sargasses-martinique.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:44:05Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargasses-guadeloupe.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:44:05Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassummiami.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:44:05Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumpuntacana.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:44:05Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumcancun.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:44:05Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargazotulum.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:44:05Z",
+          "evidence": "HTTP 200"
+        }
+      ],
+      "rollback_ref": "git revert 2db97915986fc0a790262604e712595183915c66",
+      "blocked_reason": null,
+      "state": "LIVE",
+      "created_at": "2026-12-03T18:44:29.153Z",
+      "updated_at": "2026-12-03T18:44:29.465Z",
+      "history": [
+        {
+          "at": "2026-12-03T18:44:29.153Z",
+          "from": null,
+          "to": "QUEUED",
+          "note": "entrée ouverte"
+        },
+        {
+          "at": "2026-12-03T18:44:29.197Z",
+          "from": "QUEUED",
+          "to": "CODING",
+          "note": "CI verte sur head c0987149 (test-frontend + perf + lighthouse + GitGuardian)"
+        },
+        {
+          "at": "2026-12-03T18:44:29.241Z",
+          "from": "CODING",
+          "to": "TESTING",
+          "note": "CI verte sur head c0987149 (test-frontend + perf + lighthouse + GitGuardian)"
+        },
+        {
+          "at": "2026-12-03T18:44:29.285Z",
+          "from": "TESTING",
+          "to": "PR_OPEN",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T18:44:29.327Z",
+          "from": "PR_OPEN",
+          "to": "MERGED",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T18:44:29.374Z",
+          "from": "MERGED",
+          "to": "DEPLOYING",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T18:44:29.418Z",
+          "from": "DEPLOYING",
+          "to": "VERIFYING",
+          "note": "paths-ignore exclut .github/workflows/cloudflare-production.yml + tests/unit/pages-code-only-workflow.test.cjs: aucun run push pour 2db97915. Livraison par workflow_dispatch 47176071170 (head ec373849, ancestor de 2db97915): 24 jobs success, 6/6 domaines 200, logique TRIGGER_EMENT verifiee sur origin/main"
+        },
+        {
+          "at": "2026-12-03T18:44:29.465Z",
+          "from": "VERIFYING",
+          "to": "LIVE",
+          "note": "paths-ignore exclut .github/workflows/cloudflare-production.yml + tests/unit/pages-code-only-workflow.test.cjs: aucun run push pour 2db97915. Livraison par workflow_dispatch 47176071170 (head ec373849, ancestor de 2db97915): 24 jobs success, 6/6 domaines 200, logique TRIGGER_EMENT verifiee sur origin/main"
+        }
+      ]
+    },
+    {
+      "task_id": "SG-HONESTY-EN-LANDING-001",
+      "repository": "aveca/sargagame",
+      "title": "Copy home EN: rendre effective la promesse d'honnetete - le build (vite.config.js) codait en dur les claims real-time par-dessus public/en/index.html",
+      "branch": "fix/en-home-honesty-build-override-20261203",
+      "commit_sha": "9c39064d2",
+      "pr_url": "https://github.com/aveca/sargagame/pull/1624",
+      "merge_sha": "8dff6ca33d5c0052e961e1cfa33710d3c18f1389",
+      "ci_status": "success",
+      "deployment_run_id": "47181584382",
+      "deployment_sha": "8dff6ca33d5c0052e961e1cfa33710d3c18f1389",
+      "domains_verified": [
+        {
+          "domain": "sargasses-martinique.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:13:48Z",
+          "evidence": "/en/ title 'Sargassum observations in Martinique | Satellite beach map' + description 'published satellite observations... intermittent' + og/twitter honnetes + JSON-LD honnete; 'real-time' et '7-day outlook' ABSENTS"
+        },
+        {
+          "domain": "sargasses-guadeloupe.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:13:48Z",
+          "evidence": "miroir /en/ 'Sargassum observations in Guadeloupe | Satellite beach map'; real-time ABSENT"
+        },
+        {
+          "domain": "sargassummiami.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:13:48Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumpuntacana.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:13:48Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumcancun.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:13:48Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargazotulum.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:13:48Z",
+          "evidence": "HTTP 200"
+        }
+      ],
+      "rollback_ref": "git revert 8dff6ca33d5c0052e961e1cfa33710d3c18f1389",
+      "blocked_reason": null,
+      "state": "LIVE",
+      "created_at": "2026-12-03T19:15:14.834Z",
+      "updated_at": "2026-12-03T19:15:33.456Z",
+      "history": [
+        {
+          "at": "2026-12-03T19:15:14.834Z",
+          "from": null,
+          "to": "QUEUED",
+          "note": "entrée ouverte"
+        },
+        {
+          "at": "2026-12-03T19:15:14.883Z",
+          "from": "QUEUED",
+          "to": "CODING",
+          "note": "CI verte sur head 9c39064d (test-frontend + perf + 6 builds + lighthouse + GitGuardian). Contexte: PR #1192 (head f03cc25c, merge f4e6d4be) etait MERGEE mais NON live-effective: vite.config.js regenerait dist/en/index.html avec l'ancienne copy real-time; verifie LIVE 2026-12-03T18:48Z"
+        },
+        {
+          "at": "2026-12-03T19:15:14.933Z",
+          "from": "CODING",
+          "to": "TESTING",
+          "note": "CI verte sur head 9c39064d (test-frontend + perf + 6 builds + lighthouse + GitGuardian). Contexte: PR #1192 (head f03cc25c, merge f4e6d4be) etait MERGEE mais NON live-effective: vite.config.js regenerait dist/en/index.html avec l'ancienne copy real-time; verifie LIVE 2026-12-03T18:48Z"
+        },
+        {
+          "at": "2026-12-03T19:15:14.982Z",
+          "from": "TESTING",
+          "to": "PR_OPEN",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T19:15:15.032Z",
+          "from": "PR_OPEN",
+          "to": "MERGED",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T19:15:15.081Z",
+          "from": "MERGED",
+          "to": "DEPLOYING",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T19:15:15.130Z",
+          "from": "DEPLOYING",
+          "to": "VERIFYING",
+          "note": "PR #1624 (head 9c39064d, squash 8dff6ca3) livree par run prod 47181584382 (success). Rend effective le merge de #1192: le bloc <head> EN genere par vite.config.js porte desormais la copy observations publiees; verrou unitaire etendu (negative control: echec si real-time/7-day reapparaissent)."
+        },
+        {
+          "at": "2026-12-03T19:15:33.456Z",
+          "from": "VERIFYING",
+          "to": "LIVE",
+          "note": "PR #1624 (head 9c39064d, squash 8dff6ca3) livree par run prod 47181584382 (success). Rend effective le merge de #1192: le bloc <head> EN genere par vite.config.js porte desormais la copy observations publiees; verrou unitaire etendu (negative control: echec si real-time/7-day reapparaissent)."
+        }
+      ]
+    },
+    {
+      "task_id": "SG-HONESTY-EN-MAP-001",
+      "repository": "aveca/sargagame",
+      "title": "Metadata page EN /en/sargassum-map/: retrait des claims Real-time satellite / Interactive map au profit des observations publiees",
+      "branch": "seo/english-map-observation-snippet-20261106",
+      "commit_sha": "0fdab871",
+      "pr_url": "https://github.com/aveca/sargagame/pull/1325",
+      "merge_sha": "ee55d142aa4dca50655bd253f581437d6c04772a",
+      "ci_status": "success",
+      "deployment_run_id": "47176235174",
+      "deployment_sha": "f4e6d4be7857f1565e3c16017ff020b736c8c5dc",
+      "domains_verified": [
+        {
+          "domain": "sargasses-martinique.com",
+          "status": "live",
+          "observed_at": "2026-12-03T18:48:57Z",
+          "evidence": "/en/sargassum-map/ title 'Sargassum Map Martinique & Guadeloupe - Observations' + desc 'Published satellite observations...'; 'Real-time satellite' et 'Interactive sargassum map' ABSENTS"
+        },
+        {
+          "domain": "sargasses-guadeloupe.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:14:30Z",
+          "evidence": "miroir /en/sargassum-map/ 'Sargassum Map Guadeloupe & Martinique - Observations'; Real-time satellite ABSENT"
+        },
+        {
+          "domain": "sargassummiami.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:14:30Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumpuntacana.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:14:30Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumcancun.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:14:30Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargazotulum.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:14:30Z",
+          "evidence": "HTTP 200"
+        }
+      ],
+      "rollback_ref": "git revert ee55d142aa4dca50655bd253f581437d6c04772a",
+      "blocked_reason": null,
+      "state": "LIVE",
+      "created_at": "2026-12-03T19:17:11.911Z",
+      "updated_at": "2026-12-03T19:17:12.285Z",
+      "history": [
+        {
+          "at": "2026-12-03T19:17:11.911Z",
+          "from": null,
+          "to": "QUEUED",
+          "note": "entrée ouverte"
+        },
+        {
+          "at": "2026-12-03T19:17:11.967Z",
+          "from": "QUEUED",
+          "to": "CODING",
+          "note": "CI 10/10 verte sur head 0fdab871 (test-frontend + perf + 6 builds + lighthouse + GitGuardian)"
+        },
+        {
+          "at": "2026-12-03T19:17:12.026Z",
+          "from": "CODING",
+          "to": "TESTING",
+          "note": "CI 10/10 verte sur head 0fdab871 (test-frontend + perf + 6 builds + lighthouse + GitGuardian)"
+        },
+        {
+          "at": "2026-12-03T19:17:12.078Z",
+          "from": "TESTING",
+          "to": "PR_OPEN",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T19:17:12.129Z",
+          "from": "PR_OPEN",
+          "to": "MERGED",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T19:17:12.180Z",
+          "from": "MERGED",
+          "to": "DEPLOYING",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T19:17:12.233Z",
+          "from": "DEPLOYING",
+          "to": "VERIFYING",
+          "note": "Livre par le run prod 47176235174 (success, head f4e6d4be): le run dedie a ee55d142 (47176220563) avait ete annule par auto-supersession push; ee55d142 est ancestor de f4e6d4be, artefact deploye = les deux merges."
+        },
+        {
+          "at": "2026-12-03T19:17:12.285Z",
+          "from": "VERIFYING",
+          "to": "LIVE",
+          "note": "Livre par le run prod 47176235174 (success, head f4e6d4be): le run dedie a ee55d142 (47176220563) avait ete annule par auto-supersession push; ee55d142 est ancestor de f4e6d4be, artefact deploye = les deux merges."
+        }
+      ]
+    },
+    {
+      "task_id": "SG-HONESTY-EN-SUBPAGES-001",
+      "repository": "aveca/sargagame",
+      "title": "Sous-pages EN generees: retrait des claims de fraicheur non tenus (Real-time notifications, real-time monitoring, Real-time 2026, 7-day forecast)",
+      "branch": "fix/en-seo-subpages-honesty-20261203",
+      "commit_sha": "2043a5037",
+      "pr_url": "https://github.com/aveca/sargagame/pull/1625",
+      "merge_sha": "10c185fb1b57c721fd8e9268d7d6480e41de77f1",
+      "ci_status": "success",
+      "deployment_run_id": "47185875381",
+      "deployment_sha": "10c185fb1b57c721fd8e9268d7d6480e41de77f1",
+      "domains_verified": [
+        {
+          "domain": "sargasses-martinique.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:42:05Z",
+          "evidence": "/en/sargassum-alerts/ = 'Observation alerts' + 'Get notified when a new satellite observation changes the status...'; /en/satellite-sargassum-detection/ = 'observation cadence'; /en/best-beaches-martinique/ = 'Observations 2026' + 'clean in the latest satellite observation'; /en/sargassum-season/ desc = 'satellite observation record'; real-time et 7-day ABSENTS"
+        },
+        {
+          "domain": "sargasses-guadeloupe.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:42:05Z",
+          "evidence": "miroir EN: alerts 'Observation alerts', detection 'observation cadence', best-beaches-guadeloupe 'Observations 2026', season desc 'satellite observation record'; real-time ABSENT"
+        },
+        {
+          "domain": "sargassummiami.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:42:05Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumpuntacana.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:42:05Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumcancun.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:42:05Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargazotulum.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:42:05Z",
+          "evidence": "HTTP 200"
+        }
+      ],
+      "rollback_ref": "git revert 10c185fb1b57c721fd8e9268d7d6480e41de77f1",
+      "blocked_reason": null,
+      "state": "LIVE",
+      "created_at": "2026-12-03T19:43:31.462Z",
+      "updated_at": "2026-12-03T19:43:45.461Z",
+      "history": [
+        {
+          "at": "2026-12-03T19:43:31.462Z",
+          "from": null,
+          "to": "QUEUED",
+          "note": "entrée ouverte"
+        },
+        {
+          "at": "2026-12-03T19:43:31.506Z",
+          "from": "QUEUED",
+          "to": "CODING",
+          "note": "CI 10 checks verte sur head 2043a5037 (test-frontend + perf + 6 builds + lighthouse + GitGuardian). Test local: en-sargassum-map-metadata.test.cjs PASS + negative control (reintroduction de Real-time => exit 1)."
+        },
+        {
+          "at": "2026-12-03T19:43:31.548Z",
+          "from": "CODING",
+          "to": "TESTING",
+          "note": "CI 10 checks verte sur head 2043a5037 (test-frontend + perf + 6 builds + lighthouse + GitGuardian). Test local: en-sargassum-map-metadata.test.cjs PASS + negative control (reintroduction de Real-time => exit 1)."
+        },
+        {
+          "at": "2026-12-03T19:43:31.591Z",
+          "from": "TESTING",
+          "to": "PR_OPEN",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T19:43:31.634Z",
+          "from": "PR_OPEN",
+          "to": "MERGED",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T19:43:31.676Z",
+          "from": "MERGED",
+          "to": "DEPLOYING",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T19:43:31.719Z",
+          "from": "DEPLOYING",
+          "to": "VERIFYING",
+          "note": "PR #1625 (head 2043a5037, squash 10c185fb1) livree par run prod 47185875381 (success). Constat: les 5 entrees enPages de vite.config.js portaient encore des claims real-time/7-day servis LIVE (verifie 19:0x). Note de transparence: le run dispatch parallele 47185092686 (refresh Copernicus 08e27e73) a echoue sur deploy-pages(puntacana) - miroir Pages uniquement, 6 domaines principaux deployes et verifies OK - a documenter comme known issue."
+        },
+        {
+          "at": "2026-12-03T19:43:45.461Z",
+          "from": "VERIFYING",
+          "to": "LIVE",
+          "note": "PR #1625 (head 2043a5037, squash 10c185fb1) livree par run prod 47185875381 (success). Constat: les 5 entrees enPages de vite.config.js portaient encore des claims real-time/7-day servis LIVE (verifie 19:0x). Note de transparence: le run dispatch parallele 47185092686 (refresh Copernicus 08e27e73) a echoue sur deploy-pages(puntacana) - miroir Pages uniquement, 6 domaines principaux deployes et verifies OK - a documenter comme known issue."
         }
       ]
     }
