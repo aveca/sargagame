@@ -12319,6 +12319,19 @@ export default function App(){
     }catch(_){}
   },[])
 
+  // HomeHeroV2 bandeau (z=1425) — hauteur réelle mesurée après montage pour
+  // décaler le contenu carte (topInset) sous le bandeau sans baisser son z-index.
+  // Rollback : le ref reste null si le bandeau n'est pas monté → topInset=0.
+  const heroBannerRef=useRef(null)
+  const[heroBannerH,setHeroBannerH]=useState(0)
+  const heroBannerVisible=homeHeroV2==="hero"&&view==="map"&&!selectedBeach&&!showPremium&&!showHero&&!showWorld&&!heroDismissed
+  useEffect(()=>{
+    if(!heroBannerVisible){setHeroBannerH(0);return}
+    const el=heroBannerRef.current
+    if(!el)return
+    setHeroBannerH(el.offsetHeight)
+  },[heroBannerVisible,heroBannerRef.current])
+
   // Relance in-app à l'EXPIRATION du pass 7j offert (capture) : sans ça l'accès se
   // termine en SILENCE (aucune relance, aucun « N jours restants ») → conversion
   // ratée au moment exact où l'utilisateur a goûté la valeur. Un seul affichage
@@ -14078,12 +14091,14 @@ export default function App(){
             `.hh-close`, le CTA secondaire « Voir l'état des plages », ou l'ouverture d'une
             fiche (selectedBeach). Rollback ?homeherov2=0. */}
         {homeHeroV2==="hero"&&view==="map"&&!selectedBeach&&!showPremium&&!showHero&&!showWorld&&!heroDismissed&&(
-          <ErrBound fallback={null}><Suspense fallback={null}>
-            <LazyHomeHeroV2 lang={lang} sargData={sargData} island={island}
-              onPremium={(src)=>{try{track("sg_home_hero_cta_click",{source:src})}catch(_){};openPremium(src)}}
-              onShowMap={()=>{setHeroDismissed(true);setView("map");try{track("sg_home_hero_map_click",{})}catch(_){}}}
-              track={track}/>
-          </Suspense></ErrBound>
+          <div ref={heroBannerRef} style={{position:"relative"}}>
+            <ErrBound fallback={null}><Suspense fallback={null}>
+              <LazyHomeHeroV2 lang={lang} sargData={sargData} island={island}
+                onPremium={(src)=>{try{track("sg_home_hero_cta_click",{source:src})}catch(_){};openPremium(src)}}
+                onShowMap={()=>{setHeroDismissed(true);setView("map");try{track("sg_home_hero_map_click",{})}catch(_){}}}
+                track={track}/>
+            </Suspense></ErrBound>
+          </div>
         )}
 
         {/* MAP, LIST or GAME — both rendered, visibility toggled for instant switch */}
@@ -14911,7 +14926,7 @@ export default function App(){
                   onShare={shareBeachCard}
                   onFind={FIND_CTA_OFF?undefined:()=>{try{track("sg_findcta",{src:"map_primary",island})}catch(_){} setShowRecommend(true)}}
                   seasonOutlook={sargData?.seasonOutlook||null}
-                  topInset={(showRecoveryBanner||showPassExpired)?(bannerH||96):0}
+                  topInset={(showRecoveryBanner||showPassExpired)?(bannerH||96):(heroBannerVisible?(heroBannerH||0):0)}
                   onOpenPro={()=>{try{track("sg_b2b_open",{source:"map"})}catch(_){}; proB2BSrc.current="map_legend"; setShowProB2B(true)}}
                   previewBeach={previewBeachObj}
                   onAccess={()=>{ if(!ACCOUNT_OFF){openAccount("map");return} openAccessCheck("map") }} onEnableNotif={()=>{ if(!ACCOUNT_OFF){toggleAlerts("map");return} loadPushNow("map") }} alertsOn={!ACCOUNT_OFF?alertsOn:null}

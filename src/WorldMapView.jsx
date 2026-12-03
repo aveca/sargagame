@@ -1977,7 +1977,7 @@ export default function WorldMapView({
               Quand wmDecisionAvailable=true, ce bloc n'existe pas → rendu inchangé. */}
           {!wmDecisionAvailable && !isPremium && !staleOfferOff && (
             <div data-testid="wm-stale-offer" role="status" style={{
-              marginTop:9,display:"flex",flexDirection:"column",alignItems:"flex-start",gap:6,
+              marginTop:topInset?topInset+9:9,display:"flex",flexDirection:"column",alignItems:"flex-start",gap:6,
               pointerEvents:"auto",maxWidth:360,textAlign:"left",
               background:"#fff7ed",color:INK,
               border:`2.5px solid ${INK}`,boxShadow:`3px 3px 0 ${INK}`,borderRadius:12,
