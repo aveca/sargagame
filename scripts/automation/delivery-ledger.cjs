@@ -277,7 +277,11 @@ function applyPatch(entry, opts, now) {
   if (opts.deploymentSha) entry.deployment_sha = opts.deploymentSha
   if (opts.rollbackRef) entry.rollback_ref = opts.rollbackRef
   if (opts.reason) entry.blocked_reason = opts.reason
-  if (opts.domains) {
+  // Une liste non vide remplace la vérification ; une liste VIDE (le cas par
+  // défaut de `parseArgv`, qui initialise toujours `domains: []`) ne doit
+  // JAMAIS effacer des domaines déjà vérifiés — sinon une entrée en VERIFYING
+  // perdait ses preuves et se voyait refuser LIVE (bug terrain 2026-12-03).
+  if (opts.domains && opts.domains.length > 0) {
     entry.domains_verified = opts.domains.map(normalizeDomain)
   }
   if (opts.note) {
