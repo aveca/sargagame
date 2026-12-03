@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-03T19:43:45.462Z",
+  "updated_at": "2026-12-03T20:11:07.195Z",
   "entries": [
     {
       "task_id": "SG-CRO-B2B-001",
@@ -976,6 +976,216 @@
           "from": "VERIFYING",
           "to": "LIVE",
           "note": "PR #1625 (head 2043a5037, squash 10c185fb1) livree par run prod 47185875381 (success). Constat: les 5 entrees enPages de vite.config.js portaient encore des claims real-time/7-day servis LIVE (verifie 19:0x). Note de transparence: le run dispatch parallele 47185092686 (refresh Copernicus 08e27e73) a echoue sur deploy-pages(puntacana) - miroir Pages uniquement, 6 domaines principaux deployes et verifies OK - a documenter comme known issue."
+        }
+      ]
+    },
+    {
+      "task_id": "SG-REGISTRY-LEDGER-001",
+      "repository": "aveca/sargagame",
+      "title": "Registre de mission + delivery ledger: journal #50-#53 commite, merge, deploye et re-verifie LIVE (aucune regression apres rebuild)",
+      "branch": "agent/devops/factory-v3-delivery-control",
+      "commit_sha": "c1f276e0e",
+      "pr_url": "https://github.com/aveca/sargagame/pull/1626",
+      "merge_sha": "65fc10f40d0547ea73680249f942393a81053163",
+      "ci_status": "success",
+      "deployment_run_id": "47190012809",
+      "deployment_sha": "65fc10f40d0547ea73680249f942393a81053163",
+      "domains_verified": [
+        {
+          "domain": "sargasses-martinique.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:59:19Z",
+          "evidence": "/en/ title honest + 4 sous-pages honnetes apres rebuild; real-time et 7-day ABSENTS"
+        },
+        {
+          "domain": "sargasses-guadeloupe.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:59:19Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassummiami.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:59:19Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumpuntacana.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:59:19Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumcancun.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:59:19Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargazotulum.com",
+          "status": "live",
+          "observed_at": "2026-12-03T19:59:19Z",
+          "evidence": "HTTP 200"
+        }
+      ],
+      "rollback_ref": "git revert 65fc10f40d0547ea73680249f942393a81053163",
+      "blocked_reason": null,
+      "state": "LIVE",
+      "created_at": "2026-12-03T20:00:45.445Z",
+      "updated_at": "2026-12-03T20:00:45.750Z",
+      "history": [
+        {
+          "at": "2026-12-03T20:00:45.445Z",
+          "from": null,
+          "to": "QUEUED",
+          "note": "entrée ouverte"
+        },
+        {
+          "at": "2026-12-03T20:00:45.490Z",
+          "from": "QUEUED",
+          "to": "CODING",
+          "note": "CI PR #1626 verte sur head c1f276e0e (test-frontend + perf + lighthouse + GitGuardian). Perimetre docs uniquement: docs/delivery-ledger/ledger.json + docs/mission-registry/SG-P1-002.md."
+        },
+        {
+          "at": "2026-12-03T20:00:45.532Z",
+          "from": "CODING",
+          "to": "TESTING",
+          "note": "CI PR #1626 verte sur head c1f276e0e (test-frontend + perf + lighthouse + GitGuardian). Perimetre docs uniquement: docs/delivery-ledger/ledger.json + docs/mission-registry/SG-P1-002.md."
+        },
+        {
+          "at": "2026-12-03T20:00:45.576Z",
+          "from": "TESTING",
+          "to": "PR_OPEN",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T20:00:45.618Z",
+          "from": "PR_OPEN",
+          "to": "MERGED",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T20:00:45.661Z",
+          "from": "MERGED",
+          "to": "DEPLOYING",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T20:00:45.705Z",
+          "from": "DEPLOYING",
+          "to": "VERIFYING",
+          "note": "PR #1626 (head c1f276e0e, squash 65fc10f4) livree par run prod 47190012809 (success). Verification LIVE post-rebuild: la copy honnete de #1624/#1625 reste servie, aucune regression de build."
+        },
+        {
+          "at": "2026-12-03T20:00:45.750Z",
+          "from": "VERIFYING",
+          "to": "LIVE",
+          "note": "PR #1626 (head c1f276e0e, squash 65fc10f4) livree par run prod 47190012809 (success). Verification LIVE post-rebuild: la copy honnete de #1624/#1625 reste servie, aucune regression de build."
+        }
+      ]
+    },
+    {
+      "task_id": "SG-HERO-404-001",
+      "repository": "aveca/sargagame",
+      "title": "Bug production: references scene-atlas en 404 dans le hero (HomeHeroV2) - retrait des references cassees, cadres CSS conserves",
+      "branch": "fix/remove-broken-scene-atlas-references",
+      "commit_sha": "3294515c7",
+      "pr_url": "https://github.com/aveca/sargagame/pull/1623",
+      "merge_sha": "5ea030c39e5f10e26b20ddb45d3ad0d3a7880645",
+      "ci_status": "success",
+      "deployment_run_id": "47191741614",
+      "deployment_sha": "5ea030c39e5f10e26b20ddb45d3ad0d3a7880645",
+      "domains_verified": [
+        {
+          "domain": "sargasses-martinique.com",
+          "status": "live",
+          "observed_at": "2026-12-03T20:08:22Z",
+          "evidence": "chunk hero servi HomeHeroV2-DJn2PidR.js: scene-atlas et /public/scene-atlas ABSENTS; cadres hh-hero-frame/hh-rail-card/hh-hero-halftone/hh-hero-badge PRESERVES"
+        },
+        {
+          "domain": "sargasses-guadeloupe.com",
+          "status": "live",
+          "observed_at": "2026-12-03T20:08:22Z",
+          "evidence": "chunk hero HomeHeroV2-Bv3K6iq6.js: scene-atlas ABSENT, cadres CSS preserves"
+        },
+        {
+          "domain": "sargassummiami.com",
+          "status": "live",
+          "observed_at": "2026-12-03T20:08:22Z",
+          "evidence": "HTTP 200; aucun chunk ne reference scene-atlas"
+        },
+        {
+          "domain": "sargassumpuntacana.com",
+          "status": "live",
+          "observed_at": "2026-12-03T20:08:22Z",
+          "evidence": "HTTP 200; aucun chunk ne reference scene-atlas"
+        },
+        {
+          "domain": "sargassumcancun.com",
+          "status": "live",
+          "observed_at": "2026-12-03T20:08:22Z",
+          "evidence": "HTTP 200; aucun chunk ne reference scene-atlas"
+        },
+        {
+          "domain": "sargazotulum.com",
+          "status": "live",
+          "observed_at": "2026-12-03T20:08:22Z",
+          "evidence": "HTTP 200; aucun chunk ne reference scene-atlas"
+        }
+      ],
+      "rollback_ref": "git revert 5ea030c39e5f10e26b20ddb45d3ad0d3a7880645",
+      "blocked_reason": null,
+      "state": "LIVE",
+      "created_at": "2026-12-03T20:11:06.869Z",
+      "updated_at": "2026-12-03T20:11:07.194Z",
+      "history": [
+        {
+          "at": "2026-12-03T20:11:06.869Z",
+          "from": null,
+          "to": "QUEUED",
+          "note": "entrée ouverte"
+        },
+        {
+          "at": "2026-12-03T20:11:06.917Z",
+          "from": "QUEUED",
+          "to": "CODING",
+          "note": "CI PR #1623 verte sur head 3294515c7 (test-frontend + perf + lighthouse + GitGuardian). Test local: 238/238 dont tests/unit/scene-atlas-deployed-assets.test.cjs (18 assertions). Bundle budget 208/210 Ko."
+        },
+        {
+          "at": "2026-12-03T20:11:06.964Z",
+          "from": "CODING",
+          "to": "TESTING",
+          "note": "CI PR #1623 verte sur head 3294515c7 (test-frontend + perf + lighthouse + GitGuardian). Test local: 238/238 dont tests/unit/scene-atlas-deployed-assets.test.cjs (18 assertions). Bundle budget 208/210 Ko."
+        },
+        {
+          "at": "2026-12-03T20:11:07.008Z",
+          "from": "TESTING",
+          "to": "PR_OPEN",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T20:11:07.054Z",
+          "from": "PR_OPEN",
+          "to": "MERGED",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T20:11:07.102Z",
+          "from": "MERGED",
+          "to": "DEPLOYING",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T20:11:07.147Z",
+          "from": "DEPLOYING",
+          "to": "VERIFYING",
+          "note": "PR #1623 (head 3294515c7, squash 5ea030c39) livree par run prod 47191741614 (success). Preuve AVANT merge: chunk MQ HomeHeroV2-Bkr-3KnQ.js contenait '/public/scene-atlas/...-golden-short-9x16.png' et les medias servaient 404 (manifest.json 200). Preuve APRES: chunk MQ HomeHeroV2-DJn2PidR.js + chunk GP HomeHeroV2-Bv3K6iq6.js sans aucune reference scene-atlas, cadres teal+halftone intacts. Aucun visuel invente (moat). Les 4 autres regions n'ont pas de chunk HomeHeroV2 (home differente) - aucune regression."
+        },
+        {
+          "at": "2026-12-03T20:11:07.194Z",
+          "from": "VERIFYING",
+          "to": "LIVE",
+          "note": "PR #1623 (head 3294515c7, squash 5ea030c39) livree par run prod 47191741614 (success). Preuve AVANT merge: chunk MQ HomeHeroV2-Bkr-3KnQ.js contenait '/public/scene-atlas/...-golden-short-9x16.png' et les medias servaient 404 (manifest.json 200). Preuve APRES: chunk MQ HomeHeroV2-DJn2PidR.js + chunk GP HomeHeroV2-Bv3K6iq6.js sans aucune reference scene-atlas, cadres teal+halftone intacts. Aucun visuel invente (moat). Les 4 autres regions n'ont pas de chunk HomeHeroV2 (home differente) - aucune regression."
         }
       ]
     }
