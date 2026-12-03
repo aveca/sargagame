@@ -1,3 +1,15 @@
+## 2026-12-03 - data_agent (OpenCode) · SG-P1-001 : SLA 900 min — dépassement STRUCTUREL prouvé, pipeline sain, aucune correction code
+
+- **Contexte** : mission SG-P1-001 — prouver le respect du SLA 900 min sur les 6 régions à partir de `origin/main` (`4e8d4d946`, 2026-12-03T14:03Z), sans réutiliser le commit annulé `a458d1f5b` ni les données du 2 novembre.
+- **Conclusion prouvée** : le dépassement est **structurel**. NOAA AOML AFAI publie 1 composite/jour, libellé (N-1)T12:00Z, lisible entre 00:00Z et 07:30Z du jour N. L'âge au dépôt est 12h-19h30m ; le SLA 900 min (15h) est donc dépassé de ~03:00Z jusqu'au dépôt suivant. Preuves : sonde `probe-erddap-capture-window` (2026-12-03T14:40Z, `cadence=ON_CADENCE`, age 1600m), artefact Sentinel `47112468994` (6/6 `OPERATIONAL_SLA_BREACHED`, `cause=STRUCTURAL_CADENCE`, `missedPublications=0`), historique Git des payloads (1 jour/cycle).
+- **Pipeline sain** : runs `47046519841` (05:58Z) et `47120742424` (13:54Z) => `FRESH_AND_PUBLISHED`, gate `PASS`, publish + dispatch success, commits `61c4ec6fb`/`90ca30ecf`. `verify-ftp-ready` (origin/main) => exit 0 avec étiquette « donnée non actualisée » ; le gate bloque toujours régression, >7j, futur (prouvé par `evaluatePublicationEligibility`).
+- **LIVE 6 domaines** : HTTP 200, `erddapTimestamp=2026-12-02T12:00:00Z`, `updatedAt=2026-12-03T13:55Z`, `dataAgeMinutes=1559`, `stale=false` (< seuil public 36h), âge réel 1598 min ; date + mention « donnée satellite non actualisée » présentes 6/6 ; `_private` => 404.
+- **PR #1324 conservée (non fermée)** : contient un delta sécurité réel absent de main (`upload-private-forecasts-ftp.cjs`, `refreshSatellitePayload`, `FAILED_PRIVATE_UPLOAD`) alors que le dépôt est PUBLIC et contient encore 8 fichiers `_private/forecast-full.json`. Ne pas merger telle quelle (branche d'un mois, données Nov 2) ; à refaire proprement sur main par la piste sécurité.
+- **Aucun changement** : prix, paiement, checkout, secrets, données scientifiques, SLA. Aucun déploiement déclenché.
+- **Rollback** : N/A (aucun code modifié).
+
+---
+
 ## 2026-12-02 - coding_agent (OpenCode) · BUG-2026-014 : "Me localiser" incliquable sur mobile — AroundMe z-index fix — livré en prod sur les 6 domaines (PR #1612)
 
 - **Contexte** : le bouton "Me localiser" du panneau Around me était incliquable sur mobile (z-index trop bas, masqué par d'autres couches).

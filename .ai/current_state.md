@@ -1,3 +1,46 @@
+## 2026-12-03 14:45 UTC · Agent: data_agent (OpenCode) — SG-P1-001: SLA 900 min — diagnostic prouvé, dépassement STRUCTUREL, aucune correction code nécessaire (branche `agent/data/SG-P1-001-sla-recovery`)
+
+### Travail effectué
+- **Résumé 1 ligne** : parti de `origin/main` = `4e8d4d946f577da290b18b56bc05e84b664bcb92` (2026-12-03T14:03Z) ; preuve que le dépassement des 900 min sur les 6 régions est **structurel** (NOAA AOML AFAI publie 1 composite/jour), que le pipeline tourne et publie honnêtement (date observée + mention « donnée satellite non actualisée »), et qu'aucune correction de code n'est justifiée. Le SLA 900 min n'est ni abaissé, ni feint.
+- **Preuve source (probe read-only, 2026-12-03T14:40:18Z)** : AFAI_7D et AFAI_1D servent tous deux `2026-12-02T12:00:00Z`, âge 1600 min, `cadence=ON_CADENCE` (« structural overnight age of a once-per-day source, not a publication failure »).
+- **Preuve Sentinel (run 47112468994, 2026-12-03T13:08Z, artefact `live-production-sentinel-47112468994`)** : 6/6 domaines `operationalFreshness.status=OPERATIONAL_SLA_BREACHED`, `reason="observation hors SLA (1508.74 min > 900 min)"`, `cadence=ON_CADENCE`, `cause=STRUCTURAL_CADENCE`, `missedPublications=0`, `httpOk=true`.
+- **Preuve cadence (historique Git des payloads)** : `erddapTimestamp` avance d'exactement 1 jour par cycle — `2026-11-30T12:00Z` (déposé entre 2026-11-30T17:56Z et 2026-12-01T00:27Z), `2026-12-01T12:00Z` (déposé entre 2026-12-01T15:23Z et 2026-12-02T00:52Z), `2026-12-02T12:00Z` (déposé entre 2026-12-02T21:00Z et 2026-12-03T05:59Z). Le libellé (N-1)T12:00Z devient lisible entre 00:00Z et 07:30Z du jour N => âge au dépôt 12h-19h30m ; SLA 15h => dépassement structurel de ~03:00Z jusqu'au dépôt suivant.
+- **Pipeline sain (2 runs successifs)** : run `47046519841` (2026-12-03T05:58Z) et run `47120742424` (2026-12-03T13:54Z) => tous deux `status=FRESH_AND_PUBLISHED`, `integrityGateClassification=PASS`, `publishOutcome=success`, `deploymentDispatchOutcome=success`, commits `61c4ec6fb` puis `90ca30ecf` ; `erddapTimestamp` inchangé (`2026-12-02T12:00Z`) car aucune nouvelle observation entre les deux.
+- **Gate `verify-ftp-ready` (sur origin/main)** : exit 0 ; les 6 régions + racine = « au-delà du SLA 900 min, publication avec la date et la mention non actualisée » ; barbados exempté (catalogue). Comportement correct : publication autorisée seulement avec étiquette honnête.
+- **Comportement du gate prouvé par `evaluatePublicationEligibility`** : observation courante 1600 min => `publishable=true` + `labeledStale=true` ; régression plus ancienne que la référence => bloquée ; >7 jours => bloquée ; timestamp futur => bloquée ; observation 600 min => `publishable=true` + `withinSla=true` (fraîche). Le SLA 900 min reste la condition stricte.
+- **6 domaines LIVE (2026-12-03T14:39Z)** : HTTP 200, `erddapTimestamp=2026-12-02T12:00:00Z`, `updatedAt=2026-12-03T13:55Z`, `dataAgeMinutes=1559`, `stale=false` (seuil public 36h), âge réel 1598 min, `source=erddap-live` ; la page d'accueil affiche la date d'observation + la mention « donnée satellite non actualisée » (notice=true, hasObsDay=true) sur 6/6 ; `_private/forecast-full.json` => 404 (non exposé).
+- **PR #1324** : NON fermée. Vérifié contre `origin/main` courant : main ne possède pas `scripts/upload-private-forecasts-ftp.cjs`, ni `refreshSatellitePayload`, ni `FAILED_PRIVATE_UPLOAD`, ni l'étape d'upload privé ; et le dépôt est PUBLIC avec 8 fichiers `_private/forecast-full.json` encore commités (racine 21 Ko). La PR porte donc un delta sécurité réel non couvert => « modification indépendante utile » à préserver (ne pas merger telle quelle : branche d'un mois, régression de données Nov 2). À traiter par la piste sécurité, pas SG-P1-001.
+
+### Fichiers modifiés
+- `.ai/current_state.md` — handoff SG-P1-001
+- `.ai/changelog.md` — entrée SG-P1-001
+- `.ai/tasks.md` — SG-P1-001 marquée prouvée (diagnostic)
+
+### Tests réalisés
+- [x] `node scripts/probe-erddap-capture-window.cjs` => cadence=ON_CADENCE, age=1600m (read-only)
+- [x] `node scripts/verify-ftp-ready.cjs` => exit 0 (labeled-stale, 6 régions)
+- [x] `evaluatePublicationEligibility` (5 cas) => blocage régression/>7j/futur, autorisation labeled-stale/fraîche
+- [x] contrôle LIVE 6 domaines => 200 + notice + date + private 404
+- [x] `gh run view` + artefacts => 2 runs successifs success + Sentinel STRUCTURAL_CADENCE
+- [ ] `npm run build` non requis : aucun code applicatif modifié
+
+### Problèmes restants
+- [ ] Dépassement SLA 900 min STRUCTUREL inhérent à la source (1 composite/jour) ; aucune correction code ne peut le supprimer sans remplacer ERDDAP (interdit) ou baisser le SLA (interdit). Fenêtre < 900 min seulement quand le dépôt survient avant libellé+15h.
+- [ ] Exposition de `_private/forecast-full.json` (données premium) dans le dépôt PUBLIC — piste sécurité (PR #1324 à rafraîchir sur main courant) ; hors périmètre SG-P1-001.
+
+### Prochaine action recommandée
+1. Surveiller le prochain dépôt (attendu ~2026-12-04 00:00Z-07:30Z) et rejouer la sonde : `age <= 900` pendant la fenêtre post-dépôt. — Rôle : data
+2. Laisser le pipeline 4x/jour (cron 0/6/12/18 UTC) sans intervention ; ne pas forcer de déploiement. — Rôle : devops
+3. Faire traiter la fuite `_private` en dépôt public par la piste sécurité (rebuild d'une PR propre sur main courant). — Rôle : security
+4. Ne PAS déclarer SG-P1-001 « terminé » au sens conformité durable 900 min : c'est structurellement impossible avec la source réelle ; le respect est prouvé dans la fenêtre post-dépôt et l'honnêteté (étiquette) est prouvée hors fenêtre.
+
+### Branche / PR
+- Branche : `agent/data/SG-P1-001-sla-recovery`
+- PR : aucune (aucune correction technique nécessaire, conformément à la mission)
+- Commit head : (renseigné après commit)
+
+---
+
 ## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — SG-CRO-B2B-001 : friction CTA hero page B2B hotels — 4 champs → 1 champ email (branche `agent/coding/b2b-conversion-001`, CI verte, déploiement en attente de merge)
 
 ### Travail effectué
