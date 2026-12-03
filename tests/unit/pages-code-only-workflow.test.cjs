@@ -11,27 +11,35 @@ const payloadScript = fs.readFileSync(path.join(ROOT, 'scripts/automation/prepar
 const rollbackScript = fs.readFileSync(path.join(ROOT, 'scripts/automation/pages-code-only-rollback.cjs'), 'utf8')
 
 assert.match(workflow, /workflow_dispatch:[\s\S]*confirm_production/)
-assert.match(workflow, /push:\s*\n\s*branches:\s*\n\s*- main[\s\S]*?paths:/)
-assert.match(workflow, /github\.event_name == 'push'/)
+// ─────────────────────────────────────────────────────────────────────────────
+// FACTORY V3 (2026-12-03) : VOIE DE LIVRAISON UNIQUE VERS LES SIX DOMAINES.
+//
+// Ce workflow ne se declenche PLUS sur `push` vers `main`. `cloudflare-production.yml`
+// est la SEULE voie automatique (certification-gate + mollie-live-gate + Worker +
+// Pages + verify-fleet). Avant, les DEUX publiaient les memes six projets
+// Cloudflare Pages (`pages deploy --branch=main`) depuis des portes differentes :
+// 5 echecs consecutifs du gate (dont run 46986091048, code + test neuf refuse)
+// et un risque de publication concurrente de deux SHA divergents.
+// Verrou : pas de declenchement automatique = pas de publication concurrente.
+// ─────────────────────────────────────────────────────────────────────────────
+assert.doesNotMatch(workflow, /^\s*push:/m,
+  'Pages-only release must not auto-deploy on push (single canonical pipeline)')
+assert.doesNotMatch(workflow, /github\.event_name == 'push'/,
+  'no push branch remains in the Pages-only release')
+assert.match(workflow, /workflow_dispatch:/)
+assert.match(workflow, /inputs\.confirm_production == true/)
 assert.match(workflow, /verify-pages-code-only-change\.cjs/)
-for (const p of [".ai/release-pages-code-only.json","scripts/lib/hotel-landing-fr.cjs","scripts/lib/region-seo-pages.cjs","scripts/automation/prepare-pages-code-only-payload.cjs","src/ChasseHome.jsx","src/lib/format-freshness.mjs"]) {
-  assert.ok(workflow.includes("- '" + p + "'"), "Pages-only push trigger must include " + p)
-}
-// Non-regression (2026-11-27) : les surfaces de conversion servies sur les six
-// domaines doivent declencher la release Pages. Sans ces paths, un correctif
-// funnel merge sur main ne sort jamais : le 24/11/2026 le verify live a refuse
-// le bundle http (36 bloquants, wm-stale-offer absent), le correctif d0af3953c a
-// ete merge le 27/11 mais le bundle servi ne l'a toujours pas (verrou trigger).
-const conversionSurfaces = [
-  "src/WorldMapView.jsx",
-  "src/PremiumModal.jsx",
-  "src/Sargasses_PROD.jsx",
-  "src/BeachSheet.jsx",
-  "src/WeekHub.jsx",
-  "src/HomeHeroV2.jsx",
-]
-for (const p of conversionSurfaces) {
-  assert.ok(workflow.includes("- '" + p + "'"), "Pages-only push trigger must include conversion surface " + p)
+// La porte de perimetre reste fail-closed quand un SHA de comparaison est fourni.
+assert.match(workflow, /inputs\.before_sha != ''/)
+assert.match(workflow, /PAGES_CODE_ONLY_BEFORE: \$\{\{ inputs\.before_sha \}\}/)
+assert.match(workflow, /PAGES_CODE_ONLY_AFTER: \$\{\{ github\.sha \}\}/)
+// La voie canonique, elle, se declenche bien sur push vers main et publie les Pages.
+assert.match(production, /^ {2}push:/m)
+assert.match(production, /branches:\s*\n\s*- main/)
+assert.match(production, /pages deploy \$\{\{ steps\.prep\.outputs\.dir \}\}/)
+// Les six projets Cloudflare Pages sont publies par la voie canonique.
+for (const p of ["sargagame","sargagame-gp","sargagame-florida","sargagame-puntacana","sargagame-rivieramaya","sargagame-tulum"]) {
+  assert.ok(production.includes("project: " + p), "canonical production workflow must publish " + p)
 }
 // La meme surface doit etre dans l'allowlist du verificateur de perimetre,
 // sinon une release declenchee par ces fichiers serait refusee par
@@ -39,6 +47,15 @@ for (const p of conversionSurfaces) {
 const {
   ALLOWED_PAGES_ONLY_PATHS,
 } = require('../../scripts/automation/verify-pages-code-only-change.cjs')
+const conversionSurfaces = [
+  "src/WorldMapView.jsx",
+  "src/PremiumModal.jsx",
+  "src/Sargasses_PROD.jsx",
+  "src/BeachSheet.jsx",
+  "src/WeekHub.jsx",
+  "src/HomeHeroV2.jsx",
+  "src/main.jsx",
+]
 for (const p of conversionSurfaces) {
   assert.ok(ALLOWED_PAGES_ONLY_PATHS.includes(p), "Pages-only verify allowlist must include " + p)
 }
@@ -57,14 +74,12 @@ const paywallV2Paths = [
   'tests/unit/paywall-pass-storefront-v2.test.cjs',
 ]
 for (const p of paywallV2Paths) {
-  assert.ok(workflow.includes("- '" + p + "'") || ALLOWED_PAGES_ONLY_PATHS.includes(p),
-    "Pages-only release must accept " + p + " (trigger path or verify allowlist)")
   assert.ok(ALLOWED_PAGES_ONLY_PATHS.includes(p),
     "Pages-only verify allowlist must include " + p + " (sinon la release est refusee)")
 }
-// Le point d'entree du bundle doit DEUX : declencher ET etre accepte.
-assert.ok(workflow.includes("- 'src/main.jsx'"),
-  "Pages-only push trigger must include src/main.jsx (bundle entry — a rollback fix there must reach production)")
+// Le point d'entree du bundle doit etre accepte par la porte de perimetre.
+assert.ok(ALLOWED_PAGES_ONLY_PATHS.includes('src/main.jsx'),
+  "Pages-only scope guard must accept src/main.jsx (bundle entry — a rollback fix there must reach production)")
 // Le garde-fou de perimetre reste ferme sur le chemin de l'argent.
 assert.equal(ALLOWED_PAGES_ONLY_PATHS.includes('public/api/mollie.php'), false,
   'payment surface must never be Pages-only publishable')
