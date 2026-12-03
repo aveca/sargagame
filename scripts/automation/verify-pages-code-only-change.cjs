@@ -2,6 +2,44 @@
 
 const { execFileSync } = require('node:child_process')
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Périmètre d'une release Pages-only (Factory V3, 2026-12-03)
+//
+// ANCIENNE RÈGLE (abandonnée) : énumération fichier par fichier. Elle a produit
+// la classe de bug « correctif mergé jamais déployé » à au moins 7 reprises :
+// chaque nouveau fichier accompagnant un correctif (un test neuf, une page
+// `public/`, une CSS, un script) faisait REFUSER la release entière.
+//   - run 46198496828 : `src/PremiumModal.jsx` + `.ai/*` → refus (mémoire agent)
+//   - run 46202713137 : `src/main.jsx` + son test + `scripts/paywall-*.mjs` → refus
+//   - run 46986091048 : `tests/unit/paywall-stale-answer.test.cjs` → refus
+//   - et skip silencieux : `public/pro/hotels/index.html` (PR #1611) n'était dans
+//     AUCUNE liste → la release ne se déclenchait même pas.
+// Corriger cas par cas = reproduire le bug. La règle est donc désormais inversée :
+// on INTERDIT les périmètres qui ne doivent JAMAIS sortir par la voie Pages
+// (Worker, chemin de l'argent, pipeline), tout le reste du front est publiable.
+//
+// Invariant de sécurité préservé : la release Pages-only ne publie jamais de
+// Worker, jamais d'endpoint de paiement, jamais de secret, jamais de pipeline.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Périmètres JAMAIS publies par la voie Pages-only, meme s'ils sont ranges sous
+// un prefixe publie (ex. `public/api/` est sous `public/`).
+const FORBIDDEN_SCOPE_PREFIXES = Object.freeze([
+  'workers/', // Worker Cloudflare (dont sg-payments) : voie cloudflare-production uniquement
+  'public/api/', // endpoints servs (mollie*.php, ...) : shadow code, jamais publie ici
+  '.github/', // pipelines : un changement de pipeline ne se deploie pas lui-meme
+])
+
+// Prefixes de fichiers qui n'ont AUCUN effet sur l'artefact servi : la memoire
+// agent (`.ai/**`) et la documentation (`docs/**`, racine `*.md`).
+// Meme doctrine que `cloudflare-production.yml` (`paths-ignore`). Un push 100%
+// memoire ne rebuild rien (ok=false) mais ne doit JAMAIS bloquer une release.
+const DOC_ONLY_PREFIXES = Object.freeze(['.ai/', 'docs/'])
+const DOC_ONLY_EXACT = Object.freeze(['AGENTS.md', 'CLAUDE.md', 'NEXT_SESSION.md', 'README.md'])
+
+// Chemins explicitement publies, conserves pour la compatibilite des consommateurs
+// existants (tests de non-regression, outillage). Ne sert PLUS de cloture : un
+// fichier hors de cette liste mais dans un prefixe publie est autorise.
 const ALLOWED_PAGES_ONLY_PATHS = Object.freeze([
   '.ai/release-pages-code-only.json',
   'scripts/lib/hotel-landing-fr.cjs',
@@ -14,21 +52,9 @@ const ALLOWED_PAGES_ONLY_PATHS = Object.freeze([
   'src/BeachSheet.jsx',
   'src/WeekHub.jsx',
   'src/HomeHeroV2.jsx',
-  // Scene CSS extraite du chunk JS (SG-P1-002, D-03) : keyframes + regles d'animation de
-  // la carte, deplaces hors du JS pour repasser sous le budget eager (210 Ko gzip). Meme
-  // doctrine que src/main.jsx ci-dessous : sans cette entree, la release Pages refuse le
-  // push (« changed files outside the allowlist ») et le correctif reste sur main sans
-  // jamais sortir sur les six domaines.
   'src/WorldMapView.css',
   'src/lib/format-freshness.mjs',
-  // Point d'entrée du bundle (`main.jsx` → `dist/` servi sur les 6 domaines) :
-  // PR #1536 y posait le snapshot `window.__SG_INITIAL_QS` qui fait survivre les
-  // flags de rollback (?passui=0) au nettoyage d'URL des deep-links. Sans cette
-  // entrée, la release Pages refusait tout push touchant l'entrée (run
-  // 46202713137, job gate) → un correctif entry-module restait sur `main`.
   'src/main.jsx',
-  // Outillage de vérification du paywall V2 (lecture seule, Playwright) : il
-  // accompagne systématiquement un changement de `src/PremiumModal.jsx`.
   'scripts/paywall-audit-shots.mjs',
   'scripts/paywall-rollback-check.mjs',
   'tests/unit/user-journey-stale-selector-contract.test.cjs',
@@ -38,32 +64,51 @@ const ALLOWED_PAGES_ONLY_PATHS = Object.freeze([
   'tests/unit/paywall-pass-storefront-v2.test.cjs',
 ])
 
-// Fichiers hors allowlist qui n'ont AUCUN effet sur le bundle publie : la
-// memoire agent (`.ai/**`) est mise a jour a chaque handoff/PR (un agent qui
-// rend compte ecrit dans `.ai/`). Sans cette neutralisation, une PR UI
-// accompagnee de sa memoire faisait REFUSER la release Pages entiere
-// (run 46198496828, job gate : « changed files outside the allowlist:
-// .ai/changelog.md, .ai/current_state.md, .ai/tasks.md ») — le correctif UI
-// restait sur `main` sans jamais sortir sur les six domaines. Meme doctrine
-// que `cloudflare-production.yml` (`paths-ignore: .ai/**`, garde par
-// tests/unit/ai-docs-paths-ignore.test.cjs). Les entrees `.ai/`
-// EXPLICITEMENT allowlistees (ex. `.ai/release-pages-code-only.json`)
-// restent pertinentes : le filtre ne s'applique qu'aux fichiers rejetes.
-const DOC_ONLY_PREFIXES = Object.freeze(['.ai/'])
+// Prefixes publies : tout ce qui alimente l'artefact Pages servi (bundle, assets
+// statiques, pages regionales) ou son outillage de construction / verification.
+// Un fichier inconnu hors de ces prefixes reste REFUSE (refus explicite, jamais
+// un skip silencieux) : l'ajout se fait alors en une ligne, une fois pour toutes.
+const PUBLISHABLE_SCOPE_PREFIXES = Object.freeze([
+  'src/', // sources du bundle servi
+  'tests/', // jamais publies, jamais bloquants
+  'regions/', // configuration des 6 regions (artefact regional)
+  'design/', // ressources de design servies
+  'public/', // assets statiques + pages B2B/hotels servies (hors `public/api/`)
+  'scripts/', // outillage de build / verification (jamais publie lui-meme)
+  'index.html',
+  'vite.config.js',
+  'vite.metafile-tmp.config.mjs',
+  'package.json',
+  'package-lock.json',
+])
 
 function isDocOnly(file) {
+  if (DOC_ONLY_EXACT.includes(file)) return true
   return DOC_ONLY_PREFIXES.some((prefix) => file.startsWith(prefix))
+}
+
+function isForbidden(file) {
+  return FORBIDDEN_SCOPE_PREFIXES.some((prefix) => file.startsWith(prefix))
+}
+
+function isPublishable(file) {
+  return ALLOWED_PAGES_ONLY_PATHS.includes(file)
+    || PUBLISHABLE_SCOPE_PREFIXES.some((prefix) => file.startsWith(prefix))
 }
 
 function validateChangedFiles(files) {
   const normalized = (files || []).map((file) => String(file).replace(/\\/g, '/')).filter(Boolean)
-  const outsideAllowlist = normalized.filter((file) => !ALLOWED_PAGES_ONLY_PATHS.includes(file))
-  const docOnly = outsideAllowlist.filter(isDocOnly)
-  const rejected = outsideAllowlist.filter((file) => !isDocOnly(file))
-  // `files` (retourne) = le perimetre effectif de la release : les fichiers
-  // de code autorises. Un push 100% memoire ne rebuild rien (ok=false).
-  const code = normalized.filter((file) => ALLOWED_PAGES_ONLY_PATHS.includes(file))
-  return { ok: code.length > 0 && rejected.length === 0, files: code, rejected, docOnly }
+  const forbidden = normalized.filter(isForbidden)
+  // Une entree explicitement publie (ex. `.ai/release-pages-code-only.json`)
+  // n'est PAS blanchie par le filtre doc-only : celui-ci ne s'applique qu'aux
+  // fichiers qui ne sont pas dans le perimetre de publication.
+  const docOnly = forbidden.length === 0
+    ? normalized.filter((file) => isDocOnly(file) && !isPublishable(file))
+    : []
+  const rejected = normalized.filter((file) => !isForbidden(file) && !isDocOnly(file) && !isPublishable(file))
+  // `files` = perimetre effectif de la release : les fichiers publies.
+  const code = normalized.filter((file) => !isForbidden(file) && isPublishable(file))
+  return { ok: forbidden.length === 0 && rejected.length === 0 && code.length > 0, files: code, rejected, docOnly, forbidden }
 }
 
 function readChangedFiles(before, after) {
@@ -80,8 +125,12 @@ if (require.main === module) {
       process.env.PAGES_CODE_ONLY_BEFORE,
       process.env.PAGES_CODE_ONLY_AFTER,
     ))
+    if (result.forbidden.length > 0) {
+      console.error('Refusing Pages-only release: money-path / Worker / pipeline files touched:', result.forbidden.join(', '))
+      process.exit(1)
+    }
     if (!result.ok) {
-      console.error('Refusing Pages-only release: changed files outside the allowlist:', result.rejected.join(', ') || '(empty diff)')
+      console.error('Refusing Pages-only release: changed files outside the Pages scope:', result.rejected.join(', ') || '(empty diff)')
       process.exit(1)
     }
     if (result.docOnly.length > 0) {
@@ -94,4 +143,12 @@ if (require.main === module) {
   }
 }
 
-module.exports = { ALLOWED_PAGES_ONLY_PATHS, validateChangedFiles, readChangedFiles }
+module.exports = {
+  ALLOWED_PAGES_ONLY_PATHS,
+  PUBLISHABLE_SCOPE_PREFIXES,
+  FORBIDDEN_SCOPE_PREFIXES,
+  DOC_ONLY_PREFIXES,
+  DOC_ONLY_EXACT,
+  validateChangedFiles,
+  readChangedFiles,
+}

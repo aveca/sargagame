@@ -1,6 +1,6 @@
 {
   "_note": "Palmarès PUBLIC et auditable des prévisions sargasses. Source : forecast-archive.json (snapshots figés à la date d'émission, append-only) comparés aux observations satellite (history.json). Aucun chiffre n'est rétro-ajustable.",
-  "generatedAt": "2026-12-03T05:59:55.689Z",
+  "generatedAt": "2026-12-03T13:55:34.955Z",
   "window": {
     "from": "2026-11-06",
     "to": "2026-12-03",
@@ -15,9 +15,9 @@
     "statusHitRatePct": 99
   },
   "freshness": {
-    "computedAt": "2026-12-03T05:59:55.653Z",
+    "computedAt": "2026-12-03T13:55:34.911Z",
     "backtestAgeHours": 0,
-    "observationLagDays": -1,
+    "observationLagDays": 0,
     "stale": false
   },
   "sampleSize": 2310,

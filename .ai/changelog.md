@@ -16,7 +16,16 @@
 - **Preuve réelle (réseau, lecture seule)** : double lecture exécutée sur les six domaines live → **6/6 concordants**, `source=erddap-live`, `erddap=2026-12-02T12:00:00Z`, `levels` 5 à 20 (florida 20, gp 10, mq 11, puntacana 12, rivieramaya 20, tulum 5).
 - **Rollback** : `git revert` du commit. Aucun flag runtime : le script n'est exécuté que par `.github/workflows/pages-code-only-release.yml`.
 - **NON VÉRIFIÉ** : exécution du workflow `pages-code-only-release.yml` (exige les secrets FTP) ; aucun déploiement effectué dans cette mission.
+---
 
+## 2026-12-02 - coding_agent (OpenCode) · BUG-2026-014 : "Me localiser" incliquable sur mobile — AroundMe z-index fix — livré en prod sur les 6 domaines (PR #1612)
+
+- **Contexte** : le bouton "Me localiser" du panneau Around me était incliquable sur mobile (z-index trop bas, masqué par d'autres couches).
+- **Correction (une seule amélioration, aucun prix/paiement/donnée scientifique/ERDDAP touché)** : `src/world/AroundMeController.jsx` — passage de `position: relative; zIndex: 20` à `position: fixed; zIndex: 1021; top: 12; left/right: 0; margin auto; pointerEvents: auto` afin que le panneau soit au premier plan et cliquable sur mobile et desktop.
+- **Gate de ship local** : `npm run build` exit 0 · bundle ≤ 210 Ko gzip eager · ux-smoke 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[]) · `php -l` N/A (aucun PHP).
+- **Preuve LIVE** : PR #1612 mergée (merge commit `3b42fe0a8cf300a1fd2d298548a70900577123c6`, 2026-12-02T23:38:11Z), CI verte sur SHA exact `e5de4f30c`, déploiement Cloudflare Production SUCCESS sur `main`. Fix vérifiée dans les chunks servis sur les 6 domaines (`sargasses-martinique.com`, `sargasses-guadeloupe.com`, `sargassummiami.com`, `sargassumpuntacana.com`, `sargassumcancun.com`, `sargazotulum.com`) — HTTP 200, `position:"fixed"`, `zIndex:1021`, `around-me-controller` présents. Contrôle mobile (iPhone 12) et desktop (1280×800) passé : zéro erreur console, contrôle visible/activé.
+- **Rollback** : `git revert e5de4f30c`.
+- **Branche / PR** : `agent/coding/fix-around-me-mobile` → PR #1612 → mergée sur `main`.
 ---
 
 ## 2026-12-02 (nuit) - coding_agent (OpenCode) · SG-CRO-B2B-001 : friction CTA hero page B2B hotels — 4 champs → 1 champ email
