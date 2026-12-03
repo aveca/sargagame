@@ -1,88 +1,3 @@
-## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
-
-### Travail effectué
-- Run fautif 47192603054 analysé : 12 défauts bloquants identiques (`[primary-cta-dead] <domaine> / stale-offer-entry`, `locator.click` timeout 5 s sur `[data-testid="wm-stale-offer-cta"]`), 1 par domaine/viewport, incidents existants #1593/#1595/#1597/#1599/#1601/#1603.
-- Cause racine prouvée : bandeau HomeHeroV2 (`.hh-root`, z 1425, max-height 58svh, absolute top:0) qui recouvre le header de carte où vit le CTA ; `visible()` passe, clic intercepté. Bandeau non-`[role=dialog]` → `closeChat()` inopérant ; audit antérieur à `6682b7698` (2026-12-02).
-- Correctif : étape `hero-banner` (fermeture `.hh-close` → fallback aria-label `fermer|close|cerrar` → repli `.hh-ghost`) + `closeChat()` insensible à la casse et ouvert à `[role="button"]`.
-
-### Fichiers modifiés
-- `scripts/automation/user-journey-audit.cjs` — fermeture du bandeau hero avant les branches stale/fraîche (+30 l.)
-- `tests/unit/user-journey-hero-dismiss.test.cjs` — verrou neuf (contrat produit + ordre fermeture<clic + closeChat)
-
-### Tests réalisés
-- [x] `node --check scripts/automation/user-journey-audit.cjs` → exit 0
-- [x] `node tests/unit/user-journey-hero-dismiss.test.cjs` → exit 0
-- [x] `node tests/unit/user-journey-stale-selector-contract.test.cjs` → PASS
-- [x] `node tests/unit/user-journey-notify.test.cjs` → 35 assertions PASS
-- [x] `node tests/unit/user-journey-report.test.cjs` → 39 assertions PASS
-- [x] `git diff --check` → exit 0
-- [ ] `npm run build` + smoke — NON REJOUABLES localement (`node_modules` absent dans le worktree) → CI
-- [ ] Preuve navigateur réelle (audit 6 domaines × 2 viewports sur la branche) → `workflow_dispatch`
-
-### Problèmes restants
-- [x] Preuve E2E réelle : run `47209499057` (workflow_dispatch branche, 21:42-21:45Z) = `{"runs":12,"defects":0,"blocking":0,"ux":0}`, 12/12 `hero-banner via=closed`, 12/12 `stale-offer-entry ok`, 12/12 `paywall-open ok`
-- [x] Branche poussée + PR #1627 créée (https://github.com/aveca/sargagame/pull/1627) + commentaire de preuve
-- [x] CI PR #1627 verte : `test-frontend` 2m54s · `perf` 19s · `lighthouse-report` 3m18s · GitGuardian
-- [ ] Merge : validation fondatrice requise (Phase 13) — aucun merge/déploiement automatique malgré la règle repo « auto-merge »
-
-### Prochaine action recommandée
-1. Merge fondateur de #1627 après relecture du diff — Rôle : fondateur
-2. Surveiller le prochain run programmé de l'audit sur `main` (0 défaut attendu) — Rôle : qa_agent
-
-### Branche / PR
-- Branche : `agent/qa/TASK-E2E-HERO-BAND`
-- PR : #1627 — https://github.com/aveca/sargagame/pull/1627
-- Commit head : `a026b385b49a40c254cd994316b3c4ec3c886e56`
-
-## 2026-12-03 19:10 UTC · Agent: coding_agent (OpenCode) · 2 missions livrées, 2 PR ouvertes VERTES, aucun merge
-
-### Mission 1 — SG-CRO-PREMIUM-BANNER-001 (backlog P0 fondateur : surface d'offre persistante)
-- **Branche** : `agent/coding/SG-CRO-PREMIUM-BANNER-001` (worktree `C:\Users\user\Documents\Backup\sg-pbanner-worktree`)
-- **Commit** : `b775eb6b8b3b2286566d53b03537b5013a72c3d6` (contient `b191a37b5` + merge de `origin/main`)
-- **PR #1621** : https://github.com/aveca/sargagame/pull/1621 — **MERGEABLE**, checks `test-frontend` + `perf` + `lighthouse-report` + `GitGuardian` tous **SUCCESS sur le SHA exact**
-- **Livré** : `src/PremiumBanner.jsx` (137 l.) + montage dans `src/Sargasses_PROD.jsx` (20 l.) + `tests/unit/premium-banner-persistent.test.cjs` (205 l., 33 assertions)
-- **Contrat respecté** : porte canonique UNIQUE `onPremium` → `openPremium("banner_persistent")` (zéro nouveau chemin de paiement), **zéro prix affiché** (le miroir mensuel 4,99 € < pass 7 j 7,99 € aurait été un faux), zéro urgence inventée, tap targets ≥44 px, montage lazy, dismiss TTL 7 j (`sg_premium_banner_until`), tracking `sg_premium_banner_view/cta/dismiss` avec `src:"banner_persistent"`, rollback `?pbanner=0`
-- **Levier mesuré à l'origine** : 1 907 ouvertures paywall → 27 CTA (1,42 %) ; `map_stale_offer` = 640 ouvertures / 5 CTA, soit 33 % des entrées depuis UN point d'entrée
-- **Tests** : `node scripts/run-tests.cjs` dans le worktree = **238/238 OK** ; esbuild exit 0 ; bundle dans le budget
-
-### Mission 2 — SARG-SCENE-ASSET-20261203-MQ012 (issue #1602, médias Scene Atlas 404)
-- **Branche** : `agent/coding/SARG-SCENE-ASSET-20261203-MQ012` (worktree `C:\Users\user\AppData\Local\Temp\opencode\sg-scene-worktree`)
-- **Commit** : `8078b4c6b0609ab5543b8f0ab124abc418ac935e`
-- **PR #1623** : https://github.com/aveca/sargagame/pull/1623 — **MERGEABLE**, checks verts sur le SHA exact
-- **Cause racine (démontrée)** : les 4 vignettes du hero chargeaient des PNG de `public/scene-atlas/` (L46 `HERO_PHOTO` + L444/464/483). Ces médias sont `.gitignore`és (.gitignore L121-123, doctrine « on COMMIT le manifest + la galerie, PAS les médias ») et le build Cloudflare part d'un checkout git → **aucun déploiement ne les a jamais contenus**. Le workflow `scene-clips.yml` les fabrique mais ne fait qu'un `upload-artifact`, jamais un déploiement. Second bug de préfixe : `/public/…` en URL alors que Vite copie `public/` à la racine de `dist/` (404 structurel même déployé)
-- **Preuve HTTP (lecture seule)** : `/scene-atlas/*.png|mp4` → 404 sur les **6 domaines** ; `/scene-atlas/manifest.json` → 200 (lui est versionné) ; `/api/copernicus/sargassum.json` → 200 (référence saine). Domaines réels lus dans `regions/*.json` : `sargasses-martinique.com`, `sargasses-guadeloupe.com`, `sargazotulum.com`, `sargassumpuntacana.com`, `sargassumcancun.com`, `sargassummiami.com`
-- **Correctif** : retrait des références cassées. Cadres encrés teal + halftone conservés (état voulu par le design system), CSS mort retiré (`.hh-hero-photo`, `.hh-rail-card .pic`), `aria-hidden` ajouté (l'`alt` dupliquait le nom de plage). **Zéro média inventé**, zéro dépendance, impact budgétaire nul
-- **Fix non retenu, argumenté** : publier les médias (50,2 Mo — interdit par la doctrine sans arbitrage fondateur + pipeline de déploiement média orphelin) ; remplacer par le SVG maison `scripts/lib/scene-svg.cjs` (12,1 Ko gzip = 71 % de la marge du budget eager)
-- **Test** : `tests/unit/scene-atlas-deployed-assets.test.cjs` — **18 assertions** : aucune référence `src/` → média gitignoré, aucune URL `/public/` (imports de build exemptés), intégrité du manifeste déployé (24 clips uniques au triplet id+durée+ratio, 12 plages × 2 durées, clés/phases/durées/ratios/sec, motif de nommage, pas de traversal, domaines réels, ids présents dans `beaches-list.json`), cohérence disque **conditionnelle** (exigée seulement si l'arbre média existe localement), mise en page préservée
-- **Efficacité du verrou prouvée hors repo** : 7/7 cas de détection (les 2 lignes exactes du bug d'origine flaguées ; `/api/…`, `/data/…` et mention en commentaire ignorés)
-
-### Correction factuelle auto-imposée (honnêteté)
-J'ai sondé le **JS réellement servi** par les 6 domaines : le bundle de prod ne contient ni `hh-hero-frame`, ni `scene-atlas`. La prod tourne sur un build **antérieur** au commit fautif `c4b2cceac` (2026-12-01). Donc : **les médias sont bien 404 partout, mais aucune image cassée n'est actuellement visible** — le défaut est **latent**, il se serait manifesté au prochain déploiement de `main`. Conservation du correctif arguée dans un commentaire de PR #1623 (bogue réel dans le code + redéploiement imminent + verrou anti-réintroduction).
-
-### Gate de ship (local, les deux missions)
-- [x] `npx esbuild` → exit 0 · [x] `npx vite build` → exit 0
-- [x] `node scripts/check-bundle-budget.cjs` → **208,0 / 210 Ko gzip**
-- [x] `node scripts/run-tests.cjs` → **238/238 OK** (dont les 2 nouveaux fichiers de test)
-- [x] `git diff --check` → exit 0
-
-### Problèmes restants
-- [ ] **Aucun merge effectué** — les 2 PR restent ouvertes en attente du fondateur (contrat : pas de merge sans autorisation explicite)
-- [ ] Les 2 échecs de `fb-gate.test.cjs` / `orientation.test.cjs` vus ailleurs = bruit d'un worktree orphelin d'un autre agent (`.claude/worktrees/jolly-yalow-eaa4d3`), **hors périmètre**, non reproduits dans un worktree frais
-- [ ] Vérif live post-déploiement (#1623) : à faire **après** merge, par sonde HTTP lecture seule
-- [ ] Question produit ouverte (arbitrage fondateur) : faut-il une vraie étape de déploiement des médias scene-atlas (50,2 Mo) plutôt que leur retrait du hero ?
-
-### Prochaine action recommandée
-1. Fusionner les 2 PR (vertes, SHA exact) — Rôle : fondateur / release_agent
-2. Vérification live 6 domaines après déploiement — Rôle : qa_agent
-3. Arbitrage médias scene-atlas (déploiement vs retrait définitif) — Rôle : product_agent
-4. Puis reprendre le backlog P0 fraîcheur (SLA 900 min) — Rôle : data_agent
-
-### Rollback documenté
-- Bannière : `?pbanner=0`
-- Hero : `?homeherov2=0` ou `git revert 8078b4c6b`
-- Aucun état serveur touché (aucune écriture Cloudflare / FTP / Supabase / DNS)
----
-
 ## 2026-12-03 15:20 UTC · Agent: security_agent (OpenCode) — SG-SECURITY-001: prévision premium J+2→J+7 retirée du dépôt PUBLIC + garde CI (branche `agent/security/SG-SECURITY-001-private-forecast`)
 
 ### Travail effectué
@@ -125,10 +40,8 @@ J'ai sondé le **JS réellement servi** par les 6 domaines : le bundle de prod n
 
 ### Branche / PR
 - Branche : `agent/security/SG-SECURITY-001-private-forecast`
-- PR : #1617 (base `main`), non mergée, `MERGEABLE`
-- Commit head : `56d5362061c6500f23036fb74fbe9898a8417600`
-- CI : 12 checks verts (`test-frontend`, `perf`, 6 × `Build and package`, `lighthouse-report`, `GitGuardian`, `Devin Review`) — l'étape `No private premium payload committed (SG-SECURITY-001)` a tourné et est passée
-- Preuve post-correction : raw.githubusercontent.com sur la BRANCHE → HTTP 404 pour `mq/_private/forecast-full.json` et `_private/forecast-full.json` ; sur `main` → HTTP 200 (53 803 o) tant que la PR n'est pas mergée
+- PR : ouverte depuis cette branche (base `main`), non mergée
+- Commit head : renseigné au push
 
 ---
 
