@@ -1,4 +1,4 @@
-## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — SG-CRO-B2B-001 : friction CTA hero page B2B hotels — 4 champs → 1 champ email (branche `agent/coding/b2b-conversion-001`, CI verte, déploiement en attente de merge)
+## 2026-12-03 · Agent: coding_agent (OpenCode) — SG-CRO-B2B-001 : friction CTA hero page B2B hotels — 4 champs → 1 champ email (PR #1611 MERGÉE, merge `70aaf9bb1b`, déployée, vérifiée LIVE 6/6 domaines)
 
 ### Travail effectué
 - **Résumé 1 ligne** : le CTA hero de `/pro/hotels/` (FR/EN/ES) pointe désormais vers le formulaire lead magnet email-only (#magnet-form) au lieu du formulaire B2B à 4 champs (#demande / #request), alignant la promesse du libellé « brief gratuit » sur l'action réelle.
@@ -26,15 +26,19 @@
 - **Six domaines** : fichiers HTML statiques déployés sur tous les domaines via FTP/Cloudflare.
 - **NON VÉRIFIÉ** : gain de conversion mesuré avant/après sur les leads B2B (nécessite trafic réel post-déploiement).
 
+### Déploiement + vérification LIVE (2026-12-03)
+- **PR #1611 MERGÉE** : merge commit `70aaf9bb1b2c7feaf45eec3e4aa569192f072171` (2026-12-02T23:21:23Z), CI verte sur SHA exact `27298a0ac` (ci-tests `46993263724` + perf-budget `46993274582`, toutes deux watchées jusqu'à completion, exit 0).
+- **Déploiement** : `cloudflare-production` run `46993855489` sur `70aaf9bb1` — jobs `deploy` 6/6 régions (mq, gp, puntacana, rivieramaya/cancun, florida/miami, tulum) + `deploy-sg-payments` + `certification-gate` + `mollie-live-gate` + `verify-fleet` = **SUCCESS** ; seul `post-deploy-verify` = **CANCELLED** (job bloqué 25 min puis annulé, logs purgés) → conclusion run `cancelled`. Les déploiements suivants sur `main` (`46996416279` push `3b42fe0a`, `47046688864` dispatch `47621b4f`, `47061221790` dispatch `64a011a3`) = success et emportent le correctif.
+- **Vérification LIVE réelle (HTTP, faite par l'agent, pas par CI)** : 18/18 URLs HTTP 200 (6 domaines × FR/EN/ES) — toutes contiennent `href="#magnet-form"` sur le CTA hero, AUCUNE ne contient `href="#demande"` ni `href="#request"` ; cible `id="magnet-form"` présente avec input email sur les 6 domaines FR ; homes 6/6 HTTP 200 servant l'app ; fingerprint LIVE `b=248c4c80` identique au fingerprint du dernier déploiement réussi (run `47061221790`), cohérent avec `index-CWdULnx0.js` (bundle post-fusion).
+- **Rollback documenté** : restaurer `href="#demande"` (FR) / `href="#request"` (EN/ES).
+
 ### Problèmes restants
 - [ ] Mesure du gain de conversion B2B avant/après déploiement (nécessite trafic réel)
 
 ### Prochaine action recommandée
-1. Committer + pousser sur branche `agent/coding/b2b-conversion-001`
-2. Créer PR sur `main`, suivre CI sur le SHA exact
-3. Merger si CI verte, déployer via cloudflare-production.yml
-4. Vérifier LIVE sur les 6 domaines
-5. Passer à l'action suivante (SLA scientifique diagnostic)
+1. Mesurer le gain B2B avant/après (leads captés via `#magnet-form`) après accumulation de trafic réel — aucun gain annoncé sans mesure.
+2. Passer à l'action suivante (SLA scientifique diagnostic — toujours en attente d'autorisation fondateur pour toucher aux seuils).
+3. Suivre l'incident #1117 (SLA fraîcheur) hors périmètre code.
 
 ---
 
