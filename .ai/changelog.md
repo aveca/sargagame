@@ -1,4 +1,13 @@
-## 2026-12-03 - coding_agent (OpenCode) · 2 missions livrées : bannière premium persistante (P0 fondateur) + images Scene Atlas 404 (cause racine #1602) — 2 PR VERTES, aucun merge
+## 2026-12-03 - devops_agent (OpenCode) · Cycle registre Factory V3 clos et vérifié LIVE (PR #1627, #1629, #1631, #1632) + nettoyage stock PR (123 → 63)
+
+- **PR #1627** (`b0415966`) : QA hero banner — run prod `47226385843` success + journey E2E `47227072978` success (12 faux positifs corrigés). Docs/QA uniquement.
+- **PR #1629** (`b42d5bc9`) : journal #56 + entrée `SG-STOCK-CLEANUP-001` — run prod `47212923023` success, vérifié LIVE 22:07:43Z.
+- **PR #1631** (`8c7e61d8`) : journal #57 — cycle registre terminal, 14 entrées / 13 LIVE — run prod `47215392645` success, vérifié LIVE 22:21:32Z.
+- **PR #1632** (`c387bdce`) : journal #58 — cloture du cycle registre — run prod `47222284695` success, vérifié LIVE 23:06:19Z (6/6 domaines 200, honnêteté EN préservée).
+- **Registre** : 14 entrées, 13 LIVE prouvées, 1 BLOCKED (SG-P1-001). `verify` exit 0.
+- **Stock PR** : ~60 fermées avec commentaire motivé + preuves LIVE (SEO, fiabilité, meta, run_worker_first, docs périmées, autopilot V1, CI, track-record). 123 → 63 ouvertes.
+
+---## 2026-12-03 - coding_agent (OpenCode) · 2 missions livrées : bannière premium persistante (P0 fondateur) + images Scene Atlas 404 (cause racine #1602) — 2 PR VERTES, aucun merge
 
 ### Mission 1 — SG-CRO-PREMIUM-BANNER-001 (backlog P0 fondateur : surface d'offre persistante)
 - **Branche** : `agent/coding/SG-CRO-PREMIUM-BANNER-001` (worktree `C:\Users\user\Documents\Backup\sg-pbanner-worktree`) · **Commit** : `b775eb6b8b3b2286566d53b03537b5013a72c3d6` (`b191a37b5` + merge de `origin/main`, aucun rebase/force-push)

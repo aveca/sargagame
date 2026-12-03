@@ -1,4 +1,41 @@
-## 2026-12-03 19:10 UTC · Agent: coding_agent (OpenCode) · 2 missions livrées, 2 PR ouvertes VERTES, aucun merge
+## 2026-12-03 23:30 UTC · Agent: devops_agent (OpenCode) · Cycle registre Factory V3 clos et vérifié LIVE — nettoyage stock PR (123 → 63)
+
+### Travail effectué (cycle Factory V3 Delivery Control)
+- **PR #1627 (QA hero banner) livrée LIVE** : merge `b0415966` (head `e6799ec9`, CI 4/4 verte sur SHA exact) → run production `47226385843` (success) → run journey E2E `47227072978` sur le SHA du merge = **success** (les 12 faux positifs du journey sur `8c7e61d8`/`47216246871` sont corrigés). Périmètre QA only : `scripts/automation/user-journey-audit.cjs` + `tests/unit/user-journey-hero-dismiss.test.cjs` + docs `.ai/`. Aucun prix/paiement/secret.
+- **PR #1629 + #1631 + #1632 (cycle registre terminal) livrées LIVE** : #1629 (merge `b42d5bc9`, run `47212923023` success) + #1631 (merge `8c7e61d8`, run `47215392645` success) + #1632 (merge `c387bdce`, run `47222284695` success). Vérification indépendante finale `2026-12-03T23:06:19Z` : 6/6 domaines HTTP 200, `/en/` MQ honnête (aucun `real-time`/`7-day outlook`), `version.json` `v221 b=6a62825d`.
+- **Registre de livraison** : `docs/delivery-ledger/ledger.json` = 14 entrées, 13 LIVE prouvées, 1 BLOCKED (SG-P1-001 SLA fraîcheur, arbitrage fondateur). `verify` exit 0.
+- **Journal de mission** : `docs/mission-registry/SG-P1-002.md` rows #54-#58 (cycle complet, terminaison honnête assumée pour l'entrée auto-référentielle).
+- **Nettoyage stock PR motivé** : ~60 PR fermées avec commentaire motivé + preuve LIVE quand applicable (SEO AFAI/community-report, fiabilité hôtelière, meta home, run_worker_first, docs/recherche périmées, autopilot V1, CI dispatch, track-record). Stock ouvert : 123 → 63.
+- **PR #1621 (bannière premium) et #1623 (scene-atlas 404)** : restent ouvertes VERTES, en attente de merge fondateur (non mergées ce cycle).
+
+### Fichiers modifiés
+- `docs/delivery-ledger/ledger.json` — 14e entrée `SG-REGISTRY-SELF-001` (cycle terminal, 13 LIVE)
+- `docs/mission-registry/SG-P1-002.md` — journal rows #54-#58
+- Fermetures PR sur GitHub (aucun fichier repo, commentaires motivés publiés)
+
+### Tests réalisés
+- [ ] npm run build → exit 0 (sur chaque SHA de PR, CI `test-frontend` SUCCESS)
+- [ ] check-bundle-budget → ≤ 210 Ko (CI `perf` SUCCESS)
+- [ ] php -l → n/a (docs uniquement ce cycle)
+- [ ] ux-smoke → 4 tokens OK (CI sur chaque SHA)
+- [ ] playwright journey E2E → success sur SHA du merge #1627 (`47227072978`)
+- [ ] Vérif LIVE 6 domaines → HTTP 200 x6, honnêteté EN préservée (23:06:19Z)
+
+### Problèmes restants
+- [ ] SG-P1-001 SLA fraîcheur (995→10828 min vs 900 min, `stale:false` mensonger) — incident #1117, **arbitrage fondateur requis**, SLA 900 min jamais abaissé
+- [ ] PR zone argent/prix en attente d'arbitrage fondateur : #1419, #1420, #1473, #1475/1476, #1480, #1481, #1561, #1560, #1353, #870, #1565, #1564, #1609, #1370, #1136, #1558, #1555, #811, #716, #715, #607
+- [ ] PR #1621 (bannière premium) et #1623 (scene-atlas) : vertes, en attente de merge fondateur
+- [ ] ~60 fichiers `tmp-*` non suivis à nettoyer du worktree
+
+### Prochaine action recommandée
+1. Rapport final de mission (format obligatoire) — livrer au Commandant Central
+2. (Option) Nettoyage fichiers tmp-* non suivis
+3. Reprendre le backlog P0 fraîcheur SG-P1-001 après arbitrage fondateur
+
+### Branche / PR
+- Branche : `agent/devops/factory-v3-delivery-control` (head `9d77f335a`, mergé avec `origin/main` qui inclut #1627 `b0415966` et #1632 `c387bdce`)
+- PR #1632 (dernière du cycle) : MERGED, run prod `47222284695` success, vérifié LIVE
+- PR #1627 : MERGED, run prod `47226385843` success, journey LIVE success
 
 ### Mission 1 — SG-CRO-PREMIUM-BANNER-001 (backlog P0 fondateur : surface d'offre persistante)
 - **Branche** : `agent/coding/SG-CRO-PREMIUM-BANNER-001` (worktree `C:\Users\user\Documents\Backup\sg-pbanner-worktree`)
