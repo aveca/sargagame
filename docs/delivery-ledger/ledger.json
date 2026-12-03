@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-03T21:54:32.347Z",
+  "updated_at": "2026-12-03T22:08:17.465Z",
   "entries": [
     {
       "task_id": "SG-CRO-B2B-001",
@@ -1291,6 +1291,111 @@
           "from": "VERIFYING",
           "to": "LIVE",
           "note": "PR #1628 (head 86425c2c5, squash a71245d7b) livree par run prod 47210483970 (success). Contenu: journal #54 (bug hero scene-atlas 404 livre LIVE via PR #1623/run 47191741614) + #55 (17 PR artefacts factory fermees avec commentaire motive: #819-#824, #835-#836, #838, #840-#841, #844-#847, #972, #994 - stock ouvert 149 -> 132) + entrees ledger SG-REGISTRY-LEDGER-001 et SG-HERO-404-001. Controle independant post-deploiement 21:53:59Z: 6/6 domaines 200, honnetete EN preservee (aucun real-time ni 7-day outlook). Aucun prix, paiement, secret ou donnee scientifique touche."
+        }
+      ]
+    },
+    {
+      "task_id": "SG-REGISTRY-SELF-001",
+      "repository": "aveca/sargagame",
+      "title": "Journal #56 + entree SG-STOCK-CLEANUP-001 commites et re-verifies LIVE (14 entrees, 13 LIVE)",
+      "branch": "agent/devops/factory-v3-delivery-control",
+      "commit_sha": "8e4fec63f",
+      "pr_url": "https://github.com/aveca/sargagame/pull/1629",
+      "merge_sha": "b42d5bc95be81ef745316247c40a33fb232931d1",
+      "ci_status": "success",
+      "deployment_run_id": "47212923023",
+      "deployment_sha": "b42d5bc95be81ef745316247c40a33fb232931d1",
+      "domains_verified": [
+        {
+          "domain": "sargasses-martinique.com",
+          "status": "live",
+          "observed_at": "2026-12-03T22:07:43Z",
+          "evidence": "HTTP 200; /en/ title 'Sargassum observations in Martinique | Satellite beach map'; real-time et 7-day outlook absents; version.json v221 b=6a62825d"
+        },
+        {
+          "domain": "sargasses-guadeloupe.com",
+          "status": "live",
+          "observed_at": "2026-12-03T22:07:43Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassummiami.com",
+          "status": "live",
+          "observed_at": "2026-12-03T22:07:43Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumpuntacana.com",
+          "status": "live",
+          "observed_at": "2026-12-03T22:07:43Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargassumcancun.com",
+          "status": "live",
+          "observed_at": "2026-12-03T22:07:43Z",
+          "evidence": "HTTP 200"
+        },
+        {
+          "domain": "sargazotulum.com",
+          "status": "live",
+          "observed_at": "2026-12-03T22:07:43Z",
+          "evidence": "HTTP 200"
+        }
+      ],
+      "rollback_ref": "git revert b42d5bc9",
+      "blocked_reason": null,
+      "state": "LIVE",
+      "created_at": "2026-12-03T22:08:17.092Z",
+      "updated_at": "2026-12-03T22:08:17.463Z",
+      "history": [
+        {
+          "at": "2026-12-03T22:08:17.092Z",
+          "from": null,
+          "to": "QUEUED",
+          "note": "entrée ouverte"
+        },
+        {
+          "at": "2026-12-03T22:08:17.143Z",
+          "from": "QUEUED",
+          "to": "CODING",
+          "note": "CI PR #1629 verte sur head exact 8e4fec63f (test-frontend + perf + lighthouse + GitGuardian). Docs-only."
+        },
+        {
+          "at": "2026-12-03T22:08:17.195Z",
+          "from": "CODING",
+          "to": "TESTING",
+          "note": "CI PR #1629 verte sur head exact 8e4fec63f (test-frontend + perf + lighthouse + GitGuardian). Docs-only."
+        },
+        {
+          "at": "2026-12-03T22:08:17.248Z",
+          "from": "TESTING",
+          "to": "PR_OPEN",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T22:08:17.304Z",
+          "from": "PR_OPEN",
+          "to": "MERGED",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T22:08:17.358Z",
+          "from": "MERGED",
+          "to": "DEPLOYING",
+          "note": null
+        },
+        {
+          "at": "2026-12-03T22:08:17.411Z",
+          "from": "DEPLOYING",
+          "to": "VERIFYING",
+          "note": "PR #1629 (head 8e4fec63f, squash b42d5bc9) livree par run prod 47212923023 (success). Contenu: journal #56 + entree SG-STOCK-CLEANUP-001. Verification independante 22:07:43Z: 6/6 domaines 200, honnetete EN preservee. Note de cloture honnete: ce registre est auto-referentiel par nature - l'entree decrit la livraison qui la precede; la verification de la livraison qui commite CETTE entree est consignee dans le journal de mission (#57), pas dans une chaine infinie d'entrees."
+        },
+        {
+          "at": "2026-12-03T22:08:17.463Z",
+          "from": "VERIFYING",
+          "to": "LIVE",
+          "note": "PR #1629 (head 8e4fec63f, squash b42d5bc9) livree par run prod 47212923023 (success). Contenu: journal #56 + entree SG-STOCK-CLEANUP-001. Verification independante 22:07:43Z: 6/6 domaines 200, honnetete EN preservee. Note de cloture honnete: ce registre est auto-referentiel par nature - l'entree decrit la livraison qui la precede; la verification de la livraison qui commite CETTE entree est consignee dans le journal de mission (#57), pas dans une chaine infinie d'entrees."
         }
       ]
     }
