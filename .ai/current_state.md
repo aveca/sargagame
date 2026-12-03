@@ -20,18 +20,19 @@
 - [ ] Preuve navigateur réelle (audit 6 domaines × 2 viewports sur la branche) → `workflow_dispatch`
 
 ### Problèmes restants
-- [ ] Preuve E2E réelle à produire via `workflow_dispatch` (branche), puis CI `ci-tests.yml`
+- [x] Preuve E2E réelle : run `47209499057` (workflow_dispatch branche, 21:42-21:45Z) = `{"runs":12,"defects":0,"blocking":0,"ux":0}`, 12/12 `hero-banner via=closed`, 12/12 `stale-offer-entry ok`, 12/12 `paywall-open ok`
+- [x] Branche poussée + PR #1627 créée (https://github.com/aveca/sargagame/pull/1627) + commentaire de preuve
+- [x] CI PR #1627 verte : `test-frontend` 2m54s · `perf` 19s · `lighthouse-report` 3m18s · GitGuardian
 - [ ] Merge : validation fondatrice requise (Phase 13) — aucun merge/déploiement automatique malgré la règle repo « auto-merge »
 
 ### Prochaine action recommandée
-1. Pousser la branche + créer la PR ciblée `main` — Rôle : qa_agent
-2. `gh workflow run "User Journey Audit (E2E #41)" --ref agent/qa/TASK-E2E-HERO-BAND` puis vérifier 0 défaut `primary-cta-dead` — Rôle : qa_agent
-3. Merge fondateur après CI verte — Rôle : fondateur
+1. Merge fondateur de #1627 après relecture du diff — Rôle : fondateur
+2. Surveiller le prochain run programmé de l'audit sur `main` (0 défaut attendu) — Rôle : qa_agent
 
 ### Branche / PR
 - Branche : `agent/qa/TASK-E2E-HERO-BAND`
-- PR : à créer
-- Commit head : à créer
+- PR : #1627 — https://github.com/aveca/sargagame/pull/1627
+- Commit head : `a026b385b49a40c254cd994316b3c4ec3c886e56`
 
 ## 2026-12-03 19:10 UTC · Agent: coding_agent (OpenCode) · 2 missions livrées, 2 PR ouvertes VERTES, aucun merge
 
