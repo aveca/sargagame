@@ -34,7 +34,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { compareHtmlFingerprint } = require('./html-integrity.cjs');
-const { SAT_STALE_HOURS, satelliteFreshness } = require('../lib/satellite-freshness.cjs');
+const { SAT_STALE_HOURS, OPERATIONAL_SLA_MINUTES, satelliteFreshness } = require('../lib/satellite-freshness.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -156,18 +156,21 @@ function checkSatelliteFreshness(payload, now = Date.now()) {
     return { status: 'FAILED', ageMinutes: null, detail: 'erddapTimestamp satellite absent/invalide/futur' };
   }
 
-  const limitMinutes = SAT_STALE_HOURS * 60;
-  if (freshness.stale) {
+  // Gate operationnel strict (900 min) : decide si le payload peut etre publier.
+  // Ce seuil est distinct du metadonnee stale public (SAT_STALE_HOURS = 2160 min)
+  // calcule par satelliteFreshness. Ne pas le modifier pour faciliter une publication.
+  const limitMinutes = OPERATIONAL_SLA_MINUTES;
+  if (freshness.dataAgeMinutes >= limitMinutes) {
     return {
       status: 'FAILED',
       ageMinutes: freshness.dataAgeMinutes,
-      detail: `observation satellite périmée (${freshness.dataAgeMinutes}min >= ${limitMinutes}min)`,
+      detail: `observation satellite périmée hors SLA operationnel (${freshness.dataAgeMinutes}min >= ${limitMinutes}min)`,
     };
   }
   return {
     status: 'VERIFIED',
     ageMinutes: freshness.dataAgeMinutes,
-    detail: `âge satellite ${freshness.dataAgeMinutes}min (seuil ${limitMinutes}min)`,
+    detail: `âge satellite ${freshness.dataAgeMinutes}min (seuil operationnel ${limitMinutes}min)`,
   };
 }
 
