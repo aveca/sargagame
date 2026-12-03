@@ -950,17 +950,17 @@ export default defineConfig({
           mkdirSync(enDir, { recursive: true })
           const enIndex = htmlSubpage
             .replace(/<html lang="fr">/, '<html lang="en">')
-            .replace(/<title>[^<]*<\/title>/, '<title>Sargassum Martinique real-time · Map &amp; beaches today</title>')
-            .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Real-time sargassum map in Martinique. Which beaches are clean or to avoid, 7-day outlook. For travelers and residents." />')
+            .replace(/<title>[^<]*<\/title>/, '<title>Sargassum observations in Martinique | Satellite beach map</title>')
+            .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Explore the latest published satellite observations for Martinique beaches. Satellite passes are intermittent; check the observation time and confidence before choosing a beach." />')
             .replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="https://sargasses-martinique.com/en/" />')
-            .replace(/<meta property="og:title"[^>]*>/, '<meta property="og:title" content="Sargassum Martinique real-time · Map &amp; beaches today" />')
-            .replace(/<meta property="og:description"[^>]*>/, '<meta property="og:description" content="Real-time sargassum map in Martinique. Clean or avoid beaches, 7-day outlook." />')
+            .replace(/<meta property="og:title"[^>]*>/, '<meta property="og:title" content="Sargassum observations in Martinique | Satellite beach map" />')
+            .replace(/<meta property="og:description"[^>]*>/, '<meta property="og:description" content="Latest published satellite observations for Martinique beaches. Check observation time and confidence; satellite passes are intermittent." />')
             .replace(/<meta property="og:url"[^>]*>/, '<meta property="og:url" content="https://sargasses-martinique.com/en/" />')
             .replace(/<meta property="og:locale"[^>]*>/, '<meta property="og:locale" content="en_US" />\n    <meta property="og:locale:alternate" content="fr_FR" />')
-            .replace(/<meta name="twitter:title"[^>]*>/, '<meta name="twitter:title" content="Sargassum Martinique real-time · Map &amp; beaches today" />')
-            .replace(/<meta name="twitter:description"[^>]*>/, '<meta name="twitter:description" content="Real-time sargassum map in Martinique. Clean or avoid beaches, 7-day outlook." />')
+            .replace(/<meta name="twitter:title"[^>]*>/, '<meta name="twitter:title" content="Sargassum observations in Martinique" />')
+            .replace(/<meta name="twitter:description"[^>]*>/, '<meta name="twitter:description" content="Latest published satellite observations for Martinique beaches. Check observation time and confidence; satellite passes are intermittent." />')
             .replace(/src="assets\//, 'src="/assets/')
-          const enJsonLd = '<script type="application/ld+json">\n    {"@context":"https://schema.org","@type":"WebApplication","name":"Sargassum Martinique real-time","description":"Real-time sargassum map and beach status in Martinique. Clean or avoid, 7-day outlook.","url":"https://sargasses-martinique.com/en/","applicationCategory":"EnvironmentApplication","operatingSystem":"Web","inLanguage":"en","dateModified":"' + new Date().toISOString().slice(0, 10) + '","publisher":{"@type":"Organization","name":"Sargasses Martinique"}}\n    </script>'
+          const enJsonLd = '<script type="application/ld+json">\n    {"@context":"https://schema.org","@type":"WebApplication","name":"Sargassum observations in Martinique","description":"Latest published satellite observations for Martinique beaches. Check observation time and confidence; satellite passes are intermittent.","url":"https://sargasses-martinique.com/en/","applicationCategory":"EnvironmentApplication","operatingSystem":"Web","inLanguage":"en","dateModified":"' + new Date().toISOString().slice(0, 10) + '","publisher":{"@type":"Organization","name":"Sargasses Martinique"}}\n    </script>'
           writeFileSync(resolve(enDir, 'index.html'), enIndex.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, enJsonLd))
 
           // Mappings inverses fr↔en↔es — source unique : pages[].enPath/esPath.
