@@ -1,13 +1,12 @@
-## 2026-12-03 - coding_agent (OpenCode) · SARG-DATA-FRESHNESS-API-RECHECK-20261203 (issue #1117, evidence #7392100670) — `stale` public des 6 API passe au SLA opérationnel (900 min) au lieu du seuil d'affichage 36h
+## 2026-12-03 - coding_agent (OpenCode) · PR #1630 (issue #1117) — champ public `stale` fixé à 2160 min (36h, `SAT_STALE_HOURS`), gate opérationnel 900 min conservé — branche `agent/coding/SARG-DATA-FRESHNESS-API-RECHECK-20261203`, commit `cf248b2cb`, PR #1630 sur `main` : https://github.com/aveca/sargagame/pull/1630
 
-- **Problème** : `satelliteFreshness` retournait `stale` à `>=36h` (SAT_STALE_HOURS) alors que `dataAgeMinutes` est comparé au SLA opérationnel 900 min et que le frontend `getObservationFreshness` traite `ageMinutes > 900` comme obsolète. Résultat : observation ~26h (>900 min) mais `stale: false` — métadonnée publique mensongère (observation ancienne, pas périmée).
-- **Correction** : `scripts/lib/satellite-freshness.cjs` — `satelliteFreshness` retourne `stale: ageMs >= OPERATIONAL_SLA_MINUTES * 60 * 1000` (900 min). `SAT_STALE_HOURS` (36h) conservé pour l'affichage frontend (`format-freshness.mjs` inchangé). `OPERATIONAL_SLA_MINUTES` (900) jamais modifié. `dataAgeMinutes`/`erddapTimestamp` restent des données réelles. `operationalSatelliteFreshness` (briefs) inchangé.
-- **Consommateurs mis à jour** : `scripts/fetch-sargassum-live.cjs` (import + messages SLA), `scripts/autopilot/post-deploy-verify.cjs` (vérification post-déploy 900 min, détail ">= 900min"), `scripts/lib/erddap-grid-freshness.cjs` (commentaire 1D).
-- **Preuve API** : `public/api/copernicus/sargassum.json` → `{source:"erddap-live", erddapTimestamp:"2026-12-02T12:00:00Z", dataAgeMinutes:2033, stale:true}` (était `stale:false`).
-- **Tests** : `satellite-freshness-metadata.test.cjs` (boundary 899/900/901 + 36h + 12h + missing/invalid/future/NaN), `erddap-1d-freshness.test.cjs` (14.99h fresh), `post-deploy-satellite-freshness.test.cjs` (900 min SLA, 36h failed ">= 900min"). Tous PASS. Frontend (36h d'affichage préservé) : worldmap-pill, observation-freshness, widget-satellite, satellite-verdict, satellite-freshness-12h — tous PASS.
-- **Gate de ship local** : `npm run build` exit 0 · `check-bundle-budget.cjs` → 208,1 / 210 Ko gzip (OK) · `ux-smoke.mjs` → 4 tokens OK · suites fraîcheur toutes PASS.
-- **Rollback** : `git revert <commit>` restaure `stale` à 36h (ancien comportement, métadonnée non-honnête mais non bloquante). Aucun état serveur touché.
-- Branche : `agent/coding/SARG-DATA-FRESHNESS-API-RECHECK-20261203` · Commit `fa9435af0` · PR #1630 sur `main` — en attente de merge fondateur.
+- **Contrat appliqué** : `stale=true` à partir de 2160 min (métadonnée publique honnête via `SAT_STALE_HOURS` = 36h) ; `OPERATIONAL_SLA_MINUTES = 900` conservé comme gate opérationnel strict, jamais abaissé ni modifié.
+- `dataAgeMinutes` calculé depuis `erddapTimestamp` (jamais `updatedAt` comme timestamp scientifique).
+- Fail closed : timestamp absent, invalide ou futur ⇒ `stale: true`.
+- Aucune mesure, score, niveau, confiance, forecast ou historique modifié.
+- Coordination avec PR #1616 : aucune nouvelle PR créée ; PR #1630 mise à jour (pas de force-push sur `main`).
+- **Gate de ship local passé** : build exit 0 · bundle 208,1/210 Ko gzip · ux-smoke 4 tokens OK · tests unitaires ciblés OK (899/900/901 opérationnel, 2159/2160/2161 public, timestamps invalides/futurs/absents, six régions, préservation des champs scientifiques).
+- **En attente** : review/merge fondateur de PR #1630 ; coordination avec PR #1616 (double lecture Pages-only) bloquée tant que double lecture + contrôle de signature non prouvés.
 
 ---
 

@@ -1,41 +1,50 @@
-## 2026-12-03 20:45 UTC · Agent: coding_agent (OpenCode) — SARG-DATA-FRESHNESS-API-RECHECK-20261203 (issue #1117, evidence #7392100670) — livré, gate de ship VERT, PR en attente de merge fondateur
+## 2026-12-03 ~22:00 UTC · Agent: coding_agent (OpenCode) · SARG-DATA-FRESHNESS-API-RECHECK-20261203 (issue #1117, PR #1630) — TERMINÉ, en attente de review/merge fondateur
 
 ### Travail effectué
-- **Résumé 1 ligne** : le champ public `stale` des six API `copernicus/sargassum.json` passait désormais par le SLA opérationnel (900 min) au lieu du seuil d'affichage 36h (`SAT_STALE_HOURS`), rendant le métadonnée honnête : une observation de ~26h (`erddapTimestamp` 2026-12-02T12:00:00Z, `dataAgeMinutes` > 900) est maintenant `stale: true` (était `stale: false`), cohérent avec `dataAgeMinutes`, le SLA opérationnel, et le frontend `getObservationFreshness`.
-- **Raison du contrat cassé** : `stale` utilisait `SAT_STALE_HOURS` (36h) pour le marqueur public, alors que `dataAgeMinutes` est comparé au SLA opérationnel 900 min et que le frontend `getObservationFreshness` traite déjà `ageMinutes > 900` comme obsolète. Résultat : observation ~26h > 900 min mais `stale: false` — métadonnée mensongère (observation ancienne, pas périmée).
-- **Correction (minimale, pas de donnée inventée)** :
-  - `scripts/lib/satellite-freshness.cjs` : `satelliteFreshness` retourne `stale: ageMs >= OPERATIONAL_SLA_MINUTES * 60 * 1000` (900 min) au lieu de `SAT_STALE_HOURS * 60 * 60 * 1000` (36h). `SAT_STALE_HOURS` reste inchangé (affichage frontend à 36h), `OPERATIONAL_SLA_MINUTES` reste à 900 (jamais modifié), `dataAgeMinutes`/`erddapTimestamp` restent des données réelles, `operationalSatelliteFreshness` (briefs) inchangé.
-  - `scripts/fetch-sargassum-live.cjs` : import `OPERATIONAL_SLA_MINENTS` au lieu de `SAT_STALE_HOURS` ; messages d'avertissement SLA mis à jour ; commentaire `stale` corrigé.
-  - `scripts/autopilot/post-deploy-verify.cjs` : `checkSatelliteFreshness` utilise `OPERATIONAL_SLA_MINUTES` (900 min) au lieu de `SAT_STALE_HOURS * 60` (2160 min) ; message détail `"(>= 900min)"`.
-  - `scripts/lib/erddap-grid-freshness.cjs` : commentaire 1D → "operational SLA boundary" (plus "36h boundary").
-- **Tests** : `satellite-freshness-metadata.test.cjs` (boundary 899/900/901 + 36h + 12h + missing/invalid/future/NaN), `erddap-1d-freshness.test.cjs` (14.99h fresh au lieu de 35.99h), `post-deploy-satellite-freshness.test.cjs` (900 min SLA, 12h verified, 36h failed avec ">= 900min"). Tous PASS. Tests frontend inchangés (format-freshness.mjs, 36h d'affichage préservé) : worldmap-pill, observation-freshness, widget-satellite, satellite-verdict, satellite-freshness-12h — tous PASS.
-- **Gate de ship local** : `npm run build` exit 0 · `check-bundle-budget.cjs` → 208,1 / 210 Ko gzip (OK) · `node scripts/ux-smoke.mjs` → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]` (4 tokens OK) · `run-tests.cjs` → suites fraîcheur toutes PASS.
-- **Preuve API** : `public/api/copernicus/sargassum.json` → `{source:"erddap-live", erddapTimestamp:"2026-12-02T12:00:00Z", dataAgeMinutes:2033, stale:true}` (était `stale:false`).
+- **Résumé 1 ligne** : champ public `stale` fixé honnêtement à 2160 min (36h, `SAT_STALE_HOURS`) ; gate opérationnel strict conservé à 900 min (`OPERATIONAL_SLA_MINUTES`), jamais abaissé.
+- **Détails** :
+  - `scripts/lib/satellite-freshness.cjs` : `stale` passe de 900 min à 2160 min (`PUBLIC_STALE_MINUTES = SAT_STALE_HOURS * 60`) ; `dataAgeMinutes` calculé depuis `erddapTimestamp` uniquement (jamais `updatedAt`) ; fail closed sur timestamp absent/invalide/futur.
+  - `scripts/autopilot/post-deploy-verify.cjs` : `checkSatelliteFreshness` compare `dataAgeMinutes >= OPERATIONAL_SLA_MINUTES` (900 min) directement, distinct du `stale` public (2160 min).
+  - `scripts/fetch-sargassum-live.cjs` : import `SAT_STALE_HOURS`, messages d'avertissement et commentaire `stale` mis à jour (seuil public 36h / 2160 min).
+  - `scripts/lib/erddap-grid-freshness.cjs` : commentaire 1D mis à jour (seuil public 2160 min, gate opérationnel 900 min indépendant).
+  - `tests/unit/satellite-freshness-metadata.test.cjs` : boundaries 899/900/901 (opérationnel), 2159/2160/2161 (public), timestamps invalides/futurs/absents, six régions, préservation exacte des champs scientifiques.
 
-### Fichiers modifiés (cette mission)
-- `scripts/lib/satellite-freshness.cjs` — `stale` à 900 min (opérationnel) au lieu de 36h
-- `scripts/fetch-sargassum-live.cjs` — import + messages SLA
-- `scripts/autopilot/post-deploy-verify.cjs` — vérification post-déploy à 900 min
-- `scripts/lib/erddap-grid-freshness.cjs` — commentaire 1D
-- `tests/unit/satellite-freshness-metadata.test.cjs` — boundary 900 min
-- `tests/unit/erddap-1d-freshness.test.cjs` — seuil 1D 900 min
-- `tests/unit/post-deploy-satellite-freshness.test.cjs` — post-deploy 900 min
+### Fichiers modifiés
+- `scripts/lib/satellite-freshness.cjs` — cœur du contrat : stale à 2160 min public, gate 900 min préservé
+- `scripts/autopilot/post-deploy-verify.cjs` — checkSatelliteFreshness gate opérationnel 900 min sur dataAgeMinutes
+- `scripts/fetch-sargassum-live.cjs` — import SAT_STALE_HOURS, messages d'avertissement et commentaire stale à jour
+- `scripts/lib/erddap-grid-freshness.cjs` — commentaire 1D freshness (seuil public 2160 min)
+- `tests/unit/satellite-freshness-metadata.test.cjs` — tests boundary mis à jour (public 2160 min + opérationnel 900 min)
+
+### Tests réalisés
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208,1 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `node tests/unit/satellite-freshness-metadata.test.cjs` → 20 assertions OK
+- [x] `node tests/unit/post-deploy-satellite-freshness.test.cjs` → 16 assertions OK
+- [x] `node tests/unit/erddap-1d-freshness.test.cjs` → PASS
+- [x] Suite complète : 369/371 fichiers OK (2 échecs pré-existants dans `.claude/worktrees/`, hors périmètre)
+- [x] `php -l` → N/A (aucun fichier PHP touché)
 
 ### Problèmes restants
-- [ ] **Aucun merge** — PR en attente de fondateur (contrat : pas de merge sans autorisation explicite)
-- [ ] Vérification LIVE post-déploiement sur les 6 domaines (lecture seule) — après merge
+- [ ] PR #1630 en attente de review/merge fondateur (contrat : pas de merge sans autorisation explicite)
+- [ ] Coordination avec PR #1616 (double lecture Pages-only) bloquée tant que double lecture + contrôle de signature non prouvés (règle utilisateur)
+- [ ] Aucun déploiement en production effectué (lecture seule autorisée après autorisation)
 
-### Rollback documenté
-- `?flag=0` (ou revert du commit) — aucun état serveur touché (pas d'écriture Cloudflare/FTP/Supabase)
-- Réversible : `git revert <commit>` restaure `stale` à 36h (ancien comportement, métadonnée non-honnête mais non bloquante)
+### Prochaine action recommandée
+1. Attendre review/merge fondateur de PR #1630 — Rôle : fondateur / release_agent
+2. Après autorisation, coordonner avec PR #1616 (double lecture cache-bustée + comparaison canonique des champs scientifiques) puis vérifier six API + six domaines en lecture seule — Rôle : data_agent / qa_agent
 
 ### Branche / PR
 - Branche : `agent/coding/SARG-DATA-FRESHNESS-API-RECHECK-20261203`
-- Commit head : `fa9435af0`
-- PR : #1630 sur `main` — en attente de merge fondateur
+- PR : #1630 (https://github.com/aveca/sargagame/pull/1630)
+- Commit head : `cf248b2cb` (merge de origin/main c387bdced sur ma branche)
+
+### Rollback documenté
+- `?flag=0` non applicable (aucun changement conversion/UI) ; `git revert cf248b2cb` restaure le seuil stale à 900 min (défaut précédent, à ne PAS reproduire)
+- Aucun état serveur touché (aucune écriture Cloudflare / FTP / Supabase / DNS)
 
 ---
-
 ## 2026-12-03 19:10 UTC · Agent: coding_agent (OpenCode) · 2 missions livrées, 2 PR ouvertes VERTES, aucun merge
 
 ### Mission 1 — SG-CRO-PREMIUM-BANNER-001 (backlog P0 fondateur : surface d'offre persistante)
