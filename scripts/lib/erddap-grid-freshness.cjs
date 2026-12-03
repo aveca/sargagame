@@ -48,7 +48,9 @@ function getErddapGridAge(erddapTimestamp, now = Date.now()) {
 
 /**
  * The 1D correction is usable only when the grid has points and its source
- * timestamp passes the shared public freshness validator (operational SLA boundary).
+ * timestamp passes the shared public freshness validator (SAT_STALE_HOURS =
+ * 36h / 2160 min public stale threshold). The independent 900-minute
+ * operational release gate decides whether a candidate may be published.
  */
 function get1DGridFreshness(grid1D, now = Date.now()) {
   if (!grid1D || !Array.isArray(grid1D.points) || grid1D.points.length === 0) {

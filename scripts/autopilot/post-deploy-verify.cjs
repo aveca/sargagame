@@ -156,18 +156,21 @@ function checkSatelliteFreshness(payload, now = Date.now()) {
     return { status: 'FAILED', ageMinutes: null, detail: 'erddapTimestamp satellite absent/invalide/futur' };
   }
 
+  // Gate operationnel strict (900 min) : decide si le payload peut etre publier.
+  // Ce seuil est distinct du metadonnee stale public (SAT_STALE_HOURS = 2160 min)
+  // calcule par satelliteFreshness. Ne pas le modifier pour faciliter une publication.
   const limitMinutes = OPERATIONAL_SLA_MINUTES;
-  if (freshness.stale) {
+  if (freshness.dataAgeMinutes >= limitMinutes) {
     return {
       status: 'FAILED',
       ageMinutes: freshness.dataAgeMinutes,
-      detail: `observation satellite périmée (${freshness.dataAgeMinutes}min >= ${limitMinutes}min)`,
+      detail: `observation satellite périmée hors SLA operationnel (${freshness.dataAgeMinutes}min >= ${limitMinutes}min)`,
     };
   }
   return {
     status: 'VERIFIED',
     ageMinutes: freshness.dataAgeMinutes,
-    detail: `âge satellite ${freshness.dataAgeMinutes}min (seuil ${limitMinutes}min)`,
+    detail: `âge satellite ${freshness.dataAgeMinutes}min (seuil operationnel ${limitMinutes}min)`,
   };
 }
 

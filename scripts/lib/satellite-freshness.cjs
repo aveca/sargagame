@@ -19,13 +19,16 @@ function satelliteFreshness(erddapTimestamp, now = Date.now()) {
 
   const ageMs = now - timestamp;
   const dataAgeMinutes = Math.round(ageMs / 60_000);
+  // PUBLIC_STALE_MINUTES = SAT_STALE_HOURS * 60 = 2160 min (36h). Ce seuil
+  // publie le metadonnee stale honnete : une observation ancienne (>=36h) est
+  // marquee stale, mais rien n'est invente ni republie.
+  // OPERATIONAL_SLA_MINUTES (900) reste le gate strict de publication, verifie
+  // par operationalSatelliteFreshness et checkSatelliteFreshness : il ne sert
+  // PAS a la marque stale publique.
+  const PUBLIC_STALE_MINUTES = SAT_STALE_HOURS * 60;
   return {
     dataAgeMinutes,
-    // The public contract is stale at the operational SLA (>=900min). Decide from
-    // exact elapsed time; rounded display minutes must never move an observation
-    // across the boundary. Keeping stale at 36h while dataAgeMinutes exceeds the
-    // 900min SLA made the public metadata dishonest (observation old, stale:false).
-    stale: ageMs >= OPERATIONAL_SLA_MINUTES * 60 * 1000,
+    stale: ageMs >= PUBLIC_STALE_MINUTES * 60 * 1000,
   };
 }
 

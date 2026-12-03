@@ -28,7 +28,7 @@
 const fs = require('fs')
 const path = require('path')
 const { satelliteConfidence, memoryConfidence } = require('./lib/confidence.cjs')
-const { satelliteFreshness, OPERATIONAL_SLA_MINUTES } = require('./lib/satellite-freshness.cjs')
+const { satelliteFreshness, OPERATIONAL_SLA_MINUTES, SAT_STALE_HOURS } = require('./lib/satellite-freshness.cjs')
 const { extractFirstErddapTimestamp, getErddapGridAge, get1DGridFreshness } = require('./lib/erddap-grid-freshness.cjs')
 const { buildHonestForecast, statusFromAfai: statusFromAfaiForecast, DAYS: FDAYS } = require('./lib/forecast.cjs')
 const { gateWeekly, assertPrivateComplete } = require('./lib/forecast-gate.cjs')
@@ -1554,7 +1554,7 @@ async function runRegionPipeline(region, shared) {
   const { dataAgeMinutes, stale } = satelliteFreshness(erddapTimestamp)
 
   if (stale) {
-    console.warn(`  ⚠️  [${region.id}] STALE: composite satellite ${Math.round(dataAgeMinutes / 60)}h (> ${OPERATIONAL_SLA_MINUTES / 60}h)`)
+    console.warn(`  ⚠️  [${region.id}] STALE: composite satellite ${Math.round(dataAgeMinutes / 60)}h (> ${SAT_STALE_HOURS}h)`)
   }
   // Gating J+2→J+7 : le JSON public ne sert que J+0/J+1 ; la série complète part
   // dans _private/forecast-full.json (servi par forecast.php après auth).
@@ -1798,7 +1798,7 @@ async function main() {
   // Fraicheur reelle = age du composite satellite, PAS de updatedAt (=now a chaque run).
 
   if (stale) {
-    console.warn(`  ⚠️  STALE: composite satellite ${Math.round(dataAgeMinutes / 60)}h (> ${OPERATIONAL_SLA_MINUTES / 60}h) — ERDDAP ne se rafraichit plus, donnees republiees telles quelles`)
+    console.warn(`  ⚠️  STALE: composite satellite ${Math.round(dataAgeMinutes / 60)}h (> ${SAT_STALE_HOURS}h) — ERDDAP ne se rafraichit plus, donnees republiees telles quelles`)
   }
   // Gating J+2→J+7 : payload public = J+0/J+1 seulement ; full → _private. On gate
   // une COPIE (publicWeekly) — `weekly` reste FULL pour l'archive append-only ci-dessous.
@@ -1808,7 +1808,7 @@ async function main() {
     updatedAt,
     erddapTimestamp,
     dataAgeMinutes,
-    stale,        // true => le composite satellite depasse l'SLA operationnel (900 min) (freshness check fiable)
+    stale,        // true => le composite satellite depasse le seuil public stale (SAT_STALE_HOURS = 36h / 2160 min) ; le gate operationnel (900 min) est verifie separément par checkSatelliteFreshness
     pipelineVersion: '3.1', // +Beach Score
     levels,
     weekly: publicWeekly,

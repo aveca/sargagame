@@ -14,26 +14,26 @@ function check(condition, message) {
 
 check(SAT_STALE_HOURS === 36, 'pipeline threshold remains 36 hours');
 check(OPERATIONAL_SLA_MINUTES === 900, 'operational SLA remains exactly 900 minutes');
-const staleBoundaryMs = OPERATIONAL_SLA_MINUTES * 60 * 1000;
+const staleBoundaryMs = SAT_STALE_HOURS * 60 * 60 * 1000; // 2160 min = 36h public stale
 check(
   JSON.stringify(satelliteFreshness('2026-10-24T12:00:00.000Z', now)) === JSON.stringify({ dataAgeMinutes: 2160, stale: true }),
-  '36-hour observation is stale under the >=900min operational SLA'
+  '36-hour observation is stale under the >=2160min public stale threshold'
 );
 check(
   satelliteFreshness(now - staleBoundaryMs + 1, now).stale === false,
-  'one millisecond before the 900min boundary is not stale even if displayed minutes round to 900'
+  'one millisecond before the 2160min public stale boundary is not stale even if displayed minutes round to 2160'
 );
 check(
   satelliteFreshness(now - staleBoundaryMs - 1, now).stale === true,
-  'one millisecond after the 900min boundary is stale even if displayed minutes round to 900'
+  'one millisecond after the 2160min public stale boundary is stale even if displayed minutes round to 2160'
 );
 check(
   JSON.stringify(satelliteFreshness('2026-10-24T11:59:00.000Z', now)) === JSON.stringify({ dataAgeMinutes: 2161, stale: true }),
-  '36h01 observation is stale under the 900min operational SLA'
+  '36h01 observation is stale under the 2160min public stale threshold'
 );
 check(
   JSON.stringify(satelliteFreshness('2026-10-25T12:00:00.000Z', now)) === JSON.stringify({ dataAgeMinutes: 720, stale: false }),
-  '12-hour observation is not stale under the 900min operational SLA'
+  '12-hour observation is not stale under the 2160min public stale threshold'
 );
 check(
   JSON.stringify(satelliteFreshness(null, now)) === JSON.stringify({ dataAgeMinutes: null, stale: true }),
