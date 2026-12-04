@@ -12,12 +12,28 @@ const BASE_URL = process.env.PREVIEW_URL || "http://localhost:4173"
 async function clickAtCenter(page: Page, selector: string) {
   const locator = page.locator(selector).first()
   await expect(locator).toBeVisible()
-  const unobscured = await locator.evaluate((el) => {
+  const hit = await locator.evaluate((el) => {
     const r = el.getBoundingClientRect()
-    const target = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
-    return !!target && (target === el || el.contains(target))
+    const x = r.left + r.width / 2
+    const y = r.top + r.height / 2
+    const target = document.elementFromPoint(x, y)
+    const describe = (node) => node && ({
+      tag: node.tagName,
+      id: node.id || null,
+      className: typeof node.className === "string" ? node.className : null,
+      role: node.getAttribute?.("role") || null,
+    })
+    return {
+      unobscured: !!target && (target === el || el.contains(target)),
+      point: { x, y },
+      input: { top: r.top, bottom: r.bottom, left: r.left, right: r.right },
+      target: describe(target),
+      ancestors: target ? [target.parentElement, target.parentElement?.parentElement, target.parentElement?.parentElement?.parentElement].map(describe) : [],
+      hero: (() => { const h = document.querySelector(".hh-root"); const b = h?.getBoundingClientRect(); return b ? {top:b.top,bottom:b.bottom,pointerEvents:getComputedStyle(h).pointerEvents} : null })(),
+      mapChrome: describe(el.closest(".sg-map-chrome")),
+    }
   })
-  expect(unobscured).toBe(true)
+  expect(hit.unobscured, JSON.stringify(hit)).toBe(true)
   await locator.click()
 }
 
@@ -67,13 +83,23 @@ test.describe("Mobile home hero compact — SARG-MOBILE-HERO-20261204-58SVH", ()
       const search = page.locator(".sg-map-chrome input").first()
       await expect(search).toBeVisible()
       const searchBelowHero = await page.evaluate(() => {
-        const hero = document.querySelector(".hh-root")?.getBoundingClientRect()
-        const input = document.querySelector(".sg-map-chrome input")?.getBoundingClientRect()
-        if (!hero || !input) return false
-        const target = document.elementFromPoint(input.left + input.width / 2, input.top + input.height / 2)
-        return input.top >= hero.bottom && !!target?.closest(".sg-map-chrome")
+        const heroEl = document.querySelector(".hh-root")
+        const inputEl = document.querySelector(".sg-map-chrome input")
+        const hero = heroEl?.getBoundingClientRect()
+        const input = inputEl?.getBoundingClientRect()
+        if (!hero || !input || !inputEl) return { ok:false, reason:"missing hero or search", hero:!!hero, input:!!input }
+        const x = input.left + input.width / 2
+        const y = input.top + input.height / 2
+        const target = document.elementFromPoint(x, y)
+        return {
+          ok: input.top >= hero.bottom && !!target?.closest(".sg-map-chrome"),
+          hero:{top:hero.top,bottom:hero.bottom,height:hero.height,pointerEvents:getComputedStyle(heroEl).pointerEvents},
+          input:{top:input.top,bottom:input.bottom,left:input.left,right:input.right},
+          target:target ? {tag:target.tagName,id:target.id||null,className:typeof target.className==="string"?target.className:null} : null,
+          targetAncestors:target?[target.parentElement,target.parentElement?.parentElement,target.parentElement?.parentElement?.parentElement].map(n=>n?{tag:n.tagName,id:n.id||null,className:typeof n.className==="string"?n.className:null}:null):[],
+        }
       })
-      expect(searchBelowHero).toBe(true)
+      expect(searchBelowHero.ok, JSON.stringify(searchBelowHero)).toBe(true)
     })
 
   test("CTA Premium cliquable via elementFromPoint ouvre le paywall",
