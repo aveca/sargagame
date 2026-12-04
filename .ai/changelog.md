@@ -1,15 +1,3 @@
-## 2026-12-04 - coding_agent (OpenCode) · SARG-MOBILE-HERO-20261204-58SVH : HomeHeroV2 compact mobile-first implémenté — bandeau ≤ ~42svh, carte + champ recherche plage accessibles sans scroll (issue #1492)
-
-### SARG-MOBILE-HERO-20261204-58SVH (branche `agent/ui/SARG-MOBILE-HERO-20261204-58SVH`, base `origin/main` @ `65ba52e8`)
-
-- **`src/HomeHeroV2.jsx`** : ajout d'un bloc `@media (max-width: 640px)` (CSS-only, zéro dépendance) qui réduit le bandeau hero de `max-height:min(58svh,560px)` à `max-height:min(42svh,400px)`, resserre paddings, typographie, cartes et rails sur mobile, tout en conservant : le CTA Premium (`onPremium` → `openPremium`), le rollback `?homeherov2=0`, le mount dans `Sargasses_PROD.jsx` (non touché, réservé par PR #1638), les traductions FR/EN/ES, la fraîcheur satellite via `lcLastObservationLabel`.
-- **`tests/e2e/mobile-home-hero.spec.ts`** : nouveau spec Playwright (6 tests) avec clics réels via `elementFromPoint` (pas `locator.click()`, contrat produit) : héro compact ≤ 50 % de l'écran iPhone 12, CTA Premium ouvre le paywall, bouton fermer le héro, champ de recherche plage (`sg-map-chrome`) accessible en bas d'écran, rollback `?homeherov2=0` masque le héro, petit écran 320 × 568 px, zéro erreur JS critique au montage.
-- **Gate de ship** : non rejouable localement (`node_modules` absent du worktree) — CI doit valider esbuild, build, gzip ≤ 210 Ko, smoke UX 4 tokens, E2E.
-- **Rollback** : `?homeherov2=0` ou `git revert`. Aucun prix, checkout, paiement, secret, donnée scientifique ni dépendance ajouté.
-- **Statut** : implémentation terminée, PR à créer, merge en attente de validation fondatrice (CLAUDE.md).
-
----
-
 ## 2026-12-03 - qa_agent (OpenCode) · TASK-E2E-HERO-BAND : les 12× « primary-cta-dead » sont un défaut du HARNAIS d'audit (bandeau hero jamais fermé) — correctif + verrou + preuve CI à produire
 
 ### TASK-E2E-HERO-BAND (run fautif 47192603054 — 12 défauts bloquants identiques)
