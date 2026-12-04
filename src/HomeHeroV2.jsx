@@ -252,10 +252,14 @@ const HH_CSS = `
    ═══════════════════════════════════════════════════════════════════════════════════ */
 @media (max-width: 640px){
   .hh-root{
+    /* The banner is visually over the map, not an interaction shield. Let map
+       controls beneath its transparent area receive taps; keep its own CTAs live. */
+    pointer-events:none;
     max-height:min(38svh,320px);
     padding:6px 12px 9px;
     overflow-y:auto;
   }
+  .hh-root button{pointer-events:auto}
   .hh-top{
     margin:0 -12px 7px;
     padding:6px 12px 5px;
