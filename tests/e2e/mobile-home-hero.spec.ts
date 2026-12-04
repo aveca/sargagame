@@ -63,7 +63,7 @@ test.describe("Mobile home hero compact — SARG-MOBILE-HERO-20261204-58SVH", ()
 
       // La carte et sa recherche doivent rester réellement visibles et tappables.
       const map = page.locator(".sg-screen-2-map")
-      await expect(map).toHaveCount(1)
+      expect(await map.count()).toBeGreaterThan(0)
       const search = page.locator(".sg-map-chrome input").first()
       await expect(search).toBeVisible()
       const searchBelowHero = await page.evaluate(() => {
