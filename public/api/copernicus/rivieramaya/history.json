@@ -2430,7 +2430,7 @@
         },
         {
           "id": "rm003",
-          "afai": 0.13,
+          "afai": 0.12,
           "status": "clean"
         },
         {
@@ -2475,8 +2475,8 @@
         },
         {
           "id": "rm012",
-          "afai": 0.15,
-          "status": "moderate"
+          "afai": 0.14,
+          "status": "clean"
         },
         {
           "id": "rm013",
@@ -2510,7 +2510,7 @@
         },
         {
           "id": "rm019",
-          "afai": 0.11,
+          "afai": 0.1,
           "status": "clean"
         },
         {
