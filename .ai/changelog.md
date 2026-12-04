@@ -1,3 +1,26 @@
+## 2026-12-04 - coding_agent (OpenCode) · SG-UX-APPS-SCRIPT-500-20261203 (#1633) : fin du faux succès des captures email quand le sink Apps Script échoue — correctif par consommateur + accusé réel + verrous + E2E
+
+### DÉFAUT RÉEL (issue #1622 → #1633)
+Le parcours E2E a exposé un HTTP 500 sur le sink Apps Script (`/macros/s/.../exec`) le 2026-12-03. Les 3 surfaces de capture email POSTaient en `mode:"no-cors"` (réponse **opaque** : un 500 y est indiscernable d'un succès) puis affichaient « C'est fait ! » quoi qu'il arrive, et `localStorage.sg_email` masquait définitivement le formulaire. **Lead perdu + croyance de succès** = violation directe du moat d'honnêteté. Le 500 est transitoire (le sink répond 200 aujourd'hui) mais le défaut de code est permanent.
+
+### CORRECTIF (par consommateur, zéro neutralisation globale)
+- `src/lib/lead-sink-ack.js` (nouveau) : `postLeadSinkAcked` = POST `mode:"cors"` + `Content-Type:text/plain` + `AbortController` 9 s + classification `network|timeout|http|invalid_json|not_saved` ; `leadSinkMessage` (FR/EN/ES) ; `leadSinkAckEnabled` (rollback `?leadack=0`). CORS du sink vérifié : `Access-Control-Allow-Origin: *` après le 302 → `script.googleusercontent.com/macros/echo`.
+- `src/Sargasses_PROD.jsx` (+122/−35 l.) : succès affiché UNIQUEMENT sur accusé positif ; sur échec → message honnête, `localStorage.removeItem("sg_email")` (le formulaire revient, réessai manuel possible, aucun retry auto) ; push `sg:alert_email_ok` seulement après accusé. Import L14, hero L6600, fiche plage L8952, hub AlertHub L10720 + rendu d'erreur L10856.
+- **Hors périmètre, conservé tel quel** (vérifié) : formulaire feedback, beacons analytics `sbeacon` (`PassOffer.jsx`/`PremiumModal.jsx`), GET `?action=beach_reports`, `submitLead()` best-effort (verrou `tests/unit/lead-submit-analytics-sink.test.cjs` intact).
+
+### VERROUS
+- `tests/unit/lead-sink-ack.test.cjs` — 38 assertions : 5 raisons d'échec, timeout, injectabilité du fetch, messages FR/EN/ES, flag `?leadack=0`, et **contrat des 3 surfaces** (plus aucun `localStorage.setItem("sg_email")` avant accusé, plus aucun `mode:"no-cors"` sur la capture, message d'échec présent).
+- `tests/e2e/lead-sink-ack.spec.ts` — 3 scénarios hub `/alertes/` : sink 500 → aucun succès + formulaire conservé + `sg_email` null ; `{ok:true}` → succès + `sg_email` posé ; timeout muet → échec honnête borné par le budget 9 s. Deux choix de harnais **assumés et documentés** : `serviceWorkers:"block"` (le SW proxifie `fetch`, `page.route` ne voit pas les requêtes ré-émises par le worker) et soumission par touche Entrée (le bandeau cookies + le bandeau hero `.hh-root` superposent le bouton).
+
+### GATE DE SHIP (mesuré localement)
+esbuild exit 0 · `npm test` **240/240** · `npm run build` exit 0 (bundle `index-CU6huGRY.js` inchangé en hash, module confirmé dans le chunk servi) · budget **208,9/210 Ko gzip** · `ux-smoke` 4 tokens (`FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`) · Playwright spec **3/3 PASS** · `git diff --check` exit 0.
+
+### INTERDITS RESPECTÉS
+Aucun prix, offre, checkout, Stripe/Mollie/PayPal, webhook, secret, source ERDDAP donnée scientifique touché ; aucun déploiement, aucune écriture production, aucun merge sans autorisation explicite, aucun force-push. Rollback produit `?leadack=0` + rollback code `git revert`.
+
+---
+
+
 ## 2026-12-03 - qa_agent (OpenCode) · TASK-E2E-HERO-BAND : les 12× « primary-cta-dead » sont un défaut du HARNAIS d'audit (bandeau hero jamais fermé) — correctif + verrou + preuve CI à produire
 
 ### TASK-E2E-HERO-BAND (run fautif 47192603054 — 12 défauts bloquants identiques)
