@@ -1,3 +1,16 @@
+## 2026-12-03 - coding_agent (OpenCode) · TASK-P2-002 B2B recurring CTAs + essai 30j — PR #1637 ouverte, CI verte sur SHA exact c9e0b5920, merge en attente d'autorisation fondatrice
+
+### TASK-P2-002 (commit c9e0b5920 — branche agent/coding/TASK-P2-002-b2b-recurring)
+- **Livré** : CTAs Mollie `pro_monthly` (79€/mois) et `brief_monthly` (29€/mois) exposés sur les 3 pages pricing `/pro/` (FR/EN/ES), carte plan Brief ajoutée après le plan Pro, section Essai 30 jours ajoutée avant la FAQ (pointant vers `/pro/espace/?source=pricing_trial`)
+- **`public/pro/pricing-pay.js`** : gestionnaire clic `[data-plan]` → POST `/api/mollie.php` `action:create_subscription` (abonnement récurrent Mollie)
+- **Tests** : `tests/unit/b2b-recurring-cta.test.cjs` créé (75 lignes, tous PASS) ; `tests/unit/pro-self-serve.test.cjs` mis à jour (essai 30j désormais attendu)
+- **`.ai/tasks.md`** : TASK-P2-002 marqué `[x] done`
+- **Gate de ship** : `npm run build` exit 0 · bundle 208.0 Ko ≤ 210 Ko gzip · `php -l` OK sur mollie.php/b2b-trial.php/mollie-lib.php/mollie-webhook.php · esbuild OK · ux-smoke 4 tokens OK · `npm test` suites PASS
+- **CI PR #1637** : `test-frontend` pass (2m31s) · `perf` pass (18s) · `lighthouse-report` pass (3m29s) · Devin Review pass · GitGuardian pass — tous sur le SHA exact `c9e0b5920`
+- **Exclu du commit** : modifications JSON non liées (`public/api/b2b-partners.json`, `public/api/copernicus/sargassum.json`, `public/data/b2b-partners.json`)
+- **Rollback** : `git revert c9e0b5920 --no-edit` + push (rollback `?flag=0` pour ajout conversion/UI)
+- **Non fait** : aucun merge, aucun déploiement (en attente d'autorisation fondatrice explicite)
+
 ## 2026-12-03 - qa_agent (OpenCode) · TASK-E2E-HERO-BAND : les 12× « primary-cta-dead » sont un défaut du HARNAIS d'audit (bandeau hero jamais fermé) — correctif + verrou + preuve CI à produire
 
 ### TASK-E2E-HERO-BAND (run fautif 47192603054 — 12 défauts bloquants identiques)

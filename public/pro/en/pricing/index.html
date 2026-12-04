@@ -98,7 +98,7 @@
 <section class="px"><div class="wrap">
   <p class="sec-eyebrow">Where to start</p>
   <h2>Tell us what's at stake — we'll point you to the right plan.</h2>
-  <p class="sub">Two buttons are enough: Monthly or Annual. $89/month or $790/year. No form is required to pay.</p>
+  <p class="sub">Monthly or Annual: $89/month or $790/year. The Brief at 29 €/mois, no commitment. Recurring payment by Mollie. No form is required to pay.</p>
   <div class="matrix" style="display:grid;grid-template-columns:1fr;gap:12px;margin:0 0 30px">
     <a href="#plan-pro" style="text-decoration:none;display:flex;gap:14px;align-items:flex-start;background:var(--sg-card);border:1px solid var(--sg-border-m);border-radius:var(--sg-r-xl);padding:16px 18px;box-shadow:var(--sg-shadow-sm)"><span aria-hidden="true" style="font-size:22px">🥟</span><span><b style="display:block;color:var(--sg-ink);font-size:15px">"I lose bookings when the beach turns."</b><span style="font-size:13px;color:var(--sg-mid)">→ You want the "morning it turns" alert, beach by beach, before your guests. <b style="color:var(--sg-ink)">See Pro Alerts ↓</b></span></span></a>
     <a href="#plan-territoire" style="text-decoration:none;display:flex;gap:14px;align-items:flex-start;background:var(--sg-card);border:1px solid var(--sg-border-m);border-radius:var(--sg-r-xl);padding:16px 18px;box-shadow:var(--sg-shadow-sm)"><span aria-hidden="true" style="font-size:22px">🔐</span><span><b style="display:block;color:var(--sg-ink);font-size:15px">"I have to manage a budget and cleanup crews."</b><span style="font-size:13px;color:var(--sg-mid)">→ You want to anticipate D+1→D+7 across a whole shoreline, with data to back it. <b style="color:var(--sg-ink)">See Coastline ↓</b></span></span></a>
@@ -138,6 +138,34 @@
       <p class="delivery">After the payment is confirmed, an email sends the Pro access link, the widget code to paste on the site, and how to cancel. Support is by email only: <a data-support href="mailto:support@sargassummiami.com">support@sargassummiami.com</a>.</p>
     </div>
 
+    <!-- ═══ Mollie : abonnement récurrent B2B (ajout TASK-P2-002) — rollback ?flag=0 ═══ -->
+    <div class="payrow" style="margin-top:12px">
+      <input type="email" id="mollieEmailPro" placeholder="Your work email" style="flex:1;padding:10px 14px;border:1px solid var(--sg-border-m);border-radius:12px;font-size:14px;min-width:0">
+      <a class="cta gold" data-plan="pro_monthly" href="#" style="min-width:160px">Pay 79 €/mois (Mollie)</a>
+      <a class="cta ghost" data-plan="brief_monthly" href="#" style="min-width:160px">Pay 29 €/mois (Mollie)</a>
+    </div>
+    <div id="mollieResultPro" style="display:none;margin-top:10px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--clean) 12%,var(--paper));border:2px solid var(--clean);color:var(--ink);font-size:13px;line-height:1.5"></div>
+
+    <!-- ═══ Plan Brief — B2B récurrent 29 €/mois (ajout TASK-P2-002) — rollback ?flag=0 ═══ -->
+    <div class="plan" id="plan-brief">
+      <h3>The Brief — Essential alerts</h3>
+      <p class="who">Independent hotels, vacation rentals · watch without breaking the budget</p>
+      <div class="price">29 €/mois</div>
+      <p class="pnote">No commitment, cancel anytime. Recurring payment by Mollie.</p>
+      <ul>
+        <li>The "morning it turns" alert: you know <b>before</b> your guests (email)</li>
+        <li>7-day forecast (D+1→D+7) for every beach on your waterfront</li>
+        <li>A dated public record, with its scope and freshness</li>
+      </ul>
+      <!-- ═══ Mollie : abonnement récurrent B2B (ajout TASK-P2-002) — rollback ?flag=0 ═══ -->
+      <div class="payrow" style="margin-top:12px">
+        <input type="email" id="mollieEmailBrief" placeholder="Your work email" style="flex:1;padding:10px 14px;border:1px solid var(--sg-border-m);border-radius:12px;font-size:14px;min-width:0">
+        <a class="cta gold" data-plan="brief_monthly" href="#" style="min-width:160px">Pay 29 €/mois (Mollie)</a>
+      </div>
+      <div id="mollieResultBrief" style="display:none;margin-top:10px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--clean) 12%,var(--paper));border:2px solid var(--clean);color:var(--ink);font-size:13px;line-height:1.5"></div>
+      <p class="delivery">After the payment is confirmed, an email sends the Pro access link, the widget code to paste on the site, and how to cancel. Support is by email only: <a data-support href="mailto:support@sargassummiami.com">support@sargassummiami.com</a>.</p>
+    </div>
+
     <div class="plan" id="plan-territoire">
       <h3>The Coastline</h3>
       <p class="who">Local authorities &amp; tourism offices · budget &amp; cleanup resources</p>
@@ -153,6 +181,15 @@
     </div>
 
   </div>
+</div></section>
+
+<!-- ═══ Essai 30 jours — auto-émission token Pro (ajout TASK-P2-002) — rollback ?flag=0 ═══ -->
+<section class="px"><div class="wrap">
+  <p class="sec-eyebrow">Try before you subscribe</p>
+  <h2>30 days of Pro, free, no card required</h2>
+  <p class="sub">Test The Watchman on your beach during a real sargassum episode. Your Pro token is issued immediately: the white-label widget is activated, your alerts start. At Day 30, the trial ends cleanly — you remain free to subscribe or not.</p>
+  <a class="cta gold" href="/pro/espace/?source=pricing_trial" style="display:inline-block;text-decoration:none">Start my free 30-day trial →</a>
+  <p style="font-size:12.5px;color:var(--sg-mid);margin-top:10px">The trial activates on <b>/pro/espace/</b>. Your Pro access and your space link arrive by email.</p>
 </div></section>
 
 <section class="px"><div class="wrap faq">

@@ -1,3 +1,39 @@
+## 2026-12-03 (soir UTC) · Agent: coding_agent (OpenCode) · TASK-P2-002 B2B recurring CTAs + essai 30j — PR #1637 ouverte, CI verte sur SHA exact c9e0b5920, en attente de merge
+
+### Travail effectué
+- **Résumé 1 ligne** : CTAs Mollie `pro_monthly` (79€/mois) et `brief_monthly` (29€/mois) exposés sur `/pro/` (FR/EN/ES), carte plan Brief ajoutée, section Essai 30 jours ajoutée avant FAQ, `pricing-pay.js` gère `[data-plan]` → `mollie.php create_subscription`, tests ciblés créés
+- **Détails** : 3 pages pricing modifiées (index.html FR/EN/ES) + `public/pro/pricing-pay.js` + `tests/unit/b2b-recurring-cta.test.cjs` (nouveau) + `tests/unit/pro-self-serve.test.cjs` (mis à jour : essai 30j attendu) + `.ai/tasks.md` (TASK-P2-002 marqué done)
+
+### Fichiers modifiés (commit c9e0b5920)
+- `public/pro/pricing/index.html` — CTAs Mollie, carte plan Brief, section Essai 30j
+- `public/pro/en/pricing/index.html` — idem EN
+- `public/pro/es/pricing/index.html` — idem ES
+- `public/pro/pricing-pay.js` — gestionnaire clic `[data-plan]` → POST `/api/mollie.php` `action:create_subscription`
+- `tests/unit/b2b-recurring-cta.test.cjs` — tests ciblés TASK-P2-002 (75 lignes, tous PASS)
+- `tests/unit/pro-self-serve.test.cjs` — assertion essai 30j ajoutée
+- `.ai/tasks.md` — TASK-P2-002 statut → `[x] done`
+
+### Tests réalisés
+- [x] `npm run build` → exit 0
+- [x] `check-bundle-budget.cjs` → 208.0 Ko ≤ 210 Ko gzip
+- [x] `php -l` sur mollie.php, b2b-trial.php, mollie-lib.php, mollie-webhook.php → OK
+- [x] `esbuild` → OK sur les fichiers JS/JSX touchés
+- [x] `ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `npm test` → suites PASS (dont b2b-recurring-cta et pro-self-serve)
+- [x] CI PR #1637 : `test-frontend` pass · `perf` pass · `lighthouse-report` pass · `Devin Review` pass · `GitGuardian` pass — tous sur le SHA exact `c9e0b5920`
+
+### Problèmes restants
+- [ ] Merge de PR #1637 : soumis à autorisation fondatrice explicite (pas de merge/déploiement automatique)
+
+### Prochaine action recommandée
+1. Merge de PR #1637 après validation fondatrice — Rôle : fondateur
+2. Aucune écriture production (Cloudflare/FTP/Supabase) sans autorisation
+
+### Branche / PR
+- Branche : `agent/coding/TASK-P2-002-b2b-recurring`
+- PR : #1637 — https://github.com/aveca/sargagame/pull/1637
+- Commit head : `c9e0b5920`
+
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
 ### Travail effectué

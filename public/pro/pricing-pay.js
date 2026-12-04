@@ -48,4 +48,53 @@
     beacon("CTA_click", link.getAttribute("data-price-key"));
     beacon("checkout_started", link.getAttribute("data-price-key"));
   });
+
+  // ═══ Mollie : abonnement récurrent B2B (ajout TASK-P2-002) — rollback ?flag=0 ═══
+  document.querySelectorAll("[data-plan]").forEach(function (link) {
+    link.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      var plan = link.getAttribute("data-plan");
+      var row = link.closest ? link.closest(".payrow") : null;
+      var emailInput = row ? row.querySelector('input[type="email"]') : null;
+      var em = emailInput ? (emailInput.value || "").trim() : "";
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) {
+        if (emailInput) emailInput.focus();
+        return;
+      }
+      var btnText = link.textContent;
+      link.textContent = "Paiement…";
+      link.disabled = true;
+      fetch("/api/mollie.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create_subscription",
+          plan: plan,
+          hosted: 1,
+          email: em,
+          source: "b2b_pricing_" + plan,
+          island: "mq"
+        })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          link.textContent = btnText;
+          link.disabled = false;
+          if (d && d.checkoutUrl) {
+            location.href = d.checkoutUrl;
+          } else {
+            var suffix = plan === "pro_monthly" ? "Pro" : "Brief";
+            var el = document.getElementById("mollieResult" + suffix);
+            if (el) {
+              el.style.display = "block";
+              el.textContent = d && d.error ? d.error : "Paiement momentanément indisponible — réessayez.";
+            }
+          }
+        })
+        .catch(function () {
+          link.textContent = btnText;
+          link.disabled = false;
+        });
+    });
+  });
 })();
