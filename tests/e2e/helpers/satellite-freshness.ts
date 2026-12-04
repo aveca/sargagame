@@ -22,6 +22,15 @@ import type { Page } from "@playwright/test"
  * horloge de l'observation est alignée sur le test.
  */
 export async function stubFreshSatellite(page: Page) {
+  await stubSatelliteAge(page, 0)
+}
+
+/**
+ * Sert la charge utile RÉELLE du build avec un horodatage ERDDAP daté de `ageHours`.
+ * Permet de tester les frontières de fraîcheur (current <12h, dated 12-36h, stale >=36h).
+ * Ne fabrique aucun verdict : seuls l'horodatage et les métadonnées de fraîcheur sont ajustés.
+ */
+export async function stubSatelliteAge(page: Page, ageHours: number) {
   await page.route("**/api/copernicus/sargassum.json*", async (route) => {
     const response = await route.fetch()
     let body: any = {}
@@ -30,10 +39,49 @@ export async function stubFreshSatellite(page: Page) {
     } catch (_) {
       body = {}
     }
-    const nowIso = new Date().toISOString()
+    const now = new Date()
+    const ts = new Date(now.getTime() - ageHours * 3_600_000).toISOString()
     body.source = "erddap-live"
-    body.erddapTimestamp = nowIso
-    body.updatedAt = nowIso
+    body.erddapTimestamp = ts
+    body.updatedAt = ts
+    body.stale = ageHours >= 36
+    await route.fulfill({ response, json: body })
+  })
+}
+
+/**
+ * Sert une réponse sans horodatage ERDDAP (données absentes).
+ */
+export async function stubSatelliteAbsent(page: Page) {
+  await page.route("**/api/copernicus/sargassum.json*", async (route) => {
+    const response = await route.fetch()
+    let body: any = {}
+    try {
+      body = await response.json()
+    } catch (_) {
+      body = {}
+    }
+    delete body.erddapTimestamp
+    body.source = "erddap-live"
+    body.stale = false
+    await route.fulfill({ response, json: body })
+  })
+}
+
+/**
+ * Sert une réponse avec un horodatage invalide.
+ */
+export async function stubSatelliteInvalid(page: Page) {
+  await page.route("**/api/copernicus/sargassum.json*", async (route) => {
+    const response = await route.fetch()
+    let body: any = {}
+    try {
+      body = await response.json()
+    } catch (_) {
+      body = {}
+    }
+    body.erddapTimestamp = "not-a-date"
+    body.source = "erddap-live"
     body.stale = false
     await route.fulfill({ response, json: body })
   })

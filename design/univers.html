@@ -4,13 +4,13 @@
 <style>
 /* ============ KIT — tokens & composants de l'univers cinématique ============ */
 :root{
-  --ink:#160a26; --paper:#fdf6e3; --gold:#ffd27a; --gold2:#ffb338;
+  --ink:#0d0b14; --paper:#fdf6e3; --gold:#ffd27a; --gold2:#ffb338;
   --grn:#27c46b; --grnL:#6cffb0; --yel:#ffd23f; --red:#ff5e6b; --sea:#2bb6c4;
   --p1:#37205f; --p2:#732c7c; --p3:#c1457f; --p4:#ff7656; --p5:#ffa647; --p6:#ffe0a0;
   --r:18px;
 }
 *{margin:0;box-sizing:border-box;font-family:"Arial Black",Impact,system-ui,sans-serif}
-body{background:#0b0716;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0 40px;min-height:100vh}
+body{background:#0B2230;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0 40px;min-height:100vh}
 .phone{width:390px;height:844px;position:relative;overflow:hidden;border-radius:30px;background:var(--ink);
   box-shadow:0 30px 80px rgba(0,0,0,.6);outline:6px solid #000}
 .screen{position:absolute;inset:0;display:none}
@@ -26,7 +26,7 @@ body{background:#0b0716;display:flex;flex-direction:column;align-items:center;ga
 .h2{font-size:30px;color:#fff;line-height:.92;text-shadow:0 2px 0 rgba(0,0,0,.3)}
 .sub{font:800 13px/1.4 system-ui;color:#ffe6c8}
 /* ---- composants ---- */
-.btn{display:block;width:100%;text-align:center;background:linear-gradient(180deg,var(--gold),var(--gold2));color:#2a1230;
+.btn{display:block;width:100%;text-align:center;background:linear-gradient(180deg,var(--gold),var(--gold2));color:#08251F;
   border:0;border-radius:16px;padding:16px;font:900 16px/1 system-ui;box-shadow:0 12px 30px rgba(255,140,60,.4),0 2px 0 rgba(0,0,0,.2);cursor:pointer}
 .btn.ghost{background:rgba(255,255,255,.1);color:#fff;border:2px solid rgba(255,255,255,.4);box-shadow:none;backdrop-filter:blur(6px)}
 .pill{display:inline-flex;align-items:center;gap:7px;background:rgba(13,8,22,.55);border:2px solid rgba(255,255,255,.25);
@@ -50,7 +50,7 @@ body{background:#0b0716;display:flex;flex-direction:column;align-items:center;ga
     <radialGradient id="iris" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#8affd0"/><stop offset=".6" stop-color="#27c46b"/><stop offset="1" stop-color="#0c6e3e"/></radialGradient>
     <symbol id="veil" viewBox="0 0 140 140">
       <circle cx="70" cy="70" r="64" fill="url(#eg)"/>
-      <g stroke="#120821" stroke-width="6" stroke-linejoin="round">
+      <g stroke="#0B2230" stroke-width="6" stroke-linejoin="round">
         <rect x="6" y="58" width="20" height="26" rx="4" fill="#1c4f6e"/><rect x="114" y="58" width="20" height="26" rx="4" fill="#0f2f44"/>
         <line x1="26" y1="71" x2="40" y2="71"/><line x1="114" y1="71" x2="100" y2="71"/>
         <ellipse cx="70" cy="70" rx="42" ry="40" fill="#fdf6e3"/>
@@ -93,7 +93,7 @@ body{background:#0b0716;display:flex;flex-direction:column;align-items:center;ga
   <!-- ============ 3. CARTE ============ -->
   <section class="screen" data-name="03 · CARTE">
     <div class="sky"></div>
-    <div class="scene"><svg viewBox="0 0 390 844"><circle cx="200" cy="470" r="170" fill="#ffd27a" opacity=".4"/><circle cx="200" cy="470" r="44" fill="#fff4d0"/><rect y="486" width="390" height="358" fill="#3a1c52" opacity=".25"/></svg></div>
+    <div class="scene"><svg viewBox="0 0 390 844"><circle cx="200" cy="470" r="170" fill="#ffd27a" opacity=".4"/><circle cx="200" cy="470" r="44" fill="#fff4d0"/><rect y="486" width="390" height="358" fill="#0B2230" opacity=".25"/></svg></div>
     <div class="hd"><span class="pill"><span class="dot" style="background:var(--red)"></span>EN DIRECT</span><span class="pill">FR</span></div>
     <div class="pad" style="justify-content:flex-start;padding-top:70px">
       <div class="h2">MARTINIQUE<br>AUJOURD'HUI</div>

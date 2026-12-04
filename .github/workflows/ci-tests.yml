@@ -32,6 +32,11 @@ jobs:
       # assets Wrangler doit transporter .assetsignore et ses exclusions de sécurité.
       - name: Prepare MQ/GP packages and verify Worker asset exclusions
         run: node scripts/prepare-ftp.cjs
+      # SG-SECURITY-001 : le dépôt est public. Aucun payload premium
+      # (_private/forecast-full.json) ne doit être suivi par git, stagé par un
+      # workflow ou présent dans dist/. Échec dur sinon (fuite via raw.githubusercontent).
+      - name: No private premium payload committed (SG-SECURITY-001)
+        run: node scripts/check-private-data-exposure.cjs
       - name: Run tests (*.test.cjs)
         run: npm test
       # CONTRÔLE A (gouvernance) — intégrité du mécanisme de certification :

@@ -71,7 +71,7 @@ const T = {
     title: (n) => `Prévisions sargasses ${n} — Accès premium`,
     meta: (n, cur) => `Prévisions sargasses complètes, plage par plage, à ${n}. J+1 à J+7, alertes. À partir de ${cur === 'usd' ? '8,99 $' : '7,99 €'}.`,
     h1: (n) => `Voyez l'état de chaque plage de ${n} avant d'y aller`,
-    sub: 'Prévisions 7 jours · alertes push · carte en direct · sans publicité',
+    sub: 'Prévisions 7 jours · alertes push · carte satellite · sans publicité',
     cta: (p, d) => `Accéder — ${p} (${d} j)`,
     buy: (p, d) => `Obtenir l'accès ${d} jours — ${p}`,
     best: '30 jours',
@@ -86,7 +86,7 @@ const T = {
     title: (n) => `${n} sargassum forecasts — Premium access`,
     meta: (n, cur) => `Full sargassum forecasts, beach by beach, in ${n}. Day +1 to +7 and alerts. From ${cur === 'usd' ? '$8.99' : '€7.99'}.`,
     h1: (n) => `See the state of every ${n} beach before you go`,
-    sub: '7-day forecasts · push alerts · live map · no ads',
+    sub: '7-day forecasts · push alerts · satellite map · no ads',
     cta: (p, d) => `Access — ${p} (${d} days)`,
     buy: (p, d) => `Get ${d} days access — ${p}`,
     best: '30 days',
@@ -101,7 +101,7 @@ const T = {
     title: (n) => `Pronóstico de sargazo ${n} — Acceso premium`,
     meta: (n, cur) => `Pronósticos de sargazo completos, playa por playa, en ${n}. De J+1 a J+7 y alertas. Desde ${cur === 'usd' ? '$8.99' : '7,99 €'}.`,
     h1: (n) => `Ve el estado de cada playa de ${n} antes de ir`,
-    sub: 'Pronóstico 7 días · alertas push · mapa en directo · sin publicidad',
+    sub: 'Pronóstico 7 días · alertas push · mapa satelital · sin publicidad',
     cta: (p, d) => `Acceder — ${p} (${d} días)`,
     buy: (p, d) => `Obtener acceso ${d} días — ${p}`,
     best: '30 días',
@@ -219,6 +219,11 @@ const btn = document.getElementById('payBtn');
 const email = document.getElementById('email');
 const msg = document.getElementById('msg');
 let selected = null;
+// Email DÉJÀ CONNU (même origine, clé écrite par l'app à la capture) : le
+// visiteur qui a laissé son email dans l'app ou sur une autre page du site ne
+// le ressaisit pas ici — une étape de moins avant le paiement. Aucune donnée
+// nouvelle, aucun envoi, aucune analytics : on relit une saisie du visiteur.
+try{const _k=localStorage.getItem('sg_email')||'';if(_k)email.value=_k}catch(_){}
 document.querySelectorAll('.buy').forEach(function(b) { b.addEventListener('click', function() {
   document.querySelectorAll('.buy').forEach(function(b2){ b2.classList.remove('active'); });
   b.classList.add('active');
@@ -231,6 +236,8 @@ function showMsg(text, type) {
 btn.addEventListener('click', async function() {
   if (!selected) { showMsg(${JSON.stringify(Tl.bad)}, 'err'); return; }
   if (!email.value || !email.value.includes('@')) { showMsg(${JSON.stringify(Tl.bad)}, 'err'); return; }
+  // Mémorise l'email validé pour les prochaines visites (même clé que l'app).
+  try{localStorage.setItem('sg_email', email.value.trim().toLowerCase())}catch(_){}
   btn.disabled = true; btn.textContent = ${JSON.stringify(lang === 'fr' ? 'Paiement...' : lang === 'en' ? 'Paying...' : 'Pagando...')};
   try {
     const r = await fetch('/api/mollie.php', {

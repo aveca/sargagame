@@ -164,10 +164,15 @@ jobs:
               if [ -f "public/api/copernicus/$f" ]; then git add "public/api/copernicus/$f"; fi
             done
             if [ -f public/api/weather/beaches-weather.json ]; then git add public/api/weather/beaches-weather.json; fi
-            if [ -f public/api/copernicus/_private/forecast-full.json ]; then git add public/api/copernicus/_private/forecast-full.json; fi
-            for p in public/api/copernicus/*/_private/forecast-full.json; do
-              if [ -f "$p" ]; then git add "$p"; fi
-            done
+            # SÉCURITÉ (SG-SECURITY-001) : la prévision premium J+2→J+7
+            # (_private/forecast-full.json) n'est JAMAIS committée. Le dépôt est
+            # public → un commit la rendrait lisible via raw.githubusercontent.com.
+            # Elle est générée dans le workspace puis livrée par un canal privé.
+            # Garde CI : scripts/check-private-data-exposure.cjs
+            if git ls-files | grep -Eq '(^|/)_private/.*[.]json$'; then
+              echo "::error::Prévision premium détectée dans l'index git (_private/*.json) — refus de publication."
+              exit 1
+            fi
             for pat in sargassum.json history.json sargassum-banks.json sargassum-grid.json forecast-archive.json; do
               git add "public/api/copernicus/*/$pat" 2>/dev/null || true
             done

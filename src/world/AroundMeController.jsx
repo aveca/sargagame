@@ -96,15 +96,20 @@ export function AroundMeController({ beaches, region, island, lang = "fr", onOpe
     <div
       data-testid="around-me-controller"
       style={{
-        position: "relative",
-        zIndex: 20,
+        position: "fixed",
+        zIndex: 1021,
+        top: 12,
+        left: 0,
+        right: 0,
+        marginLeft: "auto",
+        marginRight: "auto",
         maxWidth: 360,
-        margin: "12px auto 0",
         ...GLASS,
         borderRadius: 14,
         padding: 14,
         fontFamily: "'Bricolage Grotesque',system-ui,sans-serif",
         color: "#fff",
+        pointerEvents: "auto",
       }}
     >
       {showInfo && (

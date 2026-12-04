@@ -12,7 +12,9 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallba
 import { createPortal } from "react-dom"
 import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { worldMapFreshness } from "./lib/world-map-freshness.mjs"
+import { formatObservationTimestamp } from "./lib/format-freshness.mjs"
 import { summarizeBeachStatuses } from "./lib/map-day-summary.mjs"
+import "./WorldMapView.css"
 
 // Hub prévision premium « Ma semaine » — lazy (hors budget eager) ; ouvert au tap sur l'encart digest.
 const LazyWeekHub = React.lazy(()=>import("./WeekHub"))
@@ -21,7 +23,8 @@ const LazyWeekHub = React.lazy(()=>import("./WeekHub"))
 const STATUS_C = { clean: "#22C55E", moderate: "#B87A00", avoid: "#E8522A" }
 const INK = "#0d0b14"
 // Monde GTA : chrome en verre sombre (glass) + boutons primaires or (cohérence hero).
-const GLASS = { background:"rgba(20,11,32,.46)", border:"1px solid rgba(255,255,255,.22)", boxShadow:"0 8px 26px rgba(0,0,0,.42)", backdropFilter:"blur(11px)", WebkitBackdropFilter:"blur(11px)" }
+// Base ENCRE (plus de teinte violette : palette golden-hour uniquement).
+const GLASS = { background:"rgba(13,11,20,.46)", border:"1px solid rgba(255,255,255,.22)", boxShadow:"0 8px 26px rgba(0,0,0,.42)", backdropFilter:"blur(11px)", WebkitBackdropFilter:"blur(11px)" }
 const GOLD  = { background:"linear-gradient(180deg,#ffe07a,#ffb338)", border:"1px solid rgba(0,0,0,.18)", boxShadow:"0 8px 22px rgba(255,150,60,.45)" }
 const STATUS_LBL = {
   clean:    ["GO","GO","IR A PLAYA"],
@@ -36,6 +39,20 @@ const DAY_LBL  = [
 
 function ti(lang, arr){ return lang==="en"?arr[1]:lang==="es"?arr[2]:arr[0] }
 function _t(lang, fr, en, es){ return lang==="es"?es:lang==="en"?en:fr }
+
+// Teinte SÛRE (sans color-mix, que les vieux Safari ignorent) : mélange d'une couleur
+// de fraîcheur vers le papier crème. Sert aux pastilles de la pill EN DIRECT — le texte
+// reste ENCRE sur fond clair (loi palette), la teinte porte l'info de fraîcheur.
+function wmTint(hex, bg, a){
+  const al = (a==null?.16:a)
+  try{
+    const h=String(hex).replace("#",""), b=String(bg||"#fdf6e3").replace("#","")
+    if(h.length!==6||b.length!==6) return bg||"#fdf6e3"
+    const P=s=>[parseInt(s.slice(0,2),16),parseInt(s.slice(2,4),16),parseInt(s.slice(4,6),16)]
+    const[r1,g1,b1]=P(h), [r2,g2,b2]=P(b), M=(x,y)=>Math.round(x+(y-x)*al)
+    return `rgb(${M(r1,r2)} ${M(g1,g2)} ${M(b1,b2)})`
+  }catch(_){ return bg||"#fdf6e3" }
+}
 
 
 // Honnêteté fraîcheur (mission #39) : la pill carte utilise désormais les prédicats
@@ -261,6 +278,12 @@ export default function WorldMapView({
   // sont tapés-sans-réponse → pill → page fiabilité (région-correcte) ; sticker → nearMe().
   const mapLiveTapOff = (()=>{try{return /[?&]maplivetap=0/.test(window.location.search)}catch(_){return false}})()
   const mapCleanTapOff = (()=>{try{return /[?&]mapcleantap=0/.test(window.location.search)}catch(_){return false}})()
+  // Porte d'offre honnête quand le verdict satellite est suspendu (mission
+  // SARG-STALE-OFFER-CTA-6DOMAINS-20261124). Correctif UNIQUE ici : les six domaines
+  // rendent ce même composant partagé. Quand wmDecisionAvailable=false (observation
+  // stale ou inconnue), aucun verdict/prévision n'est publié et un non-Premium voit
+  // une entrée vers l'offre EXISTANTE via onPremium. Rollback : ?wmstaleoffer=0.
+  const staleOfferOff = (()=>{try{return /[?&]wmstaleoffer=0/.test(window.location.search)}catch(_){return false}})()
   // Lisibilité labels carte (grief fondateur 2026-07-02) : le nom blanc + le statut sont posés
   // sur le fond carte (vert/violet/orange) avec un simple glow d'ombre → lavés sur les zones
   // claires. Scrim sombre translucide DERRIÈRE le texte = contraste garanti quelle que soit la
@@ -292,6 +315,18 @@ export default function WorldMapView({
   // le cap large ; ?mapgreen=0 → ne nomme JAMAIS les plages propres (retour aux impactées seules).
   const mapLabelCapOff = (()=>{try{return /[?&]maplabelcap=0/.test(window.location.search)}catch(_){return false}})()
   const mapGreenOff = (()=>{try{return /[?&]mapgreen=0/.test(window.location.search)}catch(_){return false}})()
+  // ── ENTRÉE CARTE « Le Veilleur scanne » (moment waouh, additif) ────────────────────────────
+  // Balayage satellite qui RÉVÈLE l'île + pop-in séquencé des pins (comic) + iris du Veilleur
+  // qui balaie puis se pose. ~1,3 s, UNE SEULE fois par montage, strictement décoratif.
+  // Rollback : ?mapscan=0 → pins visibles immédiatement, zéro animation (état historique exact).
+  // reduced-motion = PLANCHER DUR : aucune frame d'animation, tout est visible à l'arrivée.
+  // Aucune donnée inventée : le balayage ne peint AUCUN pin, nombre ou statut — il révèle
+  // uniquement ce qui est déjà câblé (île réelle + pins réels).
+  const mapScanOff = (()=>{try{return /[?&]mapscan=0/.test(window.location.search)}catch(_){return false}})()
+  // prefers-reduced-motion LU AU RENDU (pas seulement en useEffect) : reduceRef est peuplé
+  // après le 1er paint → sans cette lecture synchrone, une frame d'entrée s'animerait quand même.
+  const [rmSync] = useState(()=>{ try{ return typeof window!=="undefined" && !!window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches }catch(_){ return false } })
+  const [scanPlayed, setScanPlayed] = useState(false) // une seule fois : le pop-in ne se rejoue pas
   const relHref = (island==="mq"||island==="gp") ? "/fiabilite/" : (lang==="es" ? "/fiabilidad/" : "/reliability/")
   const _relGo = ()=>{ try{track&&track("sg_map_live_tap",{island})}catch(_){}; try{window.location.href=relHref}catch(_){} }
   // INP/perf pan : writeCam lit getBoundingClientRect à CHAQUE frame de pan (reflow). On met
@@ -408,6 +443,21 @@ export default function WorldMapView({
   useEffect(()=>{
     try{ reduceRef.current=window.matchMedia("(prefers-reduced-motion:reduce)").matches }catch(_){}
   },[])
+
+  // Fin de l'entrée « scan » : le balayage et le pop-in ne vivent qu'une fois. Le minuteur
+  // s'arme quand la carte a du VRAI contenu à révéler (contour chargé + pins prêts) — jamais
+  // sur un écran vide. Tracking non bloquant, préfixe dédié sg_mapscan_* (whitelist à part,
+  // ne touche à aucun événement sg_* existant).
+  useEffect(()=>{
+    if(mapScanOff||rmSync||scanPlayed) return
+    if(!outline||!dataReady) return          // rien à révéler encore (fetch contour / pins)
+    try{ track&&track("sg_mapscan_start",{island,lang}) }catch(_){}
+    const t=setTimeout(()=>{
+      setScanPlayed(true)
+      try{ track&&track("sg_mapscan_done",{island,lang}) }catch(_){}
+    },1400)
+    return ()=>clearTimeout(t)
+  },[mapScanOff,rmSync,scanPlayed,outline,dataReady,island,lang,track])
 
   // Charge le contour côtier régional
   useEffect(()=>{
@@ -1231,9 +1281,25 @@ export default function WorldMapView({
   },[mapDecideOff,mapPremium,beachList])
 
   // ─── RENDER ────────────────────────────────────────────────────────────────
+  // Ordre de pop-in des pins à l'entrée « Le Veilleur scanne » : de la gauche vers la
+  // droite de la carte (le sens du balayage satellite). Dérivé des positions RÉELLES (vx)
+  // — déterministe, aucune donnée inventée. Plafonné à 8 échelons pour que la séquence
+  // reste courte (~1,3 s au total) même sur une région très fournie en plages.
+  // (Hook AVANT le retour d'erreur : l'ordre des hooks doit rester stable.)
+  const pinPopOrder = useMemo(()=>{
+    const list=(dataReady?beachList:[]).slice().sort((a,b)=>(a.vx??0)-(b.vx??0))
+    const m={}; list.forEach((b,i)=>{ m[b.id]=Math.min(i,8) }); return m
+  },[beachList,dataReady])
+  const pinPopDelay = id => (0.34 + (pinPopOrder[id]||0)*0.055).toFixed(3)
+
   if(loadErr) return null  // laisse l'ArchipelView control se montrer (ErrBound parent)
 
   const noAnim   = reduceRef.current
+  // ── Entrée « Le Veilleur scanne » ────────────────────────────────────────────────────────
+  // Active = ni ?mapscan=0, ni reduced-motion, ni déjà jouée, ET le vrai contenu est là
+  // (contour + pins) → on ne révèle jamais un écran vide. Additive : quand inactive, le
+  // rendu est EXACTEMENT celui d'avant (pins visibles, pas de overlay, pas d'animation).
+  const mapScan  = !mapScanOff && !noAnim && !rmSync && !scanPlayed && !!outline && dataReady
   // Animation Premium « dérive » sur jour futur : halo qui pulse sur les plages prévues
   // touchées (respecte reduced-motion via !noAnim). Les marqueurs INFO (badge J+N, sens
   // de dérive) restent affichés même en reduced-motion (statiques) = info, pas animation.
@@ -1245,6 +1311,11 @@ export default function WorldMapView({
   const dayLbl = wmDecisionAvailable ? (day===0?_t(lang,"aujourd'hui","today","hoy"):_t(lang,`dans ${day}j`,`in ${day}d`,`en ${day}d`)) : _t(lang,"à vérifier","needs checking","por verificar")
   const vant      = wmDecisionAvailable ? vantColor(beachList,day) : "#9aa0a8"
   const sunPos = useMemo(()=>{const h=new Date(),hr=h.getHours()+h.getMinutes()/60,a=((hr-6)/12)*Math.PI;return{x:400+Math.cos(a)*280,y:300+Math.sin(a)*160,visible:hr>=6&&hr<=18}},[])
+  // Fond de carte (mer golden-hour / contrôle teal froid) sorti en constantes : le balayage
+  // d'entrée repeint un voile EXACTEMENT identique au fond → l'île est révélée par le scan
+  // sans couture ni saut de couleur au passage du faisceau. Valeurs inchangées.
+  const MAP_BG_WARM = "linear-gradient(165deg,#FFC72C 0%,#FFE47A 38%,#1EC8B0 68%,#009E8E 100%)"
+  const MAP_BG_COLD = "radial-gradient(130% 70% at 76% 4%, rgba(255,224,160,.16), transparent 48%), linear-gradient(162deg,#3aa6c4 0%,#1c6f93 40%,#103f63 72%,#0b2e4d 100%)"
 
   // Defs partagés (gradients + 2 filtres flous) — rendus à l'identique dans le SVG de bake ET le
   // SVG visible. IDs dupliqués mais définitions identiques → url(#id) résout pareil, inoffensif.
@@ -1375,29 +1446,8 @@ export default function WorldMapView({
       // teal plat). N'affecte QUE le fond (mer) ; dots statut (#22C55E/#E8A800/#E8522A) + labels
       // vivent sur la terre (dégradé propre) → contraste préservé. Bas profond = dots lisibles.
       // Control = base teal froide (inchangée, ci-dessous).
-      background: warm
-        // MONDE GTA SUNSET (cohérence avec le hero) : mer-coucher-de-soleil violet→magenta
-        // →orange, soleil chaud haut-droite. Remplace l'ancienne mer bleu-teal comic.
-  ? "linear-gradient(165deg,#2a1a3e 0%,#3d2350 38%,#241539 68%,#190c2c 100%)"
-        : "radial-gradient(130% 70% at 76% 4%, rgba(255,224,160,.16), transparent 48%), linear-gradient(162deg,#3aa6c4 0%,#1c6f93 40%,#103f63 72%,#0b2e4d 100%)",
+      background: warm ? MAP_BG_WARM : MAP_BG_COLD,
     }}>
-      <style>{`
-        @keyframes wmSun{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
-        @keyframes wmHalo{0%,100%{opacity:.45}50%{opacity:.8}}
-        @keyframes wmAvoidPulse{0%{opacity:.55;transform:scale(.7)}70%{opacity:0;transform:scale(1.9)}100%{opacity:0;transform:scale(1.9)}}
-        
-        @keyframes wmSlide{from{opacity:0;transform:translateX(-50%) translateY(16px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
-        @keyframes wmTapPing{0%{opacity:.85;transform:translate(-50%,-50%) scale(.3)}65%{opacity:.16;transform:translate(-50%,-50%) scale(1.7)}100%{opacity:0;transform:translate(-50%,-50%) scale(2.1)}}
-        @keyframes wmTapCore{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}55%{opacity:.9;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
-        @keyframes wmTapPingStatic{0%{opacity:.75}100%{opacity:0}}
-        @keyframes driftL{0%{transform:translateX(0)}100%{transform:translateX(-200px)}}
-        @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
-        @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-        @keyframes boatPath{0%{transform:translate(-80px,540px)}100%{transform:translate(880px,260px)}}
-        .pulseAnim{animation:pulse 3s ease-in-out infinite}
-        .boatPath{animation:boatPath 120s linear infinite}
-        @media(prefers-reduced-motion:reduce){.drift{animation:none!important}.pulseAnim{animation:none!important}.boatPath{animation:none!important}}
-      `}</style>
 
       {/* Bande horizon doré (heure dorée sur la mer) */}
       <div style={{position:"absolute",top:0,left:0,right:0,height:"40%",pointerEvents:"none",zIndex:0,
@@ -1424,9 +1474,9 @@ export default function WorldMapView({
         backgroundImage:"radial-gradient(rgba(8,30,50,.9) 1px, transparent 1.3px)",
         backgroundSize:"7px 7px"}}/>
 
-      {/* Dégradé bas (veil — profondeur GTA violet bas-gauche) */}
+      {/* Dégradé bas (veil — profondeur encre bas-gauche) */}
       <div style={{position:"absolute",inset:0,pointerEvents:"none",zIndex:2,
-        background:"linear-gradient(200deg,rgba(42,21,80,0) 46%,rgba(26,12,46,.32) 100%)"}}/>
+        background:"linear-gradient(200deg,rgba(13,13,13,0) 46%,rgba(13,13,13,.18) 100%)"}}/>
 
       {/* SVG SOURCE DU BAKE (caché 0×0) — rendu une fois, sérialisé+rasterisé par l'effet bake.
           Hors caméra → jamais transformé ni repeint pendant le geste. */}
@@ -1466,20 +1516,20 @@ export default function WorldMapView({
             : staticWorld}
 
           {/* Clouds drifting slowly across the map */}
-          <g className="drift" style={{pointerEvents:"none",animation:"driftL 130s cubic-bezier(.15,.65,.35,1) infinite"}} aria-hidden="true">
+          <g className="drift wmDrift130" style={{pointerEvents:"none"}} aria-hidden="true">
             <path d="M120 450 Q145 432 170 442 Q195 425 220 435 Q245 422 270 438 Q290 428 310 448 L310 468 Q120 468 120 450Z" fill="#fff" opacity=".12"/>
           </g>
-          <g className="drift" style={{pointerEvents:"none",animation:"driftL 160s cubic-bezier(.15,.65,.35,1) infinite 35s"}} aria-hidden="true">
+          <g className="drift wmDrift160" style={{pointerEvents:"none"}} aria-hidden="true">
             <path d="M460 200 Q490 178 520 190 Q545 172 570 185 Q600 172 625 188 L625 210 Q460 210 460 200Z" fill="#fff" opacity=".1"/>
           </g>
-          <g className="drift" style={{pointerEvents:"none",animation:"driftL 110s cubic-bezier(.15,.65,.35,1) infinite 70s"}} aria-hidden="true">
+          <g className="drift wmDrift110" style={{pointerEvents:"none"}} aria-hidden="true">
             <path d="M340 350 Q368 332 392 342 Q418 324 444 338 Q468 324 494 340 L494 362 Q340 362 340 350Z" fill="#fff" opacity=".08"/>
           </g>
 
           {/* Small sailboat crossing the ocean */}
           <g className="boatPath" style={{pointerEvents:"none",transformBox:"fill-box",transformOrigin:"0 0"}} aria-hidden="true">
             <ellipse cx="0" cy="8" rx="16" ry="3" fill="#062033" opacity=".25"/>
-            <path d="M-14 0 L-10 8 L10 8 L14 0 Z" fill="#5b3a5e" stroke="#0d0b14" strokeWidth="1.8" strokeLinejoin="round"/>
+            <path d="M-14 0 L-10 8 L10 8 L14 0 Z" fill="#0d0b14" stroke="#0d0b14" strokeWidth="1.8" strokeLinejoin="round"/>
             <path d="M-12 0 L12 0" stroke="#0d0b14" strokeWidth="1.2" opacity=".5"/>
             <line x1="0" y1="8" x2="0" y2="-14" stroke="#0d0b14" strokeWidth="1.8" strokeLinecap="round"/>
             <path d="M0 -12 L0 5 L11 5 Z" fill="#ffd23f" stroke="#0d0b14" strokeWidth="1.2" strokeLinejoin="round"/>
@@ -1530,8 +1580,16 @@ export default function WorldMapView({
                   selectBeach(b)
                   if(onOpenBeach){ try{track&&track("sg_beach_open",{from:"map_pin"})}catch(_){}; onOpenBeach(b) }
                 }}>
-                {/* Hit-zone tactile ≥44px (transparente, art inchangé) — fix dead/rage-clicks carte. */}
+                {/* Hit-zone tactile ≥44px (transparente, art inchangé) — fix dead/rage-clicks carte.
+                    Reste HORS du groupe animé : la zone cliquable ne bouge jamais, même pendant
+                    le pop-in d'entrée (aucun tap perdu). */}
                 {!mapPinHitOff&&<circle r="22" cy="-9" fill="transparent"/>}
+                {/* ── POP-IN D'ENTRÉE (« Le Veilleur scanne ») ──────────────────────────────────
+                    Groupe SANS attribut transform (le CSS transform écraserait le placement) :
+                    le pin sort de dessous le faisceau, léger overshoot comic puis se pose.
+                    Quand mapScan est faux : ni classe ni style → rendu historique identique. */}
+                <g className={mapScan?"wmPinPop":undefined}
+                   style={mapScan?{animation:`wmPinPop .52s cubic-bezier(.34,1.56,.64,1) ${pinPopDelay(b.id)}s both`}:undefined}>
                 {/* Soft pulsing glow behind alert/moderate markers */}
                 {(st==="avoid"||st==="moderate")&&<circle r="18" cy="-9" fill={st==="avoid"?"#E8522A":"#B87A00"} opacity=".12" className="pulseAnim" style={{transformBox:"fill-box",transformOrigin:"center"}}/>}
                 {/* halo doux pour les propres / pulsation sélection */}
@@ -1587,6 +1645,7 @@ export default function WorldMapView({
                         fontFamily="'AntonLC','Anton',sans-serif">{Math.round(b.score)}</text>
                     : <circle cx="0" cy="-14.4" r="3" fill="#fff" stroke={INK} strokeWidth=".7"/>}
                 </g>
+                </g>
               </g>
             )
           })}
@@ -1596,30 +1655,67 @@ export default function WorldMapView({
         {/* Veilleur satellite — canonique comic, hors du monde, ne zoome pas, veille la mer */}
         <g transform="translate(666 44) scale(.84)" opacity=".95" aria-hidden="true">
           <circle cx="60" cy="60" r="46" fill="url(#wmPhalo)"/>
-          {/* panneaux solaires comic ink */}
+          {/* panneaux solaires comic ink — encre + reflet teal (plus de violet : cohérence
+              palette golden-hour, lisibilité préservée : contour ink inchangé). */}
           <g stroke="#0d0b14" strokeWidth="2.5">
-            <rect x="2"   y="50" width="30" height="20" rx="3" fill="#5b3a8e" transform="rotate(-8 17 60)"/>
-            <rect x="88"  y="50" width="30" height="20" rx="3" fill="#5b3a8e" transform="rotate(8 103 60)"/>
+            <rect x="2"   y="50" width="30" height="20" rx="3" fill="#0d0b14" transform="rotate(-8 17 60)"/>
+            <rect x="88"  y="50" width="30" height="20" rx="3" fill="#0d0b14" transform="rotate(8 103 60)"/>
+            <path d="M8 66 L26 52" stroke="#1EC8A0" strokeWidth="1.6" opacity=".75" transform="rotate(-8 17 60)"/>
+            <path d="M94 66 L112 52" stroke="#1EC8A0" strokeWidth="1.6" opacity=".75" transform="rotate(8 103 60)"/>
             <line x1="32" y1="60" x2="46" y2="60"/><line x1="88" y1="60" x2="74" y2="60"/>
           </g>
           {/* corps crème */}
           <circle cx="60" cy="63" r="34" fill="#fdf6e3" stroke="#0d0b14" strokeWidth="3"/>
-          {/* antenne + boule jaune */}
+          {/* antenne + boule or (gold = accent, jamais sur un statut) */}
           <line x1="60" y1="29" x2="60" y2="14" stroke="#0d0b14" strokeWidth="3"/>
-          <circle cx="60" cy="11" r="5" fill="#ffd23f" stroke="#0d0b14" strokeWidth="2"/>
-          {/* œil amical + iris selon humeur */}
+          <circle cx="60" cy="11" r="5" fill="#FFC72C" stroke="#0d0b14" strokeWidth="2"/>
+          {/* ŒIL AMICAL — iris selon humeur. À l'entrée « Le Veilleur scanne », l'iris balaie
+              puis se pose (amplitude volontairement courte : l'iris ne sort JAMAIS du
+              globe oculaire. transform-box fill-box : le CSS ne touche QUE l'iris). */}
           <circle cx="60" cy="63" r="20" fill="#0d0b14"/>
-          <circle cx="60" cy="63" r="14" fill={vant}/>
+          <circle cx="60" cy="63" r="14" fill={vant}
+            className={mapScan?"wmIrisScan":undefined}/>
+          {/* ONDE DE SCAN : un seul cercle teal qui part de l'œil et s'évapore (le Veilleur
+              vient de mesurer). Parade sur UNE frame, décorative, masquée en reduced-motion
+              car tout ce bloc n'est peint que si mapScan. */}
+          {mapScan&&<circle cx="60" cy="63" r="17" fill="none" stroke="#1EC8A0" strokeWidth="2"
+            className="wmScanRing"/>}
           <circle cx="60" cy="63" r="6"  fill="#0d0b14"/>
           <circle cx="55" cy="58" r="2.5" fill="#fff"/>
           {/* sourcil + sourire */}
           <path d="M44 47 Q60 41 76 47" stroke="#0d0b14" strokeWidth="3" fill="none" strokeLinecap="round"/>
           <path d="M50 89 Q60 95 70 89" stroke="#0d0b14" strokeWidth="3" fill="none" strokeLinecap="round"/>
           {/* Orbital ring around Veilleur */}
-          <circle cx="60" cy="60" r="52" fill="none" stroke="#ffd23f" strokeWidth="1" opacity=".12"
+          <circle cx="60" cy="60" r="52" fill="none" stroke="#FFC72C" strokeWidth="1" opacity=".12"
             style={{pointerEvents:"none",transformOrigin:"60px 60px",transformBox:"fill-box",animation:noAnim?"none":"bob 6s ease-in-out infinite"}}/>
         </g>
       </svg>
+
+      {/* ══ BALAYAGE SATELLITE D'ENTRÉE — « Le Veilleur scanne » (UNE fois, ~0,75 s) ═══════════
+          Voile opaque qui bat en retraite de la gauche vers la droite : l'île, les sargasses
+          et les pins sont RÉVÉLÉS au passage du faisceau — pas repeints, le voile porte le
+          MÊME dégradé que le fond de carte (MAP_BG_*) donc aucune couture au bord du faisceau.
+          Au-dessus de la carte ET des étiquettes (z5.2/5.3), SOUS le chrome (z10) → les noms de
+          plages sortent du balayage en même temps que l'île (une seule histoire de reveal),
+          et aucun bouton n'est jamais masqué ni retardé.
+          Décoratif pur : pointer-events:none, aria-hidden, et RENDU NULL quand le scan est
+          off (?mapscan=0) ou en reduced-motion → état historique identique. */}
+      {mapScan&&<>
+        <div aria-hidden="true" className="wmScanWipe" style={{
+          position:"absolute",inset:0,pointerEvents:"none",zIndex:5.2,
+          background:warm?MAP_BG_WARM:MAP_BG_COLD,
+        }}/>
+        {/* Faisceau : bande de lumière + ticks de grille satellite qui glissent avec lui. */}
+        <div aria-hidden="true" className="wmScanBeam" style={{
+          position:"absolute",top:0,bottom:0,left:0,width:"26%",pointerEvents:"none",zIndex:5.3,
+          mixBlendMode:"screen",
+          background:"linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,244,214,.16) 40%,rgba(255,250,232,.5) 76%,rgba(255,255,255,.82) 100%)",
+        }}>
+          <div aria-hidden="true" className="wmScanBeamTicks" style={{position:"absolute",inset:0,
+            backgroundImage:"repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 1px,transparent 1px 26px)",
+            opacity:.45}}/>
+        </div>
+      </>}
 
       {/* Labels plages — couche HTML screen-space (hors transform SVG → taille pixel constante).
           Nom À CÔTÉ DU PIN, uniquement pour les ~5 plages les plus impactées (labeledIds). */}
@@ -1682,14 +1778,21 @@ export default function WorldMapView({
           → la fiche ne s'ouvrait jamais au doigt (P0 audit). */}
       <div data-vmui="1" style={{position:"fixed",inset:0,pointerEvents:"none",zIndex:10}}>
 
-        {/* Barre top */}
-        <div style={{
+        {/* Barre top — à l'entrée « Le Veilleur scanne », le chrome descend en douceur APRÈS le
+            balayage (le balayage révèle la carte, le chrome se pose ensuite : une seule
+            direction de lecture, pas de concours d'animations). Additif : pas de style
+            d'animation quand mapScan est faux → rendu historique identique. */}
+        <div className={mapScan?"wmChromeIn":undefined} style={{
           position:"absolute",top:0,left:0,right:0,
           display:"flex",alignItems:"center",justifyContent:"space-between",
           padding:"calc(12px + env(safe-area-inset-top)) 16px 12px",
           maxWidth:560,margin:"0 auto",
         }}>
-          {/* Pill de fraîcheur satellite — source et âge explicites, sans alarme globale prématurée. */}
+          {/* Pill de fraîcheur satellite — source et ÂGE explicites, sans alarme globale prématurée.
+              Recette comic : papier crème, liseré encre, ombre dure. L'ÂGE est du texte sur
+              fond clair → ENCRE (loi palette : jamais d'or/teal en texte sur le papier), la
+              fraîcheur reste portée par la pastille teintée + le point coloré.
+              Couleur verte = satellite <12h ; neutre = 12–36h ; ambre = >=36h. */}
           <div {...(!mapLiveTapOff?{role:"button",tabIndex:0,"aria-label":_t(lang,"Voir notre fiabilité","See our reliability","Ver nuestra fiabilidad"),onClick:_relGo,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();_relGo()}}}:{})} style={{
             display:"inline-flex",alignItems:"center",gap:7,pointerEvents:"auto",
             whiteSpace:"nowrap",flexShrink:0,
@@ -1702,10 +1805,11 @@ export default function WorldMapView({
               width:8,height:8,borderRadius:"50%",background:wmSatColor,border:`1.5px solid ${INK}`,
             }}/>
             <span style={{font:"800 11px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".06em",textTransform:"uppercase",color:INK}}>{wmSatLbl}</span>
-            <span style={{font:"700 11px/1 'JetBrains Mono',monospace",color:wmSatColor,marginLeft:2}}>
+            <span style={{font:"700 11px/1 'JetBrains Mono',monospace",color:INK,marginLeft:2,
+              background:wmTint(wmSatColor,"#fdf6e3",.16),
+              border:`1.5px solid ${INK}`,borderRadius:999,padding:"1.5px 6px"}}>
               {wmSatAge}
             </span>
-            {/* Couleur verte = satellite <12h ; neutre = 12–36h ; ambre = >=36h. */}
           </div>
           {/* P7 — Recherche plage par nom (carte-monde) */}
           <div style={{position:"relative",flex:1,minWidth:0,margin:"0 8px",maxWidth:260,pointerEvents:"auto"}}>
@@ -1771,7 +1875,7 @@ export default function WorldMapView({
                   <circle cx="12" cy="8" r="3.4" stroke="currentColor" strokeWidth="2"/>
                   <path d="M5.5 19.5a6.5 6.5 0 0 1 13 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
                 </svg>
-                {isPremium&&<span aria-hidden="true" style={{position:"absolute",top:-4,right:-4,width:13,height:13,borderRadius:"50%",background:"#FFC72C",border:"2px solid #190c2c"}}/>}
+                {isPremium&&<span aria-hidden="true" style={{position:"absolute",top:-4,right:-4,width:13,height:13,borderRadius:"50%",background:"#FFC72C",border:`2px solid ${INK}`}}/>}
               </button>
             )}
           </div>
@@ -1860,6 +1964,71 @@ export default function WorldMapView({
               </span>
             </div>
           )}
+
+          {/* PORTE D'OFFRE HONNÊTE QUAND LE VERDICT EST SUSPENDU (mission
+              SARG-STALE-OFFER-CTA-6DOMAINS-20261124). Rendue UNIQUEMENT quand
+              wmDecisionAvailable=false (observation stale/inconnue) et pour un
+              utilisateur non Premium. Le message dit explicitement que l'observation
+              satellite est en retard/à vérifier et que verdicts + prévisions sont
+              suspendus ; aucun statut de plage ni prévision courante n'est exposé ici
+              (les pins restent neutres via wmDecisionAvailable) et aucune promesse de
+              fraîcheur n'est faite. Le clic réutilise onPremium + le parcours d'offre
+              existant : aucun prix, SKU, checkout, paiement ou webhook ajouté.
+              Quand wmDecisionAvailable=true, ce bloc n'existe pas → rendu inchangé. */}
+          {!wmDecisionAvailable && !isPremium && !staleOfferOff && (
+            <div data-testid="wm-stale-offer" role="status" style={{
+              marginTop:9,display:"flex",flexDirection:"column",alignItems:"flex-start",gap:6,
+              pointerEvents:"auto",maxWidth:360,textAlign:"left",
+              background:"#fff7ed",color:INK,
+              border:`2.5px solid ${INK}`,boxShadow:`3px 3px 0 ${INK}`,borderRadius:12,
+              padding:"10px 12px",
+            }}>
+              <span data-testid="wm-stale-offer-status" style={{
+                display:"inline-flex",alignItems:"center",gap:6,
+                font:"800 10px/1 'Bricolage Grotesque',system-ui,sans-serif",
+                letterSpacing:".06em",textTransform:"uppercase",color:"#a62b20",
+              }}>⏳ {wmSatLbl}</span>
+              <div data-testid="wm-stale-offer-message" style={{
+                font:"800 12.5px/1.3 'Bricolage Grotesque',system-ui,sans-serif",color:INK,
+              }}>
+                {_t(lang,
+                  "Observation satellite en retard ou en cours de vérification — verdicts et prévisions suspendus.",
+                  "Satellite observation delayed or being verified — verdicts and forecasts are paused.",
+                  "Observación satelital atrasada o en verificación — veredictos y pronósticos suspendidos.")}
+              </div>
+              <div style={{
+                font:"700 11px/1.35 'Bricolage Grotesque',system-ui,sans-serif",color:"#5b5566",maxWidth:330,
+              }}>
+                {_t(lang,
+                  "Aucun verdict actuel, score ou prévision n'est publié tant qu'une mesure satellite récente n'est pas disponible.",
+                  "No current verdict, score or forecast is published until a recent satellite reading is available.",
+                  "Ningún veredicto, puntuación ni pronóstico actual se publica hasta disponer de una medición satelital reciente.")}
+              </div>
+              <div data-testid="wm-stale-offer-last-observation" style={{
+                font:"700 10.5px/1.35 'Bricolage Grotesque',system-ui,sans-serif",color:"#5b5566",
+              }}>
+                {_t(lang,
+                  `Dernière observation satellite : ${formatObservationTimestamp(erddapTimestamp, "fr")}`,
+                  `Last satellite observation: ${formatObservationTimestamp(erddapTimestamp, "en")}`,
+                  `Última observación satelital: ${formatObservationTimestamp(erddapTimestamp, "es")}`)}
+              </div>
+              <button type="button" className="sg-mapstale-cta" data-testid="wm-stale-offer-cta"
+                onClick={()=>{
+                  try{track&&track("sg_map_stale_offer_cta",{island})}catch(_){}
+                  onPremium&&onPremium("map_stale_offer")
+                }}
+                style={{
+                  display:"inline-flex",alignItems:"center",gap:7,
+                  pointerEvents:"auto",cursor:"pointer",touchAction:"manipulation",
+                  background:"#ffd23f",color:INK,
+                  border:`2.5px solid ${INK}`,boxShadow:`3px 3px 0 ${INK}`,borderRadius:10,
+                  padding:"9px 14px",minHeight:44,boxSizing:"border-box",
+                  font:"800 12.5px/1 'Bricolage Grotesque',system-ui,sans-serif",
+                }}>
+                {_t(lang,"Voir l'offre","See the offer","Ver la oferta")} <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Aperçu vendeur B2B : carte « Partenaire (aperçu) » flottante (depuis /pro/espace/,
@@ -1883,7 +2052,10 @@ export default function WorldMapView({
               <span style={{font:"800 8.5px/1 'Bricolage Grotesque'",letterSpacing:".06em",textTransform:"uppercase",color:"#b4540a"}}>{_t(lang,"aperçu","preview","vista previa")}</span>
             </div>
             <div style={{display:"flex",alignItems:"center",gap:11}}>
-              <span style={{flex:"0 0 auto",width:42,height:42,borderRadius:10,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21,background:"#f1ede2",border:`1.5px solid ${INK}`}}>🏨</span>
+              {/* Picto SVG maison — BIBLE : zéro emoji OS. */}
+              <span aria-hidden="true" style={{flex:"0 0 auto",width:42,height:42,borderRadius:10,display:"flex",alignItems:"center",justifyContent:"center",background:"#f1ede2",border:`1.5px solid ${INK}`}}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1a1726" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 21V5.5A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5V21"/><path d="M15 9.5h3.5A1.5 1.5 0 0 1 20 11v10"/><path d="M2.5 21h19"/><path d="M7.7 8.6h2.3M7.7 12.4h2.3M7.7 16.2h2.3"/></svg>
+              </span>
               <div style={{flex:"1 1 auto",minWidth:0}}>
                 <div style={{font:"800 14px/1.2 'Bricolage Grotesque'",color:"#1a1726",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{previewHotel}</div>
                 <div style={{font:"600 11px/1.35 'Bricolage Grotesque'",color:"#6b6b75",marginTop:2}}>{previewBeach
@@ -1932,11 +2104,14 @@ export default function WorldMapView({
                 cursor:"pointer",textAlign:"left",
                 // Pastille sombre OPAQUE + texte blanc plein → lisible quel que soit
                 // le fond de carte (solide, pas de semi-transparence qui laisse passer le sombre).
-                background:"#190c2c",border:`1.5px solid rgba(255,255,255,.28)`,borderRadius:999,
+                background:INK,border:`1.5px solid rgba(255,255,255,.28)`,borderRadius:999,
                 padding:"4px 10px",
                 font:"800 10.5px/1.2 'Bricolage Grotesque',system-ui,sans-serif",
                 color:"#fdfcf7",textShadow:"0 1px 2px rgba(0,0,0,.55)"}}>
-              <span aria-hidden="true">🏨</span>{_t(lang,"Vous gérez un hôtel ?","Run a hotel?","¿Gestionas un hotel?")}
+              {/* Picto SVG maison (mono-trait clair, pastille sur fond encre) — BIBLE :
+                  zéro emoji OS, comme sur le CTA « Trouve ta plage » ci-dessous. */}
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fdfcf7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}} aria-hidden="true"><path d="M4 21V5.5A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5V21"/><path d="M15 9.5h3.5A1.5 1.5 0 0 1 20 11v10"/><path d="M2.5 21h19"/><path d="M7.7 8.6h2.3M7.7 12.4h2.3M7.7 16.2h2.3"/></svg>
+              {_t(lang,"Vous gérez un hôtel ?","Run a hotel?","¿Gestionas un hotel?")}
             </button>
           )}
         </div>
@@ -2005,7 +2180,12 @@ export default function WorldMapView({
               : weekDigest.flips>0
                 ? _t(lang,`Cette semaine : ${weekDigest.flips} à surveiller · bascule ${ti(lang,DAY_LBL[weekDigest.flipDay])}`,`This week: ${weekDigest.flips} to watch · flips ${ti(lang,DAY_LBL[weekDigest.flipDay])}`,`Esta semana: ${weekDigest.flips} a vigilar · cambia ${ti(lang,DAY_LBL[weekDigest.flipDay])}`)
                 : _t(lang,`Cette semaine : ${weekDigest.bestN} plages propres · meilleur ${ti(lang,DAY_LBL[weekDigest.bestDay])}`,`This week: ${weekDigest.bestN} clean · best ${ti(lang,DAY_LBL[weekDigest.bestDay])}`,`Esta semana: ${weekDigest.bestN} limpias · mejor ${ti(lang,DAY_LBL[weekDigest.bestDay])}`)
-            const emoji = weekDigest.calm ? "🌴" : weekDigest.flips>0 ? "👁" : "📅"
+            /* Picto SVG maison (BIBLE : zéro emoji OS) — check / œil / calendrier. */
+            const glyph = weekDigest.calm
+              ? <path d="M4.5 12.5 9.5 17.5 19.5 6.5"/>
+              : weekDigest.flips>0
+                ? <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></>
+                : <><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.6h17M8 3.2v3.4M16 3.2v3.4"/></>
             return (
             <div ref={digestBtnRef}
               role={weekhubOff?undefined:"button"} tabIndex={weekhubOff?undefined:0}
@@ -2021,7 +2201,7 @@ export default function WorldMapView({
               borderRadius:999,padding:"7px 13px",
               fontWeight:800,fontSize:11.5,lineHeight:1,fontFamily:"'Bricolage Grotesque',system-ui,sans-serif",
             }}>
-              <span aria-hidden="true">{emoji}</span>
+              <span aria-hidden="true" style={{display:"inline-flex",flexShrink:0}}><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{glyph}</svg></span>
               <span>{lbl}</span>
               {!weekhubOff&&<span aria-hidden="true" style={{fontWeight:800,color:"#0a7d33"}}>↗</span>}
             </div>
@@ -2070,7 +2250,7 @@ export default function WorldMapView({
             {DAY_LBL.map((lbl,i)=>{
               const locked = i>=1 && !mapPremium
               return(
-              <button type="button" key={i} aria-label={ti(lang,lbl)+(locked?" 🔒":"")} style={{
+              <button type="button" key={i} aria-label={ti(lang,lbl)+(locked?" — "+_t(lang,"verrouillé","locked","bloqueado"):"")} style={{
                 WebkitAppearance:"none",appearance:"none",
                 border:day===i?`2px solid ${INK}`:"2px solid transparent",position:"relative",
                 background:day===i?"#ff7a2f":(mapPremium&&i>=1?"rgba(255,199,44,.18)":"transparent"),
@@ -2167,7 +2347,7 @@ export default function WorldMapView({
                   return(
                     <div key={d} role="img" aria-label={`${lbl} · ${stLbl}${tier==="low"?" · "+_t(lang,"indicatif","indicative","indicativo"):""}`}
                       style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,width:17,position:"relative"}}>
-                      {isHit&&<span aria-hidden="true" style={{position:"absolute",top:-9,fontSize:8,lineHeight:1}}>🚩</span>}
+                      {isHit&&<svg aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#FFC72C" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{position:"absolute",top:-8}}><path d="M5 21V4"/><path d="M5 4.5h11.5l-2.2 4 2.2 4H5"/></svg>}
                       <span style={{font:"800 7px/1 'Bricolage Grotesque',system-ui,sans-serif",color:"#6b6478",marginTop:isHit?3:0}}>{lbl}</span>
                       <div style={{width:15,height:15,borderRadius:4,boxSizing:"border-box",
                         background:bg||"#efe9da",

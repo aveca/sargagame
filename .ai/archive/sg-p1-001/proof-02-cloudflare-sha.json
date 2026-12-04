@@ -1,0 +1,22 @@
+{
+  "mission": "SG-P1-001",
+  "proof": "Cloudflare SHA — production deployment SHA",
+  "archivedAt": "2026-12-01T13:40:00Z",
+  "productionSha": "3f95bbbefefb7d1b703fe754b5c95ebed9b4f2a6",
+  "workflow": "Cloudflare Production",
+  "runId": "46699590319",
+  "branch": "main",
+  "fingerprint": "v221 / b887215a",
+  "regionsDeployed": 6,
+  "domains": [
+    "sargasses-martinique.com (mq)",
+    "sargasses-guadeloupe.com (gp)",
+    "sargassummiami.com (florida)",
+    "sargassumpuntacana.com (puntacana)",
+    "sargassumcancun.com (rivieramaya)",
+    "sargazotulum.com (tulum)"
+  ],
+  "certificationGate": "success",
+  "postDeployVerify": "success",
+  "note": "SHA 3f95bbbefefb7d1b703fe754b5c95ebed9b4f2a6 deployed to Cloudflare Production across all 6 domains. Certification gate and post-deploy-verify both green on the exact SHA."
+}

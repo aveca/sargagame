@@ -10,7 +10,7 @@ import {computeScore as _computeBeachScore} from "./lib/score.js"
 import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { getCanonicalSlug, beachPageUrl } from "./lib/slug-resolver.js"
 import { legalHref, legalLinks } from "./lib/legal-links.js"
-import { isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours } from "./lib/format-freshness.mjs"
+import { isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours, satelliteFreshnessStatus } from "./lib/format-freshness.mjs"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // ⚠️ NE PAS réimporter PassOffer ici : l'import était MORT (aucun `<PassOffer` dans
@@ -23,6 +23,7 @@ import "./Themes.css"
 import "./app-runtime.css"
 import "./sg-ux-2026.css"
 import "./sg-a11y-boost.css"
+import "./sg-ctr-responsive.css"
 
 // Import résilient : pendant la fenêtre FTP d'un deploy (~25 min), un index.html
 // frais peut référencer un chunk pas encore uploadé → import() rejette et le
@@ -85,10 +86,19 @@ const FIND_CTA_OFF=(()=>{try{return /[?&]trouveplage=0/.test(window.location.sea
 // rollback ?veille=0. Lazy, hors budget eager.
 const LazyVeilleurRepond=lazyWithRetry(()=>import("./VeilleurRepond.jsx"))
 const VEILLE_OFF=(()=>{try{return /[?&]veille=0/.test(window.location.search)}catch(_){return false}})()
+// PLAN-B « OÙ ALLER MAINTENANT » (feature SARGASSES #2, `pw_planb`) — ON PAR DÉFAUT
+// depuis SG-CRO-AHA-002 P1 : le rail des plages PROPRES proches réduit l'angoisse
+// « journée gâchée » au moment vécu. Défini au NIVEAU MODULE (et non dans un seul
+// composant) pour que la fiche vivante (BeachSheetComic) et le filet de sécurité
+// (BeachSheet) partagent EXACTEMENT le même état — pas de dérive entre les deux.
+// Rollback immédiat ?planb=0 (éteint l'exposition sur les 6 domaines sans redeploy) ;
+// ?planb=1 force (QA).
+const PLANB_ON=(()=>{try{const q=window.location.search;if(/[?&]planb=0/.test(q))return false;if(/[?&]planb=1/.test(q))return true;return true}catch(_){return true}})()
 // Accueil « LA CHASSE » (bras A/B `arena_loop`) — boucle de jeu TCG comic.
 const LazyChasse=lazyWithRetry(()=>import("./ChasseHome"))
 // Carte SVG monde golden-hour (bras A/B `map_world`) — port proto-map-v2, region-aware.
 const LazyWorldMapView=lazyWithRetry(()=>import("./WorldMapView"))
+const LazyHomeHeroV2=lazyWithRetry(()=>import("./HomeHeroV2"))
 const LazyWorldView3D=lazyWithRetry(()=>import("./WorldView3D"))
 // Détail plage « monde comic » (ChasseDetail) ouvert au tap d'un pin carte — garde le
 // joueur dans l'univers arène au lieu de l'éjecter vers la fiche data « scroll satellite »
@@ -123,6 +133,12 @@ const StationStory=lazyWithRetry(()=>import("./StoryScenes.jsx").then(m=>({defau
 const SolutionsStory=lazyWithRetry(()=>import("./StoryScenes.jsx").then(m=>({default:m.SolutionsStory})))
 const MapIntroStory=lazyWithRetry(()=>import("./StoryScenes.jsx").then(m=>({default:m.MapIntroStory})))
 const SargaChat=lazyWithRetry(()=>import("./SargaChat.jsx"))
+// PLAN-B « où aller maintenant » (feature SARGASSES #2, pw_planb) — rail des
+// plages PROPRES proches. Extrait de ce fichier vers un chunk LAZY (P1
+// SG-CRO-AHA-002) : le budget eager CI de 210 Ko gzip n'avait plus que
+// 28 octets de marge, le rail sort donc du chemin critique et se charge sous
+// <Suspense fallback={null}> à l'ouverture de la fiche. Rollback ?planb=0.
+const LazyPlanBPanel=lazyWithRetry(()=>import("./PlanBRail.jsx"))
 const WhatsNewJournal=lazyWithRetry(()=>import("./WhatsNewJournal.jsx"))
 // Slugs stations (validation légère côté App ; STATION_BEATS vit dans StoryScenes.jsx).
 const STATION_SLUGS=new Set(["comprendre-sargasses","detection-satellite-sargasses","danger-sargasses-h2s","nettoyer-sargasses","methode-carte","en/understanding-sargassum","en/satellite-sargassum-detection"])
@@ -257,7 +273,7 @@ export const MOL_FIELD={width:"100%",boxSizing:"border-box",minHeight:46,padding
   borderRadius:11,marginBottom:13,border:"1px solid rgba(255,255,255,.14)",
   // Fond SOLIDE (matche le backgroundColor posé sur l'input Mollie dans l'iframe) :
   // l'input opaque tue le blanc d'autofill iOS sans laisser de couture de teinte.
-  background:"#241837",display:"flex",alignItems:"center"}
+  background:"#0B2230",display:"flex",alignItems:"center"}
 export const MOL_LABEL={display:"block",fontSize:11.5,fontWeight:600,color:"rgba(255,255,255,.62)",marginBottom:6,letterSpacing:".01em"}
 // PayPal SDK (bouton abo) : vault + intent=subscription. Le client-id détermine
 // l'environnement (sandbox vs live) — pas de flag séparé.
@@ -302,7 +318,7 @@ export const C={
   amber:"#B87A00",amberBg:"rgba(184,122,0,.1)",
   red:"#e8322a",redBg:"rgba(232,50,42,.1)",
   sarg:"#8B6914",sargL:"#A67C1A",sargBg:"rgba(139,105,20,.12)",
-  night:"#190c2c",night2:"#120821",ocean:"#014F86",
+  night:"#0B2230",night2:"#0B2230",ocean:"#014F86",
 }
 
 /* ═══ SOCLE DESIGN (LOT 0 consolidation 14/06) — source de vérité golden-hour.
@@ -311,14 +327,14 @@ export const C={
    'ink' — C.ink='#0D0D0D' déjà utilisé sur surfaces claires) ; 'RAD' (PAS 'R' —
    shadow du rayon haversine). Voir memory reference_refonte_screens.md. ═══ */
 Object.assign(C,{
-  inkD:"#160a26",card2:"#241246",
+  inkD:"#0d0b14",card2:"#10231E",
   orCTA:"#FFC72C",orLink:"#E8A800",orPale:"#FFE08A",orGlit:"#FFD884",
-  tealS:"#6a2f9e",tealL2:"#1c7fb0",
+  tealS:"#1A5852",tealL2:"#1c7fb0",
   seaD:"#08251F",seaM:"#1A5852",skyInk:"#0B2230",
   sargD:"#5d400e",sargM:"#7a5c14",sargL2:"#8a6c1c",sargV:"#a8862a",
   stClean:"#27c46b",stMod:"#ffb02e",stAvoid:"#e8322a",stAvoidL:"#F4845F",
   gradClean:["#27c46b","#1ea75a"],gradMod:["#ffb02e","#d98a00"],gradAvoid:["#e8322a","#b8281f"],
-  satBody:"#5b3a8e",satTop:"#FFC72C",satWing:"#5b3a8e",moonCol:"#c9a0ff",
+  satBody:"#C9971F",satTop:"#FFC72C",satWing:"#C9971F",moonCol:"#FFE47A",
 })
 /* ═══ SCENE_TOKENS — design-system golden-hour, SOURCE UNIQUE de la scène SVG
    (notre valeur). Extrait de BEACH_PHASE (vérifié byte-identique) + sable inline +
@@ -333,7 +349,7 @@ const SCENE_TOKENS={
     night: {sky:["#040B16","#0A1B2E","#10303B","#16424A"],seaT:"#0A2E2E",seaB:"#04140F",sand:"#15110D",sandNight:"#15110D",rim:"#9ADCD4",sun:"moon",glit:"#9ADCD4"},
   },
   sargasse:{base:"#7a5c14",dark:"#5d400e",light:"#8a6c1c",glint:"#a8862a",strand:"#6b4a12"},
-  sat:{body:"#5b3a8e",top:"#FFC72C",lens:"#07201E"},
+  sat:{body:"#C9971F",top:"#FFC72C",lens:"#07201E"},
 }
 const TY={
   title:{fontFamily:"'Anton',sans-serif",fontWeight:400,letterSpacing:".01em",textTransform:"uppercase"},
@@ -391,9 +407,9 @@ async function shareBeachCard(beach,lang,forecast){
     x.fillStyle="rgba(255,255,255,.82)";x.font="400 36px 'Anton',system-ui,sans-serif";x.fillText("S A R G A S S E S",W/2,118)
     x.save();x.translate(W/2,258)
     x.fillStyle="rgba(95,211,201,.16)";x.beginPath();x.arc(0,0,78,0,7);x.fill()
-    x.fillStyle="#5b3a8e";RR(-84,-18,44,36,8);x.fill();RR(40,-18,44,36,8);x.fill()
+    x.fillStyle="#C9971F";RR(-84,-18,44,36,8);x.fill();RR(40,-18,44,36,8);x.fill()
     x.strokeStyle="#3fd07f";x.lineWidth=6;x.lineCap="round";x.beginPath();x.moveTo(0,-42);x.lineTo(0,-68);x.stroke();x.fillStyle="#3fd07f";x.beginPath();x.arc(0,-72,8,0,7);x.fill()
-    x.fillStyle="#5b3a8e";RR(-40,-40,80,80,20);x.fill();x.fillStyle="#FFC72C";RR(-40,-40,80,26,20);x.fill()
+    x.fillStyle="#C9971F";RR(-40,-40,80,80,20);x.fill();x.fillStyle="#FFC72C";RR(-40,-40,80,26,20);x.fill()
     x.fillStyle="#07201E";x.beginPath();x.arc(0,8,24,0,7);x.fill();x.fillStyle="#3fd07f";x.beginPath();x.arc(0,8,16,0,7);x.fill();x.fillStyle="#EAFBF8";x.beginPath();x.arc(-6,2,6,0,7);x.fill()
     x.restore()
     x.fillStyle="#fff";x.font="400 96px 'Anton',system-ui,sans-serif"
@@ -460,9 +476,9 @@ async function buildShareCard(opts){
     x.fillStyle="rgba(255,255,255,.82)";x.font="400 36px 'Anton',system-ui,sans-serif";x.fillText("S A R G A S S E S",W/2,118)
     x.save();x.translate(W/2,250)
     x.fillStyle="rgba(95,211,201,.16)";x.beginPath();x.arc(0,0,78,0,7);x.fill()
-    x.fillStyle="#5b3a8e";RR(-84,-18,44,36,8);x.fill();RR(40,-18,44,36,8);x.fill()
+    x.fillStyle="#C9971F";RR(-84,-18,44,36,8);x.fill();RR(40,-18,44,36,8);x.fill()
     x.strokeStyle="#3fd07f";x.lineWidth=6;x.lineCap="round";x.beginPath();x.moveTo(0,-42);x.lineTo(0,-68);x.stroke();x.fillStyle="#3fd07f";x.beginPath();x.arc(0,-72,8,0,7);x.fill()
-    x.fillStyle="#5b3a8e";RR(-40,-40,80,80,20);x.fill();x.fillStyle="#FFC72C";RR(-40,-40,80,26,20);x.fill()
+    x.fillStyle="#C9971F";RR(-40,-40,80,80,20);x.fill();x.fillStyle="#FFC72C";RR(-40,-40,80,26,20);x.fill()
     x.fillStyle="#07201E";x.beginPath();x.arc(0,8,24,0,7);x.fill();x.fillStyle="#3fd07f";x.beginPath();x.arc(0,8,16,0,7);x.fill();x.fillStyle="#EAFBF8";x.beginPath();x.arc(-6,2,6,0,7);x.fill()
     x.restore()
     const n=Math.max(0,opts.streak||0),best=opts.best||n,gap=96
@@ -492,9 +508,9 @@ function _scChrome(x,W,H,RR,glyphY){
   x.fillStyle="rgba(255,255,255,.82)";x.font="400 36px 'Anton',system-ui,sans-serif";x.fillText("S A R G A S S E S",W/2,118)
   x.save();x.translate(W/2,glyphY||258)
   x.fillStyle="rgba(95,211,201,.16)";x.beginPath();x.arc(0,0,78,0,7);x.fill()
-  x.fillStyle="#5b3a8e";RR(-84,-18,44,36,8);x.fill();RR(40,-18,44,36,8);x.fill()
+  x.fillStyle="#C9971F";RR(-84,-18,44,36,8);x.fill();RR(40,-18,44,36,8);x.fill()
   x.strokeStyle="#3fd07f";x.lineWidth=6;x.lineCap="round";x.beginPath();x.moveTo(0,-42);x.lineTo(0,-68);x.stroke();x.fillStyle="#3fd07f";x.beginPath();x.arc(0,-72,8,0,7);x.fill()
-  x.fillStyle="#5b3a8e";RR(-40,-40,80,80,20);x.fill();x.fillStyle="#FFC72C";RR(-40,-40,80,26,20);x.fill()
+  x.fillStyle="#C9971F";RR(-40,-40,80,80,20);x.fill();x.fillStyle="#FFC72C";RR(-40,-40,80,26,20);x.fill()
   x.fillStyle="#07201E";x.beginPath();x.arc(0,8,24,0,7);x.fill();x.fillStyle="#3fd07f";x.beginPath();x.arc(0,8,16,0,7);x.fill();x.fillStyle="#EAFBF8";x.beginPath();x.arc(-6,2,6,0,7);x.fill()
   x.restore()
 }
@@ -1116,7 +1132,7 @@ function buildBeachPlan(beach,lang,allBeaches,weeklyData){
 function VisitPlan({beach,lang,allBeaches,weeklyData}){
   const plan=useMemo(()=>buildBeachPlan(beach,lang,allBeaches,weeklyData),[beach&&beach.id,beach&&beach.status,beach&&beach.afai,lang])
   if(!plan.sections.length)return null
-  const tones={clean:"#22C55E",warn:"#F59E0B",avoid:"#E8522A",alt:"#5b3a8e",info:"#3fd07f"}
+  const tones={clean:"#22C55E",warn:"#F59E0B",avoid:"#E8522A",alt:"#1A5852",info:"#3fd07f"}
   return(<div style={{margin:"14px 0 6px"}}>
     <div style={{fontSize:11,fontWeight:800,letterSpacing:".06em",textTransform:"uppercase",color:"var(--sg-mid,#8AA09B)",marginBottom:6}}>{_t(lang,"Le plan du Veilleur","The Watcher's plan","El plan del Vigía")}</div>
     {plan.sections.map((sec,i)=>(<div key={i} style={{display:"flex",gap:10,padding:"9px 0",borderTop:i?"1px solid rgba(120,140,135,.16)":"none"}}>
@@ -1286,7 +1302,7 @@ function BeachScene({beach,reveal}){
           <g transform="translate(482,80)">
             <rect x="-17" y="-3" width="9" height="6.5" rx="1.5" fill={t.rim} opacity=".85"/>
             <rect x="8" y="-3" width="9" height="6.5" rx="1.5" fill={t.rim} opacity=".85"/>
-            <rect x="-6.5" y="-6.5" width="13" height="13" rx="3.2" fill="#5b3a8e"/>
+            <rect x="-6.5" y="-6.5" width="13" height="13" rx="3.2" fill="#1A5852"/>
             <rect x="-6.5" y="-6.5" width="13" height="4.2" rx="3.2" fill="#FFC72C"/>
             <circle cx="0" cy="1.4" r="3.2" fill="#07201E"/><circle cx="0" cy="1.4" r="2.2" fill={t.glit}/>
           </g>
@@ -1363,8 +1379,8 @@ function PanelStoryEngine({beats,lang,accent="#FFC72C",ev="sg_panel_beat",onCTA,
   for(let i=0;i<N;i++){baseVars[`--e${i}`]=(beat===i?1:0);baseVars[`--p${i}`]=(i<beat?1:i===beat?.5:0)}
   const last=beats[N-1]
   return(
-    <section ref={boxRef} style={{position:"relative",background:"#120821",...baseVars}}>
-      <div ref={vpRef} style={{position:rm?"relative":"sticky",top:0,overflow:"hidden",background:"#120821"}}>
+    <section ref={boxRef} style={{position:"relative",background:"#0B2230",...baseVars}}>
+      <div ref={vpRef} style={{position:rm?"relative":"sticky",top:0,overflow:"hidden",background:"#0B2230"}}>
         <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" style={{position:"absolute",inset:0,width:"100%",height:"100%",display:"block"}}>
           {beats.map((bt,i)=>(<g key={i} style={{opacity:`var(--e${i})`,"--p":`var(--p${i})`}}>{bt.scene}</g>))}
         </svg>
@@ -1375,7 +1391,7 @@ function PanelStoryEngine({beats,lang,accent="#FFC72C",ev="sg_panel_beat",onCTA,
                 {bt.eyebrow&&<div style={{fontSize:11,fontWeight:700,letterSpacing:".16em",color:accent,textTransform:"uppercase",marginBottom:8}}>{bt.eyebrow}</div>}
                 <h2 className="anton" style={{fontWeight:400,fontSize:"clamp(24px,6.2vw,38px)",lineHeight:1.04,textTransform:"uppercase",margin:0,color:"#fff"}}>{bt.heading}</h2>
                 {bt.sub&&<p style={{fontSize:14,color:"rgba(255,255,255,.74)",marginTop:9,lineHeight:1.5,maxWidth:440}}>{bt.sub}</p>}
-                {i===N-1&&onCTA&&last&&last.cta&&<button onClick={onCTA} style={{pointerEvents:"auto",marginTop:16,cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,color:"#120821",border:"none",borderRadius:16,padding:"15px 26px",background:"linear-gradient(135deg,#FFE08A,#FFC72C)",boxShadow:"0 8px 24px rgba(255,199,44,.32)"}}>{last.cta}</button>}
+                {i===N-1&&onCTA&&last&&last.cta&&<button onClick={onCTA} style={{pointerEvents:"auto",marginTop:16,cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,color:"#0D0D0D",border:"none",borderRadius:16,padding:"15px 26px",background:"linear-gradient(135deg,#FFE08A,#FFC72C)",boxShadow:"0 8px 24px rgba(255,199,44,.32)"}}>{last.cta}</button>}
               </div>
             </div>
           ))}
@@ -1404,7 +1420,7 @@ function beachStoryBeats(beach,forecast,lang){
   const T=(fr,en,es)=>_t(lang,fr,en,es)
   const vm=verdictMeta(beach.status,lang)
   const mood=moodFromScore(beach.score)
-  const mwing=mood==="serein"?"#5b3a8e":mood==="vigilant"?"#F59E0B":"#E8522A"
+  const mwing=mood==="serein"?"#1A5852":mood==="vigilant"?"#F59E0B":"#E8522A"
   const mlens=mood==="serein"?"#3fd07f":mood==="vigilant"?"#FFD27A":"#F4845F"
   const fc=forecast||[]
   const RANK={clean:0,moderate:1,avoid:2}
@@ -1430,7 +1446,7 @@ function beachStoryBeats(beach,forecast,lang){
       scene:<g>
         <rect width="800" height="600" fill="#06211E"/><circle cx="400" cy="206" r="132" fill="#0A2E2A"/>
         <g style={{transform:"translateX(calc(var(--p1)*70px - 35px))"}}><line x1="250" y1="206" x2="560" y2="206" stroke="#FFC72C" strokeWidth="2" strokeDasharray="5 8" opacity=".55"/></g>
-        {miVeil(405,206,"#5b3a8e","#3fd07f")}
+        {miVeil(405,206,"#1A5852","#3fd07f")}
         {[0,1,2,3,4].map(i=>(<g key={i} style={{opacity:`calc(var(--p1)*1.5 - ${i*0.2})`}}><circle cx={300+i*50} cy="372" r="11" fill={dotColor((fc[i]&&fc[i].status)||beach.status)}/></g>))}
         <text x="400" y="424" fontFamily="ui-monospace,monospace" fontSize="12" fill="#7AADC4" textAnchor="middle" opacity=".7">{T("auj","now","hoy")} → +5j</text>
       </g>},
@@ -1491,7 +1507,7 @@ export const T={
     premiumPrice:"4,99 €/mois",premiumCta:"Activer Premium — 4,99 €/mois",
     premiumFeatures:["Accès complet immédiat — 4,99 €/mois, annulable en 2 clics","Brief matin : ta meilleure plage, chaque jour","Alertes push avant que les sargasses arrivent","Sans pub · Sans engagement · Paiement unique"],
     h2sWarn:"Si des sargasses sont échouées et en décomposition sur place, éloignez-vous (risque H₂S). Source : HCSP/ARS.",
-    copernicus:"Copernicus Marine",live:"LIVE",
+    copernicus:"Copernicus Marine",live:"OBSERVATION DU JOUR",
     nClean:"{n} propres",island_mq:"Martinique",island_gp:"Guadeloupe",
     reportThanks:"Merci pour ton signalement !",report:"Signaler",
     openWaze:"Ouvrir Waze",driftDown:"Dispersion attendue",driftUp:"Arrivée possible",driftStable:"Stable",
@@ -1557,7 +1573,7 @@ export const T={
     premiumPrice:"€4.99/mo",premiumCta:"Activate Premium — €4.99/mo",
     premiumFeatures:["Full immediate access to the 7-day forecast and alerts","Morning brief: your best beach, every day","Push alerts before sargassum hits your favourites","No ads · One-time payment · Instant access"],
     h2sWarn:"If sargassum is beached and decomposing on site, move away (H₂S risk). Source: HCSP/ARS.",
-    copernicus:"Copernicus Marine",live:"LIVE",
+    copernicus:"Copernicus Marine",live:"TODAY'S OBSERVATION",
     nClean:"{n} clean",island_mq:"Martinique",island_gp:"Guadeloupe",
     reportThanks:"Thanks for your report!",report:"Report",
     openWaze:"Open Waze",driftDown:"Dispersing",driftUp:"Incoming",driftStable:"Stable",
@@ -1623,7 +1639,7 @@ export const T={
     premiumPrice:"4,99 €/mes",premiumCta:"Activar Premium — 4,99 €/mes",
     premiumFeatures:["Acceso completo inmediato a la previsión de 7 días y las alertas","Resumen matutino: tu mejor playa, cada día","Alertas push antes de que llegue el sargazo","Sin anuncios · Pago único · Acceso inmediato"],
     h2sWarn:"Si el sargazo está varado y en descomposición, aléjese (riesgo de H₂S). Fuente: HCSP/ARS.",
-    copernicus:"Copernicus Marine",live:"EN VIVO",
+    copernicus:"Copernicus Marine",live:"OBSERVACIÓN DEL DÍA",
     nClean:"{n} limpias",island_mq:"Martinica",island_gp:"Guadalupe",
     reportThanks:"¡Gracias por tu reporte!",report:"Reportar",
     openWaze:"Abrir Waze",driftDown:"Dispersión esperada",driftUp:"Llegada posible",driftStable:"Estable",
@@ -1902,12 +1918,17 @@ export const s=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
 const AB_FREEZE_MAP = {
   // Tests CONVERSION — garder actifs (revenu direct)
   "pw_copy": null,           // 3-way CTA copy (urgency/value/trust) — LIRE le variant
-  "pw_pass_seq": null,       // Pass offer sequencing — LIRE le variant
+  // ⚠️ TASK-P1-001 (2026-12-02) : entrée "pw_pass_seq": null SUPPRIMÉE. Le tirage
+  // abVariant("pw_pass_seq") a été retiré du code le 2026-11-27 (défaut dormant,
+  // cf tests/unit/dormant-paywall-defects.test.cjs) — mais `null` signifie « test
+  // ACTIF » : l'entrée aurait fait tourner un futur tirage 50/50 EN PRODUCTION
+  // sans que personne ne le sache. Sans entrée, un futur tirage retombe sur
+  // variants[0] (control) = défaut SÛR. Verrouillé par le test dormant.
   "pass_copy": null,          // PassOffer CTA/transparency copy — 85% benefit / 15% control
 
   // TOUT LE RESTE → gelé sur control (index 0) sauf si promu (variante dominante)
   "dataviz": "control",
-  "pw_beat": "beat",         // Promu 85% → garder la variante dominante
+  "pw_beat": "beat",         // Promu 85% → garder la variante dominante. TASK-P1-001 (2026-12-02) : le tirage est déjà retiré du code (champ constant ?pwbeat=1/0, Sargasses_PROD:3384) — entrée gardée en FILET anti-régression : sans elle, un futur tirage abVariant("pw_beat") redéfauterait sur variants[0] = control (bras PERDU, écran beat de la carte).
   "pw_beach_story": "control",
   "pw_verdict_guess": "control",
   "pw_planb": "control",
@@ -1921,11 +1942,18 @@ const AB_FREEZE_MAP = {
   "nav_maree": "control",
   "pw_mapground": "control",
   "aw_press_verdict": "control",
-  "pw_freshness": "control",
+  "pw_freshness": "control",  // TASK-P1-001 (2026-12-02) : tirage déjà retiré du code (champ constant ?pwfresh=1/0, PremiumModal:1816) — entrée gardée en FILET : control = la valeur gelée d'origine, et variants[0] d'un futur tirage vaut aussi "control" → redondante mais explicite.
   "stations": "control",
   "prev_az": "control",
   "clean_list": "control",
-  "pw_alertes": "control",
+  // BUG-2026-021 (2026-12-02, arbitrage fondateur VOIE 1) : HomeHeroV2 PROMU à
+  // 100 %. L'entrée manquait depuis la naissance de la feature → hors map,
+  // abVariant renvoyait variants[0] = "control", soit 0 % de rollout malgré des
+  // poids [0,1] qui annoncent 100 % (le « rollout » n'avait JAMAIS tourné).
+  // L'entrée "hero" exécute enfin l'intention du commit. Rollback : ?homeherov2=0
+  // (retrait de l'entrée = retour au control, cf. convention de la map).
+  "home_hero_v2": "hero",
+  "pw_alertes": "hub",
   "pw_conditions": "control",
   "landing_funnel": "control",
   "exitcap": "control",
@@ -1987,17 +2015,45 @@ const SG_FUNNEL_EVENTS=new Set(["sg_session_start","sg_forecast_lock_click","sg_
   "sg_price_mismatch",
   // Engagement verdict (2026-08-04) : expansion methodology + forecast view.
   "sg_verdict_expand","sg_forecast_view","sg_paywall_view","sg_payment_failed","sg_premium_feature_click",
+  // HomeHeroV2 A/B (2026-11-27) : tracking du nouveau hero (10% rollout).
+  "sg_home_hero_cta_click","sg_home_hero_map_click","sg_home_hero_dismiss",
   // Funnel B2B séquentiel (2026-07-02) : view→step→intent→activated par écran/cohorte.
   "sg_b2b_offer_view","sg_b2b_step","sg_b2b_intent","sg_b2b_trial_activated","sg_pass_offer_view",
-  // Paywall B2C offre-first (A/B pw_pass_seq, 2026-07-02) : ouverture de l'écran preuve
-  // opt-in (critère de mort <3 % → default-off) + retour. Le bras A/B ride en ab_pw_pass_seq.
-  "sg_pass_proof_open","sg_pass_seq_back",
+  // ⚠️ TASK-P1-001 (2026-12-02) : « sg_pass_proof_open » / « sg_pass_seq_back »
+  // RETIRÉS de l'allowlist — ils appartenaient à l'A/B pw_pass_seq (écran preuve
+  // séquentiel) dont le câblage n'a JAMAIS existé (props ignorées par PassOffer,
+  // retrait du 2026-11-27) : les deux événements n'ont donc jamais été émis.
+  // Entrées mortes dans l'allowlist = bruit de mesure, pas un risque — mais la
+  // doctrine « honnêteté » dit de ne pas laisser croire à un funnel mesuré qui
+  // ne l'est pas. Verrou dormant : tests/unit/dormant-paywall-defects.test.cjs
+  // interdit toute réémission.
   // Mode vitrine "Le Registre du Veilleur" (?demo=1, attract mode, 2026-07-02) : impression
   // display + tap + scan QR de hall. Volume FAIBLE assumé (rétention/fierté B2B, cf. critère de mort).
   "sg_attract_view","sg_attract_tap","sg_attract_share","sg_lobby_scan",
   // Les 10 postes du Veilleur « Jusqu'où on descend » (?verticals, 2026-07-02) : ouverture de
   // l'overlay des 10 verticales + tap d'une action (par tier) + capture waitlist PILOT (Prisme).
-  "sg_verticales_view","sg_verticales_tap","sg_verticales_waitlist"])
+  "sg_verticales_view","sg_verticales_tap","sg_verticales_waitlist",
+  // ⚠️ 2026-11-27 — TROU DE MESURE DU CHEMIN DE L'ARGENT (défaut LIVE) :
+  // l'étape entre `sg_pass_cta` (clic « acheter ») et `sg_checkout_started`
+  // (soumission du formulaire carte) était INVISIBLE. TOUTE la famille
+  // `sg_pay_*` de PremiumModal sortait en GA4 mais JAMAIS dans Supabase, faute
+  // d'être ici — cf. tests/unit/funnel-checkout-events.test.cjs contrat 4b.
+  // Conséquence mesurée sur 7 j (funnel-snapshot.json, 2026-11-20 → 11-27) :
+  //   10 `pass_cta` → `checkout_started` = 0, sans AUCUN moyen de distinguer
+  // « abandon au formulaire » de « parti en wallet », ni de savoir si l'écran
+  // de paiement a seulement été atteint. Le taux `cta_to_checkout_started`
+  // sous-comptait donc structurellement l'intention wallet.
+  //   (Le REVENU, lui, n'était pas aveugle : le retour ?mollie_return=1 émet
+  //   `sg_conversion`.) Les 7 événements ci-dessous + les clés de
+  //   FUNNEL_KEYS (scripts/automation/funnel-from-supabase.cjs) referment le trou.
+  // Mesure PURE : aucun de ces événements ne déclenche d'action de paiement.
+  "sg_pay_wallet_start",     // intention Apple/Google Pay (le chemin le plus court)
+  "sg_pay_email_captured",   // email laissé sur l'écran de paiement = lead chaud
+  "sg_pay_onsite_open",      // écran de paiement atteint (+ ready + latence ms)
+  "sg_pay_onsite_back",      // sortie de l'écran de paiement sans payer (abandon)
+  "sg_pay_onsite_3ds",       // étape 3DS atteinte
+  "sg_pay_onsite_error",     // erreur technique (doublure détaillée de sg_payment_failed)
+  "sg_pay_onsite_fail"])     // échec de confirmation
 function sgCorrelation(){
   try{
     let id=sessionStorage.getItem("sg_corr")
@@ -2018,7 +2074,18 @@ export function track(event,params={}){
   // Measurement Protocol credentials are private and must never ship to browsers.
   // Keep the configured Google tag and first-party Supabase funnel as client analytics paths.
   // Backup: queue critical conversion events to localStorage + beacon to Apps Script
+  // ⚠️ 2026-11-26 BUG DE MESURE MESURÉ : `sg_pass_cta` — le SEUL CTA du storefront
+  // LIVE (PassOffer, mode pass-only depuis le flip 2026-06-25) — n'était PAS dans
+  // cette liste. La beacon Apps Script (qui alimente la feuille `analytics_events`
+  // et donc l'action `?action=funnel`) ne partait donc jamais pour un clic CTA
+  // réel → `funnel.pass_cta = 0` sur 28 j (mesuré le 2026-11-26 sur le live :
+  // 1 147 ouvertures de modal, `premium_modal_cta` = 4, `pass_cta` = 0) alors que
+  // le clic est bien émis vers GA4 + Supabase. Le taux modal→CTA affiché mesurait
+  // donc une surface MORTE (ancien abo) au lieu du parcours qui encaisse.
+  // `startsWith("sg_premium")` couvre sg_premium_modal_cta ; `startsWith("sg_checkout")`
+  // couvre sg_checkout_started. Il manquait exactement sg_pass_cta.
   const critical=event.startsWith("sg_checkout")||event.startsWith("sg_premium")||event==="sg_conversion"
+    ||event==="sg_pass_cta"
     ||event==="sg_email_submit"||event==="sg_forecast_lock_click"||event==="sg_session_start"||event==="sg_friction"
     ||event==="sg_push_accept"||event==="sg_push_primer_accept"||event==="sg_push_primer_dismiss"
     ||event==="sg_referral_share"
@@ -2064,6 +2131,14 @@ export function submitLead(email,source){
   try{
     island=IS_NEW_REGION?REGION.id.toUpperCase():window.location.hostname.includes("guadeloupe")?"GP":"MQ"
   }catch{}
+  // ── MÉMOIRE LOCALE DE L'EMAIL (mÊME ORIGINE, AUCUN ENVOI) ─────────────────
+  // L'email QUE LE VISITEUR A DÉJÀ SAISI est mémorisé sous `sg_email` (clé déjà
+  // lue par PremiumModal defaultValue et par la page /premium/) → il ne le
+  // ressaisit pas à l'étape paiement. Parcours visiteur → paiement raccourci
+  // d'une ressaisie, sans nouvelle donnée collectée, sans nouvel événement
+  // analytics, sans toucher à la création de paiement. `window.localStorage`
+  // peut être absent (sandbox de test, navigation privée) → garde-fou silencieux.
+  try{const _em=String(email||"").trim().toLowerCase();if(_em&&window.localStorage)window.localStorage.setItem("sg_email",_em)}catch(_){}
   // Apps Script delivery is best-effort and independent from first-party funnel logging.
   try{
     const body=JSON.stringify({email,island,source,date:new Date().toISOString()})
@@ -2692,7 +2767,7 @@ function interpolateForecast(beach,sentinels,weeklyData,k=3,power=2){
    Dégradé ciel→soleil→mer (SCENE_TOKENS) teinté par l'état réel de la plage. */
 function beachThumbBg(beach){
   const c=(ST[beach?.status]||ST._loading).c
-  return`radial-gradient(120% 78% at 50% 14%, ${c}3a 0%, transparent 58%), linear-gradient(168deg, #2e1a5e 0%, #6a2f9e 30%, #C97E3A 56%, #F2B05E 70%, #6a2f9e 84%, #1a1140 100%)`
+  return`radial-gradient(120% 78% at 50% 14%, ${c}3a 0%, transparent 58%), linear-gradient(168deg, #0B2230 0%, #155A5A 30%, #C97E3A 56%, #F2B05E 70%, #155A5A 84%, #08251F 100%)`
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -2835,7 +2910,8 @@ function ForecastCredibility({weeklyData,lang,sargData}){
         </div>
       )}
       <div style={{fontSize:9.5,color:"var(--sg-mid,#999)",display:"flex",alignItems:"center",gap:5,flexWrap:"wrap"}}>
-        <span>🛰️</span>
+        {/* Picto SVG maison — BIBLE : zéro emoji OS. */}
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><rect x="9" y="9" width="6" height="6"/><path d="M7.4 9.6 5 7.2M16.6 14.4l2.4 2.4"/><path d="M14.4 7.6c1.5-1.5 4.3-1.3 5.6 0"/><path d="M15.8 5.6c2.2-2 5.6-1.8 7.1 0" opacity=".55"/></svg>
         <span style={{fontWeight:700}}>Copernicus OLCI</span>
         {dateStr&&<><span style={{opacity:.4}}>·</span><span>{dateStr}</span></>}
         <span style={{opacity:.4}}>·</span>
@@ -2904,7 +2980,8 @@ function CadranVeilleur({weeklyData,lang,sargData}){
           {armed&&<circle cx={dotX} cy={dotY} r="5" fill={levelColor} stroke="#fff" strokeWidth="1.5"/>}
           <text x={CX} y="78" textAnchor="middle" style={{fontFamily:"'Anton',sans-serif",fontSize:30,fill:levelColor}}>{avgConf}%</text>
           <text x={CX} y="96" textAnchor="middle" style={{fontSize:10.5,fontWeight:800,fill:"var(--sg-mid,#5A5A5A)",letterSpacing:".04em",textTransform:"uppercase"}}>{levelLabel}</text>
-          <text x={CX-R_FRESH+2} y={CY+13} textAnchor="middle" style={{fontSize:9,fill:"var(--sg-mid,#999)"}} aria-hidden="true">🛰️</text>
+          {/* Picto SVG maison (BIBLE : zéro emoji OS) — satellite du cadran. */}
+          <g aria-hidden="true" transform={`translate(${CX-R_FRESH+2-5.5},${CY+13-5.5}) scale(.46)`} stroke="var(--sg-mid,#999)" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="6" height="6"/><path d="M7.4 9.6 5 7.2M16.6 14.4l2.4 2.4"/><rect x="1.8" y="2.4" width="5" height="3.4" rx=".8" transform="rotate(45 4.3 4.1)"/><rect x="17.2" y="17.2" width="5" height="3.4" rx=".8" transform="rotate(45 19.7 18.9)"/></g>
         </svg>
       </div>
       {/* Trajectoire 7 j — horizon J+4-7 dégradé (pointillé + estompé) ; donnée absente = « ? » */}
@@ -2932,7 +3009,11 @@ function CadranVeilleur({weeklyData,lang,sargData}){
         {_t(lang,"Au-delà de 3 jours : tendance, pas prévision.","Beyond 3 days: trend, not forecast.","Más allá de 3 días: tendencia, no previsión.")}
       </div>
       <div style={{fontSize:9.5,color:"var(--sg-mid,#999)",display:"flex",alignItems:"center",gap:5,flexWrap:"wrap",marginTop:6,justifyContent:"center"}}>
-        <span style={{fontWeight:700,color:"var(--sg-ink,#13241F)"}}>🛰️ Copernicus OLCI</span>
+        {/* Picto SVG maison — BIBLE : zéro emoji OS. */}
+        <span style={{fontWeight:700,color:"var(--sg-ink,#13241F)",display:"inline-flex",alignItems:"center",gap:5}}>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--sg-ink,#13241F)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><rect x="9" y="9" width="6" height="6"/><path d="M7.4 9.6 5 7.2M16.6 14.4l2.4 2.4"/><path d="M14.4 7.6c1.5-1.5 4.3-1.3 5.6 0"/><path d="M15.8 5.6c2.2-2 5.6-1.8 7.1 0" opacity=".55"/></svg>
+          {_t(lang,"Copernicus OLCI","Copernicus OLCI","Copernicus OLCI")}
+        </span>
         <span style={{opacity:.4}}>·</span>
         <span>{freshLbl?(_t(lang,"mesuré ","measured ","medido ")+freshLbl):_t(lang,"vérification en cours","checking freshness","verificando")}</span>
         <span style={{opacity:.4}}>·</span>
@@ -3288,7 +3369,7 @@ function MareeVeilleur({visible,lang,freeThreshold=1}){
               {hover===i&&Number.isFinite(d&&d.afai)&&(
                 <text x={x.toFixed(1)} y={(y-9).toFixed(1)} textAnchor="middle"
                   style={{fontFamily:"ui-monospace,monospace",fontSize:9,fontWeight:700,fill:st.c}}>{Math.round(d.afai*100)}%</text>
-              )}
+              )})
               <circle cx={x.toFixed(1)} cy={y.toFixed(1)} r="10" fill="transparent"/>
               <circle cx={x.toFixed(1)} cy={y.toFixed(1)} r={r} fill={st.c} stroke="#fff" strokeWidth={i===0?1.6:1.1}/>
               <text x={x.toFixed(1)} y="126" textAnchor="middle"
@@ -3327,6 +3408,10 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
   const openLock=via=>{try{track("sg_forecast_lock_click",{variant:via,beat:pwBeat?1:0})}catch(_){};if(pwBeat)setBeatOpen(true);else onPremiumClick("forecast")}
   // Analytics : forecast chart viewed (one-shot)
   useEffect(()=>{if(forecast&&forecast.length){try{track("sg_forecast_view",{days:forecast.length,reliable_horizon:weeklyData?.reliableHorizon||3})}catch(_){}}},[])
+  // PAYWALL GATE (2026-11-27 / révisé 2026-12-02) : J+0 + J+1 gratuits pour tous,
+  // J+2→J+7 verrouillés derrière le paywall pour les non-premium.
+  // Rollback ?forecastgate=0 = tout gratuit (défaut désactivé).
+  const forecastGateOn=(()=>{try{return !/[?&]forecastgate=0/.test(window.location.search)}catch(_){return true}})()
   if(!forecast||!forecast.length)return null
   const LL=T[lang]||T.fr
   // v3: cap visible days at J+3 (horizon beyond that is unreliable per backtest)
@@ -3353,7 +3438,8 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
   // Guard: a single NaN/undefined afai would poison max → NaN heights (React warning)
   const max=Math.max(...visible.map(d=>d.afai).filter(Number.isFinite),.1)
   // free1 A/B test ended: control (1 free day) 3.29% vs two_free 2.99% — 1 free day wins.
-  const freeThreshold=1
+  // Révisé 2026-12-02 : J+0 + J+1 gratuits (2 jours) pour les non-premium sur /previsions/.
+  const freeThreshold=2
   const lockedCount=visibleDays-freeThreshold
   // lock1 A/B test ended: control (simple CTA) 3.66% vs loss framing 2.35% — simple CTA wins.
   const inSeason=SARGASSES_SEASON==="high"
@@ -3441,6 +3527,15 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
         </div>
       </div>}
     </div>
+    {/* Badge PREMIUM visible pour non-premium (hors rollback) */}
+    {!isPremium&&forecastGateOn&&(
+      <div style={{display:"inline-flex",alignItems:"center",gap:6,marginBottom:10}}>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <span style={{font:"700 10px/1 'Bricolage Grotesque'",color:"var(--sg-ink,#0D0D0D)",background:"#FFC72C",border:"1.5px solid var(--sg-ink,#0D0D0D)",borderRadius:999,padding:"3px 8px",textTransform:"uppercase",letterSpacing:".05em"}}>
+          {_t(lang,"PREMIUM","PREMIUM","PREMIUM")}
+        </span>
+      </div>
+    )}
     {/* Locked-days teaser strip — outside the chart overlay so always visible */}
     {lockedDays.length>0&&(
       <div onClick={()=>openLock("strip")} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openLock("strip")}}}
@@ -3480,7 +3575,7 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
         :(lang==="es"?(<>El Vigía vigila tu costa <span style={G}>cada día</span>, antes que tú.</>):lang==="en"?(<>The Watcher watches your coast <span style={G}>every day</span>, before you.</>):(<>Le Veilleur garde ta côte <span style={G}>chaque jour</span>, avant toi.</>))
       const proof=_t(lang,`Fiable à ${Math.round(firstConf)}% demain · vérifié satellite`,`${Math.round(firstConf)}% confidence tomorrow · satellite-verified`,`${Math.round(firstConf)}% de confianza mañana · verificado por satélite`)
       return(
-        <div className="pw-beat-in" style={{marginTop:10,borderRadius:16,overflow:"hidden",border:"1px solid rgba(0,0,0,.06)",background:"#190c2c"}}>
+        <div className="pw-beat-in" style={{marginTop:10,borderRadius:16,overflow:"hidden",border:"1px solid rgba(0,0,0,.06)",background:"#0B2230"}}>
           <style>{`@keyframes pwBeatIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.pw-beat-in{animation:pwBeatIn .34s cubic-bezier(.22,1,.36,1) both}@media(prefers-reduced-motion:reduce){.pw-beat-in{animation:none}}`}</style>
           <svg viewBox="0 0 400 116" preserveAspectRatio="xMidYMid slice" style={{width:"100%",height:108,display:"block"}} aria-hidden="true">
             <defs>
@@ -3560,7 +3655,7 @@ function ForecastLanding({beach,lang,island,sargData,isPremium,onPremium,onOpenB
               <div style={{display:"flex",alignItems:"center",gap:6,marginTop:2}}>
                 {isLive&&<span style={{width:7,height:7,borderRadius:"50%",background:"#22C55E",flexShrink:0}}/>}
                 <span style={{fontSize:11,fontWeight:700,color:isLive?"#3fd07f":"rgba(255,255,255,.6)"}}>
-                  {isLive?_t(lang,"EN DIRECT","LIVE","EN DIRECTO"):freshLbl}
+                  {isLive?_t(lang,"Observation du jour","Today's observation","Observación del día"):freshLbl}
                 </span>
                 {isLive&&freshLbl&&<span style={{fontSize:10,color:"rgba(255,255,255,.45)"}}>· {freshLbl}</span>}
               </div>
@@ -3617,7 +3712,7 @@ function ForecastLanding({beach,lang,island,sargData,isPremium,onPremium,onOpenB
         <button onClick={onShowMap} style={{display:"block",width:"100%",marginTop:18,padding:"14px 18px",borderRadius:14,
           border:"1.5px solid var(--sg-border,rgba(0,0,0,.08))",background:"var(--sg-card,#fff)",cursor:"pointer",
           fontFamily:"inherit",fontSize:14,fontWeight:700,color:"var(--sg-ink,#0D0D0D)"}}>
-          {_t(lang,"Ouvrir la carte en direct →","Open the live map →","Abrir el mapa en directo →")}
+          {_t(lang,"Ouvrir la carte satellite →","Open the satellite map →","Abrir el mapa satelital →")}
         </button>
         <div style={{textAlign:"center",marginTop:10,fontSize:11,color:"var(--sg-mid,#999)"}}>
           {_t(lang,"Ta côte est complexe pour de vrai : on la connaît baie par baie. Choisis une autre plage sur la carte.","Your coast is genuinely complex — we know it bay by bay. Pick another beach on the map.","Tu costa es realmente compleja: la conocemos bahía por bahía. Elige otra playa en el mapa.")}
@@ -3984,7 +4079,7 @@ function BeachReport({beach,lang,communityReports}){
       )}
       {queued&&(
         <div style={{marginTop:8,fontSize:11,fontWeight:600,color:"var(--sg-mid,#7a7768)",display:"flex",alignItems:"center",gap:6}}>
-          <span aria-hidden="true">📡</span>{_t(lang,"Hors-ligne — ton signalement partira au retour du réseau.","Offline — your report will send when you're back online.","Sin conexión — tu reporte se enviará al volver la red.")}
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><circle cx="12" cy="18.6" r="1.5"/><path d="M9.2 14.6a4.5 4.5 0 0 1 5.6 0"/><path d="M6.1 11.3a9 9 0 0 1 3.4-2"/><path d="M17.9 11.3a9 9 0 0 0-3.4-2"/><path d="M4 4l16 16"/></svg>{_t(lang,"Hors-ligne — ton signalement partira au retour du réseau.","Offline — your report will send when you're back online.","Sin conexión — tu reporte se enviará al volver la red.")}
         </div>
       )}
       {RAMASSAGE_ENABLED&&(
@@ -4037,8 +4132,8 @@ function BeachReport({beach,lang,communityReports}){
           background:cleanupCount>=beachingCount?C.greenBg:C.amberBg,border:"1px solid var(--sg-border,rgba(0,0,0,.04))"}}>
           <div style={{fontSize:12,fontWeight:700,color:"var(--sg-ink)",display:"flex",alignItems:"center",gap:6}}>
             {cleanupCount>=beachingCount
-              ?<><span aria-hidden="true">🧹</span>{_t(lang,`Ramassage signalé par ${cleanupCount} visiteur${cleanupCount>1?"s":""}`,`Cleanup reported by ${cleanupCount} visitor${cleanupCount>1?"s":""}`,`Recogida reportada por ${cleanupCount} visitante${cleanupCount>1?"s":""}`)}</>
-              :<><span aria-hidden="true">🌊</span>{_t(lang,`Échouement signalé par ${beachingCount} visiteur${beachingCount>1?"s":""}`,`Sargassum arrival reported by ${beachingCount} visitor${beachingCount>1?"s":""}`,`Llegada reportada por ${beachingCount} visitante${beachingCount>1?"s":""}`)}</>}
+              ?<><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><path d="M6 20V8.5A1.5 1.5 0 0 1 7.5 7h9A1.5 1.5 0 0 1 18 8.5V20"/><path d="M4.5 20h15"/><path d="M9 11v6M12 11v6M15 11v6"/></svg>{_t(lang,`Ramassage signalé par ${cleanupCount} visiteur${cleanupCount>1?"s":""}`,`Cleanup reported by ${cleanupCount} visitor${cleanupCount>1?"s":""}`,`Recogida reportada por ${cleanupCount} visitante${cleanupCount>1?"s":""}`)}</>
+              :<><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><path d="M2.8 14.5c1.8-1.6 3.7-1.6 5.5 0s3.7 1.6 5.5 0 3.7-1.6 5.5 0 1.9 1.4 1.9 1.4"/><path d="M2.8 19.5c1.8-1.6 3.7-1.6 5.5 0s3.7 1.6 5.5 0 3.7-1.6 5.5 0 1.9 1.4 1.9 1.4"/><path d="M12 3.2c-1.4 1.9-2.2 3.8-2.2 5.6a2.2 2.2 0 0 0 4.4 0c0-1.8-.8-3.7-2.2-5.6Z"/></svg>{_t(lang,`Échouement signalé par ${beachingCount} visiteur${beachingCount>1?"s":""}`,`Sargassum arrival reported by ${beachingCount} visitor${beachingCount>1?"s":""}`,`Llegada reportada por ${beachingCount} visitante${beachingCount>1?"s":""}`)}</>}
           </div>
           <div style={{marginTop:3,fontSize:10,color:"var(--sg-mid)"}}>
             {_t(lang,"Signalé au sol · 48 h · le verdict reste mesuré au satellite","Reported on-site · 48h · the verdict stays satellite-measured","Reportado in situ · 48h · el veredicto sigue medido por satélite")}
@@ -4178,33 +4273,14 @@ function ReliabilityScore({beachId,historyData,lang}){
    ═══════════════════════════════════════════════════════════════════════════ */
 /* ════════════════════════════════════════════════════════════════════════════
    PLAN-B « OÙ ALLER MAINTENANT » (feature SARGASSES #2, levier revenu) —
-   porté du design validé design/proto-planb-clean-nearby.html. Surface : la
-   fiche NEAR (BeachSheet) quand CETTE plage est chargée (avoid/moderate). Montre
-   les plages PROPRES les plus proches (data RÉELLE : status clean + haversine +
-   score 0-100), CTA « M'y emmener » → onBeachClick. Réduit l'angoisse « journée
-   gâchée ». A/B `pw_planb`. Vignette SVG déterministe (zéro innerHTML, zéro IA).
+   ⚠️ DÉPLACÉ vers `src/PlanBRail.jsx` (chunk LAZY, SG-CRO-AHA-002 P1). Pourquoi :
+   budget eager CI de 210 Ko gzip avec seulement 28 octets de marge mesurée —
+   aucune surface ne pouvait entrer dans le chemin critique. Le rail reste
+   identique (même design validé design/proto-planb-clean-nearby.html, CTA
+   « M'y emmener » → onBeachClick, data RÉELLE status clean + haversine +
+   score 0-100, vignette SVG déterministe) mais il est chargé sous Suspense au
+   moment d'afficher la fiche. Rollback d'exposition : `?planb=0` (PLANB_ON).
    ════════════════════════════════════════════════════════════════════════════ */
-function PlanBThumb({i}){
-  const palms=i%3===0?2:i%2===0?1:0
-  const pos=[{x:46,y:48},{x:120,y:46}]
-  return(
-    <svg viewBox="0 0 172 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"
-      style={{width:"100%",height:"100%",display:"block"}}>
-      <rect width="172" height="90" fill="#FFE9B0"/>
-      <circle cx="132" cy="22" r="13" fill="#FFF1C4"/>
-      <rect y="34" width="172" height="34" fill="#1c7fb0"/>
-      <rect y="33" width="172" height="2" fill="#fff" opacity=".5"/>
-      <path d="M0,62 Q86,56 172,62 L172,90 L0,90 Z" fill="#F2D9A0"/>
-      {Array.from({length:palms}).map((_,k)=>(
-        <g key={k} transform={`translate(${pos[k].x},${pos[k].y})`}>
-          <path d="M0,0 q-2,-14 -1,-26" stroke="#13514c" strokeWidth="3" fill="none"/>
-          <path d="M-1,-26 q-12,-2 -20,4 M-1,-26 q12,-2 20,4 M-1,-26 q-6,-9 -14,-12 M-1,-26 q6,-9 14,-12"
-            stroke="#1a6b5f" strokeWidth="2.4" fill="none" strokeLinecap="round"/>
-        </g>
-      ))}
-    </svg>
-  )
-}
 // Soft-ask géoloc CONTEXTUEL (échelle « molo ») — puce discrète déclenchée AU TAP,
 // jamais au load. Affichée seulement quand on n'a pas encore la position ET qu'elle a
 // une valeur évidente ici (distance d'une fiche, tri par proximité). Le prompt natif
@@ -4218,84 +4294,6 @@ function GeoSoftAsk({lang,onAsk,label,src,style}){
         color:"var(--sg-mid,#5A5A5A)",fontSize:12,fontWeight:600,fontFamily:"inherit",cursor:"pointer",lineHeight:1.1,...(style||{})}}>
       📍 {label||_t(lang,"Voir la distance","Show distance","Ver distancia")}
     </button>
-  )
-}
-function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBeachClick,onClose,onRequestGeo}){
-  // plages PROPRES proches : on prend les 3 plus PROCHES (ou meilleur score sans
-  // géoloc), puis on met la meilleure note en carte #1 (ruban « le + sûr »).
-  const clean=useMemo(()=>{
-    if(!beach||!allBeaches)return[]
-    const geo=!!(userPos&&beach.lat)
-    let list=allBeaches
-      .filter(b=>b.id!==beach.id&&b.island===beach.island&&b.status==="clean"&&b.lat&&b.lng)
-      .map(b=>({...b,_dist:geo?haversine(userPos.lat,userPos.lng,b.lat,b.lng):null}))
-    list.sort((a,b)=> geo ? (a._dist-b._dist) : ((b.score||0)-(a.score||0)))
-    list=list.slice(0,3)
-    list.sort((a,b)=>(b.score||0)-(a.score||0)) // best-first dans le rail
-    return list
-  },[beach?.id,allBeaches,userPos])
-  if(!clean.length)return null
-  // Observation satellite SEULE pour le badge EN DIRECT du rail (jamais updatedAt).
-  const fresh=(()=>{try{const ts=sargData?.erddapTimestamp;if(!ts)return null;const h=(Date.now()-new Date(ts).getTime())/3.6e6;if(!isSatelliteFresh12h(sargData))return null;return _t(lang,"EN DIRECT · il y a "+Math.max(1,Math.round(h))+" h","LIVE · "+Math.max(1,Math.round(h))+"h ago","EN VIVO · hace "+Math.max(1,Math.round(h))+" h")}catch(_){return null}})()
-  const card={scrollSnapAlign:"start",flex:"0 0 158px",borderRadius:14,overflow:"hidden",cursor:"pointer",
-    background:"var(--sg-card,#fff)",border:"1px solid var(--sg-border,rgba(13,13,13,.10))",
-    padding:0,textAlign:"left",fontFamily:"inherit",position:"relative",
-    boxShadow:"0 6px 18px -12px rgba(13,13,13,.4)"}
-  return(
-    <div style={{margin:"6px 0 16px",padding:"13px 13px 4px",borderRadius:18,
-      background:"linear-gradient(180deg,rgba(232,82,42,.07),rgba(232,82,42,.02))",
-      border:"1px solid rgba(232,82,42,.18)"}}>
-      <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:6,
-        fontSize:11,fontWeight:800,letterSpacing:".12em",textTransform:"uppercase",color:"#E8522A"}}>
-        <span style={{width:8,height:8,borderRadius:4,background:"#E8522A",animation:"pulse 2.6s ease-out infinite"}}/>
-        {_t(lang,"Sargasses sur ta plage aujourd'hui","Sargassum on your beach today","Sargazo en tu playa hoy")}
-      </div>
-      <h3 className="anton" style={{margin:"0 0 2px",fontSize:"clamp(19px,5vw,23px)",lineHeight:1.05,color:"var(--sg-ink)"}}>
-        {_t(lang,"Pas grave — ","It's ok — ","Tranquilo — ")}
-        <span style={{color:"#E8A800"}}>{_t(lang,clean.length+" plages propres",clean.length+" clean beaches",clean.length+" playas limpias")}</span>
-        {_t(lang," près de toi"," near you"," cerca de ti")}
-      </h3>
-      {fresh&&<div style={{fontSize:11.5,fontWeight:700,color:"var(--sg-mid,#5A5A5A)",margin:"0 0 10px"}}>{fresh}</div>}
-      {/* Soft-ask géoloc : sans position, le rail est trié par score → on propose de
-          trier par proximité (prompt natif au tap seulement). */}
-      {!userPos&&onRequestGeo&&<div style={{margin:"0 0 10px"}}>
-        <GeoSoftAsk lang={lang} onAsk={onRequestGeo} src="planb"
-          label={_t(lang,"Trier par distance","Sort by distance","Ordenar por distancia")}/>
-      </div>}
-      <div style={{display:"flex",gap:11,overflowX:"auto",scrollSnapType:"x mandatory",
-        padding:"2px 0 10px",margin:"0 -2px",WebkitOverflowScrolling:"touch",scrollbarWidth:"none"}}>
-        {clean.map((b,i)=>(
-          <button key={b.id} style={{...card}} aria-label={`${b.name} ${b.commune||""}, ${_t(lang,"propre","clean","limpia")}, score ${b.score}/100`}
-            onClick={()=>{track("sg_planb_pick",{from:beach.id,to:b.id,rank:i,dist:b._dist!=null?Math.round(b._dist):null});onBeachClick(b)}}>
-            <div style={{position:"relative",height:74,background:"#FFE9B0"}}>
-              <PlanBThumb i={i}/>
-              <span style={{position:"absolute",top:7,left:7,fontSize:9,fontWeight:800,letterSpacing:".06em",
-                color:"#120821",background:"#22C55E",borderRadius:6,padding:"3px 6px"}}>{_t(lang,"PROPRE","CLEAN","LIMPIA")}</span>
-              {i===0&&<span style={{position:"absolute",top:7,right:7,fontSize:9,fontWeight:800,letterSpacing:".04em",
-                color:"#1A2B26",background:"#FFC72C",borderRadius:6,padding:"3px 6px"}}>{_t(lang,"le + sûr","best pick","mejor")}</span>}
-            </div>
-            <div style={{padding:"9px 11px 11px"}}>
-              <div style={{fontSize:13.5,fontWeight:800,color:"var(--sg-ink)",lineHeight:1.15}}>{b.name}</div>
-              {b.commune&&<div style={{fontSize:11,color:"var(--sg-mid,#5A5A5A)",marginTop:2}}>{b.commune}</div>}
-              <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",marginTop:8}}>
-                <span style={{fontSize:11,fontWeight:700,color:"var(--sg-mid,#5A5A5A)"}}>
-                  {b._dist!=null?_t(lang,"vers "+Math.round(b._dist)+" km","~"+Math.round(b._dist)+" km away","a "+Math.round(b._dist)+" km")
-                    :(typeof b.drive==="number"?_t(lang,"env. "+b.drive+" min","~"+b.drive+" min","~"+b.drive+" min"):"")}
-                </span>
-                {typeof b.score==="number"&&<span style={{fontWeight:800,color:"#22C55E",fontSize:13}}>{b.score}<span style={{fontSize:10,opacity:.7,fontWeight:700}}>/100</span></span>}
-              </div>
-              <div style={{marginTop:9,fontSize:12,fontWeight:800,color:"#156a96"}}>{_t(lang,"M'y emmener","Take me there","Llévame")} →</div>
-            </div>
-          </button>
-        ))}
-        <button style={{...card,flex:"0 0 120px",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:8,
-          background:"transparent",border:"1px dashed rgba(13,13,13,.2)",boxShadow:"none",color:"var(--sg-mid,#5A5A5A)"}}
-          onClick={()=>{track("sg_planb_more",{from:beach.id});onClose&&onClose()}}>
-          <span style={{fontSize:22}}>🗺️</span>
-          <span style={{fontSize:11.5,fontWeight:700,textAlign:"center",padding:"0 8px"}}>{_t(lang,"Voir sur la carte","See on the map","Ver en el mapa")}</span>
-        </button>
-      </div>
-    </div>
   )
 }
 
@@ -4446,8 +4444,8 @@ export const COMIC={
   // sur un statut) · avoid #e8322a→corail #E8522A · sub #6b6478→mid #5A5A5A · blue→teal #009E8E.
   cream:"#fdf6e3", ink:"#0d0b14", sub:"#5A5A5A",
   clean:"#22C55E", moderate:"#B87A00", avoid:"#E8522A", loading:"#9a93a8",
-  orange:"#B87A00", blue:"#009E8E", violet:"#5b3a8e",
-  sunset:"radial-gradient(120% 75% at 82% 6%, rgba(255,138,77,.55), rgba(255,138,77,0) 50%), linear-gradient(168deg,#ff8a4d 0%,#8a4a8e 26%,#3e2470 58%,#1a1140 100%)",
+  orange:"#B87A00", blue:"#009E8E", violet:"#1A5852",
+  sunset:"radial-gradient(120% 75% at 82% 6%, rgba(255,138,77,.55), rgba(255,138,77,0) 50%), linear-gradient(168deg,#ff8a4d 0%,#155A5A 26%,#0B2230 58%,#08251F 100%)",
   gold:"linear-gradient(180deg,#FFE47A,#FFC72C)",
 }
 function comicStatusColor(st){return st==="clean"?COMIC.clean:st==="moderate"?COMIC.moderate:st==="avoid"?COMIC.avoid:COMIC.loading}
@@ -4473,6 +4471,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   const trk=(n,p)=>{try{(trackProp||track)(n,p)}catch(_){}}
   const weather=useWeather(beach)
   const sheetRef=useRef(null), backdropRef=useRef(null), startY=useRef(0), dragY=useRef(0), closingRef=useRef(false)
+  const closeBtnRef=useRef(null), prevFocusRef=useRef(null)
   const [showProof,setShowProof]=useState(false)
   // Correction terrain : signalements approuvés de cette plage (appliquent leur sens au verdict).
   const [terrainEvents,setTerrainEvents]=useState(null)
@@ -4504,14 +4503,11 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   },[beach?.id,sargData])
 
   const _satStatus=beach?.status||"_loading"
-  // Le niveau AFFICHÉ suit le terrain si un signalement approuvé < 48 h l'exige (beaching monte,
-  // cleanup baisse), sinon le satellite. Provenance nommée dans le bandeau ci-dessous → jamais
-  // « mesuré au satellite » sur un niveau terrain. Forecast J+1-7 (fcDays) reste 100 % satellite.
   const _terrainStatus=terrainDisplayStatus(beach?.status,terrainEvents)
-  const satelliteDecisionCurrent = isSatelliteFresh12h(sargData)
-  const status = _terrainStatus || (satelliteDecisionCurrent ? _satStatus : "_loading")
-  const sc = comicStatusColor(status)
-  const hasScore = satelliteDecisionCurrent && typeof beach?.score === "number"
+  const h=satelliteAgeHours(sargData),c=h!=null&&h<12,d=h!=null&&h>=12&&h<36
+  const status=_terrainStatus||((c||d)?_satStatus:"_loading")
+  const sc=comicStatusColor(status)
+  const hasScore=(c||d)&&typeof beach?.score==="number"
   const daypart=(()=>{try{const h=new Date().getHours();return h<12?"matin":h<18?"aprem":"soir"}catch(_){return "matin"}})()
 
   // ── Score count-up « tally » cartoon — anime 0 → score à l'ouverture de la fiche
@@ -4528,8 +4524,8 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   },[beach?.id,beach?.score])
 
     // ── Fraîcheur satellite (confiance) — seule l'observation ERDDAP fait foi.
-  const satAge = satelliteAgeHours(sargData)
-  const satFresh = satelliteDecisionCurrent
+  const satAge = h
+  const satFresh = c
   const satLabel = satAge == null
     ? _t(lang,"Observation satellite à vérifier","Satellite observation needs checking","Medición satelital por verificar")
     : satAge < 1
@@ -4538,9 +4534,11 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   const lastObservedStatusLabel = (ST[_satStatus] || ST._loading)[lang === "en" ? "le" : lang === "es" ? "les" : "l"]
   const V = status === "_loading"
     ? { big: _t(lang,"À vérifier","Check before deciding","Verificar antes de decidir"), when: satLabel, hl: _t(lang,"À vérifier","Check","Verificar") }
-    : _terrainStatus && !satelliteDecisionCurrent
-      ? { ...comicVerdict(status, lang, daypart), when: _t(lang,"signalement terrain récent","recent on-site report","reporte reciente en playa") }
-      : comicVerdict(status, lang, daypart)
+    : d && !_terrainStatus
+      ? { ...comicVerdict(status, lang, daypart), when: _t(lang,"Dernier statut observé","Last observed status","Último estatus observado") + " · " + satLabel }
+      : _terrainStatus && !c
+        ? { ...comicVerdict(status, lang, daypart), when: _t(lang,"signalement terrain récent","recent on-site report","reporte reciente en playa") }
+        : comicVerdict(status, lang, daypart)
 
 // ── Distance / lieu
   const distKm=(()=>{try{if(!userPos||!beach)return null;return haversine(userPos.lat,userPos.lng,beach.lat,beach.lng)}catch(_){return null}})()
@@ -4562,26 +4560,30 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
     return out.slice(0,4)
   },[status,weather,lang])
 
-  // ── Plan B : si avoid/moderate, plages PROPRES proches (réduit la frustration + maille SEO)
-  const planB=useMemo(()=>{
-    if(!satelliteDecisionCurrent||!beach||!allBeaches||status==="clean"||status==="_loading")return[]
-    // Plafond de distance : « plutôt y aller » n'a de sens que si c'est ATTEIGNABLE.
-    // Sur un grand marché (Floride : plages à 390 km), suggérer une plage à l'autre
-    // bout de l'État est inutile → on cache au-delà de 60 km (les petites îles MQ/GP
-    // restent toutes < 60 km, comportement inchangé).
-    return allBeaches.filter(b=>b.id!==beach.id&&b.island===beach.island&&b.status==="clean")
-      .map(b=>({...b,_d:haversine(beach.lat,beach.lng,b.lat,b.lng)}))
-      .filter(b=>b._d<=60)
-      .sort((a,b)=>a._d-b._d).slice(0,3)
-  },[beach?.id,allBeaches,status,satelliteDecisionCurrent])
-
   const requestClose=()=>{
     if(closingRef.current)return; closingRef.current=true
     try{sheetRef.current&&(sheetRef.current.style.transition="transform .26s cubic-bezier(.4,0,1,1)",sheetRef.current.style.transform="translateY(102%)")
       backdropRef.current&&(backdropRef.current.style.transition="opacity .26s ease",backdropRef.current.style.opacity="0")}catch(_){}
     setTimeout(()=>{closingRef.current=false;onClose&&onClose()},250)
   }
-  useEffect(()=>{const h=e=>{if(e.key==="Escape")requestClose()};document.addEventListener("keydown",h);return()=>document.removeEventListener("keydown",h)},[])
+  useEffect(()=>{
+    prevFocusRef.current=(typeof document!=="undefined"&&document.activeElement instanceof HTMLElement)?document.activeElement:null
+    const t=setTimeout(()=>{try{(closeBtnRef.current||sheetRef.current)?.focus?.()}catch(_){}},0)
+    const h=e=>{
+      if(e.key==="Escape"){e.preventDefault();requestClose();return}
+      if(e.key!=="Tab")return
+      const root=sheetRef.current
+      if(!root)return
+      const sel='a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+      const nodes=Array.prototype.filter.call(root.querySelectorAll(sel),el=>el.offsetParent!==null||el===document.activeElement)
+      if(!nodes.length){e.preventDefault();root.focus?.();return}
+      const first=nodes[0],last=nodes[nodes.length-1],a=document.activeElement
+      if(e.shiftKey){if(a===first||!root.contains(a)){e.preventDefault();last.focus()}}
+      else if(a===last){e.preventDefault();first.focus()}
+    }
+    document.addEventListener("keydown",h,true)
+    return()=>{clearTimeout(t);document.removeEventListener("keydown",h,true);try{prevFocusRef.current?.focus?.()}catch(_){}}
+  },[])
   // Drag-to-dismiss (seuil 10% hauteur écran — recherche Reanimated) + rubber-band
   // _swBlock : ne pas armer le swipe-close si un champ est focus (email/note) — fix
   // régression data-loss (audit UX) ; + garde scrollTop>5 (ne fight pas le scroll contenu).
@@ -4594,6 +4596,22 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
 
   if(!beach)return null
   const isFav=favorites&&favorites.includes(beach.id)
+  // SÉLECTION PLAN B — gate de fraîcheur P0 (BUG-2026-015) : `c` seul (< 12 h).
+  // Ce useMemo porte la condition de sécurité du contrat (jamais de recommandation
+  // sur observation périmée) ; le RENDU riche, unique et canonique, vit dans le
+  // chunk lazy PlanBRail.jsx — ce gate ne sert donc plus qu'à décider si le rail
+  // peut se monter.
+  const planB=useMemo(()=>{
+    if(!c||!beach||!allBeaches||status==="clean"||status==="_loading")return[]
+    // Plafond de distance : « plutôt y aller » n'a de sens que si c'est ATTEIGNABLE.
+    // Sur un grand marché (Floride : plages à 390 km), suggérer une plage à l'autre
+    // bout de l'État est inutile → on cache au-delà de 60 km (les petites îles MQ/GP
+    // restent toutes < 60 km, comportement inchangé).
+    return allBeaches.filter(b=>b.id!==beach.id&&b.island===beach.island&&b.status==="clean")
+      .map(b=>({...b,_d:haversine(beach.lat,beach.lng,b.lat,b.lng)}))
+      .filter(b=>b._d<=60)
+      .sort((a,b)=>a._d-b._d).slice(0,3)
+  },[beach?.id,allBeaches,status,c])
   const fcDays=(forecast||[]).slice(0,7)
   // Gating J+2→J+7 : la prévision publique ne porte que J+0/J+1. Le header annonce
   // « 7 jours » → pour le NON-premium on complète avec des barres CADENAS NEUTRES
@@ -4639,8 +4657,10 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         /* Classe SANS « cta » dans le nom : esquive le skin forcé .theme-comic
            [class*="cta"] qui imposait Anton+letter-spacing sur ce bouton. BIBLE : un
            SEUL Anton/écran = le nom de plage ; le CTA reste Bricolage 800. */
-        .bsc-gobtn{width:100%;text-align:center;font:800 17px/1 'Bricolage Grotesque',sans-serif;padding:16px;border-radius:16px;border:3px solid ${COMIC.ink};box-shadow:3px 3px 0 ${COMIC.ink};background:${COMIC.gold};color:${COMIC.ink};cursor:pointer;transition:transform .08s ease}
+        .bsc-gobtn{width:100%;text-align:center;font:800 17px/1 'Bricolage Grotesque',sans-serif;padding:16px;border-radius:16px;border:3px solid ${COMIC.ink};box-shadow:3px 3px 0 ${COMIC.ink};background:${COMIC.gold};color:${COMIC.ink};cursor:pointer;transition:transform .08s ease, box-shadow .08s ease}
+        .bsc-gobtn:hover{filter:brightness(1.02)}
         .bsc-gobtn:active{transform:translate(3px,3px);box-shadow:0 0 0 ${COMIC.ink}}
+        .bsc-gobtn:focus-visible,.bsc-sheet button:focus-visible{outline:3px solid #1b6bff;outline-offset:3px}
         /* iOS WebKit peint un fond BLANC natif sur tout <button> sans reset → fini le « blanc chelou » */
         .bsc-sheet button{-webkit-appearance:none;appearance:none;font-family:inherit}
         @media (prefers-reduced-motion:reduce){.bsc-chip,.bsc-bar,.bsc-row{animation:none!important}}
@@ -4655,6 +4675,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
       {/* bsc-fiche = cible EXCLUSIVE de la media query desktop ci-dessus (bsc-sheet est
           aussi la classe de l'overlay B2BModal — ne pas le clamp par ricochet) */}
       <div ref={sheetRef} className="bsc-sheet bsc-fiche" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
+        role="dialog" aria-modal="true" aria-label={beach?.name||_t(lang,"Détail plage","Beach details","Detalle de playa")} tabIndex={-1}
         style={{position:"fixed",left:0,right:0,bottom:0,zIndex:1050,maxHeight:"92svh",overflowY:"auto",overflowX:"hidden",
           background:COMIC.cream,backgroundImage:`radial-gradient(${COMIC.ink}0d 1.3px,transparent 1.5px)`,backgroundSize:"11px 11px",
           borderTop:`4px solid ${COMIC.ink}`,borderRadius:"26px 26px 0 0",boxShadow:"0 -12px 44px rgba(0,0,0,.42)",
@@ -4662,7 +4683,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
           animation:"bscUp .42s cubic-bezier(.16,1,.3,1) both",fontFamily:"'Bricolage Grotesque',system-ui,sans-serif"}}>
         {/* Grip + X visible (NN/g : jamais handle seul) */}
         <div style={{width:44,height:5,borderRadius:5,background:COMIC.ink,opacity:.32,margin:"2px auto 8px"}}/>
-        <button onClick={requestClose} aria-label={_t(lang,"Fermer","Close","Cerrar")}
+        <button ref={closeBtnRef} onClick={requestClose} aria-label={_t(lang,"Fermer","Close","Cerrar")}
           style={{position:"absolute",top:14,right:14,width:34,height:34,borderRadius:"50%",border:`2.5px solid ${COMIC.ink}`,background:"#fff",boxShadow:`2px 2px 0 ${COMIC.ink}`,color:COMIC.ink,cursor:"pointer",lineHeight:1,display:"flex",alignItems:"center",justifyContent:"center"}}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 
         {/* En-tête : nom + badge statut */}
@@ -4737,7 +4758,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         </div>
 
         {/* Les prévisions dépendent de la fraîcheur de l'observation source. */}
-        {satelliteDecisionCurrent ? (
+        {c ? (
           <>
         {/* PRÉVISIONS 7 j — la « valeur future » : aujourd'hui visible, le reste FLOUTÉ/verrouillé (teaser gate) */}
         <div style={{marginBottom:14}}>
@@ -4784,18 +4805,19 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
               : _t(lang,"Observation satellite trop ancienne : les prévisions sont masquées jusqu'à une nouvelle mesure.","Satellite observation is too old: forecasts are hidden until a new reading.","La observación satelital es demasiado antigua: el pronóstico se oculta hasta una nueva medición.")}</div>
           </div>
         )}
-        {satelliteDecisionCurrent&&weeklyData&&<ForecastCred weeklyData={weeklyData} lang={lang} sargData={sargData}/>}
-        {/* Plan B — où aller maintenant (avoid/moderate) */}
-        {planB.length>0&&<div className="bsc-card" style={{padding:"12px 14px",marginBottom:14,background:COMIC.cream}}>
-          <div style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.ink,marginBottom:9,display:"flex",alignItems:"center",gap:6}}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={COMIC.clean} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><path d="M12 22V12"/><path d="M12 12c0-4-3-7-8-6 2-3 8-4 8 1 0-5 6-4 8-1-5-1-8 2-8 6z"/><path d="M12 12c2-2 5-2 7 0M12 12c-2-2-5-2-7 0"/></svg>{_t(lang,"Plutôt y aller maintenant","Go here instead","Mejor ve aquí ahora")}</div>
-          <div style={{display:"flex",flexDirection:"column",gap:7}}>
-            {planB.map((b,i)=><button key={b.id} className="bsc-row" onClick={()=>{trk("sg_planb_pick",{from:beach.id,to:b.id,rank:i});onBeachClick&&onBeachClick(b)}}
-              style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,padding:"10px 12px",borderRadius:12,border:`2.5px solid ${COMIC.ink}`,background:"#fff",boxShadow:`2px 2px 0 ${COMIC.ink}`,cursor:"pointer",font:"800 13px/1 'Bricolage Grotesque'",color:COMIC.ink,textAlign:"left",animationDelay:(.1+i*.08)+"s"}}>
-              <span style={{display:"flex",alignItems:"center",gap:8,minWidth:0}}><i style={{width:9,height:9,borderRadius:"50%",background:COMIC.clean,flexShrink:0}}/><span style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{b.name}</span></span>
-              <span style={{color:COMIC.sub,font:"700 11px/1 'Bricolage Grotesque'",whiteSpace:"nowrap"}}>{Math.round(b._d)} km →</span></button>)}
-          </div>
-        </div>}
-
+        {c&&weeklyData&&<ForecastCred weeklyData={weeklyData} lang={lang} sargData={sargData}/>}
+        {/* PLAN-B « où aller maintenant » — rail canonique UNIQUE (chunk lazy
+            PlanBRail.jsx, hors budget eager). Gate fraîcheur P0 (BUG-2026-015) :
+            `c` = observation < 12 h SEULEMENT (via la sélection `planB` ci-dessous).
+            En `dated` (12–36 h) comme en stale (>36 h) AUCUNE recommandation
+            n'est publiée — un Plan B calculé sur une observation périmée
+            mentirait sur « maintenant ». */}
+        {PLANB_ON&&planB.length>0&&(status==="avoid"||status==="moderate")&&(
+          <Suspense fallback={null}>
+            <LazyPlanBPanel beach={beach} allBeaches={allBeaches} userPos={userPos} lang={lang}
+              sargData={sargData} onBeachClick={onBeachClick} onClose={onClose} onRequestGeo={onRequestGeo} track={trk}/>
+          </Suspense>
+        )}
         {/* Signaler — l'utilisateur sur place corrige le satellite (l'échoué n'est pas vu du ciel).
             Alimente _communityOverride (« terrain prime », seuil ≥3). */}
         <BeachReport beach={beach} lang={lang} communityReports={communityReports}/>
@@ -4880,11 +4902,10 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
   // série). Additif (control = fiche inchangée), une fois par plage par jour.
   // ?verdictguess=1/0 force en QA. Funnel premium en aval segmentable par bras.
   const verdictGuess=(()=>{try{const q=window.location.search;if(/[?&]verdictguess=1/.test(q))return true;if(/[?&]verdictguess=0/.test(q))return false;return false}catch(_){return false}})()
-  // A/B `pw_planb` : feature #2 « où aller maintenant » — quand CETTE plage est
-  // chargée (avoid/moderate), rail des plages PROPRES proches (data réelle).
-  // Additif (control = fiche inchangée), ?planb=1/0 force en QA. Réduit l'angoisse
-  // « journée gâchée » au moment vécu ; chaque pick = sg_planb_pick (segmentable).
-  const pwPlanb=(()=>{try{const q=window.location.search;if(/[?&]planb=1/.test(q))return true;if(/[?&]planb=0/.test(q))return false;return false}catch(_){return false}})()
+  // A/B `pw_planb` : feature #2 « où aller maintenant » — flag DÉSORMAIS AU NIVEAU
+  // MODULE (PLANB_ON) : la fiche vivante (BeachSheetComic) et ce filet de sécurité
+  // doivent partager exactement le même état. ON par défaut, rollback ?planb=0.
+  // Réduit l'angoisse « journée gâchée » au moment vécu ; chaque pick = sg_planb_pick.
   // A/B `pw_h2s` : badge Indice santé/H2S GRADUÉ (feature #4, le standout) — libre,
   // toujours visible, panneau dépliable + alerte santé Premium. Remplace le warning
   // binaire (control = warning sur avoid uniquement). ?h2s=1/0 force en QA.
@@ -4945,10 +4966,26 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
   }
 
   // Escape key to close
+  // Dialog a11y : focus initial, Escape, Tab trap, restauration focus au close.
+  const closeBtnRef=useRef(null)
+  const prevFocusRef=useRef(null)
   useEffect(()=>{
-    const h=e=>{if(e.key==="Escape")requestClose()}
-    document.addEventListener("keydown",h)
-    return()=>document.removeEventListener("keydown",h)
+    prevFocusRef.current=(typeof document!=="undefined"&&document.activeElement instanceof HTMLElement)?document.activeElement:null
+    const t=setTimeout(()=>{try{(closeBtnRef.current||sheetRef.current)?.focus?.()}catch(_){}},0)
+    const h=e=>{
+      if(e.key==="Escape"){e.preventDefault();requestClose();return}
+      if(e.key!=="Tab")return
+      const root=sheetRef.current
+      if(!root)return
+      const sel='a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+      const nodes=Array.prototype.filter.call(root.querySelectorAll(sel),el=>el.offsetParent!==null||el===document.activeElement)
+      if(!nodes.length){e.preventDefault();root.focus?.();return}
+      const first=nodes[0],last=nodes[nodes.length-1],a=document.activeElement
+      if(e.shiftKey){if(a===first||!root.contains(a)){e.preventDefault();last.focus()}}
+      else if(a===last){e.preventDefault();first.focus()}
+    }
+    document.addEventListener("keydown",h,true)
+    return()=>{clearTimeout(t);document.removeEventListener("keydown",h,true);try{prevFocusRef.current?.focus?.()}catch(_){}}
   },[onClose])
 
   const wazeUrl=`https://waze.com/ul?ll=${beach.lat},${beach.lng}&navigate=yes`
@@ -4991,7 +5028,7 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
         }
         requestClose()
       }}/>
-      <div className="sheet" ref={sheetRef}
+      <div className="sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label={beach?.name||_t(lang,"Détail plage","Beach details","Detalle de playa")} tabIndex={-1}
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
         <div className="sheet-handle"/>
 
@@ -5021,7 +5058,7 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
             background:`radial-gradient(ellipse at 50% 100%, ${(ST[beach.status]||ST._loading).c}22 0%, transparent 70%)`,
             pointerEvents:"none"}}/>
           {/* Close button */}
-          <button onClick={requestClose} aria-label={_t(lang,"Fermer","Close","Cerrar")} style={{position:"absolute",top:12,right:12,
+          <button ref={closeBtnRef} onClick={requestClose} aria-label={_t(lang,"Fermer","Close","Cerrar")} style={{position:"absolute",top:12,right:12,
             width:44,height:44,borderRadius:22,
             background:"rgba(0,0,0,.3)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)",
             border:"1px solid rgba(255,255,255,.15)",color:"#fff",fontSize:16,cursor:"pointer",
@@ -5095,10 +5132,15 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
           </p>
 
           {/* PLAN-B « où aller maintenant » — quand CETTE plage est chargée
-              (avoid/moderate), rail des plages propres proches. A/B pw_planb. */}
-          {pwPlanb&&(beach.status==="avoid"||beach.status==="moderate")&&(
-            <PlanBPanel beach={beach} allBeaches={allBeaches} userPos={userPos} lang={lang}
-              sargData={sargData} onBeachClick={onBeachClick} onClose={onClose} onRequestGeo={onRequestGeo}/>
+              (avoid/moderate), rail des plages propres proches (data réelle). Chargé
+              LAZY (chunk PlanBRail.jsx) sous Suspense pour rester hors du budget eager.
+              Même gate que la fiche vivante : PLANB_ON + fraîcheur < 12 h (P0
+              BUG-2026-015) — pas de recommandation sur observation périmée. */}
+          {PLANB_ON&&isSatelliteFresh12h(sargData)&&(beach.status==="avoid"||beach.status==="moderate")&&(
+            <Suspense fallback={null}>
+              <LazyPlanBPanel beach={beach} allBeaches={allBeaches} userPos={userPos} lang={lang}
+                sargData={sargData} onBeachClick={onBeachClick} onClose={onClose} onRequestGeo={onRequestGeo}/>
+            </Suspense>
           )}
 
           {/* v3.1 Beach Score 0-100 — editorial aurora card echoing the home hero.
@@ -5321,7 +5363,7 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
               onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();track("sg_forecast_teaser_click",{beach_id:beach.id,tomorrow:forecast[1].status});onPremiumClick("forecast_teaser")}}}
               role="button" tabIndex={0}
               style={{padding:"14px 16px",borderRadius:16,marginBottom:12,cursor:"pointer",
-                background:"linear-gradient(135deg,#190c2c,#142824)",
+                background:"linear-gradient(135deg,#0B2230,#142824)",
                 border:"1px solid rgba(232,168,0,.2)",
                 display:"flex",alignItems:"center",gap:14,
                 boxShadow:"0 4px 20px rgba(0,0,0,.12)",
@@ -5848,7 +5890,7 @@ function BeachListView({beaches,onBeachClick,favorites,lang,imageMap,sargData,on
   return(
     <div style={{height:"100%",overflowY:"auto",overflowX:"hidden",
       paddingTop:"calc(var(--sg-header-offset,108px) + env(safe-area-inset-top,0px))",paddingBottom:"calc(70px + env(safe-area-inset-bottom,12px))",
-      background:"radial-gradient(120% 78% at 72% 0%, rgba(201,126,58,.28), rgba(242,176,94,.08) 42%, transparent 66%), linear-gradient(180deg,#0B2230 0%,#103029 40%,#120821 100%)",
+      background:"radial-gradient(120% 78% at 72% 0%, rgba(201,126,58,.28), rgba(242,176,94,.08) 42%, transparent 66%), linear-gradient(180deg,#0B2230 0%,#103029 40%,#0B2230 100%)",
       color:"#fff",maxWidth:600,margin:"0 auto"}}>
       {/* Editorial kicker — couleurs via tokens thème (lisible papier comic + sombre) */}
       <div style={{padding:"10px 20px 8px",display:"flex",alignItems:"baseline",gap:8}}>
@@ -6186,7 +6228,7 @@ function Onboarding({onDone,island="mq",lang="fr"}){
             <span style={{fontSize:12,fontWeight:700,color:C.ink}}>
               <em style={{fontStyle:"normal",color:C.amber,fontWeight:700}}>
                 {IS_NEW_REGION?(REGION.primaryLang==="es"?`${REGION.beaches.length} playas`:`${REGION.beaches.length} beaches`):isMQ?"53 plages":"83 plages"}
-              </em> {_t(lang,"surveillées en temps réel","monitored live","monitoreadas en vivo")}
+              </em> {_t(lang,"surveillées par satellite","monitored by satellite","monitoreadas por satélite")}
             </span>
           </div>
           <div style={{fontFamily:"'Anton',sans-serif",fontSize:"clamp(20px,5.5vw,26px)",lineHeight:1,
@@ -6195,7 +6237,7 @@ function Onboarding({onDone,island="mq",lang="fr"}){
             <span style={{color:C.red}}>{_t(lang,"Rouge","Red","Rojo")}</span> = {_t(lang,"sargasses","sargassum","sargazo")}.
           </div>
           <p style={{fontSize:13,color:C.mid,margin:"0 0 12px",lineHeight:1.5}}>
-            {_t(lang,"Touche une plage sur la carte pour voir son état en temps réel.","Tap a beach on the map to see real-time conditions.","Toca una playa en el mapa para ver su estado en tiempo real.")}
+            {_t(lang,"Touche une plage sur la carte pour voir son état mesuré au satellite.","Tap a beach on the map to see its latest satellite-measured status.","Toca una playa en el mapa para ver su estado medido por satélite.")}
           </p>
           <div style={{display:"flex",gap:8}}>
             <button onClick={()=>setStep(1)} style={{
@@ -6256,7 +6298,7 @@ function BeachPicker({island,allBeaches,onSelect,lang,userPos,onDismiss}){
     <div onClick={e=>{if(e.target===e.currentTarget&&onDismiss)onDismiss()}} style={{
       position:"absolute",top:0,left:0,right:0,bottom:0,zIndex:750,
       display:"flex",flexDirection:"column",
-      background:"linear-gradient(180deg,#190c2c 0%,#120821 100%)",
+      background:"linear-gradient(180deg,#0B2230 0%,#0B2230 100%)",
       animation:"fadeIn .3s ease",overflowX:"hidden",overflowY:"auto",
     }}>
       {/* Ambient orbs */}
@@ -6717,7 +6759,7 @@ function HeroReco({allBeaches,sargData,island,lang,userPos,onBeachClick,communit
               textDecorationColor:"rgba(0,0,0,.2)",textUnderlineOffset:2,
             }}
           >
-            {_t(lang,"Alertes en direct aussi ? Voir Premium →","Want live alerts too? See Premium →","¿Quieres alertas en vivo también? Ver Premium →")}
+            {_t(lang,"Alertes satellite aussi ? Voir Premium →","Want satellite alerts too? See Premium →","¿Quieres alertas satelitales también? Ver Premium →")}
           </button>
         )}
       </div>
@@ -7505,7 +7547,7 @@ const Header = React.memo(function Header({island,onIslandChange,lang,onLangTogg
   const isLive=dataSource==="erddap-live"&&isSatelliteFresh12h({erddapTimestamp:updatedAt})
   const fresh=isLive?formatFreshness(updatedAt,lang):null
   const liveLbl=isLive
-    ?_t(lang,"EN DIRECT","LIVE","EN DIRECTO")
+    ?_t(lang,"Observation du jour","Today's observation","Observación del día")
     :_t(lang,"vérification en cours","verification in progress","verificación en curso")
   // Recette comic : segments via classes scopées .sg-seg/.sg-live/.sg-iso/.sg-util
   // (contour ink 2.5px + pop-1 dure, 0 blur) — bat le thème comic !important.
@@ -7538,7 +7580,7 @@ const Header = React.memo(function Header({island,onIslandChange,lang,onLangTogg
           sinon « vérification en cours » — jamais la republication updatedAt). */}
       <a href="https://marine.copernicus.eu" target="_blank" rel="noopener noreferrer"
         onClick={()=>track("sg_live_badge_click",{source:dataSource})}
-        className="sg-seg sg-live" aria-label={_t(lang,"Données en direct","Live data","Datos en vivo")}>
+        className="sg-seg sg-live" aria-label={_t(lang,"Données satellite","Satellite data","Datos satelitales")}>
           <span className="sg-live-dot" aria-hidden="true">
             {isLive&&<span className="sg-live-halo"/>}
             <i/>
@@ -7797,7 +7839,7 @@ function ScoreReveal({beach,lang}){
         <div style={{height:8,borderRadius:99,overflow:"hidden",position:"relative",
           background:"linear-gradient(90deg,#16A34A 0%,#16A34A 18.75%,#E07800 18.75%,#E07800 50%,#E8522A 50%)"}}>
           <div style={{position:"absolute",top:-2,bottom:-2,width:3,borderRadius:2,
-            background:"#120821",left:`calc(${pct.toFixed(1)}% - 1px)`,
+            background:"#0B2230",left:`calc(${pct.toFixed(1)}% - 1px)`,
             boxShadow:"0 0 0 2px #fff"}}/>
         </div>
         <div style={{display:"flex",justifyContent:"space-between",fontSize:9,
@@ -7938,7 +7980,7 @@ function CaptureGateModal({lang,onSubmit,onClose,onPay,beach}){
             <button type="submit" disabled={busy} className="sg-paygold" style={{
               position:"absolute",right:6,top:6,bottom:6,
               width:44,borderRadius:999,border:PAY_CAPTURE_ONLY?"2px solid #0d0b14":"none",cursor:busy?"wait":"pointer",
-              background:PAY_CAPTURE_ONLY?"#ffd23f":"linear-gradient(135deg,#3fd07f,#5b3a8e)",
+              background:PAY_CAPTURE_ONLY?"#ffd23f":"linear-gradient(135deg,#3fd07f,#1A5852)",
               display:"flex",alignItems:"center",justifyContent:"center",
               boxShadow:PAY_CAPTURE_ONLY?"2px 2px 0 #0d0b14":"0 2px 10px rgba(59,167,160,.4)",
               opacity:busy?0.6:1}}>
@@ -8258,7 +8300,7 @@ function InlineEmailCapture({lang,beachName,source="inline_beach"}){
     ]
     return(
       <div style={{margin:"0 0 12px",padding:"16px",borderRadius:16,
-        background:"linear-gradient(135deg,#190c2c,#142824)",border:"1px solid rgba(255,199,44,.18)"}}>
+        background:"linear-gradient(135deg,#0B2230,#142824)",border:"1px solid rgba(255,199,44,.18)"}}>
         <div style={{fontSize:13.5,fontWeight:800,color:C.green,marginBottom:12,display:"flex",alignItems:"center",gap:7}}>
           <span style={{fontSize:18}}>✅</span>{_t(lang,"La veille est lancée.","Your watch is on.","La vigilancia empezó.")}
         </div>
@@ -8282,7 +8324,7 @@ function InlineEmailCapture({lang,beachName,source="inline_beach"}){
   }
   if(submitted)return(
     <div style={{margin:"0 0 12px",padding:"14px 16px",borderRadius:16,
-      background:"linear-gradient(135deg,#190c2c,#142824)",
+      background:"linear-gradient(135deg,#0B2230,#142824)",
       textAlign:"center",fontSize:13,fontWeight:600,color:C.green}}>
       <span style={{fontSize:20,display:"block",marginBottom:4}}>✅</span>
       {_t(lang,"C'est fait ! Premier email dans 3 jours.","You're in! First email in 3 days.","¡Listo! Primer email en 3 días.")}
@@ -8297,7 +8339,7 @@ function InlineEmailCapture({lang,beachName,source="inline_beach"}){
     ]
     return(
       <div style={{margin:"0 0 12px",padding:"15px 16px",borderRadius:16,
-        background:"linear-gradient(135deg,#190c2c,#142824)",
+        background:"linear-gradient(135deg,#0B2230,#142824)",
         border:"1px solid rgba(255,199,44,.2)",position:"relative",overflow:"hidden"}}>
         <div style={{position:"absolute",top:"-60%",right:"-15%",width:"55%",height:"220%",
           background:"radial-gradient(ellipse,rgba(255,199,44,.08) 0%,transparent 70%)",pointerEvents:"none"}}/>
@@ -8345,7 +8387,7 @@ function InlineEmailCapture({lang,beachName,source="inline_beach"}){
   }
   return(
     <div style={{margin:"0 0 12px",padding:"14px 16px",borderRadius:16,
-      background:"linear-gradient(135deg,#190c2c,#142824)",
+      background:"linear-gradient(135deg,#0B2230,#142824)",
       border:"1px solid rgba(255,255,255,.08)",position:"relative",overflow:"hidden"}}>
       {/* Ambient glow */}
       <div style={{position:"absolute",top:"-50%",left:"-20%",width:"60%",height:"200%",
@@ -8918,7 +8960,7 @@ function AlertCapture({beach,lang}){
         value={email} onChange={e=>setEmail(e.target.value)}
         style={{flex:1,minWidth:0,padding:"11px 13px",borderRadius:14,fontSize:16,fontFamily:"inherit",
           border:"1px solid var(--sg-line,rgba(0,0,0,.15))",background:"var(--sg-card,#fff)",color:"var(--sg-ink,#1A2B26)"}}/>
-      <button type="submit" disabled={busy} style={{flexShrink:0,background:"#FFC72C",color:"#120821",border:"none",cursor:busy?"wait":"pointer",
+      <button type="submit" disabled={busy} style={{flexShrink:0,background:"#FFC72C",color:"#0D0D0D",border:"none",cursor:busy?"wait":"pointer",
         fontFamily:"inherit",fontWeight:800,fontSize:13,padding:"11px 14px",borderRadius:14,opacity:busy?0.6:1}}>{busy?"…":"OK"}</button>
     </form>
   )
@@ -8934,7 +8976,7 @@ function AlertCapture({beach,lang}){
 function MethodScene(){
   return(
     <div aria-hidden style={{borderRadius:20,overflow:"hidden",border:"1px solid rgba(255,255,255,.09)",
-      background:"linear-gradient(180deg,#0C1D21 0%,#120821 100%)"}}>
+      background:"linear-gradient(180deg,#0C1D21 0%,#0B2230 100%)"}}>
       <svg viewBox="0 0 560 300" style={{display:"block",width:"100%",height:"auto"}}>
         <style>{`
 .sgms-sat{animation:sgmsOrbit 26s linear 1 both}
@@ -8981,8 +9023,8 @@ function MethodScene(){
         <g className="sgms-sat">
           <g transform="translate(0,34)">
             <rect x="-9" y="-5" width="18" height="10" rx="2" fill="#E8EDF2"/>
-            <rect x="-26" y="-3" width="14" height="6" rx="1" fill="#5b3a8e"/>
-            <rect x="12" y="-3" width="14" height="6" rx="1" fill="#5b3a8e"/>
+            <rect x="-26" y="-3" width="14" height="6" rx="1" fill="#C9971F"/>
+            <rect x="12" y="-3" width="14" height="6" rx="1" fill="#C9971F"/>
             <polygon className="sgms-beam" points="-6,6 6,6 26,166 -26,166" fill="url(#sgmsBeamG)"/>
           </g>
         </g>
@@ -9004,10 +9046,10 @@ function MethodScene(){
         <g transform="translate(316,214)"><use href="#sgmsSarg" transform="scale(.85)"/></g>
         {/* écho radar sur le radeau détecté (continuité avec le film Sentinel-6)
             + l'étiquette de mesure — la détection rendue visible */}
-        <circle className="sgms-echo1" cx="316" cy="214" r="9" fill="none" stroke="#5b3a8e" strokeWidth="1.6"/>
-        <circle className="sgms-echo2" cx="316" cy="214" r="9" fill="none" stroke="#5b3a8e" strokeWidth="1.3"/>
+        <circle className="sgms-echo1" cx="316" cy="214" r="9" fill="none" stroke="#1A5852" strokeWidth="1.6"/>
+        <circle className="sgms-echo2" cx="316" cy="214" r="9" fill="none" stroke="#1A5852" strokeWidth="1.3"/>
         <g transform="translate(316,182)">
-          <rect x="-29" y="-10" width="58" height="17" rx="8.5" fill="rgba(10,23,20,.88)" stroke="#5b3a8e" strokeWidth="1"/>
+          <rect x="-29" y="-10" width="58" height="17" rx="8.5" fill="rgba(10,23,20,.88)" stroke="#C9971F" strokeWidth="1"/>
           <text x="0" y="3" textAnchor="middle" fontFamily="ui-monospace,monospace" fontSize="9.5" fontWeight="700" fill="#3fd07f">AFAI 0.42</text>
         </g>
         {/* plage : langue de sable + palmier + ramasseur au râteau */}
@@ -9038,7 +9080,7 @@ function MethodScene(){
         <circle className="sgms-ping" cx="497" cy="96" r="16" fill="none" stroke="#FFC72C" strokeWidth="2"/>
         <g>
           <rect x="473" y="84" width="48" height="24" rx="12" fill="#FFC72C"/>
-          <path d="M487 96 L494 102 L508 89" stroke="#120821" strokeWidth="3.2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M487 96 L494 102 L508 89" stroke="#0D0D0D" strokeWidth="3.2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
         </g>
       </svg>
     </div>
@@ -9052,7 +9094,7 @@ function MethodScene(){
 function AlertScene(){
   return(
     <div aria-hidden style={{borderRadius:20,overflow:"hidden",border:"1px solid rgba(255,255,255,.09)",
-      background:"linear-gradient(180deg,#0C1D21 0%,#120821 100%)"}}>
+      background:"linear-gradient(180deg,#0C1D21 0%,#0B2230 100%)"}}>
       <svg viewBox="0 0 560 240" style={{display:"block",width:"100%",height:"auto"}}>
         <style>{`
 .sgas-notif{animation:sgasNotif 9s cubic-bezier(.22,1,.36,1) 1 both}
@@ -9106,7 +9148,7 @@ function AlertScene(){
         </g>
         <g className="sgas-ok">
           <circle cx="468" cy="96" r="15" fill="#FFC72C"/>
-          <path d="M461 96 L466 101 L476 90" stroke="#120821" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M461 96 L466 101 L476 90" stroke="#0D0D0D" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
         </g>
       </svg>
     </div>
@@ -9175,7 +9217,7 @@ function SatelliteFilm({lang}){
       <span style={{position:"absolute",top:12,left:14,display:"inline-flex",alignItems:"center",gap:6,
         fontSize:10,fontWeight:700,letterSpacing:".1em",color:"#fff",background:"rgba(10,23,20,.5)",
         border:"1px solid rgba(255,255,255,.18)",padding:"4px 10px",borderRadius:999}}>
-        <span style={{width:6,height:6,borderRadius:"50%",background:"#5b3a8e",boxShadow:"0 0 7px #5b3a8e"}}/>
+        <span style={{width:6,height:6,borderRadius:"50%",background:"#1A5852",boxShadow:"0 0 7px #1A5852"}}/>
         SENTINEL-6 · COPERNICUS
       </span>
       <div style={{position:"absolute",left:14,right:14,bottom:10,display:"flex",alignItems:"flex-end",
@@ -9285,7 +9327,7 @@ function SceneWipe({label,onDone}){
       `}</style>
       {/* LE PLAN : descente orbite → golden-hour (le monde se révèle, pas un cut sec) */}
       <div style={{position:"absolute",inset:0,animation:"sgwScene .86s ease-out forwards",
-        background:"linear-gradient(180deg,#04090B 0%,#120821 24%,#155A5A 56%,#C97E3A 84%,#F2B05E 100%)"}}>
+        background:"linear-gradient(180deg,#04090B 0%,#0B2230 24%,#155A5A 56%,#C97E3A 84%,#F2B05E 100%)"}}>
         <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" style={{position:"absolute",inset:0,width:"100%",height:"100%"}}>
           {[[80,60],[220,92],[360,50],[540,80],[680,56],[150,150],[470,120],[620,100],[300,180]].map((s,i)=>(<circle key={i} cx={s[0]} cy={s[1]} r="1.4" fill="#fff" opacity=".5"/>))}
           <line x1="-40" y1="438" x2="840" y2="438" stroke="#FFD884" strokeWidth="2" strokeDasharray="3 13" opacity=".4"/>
@@ -9294,7 +9336,7 @@ function SceneWipe({label,onDone}){
       </div>
       {/* LE VEILLEUR DESCEND (du satellite à l'eau) — le mouvement de caméra */}
       <div style={{position:"absolute",left:"50%",top:0,marginLeft:-30,animation:"sgwSat .86s cubic-bezier(.4,0,.3,1) forwards"}}>
-        <svg width="60" height="60" viewBox="0 0 64 64" style={{display:"block",overflow:"visible"}}>{miVeil(32,32,"#5b3a8e","#3fd07f")}</svg>
+        <svg width="60" height="60" viewBox="0 0 64 64" style={{display:"block",overflow:"visible"}}>{miVeil(32,32,"#1A5852","#3fd07f")}</svg>
       </div>
       {/* faisceau qui balaie */}
       <div style={{position:"absolute",top:0,bottom:0,left:0,width:"13vw",
@@ -9468,9 +9510,9 @@ function HeroScene(){
           </g>}
           {/* le satellite veille (continuité ScrollStory) */}
           <g transform="translate(474,78) scale(.62)">
-            <rect x="-26" y="-3" width="15" height="7" rx="1.5" fill="#5b3a8e"/>
-            <rect x="11" y="-3" width="15" height="7" rx="1.5" fill="#5b3a8e"/>
-            <rect x="-10" y="-9" width="20" height="17" rx="2.5" fill="#5b3a8e"/>
+            <rect x="-26" y="-3" width="15" height="7" rx="1.5" fill="#C9971F"/>
+            <rect x="11" y="-3" width="15" height="7" rx="1.5" fill="#C9971F"/>
+            <rect x="-10" y="-9" width="20" height="17" rx="2.5" fill="#C9971F"/>
             <rect x="-10" y="-9" width="20" height="6" rx="2.5" fill="#FFC72C"/>
           </g>
           <polygon points="470,90 478,90 452,318 420,318" fill="url(#sghCol)" opacity={t.beam}/>
@@ -9491,17 +9533,17 @@ function HeroScene(){
           <g className="sgh-mat" style={{animationDelay:"-3.5s"}}>
             <g transform="translate(452,334) scale(.55)" opacity=".9"><use href="#sghSarg"/></g>
             <g className="sgst-ring" style={{transformBox:"fill-box",transformOrigin:"center"}}>
-              <circle cx="452" cy="334" r="11" fill="none" stroke="#5b3a8e" strokeWidth="1.5"/>
+              <circle cx="452" cy="334" r="11" fill="none" stroke="#1A5852" strokeWidth="1.5"/>
             </g>
             <g className="sgst-ring2" style={{transformBox:"fill-box",transformOrigin:"center"}}>
-              <circle cx="452" cy="334" r="11" fill="none" stroke="#5b3a8e" strokeWidth="1.2"/>
+              <circle cx="452" cy="334" r="11" fill="none" stroke="#1A5852" strokeWidth="1.2"/>
             </g>
           </g>
           {/* un banc de sargasse arrive du large — repéré par le satellite (jour + golden) */}
           {t.boat&&<g className="sgh-arrive">
             <g transform="translate(498,328) scale(.62)" opacity=".9"><use href="#sghSarg"/></g>
             <g transform="translate(536,320) scale(.44)" opacity=".7"><use href="#sghSarg"/></g>
-            <g className="sgst-ring" style={{transformBox:"fill-box",transformOrigin:"center"}}><circle cx="498" cy="328" r="13" fill="none" stroke="#5b3a8e" strokeWidth="1.4"/></g>
+            <g className="sgst-ring" style={{transformBox:"fill-box",transformOrigin:"center"}}><circle cx="498" cy="328" r="13" fill="none" stroke="#1A5852" strokeWidth="1.4"/></g>
           </g>}
           {/* le bateau de collecte travaille (jour + golden) */}
           {t.boat&&<g className="sgst-bob">
@@ -9531,8 +9573,8 @@ function HeroScene(){
           </g>
           {/* poissons qui sautent hors de l'eau (jour + golden) */}
           {t.boat&&<>
-            <g transform="translate(414,340)"><g className="sgh-fish"><path d="M-8 0 Q0 -5 8 0 Q0 5 -8 0 Z" fill="#6FD8CC"/><path d="M8 0 l5 -4 0 8 Z" fill="#5b3a8e"/><circle cx="3" cy="-1.4" r=".9" fill="#120821"/></g></g>
-            <g transform="translate(356,350) scale(.82)"><g className="sgh-fish" style={{animationDelay:"-2.4s"}}><path d="M-8 0 Q0 -5 8 0 Q0 5 -8 0 Z" fill="#8AE4D8"/><path d="M8 0 l5 -4 0 8 Z" fill="#5b3a8e"/></g></g>
+            <g transform="translate(414,340)"><g className="sgh-fish"><path d="M-8 0 Q0 -5 8 0 Q0 5 -8 0 Z" fill="#6FD8CC"/><path d="M8 0 l5 -4 0 8 Z" fill="#C9971F"/><circle cx="3" cy="-1.4" r=".9" fill="#0D0D0D"/></g></g>
+            <g transform="translate(356,350) scale(.82)"><g className="sgh-fish" style={{animationDelay:"-2.4s"}}><path d="M-8 0 Q0 -5 8 0 Q0 5 -8 0 Z" fill="#8AE4D8"/><path d="M8 0 l5 -4 0 8 Z" fill="#C9971F"/></g></g>
           </>}
         </g>
 
@@ -9548,7 +9590,7 @@ function HeroScene(){
             <line x1="300" y1="466" x2="306" y2="508" stroke="#7A4A1E" strokeWidth="3.5"/>
             <path d="M268 472 A36 36 0 0 1 334 464 Z" fill="#E8522A"/>
             <path d="M268 472 L334 464" stroke="#B83A1A" strokeWidth="2"/>
-            <rect x="320" y="504" width="26" height="8" rx="3" transform="rotate(-6 320 504)" fill="#5b3a8e" opacity=".85"/>
+            <rect x="320" y="504" width="26" height="8" rx="3" transform="rotate(-6 320 504)" fill="#C9971F" opacity=".85"/>
           </g>}
           <g fill="none" stroke={t.frond} strokeWidth="9" strokeLinecap="round">
             <path d="M502 436 Q466 416 428 422"/><path d="M502 436 Q472 400 440 392"/>
@@ -9631,7 +9673,7 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
     {k:"photo",label:T("Photos & Reels","Photos & Reels","Fotos & Reels"),g:["#F2B860","#C97E3A"]},
     {k:"meet",label:T("Rencontrer","Meet up","Conocer"),g:["#F2A968","#D9646E"]},
     {k:"family",label:T("Famille","Family","Familia"),g:["#7FC3A6","#2E8B6B"]},
-    {k:"escape",label:T("S'évader","Escape","Evadir"),g:["#9B8BE0","#5B4B9E"]},
+    {k:"escape",label:T("S'évader","Escape","Evadir"),g:["#3FD07F","#1A5852"]},
   ]
   const vibeLabel=(VIBES.find(v=>v.k===vibe)||{}).label||""
   const statusCol=b=>b.status==="clean"?"#FFC72C":b.status==="moderate"?"#F59E0B":"#E8522A"
@@ -9693,7 +9735,7 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
   const distTxt=b=>{if(!userPos||!b.lat)return b.drive!=null?`${b.drive} min`:"";const km=haversine(userPos.lat,userPos.lng,b.lat,b.lng);return US_UNITS?`${Math.max(1,Math.round(km*0.621))} mi`:`${Math.max(1,Math.round(km))} km`}
   return(
     <div role="dialog" aria-modal="true" aria-label={T("Trouve ta plage","Find your beach","Encuentra tu playa")} style={{position:"fixed",inset:0,zIndex:1050,
-      background:"#120821",overflowY:"auto",overflowX:"hidden",overscrollBehavior:"contain",WebkitOverflowScrolling:"touch",animation:"fadeIn .35s ease-out",
+      background:"#0B2230",overflowY:"auto",overflowX:"hidden",overscrollBehavior:"contain",WebkitOverflowScrolling:"touch",animation:"fadeIn .35s ease-out",
       opacity:exiting?0:1,transform:exiting?"scale(1.04)":"none",
       transition:"opacity .3s ease,transform .3s cubic-bezier(.22,1,.36,1)"}}>
       <style>{`
@@ -9741,14 +9783,14 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
       </div>
       <div aria-hidden style={{position:"absolute",inset:0,pointerEvents:"none",transition:"background .5s ease",
         background:stage==="scan"
-          ?"linear-gradient(180deg,rgba(5,18,24,.72) 0%,rgba(8,30,40,.4) 36%,rgba(10,23,20,.86) 70%,#120821 100%)"
+          ?"linear-gradient(180deg,rgba(5,18,24,.72) 0%,rgba(8,30,40,.4) 36%,rgba(10,23,20,.86) 70%,#0B2230 100%)"
           :stage==="verdict"
-          ?"linear-gradient(180deg,rgba(10,23,20,.45) 0%,rgba(10,23,20,.1) 28%,rgba(10,23,20,.5) 50%,rgba(10,23,20,.9) 76%,#120821 100%)"
+          ?"linear-gradient(180deg,rgba(10,23,20,.45) 0%,rgba(10,23,20,.1) 28%,rgba(10,23,20,.5) 50%,rgba(10,23,20,.9) 76%,#0B2230 100%)"
           :stage==="alert"
-          ?"linear-gradient(180deg,rgba(4,11,22,.86) 0%,rgba(4,11,22,.62) 38%,rgba(6,16,18,.9) 72%,#120821 100%)"
+          ?"linear-gradient(180deg,rgba(4,11,22,.86) 0%,rgba(4,11,22,.62) 38%,rgba(6,16,18,.9) 72%,#0B2230 100%)"
           :stage==="coast"
-          ?"linear-gradient(180deg,rgba(10,23,20,.5) 0%,rgba(10,23,20,.22) 24%,rgba(10,23,20,.86) 62%,#120821 100%)"
-          :"linear-gradient(180deg,rgba(10,23,20,.55) 0%,rgba(10,23,20,0) 30%,rgba(10,23,20,.8) 74%,#120821 100%)"}}/>
+          ?"linear-gradient(180deg,rgba(10,23,20,.5) 0%,rgba(10,23,20,.22) 24%,rgba(10,23,20,.86) 62%,#0B2230 100%)"
+          :"linear-gradient(180deg,rgba(10,23,20,.55) 0%,rgba(10,23,20,0) 30%,rgba(10,23,20,.8) 74%,#0B2230 100%)"}}/>
       {/* BEAT 2 — LE SCAN : scène SVG (le satellite descend, faisceau, pixels de
           la côte qui s'allument, médaillon-preuve Sentinel-6). opacity pilotée
           par --gfs2 (rAF). Continuité du monde : même satellite/faisceau/teal
@@ -9765,9 +9807,9 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
           {/* le satellite Sentinel-6 descend de l'orbite, faisceau vers la baie */}
           <g className="gf-sat">
             <polygon points="-8,16 8,16 44,330 -44,330" fill="url(#gfBeam)" opacity=".5"/>
-            <rect x="-30" y="-4" width="19" height="8" rx="1.5" fill="#5b3a8e"/>
-            <rect x="11" y="-4" width="19" height="8" rx="1.5" fill="#5b3a8e"/>
-            <rect x="-12" y="-11" width="24" height="21" rx="3" fill="#5b3a8e"/>
+            <rect x="-30" y="-4" width="19" height="8" rx="1.5" fill="#C9971F"/>
+            <rect x="11" y="-4" width="19" height="8" rx="1.5" fill="#C9971F"/>
+            <rect x="-12" y="-11" width="24" height="21" rx="3" fill="#C9971F"/>
             <rect x="-12" y="-11" width="24" height="7" rx="3" fill="#FFC72C"/>
           </g>
           {/* la ligne de scan balaie la baie */}
@@ -9776,7 +9818,7 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
           <g>
             {[...Array(15)].map((_,i)=>{
               const col=i%5,row=Math.floor(i/5)
-              const c=["#5b3a8e","#5b3a8e","#FFC72C","#FFC72C","#F59E0B"][col]
+              const c=["#C9971F","#C9971F","#FFC72C","#FFC72C","#F59E0B"][col]
               return <rect key={i} className="gf-px" x={326+col*30} y={272+row*30} width="22" height="22" rx="5" fill={c}
                 style={{"--d":`${(row*5+col)*55}ms`}}/>
             })}
@@ -9784,11 +9826,11 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
           {/* médaillon-preuve : Sentinel-6 / NASA-JPL / Copernicus */}
           <g className="gf-medal" transform="translate(400,408)">
             <circle r="34" fill="#08251F" stroke="#FFC72C" strokeWidth="2"/>
-            <circle r="34" fill="none" stroke="#5b3a8e" strokeWidth="1" strokeDasharray="3 6" opacity=".65"/>
+            <circle r="34" fill="none" stroke="#1A5852" strokeWidth="1" strokeDasharray="3 6" opacity=".65"/>
             <g transform="scale(.7)">
-              <rect x="-26" y="-3" width="15" height="6" rx="1.2" fill="#5b3a8e"/>
-              <rect x="11" y="-3" width="15" height="6" rx="1.2" fill="#5b3a8e"/>
-              <rect x="-9" y="-8" width="18" height="15" rx="2" fill="#5b3a8e"/>
+              <rect x="-26" y="-3" width="15" height="6" rx="1.2" fill="#C9971F"/>
+              <rect x="11" y="-3" width="15" height="6" rx="1.2" fill="#C9971F"/>
+              <rect x="-9" y="-8" width="18" height="15" rx="2" fill="#C9971F"/>
               <rect x="-9" y="-8" width="18" height="5" rx="2" fill="#FFC72C"/>
             </g>
           </g>
@@ -9804,7 +9846,7 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
         return(
         <svg aria-hidden viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice"
           style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none"}}>
-          <circle cx="400" cy="306" r="106" fill="none" stroke="#5b3a8e" strokeWidth="1.2" strokeDasharray="3 9" opacity=".32" className="gf-ring"/>
+          <circle cx="400" cy="306" r="106" fill="none" stroke="#1A5852" strokeWidth="1.2" strokeDasharray="3 9" opacity=".32" className="gf-ring"/>
           {alts.map((b,i)=>(
             <g key={b.id} transform={`translate(${POS[i][0]},${POS[i][1]})`}>
               <g className="gf-dot" style={{"--dd":`${320+i*90}ms`}}>
@@ -9879,7 +9921,7 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
               {T("Pourquoi la plage aujourd'hui ?","Why the beach today?","¿Por qué la playa hoy?")}
             </h1>
             <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:16}}>
-              <span className="gf-pulse" style={{display:"inline-block",width:8,height:8,borderRadius:"50%",background:"#5b3a8e",boxShadow:"0 0 10px #5b3a8e",flexShrink:0}}/>
+              <span className="gf-pulse" style={{display:"inline-block",width:8,height:8,borderRadius:"50%",background:"#1A5852",boxShadow:"0 0 10px #1A5852",flexShrink:0}}/>
               <span style={{fontSize:13,color:"rgba(255,255,255,.74)",fontWeight:600}}>
                 {T("J'ai scanné tes côtes ce matin. Dis-moi ton envie.","I scanned your coast this morning. Tell me your mood.","Escaneé tu costa esta mañana. Dime tu plan.")}
               </span>
@@ -9887,7 +9929,7 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
             <div style={{display:"flex",flexWrap:"wrap",gap:9}}>
               {VIBES.map(v=>(
                 <button key={v.k} className="gf-chip" onClick={()=>pickVibe(v)}
-                  style={{cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:15,color:"#120821",
+                  style={{cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:15,color:"#0D0D0D",
                     border:"none",borderRadius:999,padding:"13px 18px",
                     background:`linear-gradient(135deg,${v.g[0]},${v.g[1]})`,
                     boxShadow:`0 6px 18px ${v.g[1]}55,inset 0 1px 0 rgba(255,255,255,.4)`}}>
@@ -9961,7 +10003,7 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
               {T("Sentinel-6 analyse les nappes","Sentinel-6 reads the rafts","Sentinel-6 analiza las manchas")} · NASA/JPL · Copernicus
             </div>
             <button onClick={()=>setStage("verdict")} className="gf-chip" style={{display:"block",width:"100%",textAlign:"center",
-              cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,color:"#120821",border:"none",borderRadius:16,
+              cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,color:"#0D0D0D",border:"none",borderRadius:16,
               padding:"15px 20px",background:"linear-gradient(135deg,#FFE08A,#FFC72C)",boxShadow:"0 8px 24px rgba(255,199,44,.32)"}}>
               {T("Voir le résultat →","See the result →","Ver el resultado →")}
             </button>
@@ -10003,7 +10045,7 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
               </button>
             )}
             <button onClick={()=>openBeach(chosenBeach)} className="gf-chip" style={{display:"block",width:"100%",textAlign:"center",
-              cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,color:"#120821",border:"none",borderRadius:16,
+              cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,color:"#0D0D0D",border:"none",borderRadius:16,
               padding:"15px 20px",background:"linear-gradient(135deg,#FFE08A,#FFC72C)",boxShadow:"0 8px 24px rgba(255,199,44,.32)"}}>
               {T("Voir la fiche complète →","See the full report →","Ver la ficha completa →")}
             </button>
@@ -10047,7 +10089,7 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
                  `En ${chosenBeach.name}, el agua empeora el ${dayName}. Te aviso la víspera — a tiempo para cambiar de plan.`)}
             </div>
             <button onClick={()=>onPremium&&onPremium("funnel_alert")} className="gf-chip" style={{display:"block",width:"100%",textAlign:"center",
-              cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,color:"#120821",border:"none",borderRadius:16,
+              cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,color:"#0D0D0D",border:"none",borderRadius:16,
               padding:"15px 20px",background:"linear-gradient(135deg,#FFE08A,#FFC72C)",boxShadow:"0 8px 24px rgba(255,199,44,.32)"}}>
               {T("Sois prévenu la veille →","Get warned the day before →","Te aviso la víspera →")}
             </button>
@@ -10078,10 +10120,10 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
       </section>
       <ErrBound><Suspense fallback={<div style={{height:"430vh"}}/>}><ScrollStory lang={lang} onShowMap={onShowMap}/></Suspense></ErrBound>
       <section style={{padding:"28px 22px calc(40px + env(safe-area-inset-bottom))",maxWidth:560,margin:"0 auto"}}>
-        <div style={{background:"linear-gradient(145deg,#10231E,#120821)",border:"1px solid rgba(255,199,44,.25)",borderRadius:20,padding:"24px 20px",textAlign:"center"}}>
+        <div style={{background:"linear-gradient(145deg,#10231E,#0B2230)",border:"1px solid rgba(255,199,44,.25)",borderRadius:20,padding:"24px 20px",textAlign:"center"}}>
           <div style={{fontFamily:"'Anton',sans-serif",fontSize:23,color:"#fff",letterSpacing:".02em",textTransform:"uppercase",marginBottom:6}}>{T("Ton veilleur personnel","Your personal watcher","Tu vigía personal")}</div>
           <div style={{fontSize:13.5,color:"rgba(255,255,255,.66)",marginBottom:16,lineHeight:1.45}}>{T("Je surveille ta plage et je te préviens la veille où elle se trouble.","I watch your beach and warn you the day before it turns.","Vigilo tu playa y te aviso la víspera de que cambie.")}</div>
-          <button onClick={()=>onPremium&&onPremium("funnel_scroll")} className="gf-chip" style={{display:"block",width:"100%",cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,color:"#120821",border:"none",borderRadius:16,padding:"15px 20px",background:"linear-gradient(135deg,#FFE08A,#FFC72C)",boxShadow:"0 8px 24px rgba(255,199,44,.32)"}}>
+          <button onClick={()=>onPremium&&onPremium("funnel_scroll")} className="gf-chip" style={{display:"block",width:"100%",cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,color:"#0D0D0D",border:"none",borderRadius:16,padding:"15px 20px",background:"linear-gradient(135deg,#FFE08A,#FFC72C)",boxShadow:"0 8px 24px rgba(255,199,44,.32)"}}>
             {T("Découvrir le veilleur →","Meet the watcher →","Descubrir el vigía →")}
           </button>
           <button onClick={onShowMap} style={{display:"block",width:"100%",marginTop:10,background:"none",border:"none",color:"rgba(255,255,255,.6)",fontFamily:"inherit",fontSize:13,fontWeight:600,cursor:"pointer"}}>
@@ -10179,7 +10221,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
   const secPad={padding:"68px 22px 8px",maxWidth:560,margin:"0 auto"}
   return(
     <div ref={wrapRef} role="dialog" aria-modal="true" aria-label={beach.name} style={{position:"fixed",inset:0,zIndex:1050,
-      background:"#120821",overflowY:"auto",overflowX:"hidden",overscrollBehavior:"contain",WebkitOverflowScrolling:"touch",
+      background:"#0B2230",overflowY:"auto",overflowX:"hidden",overscrollBehavior:"contain",WebkitOverflowScrolling:"touch",
       /* PAS de fill-mode sur l'entrée : avec "both" l'animation épinglerait
          opacity:1 pour toujours et écraserait le fondu de sortie (inline) */
       animation:"fadeIn .35s ease-out",
@@ -10209,9 +10251,13 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
 @keyframes sgstRing{0%{transform:scale(.3);opacity:.85}78%,100%{transform:scale(2.3);opacity:0}}
 .sgst-bob{animation:sgstBob 3.4s ease-in-out 1 both}
 @keyframes sgstBob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+.sg-heroTap{transition:transform .14s ease, filter .14s ease, box-shadow .14s ease}
+.sg-heroTap:hover{filter:brightness(1.04)}
+.sg-heroTap:active{transform:translateY(1px) scale(.995)}
+.sg-heroTap:focus-visible{outline:3px solid #FFC72C;outline-offset:3px;border-radius:12px}
 @media (prefers-reduced-motion:reduce){.sg-hero-chev{animation:none!important}
 .sg-rv{transition:none;opacity:1;transform:none}.sg-stick{transition:none}.sg-l-card{transition:none}.sg-flow{animation:none}
-.sgst-ring,.sgst-ring2,.sgst-bob{animation:none}}`}</style>
+.sg-heroTap{transition:none}.sgst-ring,.sgst-ring2,.sgst-bob{animation:none}}`}</style>
 
       {/* STICKY BAR — apparaît quand le hero sort de l'écran (modèle SpaceX) */}
       <div className={"sg-stick"+(stuck?" on":"")} aria-hidden={!stuck}>
@@ -10220,9 +10266,9 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
           backdropFilter:"blur(12px)",borderBottom:"1px solid rgba(255,255,255,.08)"}}>
           <span style={{fontFamily:"'Anton',sans-serif",fontSize:11.5,letterSpacing:".12em",color:"#fff",opacity:.92,
             whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{wordmark}</span>
-          <button onClick={onShowMap} style={{flexShrink:0,background:"#FFC72C",color:"#120821",border:"none",
+          <button onClick={onShowMap} style={{flexShrink:0,background:"#FFC72C",color:"#0D0D0D",border:"none",
             cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:13,padding:"9px 16px",borderRadius:999}}>
-            <BrandIcon name="map" size={15} accent="#120821" style={{verticalAlign:"-2px",marginRight:6,display:"inline-block"}}/>{_t(lang,"Ouvrir la carte","Open the map","Abrir el mapa")}
+            <BrandIcon name="map" size={15} accent="#0D0D0D" style={{verticalAlign:"-2px",marginRight:6,display:"inline-block"}}/>{_t(lang,"Ouvrir la carte","Open the map","Abrir el mapa")}
           </button>
         </div>
       </div>
@@ -10245,11 +10291,11 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
           l'image. Clarity 2026-06 : 46 rage + 670 dead clicks home — les
           visiteurs tapent la photo/le nom en attendant la fiche. 1 tap = fiche. */}
       <div aria-hidden onClick={()=>{track("sg_hero_tap",{t:"media"});onOpenBeach&&onOpenBeach(beach)}} style={{position:"absolute",inset:0,cursor:"pointer",
-        background:"linear-gradient(180deg,rgba(10,23,20,.55) 0%,rgba(10,23,20,0) 26%,rgba(10,23,20,0) 42%,rgba(10,23,20,.88) 78%,#120821 100%)"}}/>
+        background:"linear-gradient(180deg,rgba(10,23,20,.55) 0%,rgba(10,23,20,0) 26%,rgba(10,23,20,0) 42%,rgba(10,23,20,.88) 78%,#0B2230 100%)"}}/>
       {/* Bandeau haut : décoratif (wordmark + LIVE) mais AU-DESSUS du voile cliquable
           → sans handler il avalait le tap (dead-clicks home). On lui donne le même
           tap = ouvrir la fiche, pour récupérer ces clics morts. */}
-      <div onClick={()=>{track("sg_hero_tap",{t:"topbar"});onOpenBeach&&onOpenBeach(beach)}} style={{position:"absolute",top:0,left:0,right:0,display:"flex",justifyContent:"space-between",alignItems:"center",cursor:"pointer",
+      <div role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();track("sg_hero_tap",{t:"topbar"});onOpenBeach&&onOpenBeach(beach)}}} onClick={()=>{track("sg_hero_tap",{t:"topbar"});onOpenBeach&&onOpenBeach(beach)}} style={{position:"absolute",top:0,left:0,right:0,display:"flex",justifyContent:"space-between",alignItems:"center",cursor:"pointer",
         padding:"calc(14px + env(safe-area-inset-top)) 18px 0",maxWidth:560,margin:"0 auto"}}>
         <span style={{fontFamily:"'Anton',sans-serif",fontSize:13,letterSpacing:".14em",color:"#fff",opacity:.92}}>{wordmark}</span>
         <span style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:10.5,fontWeight:700,letterSpacing:".06em",
@@ -10262,34 +10308,36 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
       <div style={{position:"absolute",left:0,right:0,bottom:0,padding:"0 20px calc(10px + env(safe-area-inset-bottom))",
         maxWidth:560,margin:"0 auto"}}>
         {userPos&&(
-          <div onClick={()=>{track("sg_hero_tap",{t:"near"});onOpenBeach&&onOpenBeach(beach)}} style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:11,fontWeight:700,letterSpacing:".05em",
+          <div role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();track("sg_hero_tap",{t:"near"});onOpenBeach&&onOpenBeach(beach)}}} onClick={()=>{track("sg_hero_tap",{t:"near"});onOpenBeach&&onOpenBeach(beach)}} style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:11,fontWeight:700,letterSpacing:".05em",
             color:"#FFC72C",marginBottom:8,cursor:"pointer"}}>
             📍 {_t(lang,"LA PLUS PROCHE DE TOI","CLOSEST TO YOU","LA MÁS CERCA DE TI")}
           </div>
         )}
-        <div onClick={()=>{track("sg_hero_tap",{t:"date"});onOpenBeach&&onOpenBeach(beach)}} style={{fontSize:11,fontWeight:600,letterSpacing:".14em",color:"rgba(255,255,255,.62)",marginBottom:6,textTransform:"uppercase",cursor:"pointer"}}>
+        <div role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();track("sg_hero_tap",{t:"date"});onOpenBeach&&onOpenBeach(beach)}}} onClick={()=>{track("sg_hero_tap",{t:"date"});onOpenBeach&&onOpenBeach(beach)}} style={{fontSize:11,fontWeight:600,letterSpacing:".14em",color:"rgba(255,255,255,.62)",marginBottom:6,textTransform:"uppercase",cursor:"pointer"}}>
           {dateLong} · {_t(lang,"SATELLITE COPERNICUS","COPERNICUS SATELLITE","SATÉLITE COPERNICUS")}
         </div>
-        <h1 onClick={()=>{track("sg_hero_tap",{t:"title"});onOpenBeach&&onOpenBeach(beach)}} style={{fontFamily:"'Anton',sans-serif",fontWeight:400,fontSize:"clamp(44px,12vw,72px)",lineHeight:.96,
-          letterSpacing:".01em",textTransform:"uppercase",margin:"0 0 14px",color:"#fff",cursor:"pointer",
+        <h1 style={{margin:"0 0 14px"}}>
+          <button type="button" onClick={()=>{track("sg_hero_tap",{t:"title"});onOpenBeach&&onOpenBeach(beach)}} style={{background:"none",border:"none",padding:0,margin:0,fontFamily:"'Anton',sans-serif",fontWeight:400,fontSize:"clamp(44px,12vw,72px)",lineHeight:.96,
+          letterSpacing:".01em",textTransform:"uppercase",color:"#fff",cursor:"pointer",textAlign:"left",
           textShadow:"0 2px 24px rgba(0,0,0,.35)"}}>
-          {beach.name}
+            {beach.name}
+          </button>
         </h1>
-        <div onClick={()=>{track("sg_hero_tap",{t:"verdict"});onOpenBeach&&onOpenBeach(beach)}} style={{display:"inline-flex",alignItems:"center",gap:10,background:verdictBg,color:"#120821",
+        <div className="sg-heroTap" role="button" tabIndex={0} aria-label={_t(lang,"Voir le verdict détaillé","See detailed verdict","Ver veredicto detallado")} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();track("sg_hero_tap",{t:"verdict"});onOpenBeach&&onOpenBeach(beach)}}} onClick={()=>{track("sg_hero_tap",{t:"verdict"});onOpenBeach&&onOpenBeach(beach)}} style={{display:"inline-flex",alignItems:"center",gap:10,background:verdictBg,color:"#0D0D0D",
           fontWeight:800,fontSize:15,letterSpacing:".02em",padding:"9px 16px",borderRadius:999,marginBottom:8,cursor:"pointer"}}>
           {updFresh?verdictTxt:"Vérification en cours"}
           {beach.score!=null&&updFresh&&<span style={{fontFamily:"'Anton',sans-serif",fontSize:17,letterSpacing:".03em"}}>{beach.score}/100</span>}
         </div>
         {/* Fraîcheur de l'observation au point de décision (additif · rollback ?herofresh=0) */}
         {!/[?&]herofresh=0(?:&|$)/.test(typeof window!="undefined"?window.location.search:"")&&(
-        <div onClick={()=>{track("sg_hero_tap",{t:"fresh"});onOpenBeach&&onOpenBeach(beach)}} style={{display:"inline-flex",alignItems:"center",gap:6,marginBottom:14,cursor:"pointer",fontSize:11,fontWeight:700,letterSpacing:".05em",color:"rgba(255,255,255,.7)",textTransform:"uppercase"}}>
+        <div className="sg-heroTap" role="button" tabIndex={0} aria-label={_t(lang,"Voir la fraîcheur de l'observation","See observation freshness","Ver frescura de la observación")} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();track("sg_hero_tap",{t:"fresh"});onOpenBeach&&onOpenBeach(beach)}}} onClick={()=>{track("sg_hero_tap",{t:"fresh"});onOpenBeach&&onOpenBeach(beach)}} style={{display:"inline-flex",alignItems:"center",gap:6,marginBottom:14,cursor:"pointer",fontSize:11,fontWeight:700,letterSpacing:".05em",color:"rgba(255,255,255,.7)",textTransform:"uppercase"}}>
           <span style={{width:7,height:7,borderRadius:"50%",background:updFresh?"#22C55E":"#B87A00",boxShadow:updFresh?"0 0 8px rgba(34,197,94,.75)":"none",flexShrink:0}}/>
           {updFresh?<>{_t(lang,"Observation satellite","Satellite observation","Observación satelital")}{upd?` · ${upd}`:""}</>:<>{_t(lang,"Vérification en cours","Verification in progress","Verificación en curso")}</>}
         </div>
         )}
         {/* Compteur live des plages propres / à éviter (additif · rollback ?herolive=0) */}
         {!/[?&]herolive=0(?:&|$)/.test(typeof window!="undefined"?window.location.search:"")&&liveCounts.total>0&&updFresh&&(
-        <div onClick={()=>{track("sg_hero_tap",{t:"coast"});onShowMap&&onShowMap()}} style={{display:"inline-flex",alignItems:"center",gap:8,marginBottom:14,cursor:"pointer",fontSize:10.5,fontWeight:700,letterSpacing:".06em",color:"rgba(255,255,255,.75)",textTransform:"uppercase"}}>
+        <button type="button" onClick={()=>{track("sg_hero_tap",{t:"coast"});onShowMap&&onShowMap()}} style={{display:"inline-flex",alignItems:"center",gap:8,marginBottom:14,cursor:"pointer",fontSize:10.5,fontWeight:700,letterSpacing:".06em",color:"rgba(255,255,255,.75)",textTransform:"uppercase",background:"none",border:"none",padding:0,font: "inherit"}}>
           <span style={{display:"inline-flex",alignItems:"center",gap:4}}>
             <span style={{width:8,height:8,borderRadius:"50%",background:"#22C55E",flexShrink:0}}/>
             <span style={{color:"#fff"}}>{liveCounts.clean} {_t(lang,"propres","clean","limpias")}</span>
@@ -10299,7 +10347,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
             <span style={{width:8,height:8,borderRadius:"50%",background:"#E8522A",flexShrink:0}}/>
             <span style={{color:"rgba(255,255,255,.9)"}}>{liveCounts.avoid} {_t(lang,"àéviter","to avoid","a evitar")}</span>
           </span>
-        </div>
+        </button>
         )}
         {/* Navigation rapide plage suivante propre (additif · rollback ?heronext=0) */}
         {!/[?&]heronext=0(?:&|$)/.test(typeof window!="undefined"?window.location.search:"")&&(()=>{
@@ -10308,20 +10356,19 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
           const next=list.slice(idx+1).find(b=>b&&b.status==="clean")||list.find(b=>b&&b.status==="clean"&&b.id!==beach.id)
           if(!next)return null
           return(
-          <div onClick={()=>{track("sg_hero_tap",{t:"next"});onOpenBeach&&onOpenBeach(next)}} style={{display:"inline-flex",alignItems:"center",gap:6,marginBottom:14,cursor:"pointer",fontSize:10.5,fontWeight:700,letterSpacing:".06em",color:"rgba(255,255,255,.75)",textTransform:"uppercase"}}>
+          <button type="button" onClick={()=>{track("sg_hero_tap",{t:"next"});onOpenBeach&&onOpenBeach(next)}} style={{display:"inline-flex",alignItems:"center",gap:6,marginBottom:14,cursor:"pointer",fontSize:10.5,fontWeight:700,letterSpacing:".06em",color:"rgba(255,255,255,.75)",textTransform:"uppercase",background:"none",border:"none",padding:0,font:"inherit",textAlign:"left"}}>
             <span style={{display:"inline-flex",alignItems:"center",gap:4}}>
               <span style={{width:8,height:8,borderRadius:"50%",background:"#FFC72C",flexShrink:0}}/>
               <span style={{color:"#fff"}}>{_t(lang,"Prochaine plage propre","Next clean beach","Playa limpia siguiente")}</span>
             </span>
             <span style={{fontSize:12,color:"#fff",fontWeight:800}}>{next.name}</span>
             <span style={{marginLeft:6,color:"rgba(255,255,255,.5)"}}>▸</span>
-          </div>
+          </button>
           )
-        })()}
-        )}
+        })}
         {/* Tendance J+1 (additif · rollback ?herotomo=0) */}
         {!/[?&]herotomo=0(?:&|$)/.test(typeof window!="undefined"?window.location.search:"")&&j1&&(
-        <div onClick={()=>{track("sg_hero_tap",{t:"j1"});onOpenBeach&&onOpenBeach(beach)}} style={{display:"inline-flex",alignItems:"center",gap:6,marginBottom:14,cursor:"pointer",fontSize:10.5,fontWeight:700,letterSpacing:".06em",color:"rgba(255,255,255,.75)",textTransform:"uppercase"}}>
+        <div role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();track("sg_hero_tap",{t:"j1"});onOpenBeach&&onOpenBeach(beach)}}} onClick={()=>{track("sg_hero_tap",{t:"j1"});onOpenBeach&&onOpenBeach(beach)}} style={{display:"inline-flex",alignItems:"center",gap:6,marginBottom:14,cursor:"pointer",fontSize:10.5,fontWeight:700,letterSpacing:".06em",color:"rgba(255,255,255,.75)",textTransform:"uppercase"}}>
           <span style={{display:"inline-flex",alignItems:"center",gap:4}}>
             <span style={{width:8,height:8,borderRadius:"50%",background:j1==="clean"?"#22C55E":j1==="moderate"?"#F59E0B":"#E8522A",flexShrink:0}}/>
             <span style={{color:"#fff"}}>{_t(lang,"Demain","Tomorrow","Mañana")}</span>
@@ -10330,7 +10377,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
           <span style={{marginLeft:6,color:"rgba(255,255,255,.5)"}}>{j1==="clean"?"▲":j1==="moderate"?"▬":"▼"}</span>
         </div>
         )}
-        {sub&&<div onClick={()=>{track("sg_hero_tap",{t:"sub"});onOpenBeach&&onOpenBeach(beach)}} style={{fontSize:13,color:"rgba(255,255,255,.62)",marginBottom:18,cursor:"pointer"}}>{sub}</div>}
+        {sub&&<div role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();track("sg_hero_tap",{t:"sub"});onOpenBeach&&onOpenBeach(beach)}}} onClick={()=>{track("sg_hero_tap",{t:"sub"});onOpenBeach&&onOpenBeach(beach)}} style={{fontSize:13,color:"rgba(255,255,255,.62)",marginBottom:18,cursor:"pointer"}}>{sub}</div>}
         {/* Desktop (≥900px) : la carte est un bouton de PREMIER rang à côté du
             CTA — GSC 2026-06 : intent "carte" = 7% (MQ) / 2% (GP) des clics
             home vs 72-98% "état maintenant", mais sur grand écran les
@@ -10339,7 +10386,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
         {(typeof window!=="undefined"&&window.matchMedia&&window.matchMedia("(min-width:900px)").matches)?(
           <div style={{display:"flex",gap:10}}>
             <button onClick={onOpen} className="gbtn" style={{flex:1.5,textAlign:"center",
-              background:"#FFC72C",color:"#120821",border:"none",cursor:"pointer",fontFamily:"inherit",
+              background:"#FFC72C",color:"#0D0D0D",border:"none",cursor:"pointer",fontFamily:"inherit",
               fontWeight:800,fontSize:17,padding:"16px 24px",borderRadius:18,boxShadow:"0 8px 28px rgba(255,199,44,.32)"}}>
               {_t(lang,"Voir cette plage","See this beach","Ver esta playa")}
               <span style={{display:"block",fontWeight:500,fontSize:11.5,opacity:.75,marginTop:3}}>
@@ -10349,16 +10396,16 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
             <button onClick={onShowMap} style={{flex:1,textAlign:"center",cursor:"pointer",fontFamily:"inherit",
               background:"rgba(10,23,20,.45)",color:"#fff",border:"1.5px solid rgba(255,255,255,.35)",
               fontWeight:700,fontSize:15,padding:"16px 18px",borderRadius:18,backdropFilter:"blur(6px)"}}>
-              <BrandIcon name="map" size={15} accent="#120821" style={{verticalAlign:"-2px",marginRight:6,display:"inline-block"}}/>{_t(lang,"Ouvrir la carte live","Open the live map","Abrir el mapa en vivo")}
+              <BrandIcon name="map" size={15} accent="#0D0D0D" style={{verticalAlign:"-2px",marginRight:6,display:"inline-block"}}/>{_t(lang,"Ouvrir la carte satellite","Open the satellite map","Abrir el mapa satelital")}
               <span style={{display:"block",fontWeight:500,fontSize:11.5,opacity:.7,marginTop:3}}>
-                {_t(lang,"toutes les plages, en direct","every beach, real time","todas las playas, en directo")}
+                {_t(lang,"toutes les plages, par satellite","every beach, by satellite","todas las playas, por satélite")}
               </span>
             </button>
           </div>
         ):(
           <>
             <button onClick={onOpen} className="gbtn" style={{display:"block",width:"100%",textAlign:"center",
-              background:"#FFC72C",color:"#120821",border:"none",cursor:"pointer",fontFamily:"inherit",
+              background:"#FFC72C",color:"#0D0D0D",border:"none",cursor:"pointer",fontFamily:"inherit",
               fontWeight:800,fontSize:17,padding:"16px 24px",borderRadius:18,boxShadow:"0 8px 28px rgba(255,199,44,.32)"}}>
               {_t(lang,"Voir cette plage","See this beach","Ver esta playa")}
               <span style={{display:"block",fontWeight:500,fontSize:11.5,opacity:.75,marginTop:3}}>
@@ -10398,7 +10445,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
               <button key={b.id} className="sg-l-card" onClick={()=>onOpenBeach&&onOpenBeach(b)}>
                 <div style={{position:"relative",height:124,overflow:"hidden"}}>
                   <BeachScene beach={b}/>
-                  <span style={{position:"absolute",top:8,left:8,zIndex:2,background:statusCol(b),color:"#120821",
+                  <span style={{position:"absolute",top:8,left:8,zIndex:2,background:statusCol(b),color:"#0D0D0D",
                     fontWeight:800,fontSize:11,padding:"4px 9px",borderRadius:999}}>
                     {statusShort(b)}{b.score!=null?` · ${b.score}`:""}
                   </span>
@@ -10476,7 +10523,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
         <button onClick={onShowMap} className="sg-rv" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,
           width:"100%",background:"rgba(10,23,20,.45)",color:"#fff",border:"1.5px solid rgba(255,255,255,.3)",
           cursor:"pointer",fontFamily:"inherit",fontWeight:700,fontSize:15,padding:"15px 18px",borderRadius:18,marginTop:14}}>
-          <BrandIcon name="map" size={15} accent="#120821" style={{verticalAlign:"-2px",marginRight:6,display:"inline-block"}}/>{_t(lang,"Ouvrir la carte live","Open the live map","Abrir el mapa en vivo")}
+          <BrandIcon name="map" size={15} accent="#0D0D0D" style={{verticalAlign:"-2px",marginRight:6,display:"inline-block"}}/>{_t(lang,"Ouvrir la carte satellite","Open the satellite map","Abrir el mapa satelital")}
         </button>
       </section>
 
@@ -10530,7 +10577,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
         </div>
         {onPremium&&(
           <button onClick={onPremium} className="sg-rv gbtn" style={{display:"block",width:"100%",textAlign:"center",
-            background:"#FFC72C",color:"#120821",border:"none",cursor:"pointer",fontFamily:"inherit",
+            background:"#FFC72C",color:"#0D0D0D",border:"none",cursor:"pointer",fontFamily:"inherit",
             fontWeight:800,fontSize:16,padding:"16px 24px",borderRadius:18,boxShadow:"0 8px 28px rgba(255,199,44,.25)"}}>
             {_t(lang,"Découvrir Premium","Discover Premium","Descubrir Premium")}
           </button>
@@ -10643,7 +10690,7 @@ function AlertHub({lang,island,beach,onPremium,onShowMap,onClose,onEnableAlerts}
   const PushCta=onEnableAlerts&&pushMissing?(
     <button onClick={()=>{try{track("sg_alerts_hub_push_cta",{})}catch(_){};onEnableAlerts()}}
       style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,margin:"12px auto 0",
-        background:"#FFC72C",color:"#120821",border:"none",borderRadius:12,padding:"11px 16px",
+        background:"#FFC72C",color:"#0D0D0D",border:"none",borderRadius:12,padding:"11px 16px",
         fontSize:13.5,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>
       🔔 {_t(lang,"Activer les notifications sur ce téléphone","Turn on notifications on this phone","Activar notificaciones en este teléfono")}
     </button>
@@ -10654,7 +10701,7 @@ function AlertHub({lang,island,beach,onPremium,onShowMap,onClose,onEnableAlerts}
   }, [lang])
 
   return (
-    <div style={{minHeight:"100svh",background:"linear-gradient(180deg,#0C1D21 0%,#120821 100%)",color:"#fff",position:"relative",padding:"40px 16px 60px",fontFamily:"inherit"}}>
+    <div style={{minHeight:"100svh",background:"linear-gradient(180deg,#0C1D21 0%,#0B2230 100%)",color:"#fff",position:"relative",padding:"40px 16px 60px",fontFamily:"inherit"}}>
       {/* Croix de fermeture */}
       <button onClick={onClose} aria-label={_t(lang,"Fermer","Close","Cerrar")}
         style={{position:"absolute",top:"calc(12px + env(safe-area-inset-top, 0px))",right:16,zIndex:10,background:"rgba(255,255,255,.07)",border:"1px solid rgba(255,255,255,.12)",color:"rgba(255,255,255,.85)",width:34,height:34,borderRadius:"50%",fontSize:20,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit"}}>
@@ -10684,7 +10731,7 @@ function AlertHub({lang,island,beach,onPremium,onShowMap,onClose,onEnableAlerts}
         </div>
 
         {/* Pli 3 — Capture email */}
-        <div style={{background:"linear-gradient(135deg,#190c2c,#142824)",border:"1px solid rgba(255,255,255,.08)",borderRadius:18,padding:"18px 20px",marginBottom:28,position:"relative",overflow:"hidden"}}>
+        <div style={{background:"linear-gradient(135deg,#0B2230,#142824)",border:"1px solid rgba(255,255,255,.08)",borderRadius:18,padding:"18px 20px",marginBottom:28,position:"relative",overflow:"hidden"}}>
           <div style={{position:"absolute",top:"-50%",left:"-20%",width:"60%",height:"200%",background:"radial-gradient(ellipse, rgba(34,197,94,.06) 0%, transparent 70%)",pointerEvents:"none"}}/>
           <div style={{position:"relative"}}>
             {submitted ? (
@@ -10745,7 +10792,7 @@ function AlertHub({lang,island,beach,onPremium,onShowMap,onClose,onEnableAlerts}
 
         {/* Pli 5 — CTA conversion UNIQUE */}
         <button onClick={() => onPremium("alertes")} className="gbtn"
-          style={{display:"block",width:"100%",textAlign:"center",background:"#FFC72C",color:"#120821",border:"none",cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,padding:"16px 24px",borderRadius:18,boxShadow:"0 8px 28px rgba(255,199,44,.25)",marginBottom:10}}>
+          style={{display:"block",width:"100%",textAlign:"center",background:"#FFC72C",color:"#0D0D0D",border:"none",cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,padding:"16px 24px",borderRadius:18,boxShadow:"0 8px 28px rgba(255,199,44,.25)",marginBottom:10}}>
           {_t(lang,"Découvrir Premium","Discover Premium","Descubrir Premium")}
         </button>
         <div style={{textAlign:"center",fontSize:11.5,color:"rgba(255,255,255,.45)",marginBottom:36}}>
@@ -11451,7 +11498,7 @@ function ArchipelView({beaches,island,userPos,lang,onOpenBeach,onClose,onSolutio
             <circle cx="560" cy="92" r="30" fill={sky.glit} opacity=".07"/>
             {/* halo « attrapé » quand on le tient + le Veilleur lui-même */}
             {satGrab&&<circle cx="560" cy="90" r="58" fill={sky.glit} opacity=".18"/>}
-            {miVeil(560,90,ph==="day"?"#2A6B66":"#5b3a8e","#3fd07f")}
+            {miVeil(560,90,ph==="day"?"#2A6B66":"#1A5852","#3fd07f")}
             {/* bulle de dialogue : le Veilleur râle gentiment quand on l'attrape (ancrée à lui) */}
             {satSay&&<g>
               <path d="M541 60 L557 82 L533 65 Z" fill="rgba(7,32,30,.95)"/>
@@ -11485,7 +11532,7 @@ function ArchipelView({beaches,island,userPos,lang,onOpenBeach,onClose,onSolutio
               onPointerDown={pv?(()=>{pressStartRef.current=Date.now();pressedRef.current=b.id;setPressed(b.id)}):undefined}
               onClick={ev=>{ev.stopPropagation();if(movedRef.current)return;if(pv&&pressStartRef.current&&Date.now()-pressStartRef.current>280)return;markConsulted(b.id);diveBeach(i,b)}}>
               {me
-                ?<g><circle r="40" fill={col} opacity=".14"/><circle r="29" fill={col} opacity=".10"/><circle r="23" fill="#241246" stroke={col} strokeWidth="2.4"/>{sc!=null&&<text y="7" fontFamily="'Anton',sans-serif" fontSize="20" fill="#fff" textAnchor="middle">{sc}</text>}<text y="46" fontFamily="ui-monospace,monospace" fontSize="11" fontWeight="700" fill="#FFD884" textAnchor="middle">{b.name}</text></g>
+                ?<g><circle r="40" fill={col} opacity=".14"/><circle r="29" fill={col} opacity=".10"/><circle r="23" fill="#08251F" stroke={col} strokeWidth="2.4"/>{sc!=null&&<text y="7" fontFamily="'Anton',sans-serif" fontSize="20" fill="#fff" textAnchor="middle">{sc}</text>}<text y="46" fontFamily="ui-monospace,monospace" fontSize="11" fontWeight="700" fill="#FFD884" textAnchor="middle">{b.name}</text></g>
                 :(pv&&pressed===b.id
                   ?(()=>{const vm=verdictMeta(b.status,lang),vb=(vm.verb||"").toUpperCase();return(<g className="aw-pvb">
                       <circle r={r*2.5} fill={col} opacity=".12"/>
@@ -11589,6 +11636,13 @@ export default function App(){
     return"mq"
   })
   const[view,setView]=useState("map") // map | list | learn | premium
+  // A/B home_hero_v2 : hero V2 PROMU à 100 % (arbitrage fondateur 2026-12-02,
+  // BUG-2026-021 voie 2 — entrée AB_FREEZE_MAP "home_hero_v2":"hero"). Ex-commentaire
+  // mensonger : il annonçait « 10 % » alors que le mécanisme servait 0 %.
+  // Le hero est un BANDEAU en haut de l'écran (HomeHeroV2, z 1425) : la carte
+  // s'auto-ouvre DERRIÈRE lui et reste tappable (pas de garde anti-Archipel).
+  // ?homeherov2=1 force le variant ; ?homeherov2=0 force le control (rollback).
+  const homeHeroV2=(()=>{try{const q=window.location.search;if(/[?&]homeherov2=1/.test(q))return"hero";if(/[?&]homeherov2=0/.test(q))return"control";return abVariant("home_hero_v2",["control","hero"],[0,1])}catch(_){return"control"}})()
   const[search,setSearch]=useState("")
   const[filter,setFilter]=useState(0) // index in T.filters
   const[selectedBeach,setSelectedBeach]=useState(null)
@@ -12382,6 +12436,11 @@ export default function App(){
   const[showSolutions,setShowSolutions]=useState(()=>{try{return /[?&]solutions=1/.test(window.location.search)}catch(_){return false}})
   // L'Archipel du Veilleur (monde SVG libre pan/zoom, tournoi gagnant). QA ?archipel=1.
   const[showArchipel,setShowArchipel]=useState(()=>{try{return /[?&](archipel|view3d)=1/.test(window.location.search)}catch(_){return false}})
+  // Hero V2 (A/B home_hero_v2) : dismissal local session. Depuis l'arbitrage
+  // BUG-2026-021 « voie 2 » (2026-12-02) le hero est un BANDEAU en haut : il n'a plus
+  // besoin de garde contre l'auto-open Archipel (la carte s'ouvre derrière lui) ni
+  // contre le cache premap (le bandeau est au-dessus du cache, z 1425 > 1019).
+  const[heroDismissed,setHeroDismissed]=useState(false)
   // A/B nav_world : le cohort "world" ATTERRIT dans l'Archipel par defaut (le monde
   // DEVIENT le produit principal, plus un flag cache). 50/50, control = carte actuelle.
   // App full-SVG : le MONDE (WorldMapView/ArchipelView) EST la carte pour TOUS. La carte Leaflet
@@ -12466,7 +12525,7 @@ export default function App(){
     try{const q=window.location.search
       if(/[?&]pw_alertes=1/.test(q))return"hub"
       if(/[?&]pw_alertes=0/.test(q))return"control"
-      return "control"
+      return "hub"
     }catch(_){return"control"}
   })
   const[showAlertHub,setShowAlertHub]=useState(()=>{
@@ -12516,9 +12575,17 @@ export default function App(){
   // landings (hero/prev/clean/alertes/station : early-return comme avant).
   useLayoutEffect(()=>{
     if(!navWorld||archAutoRef.current)return
+    // AUCUNE garde hero ici (arbitrage fondateur 2026-12-02, BUG-2026-021 « voie 2 ») :
+    // le hero est un BANDEAU en haut de l'écran, la carte s'auto-ouvre DERRIÈRE lui.
+    // L'ancienne garde `if(homeHeroV2==="hero"&&!heroDismissed)return` bloquait
+    // setShowArchipel(true) → la carte n'était JAMAIS montée (0 pin au premier paint,
+    // mesuré : 53 pins après dismiss). Carte-first = la carte EST le premier écran.
     if(showHero||showMapIntro||showPrevLanding||showCleanList||showAlertHub||selectedBeach||showPremium||showSolutions||showWorld||showArchipel||showStation)return
     if(view!=="map"||!(allBeaches&&allBeaches.length>=3))return
     archAutoRef.current=true;setShowArchipel(true);try{track("sg_archipel_open",{from:"nav_world_default"})}catch(_){}
+  // heroDismissed/homeHeroV2 volontairement SORTIS des deps : le corps de cet
+    // effet ne les lit plus (bandeau « voie 2 »), les garder laisserait croire à
+    // une garde fantôme (BUG-2026-021).
   },[navWorld,showHero,showMapIntro,showPrevLanding,showCleanList,showAlertHub,view,allBeaches,selectedBeach,showPremium,showSolutions,showWorld,showArchipel,showStation])
   // ENGAGEMENT CONTINU : à chaque changement d'écran, on clôt la mesure du précédent
   // (temps/actions/inactivité/scroll/ennui) → GA4. C'est la donnée qui fait "réfléchir" le produit
@@ -13705,7 +13772,34 @@ export default function App(){
       try{track("sg_b2b_open",{source:"deeplink_pro"})}catch(_){}
       try{const b=p.get("b");if(b)track("sg_b2b_visit",{b,campaign:p.get("utm_campaign")||"",medium:p.get("utm_medium")||""})}catch(_){}
       window.history.replaceState({},"",window.location.pathname)}
-    else if(/\/(alertes|sargassum-alerts|alertas-sargazo)\/?$/.test(window.location.pathname)){openPremium("alertes_landing")}
+    // SUPPRIMÉ (2026-11-27) : `else if(ALERT_PATHS.test(pathname)) openPremium("alertes_landing")`.
+    // Cette branche ouvrait le paywall À FROID sur /alertes/ (+ /en/sargassum-alerts/,
+    // /es/alertas-sargazo/) — c'est-à-dire exactement ce que la doctrine enregistrée
+    // 15 lignes plus bas interdit (« le mur ne s'ouvre PLUS que sur intention CHAUDE »,
+    // cf. useEffect engagement désactivé par un early return volontaire, même fichier).
+    //
+    // PREUVES (lecture seule, aucun paiement déclenché) :
+    //  · LIVE 2026-11-26 sur https://sargasses-martinique.com/alertes/ : le paywall
+    //    s'ouvre tout seul à la première visite et son overlay (z=1100) couvre tout le
+    //    viewport. Le DOM de la page n'a que 3 <a>, dont UN seul atteignable, et il est
+    //    DANS la modale (« Avant de payer, voyez nos erreurs → » vers /fiabilite/).
+    //    → le visiteur ne voit pas la page /alertes/, il voit un mur.
+    //  · Funnel ?action=funnel, 28 j : alertes_landing = 305 ouvertures pour
+    //    premium_modal_cta = 0. À titre de comparaison sur la même fenêtre :
+    //    beach_sheet 34/2 (5,9 %) et chasse_detail 158/2 (1,3 %) — les sources où le
+    //    mur s'ouvre sur une intention réelle.
+    //  · Cause du 0 : le visiteur d'/alertes/ demande une ALERTE (la page est rédigée
+    //    pour ça, cf. contenu noscript `alertes` dans vite.config.js) ; on lui servait
+    //    une offre de prévision 7 jours.
+    //
+    // CE QUI NE CHANGE PAS :
+    //  · le deep-link `/?paywall=1&utm_source=alertes_noscript` (CTA explicite de la
+    //    page /alertes/) reste l'unique entrée nommée de cette page : un CLIC reste
+    //    la seule intention qui ouvre le mur ici aussi ;
+    //  · les branches `?paywall=1|cancel` (retour paiement) et `?pro=1` (B2B) sont
+    //    intactes — elles servent un visiteur qui a déjà agi ;
+    //  · ALERT_PATHS (hub premium `?pw_alertes=1`) n'est pas touché : c'est une
+    //    surface de contenu, pas une ouverture automatique du mur.
   }catch(_){}},[openPremium])
 
   // Engagement trigger: modal open rate is 1.72% of sessions — most users never hit a paywall gate.
@@ -13877,16 +13971,16 @@ export default function App(){
           n'existe pas → home + fiche rendues sans aucun heading de niveau 1.
           Ce sr-only est donc l'unique <h1> de la page : un seul h1, texte crawlable,
           invisible par construction (position:absolute + clip + 1px). */}
-      <h1 style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{IS_NEW_REGION?(REGION.primaryLang==="es"?`Sargazo en ${REGION.name} en vivo — mapa de playas hoy`:`${REGION.name} sargassum live — beach map today`):island==="mq"?"Sargasses Martinique en temps réel — carte et plages aujourd'hui":"Sargasses Guadeloupe en temps réel — carte et plages aujourd'hui"}</h1>
+      <h1 style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{IS_NEW_REGION?(REGION.primaryLang==="es"?`Sargazo en ${REGION.name} por satélite — mapa de playas hoy`:`${REGION.name} sargassum by satellite — beach map today`):island==="mq"?"Sargasses Martinique par satellite — carte et plages aujourd'hui":"Sargasses Guadeloupe par satellite — carte et plages aujourd'hui"}</h1>
       {/* contentVisibility:hidden pendant l'attract → la carte (WorldMapView, statique au
           repos) n'est plus peinte/composée sous le reel opaque (perf bas de gamme). No-op si
           non supporté ; "visible" par défaut → zéro impact hors attract (smoke inchangé). */}
-      <div style={{position:"relative",width:"100%",height:"100%",overflow:"hidden",contentVisibility:showAttract?"hidden":"visible"}}>
+      <div style={{position:"relative",width:"100%",height:"100%",overflow:"hidden",contentVisibility:showAttract?"hidden":"visible"}} className="sg-screen-1-hero">
 
         {/* CHECKOUT RECOVERY BANNER */}
         {showRecoveryBanner&&(
           <div ref={el=>setBannerH(el?el.offsetHeight:0)} style={{position:"fixed",top:0,left:0,right:0,zIndex:1500,
-            background:"linear-gradient(90deg,#120821 0%,#1a2f28 100%)",
+            background:"linear-gradient(90deg,#0B2230 0%,#1a2f28 100%)",
             borderBottom:"1px solid rgba(232,168,0,.3)",
             padding:"10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left))",
             paddingTop:"max(10px, calc(10px + env(safe-area-inset-top)))",
@@ -13900,7 +13994,7 @@ export default function App(){
               track("sg_checkout_recovery_click",{island})
               setShowRecoveryBanner(false)
               openPremium("recovery_banner")
-            }} style={{background:"#E8A800",color:"#120821",border:"none",borderRadius:8,
+            }} style={{background:"#E8A800",color:"#0D0D0D",border:"none",borderRadius:8,
               padding:"6px 14px",fontSize:12,fontWeight:700,fontFamily:"inherit",cursor:"pointer",
               whiteSpace:"nowrap",flexShrink:0}}>
               {PAY_CAPTURE_ONLY?_t(lang,"Débloquer 7 jours","Unlock 7 days","Desbloquear 7 días"):_t(lang,"Passer Premium","Go Premium","Hazte Premium")}
@@ -13918,7 +14012,7 @@ export default function App(){
         {/* PASS 7J EXPIRÉ — relance capture (un seul affichage, après les overlays prioritaires) */}
         {showPassExpired&&!showRecoveryBanner&&!showHero&&!showPremium&&!showCaptureGate&&!showWelcome&&!selectedBeach&&(
           <div ref={el=>setBannerH(el?el.offsetHeight:0)} style={{position:"fixed",top:0,left:0,right:0,zIndex:1500,
-            background:"linear-gradient(90deg,#120821 0%,#1a2f28 100%)",
+            background:"linear-gradient(90deg,#0B2230 0%,#1a2f28 100%)",
             borderBottom:"1px solid rgba(232,168,0,.3)",
             padding:"10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left))",
             paddingTop:"max(10px, calc(10px + env(safe-area-inset-top)))",
@@ -13931,7 +14025,7 @@ export default function App(){
               try{localStorage.setItem("sg_pass_expired_seen","1")}catch(_){}
               setShowPassExpired(false)
               openPremium("pass_expired")
-            }} style={{background:"#E8A800",color:"#120821",border:"none",borderRadius:8,
+            }} style={{background:"#E8A800",color:"#0D0D0D",border:"none",borderRadius:8,
               padding:"6px 14px",fontSize:12,fontWeight:700,fontFamily:"inherit",cursor:"pointer",
               whiteSpace:"nowrap",flexShrink:0}}>
               {_t(lang,"Reprendre 7 jours","Get 7 days back","Recuperar 7 días")}</button>
@@ -13948,7 +14042,7 @@ export default function App(){
         {/* PASS ACTIF ~3J DE LA FIN — nudge renouvellement (positif, un seul affichage) */}
         {showPassRenew&&!showPassExpired&&!showRecoveryBanner&&!showHero&&!showPremium&&!showCaptureGate&&!showWelcome&&!selectedBeach&&(()=>{const _d=_passRenewDays();return _d>0&&(
           <div ref={el=>setBannerH(el?el.offsetHeight:0)} style={{position:"fixed",top:0,left:0,right:0,zIndex:1500,
-            background:"linear-gradient(90deg,#120821 0%,#1a2f28 100%)",
+            background:"linear-gradient(90deg,#0B2230 0%,#1a2f28 100%)",
             borderBottom:"1px solid rgba(232,168,0,.3)",
             padding:"10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left))",
             paddingTop:"max(10px, calc(10px + env(safe-area-inset-top)))",
@@ -13961,7 +14055,7 @@ export default function App(){
               try{localStorage.setItem("sg_pass_renew_seen","1")}catch(_){}
               setShowPassRenew(false)
               openPremium("pass_renew")
-            }} style={{background:"#E8A800",color:"#120821",border:"none",borderRadius:8,
+            }} style={{background:"#E8A800",color:"#0D0D0D",border:"none",borderRadius:8,
               padding:"6px 14px",fontSize:12,fontWeight:700,fontFamily:"inherit",cursor:"pointer",
               whiteSpace:"nowrap",flexShrink:0}}>
               {_t(lang,"Renouveler","Renew","Renovar")}</button>
@@ -13975,8 +14069,25 @@ export default function App(){
           </div>
         )})()}
 
+        {/* HOME HERO V2 — BANDEAU au-dessus de la carte (arbitrage fondateur 2026-12-02,
+            BUG-2026-021). Ex-« A/B home_hero_v2 » : l'entrée AB_FREEZE_MAP manquait, le
+            tirage réel était 0 %. Promotion 100 % + bandeau non bloquant : la carte est
+            montée derrière (auto-open Archipel SANS garde hero), visible et tappable.
+            Volontairement SANS `!showArchipel` dans le prédicat : le bandeau survit à
+            l'ouverture de la carte (sinon il serait démonté au premier paint). Sorties :
+            `.hh-close`, le CTA secondaire « Voir l'état des plages », ou l'ouverture d'une
+            fiche (selectedBeach). Rollback ?homeherov2=0. */}
+        {homeHeroV2==="hero"&&view==="map"&&!selectedBeach&&!showPremium&&!showHero&&!showWorld&&!heroDismissed&&(
+          <ErrBound fallback={null}><Suspense fallback={null}>
+            <LazyHomeHeroV2 lang={lang} sargData={sargData} island={island}
+              onPremium={(src)=>{try{track("sg_home_hero_cta_click",{source:src})}catch(_){};openPremium(src)}}
+              onShowMap={()=>{setHeroDismissed(true);setView("map");try{track("sg_home_hero_map_click",{})}catch(_){}}}
+              track={track}/>
+          </Suspense></ErrBound>
+        )}
+
         {/* MAP, LIST or GAME — both rendered, visibility toggled for instant switch */}
-        <div style={{position:"absolute",inset:0,opacity:view==="map"?1:0,
+        <div className="sg-screen-2-map" style={{position:"absolute",inset:0,opacity:view==="map"?1:0,
           transform:view==="map"?"scale(1)":"scale(1.03)",transformOrigin:"50% 42%",
           pointerEvents:view==="map"?"auto":"none",transition:"opacity .28s ease, transform .42s cubic-bezier(.34,1.56,.64,1)"}}>
           {/* Intro carte SVG (MapIntroStory) — landing show-once, skippable, par-dessus
@@ -13991,7 +14102,7 @@ export default function App(){
               (WorldMapView/ArchipelView) est montée plus bas via showArchipel. Plus de
               fallback ?nav=map, plus de chunk leaflet. */}
         </div>
-        <div style={{position:"absolute",inset:0,opacity:view==="list"?1:0,
+        <div className="sg-screen-2-map" style={{position:"absolute",inset:0,opacity:view==="list"?1:0,
           transform:view==="list"?"translateY(0)":"translateY(14px)",
           pointerEvents:view==="list"?"auto":"none",transition:"opacity .28s ease, transform .42s cubic-bezier(.34,1.56,.64,1)"}}>
           {view==="list"&&<BeachListView beaches={filtered} onBeachClick={onBeachClick}
@@ -14208,7 +14319,7 @@ export default function App(){
 
         {/* ALERTS HUB — /alertes/ page view (hub Premium = le veilleur personnel). */}
         {showAlertHub&&allBeaches?.length>=1&&(
-          <div style={{position:"fixed",inset:0,zIndex:1006,overflowY:"auto",overflowX:"hidden",background:"#120821"}}>
+          <div style={{position:"fixed",inset:0,zIndex:1006,overflowY:"auto",overflowX:"hidden",background:"#0B2230"}}>
             <AlertHub
               lang={lang} island={island}
               beach={heroPick}
@@ -14275,7 +14386,7 @@ export default function App(){
                 {_t(lang,"Sauve la plage — bats le score du jour","Save the beach — beat today's score","Salva la playa — supera el récord de hoy")}
               </div>
               <a href="/jeu/?utm_source=app&utm_medium=toast" onClick={()=>track("sg_game_toast_click",{})}
-                style={{background:"#FFC72C",color:"#120821",fontWeight:800,fontSize:12.5,
+                style={{background:"#FFC72C",color:"#0D0D0D",fontWeight:800,fontSize:12.5,
                   padding:"9px 13px",borderRadius:10,textDecoration:"none",whiteSpace:"nowrap"}}>
                 {_t(lang,"Jouer","Play","Jugar")}
               </a>
@@ -14490,15 +14601,17 @@ export default function App(){
               onRequestGeo={requestGeo}/>
           )
           return(
-            <ErrBound key={selectedBeach.id} fallback={_fallback}>
-              <BeachSheetComic beach={selectedBeach} onClose={closeSheet}
-                favorites={favorites} onToggleFav={toggleFav} lang={lang}
-                allBeaches={allBeaches} onBeachClick={onBeachClick}
-                onPremiumClick={openPremium} isPremium={isPremium}
-                sargData={sargData} userPos={userPos} forecast={_fc} track={track}
-                communityReports={communityReports} onRequestGeo={requestGeo}
-                onEnsureAlerts={()=>ensurePushAlerts("beach_sheet")}/>
-            </ErrBound>
+            <div className="sg-screen-3-sheet">
+              <ErrBound key={selectedBeach.id} fallback={_fallback}>
+                <BeachSheetComic beach={selectedBeach} onClose={closeSheet}
+                  favorites={favorites} onToggleFav={toggleFav} lang={lang}
+                  allBeaches={allBeaches} onBeachClick={onBeachClick}
+                  onPremiumClick={openPremium} isPremium={isPremium}
+                  sargData={sargData} userPos={userPos} forecast={_fc} track={track}
+                  communityReports={communityReports} onRequestGeo={requestGeo}
+                  onEnsureAlerts={()=>ensurePushAlerts("beach_sheet")}/>
+              </ErrBound>
+            </div>
           )
         })()}
 
@@ -14534,7 +14647,7 @@ export default function App(){
           }}/>}
 
         {/* PREMIUM MODAL */}
-        {showPremium&&<ErrBound><Suspense fallback={null}><PremiumModal onClose={()=>{
+        {showPremium&&<div className="sg-screen-3-sheet"><ErrBound><Suspense fallback={null}><PremiumModal onClose={()=>{
           setShowPremium(false)
           // EXIT-INTENT NUDGE — paywall fermé SANS payer → toast CTA de rattrapage.
           // Honnête (aucune pression fabriquée : le pic saisonnier est réel), 1×/session,
@@ -14559,7 +14672,7 @@ export default function App(){
           }catch(_){}
         }} lang={lang} source={premiumSource}
           onActivated={()=>{setIsPremium(true);setShowWelcome(true)}} sargData={sargData} island={island}
-           beach={selectedBeach||null}/></Suspense></ErrBound>}
+           beach={selectedBeach||null}/></Suspense></ErrBound></div>}
 
         {/* B2B PRO (self-serve) — deep-link ?pro=1 depuis l'outreach B2B */}
         {showProB2B&&<ErrBound><Suspense fallback={null}><B2BModal lang={lang} sargData={sargData} island={island} beach={selectedBeach||null} source={proB2BSrc.current} onClose={()=>setShowProB2B(false)}/></Suspense></ErrBound>}
@@ -14621,7 +14734,7 @@ export default function App(){
           <button onClick={()=>{setShowChat(true);track("sg_chat_open",{})}} aria-label={_t(lang,"Demander au Veilleur","Ask the Watchman","Preguntar al Vigía")}
             className="sg-fab"
             style={{position:"fixed",right:14,bottom:"calc(158px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))",zIndex:1030,
-              width:46,height:46,borderRadius:"50%",background:"#190c2c",border:"2.5px solid #0d0b14",
+              width:46,height:46,borderRadius:"50%",background:"#0B2230",border:"2.5px solid #0d0b14",
               cursor:"pointer",boxShadow:"2px 2px 0 #0d0b14",display:"flex",
               alignItems:"center",justifyContent:"center",
               animation:"viewFadeIn .35s cubic-bezier(.22,1,.36,1) both"}}>
@@ -14644,7 +14757,7 @@ export default function App(){
           <button onClick={()=>{setShowDiscovery(true);track("sg_discovery_open",{})}} aria-label={_t(lang,"Comprendre les sargasses","Understand sargassum","Entender el sargazo")}
             className="sg-fab"
             style={{position:"fixed",right:14,bottom:"calc(220px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))",zIndex:1030,
-              width:46,height:46,borderRadius:"50%",background:"#190c2c",border:"2.5px solid #0d0b14",
+              width:46,height:46,borderRadius:"50%",background:"#0B2230",border:"2.5px solid #0d0b14",
               cursor:"pointer",boxShadow:"2px 2px 0 #0d0b14",display:"flex",alignItems:"center",justifyContent:"center",
               animation:"viewFadeIn .35s cubic-bezier(.22,1,.36,1) both"}}>
             {/* Comprendre = œil dans l'espace (orbite) — plus de 🛰️ OS */}
@@ -14675,7 +14788,7 @@ export default function App(){
           <button onClick={()=>{setShowSolutions(true);track("sg_solutions_open",{})}} aria-label={_t(lang,"Les solutions sargasses","Sargassum solutions","Soluciones al sargazo")}
             className="sg-fab"
             style={{position:"fixed",right:14,bottom:"calc(328px + env(safe-area-inset-bottom))",zIndex:960,
-              width:46,height:46,borderRadius:"50%",background:"#190c2c",border:"2.5px solid #0d0b14",
+              width:46,height:46,borderRadius:"50%",background:"#0B2230",border:"2.5px solid #0d0b14",
               cursor:"pointer",boxShadow:"2px 2px 0 #0d0b14",display:"flex",alignItems:"center",justifyContent:"center",
               animation:"viewFadeIn .35s cubic-bezier(.22,1,.36,1) both"}}>
             {/* Solutions = ampoule (idée/agir) — plus de 💡 OS */}
@@ -14693,7 +14806,7 @@ export default function App(){
           <button onClick={()=>{setShowArchipel(true);track("sg_archipel_open",{from:"fab"})}} aria-label={_t(lang,"L'archipel du Veilleur","The Watcher's archipelago","El archipiélago")}
             className="sg-fab"
             style={{position:"fixed",right:14,bottom:"calc(382px + env(safe-area-inset-bottom))",zIndex:960,
-              width:46,height:46,borderRadius:"50%",background:"#190c2c",border:"2.5px solid #0d0b14",
+              width:46,height:46,borderRadius:"50%",background:"#0B2230",border:"2.5px solid #0d0b14",
               cursor:"pointer",boxShadow:"2px 2px 0 #0d0b14",display:"flex",alignItems:"center",justifyContent:"center",
               animation:"viewFadeIn .35s cubic-bezier(.22,1,.36,1) both"}}>
             {/* Archipel = boussole (explorer) — plus de 🧭 OS */}
@@ -14711,7 +14824,7 @@ export default function App(){
           <button onClick={()=>setShowVerticals(true)} aria-label={_t(lang,"Jusqu'où on descend — nos 10 postes","How deep we go — our 10 posts","Hasta dónde bajamos — nuestros 10 puestos")}
             className="sg-fab"
             style={{position:"fixed",right:14,bottom:"calc(436px + env(safe-area-inset-bottom))",zIndex:960,
-              width:46,height:46,borderRadius:"50%",background:"#190c2c",border:"2.5px solid #0d0b14",
+              width:46,height:46,borderRadius:"50%",background:"#0B2230",border:"2.5px solid #0d0b14",
               cursor:"pointer",boxShadow:"2px 2px 0 #0d0b14",display:"flex",alignItems:"center",justifyContent:"center",
               animation:"viewFadeIn .35s cubic-bezier(.22,1,.36,1) both"}}>
             {/* 10 postes = descente : sonde + paliers (or=surface/live → teal=profond) */}
@@ -14753,7 +14866,11 @@ export default function App(){
         {/* Cache anti-premap : sombre plein écran tant que la carte-monde par défaut est EN
             ATTENTE d'ouverture (data → showArchipel via layoutEffect gaté allBeaches>=3).
             Masque le rendu de base (fond + bande orange dorée) sous z1020 → sombre uniforme
-            → carte. Prédicat = miroir de l'auto-open (moins allBeaches). ?premapcover=0. */}
+            → carte. Prédicat = miroir de l'auto-open (moins allBeaches). ?premapcover=0.
+            Cohabite avec le hero V2 (BUG-2026-021 « voie 2 ») : le bandeau hero (z 1425)
+            est AU-DESSUS du cache (1019) → bandeau papier sur fond sombre le temps que
+            la carte s'ouvre. Plus d'exception hero ici (elle ramenait le flash « bande
+            orange dorée » que ce cache existe justement pour masquer). */}
         {!premapCoverOff&&!premapDone&&navWorld&&view==="map"&&!showArchipel
           &&!showHero&&!showMapIntro&&!showPrevLanding&&!showCleanList&&!showAlertHub
           &&!selectedBeach&&!showPremium&&!showSolutions&&!showWorld&&!showStation&&(
@@ -14823,7 +14940,7 @@ export default function App(){
             (onBeachClick). onFull = pont explicite vers la fiche data. */}
         {comicBeach&&(
           <ErrBound fallback={null} onError={()=>{const b=comicBeach;setComicBeach(null);try{track("sg_comic_detail_fail",{beach_id:b&&b.id})}catch(_){}; if(b)onBeachClick(b)}}>
-            <Suspense fallback={<div style={{position:"fixed",inset:0,background:"#2e1a5e",zIndex:1200}}/>}>
+            <Suspense fallback={<div style={{position:"fixed",inset:0,background:"#0d1117",zIndex:1200}}/>}>
               <LazyComicDetail
                 beach={comicBeach} lang={lang} track={track} pool={allBeaches} isPremium={isPremium}
                 sargData={sargData}
@@ -14846,9 +14963,9 @@ export default function App(){
         {/* REFERRAL LANDING BANNER — hidden if Welcome toast is showing to avoid overlap */}
         {showReferralBanner&&!showWelcome&&(
           <div onClick={()=>{openPremium("referral_banner");setShowReferralBanner(false)}} style={{position:"fixed",bottom:"calc(104px + env(safe-area-inset-bottom, 0px))",left:"50%",transform:"translateX(-50%)",
-            zIndex:1300,background:"linear-gradient(135deg,#7C3AED,#A855F7)",color:"#fff",
+            zIndex:1300,background:"linear-gradient(135deg,#155A5A,#0F7D72)",color:"#fff",
             padding:"12px 20px",borderRadius:14,fontSize:13,fontWeight:600,
-            boxShadow:"0 8px 24px rgba(124,58,237,.35)",cursor:"pointer",
+            boxShadow:"0 8px 24px rgba(15,125,114,.35)",cursor:"pointer",
             display:"flex",alignItems:"center",gap:10,maxWidth:"min(90vw, 460px)",boxSizing:"border-box",
             animation:"slideUp .4s ease"}}>
             <span style={{fontSize:20}}>🌊</span>

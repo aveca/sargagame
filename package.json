@@ -15,6 +15,7 @@
     "deploy-files": "node scripts/manual-ftp-deploy.cjs --files",
     "deploy-provision": "node scripts/manual-ftp-deploy.cjs --provision",
     "verify-ftp": "node scripts/verify-ftp-ready.cjs",
+    "check-private-data": "node scripts/check-private-data-exposure.cjs",
     "session": "node scripts/cursor-session-startup.cjs"
   },
   "dependencies": {

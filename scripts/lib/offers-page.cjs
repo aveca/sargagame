@@ -50,6 +50,11 @@ function buildOffersPage(region, iso) {
     beach: 'Playa (opcional)',
     send: 'Enviar la solicitud',
     legal: 'La solicitud solo se confirma si el servidor la registra. Sin llamada.',
+    same: 'Los tres pases abren exactamente las mismas funciones — solo cambia la duración.',
+    howH: 'Cómo funciona, en la práctica',
+    how1: 'Elige tu pase: 7 días, 30 días o la temporada (210 días).',
+    how2: 'Pagas una sola vez con tarjeta. Sin suscripción, sin renovación automática.',
+    how3: 'Tu acceso se abre con el email introducido al pagar: mapa satelital, previsiones 7 días, alertas.',
   } : lang === 'en' ? {
     title: `Sargassum offers — ${name}`,
     desc: `What is free and what is paid in ${name}. One-time passes and Pro for hotels, with the satellite observation time.`,
@@ -68,6 +73,11 @@ function buildOffersPage(region, iso) {
     beach: 'Beach (optional)',
     send: 'Send the request',
     legal: 'The request is confirmed only after the server stores it. No call.',
+    same: 'All three passes unlock exactly the same features — only the duration changes.',
+    howH: 'How it works, in practice',
+    how1: 'Pick your pass: 7 days, 30 days, or the season (210 days).',
+    how2: 'Pay once by card. No subscription, no automatic renewal.',
+    how3: 'Your access opens with the email entered at payment: satellite map, 7-day forecasts, alerts.',
   } : {
     title: `Offres sargasses — ${name}`,
     desc: `Ce qui est gratuit et ce qui est payant à ${name}. Pass à paiement unique et Pro pour les hôtels, avec l'heure de l'observation satellite.`,
@@ -86,6 +96,11 @@ function buildOffersPage(region, iso) {
     beach: 'Plage (facultatif)',
     send: 'Envoyer la demande',
     legal: 'La demande n\'est confirmée que si le serveur l\'enregistre. Aucun appel.',
+    same: 'Les trois passes ouvrent exactement les mêmes fonctions — seule la durée change.',
+    howH: 'Comment ça marche, concrètement',
+    how1: 'Tu choisis ton pass : 7 jours, 30 jours ou la saison (210 jours).',
+    how2: 'Tu pays une seule fois par carte. Aucun abonnement, aucun renouvellement automatique.',
+    how3: 'Ton accès s\'ouvre avec l\'email saisi au paiement : carte satellite, prévisions 7 jours, alertes.',
   }
   const choose = lang === 'es' ? 'Elegir este pase' : lang === 'en' ? 'Choose this pass' : 'Choisir ce pass'
   const cards = passes.map((o) => {
@@ -113,6 +128,13 @@ label{display:block;font-weight:700;margin:10px 0 4px}
 input{width:100%;box-sizing:border-box;min-height:44px;padding:8px 10px;border:2px solid #1a1408;border-radius:10px}
 button{min-height:48px;margin-top:12px;width:100%;border:0;border-radius:12px;background:#FFC72C;font-weight:800;cursor:pointer}
 .obs{font-weight:700}
+.note{font-size:14px;margin:12px 2px 0;color:#1a1408}
+article a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:10px;background:#FFC72C;color:#1a1408;font-weight:800;text-decoration:none}
+#how{margin:18px 0 0;padding:16px;background:#fff;border:2px solid #1a1408;border-radius:14px}
+#how h3{margin:0 0 10px;font-size:16px}
+#how ol{margin:0;padding-left:20px;font-size:14px;line-height:1.5}
+#how li{margin-bottom:8px}
+.links a{display:inline-block;padding:12px 10px;font-weight:700}
 </style>
 </head>
 <body>
@@ -123,7 +145,17 @@ button{min-height:48px;margin-top:12px;width:100%;border:0;border-radius:12px;ba
 <p>${escapeHtml(copy.freeP)}</p>
 <h2>${escapeHtml(copy.paidH)}</h2>
 <p>${escapeHtml(copy.paidP)}</p>
-<div class="grid">${cards}</div>
+<!-- anchor cible des liens de récupération de panier : la grille des passes B2C -->
+<div class="grid" id="pass">${cards}</div>
+<p class="note">${escapeHtml(copy.same)}</p>
+<section id="how">
+<h3>${escapeHtml(copy.howH)}</h3>
+<ol>
+<li>${escapeHtml(copy.how1)}</li>
+<li>${escapeHtml(copy.how2)}</li>
+<li>${escapeHtml(copy.how3)}</li>
+</ol>
+</section>
 <section id="pro">
 <h2>${escapeHtml(copy.proH)}</h2>
 <p>${escapeHtml(copy.proP)}</p>
@@ -139,7 +171,7 @@ button{min-height:48px;margin-top:12px;width:100%;border:0;border-radius:12px;ba
 <p>${escapeHtml(copy.legal)} <a href="mailto:${escapeHtml(support)}">${escapeHtml(support)}</a></p>
 </section>
 ${affiliateHtml(lang)}
-<p><a href="/cgv.html">CGV</a> · <a href="/">Carte</a></p>
+<p class="links"><a href="/cgv.html">CGV</a> · <a href="/">Carte</a></p>
 </main>
 <script src="/b2b-capture.js"></script>
 <script src="/b2b-lead-form.js"></script>

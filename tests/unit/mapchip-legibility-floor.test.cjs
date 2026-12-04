@@ -37,7 +37,7 @@ assert.ok(/\.sg-mapchip\.sg-mapchip\.sg-mapchip\{/.test(css),
   'triple classe (0,3,0) requise pour battre l inline JSX et le skin .theme-X');
 
 // 3. Aucune regression sur les recettes de lisibilite existantes
-assert.ok(/background:#190c2c !important/.test(ruleBlock), 'fond opaque sombre des chips conserve');
+assert.ok(/background:#0B2230 !important/.test(ruleBlock), 'fond opaque sombre des chips conserve');
 assert.ok(/color:#fdfcf7 !important/.test(ruleBlock), 'texte blanc des chips conserve');
 assert.ok(/-webkit-text-fill-color:#fdfcf7 !important/.test(ruleBlock), 'bloqueur de couleur iOS conserve');
 

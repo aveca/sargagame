@@ -4,13 +4,17 @@
  * ⚠️ CHEMIN DE L'ARGENT — code déplacé À L'IDENTIQUE. Les helpers/constantes partagés
  * (track, _t, C, T, abVariant, startCheckout deps, loadMollieJs/Stripe/PayPal, pricing…)
  * sont importés depuis Sargasses_PROD.jsx via exports nommés (mêmes singletons). */
-import React,{useState,useEffect,useMemo,useRef,useCallback} from "react"
-import PassOffer from "./PassOffer.jsx"
+import React,{useState,useEffect,useMemo,useRef,useCallback,memo} from "react"
 import {SeqDots} from "./SeqPrimitives.jsx"
 import { legalHref as _legalHref } from "./lib/legal-links.js"
 // Source de vérité des prix B2C (miroir du serveur) — voir src/lib/pricing.js.
-import { PASS_DAYS, passBaseCents, resolvePass } from "./lib/pricing.js"
+import { PASS_DAYS, PASS_KEYS, passBaseCents, passCopy, passEffectiveCents, formatCents, resolvePass } from "./lib/pricing.js"
+import { getSegment } from "./lib/segment.js"
 import { selectB2bPaylink } from "./lib/b2b-paylink-offer.mjs"
+// Âge réel de l'observation satellite + libellé de date — MÊME source que le
+// bandeau de la carte monde (WorldMapView → format-freshness.mjs) : les deux
+// surfaces doivent dire la même chose, jamais une fraîcheur inventée.
+import { formatObservationTimestamp, satelliteAgeHours } from "./lib/format-freshness.mjs"
 // Accusés serveur réels du parcours B2B (lead + essai) : le succès n'est
 // affiché qu'après confirmation de persistance. Même règle que les pages
 // statiques /pro/** (public/b2b-capture.js, PR #1412).
@@ -26,6 +30,22 @@ const {
   track, walletAvail
 } = SG
 
+/* SG-P1-002 — query ORIGINE, capturée par main.jsx:14 AVANT les replaceState qui
+   nettoient l'URL des deep-links (?paywall=1 → pathname nu, Sargasses_PROD.jsx:11764
+   et 13817). PremiumModal est un chunk LAZY monté APRÈS ce nettoyage : lire
+   window.location.search ici rendait les ?flag=0 silencieusement inopérants sur
+   un deep-link (ex. ?paywall=1&passui=0). `passUIV2` (l.81) utilisait déjà ce
+   pattern ; on le généralise à tous les flags de rollback UI du paywall. Le
+   fallback location.search préserve le comportement historique des parcours
+   par clic (URL jamais nettoyée). Aucun prix, offre, caisse ou webhook touché. */
+const SG_QS = () => { try { return (window.__SG_INITIAL_QS || window.location.search || "") } catch (_) { return "" } }
+
+// Comparatif Gratuit/Premium — rollback ?premiumcompare=0 (même pattern SG_QS
+// que passUIV2 : survit au nettoyage des deep-links ?paywall=1). Table auditée
+// 2026-12-01 : chaque ligne vérifiée contre le code réel (voir commentaire dans
+// PremiumModal). Aucune offre, prix ou caisse touchée.
+const compareTableOn=(()=>{try{return !/[?&]premiumcompare=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
+
 // Simple media query hook (no deps)
 function useMediaQuery(query){
   const [matches, setMatches] = useState(false)
@@ -40,12 +60,80 @@ function useMediaQuery(query){
   return matches
 }
 
-// CompareRow for Gratuit vs Premium table
-const CompareRow=({label,free,pro})=>(
-  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",alignItems:"center",borderTop:"1px solid rgba(255,255,255,.04)",padding:"7px 4px",gap:4}}>
-    <div style={{color:"rgba(255,255,255,.5)",fontSize:12}}>{label}</div>
-    <div style={{textAlign:"center",color:free?"#22C55E":"#E8522A",fontSize:14}}>{free?"✓":"✗"}</div>
-    <div style={{textAlign:"center",color:pro?"#22C55E":"#E8522A",fontSize:14}}>{pro?"✓":"✗"}</div>
+// CompareRow for Gratuit vs Premium table. `ink` = variante peau CLAIRE
+// (skins comic WorldPaywall/ComicPaywall : fond doré, texte encre) ; défaut =
+// peaux sombres (PassStorefront, flux classique, overlay capture).
+// ACCESSIBILITÉ (TASK-P1-014, déc. 2026) : les glyphes ✓/✗ sont décoratifs pour
+// les lecteurs d'écran (`aria-hidden`) et doublés d'un texte visuellement caché
+// (« inclus / non inclus ») — sans ça, un utilisateur de NVDA/VoiceOver
+// entendait le libellé de la ligne puis RIEN (les glyphes Unicode sont annoncés
+// de façon erratique selon le couple lecteur/voix). Pattern « visuellement
+// caché » repris tel quel de Sargasses_PROD.jsx:13950 (pas de classe créée).
+// Aucun changement visuel : les glyphes restent rendered à l'identique.
+const CompareRow=({label,free,pro,ink,lang})=>(
+  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",alignItems:"center",borderTop:`1px solid ${ink?"rgba(13,11,20,.12)":"rgba(255,255,255,.04)"}`,padding:"7px 4px",gap:4}}>
+    <div style={{color:ink?"rgba(13,11,20,.75)":"rgba(255,255,255,.5)",fontSize:12}}>{label}</div>
+    <div style={{textAlign:"center",color:free?(ink?"#15803D":"#22C55E"):(ink?"#B42318":"#E8522A"),fontSize:14}}><span aria-hidden="true">{free?"✓":"✗"}</span><span style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{_t(lang,free?"inclus":"non inclus",free?"included":"not included",free?"incluido":"no incluido")}</span></div>
+    <div style={{textAlign:"center",color:pro?(ink?"#15803D":"#22C55E"):(ink?"#B42318":"#E8522A"),fontSize:14}}><span aria-hidden="true">{pro?"✓":"✗"}</span><span style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{_t(lang,pro?"inclus":"non inclus",pro?"included":"not included",pro?"incluido":"no incluido")}</span></div>
+  </div>
+)
+
+// Comparatif Gratuit/Premium — DÉFINITION UNIQUE (TASK-P1-014).
+// Une seule source de vérité pour les 4 lignes, réutilisée par CHAQUE surface du
+// paywall (PassStorefront, skins classiques, overlay capture) : impossible
+// qu'une surface raconte autre chose qu'une autre. Rollback : ?premiumcompare=0.
+// Chaque ligne est vérifiée contre le code VIVANT, jamais contre l'envie de vendre.
+// AUDIT ADVERSARIAL 2026-12-01 (TASK-P1-014) : 2 preuves citées étaient du CODE
+// MORT — recâblées ici sur les fichiers réellement rendus :
+// · « Verdict jour » gratuit ✓ : verdict rendu à tous, aucun gate isPremium
+//   (WorldMapView.jsx:235 ne gate que la couche prévision ; ChasseDetail
+//   ChasseHome.jsx:587 rend verdict/score/fraîcheur sans condition premium).
+//   Si données périmées : verdict suspendu pour TOUT LE MONDE (offre honnête).
+// · « Prévision 7 jours » gratuit ✗ : J+0 net, J1..J6 floutés dans la fiche
+//   réellement montée, BeachSheetComic (Sargasses_PROD.jsx:4757
+//   `gated=!isPremium&&i>0`, bouton l.4778, cellules neutres l.4606 — aucune
+//   valeur fabriquée). Même gate sur ChasseDetail (ChasseHome.jsx:818).
+//   [ancienne preuve BeachSheet.jsx:541/:430 = fichier mort, importé nulle part]
+// · « Alerte si ta plage bascule » gratuit ✗ : l'alerte ciblée par plage est
+//   RÉSERVÉE aux Premium par le code (send-notifications.cjs:595-597, tag
+//   sg_premium) et AUCUN job planifié ne la déclenche : morning-brief.yml ne
+//   fait que le brief quotidien (retour anticipé send-notifications.cjs:1025,
+//   avant detectChanges l.1031 / sendAllFavoriteAlerts l.1108) ; seuls
+//   push-debug.yml --test-fav-alert (manuel) et le journal des envois figé au
+//   2026-08-05 (dernier commit du fichier `4759ef67d`) le confirment.
+//   ⇒ gratuit ✗ certain ; Premium ✓ = intent
+//   design (copie du paywall alignée), LIVRAISON NON CÂBLÉE = BUG-2026-019 (P0).
+// · « Détail complet de la plage » gratuit ✓ : le bouton « Fiche complète → »
+//   (ChasseHome.jsx:873-875) n'a AUCUNE condition premium — un gratuit ouvre la
+//   fiche réelle en un tap. Distinction HONNÊTE à ne pas confondre : le CTA
+//   proéminent « VOIR LE DÉTAIL JOUR PAR JOUR » (ChasseHome.jsx:851-853) est
+//   bien réservé Premium (`satelliteDecisionCurrent && isPremium && fullDetailOn`),
+//   mais c'est un RACCOURCI, pas l'accès : le même `onFull()` reste ouvert à tous
+//   via la rangée d'actions. Le seul contenu réservé Premium DANS la fiche = le
+//   flou J+1..J+6, déjà couvert par la ligne « Prévision 7 jours » (pas de double
+//   facturation de la même promesse). L'ancien ✗ sous-estimait le gratuit
+//   (sur-promesse inversée) ⇒ corrigé en ✓.
+// SUPPRIMÉ car non honnête : « Historique 30j » (fonctionnalité inexistante —
+// aucune vue/export/API dans src/), « Sans pub » (aucune pub servie dans l'app),
+// « Prévision 3j » (palier fictif). En mode capture (PAY_CAPTURE_ONLY, ex. Tulum),
+// l'offre = « 7 jours premium offerts, email seul » : les 4 lignes restent
+// exactes (le pass offert débloque ce que la colonne Premium promet).
+// SUPPRIMÉ car non honnête : « Historique 30j » (fonctionnalité inexistante —
+// aucune vue/export/API dans src/), « Sans pub » (aucune pub servie dans l'app),
+// « Prévision 3j » (palier fictif). En mode capture (PAY_CAPTURE_ONLY, ex. Tulum),
+// l'offre = « 7 jours premium offerts, email seul » : les 4 lignes restent
+// exactes (le pass offert débloque ce que la colonne Premium promet).
+const CompareTable=({lang,ink})=>(
+  <div style={{marginTop:12,fontSize:11.5,color:ink?"rgba(13,11,20,.75)":"rgba(234,247,244,.72)",border:`1px solid ${ink?"rgba(13,11,20,.18)":"rgba(255,255,255,.08)"}`,borderRadius:10,overflow:"hidden"}}>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",textAlign:"center",background:ink?"rgba(13,11,20,.05)":"rgba(255,255,255,.03)"}}>
+      <div style={{padding:"8px 4px",color:ink?"rgba(13,11,20,.4)":"rgba(255,255,255,.4)"}}></div>
+      <div style={{padding:"8px 4px",fontWeight:600,color:ink?"#5A3A00":"#FFC72C"}}>{_t(lang,"Gratuit","Free","Gratis")}</div>
+      <div style={{padding:"8px 4px",fontWeight:600,color:ink?"#0d0b14":"#fff"}}>{_t(lang,"Premium","Premium","Premium")}</div>
+    </div>
+    <CompareRow lang={lang} ink={ink} label={_t(lang,"Verdict jour","Daily verdict","Veredicto diario")} free={true} pro={true}/>
+    <CompareRow lang={lang} ink={ink} label={_t(lang,"Prévision 7 jours","7-day forecast","Pronóstico 7 días")} free={false} pro={true}/>
+    <CompareRow lang={lang} ink={ink} label={_t(lang,"Alerte si ta plage bascule","Alert when your beach flips","Alerta si tu playa cambia")} free={false} pro={true}/>
+    <CompareRow lang={lang} ink={ink} label={_t(lang,"Détail complet de la plage","Full beach detail","Detalle completo de la playa")} free={true} pro={true}/>
   </div>
 )
 
@@ -57,6 +145,342 @@ const PremiumModalSkeleton=()=>(<div style={{display:"flex",flexDirection:"colum
   {[1,2].map(i=>(<div key={i} style={{height:56,borderRadius:14,border:"1px solid rgba(255,255,255,.08)",background:"linear-gradient(90deg,rgba(255,255,255,.03) 25%,rgba(255,255,255,.07) 50%,rgba(255,255,255,.03) 75%)",backgroundSize:"200% 100%",animation:"sg-skeleton 1.5s ease-in-out infinite"}}/>))}
   <div style={{height:48,borderRadius:14,border:"1.5px solid rgba(255,199,44,.25)",background:"linear-gradient(90deg,rgba(255,199,44,.06) 25%,rgba(255,199,44,.12) 50%,rgba(255,199,44,.06) 75%)",backgroundSize:"200% 100%",animation:"sg-skeleton 1.5s ease-in-out infinite"}}/>
 </div>)
+
+// ── B2C Pass storefront : les 3 passes de src/lib/pricing.js (p30 en avant) ──
+// Un pass = une durée fixe = un paiement unique, SANS abonnement.
+// Le clic pose passCtxRef puis ouvre l'écran de paiement (Mollie/Stripe/PayPal).
+// Beacon de segmentation vers Apps Script (même endpoint que src/PassOffer.jsx).
+const SEG_URL = "https://script.google.com/macros/s/AKfycbwkV1tQSEmrZ_zFPcIHBXh1EidFy16z72lx6ztABtVp4Ae3AikFHeGwN6JFMccbpoU07w/exec"
+function sbeacon(p) { try { const b = JSON.stringify({ type: "analytics_event", e: "sg_pass_seg", p: p || {}, t: Date.now() }); if (typeof navigator !== "undefined" && navigator.sendBeacon) navigator.sendBeacon(SEG_URL, b); else fetch(SEG_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: b }).catch(() => {}) } catch (_) {} }
+
+const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "eur", source = "unknown", setPayStep, passCtxRef, highlightedKey, sargData = null }) {
+  const cur = currency === "usd" ? "usd" : "eur"
+  const featuredKey = "p30" // produit mis en avant (offre validée 2026-11-09)
+  const seg = getSegment()
+  // Copy A/B : 85 % benefit-first, 15 % control. Override query pour QA/rollback.
+  const copyVariant = (() => { try { const assigned = abVariant("pass_copy", ["control", "benefit"], [0.15, 0.85]); const q = typeof window !== "undefined" ? SG_QS() : ""; if (/[?&]passcopy=1(?:&|$)/.test(q)) return "benefit"; if (/[?&]passcopy=0(?:&|$)/.test(q)) return "control"; return assigned } catch (_) { return "control" } })()
+  const money = (c) => formatCents(c, cur, lang)
+  // ── V2 (2026-11-28) : dérivés UNIQUEMENT de src/lib/pricing.js ─────────────
+  // €/jour et économie chiffrée ne sont JAMAIS écrits en dur : si la grille
+  // serveur change, l'affichage suit (prix inchangés ici, miroir du serveur).
+  // Snapshot de la query d'entrée (src/main.jsx) : il survit au replaceState
+  // des deep-links (?paywall=1 → URL nue), sinon le rollback ?passui=0 serait
+  // lu APRÈS nettoyage et donc ignoré sans trace.
+  const passUIV2=(()=>{try{const q=SG_QS();return !/[?&]passui=0(?:&|$)/.test(q)}catch(_){return true}})()
+  // ── Réponse honnête « observation en retard » (SG-CRO-PAYWALL-003) ─────────
+  // Le modal s'ouvre AUSSI depuis la carte monde quand l'observation satellite
+  // est en retard (source `map_stale_offer` — mesure live 2026-12-02 : 640
+  // ouvertures pour 5 CTA = 0,79 %, contre 7,4 % depuis une fiche plage).
+  // L'utilisateur demande « quand reviennent mes prévisions ? » et tombait sur
+  // une liste de prix muette = 33 % des ouvertures du paywall sans réponse.
+  // On répond à SA question avec l'état RÉEL (même seuil 12 h et même
+  // vocabulaire que le bandeau de la carte) puis l'offre réelle (prévision
+  // 7 jours, ligne auditée TASK-P1-014). Aucune date de retour inventée,
+  // aucune urgence, aucun prix ajouté, aucune promesse non vérifiée.
+  // Le pass n'accélère PAS le satellite — c'est écrit, pas masqué.
+  // Rollback : ?pwstale=0.
+  const pwStale=(()=>{try{return !/[?&]pwstale=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
+  const satAge=(()=>{try{return satelliteAgeHours(sargData)}catch(_){return null}})()
+  // Source + âge RÉEL ≥ 12 h = exactement la condition du bandeau carte
+  // (worldMapFreshness : décision disponible seulement < 12 h). Si la donnée
+  // est repartie entre-temps, le bloc ne s'affiche plus — jamais de statufigé.
+  const staleCtx=pwStale&&source==="map_stale_offer"&&satAge!=null&&satAge>=12
+  // Dernière observation RÉELLE (jamais de date fabriquée) — même formateur que
+  // WorldMapView pour que carte et modal affichent la même mesure.
+  const lastObsLine=(()=>{
+    try{
+      if(!staleCtx)return null
+      const sat=sargData?.erddapTimestamp
+      if(!sat)return null
+      return _t(lang,
+        `Dernière observation satellite : ${formatObservationTimestamp(sat,"fr")}`,
+        `Last satellite observation: ${formatObservationTimestamp(sat,"en")}`,
+        `Última observación satelital: ${formatObservationTimestamp(sat,"es")}`)
+    }catch(_){return null}
+  })()
+  const pdCents=(k)=>passEffectiveCents(k,cur)/100/PASS_DAYS[k]
+  // « Le moins cher par jour » = CALCULÉ (argmin), pas une opinion.
+  const bestRateKey=PASS_KEYS.reduce((a,b)=>pdCents(b)<pdCents(a)?b:a)
+  // Économie vs le pass juste en dessous (arithmétique exacte, et vérifiable
+  // à l'écran : les deux €/jour sont affichés côte à côte).
+  const REF_BELOW={p30:"trip7",season:"p30"}
+  const savingEur=(k)=>{const r=REF_BELOW[k];if(!r)return null;const v=pdCents(r)*PASS_DAYS[k]-passEffectiveCents(k,cur)/100;return v>0.005?v:null}
+  // €/jour — même format que src/PassOffer.jsx (les deux surfaces parlent le
+  // même langage de valeur). Dérivé des prix réels, jamais écrit en dur.
+  const perDayLabel=(cents,days)=>{const v=cents/100/days;const s=cur==="usd"?"$"+v.toFixed(2):lang==="en"?"€"+v.toFixed(2):v.toFixed(2).replace(".",",")+" €";return _t(lang,`${s}/jour`,`${s}/day`,`${s}/día`)}
+  // Unités de durée incassables : « Prévision 7 j » ne doit JAMAIS se couper
+  // en « Prévision 7 » / « j » seul sur la ligne (défaut mesuré sur la carte
+  // 30 j à 390×844). Espace insécable entre le nombre et son unité.
+  const nbUnit=(s)=>String(s).replace(/(\d)\s+(j|d|jours?|days?|d[ií]as?)\b/gi,"$1 $2")
+  // Exposition du storefront : sg_pass_offer_view + sbeacon view (mesure d'impression).
+  useEffect(() => {
+    try { sbeacon({ stage: "view", segment: seg, model: "oneprice", pass: featuredKey, copy_variant: copyVariant }) } catch (_) {}
+    try { track("sg_pass_offer_view", { segment: seg, model: "oneprice", pass: featuredKey, cents: passEffectiveCents(featuredKey, cur), copy_variant: copyVariant }) } catch (_) {}
+  }, [])
+  const onBuy = (key) => {
+    const base = passBaseCents(key, cur)
+    const eff = passEffectiveCents(key, cur)
+    const days = PASS_DAYS[key] || 30
+    passCtxRef.current = { pass: key, cents: base, eff, days, cur }
+    try { sbeacon({ stage: "cta", segment: seg, pass: key, cents: eff, base_cents: base, copy_variant: copyVariant }) } catch (_) {}
+    // UNE seule émission sg_pass_cta par clic, avec l'attribution COMPLÈTE
+    // (copy_variant + segment + source). Jamais de doublon depuis PremiumModal.
+    try { track("sg_pass_cta", { pass: key, cents: eff, base_cents: base, segment: seg, copy_variant: copyVariant, source, onsite: 1, method: "card" }) } catch (_) {}
+    try { track("CTA_click", { livemode: true, correlation_id: (typeof crypto !== "undefined" && crypto.randomUUID && crypto.randomUUID()) || String(Date.now()), pass: key }) } catch (_) {}
+    try { localStorage.setItem("sg_checkout_abandoned", JSON.stringify({ email: localStorage.getItem("sg_email") || "", ts: Date.now() })) } catch (_) {}
+    setPayStep(true)
+  }
+  // ROLLBACK documenté (contrat AGENTS.md) : ?passui=0 sert la mise en page
+  // d'origine, conservée intacte ci-dessous.
+  if (!passUIV2) return (
+    <section className="sg-pass-storefront" style={{ marginBottom: 22, color: "#e6edf3" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 12 }}>
+        <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#FFC72C", display: "inline-block" }} />
+        <h2 style={{ font: "800 20px/1.1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: "-.01em", color: "#fff", margin: 0 }}>
+          {_t(lang, "Choisissez votre pass", "Choose your pass", "Elige tu pase")}
+        </h2>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }}>
+        {PASS_KEYS.map((key) => {
+          const base = passBaseCents(key, cur)
+          const eff = passEffectiveCents(key, cur)
+          const days = PASS_DAYS[key] || 30
+          const copy = passCopy(key, lang)
+          const featured = key === featuredKey
+          const highlighted = Boolean(highlightedKey) && highlightedKey === key && !featured
+          const price = money(eff)
+          return (
+            <div key={key} style={{
+              position: "relative", borderRadius: 16, padding: "15px 13px 17px",
+              background: featured ? "linear-gradient(165deg,rgba(255,199,44,.15),rgba(255,199,44,.04))" : "rgba(255,255,255,.04)",
+              border: featured ? "2px solid #FFC72C" : "1px solid rgba(255,255,255,.09)",
+              boxShadow: featured ? "0 8px 28px rgba(255,199,44,.13),inset 0 0 0 1px rgba(255,199,44,.10)" : "0 4px 14px rgba(0,0,0,.22)",
+              display: "flex", flexDirection: "column", gap: 7, minHeight: 300
+            }}>
+              {featured && (
+                <span style={{ position: "absolute", top: 10, left: 12, zIndex: 2, font: "700 9px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".08em", textTransform: "uppercase", color: "#FFC72C", background: "rgba(13,11,20,.72)", padding: "2px 8px", borderRadius: 999, border: "1px solid rgba(255,199,44,.35)" }}>
+                  {_t(lang, "Le plus populaire", "Most popular", "Más popular")}
+                </span>
+              )}
+              <h3 style={{ margin: "0 0 5px", font: "800 16px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff", letterSpacing: "-.005em" }}>{copy.title}</h3>
+              <p style={{ margin: "0 0 9px", fontSize: 12.5, lineHeight: 1.4, color: "rgba(234,247,244,.62)" }}>{copy.sub}</p>
+              <div className="anton" style={{ fontSize: 30, lineHeight: 1, color: "#FFC72C", marginBottom: 3, letterSpacing: "-.01em" }}>{price}</div>
+              <div style={{ fontSize: 11.5, fontWeight: 800, color: "rgba(234,247,244,.5)", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 10 }}>{copy.days}</div>
+              <button onClick={() => onBuy(key)} style={{
+                width: "100%", cursor: "pointer", fontFamily: "inherit",
+                font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", borderRadius: 12, padding: "12px",
+                background: highlighted ? "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)" : "linear-gradient(180deg,#0B2230,#08251F)",
+                color: highlighted ? "#0D0D0D" : "#fff", boxShadow: highlighted ? "0 2px 0 0 rgba(0,0,0,.20)" : "1px 1px 0 rgba(255,255,255,.09)",
+                border: highlighted ? "none" : "1px solid rgba(255,255,255,.12)"
+              }}>
+                {_t(lang, "Débloquer →", "Unlock →", "Desbloquear →")}
+              </button>
+              <div style={{ marginTop: "auto", fontSize: 10.5, color: "rgba(234,247,244,.4)", lineHeight: 1.4 }}>
+                {_t(lang, "Paiement unique · sans engagement", "One-time · no commitment", "Pago único · sin compromiso")}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <p style={{ fontSize: 12, opacity: .55, margin: "9px 0 0", textAlign: "center" }}>
+        {_t(lang, "Mollie · paiement sécurisé · accès immédiat", "Mollie · secure payment · instant access", "Mollie · pago seguro · acceso inmediato")}
+      </p>
+    </section>
+  )
+  // ── V2 ────────────────────────────────────────────────────────────────────
+  // Objectif fondateur : « checkout plus beau / plus convertissant », SANS
+  // toucher à l'argent. Prix, API, webhooks, passCtxRef et tracking sont
+  // STRICTEMENT identiques à la version d'origine ci-dessus.
+  // 1. la promesse est lue AVANT les prix (l'œil tombait sur 3 colonnes de
+  //    chiffres sans savoir ce qu'on achetait) ;
+  // 2. chaque pass affiche son €/jour (calculé) → comparaison immédiate ;
+  // 3. l'économie du pass mis en avant est chiffrée et vérifiable à l'écran ;
+  // 4. les 3 cartes disent enfin des choses différentes (sub + €/jour +
+  //    usage) au lieu de répéter « Toutes les plages » ;
+  // 5. la réassurance est UNE ligne lisible (+ preuve tiers consultable),
+  //    pas 3 lignes grises 10,5 px répétées sous chaque bouton ;
+  // 6. a11y : 3 CTA au nom accessible identique = piège lecteur d'écran →
+  //    aria-label distinct par pass ; cibles tactiles ≥ 44 px ;
+  // 7. mobile : carte mise en avant + 2 lignes compactes → les 3 passes
+  //    tiennent dans le premier écran (390×844), la Saison n'est plus sous
+  //    le pli.
+  const trustRow = (
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "4px 10px", margin: "12px 0 0", fontSize: 11, fontWeight: 700, lineHeight: 1.5, color: "rgba(234,247,244,.6)" }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
+          <rect x="4" y="10" width="16" height="10" rx="2" stroke="rgba(124,224,176,.9)" strokeWidth="2" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="rgba(124,224,176,.9)" strokeWidth="2" />
+        </svg>
+        {PAY_LABEL}
+      </span>
+      <span aria-hidden="true">·</span>
+      <span>{_t(lang, "Paiement unique", "One-time payment", "Pago único")}</span>
+      <span aria-hidden="true">·</span>
+      <span>{_t(lang, "Accès immédiat", "Instant access", "Acceso inmediato")}</span>
+      <span aria-hidden="true">·</span>
+      <span>{_t(lang, "Sans engagement", "No commitment", "Sin compromiso")}</span>
+    </div>
+  )
+  return (
+    <section className="sg-pass-storefront" style={{ marginBottom: 18, color: "#e6edf3" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 5 }}>
+        <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#FFC72C", display: "inline-block" }} />
+        <h2 style={{ font: "800 19px/1.1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: "-.01em", color: "#fff", margin: 0 }}>
+          {_t(lang, "Choisissez votre pass", "Choose your pass", "Elige tu pase")}
+        </h2>
+      </div>
+      <p style={{ margin: "0 0 11px", fontSize: 12.5, lineHeight: 1.45, color: "rgba(234,247,244,.68)" }}>
+        {_t(lang, "Un prix fixe pour une durée fixe. Pas d'abonnement, rien qui se renouvelle.", "One fixed price for a fixed duration. No subscription, nothing renews.", "Un precio fijo por una duración fija. Sin suscripción, nada se renueva.")}
+      </p>
+      {/* Réponse à la question réelle de l'entrée « donnée en retard » (cf.
+          staleCtx plus haut) : état RÉEL de l'observation + date réelle + ce
+          que le pass fait VRAIMENT (auditable, CompareTable TASK-P1-014).
+          Volontairement au-dessus des prix : la question est répondue AVANT
+          que l'œil tombe sur les montants. Rollback : ?pwstale=0. */}
+      {staleCtx && (
+        <div data-testid="pass-stale-answer" style={{
+          margin: "0 0 11px", padding: "9px 11px", borderRadius: 12, textAlign: "left",
+          background: "rgba(255,199,44,.07)", border: "1px solid rgba(255,199,44,.30)",
+          display: "flex", flexDirection: "column", gap: 5,
+        }}>
+          <span data-testid="pass-stale-answer-status" style={{
+            font: "800 11.5px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "#FFD27A",
+          }}>
+            {"⏳ "}{_t(lang,
+              "Observation satellite en retard ou en cours de vérification — verdicts et prévisions suspendus. Aucune date de retour n'est annoncée : la prochaine mesure satellite fait foi.",
+              "Satellite observation delayed or being verified — verdicts and forecasts are paused. No return date is announced: the next satellite reading decides.",
+              "Observación satelital atrasada o en verificación — veredictos y pronósticos suspendidos. No se anuncia fecha de regreso: decide la próxima medición satelital.")}
+          </span>
+          {lastObsLine && (
+            <span data-testid="pass-stale-answer-last" style={{
+              font: "700 10.5px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.55)",
+            }}>{lastObsLine}</span>
+          )}
+          <span data-testid="pass-stale-answer-offer" style={{
+            font: "700 11px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.72)",
+          }}>
+            {_t(lang,
+              "Le pass n'accélère pas le satellite : il débloque la prévision 7 jours de toutes les plages, à chaque mesure publiée pendant sa durée.",
+              "A pass doesn't speed up the satellite: it unlocks the 7-day forecast for all beaches, on every measurement published while it is valid.",
+              "El pase no acelera el satélite: desbloquea el pronóstico de 7 días de todas las playas, en cada medición publicada mientras siga vigente.")}
+          </span>
+        </div>
+      )}
+      <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+        {PASS_KEYS.map((key) => {
+          const base = passBaseCents(key, cur)
+          const eff = passEffectiveCents(key, cur)
+          const days = PASS_DAYS[key] || 30
+          const copy = passCopy(key, lang)
+          const featured = key === featuredKey
+          const highlighted = Boolean(highlightedKey) && highlightedKey === key && !featured
+          const price = money(eff)
+          const perDay = perDayLabel(eff, days)
+          const save = savingEur(key)
+          const refDays = REF_BELOW[key] ? PASS_DAYS[REF_BELOW[key]] : null
+          const bestRate = key === bestRateKey
+          const aria = _t(lang, `Débloquer ${copy.title} — ${price}`, `Unlock ${copy.title} — ${price}`, `Desbloquear ${copy.title} — ${price}`)
+          const cta = (
+            <button onClick={() => onBuy(key)} aria-label={aria} data-pass={key} style={{
+              cursor: "pointer", fontFamily: "inherit", minHeight: 44,
+              font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", borderRadius: 12, padding: "13px 18px",
+              background: (highlighted || featured) ? "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)" : "linear-gradient(180deg,#1A5852,#3fd07f)",
+              color: (highlighted || featured) ? "#0D0D0D" : "#fff",
+              boxShadow: (highlighted || featured) ? "0 3px 0 0 rgba(0,0,0,.30),0 8px 20px rgba(232,168,0,.22)" : "1px 1px 0 rgba(255,255,255,.09)",
+              border: (highlighted || featured) ? "none" : "1px solid rgba(255,255,255,.14)"
+            }}>
+              {_t(lang, "Débloquer →", "Unlock →", "Desbloquear →")}
+            </button>
+          )
+          if (featured) return (
+            <div key={key} data-pass={key} style={{
+              position: "relative", borderRadius: 18, padding: "13px 14px 14px",
+              background: "linear-gradient(165deg,rgba(255,199,44,.16),rgba(255,199,44,.03) 62%,transparent)",
+              border: "2px solid #FFC72C",
+              boxShadow: "0 6px 0 0 rgba(0,0,0,.28),0 16px 40px rgba(232,168,0,.16),inset 0 0 0 1px rgba(255,228,122,.14)"
+            }}>
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                <div style={{ minWidth: 0 }}>
+                  <span style={{ display: "inline-block", font: "800 9px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".1em", textTransform: "uppercase", color: "#0D0D0D", background: "linear-gradient(135deg,#FFE47A,#FFC72C)", padding: "4px 9px", borderRadius: 999 }}>
+                    {_t(lang, "Notre recommandation", "Our recommendation", "Nuestra recomendación")}
+                  </span>
+                  <h3 style={{ margin: "7px 0 2px", font: "800 17px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff", letterSpacing: "-.005em" }}>{copy.title}</h3>
+                  {/* Méta-ligne UNIFIÉE : les 3 cartes lisent désormais la même
+                      règle (sous-titre → « €/jour · durée », prix à droite).
+                      La durée de la carte recommandée manquait avant ce polish. */}
+                  <p style={{ margin: 0, fontSize: 12, lineHeight: 1.4, color: "rgba(234,247,244,.66)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
+                  <div style={{ marginTop: 4, fontSize: 11, fontWeight: 800, color: "rgba(234,247,244,.72)" }}>{perDay} · {nbUnit(copy.days)}</div>
+                </div>
+                <div style={{ flexShrink: 0, textAlign: "right" }}>
+                  <div className="anton" style={{ fontSize: 32, lineHeight: .95, color: "#FFC72C", letterSpacing: "-.01em" }}>{price}</div>
+                </div>
+              </div>
+              {save != null && (
+                <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 800, color: "#7CE0A0" }}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M20 6 9 17l-5-5" stroke="#7CE0A0" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  {_t(lang, `${money(Math.round(save * 100))} de moins qu'au tarif ${refDays} jours`, `${money(Math.round(save * 100))} less than the ${refDays}-day rate`, `${money(Math.round(save * 100))} menos que la tarifa de ${refDays} días`)}
+                </div>
+              )}
+              {/* CTA pleine largeur (zone du pouce — HIG Apple / Material) sur
+                  la carte mise en avant : c'est l'action principale de l'écran. */}
+              <div style={{ marginTop: 10 }}>{React.cloneElement(cta, { style: { ...cta.props.style, width: "100%" } })}</div>
+            </div>
+          )
+          return (
+            <div key={key} data-pass={key} style={{
+              display: "flex", alignItems: "center", gap: 11, borderRadius: 15, padding: "11px 12px",
+              background: highlighted ? "rgba(255,199,44,.09)" : "rgba(255,255,255,.04)",
+              border: highlighted ? "1.5px solid rgba(255,199,44,.5)" : "1px solid rgba(255,255,255,.09)"
+            }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                  <h3 style={{ margin: 0, font: "800 14px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff" }}>{copy.title}</h3>
+                  {bestRate && (
+                    <span style={{ font: "800 8.5px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".08em", textTransform: "uppercase", color: "#7CE0A0", border: "1px solid rgba(124,224,160,.4)", padding: "3px 7px", borderRadius: 999 }}>
+                      {_t(lang, "Le moins cher par jour", "Lowest cost per day", "El más barato por día")}
+                    </span>
+                  )}
+                </div>
+                <p style={{ margin: "3px 0 0", fontSize: 11.5, lineHeight: 1.35, color: "rgba(234,247,244,.62)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
+                <div style={{ marginTop: 4, fontSize: 11, fontWeight: 800, color: "rgba(234,247,244,.72)" }}>{perDay} · {nbUnit(copy.days)}</div>
+              </div>
+              <div style={{ flexShrink: 0, textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 7 }}>
+                <div className="anton" style={{ fontSize: 21, lineHeight: 1, color: "#FFC72C" }}>{price}</div>
+                {cta}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      {/* Preuve tiers AU-DESSUS de la bande de réassurance : le lien porte le
+          moat (honnêteté) et doit être lu au point de doute, pas en footer. */}
+      <a href={lang === "en" ? "/reliability/" : lang === "es" ? "/fiabilidad/" : "/fiabilite/"} rel="noopener"
+        style={{ display: "block", textAlign: "center", margin: "12px 0 0", fontSize: 12, fontWeight: 800, color: "#FFC72C", textDecoration: "underline", textUnderlineOffset: 2 }}>
+        {_t(lang, "Méthode, précision mesurée et limites →", "Method, measured accuracy & limitations →", "Método, precisión medida y límites →")}
+      </a>
+      {trustRow}
+      {/* Comparatif Gratuit / Premium — AUDIT HONNÊTETÉ 2026-12-01 (TASK-P1-014).
+          Surface RÉELLEMENT affichée (PassStorefront = flux par défaut du modal).
+          AUDIT ADVERSARIAL 2026-12-01 : chaque ligne recâblée sur le code VIVANT
+          (les 2 preuves d'origine étaient du code mort — voir Commentaire de
+          définition CompareTable, plus haut, pour le détail des fichiers/lignes) :
+          · « Verdict jour » gratuit ✓ : verdict rendu à tous, aucun gate premium.
+          · « Prévision 7 jours » gratuit ✗ : flou J+1..J6 (BeachSheetComic
+            Sargasses_PROD.jsx:4757/4778/4606 — PAS BeachSheet.jsx, fichier mort).
+          · « Alerte si ta plage bascule » gratuit ✗ : réservée Premium par le code
+            (send-notifications.cjs:595-597) et AUCUN cron ne la déclenche
+            (morning-brief.yml = brief seul ; retour l.1025 avant la détection) ⇒
+            BUG-2026-019 (P0) si la copie Premium est gardée telle quelle.
+          · « Détail complet de la plage » gratuit ✓ : bouton « Fiche complète → »
+            sans condition premium (ChasseHome.jsx:873-875) — l'ancien ✗ sous-
+            estimait le gratuit.
+          SUPPRIMÉ car non honnête : « Historique 30j » (fonctionnalité inexistante —
+          aucune vue/export/API dans src/), « Sans pub » (aucune pub servie dans l'app),
+          « Prévision 3j » (palier fictif). Rollback : ?premiumcompare=0. */}
+      {compareTableOn && <CompareTable lang={lang}/>}
+    </section>
+  )
+})
 
 // Route de la page « fiabilité » selon région/langue (miroir de reliabilityHref
 // dans Sargasses_PROD.jsx, non exporté) : MQ/GP → /fiabilite/, régions US → EN/ES.
@@ -186,7 +610,7 @@ function B2BModal({lang,onClose,sargData=null,island=null,beach=null,source=""})
   // Querystring EFFECTIVE : le handler deeplink ?pro=1 fait replaceState AVANT le mount
   // lazy de ce chunk → location.search est déjà vidé. Il stashe search dans
   // sessionStorage sg_b2b_qs (pattern sg_deep_plan) : flags + ?beach= y survivent.
-  const QS=(()=>{try{return (window.location.search||"")+" "+(sessionStorage.getItem("sg_b2b_qs")||"")}catch(_){try{return window.location.search||""}catch(_2){return ""}}})()
+  const QS=(()=>{try{return (SG_QS()||"")+" "+(sessionStorage.getItem("sg_b2b_qs")||"")}catch(_){try{return window.location.search||""}catch(_2){return ""}}})()
   // Flag rollback ?b2bseq=0 → écran unique d'origine (la séquence est le défaut).
   const seqOn=!/[?&]b2bseq=0/.test(QS)
   // Flag rollback : ?b2btrial=0 → retombe sur l'ancien comportement (capture lead + « on
@@ -984,7 +1408,7 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
             ADDITIF du bloc .pwx-record de ComicPaywall pour restaurer la preuve-moat sur
             l'écran de décision de l'arm World (capture/rollback). Gate lien = ?pwrel=0. */}
         {recordProof
-          ?<div className="pww-record"><span className="pww-rdot">●</span><span><b>{recordProof}</b><em>{_t(lang,"La seule carte qui publie aussi ses erreurs.","The only map that also publishes its misses.","El único mapa que también publica sus errores.")}</em>{(typeof window==="undefined"||!/[?&]pwrel=0/.test(window.location.search))&&<a href={_relHref(lang)} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_reliability_open",{from:"paywall_world_record"})}catch(_){}}}>{_t(lang,"Vérifier le registre →","Check the record →","Ver el registro →")}</a>}</span></div>
+          ?<div className="pww-record"><span className="pww-rdot">●</span><span><b>{recordProof}</b><em>{_t(lang,"La seule carte qui publie aussi ses erreurs.","The only map that also publishes its misses.","El único mapa que también publica sus errores.")}</em>{(typeof window==="undefined"||!/[?&]pwrel=0/.test(SG_QS()))&&<a href={_relHref(lang)} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_reliability_open",{from:"paywall_world_record"})}catch(_){}}}>{_t(lang,"Vérifier le registre →","Check the record →","Ver el registro →")}</a>}</span></div>
           :totalCount>0&&<div className="pww-proof"><span className="pls"></span>{cleanCount>0
           ?_t(lang,`${cleanCount}/${totalCount} plages propres en ce moment · dernière observation satellite`,`${cleanCount}/${totalCount} beaches clean right now · latest satellite observation`,`${cleanCount}/${totalCount} playas limpias ahora · última observación satelital`)
           :_t(lang,`${totalCount} plages suivies · dernière observation satellite`,`${totalCount} beaches tracked · latest satellite observation`,`${totalCount} playas seguidas · última observación satelital`)}</div>}
@@ -1019,6 +1443,13 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
           <div className="pww-tc"><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="#009E8E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><b>{captureMode?_t(lang,"Sans carte","No card","Sin tarjeta"):_t(lang,"Paiement unique","One-time","Pago único")}</b><em>{captureMode?_t(lang,"juste ton email","just your email","solo tu email"):_t(lang,"Sans abonnement","No subscription","Sin suscripción")}</em></div>
           <div className="pww-tc"><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><b>{captureMode?_t(lang,"Sans engagement","No strings","Sin compromiso"):_t(lang,"2 clics","2 clicks","2 clics")}</b><em>{captureMode?_t(lang,"stop quand tu veux","stop anytime","para cuando quieras"):_t(lang,"Annule quand tu veux","Cancel anytime","Cancela cuando quieras")}</em></div>
         </div>
+
+        {/* Comparatif Gratuit/Premium honnête — MÊME table que PassStorefront
+            (CompareTable, définition unique des 4 lignes). Rendu AUSSI en mode
+            capture (ex. Tulum, région sans caisse Mollie) : les 4 lignes y
+            restent exactes — le pass 7 j offert débloque exactement ce que la
+            colonne Premium promet. Rollback : ?premiumcompare=0. */}
+        {compareTableOn&&<CompareTable lang={lang} ink/>}
 
         {/* Garantie « satisfait ou remboursé » RETIRÉE (décision 2026-06-29) : modèle pass
             one-time, accès numérique consommé immédiatement → pas de garantie de remboursement
@@ -1193,22 +1624,22 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
             <div className="pwx-hero">
               <svg className="sc" viewBox="0 0 430 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                 <defs><linearGradient id="pwxSky" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#2e1a5e"/><stop offset=".5" stopColor="#6a2f9e"/>
+                  <stop offset="0" stopColor="#0B2230"/><stop offset=".5" stopColor="#155A5A"/>
                   <stop offset=".78" stopColor="#ffb267"/><stop offset="1" stopColor="#ff8a3d"/></linearGradient></defs>
                 <rect width="430" height="200" fill="url(#pwxSky)"/>
                 <circle cx="330" cy="120" r="46" fill="#ffe08a" opacity=".5"/>
                 <circle cx="330" cy="120" r="28" fill="#fff2c4"/>
                 <g stroke="#fff" strokeOpacity=".28" strokeWidth="1.6"><line x1="20" y1="36" x2="120" y2="31"/><line x1="14" y1="54" x2="96" y2="50"/></g>
-                <path d="M0 138 H430 V200 H0 Z" fill="#3e2470"/>
-                <path d="M0 138 q110 -10 215 0 t215 0 V160 H0 Z" fill="#3e2470" opacity=".6"/>
+                <path d="M0 138 H430 V200 H0 Z" fill="#1A5852"/>
+                <path d="M0 138 q110 -10 215 0 t215 0 V160 H0 Z" fill="#1A5852" opacity=".6"/>
                 <path d="M0 176 Q215 168 430 182 V200 H0 Z" fill="#f3d9a3"/>
                 <path d="M0 176 Q215 168 430 182" fill="none" stroke="#0d0b14" strokeWidth="1.6"/>
               </svg>
               <span className="pwx-veil">
                 <svg viewBox="0 0 120 120" width="72" height="72" aria-hidden="true">
                   <g stroke="#0d0b14" strokeWidth="2.5">
-                    <rect x="6" y="50" width="20" height="22" rx="2" fill="#5b3a8e"/>
-                    <rect x="94" y="50" width="20" height="22" rx="2" fill="#5b3a8e"/>
+                    <rect x="6" y="50" width="20" height="22" rx="2" fill="#C9971F"/>
+                    <rect x="94" y="50" width="20" height="22" rx="2" fill="#C9971F"/>
                     <line x1="26" y1="61" x2="40" y2="61"/><line x1="94" y1="61" x2="80" y2="61"/>
                   </g>
                   <circle cx="60" cy="62" r="34" fill="#fdf6e3" stroke="#0d0b14" strokeWidth="3"/>
@@ -1253,9 +1684,9 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
                 {_constel.map((p,i)=>(<circle key={i} className="pc-dot" style={{animationDelay:(i*38)+"ms"}} cx={p.x} cy={p.y} r={p.top?4:2.4} fill={p.col}/>))}
                 {guide&&<circle className="pc-star" cx={guide.x} cy={guide.y} r="9" fill={m.lens} opacity=".22"/>}
                 <g>{miVeil(200,48,m.wing,m.lens)}</g>
-                <g><rect x="128" y="120" width="144" height="18" rx="9" fill="#120821" opacity=".4"/><text x="200" y="133" fontFamily="ui-monospace,monospace" fontSize="11" fill="#9ADCD4" opacity=".92" textAnchor="middle">{cleanCount}/{totalCount} {propres}</text></g>
+                <g><rect x="128" y="120" width="144" height="18" rx="9" fill="#0D0D0D" opacity=".4"/><text x="200" y="133" fontFamily="ui-monospace,monospace" fontSize="11" fill="#9ADCD4" opacity=".92" textAnchor="middle">{cleanCount}/{totalCount} {propres}</text></g>
               </svg>
-              <div aria-hidden style={{position:"absolute",left:0,right:0,bottom:0,height:42,background:"linear-gradient(180deg,transparent,#190c2c)"}}/>
+              <div aria-hidden style={{position:"absolute",left:0,right:0,bottom:0,height:42,background:"linear-gradient(180deg,transparent,#0B2230)"}}/>
             </div>
           )
         }
@@ -1298,8 +1729,8 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
                   <span className="pwx-beat-veil">
                     <svg viewBox="0 0 120 120" width="56" height="56" aria-hidden="true">
                       <g stroke="#0d0b14" strokeWidth="2.5">
-                        <rect x="6" y="50" width="20" height="22" rx="2" fill="#5b3a8e"/>
-                        <rect x="94" y="50" width="20" height="22" rx="2" fill="#5b3a8e"/>
+                        <rect x="6" y="50" width="20" height="22" rx="2" fill="#C9971F"/>
+                        <rect x="94" y="50" width="20" height="22" rx="2" fill="#C9971F"/>
                         <line x1="26" y1="61" x2="40" y2="61"/><line x1="94" y1="61" x2="80" y2="61"/>
                       </g>
                       <circle cx="60" cy="62" r="34" fill="#fdf6e3" stroke="#0d0b14" strokeWidth="3"/>
@@ -1372,7 +1803,7 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
         {/* Preuve au point de décision : le PALMARÈS auditable (note + volume +
             registre public) > snapshot du jour. « mesuré au satellite, pas deviné ». */}
         {recordProof
-          ?<div className="pwx-record"><span className="pwx-rdot">●</span><span><b>{recordProof}</b><em>{_t(lang,"La seule carte qui publie aussi ses erreurs.","The only map that also publishes its misses.","El único mapa que también publica sus errores.")}</em>{(typeof window==="undefined"||!/[?&]pwrel=0/.test(window.location.search))&&<a href={_relHref(lang)} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_reliability_open",{from:"paywall_record"})}catch(_){}}} style={{display:"inline-block",marginTop:4,fontSize:10.5,fontWeight:800,color:"var(--grn)",textDecoration:"underline"}}>{_t(lang,"Vérifier le registre →","Check the record →","Ver el registro →")}</a>}</span></div>
+          ?<div className="pwx-record"><span className="pwx-rdot">●</span><span><b>{recordProof}</b><em>{_t(lang,"La seule carte qui publie aussi ses erreurs.","The only map that also publishes its misses.","El único mapa que también publica sus errores.")}</em>{(typeof window==="undefined"||!/[?&]pwrel=0/.test(SG_QS()))&&<a href={_relHref(lang)} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_reliability_open",{from:"paywall_record"})}catch(_){}}} style={{display:"inline-block",marginTop:4,fontSize:10.5,fontWeight:800,color:"var(--grn)",textDecoration:"underline"}}>{_t(lang,"Vérifier le registre →","Check the record →","Ver el registro →")}</a>}</span></div>
           :totalCount>0&&<div className="pwx-proof">{cleanCount>0
             ?_t(lang,`${cleanCount}/${totalCount} plages propres en ce moment · dernière observation satellite`,`${cleanCount}/${totalCount} beaches clean right now · latest satellite observation`,`${cleanCount}/${totalCount} playas limpias ahora · última observación satelital`)
             :_t(lang,`${totalCount} plages suivies · dernière observation satellite · prévision 7 jours`,`${totalCount} beaches tracked · latest satellite observation · 7-day forecast`,`${totalCount} playas · última observación satelital · pronóstico 7 días`)}</div>}
@@ -1404,6 +1835,8 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
             <div className="pwx-tc"><span className="ic">{captureMode?"✉️":"⏱"}</span><b>{captureMode?_t(lang,"Sans carte","No card","Sin tarjeta"):_t(lang,"Paiement unique","One-time","Pago único")}</b><em>{captureMode?_t(lang,"juste ton email","just your email","solo tu email"):_t(lang,"Sans abonnement","No subscription","Sin suscripción")}</em></div>
             <div className="pwx-tc"><span className="ic">✕</span><b>{captureMode?_t(lang,"Sans engagement","No strings","Sin compromiso"):_t(lang,"2 clics","2 clicks","2 clics")}</b><em>{captureMode?_t(lang,"stop quand tu veux","stop anytime","para cuando quieras"):_t(lang,"Annule quand tu veux","Cancel anytime","Cancela cuando quieras")}</em></div>
           </div>
+          {/* Comparatif Gratuit/Premium honnête (définition unique CompareTable). */}
+          {compareTableOn&&<CompareTable lang={lang} ink/>}
           {/* Garantie « satisfait ou remboursé » RETIRÉE (décision 2026-06-29) : pass one-time,
               accès numérique immédiat → pas de garantie de remboursement volontaire. */}
           {/* A/B pw_season : alternative pass saison 24,99 € (paiement unique 6 mois,
@@ -1430,7 +1863,7 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
  }
 
 function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
-  const v2Enabled=(()=>{try{return !/[?&]sguxv2=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()
+  const v2Enabled=(()=>{try{return !/[?&]sguxv2=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
   const LL=T[lang]||T.fr
   // Capture B2B (hôtels/collectivités) — porte discrète vers le drip B2B existant.
   const [showB2B,setShowB2B]=useState(false)
@@ -1443,17 +1876,22 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   // par plage (descend à 23% en saison calme = self-harm, cf reliability-badge).
   const[_trackRec,_setTrackRec]=useState(null)
   useEffect(()=>{let ok=true;fetch("/api/copernicus/track-record.json").then(r=>r.json()).then(d=>{if(ok)_setTrackRec(d)}).catch(()=>{});return()=>{ok=false}},[])
-  const pwProof=(()=>{try{const q=window.location.search;if(/[?&]pwproof=1/.test(q))return true;if(/[?&]pwproof=0/.test(q))return false;return abVariant("pw_proof",["control","record"],[.5,.5])==="record"}catch(_){return false}})()
+  // TASK-P1-001 (2026-12-02) : tirage abVariant("pw_proof") RETIRÉ — le test est
+  // gelé sur "control" depuis la freeze map 2026-08-04, donc le tirage aléatoire
+  // (et son coût : appel + poids) ne pouvait retourner QUE "control". Le drapeau
+  // reste un override URL simple : ?pwproof=1 prévisualise le bras « record »
+  // (QA), ?pwproof=0 est le rollback (défaut = control).
+  const pwProof=(()=>{try{const q=SG_QS();if(/[?&]pwproof=1/.test(q))return true;if(/[?&]pwproof=0/.test(q))return false;return false}catch(_){return false}})()
   // A/B preuve sociale (PassOffer) : badge communauté HONNÊTE (__COMM = plancher leads email).
   // PROMU EN DÉFAUT — preuve sociale honnête toujours visible. Rollback ?pwsocial=0.
-  const pwSocial=(()=>{try{if(/[?&]pwsocial=0/.test(window.location.search))return false;if(/[?&]pwsocial=1/.test(window.location.search))return true;return true}catch(_){return true}})()
+  const pwSocial=(()=>{try{if(/[?&]pwsocial=0/.test(SG_QS()))return false;if(/[?&]pwsocial=1/.test(SG_QS()))return true;return true}catch(_){return true}})()
   // A/B fraîcheur (PassOffer) : "Données mises à jour il y a Xh" — récence réelle du pipeline.
   // PROMU EN DÉFAUT — fraîcheur toujours visible. Rollback ?pwfresh=0.
-  const pwFresh=(()=>{try{if(/[?&]pwfresh=0/.test(window.location.search))return false;if(/[?&]pwfresh=1/.test(window.location.search))return true;return true}catch(_){return true}})()
+  const pwFresh=(()=>{try{if(/[?&]pwfresh=0/.test(SG_QS()))return false;if(/[?&]pwfresh=1/.test(SG_QS()))return true;return true}catch(_){return true}})()
   const _passUpdatedAt=sargData?.updatedAt||sargData?.erddapTimestamp||null
   // Preuve du moat au point de décision : lien /fiabilite/ à l'écran « Avant de
   // payer » (doctrine storytelling temps #5). Défaut ON, rollback ?pwrel=0.
-  const pwRel=(()=>{try{return !/[?&]pwrel=0/.test(window.location.search)}catch(_){return true}})()
+  const pwRel=(()=>{try{return !/[?&]pwrel=0/.test(SG_QS())}catch(_){return true}})()
   // Régime au plus gros échantillon « mer propre » = nombre fort ET honnête.
   const _recordProof=(()=>{
     try{
@@ -1488,7 +1926,10 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   const _allCalm=_totalCount>0&&(_cleanCount/_totalCount)>=0.8
   // PROMU EN DÉFAUT (cohérence élévation premium) : la value-prop POSITIVE en saison
   // calme (« Sache où sera la mer demain ») est le défaut 85%, 15% holdout mesurable.
-  const pwCalm=(()=>{try{const q=window.location.search;if(/[?&]pwcalm=1/.test(q))return true;if(/[?&]pwcalm=0/.test(q))return false;return abVariant("pw_calm",["control","calm"],[.15,.85])==="calm"}catch(_){return false}})()
+  // TASK-P1-001 (2026-12-02) : tirage abVariant("pw_calm") RETIRÉ — test gelé sur
+  // "calm" (promu 85 %) → le tirage ne pouvait retourner QUE "calm". Défaut = true
+  // (valeur promue) ; ?pwcalm=0 reste le ROLLBACK documenté du pivot saison calme.
+  const pwCalm=(()=>{try{const q=SG_QS();if(/[?&]pwcalm=1/.test(q))return true;if(/[?&]pwcalm=0/.test(q))return false;return true}catch(_){return true}})()
   const _topBeach=[..._islandLvls].sort((a,b)=>b.score-a.score)[0]
   // Nouvelles régions : ids opaques (pc001…) → nom réel depuis REGION.beaches.
   // MQ/GP : derivation slug historique inchangée.
@@ -1569,12 +2010,15 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   const onTouchEndModal=e=>{
     if(panelRef.current&&panelRef.current.scrollTop>5){if(panelRef.current)panelRef.current.style.transform="";return}
     const dy=(e.changedTouches[0]?.clientY||0)-startYRef.current
-    if(dy>60)onClose()
+    // 4e voie de sortie, TRACKÉE comme les 3 autres (✕ / Échap / backdrop) :
+    // sans ça, le swipe-down — sortie la plus naturelle sur mobile, écran
+    // principal du produit — était invisible dans les 98,9 % d'abandon mesurés.
+    if(dy>60){const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);const maxScroll=panelRef.current?Math.round((panelRef.current.scrollTop/(panelRef.current.scrollHeight-panelRef.current.clientHeight||1))*100):0;try{track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,scroll_depth:maxScroll,via:"swipe"})}catch(_){};onClose()}
     else if(panelRef.current){panelRef.current.style.transition="transform .3s cubic-bezier(.32,.72,0,1)";panelRef.current.style.transform="";setTimeout(()=>{if(panelRef.current)panelRef.current.style.transition=""},300)}
   }
   // Escape key to close (close TRACKÉ → géré ici, pas dans useModalA11y : escClose=false)
   useEffect(()=>{
-    const h=e=>{if(e.key==="Escape"){const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);const maxScroll=panelRef.current?Math.round((panelRef.current.scrollTop/(panelRef.current.scrollHeight-panelRef.current.clientHeight||1))*100):0;track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,scroll_depth:maxScroll});onClose()}}
+    const h=e=>{if(e.key==="Escape"){const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);const maxScroll=panelRef.current?Math.round((panelRef.current.scrollTop/(panelRef.current.scrollHeight-panelRef.current.clientHeight||1))*100):0;track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,scroll_depth:maxScroll,via:"escape"});onClose()}}
     document.addEventListener("keydown",h)
     return()=>document.removeEventListener("keydown",h)
   },[onClose,source])
@@ -1633,6 +2077,39 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   // redirect: types card+link only) → action subscribe (essai 7j, prix
   // région) → premium activé EN PLACE. Fallback intégral : Payment Link.
   const[payStep,_setPayStep]=useState(false)
+  // ── Disponibilité des wallets express (Apple Pay / Google Pay) ─────────────
+  // ⚠️ 2026-11-27 — DÉFAUT LIVE MESURÉ : `walletAvail()` (Sargasses_PROD.jsx)
+  // renvoie `check()`, c-à-d une fonction `async`, donc une PROMISE. L'ancien
+  // code faisait, DANS LE RENDU :
+  //     const w = walletAvail()
+  //     if (!w.apple && !w.google) return null          // ← w est une Promise
+  // Une Promise n'a ni `.apple` ni `.google` → tout le bloc express était
+  // SUPPRIMÉ au premier rendu de l'écran de paiement, et RIEN ne le
+  // réaffichait : le seul autre appelant était la prop morte
+  // `wallet={walletAvail()}` de <PassOffer> (que PassOffer ne déclare pas), et
+  // taper dans le champ email ne provoque AUCUN re-render (onPayEmailInput ne
+  // fait qu'un debounce). Le cache `sg_wallet_avail` (TTL 5 min) n'était donc
+  // réchauffé qu'après coup : le 1-tap, le chemin de paiement le plus court,
+  // n'était PAS GARANTI d'être offert, et son abandon était invisible en
+  // métrique (`sg_pay_wallet_start` hors allowlist — cf. Sargasses_PROD.jsx).
+  // Correctif : on RÉSOUT la détection en state, dans un effet, et on relance
+  // à l'ouverture de l'écran de paiement. La vérité arrive toujours APRÈS le
+  // premier rendu ; le rendu, lui, ne dépend plus jamais d'une Promise.
+  // `null` = pas encore connu (on n'affiche rien) ; `{apple,google}` = connu.
+  const [wallet,setWallet]=useState(null)
+  useEffect(()=>{
+    let alive=true
+    const run=async()=>{
+      let w=null
+      try{ w = await Promise.resolve(walletAvail()) }catch(_){ w=null }
+      if(!alive)return
+      setWallet(w&&typeof w==="object"
+        ?{apple:!!w.apple,google:!!w.google}
+        :{apple:false,google:false})
+    }
+    run()
+    return()=>{alive=false}
+  },[payStep,PAY_PROVIDER,PAY_CAPTURE_ONLY])
   const payStepRef=useRef(false)
   const passCtxRef=useRef(null) // {pass,cents,days} si achat d'un PASS on-site, sinon null (abo)
   // ── Présélection du pass depuis l'URL (?pass=p30|trip7|season) ───────────────
@@ -1649,7 +2126,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   // le CTA de PassOffer (onBuy), qui transmet la clé et les centimes résolus.
   const _passFromUrl=(()=>{
     try{
-      const q=new URLSearchParams(window.location.search)
+      const q=new URLSearchParams(SG_QS())
       const p=q.get("pass")
       return p?resolvePass(p,PAY_CUR):"p30"
     }catch(_){return "p30"}
@@ -1682,7 +2159,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   const[payRedirecting,setPayRedirecting]=useState(false)
   const[paySuccess,setPaySuccess]=useState(false)
   // Copy variant A/B
-  const copyVariant = (()=>{try{const q=window.location.search;if(/[?&]pwcopy=/.test(q))return q.match(/pwcopy=([^&]+)/)[1];return abVariant("pw_copy",["urgency","value","trust"],[.33,.34,.33])}catch(_){return "value"}})()
+  const copyVariant = (()=>{try{const q=SG_QS();if(/[?&]pwcopy=/.test(q))return q.match(/pwcopy=([^&]+)/)[1];return abVariant("pw_copy",["urgency","value","trust"],[.33,.34,.33])}catch(_){return "value"}})()
   // Error messages actionables
   const errorMsg = (code)=>({
     card_declined: _t(lang,"Votre banque a refusé le paiement. Essayez une autre carte ou contactez-la.","Your bank declined the payment. Try another card or contact them.","Tu banco rechazó el pago. Prueba otra tarjeta o contacta con ellos."),
@@ -1695,7 +2172,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   // Pass B2C. DORMANTE par défaut : #250 a retenu le consentement IMPLICITE (« en validant
   // l'achat, vous demandez l'exécution immédiate », CGV) sans case → on n'ajoute pas de
   // friction money-path. Opt-in explicite via ?consent=1 si on veut afficher la case.
-  const consentFlag=(()=>{try{return /[?&]consent=1/.test(window.location.search)}catch(_){return false}})()
+  const consentFlag=(()=>{try{return /[?&]consent=1/.test(SG_QS())}catch(_){return false}})()
   const[consentOk,setConsentOk]=useState(false)
   const stripeRef=useRef(null)
   const elementsRef=useRef(null)
@@ -1740,7 +2217,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   useEffect(()=>{
     if(!payStep||PAY_CAPTURE_ONLY||PAY_PROVIDER!=="mollie"||payMountedRef.current)return
     if(!mollieRef.current||!molNumberRef.current)return
-    const _molBg="#241837"
+    const _molBg="#0B2230"
     const styles={base:{color:"#eef2f7",backgroundColor:_molBg,fontSize:"16px",fontWeight:"500","::placeholder":{color:"rgba(255,255,255,.32)"}},valid:{color:"#7CE0B0",backgroundColor:_molBg},invalid:{color:"#FF8A66",backgroundColor:_molBg}}
     const M=mollieRef.current
     const holder=M.createComponent("cardHolder",{styles})
@@ -2256,7 +2733,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
       // Le prewarm a déjà tout lancé à l'ouverture du modal. Budget large :
       // l'étape est visible avec spinner ; en cas d'échec → erreur + réessayer.
       await Promise.race([
-        payPrewarmPromiseRef.current||Promise.reject(new Error("no prewarm")),
+        // Mollie = Hosted Checkout : pas de SDK/Components à préchauffer localement,
+        // payReady est déjà true (effet d'init). Ne pas attendre de prewarm inexistant
+        // sinon Promise.reject("no prewarm") bloque le checkout et sg_pay_onsite_open
+        // n'est jamais émis (bug P0-1, même schéma que l'ancien startCheckout).
+        PAY_PROVIDER==="mollie"?Promise.resolve():(payPrewarmPromiseRef.current||Promise.reject(new Error("no prewarm"))),
         new Promise((_,rej)=>setTimeout(()=>rej(new Error("prewarm timeout")),20000)),
       ])
       track("sg_pay_onsite_open",{plan,via,ms:Date.now()-t0,ready:payReadyRef.current})
@@ -2289,12 +2770,12 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // A/B pw_scene : le paywall comme CONTINUATION du monde (en-tête golden-hour + Veilleur +
   // promesse) au lieu d'un mur sombre plat — cible la fuite modal→CTA 2%. N'habille QUE le
   // shell, AUCUN changement à la logique de paiement. Mesurable (modal_open/cta identiques).
-  const scenePay=(()=>{try{const s=window.location.search;if(/[?&]pwscene=1/.test(s))return true;if(/[?&]pwscene=0/.test(s))return false;return abVariant("pw_scene",["control","scene"],[.5,.5])==="scene"}catch(_){return false}})()
+  const scenePay=(()=>{try{const s=SG_QS();if(/[?&]pwscene=1/.test(s))return true;if(/[?&]pwscene=0/.test(s))return false;return abVariant("pw_scene",["control","scene"],[.5,.5])==="scene"}catch(_){return false}})()
   // pw_constel : le paywall-constellation golden-hour (niveau home) remplace le hero
   // scenePay. PROMU EN DÉFAUT (verdict design fondateur : la premium DOIT être au niveau
   // home, pas un mur sombre A/B-gaté à une minorité) → 85% voient la scène golden-hour,
   // 15% holdout (mur sombre) = filet sécurité-revenu mesurable. ?pwconstel=0 force le holdout.
-  const pwConstel=(()=>{try{const q=window.location.search;if(/[?&]pwconstel=1/.test(q))return true;if(/[?&]pwconstel=0/.test(q))return false;return abVariant("pw_constel",["control","constel"],[.15,.85])==="constel"}catch(_){return false}})()
+  const pwConstel=(()=>{try{const q=SG_QS();if(/[?&]pwconstel=1/.test(q))return true;if(/[?&]pwconstel=0/.test(q))return false;return abVariant("pw_constel",["control","constel"],[.15,.85])==="constel"}catch(_){return false}})()
   // A/B pw_comic — REFONTE PAYWALL « COMIC-BOOK / BD » (PRODUCT.md §6, pivot 19/06).
   // Tue « le paywall blanc générique » (cards translucides sur vert sombre) : remplace
   // TOUT le pitch + l'action par une scène golden-hour comic + cases BD paper/ink (mêmes
@@ -2304,14 +2785,14 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // PROMU EN DÉFAUT 2026-06-19 (rendu WebKit mobile vérifié OK, 0 erreur JS, smoke) : tous
   // les visiteurs ont le paywall comic — un seul monde, fin de la roulette. Override debug
   // ?pwcomic=0 = revient au PremiumModal legacy (rollback revenu instantané si besoin).
-  const pwComic=(()=>{try{return !/[?&]pwcomic=0/.test(window.location.search)}catch(_){return true}})()
+  const pwComic=(()=>{try{return !/[?&]pwcomic=0/.test(SG_QS())}catch(_){return true}})()
   // A/B pw_world — skin « CONTINUITÉ DU MONDE SVG » (gagnant jury). Quand actif, REMPLACE
   // ComicPaywall par WorldPaywall (mêmes props, ZÉRO logique de paiement touchée : le CTA
   // appelle startCheckout(effectivePlan,"world") inchangé). PUBLIÉ 100% (GO fondateur 22/06
   // « passe direct à 100% ») : WorldPaywall = LE paywall par défaut, remplace ComicPaywall pour
   // tous. ROLLBACK INSTANTANÉ = ?pwworld=0 (force le contrôle ComicPaywall) ; surveiller le MRR
   // Stripe (daily-metrics). Asset : design/wow-candidates/paywall-world-continuity.html.
-  const pwWorld=(()=>{try{if(/[?&]pwworld=0/.test(window.location.search))return false}catch(_){}; return true})()
+  const pwWorld=(()=>{try{if(/[?&]pwworld=0/.test(SG_QS()))return false}catch(_){}; return true})()
   // Vérif d'abo existant (PWA installée après paiement) — extraite en callback pour
   // que les deux skins (comic + classique) la partagent sans dupliquer la logique.
   const verifyExistingSub=useCallback(()=>{
@@ -2337,62 +2818,34 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // (zéro lien buy.stripe.com) → il rend correctement sur TOUTES les régions, EUR comme USD.
   // pwPass défaut = ON (100% pass). ?pwpass=0 = échappe vers l'ancien paywall abo (secours).
   // DÉCIDÉ 2026-06-26 : 100% pass → abVariant retiré, hardcodé true. Rollback : ?pwpass=0
-  const pwPass=(()=>{try{const q=window.location.search;if(/[?&]pwpass=0/.test(q))return false;return true}catch(_){return true}})()
+  const pwPass=(()=>{try{const q=SG_QS();if(/[?&]pwpass=0/.test(q))return false;return true}catch(_){return true}})()
   // Paiement on-site one-time des passes — FORCÉ ON (2026-06-24) : Stripe est mort → les liens off-site buy.stripe.com
   // de PassOffer redirigeaient vers un checkout cassé en sautant la capture.
   // DÉCIDÉ 2026-06-24 : 100% on-site → abVariant retiré, hardcodé true. Rollback : ?passonsite=0
-  const passOnsite=(()=>{try{const q=window.location.search;if(/[?&]passonsite=0/.test(q))return false;return true}catch(_){return true}})()
+  const passOnsite=(()=>{try{const q=SG_QS();if(/[?&]passonsite=0/.test(q))return false;return true}catch(_){return true}})()
   // Mode PASS-ONLY effectif : on n'affiche QUE PassOffer (sombre) et on masque tout l'UI
   // abo (WorldPaywall/ComicPaywall + bloc plans). En capture (PAY_CAPTURE_ONLY) on garde
   // l'ancien flux email-offert (passOnly=false → l'UI abo/capture s'affiche normalement).
   const passOnly=pwPass&&!PAY_CAPTURE_ONLY
-  // ── passseq (A/B pw_pass_seq) — verdict panel adverse 2026-07-02 « offre-first » ──
-  //    Le B2C = ask 1-tap WALLET (impulsif), PAS un formulaire B2B → séquencer EN AMONT
-  //    de la grille est friction-négatif : l'offre RESTE l'écran d'atterrissage (0 tap
-  //    ajouté). Seule différence du bras « seq » : le lien « voir nos erreurs » ouvre un
-  //    écran preuve IN-MODAL opt-in (grille 7 j réelle + registre) au lieu d'un onglet
-  //    /fiabilite/ externe (= leak). Détour EN AVAL, jamais avant l'offre → l'impulsif
-  //    n'est jamais pénalisé. (Le « wallet remonté » du 1er jet a été RETIRÉ à la vérif :
-  //    la pile de valeur est déjà AU-DESSUS de la grille → déplacer le wallet ne réduit pas
-  //    le temps-jusqu'au-wallet et fend la grille 3-SKU pour les locaux — no-op risqué.)
-  //    Surface de REVENU PRIMAIRE → JAMAIS default-on : A/B 50/50, mesure = Mollie par bras.
-  //    ?passseq=0 = PassOffer strictement inchangé (rollback) · ?passseq=1 force.
-  const passSeq=passOnly&&(()=>{try{const q=window.location.search;
-    if(/[?&]passseq=0/.test(q))return false;if(/[?&]passseq=1/.test(q))return true;
-    return abVariant("pw_pass_seq",["control","seq"],[.5,.5])==="seq"}catch(_){return false}})()
-  // Données PRÉCALCULÉES de l'écran preuve É2 (helpers région dispo ICI → PassOffer reste
-  // lean). MOAT : Auj/Dem = SEULS jours colorés (forecast RÉEL du JSON) ; J+2..6 = null
-  // (cadenas côté PassOffer, JAMAIS une couleur fabriquée). proofLine = régime au plus gros
-  // échantillon « mer propre », suffixe « (saison calme) » SEULEMENT si le régime dominant
-  // EST calm (jamais un 100 % nu). Fraîcheur HONNÊTE : « Vu du satellite » seulement si
-  // erddapTimestamp, sinon « Données mises à jour ». Dégradation gracieuse (null-safe).
-  const _seqProof=useMemo(()=>{
-    if(!passSeq)return null
-    const has=lv=>!!(lv&&lv.id&&sargData?.weekly?.[lv.id]?.forecast?.length)
-    const ctxLvl=(()=>{if(!beach)return null;const sid=IS_NEW_REGION?beach.id:BEACH_TO_SARG[beach.id];return sid?_islandLvls.find(l=>l.id===sid)||null:null})()
-    const fcLvl=has(ctxLvl)?ctxLvl:[..._islandLvls].sort((a,b)=>(b.score||0)-(a.score||0)).find(has)||null
-    const fc=fcLvl?(sargData.weekly[fcLvl.id].forecast||[]).slice(0,2):[]
-    const days=Array.from({length:7},(_,i)=>{const d=i<2?fc[i]:null;return d?{status:d.status,confidence:d.confidence||null}:null})
-    const proofLine=(()=>{try{const r=_trackRec;if(!r||!r.byRegime)return null
-      const ent=Object.entries(r.byRegime).filter(([,x])=>x&&x.cleanSamples>0).sort((a,b)=>b[1].cleanSamples-a[1].cleanSamples)[0]
-      if(!ent||!ent[1].cleanReliabilityPct)return null
-      const[reg,best]=ent;const nf=best.cleanSamples.toLocaleString(lang==="en"?"en-US":lang==="es"?"es-ES":"fr-FR")
-      const calm=reg==="calm"?_t(lang," (saison calme)"," (calm season)"," (temporada tranquila)"):""
-      return _t(lang,`${best.cleanReliabilityPct} % justes${calm} · ${nf} prévisions « mer propre » vérifiées · registre public`,
-        `${best.cleanReliabilityPct}% correct${calm} · ${nf} “clean water” forecasts satellite-checked · public record`,
-        `${best.cleanReliabilityPct}% correctos${calm} · ${nf} pronósticos “agua limpia” verificados · registro público`)}catch(_){return null}})()
-    const freshLine=(()=>{const sat=sargData?.erddapTimestamp||null,up=sargData?.updatedAt||null;const src=sat||up;if(!src)return null
-      const h=Math.max(1,Math.round((Date.now()-new Date(src).getTime())/3.6e6));if(!(h>=1&&h<24*14))return null
-      return sat?_t(lang,`Vu du satellite il y a ${h} h`,`Seen by satellite ${h}h ago`,`Visto por satélite hace ${h} h`)
-        :_t(lang,`Données mises à jour il y a ${h} h`,`Data updated ${h}h ago`,`Datos actualizados hace ${h} h`)})()
-    return {beachName:_nameOf(fcLvl),days,proofLine,relHref:_relHref(lang),freshLine,hasGrid:!!(fcLvl&&fc.length>0)}
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[passSeq,sargData,beach,island,_trackRec,lang])
+  // ── RETIRÉ 2026-11-27 : A/B `pw_pass_seq` + écran preuve séquentiel ──
+  // DÉFAUT DORMANT, AUCUN IMPACT LIVE. `PassOffer` (src/PassOffer.jsx) n'accepte
+  // QUE {lang,currency,community,freshTs,onBuy,passKey,ctaSource} : les props
+  // `seq`/`proof`/`onProofOpen`/`onProofBack` passées ci-dessous étaient ignorées par
+  // React → `passSeq` (abVariant 50/50) et le précalcul `_seqProof` tournaient pour
+  // RIEN (bras « seq » invisible, `sg_pass_proof_open` / `sg_pass_seq_back` jamais
+  // émis). Ni prix, ni paiement, ni copie visible concernés → retrait sans effet
+  // observable. Verrouillé par tests/unit/dormant-paywall-defects.test.cjs.
+  // Verdict d'origine conservé (panel adverse 2026-07-02, « offre-first ») : le B2C
+  // = ask 1-tap WALLET (impulsif), pas un formulaire B2B → séquencer en amont de la
+  // grille est friction-négatif, l'offre RESTE l'écran d'atterrissage (0 tap ajouté).
+  // Le bras « seq » ne changeait que le lien « voir nos erreurs » (écran preuve
+  // in-modal opt-in au lieu d'un onglet /fiabilite/ externe = leak). Ne PAS
+  // réintroduire avant d'avoir câblé PassOffer (props + écran + mesure des 2 events).
   // A/B pw_season : surface le SKU « pass saison » dormant (24,99 € paiement UNIQUE,
   // 6 mois d'accès, sans abo) comme alternative dans ComicPaywall. EUR uniquement
   // (allowlist serveur pay_once = [799, 1499, 2499]¢ ; 2499 OK). Cash d'avance + zéro churn.
   // Réversible ?pwseason=0 ; ?pwseason=1 force. Chemin pay_once on-site déjà éprouvé (p30).
-  const pwSeason=!IS_NEW_REGION&&(()=>{try{const q=window.location.search;if(/[?&]pwseason=1/.test(q))return true;if(/[?&]pwseason=0/.test(q))return false;return abVariant("pw_season",["control","season"],[.5,.5])==="season"}catch(_){return false}})()
+  const pwSeason=!IS_NEW_REGION&&(()=>{try{const q=SG_QS();if(/[?&]pwseason=1/.test(q))return true;if(/[?&]pwseason=0/.test(q))return false;return abVariant("pw_season",["control","season"],[.5,.5])==="season"}catch(_){return false}})()
   // A/B pw_trippass (USD only) : propose un accès UNIQUE 7 jours (one-time,
   // aligné séjour, sans abonnement) EN PLUS de l'abo — répond au mismatch
   // abo-mensuel/touriste-5-jours (verdict chantier USA). Inerte si pas de
@@ -2406,7 +2859,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // n'affichent jamais ce bloc (PRICE_TRIP null → tripAB false).
   const tripAB=(()=>{try{
     if(!(IS_NEW_REGION&&REGION.currency==="USD"&&TRIP_CENTS>0))return false
-    const q=window.location.search
+    const q=SG_QS()
     if(/[?&]pwtrip=1/.test(q))return true
     if(/[?&]pwtrip=0/.test(q))return false
     return true
@@ -2432,7 +2885,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // A/B pw_trippass_eur_ab (override ?pwtripeur=1/0). 50/50 control vs trip.
   // Rollback QA : ?pwtripeur=0 force control, ?pwtripeur=1 force trip.
   const tripEurAB=!IS_NEW_REGION&&(()=>{try{
-    const q=window.location.search
+    const q=SG_QS()
     if(/[?&]pwtripeur=1/.test(q))return true
     if(/[?&]pwtripeur=0/.test(q))return false
     return abVariant("pw_trippass_eur_ab",["control","trip"],[.5,.5])==="trip"
@@ -2440,6 +2893,23 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   const startTripPassEur=useCallback(()=>{
     passCtxRef.current={pass:"trip7",cents:passBaseCents("trip7","eur"),eff:passBaseCents("trip7","eur"),days:PASS_DAYS.trip7,cur:"eur"}
     try{track("sg_pass_cta",{pass:"trip7",cents:EUR_TRIP_CENTS,source:source||"unknown",onsite:1,kind:"trip"})}catch(_){}
+    try{const _em=localStorage.getItem("sg_email")||"";localStorage.setItem("sg_checkout_abandoned",JSON.stringify({email:_em,ts:Date.now()}))}catch(_){}
+    setPayStep(true)
+  },[source,setPayStep])
+  // ── pw_hot_intent : CTA = ce que la copie PROMET (BUG-2026-020 b') ─────────
+  // Le CTA du panneau chaud annonce « Pass dès 7,99 € · paiement unique, sans
+  // abonnement » (l.2925) ; il appelait pourtant startCheckout("monthly") =
+  // abonnement récurrent (passCtxRef.current=null → create_subscription). Une
+  // promesse et une action contradictoires dans le MÊME bouton. La copie disait
+  // la vérité du produit (doctrine PASS-ONLY, 2026-06-26) : c'est l'action qui
+  // était fausse. On pose donc le pass ANNRONCÉ (trip7, prix tiré de pricing.js,
+  // jamais codé en dur) + relance panier abandonné, puis on révèle l'étape de
+  // paiement — exactement le chemin de startTripPass/startTripPassEur. Aucun
+  // payPlanRef.current : aucun abonnement ne peut plus être déclenché ici.
+  const startHotIntentCheckout=useCallback(()=>{
+    const _cur=PAY_CUR==="usd"?"usd":"eur"
+    passCtxRef.current={pass:"trip7",cents:passBaseCents("trip7",_cur),eff:passBaseCents("trip7",_cur),days:PASS_DAYS.trip7,cur:_cur}
+    try{track("sg_pass_cta",{pass:"trip7",cents:(_cur==="usd"?899:799),source:source||"unknown",onsite:1,kind:"trip",via:"hot_intent"})}catch(_){}
     try{const _em=localStorage.getItem("sg_email")||"";localStorage.setItem("sg_checkout_abandoned",JSON.stringify({email:_em,ts:Date.now()}))}catch(_){}
     setPayStep(true)
   },[source,setPayStep])
@@ -2466,9 +2936,16 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // ── pw_hot_intent : paywall in-scene ancré plage (hot intent + beach ctx) ──
   // A/B 50/50 vs cold modal. Override ?pwhot=1/0. Actif SEULEMENT si source
   // est hot-intent ET que beach est disponible dans le contexte courant.
+  // BUG-2026-020 (b', 2026-12-02) : le CTA de ce panneau appelait
+  // startCheckout("monthly","hot_intent") — abonnement récurrent — alors que sa
+  // copie vend un PASS 7,99 € one-time. Le clic est désormais recâblé sur le
+  // pass annoncé (startHotIntentCheckout / startTripPass pour l'USD). Le panneau
+  // reste DORMANT : les 8 sources hot n'ont aucun site d'émission vivant
+  // (cf. .ai/bugs.md, recensement). Corriger l'action, pas la copie : la copie
+  // disait déjà la vérité.
   const HOT_INTENT_SRCS=["forecast_lock","forecast_cta","forecast_scrub","forecast_beat","urgency_banner","list_forecast_lock","rel_hot_cta","beach_dive_footer"]
   const _isHot=!!(beach&&HOT_INTENT_SRCS.includes(source||""))
-  const pwHot=_isHot&&(()=>{try{const q=window.location.search;if(/[?&]pwhot=1/.test(q))return true;if(/[?&]pwhot=0/.test(q))return false;return abVariant("pw_hot_intent",["control","hot"],[.5,.5])==="hot"}catch(_){return false}})()
+  const pwHot=_isHot&&(()=>{try{const q=SG_QS();if(/[?&]pwhot=1/.test(q))return true;if(/[?&]pwhot=0/.test(q))return false;return abVariant("pw_hot_intent",["control","hot"],[.5,.5])==="hot"}catch(_){return false}})()
   if(pwHot&&beach){
     const _st=beach.status||"clean"
     const _stCol=_st==="clean"?"#22C55E":_st==="moderate"?"#E8A800":"#E8522A"
@@ -2481,7 +2958,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
       <div ref={panelRef} role="dialog" aria-modal="true" aria-label={_t(lang,"Alerte sargasses","Sargassum alert","Alerta de sargazo")} style={{position:"fixed",inset:0,zIndex:1100,overflow:"hidden"}}>
         <svg style={{position:"absolute",inset:0,width:"100%",height:"100%",display:"block"}} viewBox="0 0 390 720" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id="hiSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2e1a5e"/><stop offset=".46" stopColor="#6a2f9e"/><stop offset=".74" stopColor="#6a2f9e"/><stop offset="1" stopColor="#ff9b3d"/></linearGradient>
+            <linearGradient id="hiSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0B2230"/><stop offset=".46" stopColor="#155A5A"/><stop offset=".74" stopColor="#155A5A"/><stop offset="1" stopColor="#ff9b3d"/></linearGradient>
             <linearGradient id="hiSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1A5852"/><stop offset="1" stopColor="#08251F"/></linearGradient>
             <radialGradient id="hiSun" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#FFE6A8" stopOpacity=".95"/><stop offset=".4" stopColor="#FFD884" stopOpacity=".55"/><stop offset="1" stopColor="#FFD884" stopOpacity="0"/></radialGradient>
             <linearGradient id="hiLand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1C3138"/><stop offset="1" stopColor="#16242A"/></linearGradient>
@@ -2538,7 +3015,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               </div>
             </div>
           )}
-          <button onClick={()=>startCheckout("monthly","hot_intent")}
+          <button onClick={()=>{try{track("sg_premium_modal_cta",{source:source||"unknown",via:"hot_intent_pass"})}catch(_){}(IS_NEW_REGION?startTripPass:startHotIntentCheckout)()}}
             style={{display:"block",width:"100%",border:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"center",borderRadius:15,padding:"16px 18px",
               background:"linear-gradient(135deg,#FFC72C,#E8A800)",color:"#1A2B26",boxShadow:"0 10px 30px rgba(232,168,0,.30)"}}>
             <div style={{font:"800 16.5px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".005em"}}>
@@ -2558,7 +3035,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
 
   return(
     <>
-      <div className="backdrop" onClick={(e)=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts});const x=e.clientX,y=e.clientY;onClose();/* pass-through : si le clic tombe pile sur un pin de la carte (sous le backdrop), ouvrir cette plage au lieu de juste fermer — sinon le clic paraît "mort" */requestAnimationFrame(()=>{try{const el=document.elementFromPoint(x,y);const pin=el&&el.closest&&el.closest(".leaflet-marker-icon");if(pin)pin.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y}))}catch(_){}})}}/>
+      <div className="backdrop" style={passOnly?{background:"rgba(6,3,14,.80)"}:undefined} onClick={(e)=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);const maxScroll=panelRef.current?Math.round((panelRef.current.scrollTop/(panelRef.current.scrollHeight-panelRef.current.clientHeight||1))*100):0;track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,scroll_depth:maxScroll,via:"backdrop"});const x=e.clientX,y=e.clientY;onClose();/* pass-through : si le clic tombe pile sur un pin de la carte (sous le backdrop), ouvrir cette plage au lieu de juste fermer — sinon le clic paraît "mort" */requestAnimationFrame(()=>{try{const el=document.elementFromPoint(x,y);const pin=el&&el.closest&&el.closest(".leaflet-marker-icon");if(pin)pin.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y}))}catch(_){}})}}/>
       <div ref={panelRef} className={"sg-modal-panel"+(v2Enabled?(payStep?" sg-v2-checkout-panel":" sg-v2-paywall-panel"):"")} role="dialog" aria-modal="true" aria-label={_t(lang,"Prévisions premium","Premium forecast","Pronóstico premium")} onTouchStart={onTouchStartModal} onTouchMove={onTouchMoveModal} onTouchEnd={onTouchEndModal} style={{
         position:"fixed",bottom:0,left:0,right:0,zIndex:1100,
         // Refonte CONTINUATION DE SCÈNE (arm constellation = défaut) : le golden-hour
@@ -2566,14 +3043,20 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         // est UNE scène continue, pas une feuille sombre. Holdout garde le sombre.
         /* halftone Ben-Day comic (réf Spider-Verse) par-dessus le dégradé — texte intact */
         background:passOnly
-          ? "linear-gradient(145deg,#190c2c,#120821)"
+          ? "linear-gradient(145deg,#0B2230,#08251F)"
           : pwComic
           ? "radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 0 0/9px 9px,radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 4.5px 4.5px/9px 9px,linear-gradient(170deg,#ff9b6b,#ff6f9d 30%,#ffb36b 68%,#ff8a3d)"
-          : "radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.3px) 0 0/8px 8px,radial-gradient(rgba(255,210,90,.06) 1.2px,transparent 1.3px) 4px 4px/8px 8px,"+(pwConstel?"linear-gradient(180deg,#2e1a5e 0%,#3a1f63 20%,#241246 52%,#160a26 100%)":"linear-gradient(145deg,#241246,#160a26)"),
+          : "radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.3px) 0 0/8px 8px,radial-gradient(rgba(255,210,90,.06) 1.2px,transparent 1.3px) 4px 4px/8px 8px,"+(pwConstel?"linear-gradient(180deg,#0B2230 0%,#123A34 20%,#08251F 52%,#061813 100%)":"linear-gradient(145deg,#08251F,#061813)"),
         borderRadius:"24px 24px 0 0",padding:"28px 24px 20px",
         color:(pwComic&&!passOnly)?"#0d0b14":"#e6edf3",maxHeight:"85vh",overflowX:"hidden",overflowY:"auto",
       }}>
-        <div className="sheet-handle" style={{background:"rgba(255,255,255,.2)"}}/>
+        {/* Fine poignée 48×5 posée EN LIGNE (plus via la classe globale) :
+            .sheet-handle (app-runtime.css:95) gonfle la boîte à 48×44
+            (min-height + padding, et background-clip:border-box peint tout le
+            padding) et .theme-comic la force en noir (Themes.css:89) — bug
+            préexistant documenté dans .ai/bugs.md, corrigé ici uniquement
+            pour ne pas rouvrir le gate de release Pages (allowlist de chemins). */}
+        <div aria-hidden="true" style={{ width: 48, height: 5, borderRadius: 3, margin: "0 auto 12px", background: (pwComic && !passOnly) ? "rgba(13,11,20,.85)" : "rgba(255,255,255,.28)" }} />
         {/* Close X top-right — resolves Design feedback "no close affordance
             visible, users dismiss by backdrop tap". Sticky so always reachable
             even when modal is scrolled. */}
@@ -2587,15 +3070,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             zIndex:6,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
         {/* ── PASS-ONLY : seul storefront affiché (sombre, design A). onBuy → Mollie on-site :
             wallet (Apple/Google Pay) = paiement direct ; carte = écran de paiement (email+carte). ── */}
-        {passOnly&&<PassOffer lang={lang} currency={PAY_CUR} community={pwSocial?__COMM:0} freshTs={pwFresh?_passUpdatedAt:null} wallet={walletAvail()} passKey={_passFromUrl}
-          seq={passSeq} proof={_seqProof}
-          onProofOpen={()=>{try{track("sg_pass_proof_open",{source:source||"unknown"})}catch(_){}}}
-          onProofBack={()=>{try{track("sg_pass_seq_back",{source:source||"unknown"})}catch(_){}}}
-          onBuy={(item)=>{
-          try{track("sg_pass_cta",{pass:item.pass,cents:item.cents||item.c,base_cents:item.baseCents||item.c,source:source||"unknown",onsite:1,method:item.method||"card"})}catch(_){}
-          passCtxRef.current={pass:item.pass,cents:item.c,eff:item.cents||item.c,days:item.days||PASS_DAYS[item.pass]||7,cur:PAY_CUR}
-          if(item.method){payWithWallet(item.method)}else{setPayStep(true)}
-        }}/>}
+        {passOnly&&<PassStorefront lang={lang} currency={PAY_CUR} source={source||"unknown"} setPayStep={setPayStep} passCtxRef={passCtxRef} highlightedKey={_passFromUrl} sargData={sargData}/>}
         {!passOnly&&pwComic&&pwWorld&&<WorldPaywall lang={lang} beach={beach} source={source}
           topName={_topName} topScore={_topScore} exSwitch={_exSwitch} wkend={_wkend}
           ctxName={_ctxName} ctxStatus={_ctxStatus} cleanCount={_cleanCount} totalCount={_totalCount}
@@ -2614,7 +3089,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           recordProof={_recordProof} allCalm={_allCalm} pwCalm={pwCalm}
           seasonMsg={seasonMsg} plan={plan} setPlan={setPlan} effectivePlan={effectivePlan} hasAnnual={hasAnnual}
           captureMode={PAY_CAPTURE_ONLY}
-          headerVariant={(typeof window!=="undefined"&&/[?&]pwheader=constel/.test(window.location.search))?"constel":(typeof window!=="undefined"&&/[?&]pwheader=beat/.test(window.location.search))?"beat":"scene"}
+          headerVariant={(typeof window!=="undefined"&&/[?&]pwheader=constel/.test(SG_QS()))?"constel":(typeof window!=="undefined"&&/[?&]pwheader=beat/.test(SG_QS()))?"beat":"scene"}
           onStart={()=>{track("sg_premium_modal_cta",{plan:effectivePlan,source:source||"unknown",skin:"comic"});startCheckout(effectivePlan,"comic")}}
           onAlready={verifyExistingSub}
           onB2B={()=>{try{track("sg_b2b_open",{source:source||"unknown"})}catch(_){}; setShowB2B(true)}}
@@ -2625,9 +3100,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         {!passOnly&&!pwComic&&(<>
         {!scenePay&&<div style={{borderTop:`3px solid ${C.gold}`,borderRadius:"3px 3px 0 0",
           margin:"-8px -24px 20px",padding:0}}/>}
-        {!PAY_CAPTURE_ONLY&&pwPass&&<PassOffer lang={lang} currency={PAY_CUR} community={pwSocial?__COMM:0} freshTs={pwFresh?_passUpdatedAt:null} wallet={walletAvail()} passKey={_passFromUrl} onBuy={(item)=>{try{track("sg_pass_cta",{pass:item.pass,cents:item.cents||item.c,base_cents:item.baseCents||item.c,source:source||"unknown",onsite:1})}catch(_){}
-          passCtxRef.current={pass:item.pass,cents:item.c,eff:item.cents||item.c,days:item.days||PASS_DAYS[item.pass]||7,cur:PAY_CUR}
-          if(item.method){payWithWallet(item.method)}else{setPayStep(true)}}}/>}
+        {!PAY_CAPTURE_ONLY&&pwPass&&<PassStorefront lang={lang} currency={PAY_CUR} source={source||"unknown"} setPayStep={setPayStep} passCtxRef={passCtxRef} highlightedKey={_passFromUrl} sargData={sargData}/>}
         {/* A/B pw_scene : le paywall = CONTINUATION du monde golden-hour (Veilleur + promesse),
             pas un mur sombre plat. Calme (statique). Logique de paiement INCHANGÉE en dessous. */}
         {scenePay&&!pwConstel&&(<>
@@ -2639,7 +3112,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               <circle cx="200" cy="116" r="56" fill="#FFD884" opacity=".22"/><circle cx="200" cy="116" r="30" fill="#FFD884" opacity=".42"/>
               {miVeil(200,52,"#2A6B66","#3fd07f")}
             </svg>
-            <div aria-hidden style={{position:"absolute",left:0,right:0,bottom:0,height:46,background:"linear-gradient(180deg,transparent,#190c2c)"}}/>
+            <div aria-hidden style={{position:"absolute",left:0,right:0,bottom:0,height:46,background:"linear-gradient(180deg,transparent,#0B2230)"}}/>
           </div>
           <div style={{textAlign:"center",margin:"6px 0 16px"}}>
             <div style={{fontSize:16,fontWeight:800,color:"#fff",lineHeight:1.3}}>{_t(lang,"Le Veilleur garde ta côte à l'œil.","The Watchman keeps an eye on your coast.","El Vigía vigila tu costa.")}</div>
@@ -2689,9 +3162,9 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                 {guide&&<circle className="pc-star" cx={guide.x} cy={guide.y} r="9" fill={m.lens} opacity=".22"/>}
                 {_constel.map((p,i)=>(<circle key={i} className="pc-dot" style={{animationDelay:(i*38)+"ms"}} cx={p.x} cy={p.y} r={p.top?4:2.4} fill={p.col}/>))}
                 <g>{miVeil(200,48,m.wing,m.lens)}</g>
-                <g><rect x="128" y="120" width="144" height="18" rx="9" fill="#120821" opacity=".4"/><text x="200" y="133" fontFamily="ui-monospace,monospace" fontSize="11" fill="#9ADCD4" opacity=".92" textAnchor="middle">{_cleanCount}/{_totalCount} {propres}</text></g>
+                <g><rect x="128" y="120" width="144" height="18" rx="9" fill="#0D0D0D" opacity=".4"/><text x="200" y="133" fontFamily="ui-monospace,monospace" fontSize="11" fill="#9ADCD4" opacity=".92" textAnchor="middle">{_cleanCount}/{_totalCount} {propres}</text></g>
               </svg>
-              <div aria-hidden style={{position:"absolute",left:0,right:0,bottom:0,height:42,background:"linear-gradient(180deg,transparent,#190c2c)"}}/>
+              <div aria-hidden style={{position:"absolute",left:0,right:0,bottom:0,height:42,background:"linear-gradient(180deg,transparent,#0B2230)"}}/>
             </div>
             <div style={{textAlign:"center",margin:"8px 0 16px"}}>
               <div style={{fontSize:15.5,fontWeight:800,color:"#fff",lineHeight:1.32}}>{promiseEl}</div>
@@ -2708,7 +3181,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             Back arrow returns to the paywall. Continue → actual redirect. */}
         {showPrelude&&(
         <div style={{position:"absolute",inset:0,zIndex:10,
-          background:"linear-gradient(145deg,#190c2c,#120821)",
+          background:"linear-gradient(145deg,#0B2230,#08251F)",
           borderRadius:"24px 24px 0 0",padding:"28px 24px 20px",overflowX:"hidden",overflowY:"auto",
           display:"flex",flexDirection:"column"}}>
           <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
@@ -3015,10 +3488,10 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         )}
 
         {/* CTA section — sticky so it's always visible even if user hasn't scrolled.
-            Solid #120821 bg + fade-in shadow ABOVE so card 03 doesn't bleed through
+            Solid #0B2230 bg + fade-in shadow ABOVE so card 03 doesn't bleed through
             (was: transparent→ink gradient that made WEEKEND card visible under the
             plan toggle per screenshot 05-paywall-control.png). */}
-        <div style={{position:"sticky",bottom:0,background:"#120821",
+        <div style={{position:"sticky",bottom:0,background:"#0B2230",
           paddingTop:12,paddingBottom:12,marginLeft:-24,marginRight:-24,paddingLeft:24,paddingRight:24,
           boxShadow:"0 -12px 16px -8px rgba(10,23,20,.85)"}}>
 
@@ -3255,14 +3728,13 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             </div>
           </div>
         </div>
-        {/* Transparence prix USD haute saison (juin-nov) : afficher la tarification
-            saisonnière AVANT le paiement pour préserver la confiance (moat honnêteté).
-            Petit texte discret, pas de bloc séparé — ne casse pas le flow. */}
-        {PAY_CUR==="usd"&&(()=>{const m=new Date().getMonth()+1;return(m>=6&&m<=11)?(
-          <div style={{textAlign:"center",marginTop:6,fontSize:10.5,color:"rgba(255,255,255,.45)",letterSpacing:".01em"}}>
-            {_t(lang,"Tarif haute saison en cours · +15 % applies outside trip passes","High-season rate · +15 % on 30-day & season passes","Tarifa alta temporada · +15 % en pases de 30 días y temporada")}
-          </div>
-        ):null})()}
+        {/* RETIRÉ 2026-11-27 : bandeau « Tarif haute saison · +15 % » (USD).
+            OBSOLÈTE — la surcharge USD de haute saison n'existe PLUS côté serveur
+            depuis 2026-11-09 (src/lib/pricing.js : base = montant réellement débité ;
+            cf. aussi src/PassOffer.jsx). Annoncer un « +15 % » jamais facturé aurait
+            menti sur le prix → retrait.
+            DÉFAUT DORMANT : ce bloc vivait dans la branche legacy `!passOnly && !pwComic`
+            (jamais rendue en mode pass-only) → AUCUN impact live aujourd'hui. */}
         <div style={{display:"flex",justifyContent:"center",alignItems:"center",gap:6,marginTop:8}}>
           <span style={{display:"inline-flex",alignItems:"center",gap:4,
             fontSize:10,color:"rgba(255,255,255,.6)",fontWeight:500}}>
@@ -3315,7 +3787,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           color:"rgba(255,255,255,.55)",fontSize:12,cursor:"pointer",fontFamily:"inherit",
         }}>{_t(lang,"J'ai déjà un pass","I already have a pass","Ya tengo un pase")}</button>
 
-        <button onClick={()=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts});onClose()}} style={{
+        <button onClick={()=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,via:"footer_close"});onClose()}} style={{
           width:"100%",padding:"12px",marginTop:8,background:"none",
           border:"1px solid rgba(255,255,255,.15)",borderRadius:16,
           color:"#8b949e",fontSize:13,cursor:"pointer",fontFamily:"inherit",
@@ -3327,7 +3799,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           design maison : email + Apple/Google Pay + Payment Element (carte).
           TOUJOURS rendu (caché) pour que les Elements montés persistent. */}
       <div ref={payScrollRef} onTouchStart={onTouchStartPay} onTouchMove={onTouchMovePay} onTouchEnd={onTouchEndPay}
-        style={{position:"fixed",inset:0,zIndex:1300,background:PAY_CAPTURE_ONLY?"linear-gradient(168deg,#0B2230 0%,#0D1E1C 58%,#0A1714 100%)":"linear-gradient(145deg,#190c2c,#120821)",
+        style={{position:"fixed",inset:0,zIndex:1300,background:PAY_CAPTURE_ONLY?"linear-gradient(168deg,#0B2230 0%,#0D1E1C 58%,#0A1714 100%)":"linear-gradient(145deg,#0B2230,#08251F)",
         display:"flex",flexDirection:"column",overflowX:"hidden",overflowY:"auto",
         // hors-écran (PAS visibility:hidden : les iframes Stripe ne bootent pas
         // dans un conteneur hidden — le pré-mount resterait gelé)
@@ -3385,6 +3857,13 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               {_t(lang,`Déjà ${__COMM}+ qui suivent leurs plages`,`${__COMM}+ people track their beaches`,`${__COMM}+ personas rastrean sus playas`)}
             </div>
           )}
+          {/* Comparatif honnête sur l'étape CAPTURE (Tulum) : en capture, le
+              storefront PassStorefront n'est PAS rendu → sans ce rendu,
+              l'utilisateur Tulum ne verrait JAMAIS le comparatif honnête.
+              Même table, mêmes 4 lignes (définition unique CompareTable) ; le
+              pass 7 j offert débloque exactement la colonne Premium.
+              Rollback : ?premiumcompare=0. */}
+          {PAY_CAPTURE_ONLY&&compareTableOn&&<CompareTable lang={lang}/>}
           {/* E-mail EN PREMIER (avant les wallets) : notre abo est lié à l'email
               (livraison de l'accès + reçu), donc Apple/Google Pay en a besoin. Le poser
               en tête + expliquer pourquoi → plus de "tape Apple Pay → erreur surprise". */}
@@ -3403,9 +3882,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           )}
           {/* Wallets express (Apple Pay / Google Pay) — Mollie, hors capture. Tap →
               feuille native via le checkout hébergé Mollie (payWithWallet). Affichés
-              uniquement si le device les supporte (walletAvail). Carte = repli on-site. */}
+              uniquement si le device les supporte (state `wallet`, résolu par
+              effet — JAMAIS `walletAvail()` dans le rendu : c'est une Promise).
+              Carte = repli on-site. */}
           {!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&(()=>{
-            const w=walletAvail()
+            const w=wallet||{apple:false,google:false}
             if(!w.apple&&!w.google)return null
             // Repli = Trip Pass (offre validée 2026-11-09 : 7,99 € / $8.99).
             const cents = passCtxRef.current?.cents ?? (PAY_CUR==="usd"?899:799)
@@ -3446,20 +3927,24 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                   🔒 {_t(lang,"Paiement sécurisé par Mollie (PCI-DSS Level 1) · ","Payment secured by Mollie (PCI-DSS Level 1) · ","Pago seguro por Mollie (PCI-DSS Level 1) · ")}
                   <a href="/fiabilite/" target="_blank" rel="noopener" style={{color:"#ffc72c",textDecoration:"underline"}}>{_t(lang,"Pourquoi on est transparents","Why we're transparent","Por qué somos transparentes")}</a>
                 </div>
-                {/* Compare table Gratuit vs Premium */}
-                <div style={{marginTop:16,fontSize:11.5,color:"rgba(255,255,255,.7)",border:"1px solid rgba(255,255,255,.08)",borderRadius:10,overflow:"hidden"}}>
-                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",textAlign:"center",background:"rgba(255,255,255,.03)"}}>
-                    <div style={{padding:"8px 4px",color:"rgba(255,255,255,.4)"}}></div>
-                    <div style={{padding:"8px 4px",fontWeight:600,color:"#ffc72c"}}>{_t(lang,"Gratuit","Free","Gratis")}</div>
-                    <div style={{padding:"8px 4px",fontWeight:600,color:"#fff"}}>{_t(lang,"Premium","Premium","Premium")}</div>
-                  </div>
-                  <CompareRow label={_t(lang,"Verdict jour","Daily verdict","Veredicto diario")} free={true} pro={true}/>
-                  <CompareRow label={_t(lang,"Prévision 3j","3-day forecast","Previsión 3d")} free={false} pro={true}/>
-                  <CompareRow label={_t(lang,"Prévision 7j","7-day forecast","Previsión 7d")} free={false} pro={true}/>
-                  <CompareRow label={_t(lang,"Alertes push","Push alerts","Alertas push")} free={false} pro={true}/>
-                  <CompareRow label={_t(lang,"Historique 30j","30-day history","Historial 30d")} free={false} pro={true}/>
-                  <CompareRow label={_t(lang,"Sans pub","No ads","Sin anuncios")} free={false} pro={true}/>
-                </div>
+                {/* Compare table Gratuit vs Premium — AUDIT HONNÊTETÉ 2026-12-01 (SG-CRO-AHA-002 / TASK-P1-014).
+                    AUDIT ADVERSARIAL 2026-12-01 : preuves recâblées sur le code VIVANT
+                    (détail des fichiers/lignes dans le Commentaire de définition
+                    CompareTable, en tête de fichier) :
+                    · « Verdict jour » gratuit = vrai (verdict rendu à tous, aucun gate).
+                    · « Prévision 7 jours » gratuit ✗ : J+0 net, J1..J6 floutés
+                      (BeachSheetComic Sargasses_PROD.jsx:4757 — PAS BeachSheet.jsx, fichier mort).
+                    · « Alerte si ta plage bascule » gratuit ✗ : réservée Premium par le code
+                      (send-notifications.cjs:595-597) et AUCUN cron ne la déclenche
+                      (retour anticipé l.1025 avant detectChanges l.1031) ⇒ BUG-2026-019 (P0).
+                    · « Détail complet de la plage » gratuit ✓ : bouton « Fiche complète → »
+                      sans condition premium (ChasseHome.jsx:873-875) — l'ancien ✗ sous-estimait.
+                    SUPPRIMÉ car non honnête : « Prévision 3j » (tiers inexistant : le gratuit
+                    n'a pas de palier 3j, il a J+0 + jours floutés), « Historique 30j »
+                    (aucune vue, export ou API d'historique dans src/ — fonctionnalité
+                    inexistante), « Sans pub » (aucune publicité n'est servie dans l'app).
+                    Rollback : ?premiumcompare=0 (compareTableOn, module level). */}
+                {compareTableOn && <CompareTable lang={lang}/>}
                 {/* Email preview accordion */}
                 <details style={{marginTop:12,fontSize:11,color:"rgba(255,255,255,.55)"}}>
                   <summary style={{cursor:"pointer",display:"flex",alignItems:"center",gap:6}}>
@@ -3507,8 +3992,8 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               </div>
               <div style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:12}}>
                 {["VISA","Mastercard","Apple Pay","Google Pay"].map(x=><span key={x} style={{fontSize:10.5,fontWeight:700,
-                  padding:"5px 8px",borderRadius:7,background:"rgba(255,255,255,.06)",
-                  border:"1px solid rgba(255,255,255,.08)",color:"rgba(255,255,255,.65)"}}>{x}</span>)}
+                  padding:"5px 8px",borderRadius:7,background:"rgba(255,255,255,.14)",
+                  border:"1px solid rgba(255,255,255,.28)",color:"#fff"}}>{x}</span>)}
               </div>
             </div>
           ):(

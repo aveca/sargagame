@@ -1,0 +1,142 @@
+/* Pass Voyageur / Pass Séjour — UI Stripe (mode test)
+   Palette reprise du reste du site (golden-hour) : aucune couleur nouvelle inventee.
+   Mobile-first, cibles tactiles >= 44px. */
+:root {
+  --sg-bg: #0d1117;
+  --sg-card: #161b24;
+  --sg-card-2: #1b2230;
+  --sg-ink: #e6edf3;
+  --sg-mut: #8b949e;
+  --sg-line: rgba(255, 255, 255, 0.09);
+  --sg-gold: #FFC72C;
+  --sg-gold-ink: #1a1408;
+  --sg-ok: #3BA7A0;
+  --sg-err: #ff7b72;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--sg-bg);
+  color: var(--sg-ink);
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+a { color: inherit; }
+
+.sg-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--sg-line);
+}
+.sg-head .logo { font-weight: 800; letter-spacing: 0.03em; }
+.sg-head nav a { color: var(--sg-mut); text-decoration: none; font-size: 0.9rem; min-height: 44px; display: inline-flex; align-items: center; }
+.sg-head nav a:hover { color: #fff; }
+
+.sg-testbar {
+  background: #4a2b00; color: #ffd79a; border-bottom: 1px solid #6b3f00;
+  padding: 10px 20px; font-size: 0.86rem; text-align: center;
+}
+.sg-testbar[hidden] { display: none; }
+
+main { max-width: 760px; margin: 0 auto; padding: 28px 20px 48px; }
+
+.hero { text-align: center; margin-bottom: 28px; }
+.hero h1 {
+  font-family: 'Anton', system-ui, sans-serif; font-weight: 400;
+  text-transform: uppercase; letter-spacing: 0.01em;
+  font-size: clamp(26px, 6.4vw, 40px); line-height: 1.06; margin: 0 0 10px;
+}
+.hero .sub { color: var(--sg-mut); margin: 0; font-size: 1rem; }
+
+/* Kill switch */
+.notice {
+  background: var(--sg-card); border: 1px solid var(--sg-line); border-radius: 14px;
+  padding: 22px; text-align: center; margin-bottom: 20px;
+}
+.notice p { margin: 0 0 10px; color: var(--sg-mut); }
+.btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 12px 18px; border-radius: 12px;
+  border: 2px solid var(--sg-gold); color: var(--sg-gold);
+  text-decoration: none; font-weight: 800;
+}
+
+/* Offres */
+.offers { display: grid; gap: 16px; grid-template-columns: 1fr; margin-bottom: 18px; }
+@media (min-width: 720px) { .offers { grid-template-columns: 1fr 1fr; } }
+
+.offer {
+  position: relative; background: var(--sg-card); border: 1px solid var(--sg-line);
+  border-radius: 16px; padding: 22px 20px; display: flex; flex-direction: column;
+}
+.offer.best { border-color: rgba(255, 199, 44, 0.55); background: linear-gradient(180deg, rgba(255,199,44,0.07), rgba(255,199,44,0) 45%), var(--sg-card); }
+.offer .tagline { color: var(--sg-mut); font-size: 0.9rem; margin: -4px 0 14px; }
+.offer .price { font-size: 2.3rem; font-weight: 800; line-height: 1; }
+.offer .price small { font-size: 0.9rem; font-weight: 600; color: var(--sg-mut); }
+.offer .unit { color: var(--sg-mut); font-size: 0.85rem; margin-top: 4px; }
+.offer ul { list-style: none; margin: 16px 0 20px; padding: 0; flex: 1; }
+.offer li { padding: 7px 0 7px 24px; position: relative; border-bottom: 1px solid var(--sg-line); font-size: 0.92rem; }
+.offer li:last-child { border-bottom: 0; }
+.offer li::before {
+  content: "✓"; position: absolute; left: 2px; top: 7px;
+  color: var(--sg-gold); font-weight: 800;
+}
+.badge {
+  position: absolute; top: -11px; right: 14px;
+  background: var(--sg-gold); color: var(--sg-gold-ink);
+  font-size: 0.72rem; font-weight: 800; letter-spacing: 0.03em;
+  padding: 4px 10px; border-radius: 999px;
+}
+
+/* CTA — le bouton porte l'action de paiement (pas d'etape email avant) */
+.cta {
+  display: flex; align-items: center; justify-content: center; width: 100%;
+  min-height: 52px; padding: 14px 16px; border: 0; border-radius: 12px;
+  background: var(--sg-gold); color: var(--sg-gold-ink);
+  font-family: inherit; font-size: 1.02rem; font-weight: 800; cursor: pointer;
+}
+.cta:hover { filter: brightness(1.06); }
+.cta:disabled { opacity: 0.6; cursor: progress; }
+.cta[data-variant="ghost"] {
+  background: transparent; color: var(--sg-gold); border: 2px solid var(--sg-gold);
+}
+
+.flat-note { text-align: center; color: var(--sg-mut); font-size: 0.85rem; margin: 4px 0 26px; }
+.flat-note[hidden] { display: none; }
+
+.msg { display: none; margin: 0 0 18px; padding: 12px 14px; border-radius: 10px; font-size: 0.92rem; }
+.msg.ok { display: block; background: rgba(59, 167, 160, 0.14); color: #a7f3d0; border: 1px solid rgba(59,167,160,0.5); }
+.msg.err { display: block; background: rgba(255, 123, 114, 0.12); color: #fecaca; border: 1px solid rgba(255,123,114,0.5); }
+
+/* Comparatif */
+.compare h2, .faq h2 {
+  font-family: 'Anton', system-ui, sans-serif; font-weight: 400; text-transform: uppercase;
+  font-size: 1.4rem; margin: 34px 0 10px; text-align: center;
+}
+.compare-lead { color: var(--sg-mut); text-align: center; margin: 0 0 16px; }
+.compare-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.compare-table th, .compare-table td { padding: 10px 8px; border-bottom: 1px solid var(--sg-line); text-align: left; }
+.compare-table thead th { color: var(--sg-mut); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.compare-table tbody th { font-weight: 600; }
+.compare-table td { color: var(--sg-mut); }
+.compare-table .compare-price td, .compare-table .compare-price th { font-weight: 800; color: var(--sg-ink); font-size: 1.05rem; }
+.compare-table .compare-unit td, .compare-table .compare-unit th { color: var(--sg-gold); font-weight: 700; }
+.compare-foot { color: var(--sg-mut); font-size: 0.85rem; text-align: center; margin-top: 12px; }
+
+/* FAQ */
+.faq details { border-bottom: 1px solid var(--sg-line); padding: 4px 0; }
+.faq summary {
+  cursor: pointer; list-style: none; min-height: 44px;
+  display: flex; align-items: center; font-weight: 700; font-size: 0.95rem;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; margin-left: auto; color: var(--sg-gold); font-size: 1.3rem; }
+.faq details[open] summary::after { content: "–"; }
+.faq details p { color: var(--sg-mut); margin: 0 0 12px; font-size: 0.9rem; }
+
+footer { border-top: 1px solid var(--sg-line); padding: 22px 20px; color: var(--sg-mut); font-size: 0.82rem; text-align: center; }
+footer a { color: var(--sg-gold); text-decoration: none; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

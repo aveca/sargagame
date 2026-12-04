@@ -19,11 +19,11 @@ const card = { background:PAPER, border:`2.5px solid ${INK}`, boxShadow:`3px 3px
 function Watcher({ size=40 }){
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" style={{flexShrink:0}}>
-      <rect x="6" y="20" width="9" height="8" rx="2" fill="#5b3a8e" stroke={INK} strokeWidth="1.6"/>
-      <rect x="33" y="20" width="9" height="8" rx="2" fill="#5b3a8e" stroke={INK} strokeWidth="1.6"/>
+      <rect x="6" y="20" width="9" height="8" rx="2" fill="#1A5852" stroke={INK} strokeWidth="1.6"/>
+      <rect x="33" y="20" width="9" height="8" rx="2" fill="#1A5852" stroke={INK} strokeWidth="1.6"/>
       <path d="M24 12V6" stroke={GOLD} strokeWidth="2.4" strokeLinecap="round"/>
       <circle cx="24" cy="5" r="2.4" fill={GOLD}/>
-      <rect x="14" y="14" width="20" height="22" rx="6" fill="#5b3a8e" stroke={INK} strokeWidth="1.8"/>
+      <rect x="14" y="14" width="20" height="22" rx="6" fill="#1A5852" stroke={INK} strokeWidth="1.8"/>
       <rect x="14" y="14" width="20" height="7" rx="6" fill={GOLD}/>
       <circle cx="24" cy="27" r="7.5" fill="#07201e" stroke={INK} strokeWidth="1.4"/>
       <circle cx="24" cy="27" r="4.6" fill="#3fd07f"/>

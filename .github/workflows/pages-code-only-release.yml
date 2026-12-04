@@ -4,6 +4,26 @@ name: Pages Code-Only Release
 # It copies the exact currently served regional satellite payload into each
 # prepared artifact and recomputes only dataAgeMinutes/stale. It never deploys
 # a Worker, changes a payment secret, or publishes a new satellite observation.
+#
+# ─────────────────────────────────────────────────────────────────────────────
+# FACTORY V3 (2026-12-03) : VOIE DE LIVRAISON UNIQUE.
+#
+# Ce workflow NE se déclenche PLUS automatiquement sur `push` vers `main`.
+# Motif — deux pipelines publiaient les MÊMES six projets Cloudflare Pages
+# (`pages deploy --project-name=sargagame[-gp|...] --branch=main`) depuis des
+# artéfacts et des portes différents :
+#   - `cloudflare-production.yml` : certification-gate + mollie-live-gate +
+#     fraîcheur satellite + Worker + post-deploy-verify + verify-fleet ;
+#   - celui-ci : allowlist + build + tests, et sa porte REFUSAIT tout push
+#     normal (run 46986091048 : code + test neuf → refus) tout en publiant un
+#     SHA potentiellement divergent.
+# Résultat mesuré : 5 échecs consécutifs sur `main` + un risque de publication
+# concurrente de deux SHA différents sur les six domaines. Désormais :
+#   - `push` sur `main`      -> `cloudflare-production.yml` UNIQUEMENT (canonique) ;
+#   - ce workflow reste la voie MANUELLE (workflow_dispatch + confirmation)
+#     pour une release périmètre-front, avec son rollback et son audit live.
+# Le non-registre est verrouillé par tests/unit/pages-code-only-workflow.test.cjs.
+# ─────────────────────────────────────────────────────────────────────────────
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +32,11 @@ on:
         required: true
         type: boolean
         default: false
+      before_sha:
+        description: "Optional SHA to diff against for the Pages-scope guard (fail-closed if out of perimeter). Empty = guard skipped (manual, confirmed release)."
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -22,11 +47,25 @@ concurrency:
 
 jobs:
   gate:
-    if: github.ref == 'refs/heads/main' && inputs.confirm_production == true && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
+    # Voie manuelle uniquement (voir l'en-tête : `cloudflare-production.yml` est
+    # la seule voie automatique). Le refus reste fail-closed si la confirmation
+    # n'est pas explicite.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.confirm_production == true && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Verify Pages-only change scope (manual release, fail-closed)
+        # Voie manuelle : l'opérateur peut épingler le SHA de comparaison pour
+        # rejouer la porte de périmètre (Worker / chemin de l'argent / pipeline
+        # interdits). Non renseigné = garde sautée, release confirmée à la main.
+        if: inputs.before_sha != ''
+        env:
+          PAGES_CODE_ONLY_BEFORE: ${{ inputs.before_sha }}
+          PAGES_CODE_ONLY_AFTER: ${{ github.sha }}
+        run: node scripts/automation/verify-pages-code-only-change.cjs
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24

@@ -10,11 +10,11 @@ const t = (condition, label) => { n++; assert.ok(condition, label); console.log(
 (async () => {
   const { chasseMapCtaSummary } = await import('../../src/lib/format-freshness.mjs');
 
-  t(chasseMapCtaSummary(3, 12, 11.9, 'fr') === "3/12 plages propres aujourd'hui · en direct",
+  t(chasseMapCtaSummary(3, 12, 11.9, 'fr') === "3/12 plages propres aujourd'hui · observation du jour",
     '<12 h: French count may be labeled today/live');
-  t(chasseMapCtaSummary(3, 12, 11.9, 'en') === '3/12 clean beaches today · live',
+  t(chasseMapCtaSummary(3, 12, 11.9, 'en') === '3/12 clean beaches today · today\'s observation',
     '<12 h: English count may be labeled today/live');
-  t(chasseMapCtaSummary(3, 12, 11.9, 'es') === '3/12 playas limpias hoy · en directo',
+  t(chasseMapCtaSummary(3, 12, 11.9, 'es') === '3/12 playas limpias hoy · observación del día',
     '<12 h: Spanish count may be labeled today/live');
 
   t(chasseMapCtaSummary(3, 12, 12, 'fr') === 'Dernière mesure satellite il y a 12 h · pas de statut en direct',

@@ -63,7 +63,7 @@ export default function WhatsNewJournal({lang,title,items,releaseV,releaseDate,a
           style={{marginTop:22,width:"100%",padding:"16px",borderRadius:16,border:"none",cursor:"pointer",
             fontFamily:"'Bricolage Grotesque',system-ui,sans-serif",fontSize:16,fontWeight:800,color:"#0D0D0D",
             background:"linear-gradient(135deg,#FFE47A,#FFC72C 55%,#E8A800)",boxShadow:"0 10px 30px rgba(232,168,0,.4)"}}>
-          {_t(lang,"Voir ma plage en direct →","See my beach live →","Ver mi playa en vivo →")}
+          {_t(lang,"Voir la carte satellite →","See the satellite map →","Ver el mapa satelital →")}
         </button>
 
         {!isPremium&&(
