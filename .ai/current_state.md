@@ -1,4 +1,39 @@
-## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
+## 2026-12-03 · Agent: coding_agent (OpenCode) · SG-P1-001 Stripe Checkout direct (TEST only, gated) — PR #1634 ouverte, commit 3cf2de672, livraison locale complète, en attente d'autorisation fondateur pour tout passage LIVE
+
+### Travail effectué
+- `public/api/create-checkout.php` : action `checkout` — crée une Stripe Checkout Session `mode=subscription`, renvoie `{ url, sessionId }` ; 403 si `sg_checkout_enabled` vide (désactivé par défaut) ; prix résolu par région ou config globale ; `success_url`/`cancel_url` avec `?success=1` / `?canceled=1` ; stocke `customer_email` (si valide) + métadonnées island/plan.
+- `src/PremiumModal.jsx` : branche redirection directe vers `buy.stripe.com` quand `PAY_PROVIDER==='stripe' && !PAY_CAPTURE_ONLY` ; fallback silencieux on-site si 403/erreur réseau ; track `sg_checkout_redirect`.
+- `src/Sargasses_PROD.jsx` : `?success=1` (nettoie l'URL, lit `sg_email` du localStorage, `sgVerifySub(email)`, déverrouille Premium si `d.active` — `sg_premium`/`sg_premium_email`/`sg_premium_trial_end`/`sg_premium_welcome`) + `?canceled=1` (toast info + nettoyage URL) ; track `sg_conversion method:'stripe_checkout'`.
+- `public/api/stripe-config.example.php` : documente `sg_checkout_enabled` (commenté, OFF par défaut) + avertissement TEST uniquement.
+
+### Fichiers modifiés
+- `public/api/create-checkout.php` — action checkout nouvelle (+~57 l.)
+- `src/PremiumModal.jsx` — branche redirection Stripe directe dans `startCheckout()` (+~25 l.)
+- `src/Sargasses_PROD.jsx` — handlers `?success=1` / `?canceled=1` (+~40 l.)
+- `public/api/stripe-config.example.php` — doc `sg_checkout_enabled` flag
+
+### Tests réalisés
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208,2 Ko ≤ 210 Ko gzip
+- [x] `php -l` sur `create-checkout.php` et `stripe-config.example.php` → OK
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] esbuild sur `PremiumModal.jsx` et `Sargasses_PROD.jsx` → exit 0
+- [x] Unit tests : `stripe-webhook-access` 124 OK · `stripe-live-links` PASS · `funnel-checkout-events` 7 OK
+- [x] `git diff --check` → exit 0
+
+### Problèmes restants
+- [ ] Autorisation fondateur requise avant tout passage LIVE Stripe (TEST mode uniquement pour l'instant) — PR #1634 ouverte, pas de merge, pas de déploiement
+- [ ] `.ai/tasks.md` entrée Stripe à ajouter (cette session)
+- [ ] Rebasage mécanique si PR #1621 (bannière) est mergée avant #1634 (Sargasses_PROD.jsx index `MM`)
+
+### Prochaine action recommandée
+1. MAJ `.ai/tasks.md` avec l'entrée SG-P1-001 terminée — Rôle : coding_agent
+2. Attendre l'autorisation fondateur pour tout LIVE Stripe — Rôle : fondateur
+
+### Branche / PR
+- Branche : `agent/coding/stripe-direct-checkout` (issue de `origin/main`)
+- PR : #1634 — https://github.com/aveca/sargagame/pull/1634 — base `main`, en attente de merge / autorisation fondateur pour le LIVE
+- Commit head : `3cf2de672`
 
 ### Travail effectué
 - Run fautif 47192603054 analysé : 12 défauts bloquants identiques (`[primary-cta-dead] <domaine> / stale-offer-entry`, `locator.click` timeout 5 s sur `[data-testid="wm-stale-offer-cta"]`), 1 par domaine/viewport, incidents existants #1593/#1595/#1597/#1599/#1601/#1603.

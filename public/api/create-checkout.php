@@ -284,6 +284,53 @@ if ($action === 'embedded') {
     exit;
 }
 
+// ── Action: checkout — Stripe Checkout Session redirect directe (mode=subscription)
+// Crée une session Checkout Stripe et renvoie l'URL de redirection (buy.stripe.com).
+// Le client navige immédiatement vers Stripe ; le webhook signé confirme le
+// paiement et déverrouille Premium (jamais sur le seul ?success=1).
+// Gated par sg_checkout_enabled (stripe-config.php) : DÉSACTIVÉ PAR DÉFAUT
+// pour éviter toute activation accidentelle en LIVE. Mode TEST uniquement
+// avec sk_test_* + whsec de test dans stripe-config.php (local, gitignore).
+if ($action === 'checkout') {
+    if (empty($cfg['sg_checkout_enabled'])) {
+        http_response_code(403);
+        echo json_encode(['error' => 'checkout disabled']);
+        exit;
+    }
+    $plan = (($input['plan'] ?? 'monthly') === 'annual') ? 'annual' : 'monthly';
+    $byRegion = $cfg['prices_by_region'] ?? [];
+    $regionPrices = ($island !== '' && isset($byRegion[$island])) ? $byRegion[$island] : null;
+    $price = $regionPrices[$plan] ?? ($cfg['prices'][$plan] ?? '');
+    if (!$price) {
+        http_response_code(500);
+        echo json_encode(['error' => 'no price configured']);
+        exit;
+    }
+    $email = trim($input['email'] ?? '');
+    $source = preg_replace('/[^a-zA-Z0-9_-]/', '', $input['source'] ?? 'unknown');
+    $ref = substr(($island !== '' ? $island : 'mq') . '_' . $plan . '_' . $source, 0, 200);
+    $returnBase = in_array($origin, $allowed, true) ? $origin : 'https://sargasses-martinique.com';
+
+    $params = [
+        'mode'                              => 'subscription',
+        'line_items[0][price]'              => $price,
+        'line_items[0][quantity]'           => 1,
+        'success_url'                       => $returnBase . '/?success=1&session_id={CHECKOUT_SESSION_ID}',
+        'cancel_url'                        => $returnBase . '/?canceled=1',
+        'client_reference_id'               => $ref,
+    ];
+    if ($island !== '') {
+        $params['metadata[island]'] = $island;
+        $params['subscription_data[metadata][island]'] = $island;
+    }
+    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $params['customer_email'] = $email;
+    }
+    $session = stripe('POST', '/checkout/sessions', $params);
+    echo json_encode(['url' => $session['url'] ?? null, 'sessionId' => $session['id'] ?? null]);
+    exit;
+}
+
 // ── Action: setup — cree un SetupIntent (collecte carte)
 // card UNIQUEMENT : Apple/Google Pay passent par 'card', aucun moyen a
 // redirect → confirmSetup reste 100% in-app (3DS=iframe). Link retire
