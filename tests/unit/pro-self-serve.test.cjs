@@ -112,7 +112,8 @@ async function main() {
     for (const url of Object.values(LINKS)) t(html.includes(url), rel + ' : lien ' + url.slice(-6))
     t(/Après confirmation du paiement|After the payment is confirmed|Tras la confirmación del pago/.test(html), rel + ' : une ligne sur ce qui est livré et comment')
     t(html.includes('data-support') && html.includes('mailto:'), rel + ' : support par e-mail')
-    t(!/essai 30|30-day trial|30-day free|prueba gratis|widget gratuit|free widget|widget gratuito|contactez-nous|rendez-vous/i.test(html), rel + ' : pas d\'essai, de widget offert ni de rendez-vous')
+    t(!/widget gratuit|free widget|widget gratuito|contactez-nous|rendez-vous/i.test(html), rel + ' : pas de widget offert ni de rendez-vous')
+    t(/essai 30|30-day trial|prueba gratis/i.test(html), rel + ' : section essai 30 jours présente (TASK-P2-002)')
     t(html.indexOf('data-eur') < html.indexOf('data-sg-lead') || !html.includes('data-sg-lead'), rel + ' : le paiement n\'est pas derrière un formulaire')
   }
 

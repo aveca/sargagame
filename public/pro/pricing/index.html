@@ -91,7 +91,7 @@
 <section class="px"><div class="wrap">
   <p class="sec-eyebrow">Par où commencer</p>
   <h2>Dites-nous votre enjeu — on vous oriente.</h2>
-  <p class="sub">Deux boutons suffisent : Mensuel ou Annuel. 79 €/mois ou 690 €/an. Aucun formulaire n'est demandé pour payer.</p>
+  <p class="sub">Mensuel ou Annuel : 79 €/mois ou 690 €/an. Le Brief à 29 €/mois, sans engagement. Paiement récurrent par Mollie. Aucun formulaire n'est demandé pour payer.</p>
   <div class="matrix" style="display:grid;grid-template-columns:1fr;gap:12px;margin:0 0 30px">
     <a href="#plan-pro" style="text-decoration:none;display:flex;gap:14px;align-items:flex-start;background:var(--sg-card);border:1px solid var(--sg-border-m);border-radius:var(--sg-r-xl);padding:16px 18px;box-shadow:var(--sg-shadow-sm)"><span aria-hidden="true" style="font-size:22px">🛟</span><span><b style="display:block;color:var(--sg-ink);font-size:15px">« Je perds des réservations quand la plage tourne. »</b><span style="font-size:13px;color:var(--sg-mid)">→ Vous voulez l'alerte « le matin où ça bascule », par plage, avant vos clients. <b style="color:var(--sg-ink)">Voir Pro Alertes ↓</b></span></span></a>
     <a href="#plan-territoire" style="text-decoration:none;display:flex;gap:14px;align-items:flex-start;background:var(--sg-card);border:1px solid var(--sg-border-m);border-radius:var(--sg-r-xl);padding:16px 18px;box-shadow:var(--sg-shadow-sm)"><span aria-hidden="true" style="font-size:22px">📊</span><span><b style="display:block;color:var(--sg-ink);font-size:15px">« Je dois piloter un budget et des moyens de ramassage. »</b><span style="font-size:13px;color:var(--sg-mid)">→ Vous voulez anticiper J+1→J+7 sur tout un littoral, données à l'appui. <b style="color:var(--sg-ink)">Voir Territoire ↓</b></span></span></a>
@@ -128,6 +128,33 @@
         <a class="cta gold" data-eur="https://buy.stripe.com/4gM28rcQCeox7kd6Z2ebu06" data-usd="https://buy.stripe.com/cNi4gzdUGbcl1ZTcjmebu07" data-key-eur="pro_monthly_eur" data-key-usd="pro_monthly_usd" href="https://buy.stripe.com/4gM28rcQCeox7kd6Z2ebu06">Mensuel</a>
         <a class="cta gold" data-eur="https://buy.stripe.com/cNifZhcQC1BL1ZTbfiebu08" data-usd="https://buy.stripe.com/cNi8wP4k6gwF33X4QUebu09" data-key-eur="pro_annual_eur" data-key-usd="pro_annual_usd" href="https://buy.stripe.com/cNifZhcQC1BL1ZTbfiebu08">Annuel</a>
       </div>
+      <!-- ═══ Mollie : abonnement récurrent B2B (ajout TASK-P2-002) — rollback ?flag=0 ═══ -->
+      <div class="payrow" style="margin-top:12px">
+        <input type="email" id="mollieEmailPro" placeholder="Votre email pro" style="flex:1;padding:10px 14px;border:1px solid var(--sg-border-m);border-radius:12px;font-size:14px;min-width:0">
+        <a class="cta gold" data-plan="pro_monthly" href="#" style="min-width:160px">Payer 79 €/mois (Mollie)</a>
+        <a class="cta ghost" data-plan="brief_monthly" href="#" style="min-width:160px">Payer 29 €/mois (Mollie)</a>
+      </div>
+      <div id="mollieResultPro" style="display:none;margin-top:10px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--clean) 12%,var(--paper));border:2px solid var(--clean);color:var(--ink);font-size:13px;line-height:1.5"></div>
+      <p class="delivery">Après confirmation du paiement, un e-mail envoie le lien d'accès Pro, le code du widget à coller sur le site, et le moyen de résilier. Support uniquement par e-mail : <a data-support href="mailto:support@sargasses-martinique.com">support@sargasses-martinique.com</a>.</p>
+    </div>
+
+    <!-- ═══ Plan Brief — B2B récurrent 29 €/mois (ajout TASK-P2-002) — rollback ?flag=0 ═══ -->
+    <div class="plan" id="plan-brief">
+      <h3>Le Brief — Alertes essentielles</h3>
+      <p class="who">Hôtels indépendants, locations saisonnières · veiller sans dépasser le budget</p>
+      <div class="price">29 €/mois</div>
+      <p class="pnote">Sans engagement, résiliable à tout moment. Paiement récurrent par Mollie.</p>
+      <ul>
+        <li>L'alerte « le matin où ça bascule » : vous savez <b>avant</b> vos clients (email)</li>
+        <li>Prévision 7 jours (J+1→J+7) par plage de votre front de mer</li>
+        <li>Palmarès daté, périmètre et fraîcheur affichés</li>
+      </ul>
+      <!-- ═══ Mollie : abonnement récurrent B2B (ajout TASK-P2-002) — rollback ?flag=0 ═══ -->
+      <div class="payrow" style="margin-top:12px">
+        <input type="email" id="mollieEmailBrief" placeholder="Votre email pro" style="flex:1;padding:10px 14px;border:1px solid var(--sg-border-m);border-radius:12px;font-size:14px;min-width:0">
+        <a class="cta gold" data-plan="brief_monthly" href="#" style="min-width:160px">Payer 29 €/mois (Mollie)</a>
+      </div>
+      <div id="mollieResultBrief" style="display:none;margin-top:10px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--clean) 12%,var(--paper));border:2px solid var(--clean);color:var(--ink);font-size:13px;line-height:1.5"></div>
       <p class="delivery">Après confirmation du paiement, un e-mail envoie le lien d'accès Pro, le code du widget à coller sur le site, et le moyen de résilier. Support uniquement par e-mail : <a data-support href="mailto:support@sargasses-martinique.com">support@sargasses-martinique.com</a>.</p>
     </div>
 
@@ -146,6 +173,15 @@
     </div>
 
   </div>
+</div></section>
+
+<!-- ═══ Essai 30 jours — auto-émission token Pro (ajout TASK-P2-002) — rollback ?flag=0 ═══ -->
+<section class="px"><div class="wrap">
+  <p class="sec-eyebrow">Essayer avant de s'abonner</p>
+  <h2>30 jours d'essai Pro, gratuit, sans carte</h2>
+  <p class="sub">Testez Le Veilleur sur votre plage pendant un véritable épisode de sargasses. Votre token Pro est émis immédiatement : la marque blanche du widget s'active, vos alertes démarrent. À J+30, l'essai se termine proprement — vous restez libre de vous abonner ou non.</p>
+  <a class="cta gold" href="/pro/espace/?source=pricing_trial" style="display:inline-block;text-decoration:none">Activer mon essai 30 jours →</a>
+  <p style="font-size:12.5px;color:var(--sg-mid);margin-top:10px">L'essai s'active sur <b>/pro/espace/</b>. Votre accès Pro et le lien de votre espace vous arrivent par e-mail.</p>
 </div></section>
 
 <section class="px"><div class="wrap faq">
