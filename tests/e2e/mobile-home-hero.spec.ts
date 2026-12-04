@@ -10,16 +10,15 @@ const BASE_URL = process.env.PREVIEW_URL || "http://localhost:4173"
  * C'est l'exigence du contrat SARG-MOBILE-HERO-20261204-58SVH.
  */
 async function clickAtCenter(page: Page, selector: string) {
-  await page.evaluate((sel) => {
-    const el = document.querySelector(sel)
-    if (!el) throw new Error(`Élément introuvable: ${sel}`)
+  const locator = page.locator(selector).first()
+  await expect(locator).toBeVisible()
+  const unobscured = await locator.evaluate((el) => {
     const r = el.getBoundingClientRect()
-    const cx = r.left + r.width / 2
-    const cy = r.top + r.height / 2
-    const target = document.elementFromPoint(cx, cy)
-    if (!target) throw new Error(`elementFromPoint vide en (${cx},${cy}) pour ${sel}`)
-    ;(target as HTMLElement).click()
-  }, selector)
+    const target = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return !!target && (target === el || el.contains(target))
+  })
+  expect(unobscured).toBe(true)
+  await locator.click()
 }
 
 /** Mesure la hauteur du bandeau hero en px. Retourne -1 si absent. */
@@ -60,11 +59,21 @@ test.describe("Mobile home hero compact — SARG-MOBILE-HERO-20261204-58SVH", ()
 
       const h = await heroHeight(page)
       expect(h).toBeGreaterThan(0, "le hero doit être monté")
-      expect(h).toBeLessThan(844 * 0.5, "le hero doit faire ≤ 50 % de la hauteur d'écran (compact)")
+      expect(h).toBeLessThanOrEqual(844 * 0.4, "le hero mobile doit rester ≤ 40 % de l’écran")
 
-      // La carte reste montée derrière (atterrissage carte-first conservé)
-      const map = await page.locator(".sg-screen-2-map").count()
-      expect(map).toBeGreaterThan(0)
+      // La carte et sa recherche doivent rester réellement visibles et tappables.
+      const map = page.locator(".sg-screen-2-map")
+      await expect(map).toHaveCount(1)
+      const search = page.locator(".sg-map-chrome input").first()
+      await expect(search).toBeVisible()
+      const searchBelowHero = await page.evaluate(() => {
+        const hero = document.querySelector(".hh-root")?.getBoundingClientRect()
+        const input = document.querySelector(".sg-map-chrome input")?.getBoundingClientRect()
+        if (!hero || !input) return false
+        const target = document.elementFromPoint(input.left + input.width / 2, input.top + input.height / 2)
+        return input.top >= hero.bottom && !!target?.closest(".sg-map-chrome")
+      })
+      expect(searchBelowHero).toBe(true)
     })
 
   test("CTA Premium cliquable via elementFromPoint ouvre le paywall",
