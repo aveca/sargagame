@@ -1,3 +1,32 @@
+## 2026-12-04 08:30 UTC · Agent: coding_agent (OpenCode) · SARG-E2E-SLA-20261204-720 (#1635) : contrat du harnais réaligné sur la source unique 12 h — verdict adverse au 900 argumenté, relecture E2E réelle 12/12, 0 défaut
+
+### Travail effectué
+- **Reprise conforme mandat SG-CODEX-LOCAL-TAKEOVER-20261204** : #1635 = CLOSED/NOT_PLANNED (vérifié via API GitHub) ; commit `c3f8cca27` et branche `agent/coding/SARG-E2E-SLA-20261204-720` intacts ; HEAD local à jour ; `origin/main` avancé d'1 commit (`65ba52e82`, refresh Copernicus automatisé) — fichiers 100 % disjoints → aucun merge/rebase effectué (commit d'origine préservé, aucune réécriture d'historique).
+- **Vérification technique des 5 fichiers du contrat** : parcours via `isSatelliteFresh12h()` (source unique `src/lib/format-freshness.mjs`) ; plus aucun `720` recopié dans le calcul ; SLA 900 (`operationalSatelliteFreshness`, `scripts/lib/satellite-freshness.cjs` L42-45 = briefs programmés/gates de publication) absent du parcours visiteur ; fail-closed préservé ; tests 719:59 / 720:00 / 720:01 / 804 min cohérents avec le produit (coupure à 12 h).
+- **Relecture E2E réelle** (6 domaines × 2 viewports, production, lecture seule) : `{"runs":12,"defects":0,"blocking":0,"ux":0}`, exit 0 — observations à 1206–1208 min (~20 h) → 12/12 branche suspendue vérifiée intégralement (écran `wm-stale-offer`, date, message, CTA, paywall). `beach-selection` ignoré parce que le PRODUIT suspend le verdict à 12 h.
+
+### Fichiers modifiés (commit `c3f8cca27`, déjà poussé)
+- `scripts/automation/user-journey-audit.cjs` — `isJourneyCurrent()` → `isSatelliteFresh12h` ; rapport et branchement `if (!observation.ok || !observation.current)` inchangés
+- `tests/unit/user-journey-report.test.cjs` — frontière réelle 12 h, régression 804 min, fail-closed, verrous source
+
+### Tests réalisés
+- [x] `node tests/unit/user-journey-report.test.cjs` → 54 assertions, exit 0
+- [x] `npm test` → 239/239 OK ; build exit 0 ; budget 208,0 ≤ 210 Ko ; private-data OK ; prepare-ftp OK
+- [x] `CHECK_certification_status.cjs --mode pr` / ci-certification-audit / deploy-audit / trigger-scope / gha-policy → OK
+- [x] Relecture E2E production 12/12 parcours, 0 défaut, exit 0
+- [x] **CI GitHub NON déclenchée sur la branche** (vérifié : `ci-tests.yml` et `user-journey-audit.yml` = push restreint à `main` ; aucune PR créée, conformément à la mission)
+
+### Problèmes restants
+- Aucun. Arbitrage ChatGPT consigné en commentaire #1635 (`issuecomment-7405667188`) : alignement demandé sur 900 rejeté (cause racine mal identifiée) ; si couverture de la fenêtre 12–15 h voulue côté QA → décision produit, mission distincte.
+
+### Prochaine action recommandée
+1. Aucune action sur #1635 (clôturée). Continuité reprise par SG-CODEX-LOCAL-TAKEOVER-20261204, cycle 2 = SARG-UX-APPS-SCRIPT-500-20261203 (#1633).
+
+### Branche / PR
+- Branche : `agent/coding/SARG-E2E-SLA-20261204-720` (conservée, historique intact)
+- Commit head : `c3f8cca27fa2291cd1b00620d509e419ed5ecd02`
+- PR : aucune (interdite par mission) · Issue #1635 : clôturée NOT_PLANNED
+
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
 ### Travail effectué
