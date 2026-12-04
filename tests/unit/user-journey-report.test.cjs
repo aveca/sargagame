@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '..', '..')
 let n = 0
 const t = (cond, label) => { n++; assert.ok(cond, label); console.log('OK  ' + label) }
 
-const { dedupKey, classify, isKnownOutOfScopeResponse } = require('../../scripts/automation/user-journey-audit.cjs')
+const { dedupKey, classify, isKnownOutOfScopeResponse, isJourneyCurrent } = require('../../scripts/automation/user-journey-audit.cjs')
 
 // 1. Clé de déduplication : stable, composée (domaine|étape|type|détail).
 const k1 = dedupKey({ domain: 'x.com', step: 'fiche', type: 'ux', detail: 'label' })
@@ -72,6 +72,43 @@ t(/waitForSelector\('\.pww-wrap, \.sg-modal-panel'/.test(auditSource) && /step: 
   'l’audit clique la porte stale et vérifie l’ouverture réelle du paywall')
 t(/step: 'beach-selection', ok: true, skipped: true/.test(auditSource),
   'la sélection de plage est explicitement ignorée lorsque le verdict est suspendu')
+
+// 1quater. Contrat de fraîcheur du parcours — mission #1635.
+// Le harnais juge « courant » selon le contrat PRODUIT 12 h
+// (src/lib/format-freshness.mjs, isSatelliteFresh12h), celui de l'écran servi :
+// WorldMapView suspend les verdicts dès 12 h (world-map-freshness : available = age < 12,
+// écran wm-stale-offer affiché). Le SLA opérationnel 900 min
+// (scripts/lib/satellite-freshness.cjs) gouverne les briefs programmés et les gates
+// de publication, PAS ce parcours : y brancher le harnais ferait tester une sélection
+// de plage que le produit suspend volontairement.
+const NOW = Date.parse('2026-12-04T12:00:00.000Z')
+const obsAt = (minutesBefore, extra = {}) => ({
+  source: 'erddap-live',
+  stale: false,
+  erddapTimestamp: new Date(NOW - minutesBefore * 60000).toISOString(),
+  ...extra
+})
+t(isJourneyCurrent(obsAt(719 + 59 / 60), NOW) === true, '719 min 59 s : verdict courant autorisé')
+t(isJourneyCurrent(obsAt(720), NOW) === false, '720 min pile (12 h) : verdict suspendu, borne haute exclusive')
+t(isJourneyCurrent(obsAt(720 + 1 / 60), NOW) === false, '720 min 1 s : verdict suspendu')
+t(isJourneyCurrent(obsAt(10), NOW) === true, '10 min : verdict courant')
+// Régression issue #1635 : à 804 min (13 h 24) le produit NE propose pas de verdict
+// courant (coupure à 12 h) ; le harnais doit donc prendre la branche suspendue et
+// vérifier l'écran wm-stale-offer + la porte d'offre, pas la sélection de plage.
+t(isJourneyCurrent(obsAt(804), NOW) === false, '804 min (13 h 24) : parcours suspendu — la coupure produit est 12 h, pas le SLA 900')
+t(isJourneyCurrent(obsAt(1500), NOW) === false, '1500 min (25 h) : encore suspendu côté parcours')
+// Fail-closed : une observation non prouvable fraîche n'autorise jamais un verdict courant.
+t(isJourneyCurrent(obsAt(-60), NOW) === false, 'horodatage futur : suspendu (fail-closed)')
+t(isJourneyCurrent({ source: 'erddap-live', stale: false }, NOW) === false, 'horodatage absent : suspendu (fail-closed)')
+t(isJourneyCurrent({ source: 'erddap-live', stale: false, erddapTimestamp: 'pas-une-date' }, NOW) === false, 'horodatage invalide : suspendu (fail-closed)')
+t(isJourneyCurrent(obsAt(10, { source: 'cache' }), NOW) === false, 'source non erddap-live : suspendu')
+t(isJourneyCurrent(obsAt(10, { stale: true }), NOW) === false, 'payload stale public : suspendu')
+t(isJourneyCurrent(null, NOW) === false && isJourneyCurrent(undefined, NOW) === false, 'payload absent : suspendu')
+// Verrous source : plus de seuil recopié, contrat partagé réutilisé, SLA 900 hors parcours.
+t(!/ageMinutes\s*<\s*720/.test(auditSource), 'le harnais ne recopie plus le seuil 720 en dur')
+t(/isSatelliteFresh12h/.test(auditSource), 'le harnais réutilise le contrat produit 12 h partagé')
+t(!/require\([^)]*satellite-freshness/.test(auditSource) && !/operationalSatelliteFreshness\s*\(/.test(auditSource),
+  'le SLA opérationnel 900 min ne pilote pas le parcours utilisateur (aucun require, aucun appel)')
 
 // 2. Classification bloquant/ux.
 const cls = classify([

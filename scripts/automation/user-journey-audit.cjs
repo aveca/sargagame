@@ -17,6 +17,24 @@ const { execFileSync } = require('child_process')
 
 const ROOT = path.resolve(__dirname, '..', '..')
 
+// Contrat de fraîcheur de CE parcours (mission #1635) : un verdict « courant »
+// n'existe que sur une observation ERDDAP de moins de 12 h — contrat PRODUIT,
+// source unique src/lib/format-freshness.mjs (isSatelliteFresh12h), celui que
+// reflète l'écran servi (WorldMapView → world-map-freshness : available = age < 12,
+// écran wm-stale-offer rendu dès que available est faux).
+// Ne PAS brancher ici le SLA opérationnel 900 min (scripts/lib/satellite-freshness.cjs,
+// operationalSatelliteFreshness) : il valide les briefs programmés et les gates de
+// publication, pas le parcours visiteur. Un seuil divergent ferait tester au harnais
+// une sélection de plage que le produit suspend volontairement (faux parcours).
+const { isSatelliteFresh12h } = require('../../src/lib/format-freshness.mjs')
+
+function isJourneyCurrent(payload, now = Date.now()) {
+  return !!payload &&
+    payload.source === 'erddap-live' &&
+    payload.stale === false &&
+    isSatelliteFresh12h(payload, now)
+}
+
 function getRegions() {
   return require(path.join(ROOT, 'regions', 'index.cjs')).getAllRegions().filter(r => r.live !== false)
 }
@@ -134,16 +152,33 @@ async function runJourney(browser, region, viewport) {
     //    commercial à vérifier est alors la porte d'offre + l'ouverture du paywall.
     let observation = { ok: false, current: false, reason: 'API unavailable' }
     try {
-      observation = await page.evaluate(async () => {
+      // Le navigateur ne fait que rapporter l'observation servie ; la décision
+      // « courant / suspendu » est prise côté Node avec le contrat partagé 12 h
+      // (plus de seuil 720 recopié dans le harnais).
+      const fetched = await page.evaluate(async () => {
         const response = await fetch('/api/copernicus/sargassum.json', { cache: 'no-store' })
-        if (!response.ok) return { ok: false, current: false, reason: 'HTTP ' + response.status }
+        if (!response.ok) return { ok: false, reason: 'HTTP ' + response.status }
         const payload = await response.json()
-        const timestamp = Date.parse(payload.erddapTimestamp || '')
-        const ageMinutes = Number.isFinite(timestamp) ? (Date.now() - timestamp) / 60000 : null
-        const current = payload.source === 'erddap-live' && payload.stale === false &&
-          ageMinutes !== null && ageMinutes >= 0 && ageMinutes < 720
-        return { ok: true, current, ageMinutes, source: payload.source, stale: payload.stale }
+        return {
+          ok: true,
+          source: payload.source,
+          stale: payload.stale,
+          erddapTimestamp: payload.erddapTimestamp
+        }
       })
+      if (fetched.ok) {
+        const timestamp = Date.parse(fetched.erddapTimestamp || '')
+        observation = {
+          ok: true,
+          source: fetched.source,
+          stale: fetched.stale,
+          erddapTimestamp: fetched.erddapTimestamp,
+          ageMinutes: Number.isFinite(timestamp) ? (Date.now() - timestamp) / 60000 : null,
+          current: isJourneyCurrent(fetched)
+        }
+      } else {
+        observation = { ok: false, current: false, reason: fetched.reason }
+      }
     } catch (error) {
       observation = { ok: false, current: false, reason: String(error?.message || error).slice(0, 160) }
     }
@@ -360,4 +395,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error('ERREUR user-journey-audit :', e.message); process.exit(2) })
-module.exports = { dedupKey, classify, isKnownOutOfScopeResponse }
+module.exports = { dedupKey, classify, isKnownOutOfScopeResponse, isJourneyCurrent }
