@@ -28,7 +28,7 @@ export default defineConfig({
   webServer: {
     command: 'npx vite preview --port 4173',
     url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !!process.env.PREVIEW_URL || !process.env.CI,
     timeout: 30000,
   },
 });
