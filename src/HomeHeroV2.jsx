@@ -243,6 +243,60 @@ const HH_CSS = `
   .hh-rail-card .meta{font-size:11px}
   .hh-rail-card .badge-n1{font-size:11px;padding:4px 10px}
 }
+
+/* ════════════════════════════════════════════════════════════════════════════════════
+   COMPACT MOBILE — SARG-MOBILE-HERO-20261204-58SVH
+   Bandeau plus court sur petit écran : plus de carte visible au premier paint,
+   champ de recherche plage (sg-map-chrome, ancré en bas) accessible sans scroll.
+   Rien ne change sur desktop (≥768px), ni sur les traductions, la fraîcheur,
+   le CTA Premium, le rollback ?homeherov2=0, ni le mount dans Sargasses_PROD.jsx.
+   ═══════════════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 640px){
+  .hh-root{
+    max-height:min(42svh,400px);
+    padding:8px 12px 12px;
+  }
+  .hh-top{
+    margin:0 -12px 8px;
+    padding:8px 12px 6px;
+  }
+  .hh-brand{font-size:16px}
+  .hh-brand-sub{font-size:8.5px;margin-top:2px}
+  .hh-stamp{font-size:8.5px;padding:4px 7px}
+  .hh-close{width:30px;height:30px}
+  .hh-title{font-size:clamp(20px,5.5vw,26px)!important;margin:0 0 7px!important}
+  .hh-root .hh-sub{font-size:12px!important;margin:0 0 8px!important}
+  .hh-hero-frame{margin:0 auto 8px}
+  .hh-acts{gap:6px;margin:0 0 9px}
+  .hh-root .hh-go.gbtn{
+    padding:11px 16px!important;
+    font-size:14px!important;
+  }
+  .hh-hint{font-size:10px;margin:0 0 8px}
+  .hh-fresh{font-size:10px;margin:0 0 10px}
+  .hh-pulse{width:6px;height:6px}
+  .hh-legend{margin:0 0 10px}
+  .hh-legend-t{font-size:9px;margin:0 0 7px}
+  .hh-chip{padding:7px 9px;margin-bottom:7px}
+  .hh-dot{width:15px;height:15px}
+  .hh-chip-k{font-size:11px;margin-bottom:1px}
+  .hh-chip-d{font-size:10.5px}
+  .hh-cards{gap:6px;margin:0 0 9px}
+  .hh-card{padding:8px 10px;gap:8px}
+  .hh-card-t{font-size:11.5px;margin-bottom:1px}
+  .hh-card-d{font-size:10.5px}
+  .hh-prices{font-size:10px;margin:0 0 9px}
+  .hh-foot{font-size:9.5px;padding-top:9px}
+  .hh-rail-title{font-size:16px;margin:13px 0 7px}
+  .hh-rails{gap:8px;padding-bottom:11px;margin-bottom:7px}
+  .hh-rail-card{width:118px;height:146px}
+  .hh-rail-card .frame{height:76px}
+  .hh-rail-card .name{font-size:11px;margin-bottom:1px}
+  .hh-rail-card .commune{font-size:9px;margin-bottom:4px}
+  .hh-rail-card .chip{font-size:9px;padding:2px 6px}
+  .hh-rail-card .meta{font-size:9px;margin-top:4px}
+  .hh-rail-card .badge-n1{font-size:9.5px;padding:3px 8px;top:6px;left:6px}
+}
 `
 
 const T = {
