@@ -24,19 +24,21 @@
 - [x] `git diff --check` → exit 0
 
 ### Problèmes restants
-- [ ] PR à créer + CI à suivre sur le SHA exact — merge soumis à autorisation fondatrice (contrat #1250 : aucun merge automatique)
+- [x] PR **#1638** créée (non-Draft, base `main` @ `65ba52e82`) + CI verte sur le SHA EXACT `01ec3c840a7a7052528472a2b9ec22fcf99ab124` : `CI Tests` (`test-frontend` 2m34s) + `Perf Budget + Lighthouse` (`perf` 22s, `lighthouse-report` 3m31s) tous `success` ; GitGuardian `pass`
+- [ ] Merge : soumis à autorisation fondatrice (contrat #1250, humanGate) — aucun merge, aucun déploiement effectué
 - [ ] Recette terrain : le 500 du sink est **transitoire** (il répond 200 aujourd'hui) → le correctif n'est pas observable en prod sans rejouer un incident réel ; vérifiable au prochain 500/timeout, ou via `?leadack=0` (repli historique, volontairement mauvais)
 - [ ] Harness E2E documenté (pas un contournement produit) : `serviceWorkers:"block"` obligatoire (le SW du site proxifie `fetch` : une requête ré-émise par le worker n'est PAS vue par `page.route` → le stub serait ignoré) + soumission par touche Entrée (le bandeau cookies et le bandeau hero `.hh-root` superposent le bouton « S'inscrire » → `click()` expire sans rien tester)
 
 ### Prochaine action recommandée
-1. Créer la PR ciblée non-Draft depuis `agent/coding/SARG-UX-APPS-SCRIPT-500-20261203` et suivre `test-frontend` + `perf` sur le SHA exact — Rôle : coding_agent
+1. Arbitrage fondateur : fusionner la PR #1638 (déjà verte, aucun merge effectué) — Rôle : fondateur
 2. Après merge autorisé : vérif live `sargazotulum.com/alertes/` (domaine d'origine du 500) — Rôle : qa_agent
 3. Arbitrage fondateur : fusionner #1250 (Draft `d7657a02d`) — Rôle : fondateur
 
 ### Branche / PR
-- Branche : `agent/coding/SARG-UX-APPS-SCRIPT-500-20261203`
-- PR : à créer (base `main` @ `65ba52e82`)
-- Commit head : à pourvoir après commit local
+- Branche : `agent/coding/SARG-UX-APPS-SCRIPT-500-20261203` (poussée sur `origin`)
+- PR : #1638 — https://github.com/aveca/sargagame/pull/1638 (non-Draft, `mergeable=MERGEABLE`)
+- Commit head : `01ec3c840a7a7052528472a2b9ec22fcf99ab124`
+- Commentaires postés : #1633 et #1622
 
 
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
