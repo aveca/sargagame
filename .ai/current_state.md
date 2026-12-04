@@ -29,8 +29,8 @@
 
 ### Branche / PR
 - Branche : `agent/ui/SARG-MOBILE-HERO-20261204-58SVH`
-- PR : à créer (réservé #1638)
-- Commit head : à définir (pas encore commit)
+- Commit : `5b98f499e` (poussé sur origin)
+- PR : #1639 — https://github.com/aveca/sargagame/pull/1639 (ouverte, en attente de validation fondatrice)
 
 ### Rollback documenté
 - `?homeherov2=0` (force control) ou `git revert`
