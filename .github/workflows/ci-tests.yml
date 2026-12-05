@@ -77,6 +77,8 @@ jobs:
           done
           echo "Preview server failed to start"
           exit 1
+      - name: Run mobile home hero regression
+        run: PREVIEW_URL=http://localhost:4173 npx playwright test tests/e2e/mobile-home-hero.spec.ts
       - name: Run Chasse home freshness browser regression
         run: node scripts/chasse-home-freshness-smoke.mjs
       - name: Upload Chasse home freshness screenshots
