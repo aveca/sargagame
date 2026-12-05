@@ -1,3 +1,34 @@
+## 2026-12-05 23:05 UTC · Agent: coding_agent (OpenCode) · SARG-WEATHER-QUALITY-20261205-OPENMETEO429 (issue #1640) : contrat de publication météo honnête
+
+### Travail effectué
+- **Résumé 1 ligne** : le collecteur météo Open-Meteo ne peut plus publier un fichier « entierement actualisé » alors que des champs sont manquants (HTTP 429, panne partielle, donnée absente) ; chaque fournisseur a son propre état, `Retry-After` est respecté sans retry, les anciennes valeurs valides ne sont reportées qu'avec horodatage d'origine + état `stale`, et des compteurs distinguent complètes / partielles / absentes.
+- **Détails** : réécriture de `scripts/fetch-beach-weather.cjs` en module testable (`run({beaches, fetchImpl, now, previous, outPath, sleep})` + `require.main === module`), en conservant le contrat d'appel `node scripts/fetch-beach-weather.cjs` du workflow `data-refresh.yml` et les noms de champs historiques lus par les consommateurs. Cause racine démontrée sur le payload publié (205/205 `null` Forecast sous `updatedAt` frais, `count` = « au moins une source »).
+
+### Fichiers modifiés
+- `scripts/fetch-beach-weather.cjs` — états par fournisseur, 429 sans retry + coupe-circuit, report horodaté + `stale` (> 48 h), compteurs, règle « pas de publication sans donnée »
+- `tests/unit/beach-weather-publication.test.cjs` — verrou neuf, 74 assertions, 12 cas exigés (mocks réseau intégrés, aucun appel réel)
+- `tests/unit/beach-weather-consumers.test.cjs` — verrou neuf, 22 assertions (aucun verdict fabriqué depuis un champ manquant)
+- `.ai/current_state.md`, `.ai/changelog.md`, `.ai/tasks.md` — mémoire de handoff (cette entrée)
+
+### Tests réalisés
+- [x] `npx esbuild scripts/fetch-beach-weather.cjs --bundle=false` → exit 0
+- [x] `npm test` → exit 0, 241/241 fichiers de test OK (dont les 2 nouveaux verrous)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208,0 Ko gzip ≤ 210 Ko
+- [x] `node scripts/ux-smoke.mjs` (vite preview :4173) → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`, `RAW_CSS_TEXT=[]`
+- [x] `git diff --check` → exit 0
+
+### Problèmes restants
+- [ ] WEATHER-01 : la production sert encore le fichier 205/205 `null` — non redéployé (interdiction de la mission). Sévérité : moyenne. Action : après merge, le prochain run `data-refresh.yml` publiera le format honnête ; vérifier `sources.forecast.status` sur le payload publié.
+
+### Prochaine action recommandée
+1. Ouvrir la PR ciblée sur `main` + suivre les checks CI jusqu'à état terminal (merge = autorisation fondatrice) — Rôle : coding_agent
+2. Vérifier post-merge le premier `beaches-weather.json` republié (compteurs + `sources.*.status`) — Rôle : data_agent
+
+### Branche / PR
+- Branche : `agent/coding/SARG-WEATHER-QUALITY-20261205-OPENMETEO429` (depuis `de4341439a14a52a84dfde3b6cfda7fd987de343` = `origin/main`)
+- PR : à créer
+- Commit head : à la création de la PR
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
 ### Travail effectué
