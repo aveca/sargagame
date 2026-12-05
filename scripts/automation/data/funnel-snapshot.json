@@ -1,11 +1,11 @@
 {
   "window_days": 7,
-  "since": "2026-11-27T20:03:53.391Z",
-  "total_rows": 21896,
+  "since": "2026-11-28T00:56:07.805Z",
+  "total_rows": 21491,
   "counts": {
-    "session_start": 4250,
+    "session_start": 4174,
     "forecast_lock_click": 0,
-    "premium_modal_open": 912,
+    "premium_modal_open": 872,
     "premium_modal_cta": 17,
     "pass_cta": 5,
     "conversion": 0,
@@ -15,7 +15,7 @@
     "payment_failed": 0,
     "sos_checkout_start": 0,
     "sos_checkout_error": 0,
-    "b2b_offer_view": 22,
+    "b2b_offer_view": 21,
     "b2b_step": 6,
     "b2b_intent": 0,
     "b2b_trial_activated": 0,
@@ -28,9 +28,9 @@
     "pay_onsite_fail": 1
   },
   "observed_counts": {
-    "session_start": 4358,
+    "session_start": 4282,
     "forecast_lock_click": 0,
-    "premium_modal_open": 914,
+    "premium_modal_open": 874,
     "premium_modal_cta": 17,
     "pass_cta": 9,
     "conversion": 0,
@@ -40,7 +40,7 @@
     "payment_failed": 0,
     "sos_checkout_start": 0,
     "sos_checkout_error": 0,
-    "b2b_offer_view": 22,
+    "b2b_offer_view": 21,
     "b2b_step": 6,
     "b2b_intent": 0,
     "b2b_trial_activated": 0,
@@ -81,7 +81,7 @@
   "rates": {
     "session_to_lock": 0,
     "lock_to_modal": 0,
-    "modal_to_cta": 2.4,
+    "modal_to_cta": 2.5,
     "cta_to_checkout_started": 0,
     "cta_to_pay_started": 0,
     "cta_to_email_captured": 4.5,
@@ -90,41 +90,32 @@
     "cta_to_conversion": 0
   },
   "by_region": {
-    "florida": {
-      "session_start": 622,
-      "premium_modal_open": 123,
-      "checkout_redirect": 2,
-      "premium_modal_cta": 2,
-      "b2b_offer_view": 1
-    },
-    "rivieramaya": {
-      "session_start": 468,
-      "premium_modal_open": 120,
-      "b2b_offer_view": 3,
-      "premium_modal_cta": 2,
-      "checkout_redirect": 2
-    },
     "gp": {
-      "session_start": 963,
-      "premium_modal_open": 158,
+      "session_start": 953,
+      "premium_modal_open": 155,
       "pass_cta": 2,
       "email_submit": 1,
       "pay_email_captured": 1,
       "checkout_redirect": 2,
       "premium_modal_cta": 2
     },
-    "tulum": {
-      "session_start": 308,
-      "premium_modal_open": 145,
-      "checkout_redirect": 5,
-      "premium_modal_cta": 5,
-      "pay_onsite_back": 3,
-      "b2b_offer_view": 1,
-      "b2b_step": 3
+    "rivieramaya": {
+      "session_start": 454,
+      "premium_modal_open": 113,
+      "premium_modal_cta": 2,
+      "checkout_redirect": 2,
+      "b2b_offer_view": 2
+    },
+    "florida": {
+      "session_start": 610,
+      "premium_modal_open": 118,
+      "checkout_redirect": 2,
+      "premium_modal_cta": 2,
+      "b2b_offer_view": 1
     },
     "mq": {
-      "session_start": 1048,
-      "premium_modal_open": 214,
+      "session_start": 1040,
+      "premium_modal_open": 208,
       "checkout_redirect": 3,
       "premium_modal_cta": 3,
       "pay_onsite_fail": 1,
@@ -134,51 +125,51 @@
       "email_submit": 1
     },
     "puntacana": {
-      "session_start": 841,
-      "premium_modal_open": 152,
+      "session_start": 827,
       "b2b_offer_view": 13,
+      "premium_modal_open": 144,
       "b2b_step": 3,
       "email_submit": 1,
       "checkout_redirect": 3,
       "premium_modal_cta": 3
+    },
+    "tulum": {
+      "session_start": 290,
+      "premium_modal_open": 134,
+      "checkout_redirect": 5,
+      "premium_modal_cta": 5,
+      "pay_onsite_back": 3,
+      "b2b_offer_view": 1,
+      "b2b_step": 3
     }
   },
   "by_island": {
-    "FLORIDA": {
-      "session_start": 622,
-      "premium_modal_open": 123,
-      "checkout_redirect": 2,
-      "premium_modal_cta": 2,
-      "b2b_offer_view": 1
-    },
-    "RIVIERAMAYA": {
-      "session_start": 468,
-      "premium_modal_open": 120,
-      "b2b_offer_view": 3,
-      "premium_modal_cta": 2,
-      "checkout_redirect": 2
-    },
     "GP": {
-      "session_start": 963,
-      "premium_modal_open": 158,
+      "session_start": 953,
+      "premium_modal_open": 155,
       "pass_cta": 2,
       "email_submit": 1,
       "pay_email_captured": 1,
       "checkout_redirect": 2,
       "premium_modal_cta": 2
     },
-    "TULUM": {
-      "session_start": 308,
-      "premium_modal_open": 145,
-      "checkout_redirect": 5,
-      "premium_modal_cta": 5,
-      "pay_onsite_back": 3,
-      "b2b_offer_view": 1,
-      "b2b_step": 3
+    "RIVIERAMAYA": {
+      "session_start": 454,
+      "premium_modal_open": 113,
+      "premium_modal_cta": 2,
+      "checkout_redirect": 2,
+      "b2b_offer_view": 2
+    },
+    "FLORIDA": {
+      "session_start": 610,
+      "premium_modal_open": 118,
+      "checkout_redirect": 2,
+      "premium_modal_cta": 2,
+      "b2b_offer_view": 1
     },
     "MQ": {
-      "session_start": 1048,
-      "premium_modal_open": 214,
+      "session_start": 1040,
+      "premium_modal_open": 208,
       "checkout_redirect": 3,
       "premium_modal_cta": 3,
       "pay_onsite_fail": 1,
@@ -188,51 +179,51 @@
       "email_submit": 1
     },
     "PUNTACANA": {
-      "session_start": 841,
-      "premium_modal_open": 152,
+      "session_start": 827,
       "b2b_offer_view": 13,
+      "premium_modal_open": 144,
       "b2b_step": 3,
       "email_submit": 1,
       "checkout_redirect": 3,
       "premium_modal_cta": 3
+    },
+    "TULUM": {
+      "session_start": 290,
+      "premium_modal_open": 134,
+      "checkout_redirect": 5,
+      "premium_modal_cta": 5,
+      "pay_onsite_back": 3,
+      "b2b_offer_view": 1,
+      "b2b_step": 3
     }
   },
   "by_host": {
-    "sargassummiami.com": {
-      "session_start": 622,
-      "premium_modal_open": 123,
-      "checkout_redirect": 2,
-      "premium_modal_cta": 2,
-      "b2b_offer_view": 1
-    },
-    "sargassumcancun.com": {
-      "session_start": 466,
-      "premium_modal_open": 120,
-      "b2b_offer_view": 3,
-      "premium_modal_cta": 2,
-      "checkout_redirect": 2
-    },
     "sargasses-guadeloupe.com": {
-      "session_start": 963,
-      "premium_modal_open": 158,
+      "session_start": 953,
+      "premium_modal_open": 155,
       "pass_cta": 2,
       "email_submit": 1,
       "pay_email_captured": 1,
       "checkout_redirect": 2,
       "premium_modal_cta": 2
     },
-    "sargazotulum.com": {
-      "session_start": 307,
-      "premium_modal_open": 145,
-      "checkout_redirect": 5,
-      "premium_modal_cta": 5,
-      "pay_onsite_back": 3,
-      "b2b_offer_view": 1,
-      "b2b_step": 3
+    "sargassumcancun.com": {
+      "session_start": 452,
+      "premium_modal_open": 113,
+      "premium_modal_cta": 2,
+      "checkout_redirect": 2,
+      "b2b_offer_view": 2
+    },
+    "sargassummiami.com": {
+      "session_start": 610,
+      "premium_modal_open": 118,
+      "checkout_redirect": 2,
+      "premium_modal_cta": 2,
+      "b2b_offer_view": 1
     },
     "sargasses-martinique.com": {
-      "session_start": 1046,
-      "premium_modal_open": 214,
+      "session_start": 1038,
+      "premium_modal_open": 208,
       "checkout_redirect": 3,
       "premium_modal_cta": 3,
       "pay_onsite_fail": 1,
@@ -242,13 +233,22 @@
       "email_submit": 1
     },
     "sargassumpuntacana.com": {
-      "session_start": 841,
-      "premium_modal_open": 152,
+      "session_start": 827,
       "b2b_offer_view": 13,
+      "premium_modal_open": 144,
       "b2b_step": 3,
       "email_submit": 1,
       "checkout_redirect": 3,
       "premium_modal_cta": 3
+    },
+    "sargazotulum.com": {
+      "session_start": 289,
+      "premium_modal_open": 134,
+      "checkout_redirect": 5,
+      "premium_modal_cta": 5,
+      "pay_onsite_back": 3,
+      "b2b_offer_view": 1,
+      "b2b_step": 3
     },
     "sargagame-tulum.pages.dev": {
       "session_start": 1
@@ -281,35 +281,35 @@
     }
   },
   "distinct_sessions_by_region": {
-    "gp": 180,
-    "florida": 104,
-    "mq": 178,
-    "puntacana": 153,
-    "rivieramaya": 96,
-    "tulum": 94
+    "florida": 100,
+    "gp": 175,
+    "mq": 173,
+    "puntacana": 149,
+    "rivieramaya": 91,
+    "tulum": 89
   },
   "observed_distinct_sessions_by_region": {
-    "gp": 774,
-    "mq": 748,
-    "florida": 574,
-    "puntacana": 796,
-    "rivieramaya": 425,
-    "tulum": 148
+    "gp": 764,
+    "mq": 738,
+    "puntacana": 790,
+    "florida": 557,
+    "rivieramaya": 415,
+    "tulum": 141
   },
   "distinct_sessions_by_host": {
-    "sargasses-guadeloupe.com": 180,
-    "sargassummiami.com": 104,
-    "sargasses-martinique.com": 178,
-    "sargassumpuntacana.com": 153,
-    "sargassumcancun.com": 96,
-    "sargazotulum.com": 94
+    "sargassummiami.com": 100,
+    "sargasses-guadeloupe.com": 175,
+    "sargasses-martinique.com": 173,
+    "sargassumpuntacana.com": 149,
+    "sargassumcancun.com": 91,
+    "sargazotulum.com": 89
   },
   "data_quality": {
-    "total_rows": 21896,
-    "verified_production_rows": 15476,
+    "total_rows": 21491,
+    "verified_production_rows": 15163,
     "local_test_rows": 0,
     "preview_rows": 0,
-    "unknown_host_rows": 6420,
-    "unverified_rows": 6420
+    "unknown_host_rows": 6328,
+    "unverified_rows": 6328
   }
 }
