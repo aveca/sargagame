@@ -1585,12 +1585,12 @@
         },
         {
           "id": "pc005",
-          "afai": 0.08,
+          "afai": 0.07,
           "status": "clean"
         },
         {
           "id": "pc006",
-          "afai": 0.08,
+          "afai": 0.06,
           "status": "clean"
         },
         {
@@ -1600,7 +1600,7 @@
         },
         {
           "id": "pc008",
-          "afai": 0.16,
+          "afai": 0.15,
           "status": "moderate"
         },
         {

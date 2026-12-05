@@ -725,28 +725,28 @@
       "levels": [
         {
           "id": "tu001",
-          "afai": 0.14,
+          "afai": 0.08,
           "status": "clean"
         },
         {
           "id": "tu002",
-          "afai": 0.14,
+          "afai": 0.08,
           "status": "clean"
         },
         {
           "id": "tu003",
-          "afai": 0.14,
+          "afai": 0.08,
           "status": "clean"
         },
         {
           "id": "tu004",
-          "afai": 0.14,
+          "afai": 0.08,
           "status": "clean"
         },
         {
           "id": "tu005",
-          "afai": 0.16,
-          "status": "moderate"
+          "afai": 0.08,
+          "status": "clean"
         }
       ]
     }
@@ -1010,6 +1010,13 @@
       "from": "moderate",
       "to": "clean",
       "afai": 0.14
+    },
+    {
+      "date": "2026-12-05",
+      "beach": "tu005",
+      "from": "moderate",
+      "to": "clean",
+      "afai": 0.08
     }
   ]
 }
