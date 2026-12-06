@@ -11,6 +11,7 @@ import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { getCanonicalSlug, beachPageUrl } from "./lib/slug-resolver.js"
 import { legalHref, legalLinks } from "./lib/legal-links.js"
 import { isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours, satelliteFreshnessStatus } from "./lib/format-freshness.mjs"
+import { communityFreshConsensus, communityRecentCount } from "./lib/community-consensus.mjs"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // ⚠️ NE PAS réimporter PassOffer ici : l'import était MORT (aucun `<PassOffer` dans
@@ -4014,8 +4015,11 @@ function BeachReport({beach,lang,communityReports}){
       method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body
     }).catch(()=>{_sgReportStash(body);setQueued(true)})}catch{_sgReportStash(body);setQueued(true)}
   }
-  // Community consensus (mode of reports)
-  const consensus=total>=3?(counts.avoid>=counts.moderate&&counts.avoid>=counts.clean?"avoid":counts.moderate>=counts.clean?"moderate":"clean"):null
+  // Community consensus (mode of reports) — même garde de fraîcheur que l'escalade du
+  // verdict : un consensus n'est AFFICHÉ que sur des signalements < 48 h. Un snapshot figé
+  // garde ses poids à vie ; sans preuve de date récente, l'étiquette « Consensus » mentirait
+  // sur l'état du jour (défaut prod 2026-12-06, snapshot de 178 jours).
+  const consensus=(total>=3&&communityRecentCount(counts)>0)?(counts.avoid>=counts.moderate&&counts.avoid>=counts.clean?"avoid":counts.moderate>=counts.clean?"moderate":"clean"):null
   return(
     <div style={{margin:"12px 0",padding:"12px 14px",borderRadius:14,
       background:"var(--sg-bgD,#F7F5EF)",border:"1px solid var(--sg-border,rgba(0,0,0,.04))"}}>
@@ -6521,7 +6525,11 @@ function rankBeaches(allBeaches,island,userPos,sargData,communityReports){
     const conf=(activeWeekly?.forecast?.[0]?.confidence)||60
     score=score*(0.6+Math.min(conf,100)/250)
     const cReports=communityReports?.[b.id]||communityReports?.[sargId]
-    if(cReports&&cReports.total>=3){
+    // Même garde de fraîcheur que le verdict : un classement (hero + bandeau du jour) ne
+    // pénalise une plage que sur des signalements < 48 h. Un snapshot figé garde ses
+    // poids à vie → sans ce garde, une plage propre depuis des mois restait pénalisée
+    // (défaut prod 2026-12-06, snapshot de 178 jours).
+    if(cReports&&cReports.total>=3&&communityRecentCount(cReports)>0){
       const avoidPct=cReports.avoid/cReports.total
       const modPct=cReports.moderate/cReports.total
       if(avoidPct>=0.5)score-=50
@@ -13164,16 +13172,22 @@ export default function App(){
       // Escalade signalements (IN-APP + FB) AVANT le 1er rendu (anti-flash vert→rouge/jaune). Même
       // merge + même règle que l'overlay différé : on SOMME les sources, et on ne fait QU'escalader
       // (consensus pire que le satellite), jamais adoucir → le statut signalé s'affiche d'emblée.
+      // FRAÎCHEUR OBLIGATOIRE : un consensus n'escalade que sur un signalement < 48 h
+      // (communityFreshConsensus). Les compteurs pondérés d'un snapshot figé par une aggregation
+      // en échec gardent leurs poids d'origine à vie → sans ce garde, un signalement vieux de
+      // plusieurs mois escalade le verdict satellite pour toujours (défaut prod 2026-12-06 :
+      // Salines `clean`/afai 0,05 affiché « Sargasses modérées », snapshot de 178 jours).
       {
         const _cr={}
-        const _merge=src=>{if(!src||!src.reports)return;for(const id in src.reports){const r=src.reports[id];if(!_cr[id])_cr[id]={avoid:0,moderate:0,clean:0,total:0};_cr[id].avoid+=r.avoid||0;_cr[id].moderate+=r.moderate||0;_cr[id].clean+=r.clean||0;_cr[id].total+=r.total||0}}
+        const _merge=src=>{if(!src||!src.reports)return;for(const id in src.reports){const r=src.reports[id];if(!_cr[id])_cr[id]={avoid:0,moderate:0,clean:0,total:0,recent24h:{clean:0,moderate:0,avoid:0},prev24_48h:{clean:0,moderate:0,avoid:0}};const _b=k=>{if(!r[k])return;_cr[id][k].clean+=r[k].clean||0;_cr[id][k].moderate+=r[k].moderate||0;_cr[id][k].avoid+=r[k].avoid||0};_cr[id].avoid+=r.avoid||0;_cr[id].moderate+=r.moderate||0;_cr[id].clean+=r.clean||0;_cr[id].total+=r.total||0;_b("recent24h");_b("prev24_48h")}}
         _merge(appReports);_merge(fbReports)
         const _RANK={clean:0,moderate:1,avoid:2}
         for(let i=0;i<beaches.length;i++){
           const b=beaches[i]; if(!b.status)continue
           const r=_cr[b.id]||_cr[BEACH_TO_SARG[b.id]]
-          if(!r||!r.total||r.total<2)continue
-          const consensus=r.avoid>=r.moderate&&r.avoid>=r.clean?"avoid":r.moderate>=r.clean?"moderate":"clean"
+          if(!r)continue
+          const consensus=communityFreshConsensus(r)
+          if(!consensus)continue        // signal périmé (ou absent) → statut satellite pur
           if(_RANK[consensus]>_RANK[b.status])beaches[i]={...b,status:consensus,_communityOverride:true,_communityTotal:r.total}
         }
       }
@@ -13187,6 +13201,9 @@ export default function App(){
   // and (2) /api/community/fb-reports.json (scraped FB group signals via fb-to-reports.cjs).
   // FB signals are pre-aggregated and gated by a ≥3-reports threshold in rankBeaches to
   // prevent single posts from moving the hero pick.
+  // Les bacs de fraîcheur (recent24h / prev24_48h) sont CONSERVÉS dans le merge : c'est la
+  // preuve de date qu'exige communityFreshConsensus pour escalader. Sans eux, un signal vieux
+  // de plusieurs mois repasserait pour un signal du jour (défaut prod 2026-12-06, snapshot figé).
   useEffect(()=>{
     const ac=new AbortController()
     const{signal}=ac
@@ -13202,11 +13219,17 @@ export default function App(){
         const merge=(src)=>{
           if(!src?.reports)return
           for(const[id,r]of Object.entries(src.reports)){
-            if(!merged[id]){merged[id]={avoid:0,moderate:0,clean:0,total:0,samples:[]}}
+            if(!merged[id]){merged[id]={avoid:0,moderate:0,clean:0,total:0,recent24h:{clean:0,moderate:0,avoid:0},prev24_48h:{clean:0,moderate:0,avoid:0},samples:[]}}
             merged[id].avoid+=r.avoid||0
             merged[id].moderate+=r.moderate||0
             merged[id].clean+=r.clean||0
             merged[id].total+=r.total||0
+            for(const k of["recent24h","prev24_48h"]){
+              if(!r[k])continue
+              merged[id][k].clean+=r[k].clean||0
+              merged[id][k].moderate+=r[k].moderate||0
+              merged[id][k].avoid+=r[k].avoid||0
+            }
             if(r.samples)merged[id].samples.push(...r.samples.slice(0,2))
           }
         }
@@ -13253,6 +13276,8 @@ export default function App(){
   },[])
 
   // Apply community reports overlay SEPARATELY — no re-fetch of sargassum.json
+  // Même garde de fraîcheur que le rendu critique : n'escalade QUE sur un signalement
+  // < 48 h (communityFreshConsensus) — sinon le verdict satellite reste tel quel.
   useEffect(()=>{
     if(Object.keys(communityReports).length===0)return
     setAllBeaches(prev=>{
@@ -13261,8 +13286,9 @@ export default function App(){
         if(!b.status)return b // sargassum not loaded yet, skip
         const sargId=BEACH_TO_SARG[b.id]
         const rpt=communityReports[b.id]||communityReports[sargId]
-        if(!rpt||!rpt.total||rpt.total<2)return b // weighted total: 2 = ~2 recent or ~4 week-old
-        const consensus=rpt.avoid>=rpt.moderate&&rpt.avoid>=rpt.clean?"avoid":rpt.moderate>=rpt.clean?"moderate":"clean"
+        if(!rpt)return b
+        const consensus=communityFreshConsensus(rpt) // null si signal périmé/absent
+        if(!consensus)return b
         const STATUS_RANK={clean:0,moderate:1,avoid:2}
         if(STATUS_RANK[consensus]>STATUS_RANK[b.status]){
           changed=true
