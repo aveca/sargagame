@@ -1,3 +1,46 @@
+## 2026-12-04 · Agent: coding_agent (OpenCode) · SG-UX-APPS-SCRIPT-500-20261203 (#1633) : les captures email SPA n'affichent plus « C'est fait ! » quand le sink Apps Script échoue — correctif par consommateur + accusé réel + verrous + E2E
+
+### Travail effectué
+- **Résumé 1 ligne** : les 3 surfaces de capture email du SPA (hero, fiche plage, hub `/alertes/`) POSTaient en `no-cors` puis affichaient le succès QUOI QU'IL ARRIVE (500 du sink du 2026-12-03 observé sur `sargazotulum.com`, run E2E `47176526089`, issue source #1622) ; `localStorage.sg_email` masquait ensuite définitivement le formulaire. Correctif **par consommateur** (aucune neutralisation globale) : POST lisible (`mode:"cors"` + `text/plain`), succès affiché UNIQUEMENT sur accusé positif du sink, message d'échec honnête + formulaire conservé (réessai manuel, pas de retry auto), `sg_email` retiré sur échec.
+- **Module neuf** `src/lib/lead-sink-ack.js` : `postLeadSinkAcked` (AbortController 9 s, raisons `network|timeout|http|invalid_json|not_saved`), `leadSinkMessage` (FR/EN/ES, repli FR), `leadSinkAckEnabled` (rollback `?leadack=0`).
+- **3 surfaces réécrites** dans `src/Sargasses_PROD.jsx` (+122/−35 l.) : hero `submitHeroEmail` (L6600), fiche plage `beach_alert` (L8952), hub `AlertHub` `handleSubmit` (L10720 + rendu d'erreur L10856). Import L14. Hors périmètre conservé tel quel : formulaire feedback, beacons analytics (`PassOffer.jsx`/`PremiumModal.jsx`), GET `beach_reports`, `submitLead()` (verrouillé par `lead-submit-analytics-sink.test.cjs`).
+- **Push** (`sg:alert_email_ok` / `onEnableAlerts`) déclenché seulement après accusé positif.
+- **Rollback produit** : `?leadack=0` restaure par surface le comportement historique (bloc de repli conservé dans le hub).
+
+### Fichiers modifiés
+- `src/lib/lead-sink-ack.js` — nouveau module d'accusé (cœur du correctif)
+- `src/Sargasses_PROD.jsx` — 3 surfaces de capture email réécrites
+- `tests/unit/lead-sink-ack.test.cjs` — 38 assertions (contrat module + contrat des 3 surfaces asserté sur la source)
+- `tests/e2e/lead-sink-ack.spec.ts` — 3 scénarios hub `/alertes/` (sink 500 / `{ok:true}` / timeout muet)
+
+### Tests réalisés
+- [x] `npx esbuild` sur `src/Sargasses_PROD.jsx` + `src/lib/lead-sink-ack.js` → exit 0
+- [x] `node tests/unit/lead-sink-ack.test.cjs` → 38/38 assertions
+- [x] `npm test` → **240/240 fichiers OK** (un échec EPERM transitoire sur `prepare-ftp-region` lors d'un premier run, causé par MON serveur `vite preview` qui verrouillait `dist/` — serveur arrêté, suite rejouée 240/240)
+- [x] `npm run build` → exit 0 (bundle `index-CU6huGRY.js`, endpoint + messages FR/ES/EN confirmés dans le chunk servi)
+- [x] `node scripts/check-bundle-budget.cjs` → **208,9 ≤ 210 Ko gzip**, exit 0
+- [x] `node scripts/ux-smoke.mjs` → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`, `RAW_CSS_TEXT=[]`, exit 0
+- [x] `npx playwright test tests/e2e/lead-sink-ack.spec.ts` → **3/3 PASS** (11,2 s) contre build frais
+- [x] `git diff --check` → exit 0
+
+### Problèmes restants
+- [x] PR **#1638** créée (non-Draft, base `main` @ `65ba52e82`) + CI verte sur le SHA EXACT `01ec3c840a7a7052528472a2b9ec22fcf99ab124` : `CI Tests` (`test-frontend` 2m34s) + `Perf Budget + Lighthouse` (`perf` 22s, `lighthouse-report` 3m31s) tous `success` ; GitGuardian `pass`
+- [ ] Merge : soumis à autorisation fondatrice (contrat #1250, humanGate) — aucun merge, aucun déploiement effectué
+- [ ] Recette terrain : le 500 du sink est **transitoire** (il répond 200 aujourd'hui) → le correctif n'est pas observable en prod sans rejouer un incident réel ; vérifiable au prochain 500/timeout, ou via `?leadack=0` (repli historique, volontairement mauvais)
+- [ ] Harness E2E documenté (pas un contournement produit) : `serviceWorkers:"block"` obligatoire (le SW du site proxifie `fetch` : une requête ré-émise par le worker n'est PAS vue par `page.route` → le stub serait ignoré) + soumission par touche Entrée (le bandeau cookies et le bandeau hero `.hh-root` superposent le bouton « S'inscrire » → `click()` expire sans rien tester)
+
+### Prochaine action recommandée
+1. Arbitrage fondateur : fusionner la PR #1638 (déjà verte, aucun merge effectué) — Rôle : fondateur
+2. Après merge autorisé : vérif live `sargazotulum.com/alertes/` (domaine d'origine du 500) — Rôle : qa_agent
+3. Arbitrage fondateur : fusionner #1250 (Draft `d7657a02d`) — Rôle : fondateur
+
+### Branche / PR
+- Branche : `agent/coding/SARG-UX-APPS-SCRIPT-500-20261203` (poussée sur `origin`)
+- PR : #1638 — https://github.com/aveca/sargagame/pull/1638 (non-Draft, `mergeable=MERGEABLE`)
+- Commit head : `01ec3c840a7a7052528472a2b9ec22fcf99ab124`
+- Commentaires postés : #1633 et #1622
+
+
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
 ### Travail effectué
