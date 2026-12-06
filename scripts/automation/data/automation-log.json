@@ -1,23 +1,6 @@
 {
   "runs": [
     {
-      "timestamp": "2026-11-02T21:03:59.489Z",
-      "dryRun": false,
-      "script": "seo-sitemap-check",
-      "action": "check",
-      "sites": 2,
-      "total404": 6,
-      "totalMissing": 373
-    },
-    {
-      "timestamp": "2026-11-02T21:03:59.622Z",
-      "dryRun": false,
-      "script": "seo-image-audit",
-      "action": "audit",
-      "sites": 2,
-      "totalIssues": 0
-    },
-    {
       "timestamp": "2026-11-02T21:03:59.662Z",
       "dryRun": false,
       "script": "seo-orphan-healer",
@@ -1659,6 +1642,73 @@
         "https://sargasses-guadeloupe.com/previsions-methode/",
         "https://sargasses-guadeloupe.com/nettoyer-sargasses/"
       ]
+    },
+    {
+      "timestamp": "2026-12-04T20:03:02.039Z",
+      "dryRun": false,
+      "script": "seo-audit",
+      "action": "data-collection",
+      "results": {
+        "mq": {
+          "indexed": 57,
+          "total": 74,
+          "notIndexed": 0,
+          "lowCtr": 5,
+          "highBounce": 0,
+          "cwvIssues": 1
+        },
+        "gp": {
+          "indexed": 79,
+          "total": 100,
+          "notIndexed": 0,
+          "lowCtr": 2,
+          "highBounce": 0,
+          "cwvIssues": 1
+        },
+        "florida": {
+          "indexed": 17,
+          "total": 24,
+          "notIndexed": 0,
+          "lowCtr": 2,
+          "highBounce": 0,
+          "cwvIssues": 0
+        },
+        "puntacana": {
+          "indexed": 9,
+          "total": 16,
+          "notIndexed": 0,
+          "lowCtr": 3,
+          "highBounce": 0,
+          "cwvIssues": 0
+        },
+        "rivieramaya": {
+          "indexed": 15,
+          "total": 24,
+          "notIndexed": 0,
+          "lowCtr": 1,
+          "highBounce": 0,
+          "cwvIssues": 0
+        },
+        "tulum": {
+          "indexed": 0,
+          "total": 9,
+          "notIndexed": 0,
+          "lowCtr": 0,
+          "highBounce": 0,
+          "cwvIssues": 0
+        }
+      }
+    },
+    {
+      "timestamp": "2026-12-04T20:03:03.561Z",
+      "dryRun": false,
+      "script": "ux-audit",
+      "action": "report-generated",
+      "issues": {
+        "totalIssues": 13,
+        "critical": 0,
+        "warnings": 13
+      }
     }
   ]
 }
