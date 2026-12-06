@@ -30,8 +30,8 @@
 
 ### Branche / PR
 - Branche : `agent/coding/SG-P1-DIVE-OBS-FRESHNESS-20261206` (basée sur `origin/main` `8169ebb8d`)
-- PR : à la création
-- Commit head : à la création
+- PR : **#1643** — https://github.com/aveca/sargagame/pull/1643 (état MERGEABLE)
+- Commit head : `814963dbbce411f7afe0f75f37de5b48b96866a7` - **CI PR #1643 VERTE sur le SHA exact 814963dbbce411f7afe0f75f37de5b48b96866a7** (2026-12-06 01:50-01:53Z) : `test-frontend` (run 47595113551) success · `perf` (run 47595113526) success · `lighthouse-report` success · 6× `Build and package` (mq/gp/florida/puntacana/rivieramaya/tulum, run 47595113546) success · `GitGuardian Security Checks` success. PR https://github.com/aveca/sargagame/pull/1643 ouverte, MERGEABLE — **aucun merge, aucun deploiement sans autorisation fondatrice**.
 
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
