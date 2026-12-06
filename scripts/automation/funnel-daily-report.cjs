@@ -67,6 +67,21 @@ const ENGAGEMENT_EVENTS = [
   'sos_checkout_redirect', 'sos_checkout_paid',
 ]
 
+// Sequential funnel steps for anonymous, consented sessions. Event rows remain
+// available separately; they are not user/session conversion counts.
+const SESSION_FUNNEL_STEPS = [
+  { key: 'map_open', label: 'Map opened', events: ['map_open'] },
+  { key: 'beach_open', label: 'Beach selected', events: ['beach_open'] },
+  { key: 'verdict_scan_view', label: 'Verdict viewed', events: ['verdict_scan_view'] },
+  { key: 'premium_modal_open', label: 'Paywall seen', events: ['premium_modal_open'] },
+  { key: 'cta', label: 'CTA clicked', events: ['premium_modal_cta', 'pass_cta'] },
+  { key: 'checkout_redirect', label: 'Hosted checkout redirect', events: ['checkout_redirect'] },
+  { key: 'conversion', label: 'Conversion event (not payment proof)', events: ['conversion'] },
+]
+const SESSION_STEP_BY_EVENT = new Map(
+  SESSION_FUNNEL_STEPS.flatMap((step, index) => step.events.map(event => [event, index]))
+)
+
 function computeReport(rows) {
   const counts = {}
   const observedCounts = {}
@@ -82,13 +97,53 @@ function computeReport(rows) {
   const byIsland = {}
   const unverifiedByIsland = {}
   const hostClassCounts = { production: 0, local_test: 0, preview: 0, unknown_host: 0 }
+  const sessionStates = new Map()
+  let productionFunnelRowsWithSid = 0
+  let productionFunnelRowsWithoutSid = 0
 
-  for (const row of rows) {
+  // Supabase fetchAll() orders by ts.asc. Sort again here so the pure
+  // aggregation function also guarantees chronological session transitions.
+  const chronologicalRows = rows
+    .map((row, index) => ({ row, index, ts: Date.parse(row.ts) }))
+    .sort((a, b) => {
+      if (Number.isFinite(a.ts) && Number.isFinite(b.ts) && a.ts !== b.ts) return a.ts - b.ts
+      return a.index - b.index
+    })
+
+  for (const item of chronologicalRows) {
+    const row = item.row
     const params = parseEventParams(row.params)
     const attribution = classifyAnalyticsHost(params, row.island)
     const island = String(attribution.region || 'unknown').toUpperCase()
     const evt = normalizeEvent(row.event)
     hostClassCounts[attribution.hostClass]++
+
+    const sessionStepIndex = SESSION_STEP_BY_EVENT.get(evt)
+    if (attribution.hostClass === 'production' && sessionStepIndex !== undefined) {
+      // Only the current `sid` field is emitted after explicit analytics consent.
+      // Do not join legacy `session_id` / `sessionId` values without consent proof.
+      const rawSid = params.sid
+      const sid = typeof rawSid === 'string' && rawSid.trim() && rawSid.trim() !== 'x' ? rawSid.trim() : null
+      if (!sid) {
+        productionFunnelRowsWithoutSid++
+      } else {
+        productionFunnelRowsWithSid++
+        const sessionKey = `${attribution.host || island}\u0000${sid}`
+        const state = sessionStates.get(sessionKey) || {
+          seenSteps: new Set(),
+          transitionedSteps: new Set(),
+          mapToConversion: false,
+        }
+        if (sessionStepIndex > 0 && state.seenSteps.has(sessionStepIndex - 1)) {
+          state.transitionedSteps.add(sessionStepIndex - 1)
+        }
+        if (sessionStepIndex === SESSION_FUNNEL_STEPS.length - 1 && state.seenSteps.has(0)) {
+          state.mapToConversion = true
+        }
+        state.seenSteps.add(sessionStepIndex)
+        sessionStates.set(sessionKey, state)
+      }
+    }
 
     if (Object.prototype.hasOwnProperty.call(observedCounts, evt)) {
       observedCounts[evt]++
@@ -121,19 +176,56 @@ function computeReport(rows) {
     { key: 'conversion', label: 'Conversion event (not payment proof)', icon: '📥', count: counts.conversion },
   ]
 
-  const rates = []
+  const sessionCounts = Object.fromEntries(SESSION_FUNNEL_STEPS.map(step => [step.key, 0]))
+  const transitionCounts = Array(SESSION_FUNNEL_STEPS.length - 1).fill(0)
+  let mapToConversionSessions = 0
+  for (const state of sessionStates.values()) {
+    for (const stepIndex of state.seenSteps) {
+      sessionCounts[SESSION_FUNNEL_STEPS[stepIndex].key]++
+    }
+    for (const transitionIndex of state.transitionedSteps) {
+      transitionCounts[transitionIndex]++
+    }
+    if (state.mapToConversion) mapToConversionSessions++
+  }
+
+  const sessionFunnel = SESSION_FUNNEL_STEPS.map(step => ({
+    key: step.key,
+    label: step.label,
+    sessions: sessionCounts[step.key],
+  }))
+  const rates = transitionCounts.map((progressedSessions, index) => {
+    const from = SESSION_FUNNEL_STEPS[index]
+    const to = SESSION_FUNNEL_STEPS[index + 1]
+    return {
+      from: from.label,
+      to: to.label,
+      progressed_sessions: progressedSessions,
+      from_sessions: sessionCounts[from.key],
+      to_sessions: sessionCounts[to.key],
+      rate: pct(progressedSessions, sessionCounts[from.key]),
+    }
+  })
+  const eventVolumeRatios = []
   for (let i = 1; i < funnelView.length; i++) {
     const from = funnelView[i - 1]
     const to = funnelView[i]
-    rates.push({ from: from.label, to: to.label, rate: pct(to.count, from.count) })
+    eventVolumeRatios.push({ from: from.label, to: to.label, rate: pct(to.count, from.count) })
   }
 
-  const globalRate = pct(counts.conversion, counts.map_open)
+  const globalRate = pct(mapToConversionSessions, sessionCounts.map_open)
+  const globalEventRatio = pct(counts.conversion, counts.map_open)
+  const sessionCoverageRows = productionFunnelRowsWithSid + productionFunnelRowsWithoutSid
+  const sessionCoveragePct = pct(productionFunnelRowsWithSid, sessionCoverageRows)
   const verifiedRows = hostClassCounts.production
   return {
     funnel: funnelView,
+    session_funnel: sessionFunnel,
     rates,
+    event_volume_ratios: eventVolumeRatios,
     global_rate: globalRate,
+    global_event_ratio: globalEventRatio,
+    map_to_conversion_sessions: mapToConversionSessions,
     counts,
     observed_counts: observedCounts,
     unverified_counts: unverifiedCounts,
@@ -150,6 +242,10 @@ function computeReport(rows) {
       preview_rows: hostClassCounts.preview,
       unknown_host_rows: hostClassCounts.unknown_host,
       unverified_rows: rows.length - verifiedRows,
+      production_funnel_rows_with_sid: productionFunnelRowsWithSid,
+      production_funnel_rows_without_sid: productionFunnelRowsWithoutSid,
+      production_funnel_session_id_coverage_pct: sessionCoveragePct,
+      distinct_consented_sessions: sessionStates.size,
     },
   }
 }
@@ -175,17 +271,36 @@ function formatReport(report, windowHours) {
   }
   lines.push('')
 
-  // Taux étape→étape
-  lines.push('  Conversion step→step:')
-  lines.push('  ─────────────────────')
-  for (const r of report.rates) {
-    const arrow = r.rate >= 50 ? '🟢' : r.rate >= 20 ? '🟡' : '🔴'
-    lines.push(`  ${arrow} ${r.from} → ${r.to}: ${r.rate}%`)
+  // Distinct consented sessions and chronological progression
+  lines.push('  Distinct consented sessions by step:')
+  lines.push('  ─────────────────────────────────')
+  for (const step of report.session_funnel || []) {
+    lines.push(`  ${step.label.padEnd(22)} ${String(step.sessions).padStart(6)}`)
   }
   lines.push('')
 
-  // Taux global
-  lines.push(`  🎯 Global: map_open → conversion event (not revenue) = ${report.global_rate}%`)
+  lines.push('  Sequential session progression (consented sid, chronological):')
+  lines.push('  ─────────────────────────────────────────────────────────────')
+  for (const r of report.rates || []) {
+    const arrow = r.rate >= 50 ? '🟢' : r.rate >= 20 ? '🟡' : '🔴'
+    lines.push(`  ${arrow} ${r.from} → ${r.to}: ${r.progressed_sessions}/${r.from_sessions} sessions (${r.rate}%)`)
+  }
+  const withSid = quality.production_funnel_rows_with_sid || 0
+  const withoutSid = quality.production_funnel_rows_without_sid || 0
+  const sessionRows = withSid + withoutSid
+  lines.push(`  Session-ID coverage: ${withSid}/${sessionRows} production funnel event rows (${quality.production_funnel_session_id_coverage_pct || 0}%). Rows without sid remain in event counts but are excluded from session progression.`)
+  lines.push('')
+
+  lines.push('  Event volume ratios (NOT conversion rates):')
+  lines.push('  ─────────────────────────────────────────')
+  for (const r of report.event_volume_ratios || []) {
+    lines.push(`  ${r.from} → ${r.to}: ${r.rate}% of event rows`)
+  }
+  lines.push('')
+
+  const mapSessions = (report.session_funnel || []).find(step => step.key === 'map_open')?.sessions || 0
+  lines.push(`  🎯 Global (consented sessions): map_open → conversion event (not payment proof) = ${report.global_rate}% (${report.map_to_conversion_sessions || 0}/${mapSessions} sessions)`)
+  lines.push(`  Event-row ratio (not conversion): ${report.global_event_ratio || 0}%`)
   lines.push('')
 
   // Engagement events (diagnostic)
@@ -213,20 +328,25 @@ function formatReport(report, windowHours) {
     lines.push('')
   }
 
-  // Diagnosis hints
+  // Diagnosis uses sequential consented-session progression, never event-row ratios.
   lines.push('  💡 Diagnosis:')
-  if ((report.data_quality?.verified_production_rows || 0) === 0 && (report.data_quality?.total_rows || 0) > 0) {
+  const sessionRates = report.rates || []
+  if ((quality.verified_production_rows || 0) === 0 && (quality.total_rows || 0) > 0) {
     lines.push('    ⚠️ No rows have a verified production hostname; do not infer production conversion from this window')
-  } else if (report.funnel[0].count === 0) {
-    lines.push('    ⚠️ No production-attributed map_open events — check frontend tracking or analytics config')
-  } else if (report.rates.length > 0 && report.rates[0].rate < 30) {
-    lines.push(`    ⚠️ Low map→beach (${report.rates[0].rate}%) — UX friction on map?`)
-  } else if (report.rates.length > 2 && report.rates[2].rate < 10) {
-    lines.push(`    ⚠️ Low verdict→paywall (${report.rates[2].rate}%) — verdict not compelling enough?`)
-  } else if (report.rates.length > 4 && report.rates[4].rate < 5) {
-    lines.push(`    ⚠️ Low checkout→paid (${report.rates[4].rate}%) — payment friction?`)
+  } else if ((quality.production_funnel_rows_with_sid || 0) === 0 && (quality.production_funnel_rows_without_sid || 0) > 0) {
+    lines.push('    ⚠️ No consented session IDs are available; only event volumes can be reported for this window')
+  } else if (mapSessions === 0) {
+    lines.push('    ⚠️ No consented map_open sessions — session progression cannot be inferred from this window')
+  } else if (sessionRates[0]?.from_sessions > 0 && sessionRates[0].rate < 30) {
+    lines.push(`    ⚠️ Low map→beach session progression (${sessionRates[0].rate}%) — inspect map UX and event coverage`)
+  } else if (sessionRates[2]?.from_sessions > 0 && sessionRates[2].rate < 10) {
+    lines.push(`    ⚠️ Low verdict→paywall session progression (${sessionRates[2].rate}%) — value proposition may not be clear`)
+  } else if (sessionRates[3]?.from_sessions > 0 && sessionRates[3].rate < 5) {
+    lines.push(`    ⚠️ Low paywall→CTA session progression (${sessionRates[3].rate}%) — inspect offer clarity and CTA visibility`)
+  } else if (sessionRates[5]?.from_sessions > 0 && sessionRates[5].rate < 5) {
+    lines.push(`    ⚠️ Low checkout→conversion-event session progression (${sessionRates[5].rate}%) — this event is not payment proof`)
   } else {
-    lines.push('    ✅ Funnel looks healthy — monitor daily for drift')
+    lines.push('    ✅ Session progression is measurable; event volume ratios remain diagnostic only')
   }
 
   return lines.join('\n')
@@ -256,4 +376,4 @@ if (require.main === module) {
   main().catch((e) => { console.error('[funnel-report] erreur non fatale:', e && e.message); process.exit(0) })
 }
 
-module.exports = { FUNNEL_STEPS, ENGAGEMENT_EVENTS, computeReport, formatReport }
+module.exports = { FUNNEL_STEPS, ENGAGEMENT_EVENTS, SESSION_FUNNEL_STEPS, computeReport, formatReport }
