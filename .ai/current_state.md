@@ -1,3 +1,38 @@
+## 2026-12-06 01:45 UTC · Agent: coding_agent (OpenCode) · SG-P1-DIVE-OBS-FRESHNESS-20261206 : la plongée datait sa fraîcheur de l'horloge du publish, pas de l'observation satellite
+
+### Travail effectué
+- **Résumé 1 ligne** : la fiche en plongée (`#sg-fiche-dive`, 100 % des plages éligibles `SGFD_ELIGIBLE`) affichait « il y a 1 h · PROPRE · BAIGNADE OK CE MATIN » sur une observation satellite vieille de 38 h — corrigé pour piloter toute la fraîcheur sur `erddapTimestamp` + `stale` (contrat `src/observation-freshness.js`, SLA 900 min), avec verrou de test et preuve navigateur MQ + GP.
+- **Détails** : cause racine = l'horloge utilisée était `DATA.updatedAt`, rafraîchi à l'heure du release par `prepare-pages-code-only-payload.cjs` → `refreshSatellitePayload(now)`, alors que `erddapTimestamp` reste celui du dernier passage satellite. Mesuré au build local (01:30Z) : `updatedAt 2026-12-05T20:41:20.681Z` vs `erddapTimestamp 2026-12-04T12:00:00Z`, `dataAgeMinutes 2253`, `stale true`. Le moteur extrait ne contenait aucune référence à `erddap*`/`stale` (`erddap total=0`, `stale total=0`). Contradiction avec la fiche SPA de la même page (`À VÉRIFIER · 38 H · PAS UNE CONFIRMATION ACTUELLE`, `Prévisions suspendues`) — et sur GP, production qui publie `stale:false` sur la même observation (36 h).
+- **Correction** : `vite.config.js` lit `erddapTimestamp` / `dataAgeMinutes` / `stale` du payload dans `_heroLive` et les injecte dans `sgBeachData` (`__SG_BEACH__`, valeurs typées, `null` = inconnu) ; `design/proto-plage-plongee.html` (régénéré via `scripts/build-fiche-dive.cjs` → `scripts/lib/fiche-dive-assets.cjs`, jamais édité à la main) calcule `OBS_AGE`/`OBS_KNOWN`/`OBS_STALE` (`âge = max(maintenant − erddapTimestamp, dataAgeMinutes)`, `périmé si stale===true OU âge > 900 min`, absent/invalide/futur → inconnu) et rend la branche honnête : pastille `À VÉRIFIER` (ambre neutre), verdict `À VÉRIFIER, PAS ACTUEL`, eyebrow `OBSERVATION TROP ANCIENNE · IL Y A 38 H · PLAGE DES SALINES`, soupir `Dernière mesure satellite : il y a 38 h. Le verdict du jour est suspendu — ce n'est pas une confirmation actuelle.`, titre du beat score `SON SCORE DE LA DERNIÈRE MESURE`, fraîcheur `il y a 38 h (périmée)` (pastille + pied de page).
+- **Non touché (périmètre)** : beat prévision 7 jours, beat nearby « DES PLAGES PROPRES TOUT PRÈS », CTA premium `openPremium` (`/?paywall=1&utm_source=fiche_<src>`), `track`, prix/offres, checkout, source scientifique, SLA serveur, déploiement. Rollback : `git revert` du commit de correctif.
+
+### Fichiers modifiés
+- `design/proto-plage-plongee.html` — contrat de fraîcheur d'observation + branche de rendu honnête (FR/EN/ES), +2 overrides de test proto (`?erddap=`, `?obsstale=1`) soumis au même calcul
+- `scripts/lib/fiche-dive-assets.cjs` — régénéré par `node scripts/build-fiche-dive.cjs` (ancres OK)
+- `vite.config.js` — lecture `_heroLive.erddapTimestamp/dataAgeMinutes/stale` + injection `__SG_BEACH__`
+- `tests/unit/fiche-dive-observation-freshness.test.cjs` — **nouveau verrou** (VM + DOM stub, texte réellement rendu : périmé / frais / inconnu / drapeau seul / `dataAgeMinutes` protecteur / contrat d'injection)
+
+### Tests réalisés
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208,0 Ko ≤ 210 Ko gzip (212 982 / 215 040 octets)
+- [x] `node scripts/run-tests.cjs` (suite complète) → exit 0, dont le nouveau verrou `fiche-dive-observation-freshness` (6 scénarios)
+- [x] `node scripts/ux-smoke.mjs` (vite preview :4173, serveur neuf — un serveur résiduel de 19:04 avait servi le premier run, il a été tué puis le smoke rejoué) → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`, `RAW_CSS_TEXT=[]`, `H1={"home":{"h1":1,"h2":2},"expectedHome":1}`
+- [x] Preuve navigateur rendue (iPhone 12, 390 px, captures `dive-mq-stale-390.png` / `dive-gp-stale-390.png` / `dive-mq-fresh-390.png`) : MQ et GP branche périmée → dive **et** fiche SPA disent `il y a 38 h` + `À VÉRIFIER` ; MQ branche fraîche (injection réécrite à la volée) → `PROPRE · BAIGNADE OK CE MATIN · SON SCORE DU MATIN · il y a 5 min` ; `PAGE_ERRORS=[]` sur les 3 pages
+- [x] `git diff --check` → exit 0 (seules alertes CRLF préexistantes)
+
+### Problèmes restants
+- [ ] DIVE-NEARBY-01 : les beats « DES PLAGES PROPRES TOUT PRÈS » (nearby) et « LA SEMAINE, JOUR PAR JOUR » (prévision) reposent sur la même observation sans garde de péremption — Sévérité : moyenne. Action : même contrat `OBS_STALE` à étendre, cycle suivant.
+- [ ] CLEAN-DATA-01 : `public/api/**` et `public/version.json` régénérés par `npm run build` (horodatage pipeline) — restaurés par `git checkout --` avant commit. Sévérité : faible (bruit). Action : aucune.
+
+### Prochaine action recommandée
+1. Étendre la garde `OBS_STALE` aux beats nearby + prévision 7 jours de la plongée — Rôle : coding_agent
+2. Décision fondatrice (merge / report) sur la PR de ce cycle — Rôle : fondateur
+
+### Branche / PR
+- Branche : `agent/coding/SG-P1-DIVE-OBS-FRESHNESS-20261206` (basée sur `origin/main` `8169ebb8d`)
+- PR : à la création
+- Commit head : à la création
+
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
 ### Travail effectué
