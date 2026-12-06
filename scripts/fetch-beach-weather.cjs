@@ -18,10 +18,12 @@
  *
  * Défaut d'origine, prouvé le 2026-12-05 (run 47566754776) : la Forecast API
  * répondait HTTP 429 « Daily API request limit exceeded ». Le collecteur
- * retentait 3× de façon générique (sans lire `Retry-After`), puis PUBLIAIT
- * quand même 205/205 plages avec airTemp/windSpeed/windDir/uvMax/precip = null,
- * sous un `updatedAt` frais et `count: 205` — où `count` ne comptait que les
- * plages ayant reçu AU MOINS UNE source. Le fichier mentait sur sa complétude.
+ * retentait 3× (1 initiale + 2 retries, backoff fixe) sans lire `Retry-After`,
+ * puis PUBLIAIT quand même 205/205 plages avec airTemp/windSpeed/windDir/
+ * uvMax/precip = null, sous un `updatedAt` frais et `count: 205` — où `count`
+ * était le nombre de plages ÉCRITES par la boucle de publication, sans AUCUNE
+ * mesure de complétude (correction vérifiée sur `origin/main` : `count: ok`
+ * avec `ok++` par plage). Le fichier mentait sur sa complétude.
  *
  * Contrat désormais appliqué par ce script :
  *  A. Chaque fournisseur (Marine, Forecast) a son PROPRE état : status de ce
