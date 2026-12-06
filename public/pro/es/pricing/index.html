@@ -98,7 +98,7 @@
 <section class="px"><div class="wrap">
   <p class="sec-eyebrow">Por dónde empezar</p>
   <h2>Dinos qué está en juego — te orientamos.</h2>
-  <p class="sub">Dos botones bastan: Mensual o Anual. $89/mes o $790/año. Ningún formulario es obligatorio para pagar.</p>
+  <p class="sub">Mensual o Anual: 89 €/mes o 790 €/año. El Brief a 29 €/mes, sin compromiso. Pago recurrente por Mollie. Ningún formulario es obligatorio para pagar.</p>
   <div class="matrix" style="display:grid;grid-template-columns:1fr;gap:12px;margin:0 0 30px">
     <a href="#plan-pro" style="text-decoration:none;display:flex;gap:14px;align-items:flex-start;background:var(--sg-card);border:1px solid var(--sg-border-m);border-radius:var(--sg-r-xl);padding:16px 18px;box-shadow:var(--sg-shadow-sm)"><span aria-hidden="true" style="font-size:22px">🥟</span><span><b style="display:block;color:var(--sg-ink);font-size:15px">«Pierdo reservas cuando la playa cambia.»</b><span style="font-size:13px;color:var(--sg-mid)">→ Quieres la alerta «la mañana en que cambia», playa por playa, antes que tus huéspedes. <b style="color:var(--sg-ink)">Ver Pro Alertas ↓</b></span></span></a>
     <a href="#plan-territoire" style="text-decoration:none;display:flex;gap:14px;align-items:flex-start;background:var(--sg-card);border:1px solid var(--sg-border-m);border-radius:var(--sg-r-xl);padding:16px 18px;box-shadow:var(--sg-shadow-sm)"><span aria-hidden="true" style="font-size:22px">🔐</span><span><b style="display:block;color:var(--sg-ink);font-size:15px">«Tengo que gestionar un presupuesto y cuadrillas de limpieza.»</b><span style="font-size:13px;color:var(--sg-mid)">→ Quieres anticipar D+1→D+7 en todo un litoral, con datos que lo respalden. <b style="color:var(--sg-ink)">Ver Litoral ↓</b></span></span></a>
@@ -138,6 +138,34 @@
       <p class="delivery">Tras la confirmación del pago, un correo envía el enlace de acceso Pro, el código del widget para pegar en el sitio y la forma de cancelar. Soporte solo por correo: <a data-support href="mailto:support@sargassumcancun.com">support@sargassumcancun.com</a>.</p>
     </div>
 
+    <!-- ═══ Mollie : abonnement récurrent B2B (ajout TASK-P2-002) — rollback ?flag=0 ═══ -->
+    <div class="payrow" style="margin-top:12px">
+      <input type="email" id="mollieEmailPro" placeholder="Tu correo de trabajo" style="flex:1;padding:10px 14px;border:1px solid var(--sg-border-m);border-radius:12px;font-size:14px;min-width:0">
+      <a class="cta gold" data-plan="pro_monthly" href="#" style="min-width:160px">Pagar 79 €/mes (Mollie)</a>
+      <a class="cta ghost" data-plan="brief_monthly" href="#" style="min-width:160px">Pagar 29 €/mes (Mollie)</a>
+    </div>
+    <div id="mollieResultPro" style="display:none;margin-top:10px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--clean) 12%,var(--paper));border:2px solid var(--clean);color:var(--ink);font-size:13px;line-height:1.5"></div>
+
+    <!-- ═══ Plan Brief — B2B récurrent 29 €/mois (ajout TASK-P2-002) — rollback ?flag=0 ═══ -->
+    <div class="plan" id="plan-brief">
+      <h3>El Brief — Alertas esenciales</h3>
+      <p class="who">Hoteles independientes, alquileres vacacionales · vigilar sin exceder el presupuesto</p>
+      <div class="price">29 €/mes</div>
+      <p class="pnote">Sin compromiso, cancela cuando quieras. Pago recurrente por Mollie.</p>
+      <ul>
+        <li>La alerta «la mañana en que cambia»: lo sabes <b>antes</b> que tus huéspedes (correo)</li>
+        <li>Pronóstico a 7 días (D+1→D+7) por cada playa de tu frente de mar</li>
+        <li>Historial público fechado, con su alcance y su frescura</li>
+      </ul>
+      <!-- ═══ Mollie : abonnement récurrent B2B (ajout TASK-P2-002) — rollback ?flag=0 ═══ -->
+      <div class="payrow" style="margin-top:12px">
+        <input type="email" id="mollieEmailBrief" placeholder="Tu correo de trabajo" style="flex:1;padding:10px 14px;border:1px solid var(--sg-border-m);border-radius:12px;font-size:14px;min-width:0">
+        <a class="cta gold" data-plan="brief_monthly" href="#" style="min-width:160px">Pagar 29 €/mes (Mollie)</a>
+      </div>
+      <div id="mollieResultBrief" style="display:none;margin-top:10px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--clean) 12%,var(--paper));border:2px solid var(--clean);color:var(--ink);font-size:13px;line-height:1.5"></div>
+      <p class="delivery">Tras la confirmación del pago, un correo envía el enlace de acceso Pro, el código del widget para pegar en el sitio y la forma de cancelar. Soporte solo por correo: <a data-support href="mailto:support@sargassumcancun.com">support@sargassumcancun.com</a>.</p>
+    </div>
+
     <div class="plan" id="plan-territoire">
       <h3>El Litoral</h3>
       <p class="who">Administraciones y oficinas de turismo · presupuesto y recursos de limpieza</p>
@@ -153,6 +181,15 @@
     </div>
 
   </div>
+</div></section>
+
+<!-- ═══ Essai 30 jours — auto-émission token Pro (ajout TASK-P2-002) — rollback ?flag=0 ═══ -->
+<section class="px"><div class="wrap">
+  <p class="sec-eyebrow">Prueba antes de suscribirte</p>
+  <h2>30 días de Pro, gratis, sin tarjeta</h2>
+  <p class="sub">Prueba El Vigilante en tu playa durante un episodio real de sargazo. Tu token Pro se emite inmediatamente: el widget de marca blanca se activa, tus alertas comienzan. Al día 30, la prueba termina limpiamente — quedas libre de suscribirte o no.</p>
+  <a class="cta gold" href="/pro/espace/?source=pricing_trial" style="display:inline-block;text-decoration:none">Iniciar mi prueba gratuita de 30 días →</a>
+  <p style="font-size:12.5px;color:var(--sg-mid);margin-top:10px">La prueba se activa en <b>/pro/espace/</b>. Tu acceso Pro y el enlace de tu espacio llegan por correo.</p>
 </div></section>
 
 <section class="px"><div class="wrap faq">
