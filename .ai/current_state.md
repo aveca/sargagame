@@ -1,3 +1,72 @@
+## 2026-12-06 00:45 UTC · Agent: coding_agent (OpenCode) · SARG-WEATHER-QUALITY-1641 : validation finale de PR #1641 + correction de preuve
+
+### Travail effectué
+- **Résumé 1 ligne** : PR #1641 revalidée de bout en bout sur son SHA exact (`94169ceea`), aucun défaut fonctionnel trouvé, l'artefact permanent contient néanmoins deux affirmations de cause racine factuellement fausses (« retentait 2× », « count = au moins une source ») — corrigées dans le même PR, sans force-push.
+- **Détails** : HEAD/base inchangés (`de4341439a…` → `94169ceeab91fc585a8ef8c7bddff7eb5573455b`, 1 commit) ; 4 check-runs sur le SHA exact tous `success` (`test-frontend`, `perf`, `lighthouse-report`, GitGuardian) ; aucune review, aucun conflit (`mergeable=MERGEABLE`), protection `main` limitée à `deletion` + `non_fast_forward` (pas de check requis, pas de review requise) ; aucune autre PR ouverte ne touche `scripts/fetch-beach-weather.cjs` ni les deux verrous ; cycle de vie `completed` publié sur #1640 (ACK dans le corps de l'issue).
+- **Audit technique** : 429 lu sans retry + `Retry-After` (secondes ou date HTTP) + coupe-circuit par fournisseur vérifiés dans le code ET par les cas 2/3/4 ; retries bornés à 3 pour les seules transitoires (cas 5/6) ; isolation des deux fournisseurs ; `marineAt`/`forecastAt` par plage ; `updatedAt` ≠ `lastSuccessAt` ≠ `validFor` ; `stale` > 48 h ; compteurs `total/withData/complete/partial/none` ; aucun `null` → zéro ; aucune publication sans source.
+- **Sonde de migration exécutée** (hors dépôt, tmp) : ancien format réel (forecast `null`, pas de `sources`, pas de `marineAt`) + Forecast 429 → publication honnête (`partial`, `forecastAt: null`, aucun champ inventé, 1 seule requête par fournisseur). Variante avec ancienne valeur non horodatée → `forecastAt` = `updatedAt` du fichier précédent + `stale` explicite.
+- **Consommateurs** : `Sargasses_PROD.jsx` (`??` + `continue` si aucune entrée), `vite.config.js` (`!= null` avant affichage), `Conditions.jsx`, `conditions-filters.js`, `fetch-sargassum-live.cjs` (H2S `typeof === 'number'`) — tous null-safe, champs additifs (`sources`, `counts`, `stale`, `marineAt`, `forecastAt`, `staleAfterHours`) ignorés, rétrocompat anciens payloads vérifiée.
+- **Corrections de preuve** (commentaires/docs uniquement, +9/-7) : `scripts/fetch-beach-weather.cjs` (en-tête), `.ai/changelog.md`, `.ai/current_state.md`, `.ai/tasks.md`.
+
+### Fichiers modifiés
+- `scripts/fetch-beach-weather.cjs` — en-tête : « retentait 3× (1 initiale + 2 retries) » et « `count` = nombre de plages ÉCRITES, sans mesure de complétude » (vérifié sur `origin/main` : `count: ok` avec `ok++`)
+- `.ai/changelog.md`, `.ai/current_state.md`, `.ai/tasks.md` — mêmes corrections tracées
+- Aucun comportement, aucun test, aucune donnée touché.
+
+### Tests réalisés (HEAD local après correction)
+- [x] `npx esbuild scripts/fetch-beach-weather.cjs --bundle=false` → exit 0
+- [x] `node tests/unit/beach-weather-publication.test.cjs` → exit 0, 74/74 OK, 0 FAIL
+- [x] `node tests/unit/beach-weather-consumers.test.cjs` → exit 0, 22/22 OK, 0 FAIL
+- [x] `npm test` → exit 0, 241/241 fichiers OK
+- [x] `npm run build` → exit 0 (fichiers de données régénérés restaurés par `git checkout --`)
+- [x] `node scripts/check-bundle-budget.cjs` → 208,0 ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` (vite preview :4173) → 4 tokens + `RAW_CSS_TEXT=[]`
+- [x] `git diff --check` → exit 0 (seules alertes CRLF préexistantes)
+- [x] Sonde de migration (script temporaire hors dépôt) → exécutée, résultats conformes au contrat
+
+### Problèmes restants
+- [ ] DOC-WX-01 : le message de commit `94169ceea`, le corps de PR #1641 et le commentaire `completed` de #1640 portent encore « retentait 2× » / « au moins une source ». Non corrigeables sans force-push (interdit). Sévérité : faible (narration, pas de code). Action : section « Correction de preuve » ajoutée à la PR + note dans ce handoff.
+- [ ] CLEAN-WX-01 : les 7 check suites d'apps tierces (`vercel`, `supabase`, `devin-ai-integration`, `cursor`, `mistralai`, `render`, `cloudflare-workers-and-pages`, `claude`) restent `queued` avec 0 check-run : elles ne produisent aucun résultat exploitable sur ce SHA. Sévérité : faible (décorrélation d'apps). Action : aucune ici ; à signaler au fondateur.
+
+### Prochaine action recommandée
+1. Décision fondatrice (merge / report) sur PR #1641 — Rôle : fondateur
+2. Après merge : vérifier le premier `beaches-weather.json` republié (`sources.*.status`, `counts`, `stale`) — Rôle : data_agent
+
+### Branche / PR
+- Branche : `agent/coding/SARG-WEATHER-QUALITY-20261205-OPENMETEO429`
+- PR : #1641 (HEAD `94169ceea` + commit de correction de preuve à pousser)
+- Commit head : à la création
+## 2026-12-05 23:05 UTC · Agent: coding_agent (OpenCode) · SARG-WEATHER-QUALITY-20261205-OPENMETEO429 (issue #1640) : contrat de publication météo honnête
+
+### Travail effectué
+- **Résumé 1 ligne** : le collecteur météo Open-Meteo ne peut plus publier un fichier « entierement actualisé » alors que des champs sont manquants (HTTP 429, panne partielle, donnée absente) ; chaque fournisseur a son propre état, `Retry-After` est respecté sans retry, les anciennes valeurs valides ne sont reportées qu'avec horodatage d'origine + état `stale`, et des compteurs distinguent complètes / partielles / absentes.
+- **Détails** : réécriture de `scripts/fetch-beach-weather.cjs` en module testable (`run({beaches, fetchImpl, now, previous, outPath, sleep})` + `require.main === module`), en conservant le contrat d'appel `node scripts/fetch-beach-weather.cjs` du workflow `data-refresh.yml` et les noms de champs historiques lus par les consommateurs. Cause racine démontrée sur le payload publié (205/205 `null` Forecast sous `updatedAt` frais, `count` = nombre de plages écrites, sans mesure de complétude — chiffre corrigé le 2026-12-05 par la mission de validation).
+
+### Fichiers modifiés
+- `scripts/fetch-beach-weather.cjs` — états par fournisseur, 429 sans retry + coupe-circuit, report horodaté + `stale` (> 48 h), compteurs, règle « pas de publication sans donnée »
+- `tests/unit/beach-weather-publication.test.cjs` — verrou neuf, 74 assertions, 12 cas exigés (mocks réseau intégrés, aucun appel réel)
+- `tests/unit/beach-weather-consumers.test.cjs` — verrou neuf, 22 assertions (aucun verdict fabriqué depuis un champ manquant)
+- `.ai/current_state.md`, `.ai/changelog.md`, `.ai/tasks.md` — mémoire de handoff (cette entrée)
+
+### Tests réalisés
+- [x] `npx esbuild scripts/fetch-beach-weather.cjs --bundle=false` → exit 0
+- [x] `npm test` → exit 0, 241/241 fichiers de test OK (dont les 2 nouveaux verrous)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208,0 Ko gzip ≤ 210 Ko
+- [x] `node scripts/ux-smoke.mjs` (vite preview :4173) → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`, `RAW_CSS_TEXT=[]`
+- [x] `git diff --check` → exit 0
+
+### Problèmes restants
+- [ ] WEATHER-01 : la production sert encore le fichier 205/205 `null` — non redéployé (interdiction de la mission). Sévérité : moyenne. Action : après merge, le prochain run `data-refresh.yml` publiera le format honnête ; vérifier `sources.forecast.status` sur le payload publié.
+
+### Prochaine action recommandée
+1. Ouvrir la PR ciblée sur `main` + suivre les checks CI jusqu'à état terminal (merge = autorisation fondatrice) — Rôle : coding_agent
+2. Vérifier post-merge le premier `beaches-weather.json` republié (compteurs + `sources.*.status`) — Rôle : data_agent
+
+### Branche / PR
+- Branche : `agent/coding/SARG-WEATHER-QUALITY-20261205-OPENMETEO429` (depuis `de4341439a14a52a84dfde3b6cfda7fd987de343` = `origin/main`)
+- PR : à créer
+- Commit head : à la création de la PR
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
 ### Travail effectué
