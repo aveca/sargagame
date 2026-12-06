@@ -2714,6 +2714,25 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
     passCtxRef.current=null // entrée ABONNEMENT : ce n'est pas un pass one-time
     if(PAY_PROVIDER==="paypal"){payPlanRef.current=plan;track("sg_checkout_redirect",{plan,source:source||"unknown",destination:"paypal",via,provider:PAY_PROVIDER,product:plan});setPayStep(true);return}
     if(PAY_CAPTURE_ONLY){payPlanRef.current=plan;track("sg_checkout_redirect",{plan,source:source||"unknown",destination:"capture",via,provider:PAY_PROVIDER,product:plan});setPayStep(true);return}
+    // Stripe direct redirect : création serveur de Checkout Session (mode=subscription),
+    // puis navigation immédiate vers buy.stripe.com. Aucun écran de paiement interne,
+    // pas de double saisie email si déjà connue. Le webhook signé confirme le paiement
+    // et déverrouille Premium (jamais sur le seul ?success=1). 403 si checkout désactivé
+    // (sg_checkout_enabled) → bascule silencieusement sur le on-site ci-dessous.
+    if(PAY_PROVIDER==="stripe"&&!PAY_CAPTURE_ONLY){
+      try{
+        const email=localStorage.getItem("sg_email")||""
+        const res=await fetch("/api/create-checkout.php",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({action:"checkout",plan,email,lang,source:source||"unknown"})})
+        const d=await res.json().catch(()=>({}))
+        if(d.url){
+          track("sg_checkout_redirect",{plan,source:source||"unknown",via,destination:"stripe",provider:"stripe",product:plan})
+          window.location.href=d.url
+          return
+        }
+        // pas d'URL (config incomplète) → fallback on-site ci-dessous
+      }catch(_){/* échec réseau → fallback on-site ci-dessous */}
+    }
     // Checkout 100% ON-SITE — plus de redirect off-site buy.stripe.com. En cas
     // d'échec de montage (réseau lent / Stripe.js bloqué), erreur + « Réessayer »
     // DANS l'overlay (recharge propre) : on ne quitte jamais le domaine.

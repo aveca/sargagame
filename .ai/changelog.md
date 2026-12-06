@@ -1,3 +1,28 @@
+## 2026-12-03 - coding_agent (OpenCode) · SG-P1-001 Stripe Checkout direct (TEST only, gated) — PR #1634 ouverte, commit 3cf2de672
+
+- **Branche** : `agent/coding/stripe-direct-checkout` (issue de `origin/main`) · **Commit** : `3cf2de672` (4 fichiers, +106 l.)
+- **PR #1634** : https://github.com/aveca/sargagame/pull/1634 — base `main`, en attente de merge / autorisation fondateur pour le LIVE
+
+### Livré
+- `public/api/create-checkout.php` : action `checkout` — crée une Stripe Checkout Session `mode=subscription`, renvoie `{ url, sessionId }` ; 403 si `sg_checkout_enabled` vide (désactivé par défaut) ; prix résolu par région ou config globale ; `success_url`/`cancel_url` avec `?success=1` / `?canceled=1` ; stocke `customer_email` (si valide) + métadonnées island/plan.
+- `src/PremiumModal.jsx` : branche redirection directe vers `buy.stripe.com` quand `PAY_PROVIDER==='stripe' && !PAY_CAPTURE_ONLY` ; fallback silencieux on-site si 403/erreur réseau ; track `sg_checkout_redirect`.
+- `src/Sargasses_PROD.jsx` : `?success=1` (nettoie l'URL, lit `sg_email` du localStorage, `sgVerifySub(email)`, déverrouille Premium si `d.active` — `sg_premium/sg_premium_email/sg_premium_trial_end/sg_premium_welcome`) + `?canceled=1` (toast info + nettoyage URL) ; track `sg_conversion method:'stripe_checkout'`.
+- `public/api/stripe-config.example.php` : documente `sg_checkout_enabled` (commenté, OFF par défaut) + avertissement TEST uniquement.
+
+### Sécurité / gardes-fous
+- Jamais de déverrouillage Premium sur le seul `?success=1` : `sgVerifySub` interroge l'API Stripe directement ; le webhook signé `stripe-webhook.php` (inchangé) reste la source de vérité.
+- `sg_checkout_enabled` OFF par défaut → 403 tant que non explicitement activé ; TEST mode uniquement, aucune clé LIVE, aucun prix/produit/abonnement Stripe LIVE créé ni modifié.
+
+### Gate de ship (local, passé)
+- `npm run build` exit 0 · bundle **208,2/210 Ko** gzip · `ux-smoke.mjs` 4 tokens OK · `php -l` OK · `stripe-webhook-access` 124 OK · `stripe-live-links` PASS · `funnel-checkout-events` 7 OK · `git diff --check` exit 0.
+
+### Non fait (volontairement)
+- Aucun merge, aucun déploiement — PR ouverte, en attente d'autorisation fondateur pour tout passage en LIVE.
+- Aucun prix, paiement, webhook, secret LIVE touché.
+- `src/Sargasses_PROD.jsx` contient la version Stripe (sans les changements de bannière PR #1621 qui étaient dans l'index `MM`) — rebasage mécanique à prévoir si #1621 est mergée avant.
+
+---
+
 ## 2026-12-03 - qa_agent (OpenCode) · TASK-E2E-HERO-BAND : les 12× « primary-cta-dead » sont un défaut du HARNAIS d'audit (bandeau hero jamais fermé) — correctif + verrou + preuve CI à produire
 
 ### TASK-E2E-HERO-BAND (run fautif 47192603054 — 12 défauts bloquants identiques)
