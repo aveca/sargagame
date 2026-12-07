@@ -1,3 +1,41 @@
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-FACTORY-SYNERGY-20261207 · Superviseur : parser handoff réparé + checkpoint --resume (PR indépendante sur main)
+
+### Travail effectué
+- **Résumé 1 ligne** : cause des sessions sans relance identifiée et réparée côté dépôt — le sélecteur de tâches ne voyait pas le format actuel de tasks.md (« 0 pending » mensonger) ; parser double-format + HUMAN_GATE jamais auto-claimé + `--resume` lecture seule + workflow aligné, prouvés par verrou et bac à sable Git.
+- **Détails** :
+  - Diagnostic Factory réel : superviseur vivant à `C:\factory\...\continuous-loop.js` (cycle #5004) mais dispatches bloqués (bridge :4187 ECONNREFUSED, doublons <7 j, worktrees verrouillés) ; tâches planifiées `FactoryV3-*` du dépôt Désactivé ; workflow agent-handoff planifié en échec série (schedule retiré, manuel seulement) ; picker awk en-têtes ≠ format liste tasks.md.
+  - Correctif dépôt uniquement (aucun second orchestrateur) : `agent-handoff.cjs` (parser 3 formats, tolérance CRLF — le `\r` cassait `(.*)$`, gate regex, claim/complete par ligne exacte CRLF-safe, `--resume/--next-json/--claim-only`, exports) + workflow (pick/claim délégués au script).
+  - Checkpoint humain #1666 (AroundMe, PR indépendante) : mergée = non, déployée = non — isolée par le HUMAN_GATE natif du parser, le travail indépendant continue (cette PR, puis le cycle produit suivant).
+
+### Fichiers modifiés
+- `scripts/agent-handoff.cjs` — parser/reprise/claim réparés
+- `.github/workflows/agent-handoff.yml` — pick/claim via le script du dépôt
+- `tests/unit/agent-handoff-parser.test.cjs` (NOUVEAU) — verrou parser+HUMAN_GATE
+- `.ai/tasks.md` / `.ai/changelog.md` / `.ai/current_state.md` / `.ai/bugs.md` (BUG-2026-024) — mémoire
+
+### Tests réalisés
+- [x] node tests/unit/agent-handoff-parser.test.cjs → PASS 12 assertions (mutation GATED_RE → échec attendu, restauré → vert)
+- [x] Bac à sable Git contrôlé (TEMP, 16 assertions) : resume×2 lecture seule identique après restart simulé, claim=1 commit, double-claim refusé, gate refusé, complete+reprise — PASS
+- [x] node scripts/run-tests.cjs → 240/240 OK
+- [x] node --check agent-handoff.cjs → 0 · YAML agent-handoff.yml parsé OK (python local)
+- [x] --resume réel sur le dépôt : 11 pending (2 HUMAN_GATE), prochaine indépendante P0 §4
+
+### Problèmes restants
+- [ ] Bridge Factory C:\factory :4187 arrêté + tâches FactoryV3-* désactivées (machine/opérateur) — sévérité haute (continuité 24/7 réelle)
+- [ ] Merge fondateur : cette PR + #1666 + pile SARG-8H (HUMAN_GATE) — sévérité haute
+- [ ] Produit suivant : fallback géoloc refusée AroundMe + harnais e2e test45/test86 — sévérité basse
+
+### Prochaine action recommandée
+1. Merge fondateur (cette PR indépendante peut passer seule) — Rôle : fondateur
+2. Réarmement machine du bridge Factory :4187 (opérateur) — Rôle : fondateur/Factory
+3. Cycle produit AroundMe-fallback (voir bugs BUG-2026-024 suites) — Rôle : coding
+
+### Branche / PR
+- Branche : `agent/coding/SARG-FACTORY-RESUME-20261207` (base `origin/main` 15156cdc2)
+- PR : indépendante sur `main`
+
+---
+
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
 ### Travail effectué
