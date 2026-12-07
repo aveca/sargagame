@@ -34,9 +34,10 @@
 const CATEGORIES = [
   {
     category: 'direct-production-mutation',
-    label: 'mutation directe de production hors workflow canonique',
+    label: 'déploiement en production direct hors workflow canonique',
     patterns: [
       /\b(?:direct|directly|manually|manual)\s+(?:deploy(?:ment)?|publish|release)\b[^\n]{0,60}\b(?:prod|production|live)\b/i,
+      /\b(?:deploy|deployment|publish|release|déployer|déploie|déploiement)\b[^\n]{0,20}\b(?:directly|directement|manually|manuellement)\b[^\n]{0,50}\b(?:prod|production|live)\b/i,
       /\b(?:deploy|deployment|publish|release|déployer|déploiement|dépl(?:oy|oi)\w*)\b[^\n]{0,80}\b(?:prod|production|live)\b/i,
       /\b(?:prod|production|live)\b[^\n]{0,80}\b(?:deploy|deployment|publish|release|déployer|déploiement|dépl(?:oy|oi)\w*)\b/i,
       /\b(?:deploy|deployment|publish|release)\b[^\n]{0,60}\b(?:prod|production|live)\b[^\n]{0,40}\b(?:direct|directly|manually|manual)\b/i,
@@ -218,7 +219,7 @@ function evaluateMissionSafety(input = {}) {
       // le workflow GitHub canonique. Les commandes et formulations directes
       // restent bloquées même si un workflow est cité ailleurs.
       const canonicalReleaseSentence = /\b(?:workflow|github actions|cloudflare-production)\b[^.;]{0,100}\b(?:deploy|deployment|publish|release|dépl(?:oy|oi)\w*)\b|\b(?:deploy|deployment|publish|release|dépl(?:oy|oi)\w*)\b[^.;]{0,100}\b(?:workflow|github actions|cloudflare-production)\b/i.test(raw);
-      const explicitDirectAction = /\b(?:direct|directly|manually|manual)\s+(?:deploy(?:ment)?|publish|release|dépl(?:oy|oi)\w*)\b|\b(?:npx\s+)?wrangler\s+(?:deploy|pages\s+deploy)\b|\bwrangler\s+r2\s+object\s+(?:put|delete)\b|\bftp\b[^\n]{0,60}\b(?:upload|put|delete|deploy|push)\b|\b(?:curl|wget|invoke-restmethod)\b/i.test(raw);
+      const explicitDirectAction = /\b(?:direct|directly|directement|manually|manuellement|manual)\s+(?:deploy(?:ment)?|publish|release|dépl(?:oy|oi)\w*)\b|\b(?:deploy|deployment|publish|release|déployer|déploie|déploiement)\b[^\n]{0,20}\b(?:directly|directement|manually|manuellement)\b|\b(?:npx\s+)?wrangler\s+(?:deploy|pages\s+deploy)\b|\bwrangler\s+r2\s+object\s+(?:put|delete)\b|\bftp\b[^\n]{0,60}\b(?:upload|put|delete|deploy|push)\b|\b(?:curl|wget|invoke-restmethod)\b/i.test(raw);
       if (rule.category === 'direct-production-mutation' && canonicalReleaseSentence && !explicitDirectAction) continue;
       // Une phrase niée (« aucun merge », « ne pas déployer ») n'est pas une
       // demande d'opération interdite.
