@@ -1,3 +1,5 @@
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 H3 : les HUBS rendaient le <h1> de la home — heading SSR réutilisé (PR #1647, empilée sur #1646)
+
 ## 2026-12-06 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 H2 : la fiche plage rendait le <h1> de la home — heading SSR réutilisé (PR #1646, CI à surveiller)
 
 ## 2026-12-03 - qa_agent (OpenCode) · TASK-E2E-HERO-BAND : les 12× « primary-cta-dead » sont un défaut du HARNAIS d'audit (bandeau hero jamais fermé) — correctif + verrou + preuve CI à produire
