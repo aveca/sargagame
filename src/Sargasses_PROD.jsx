@@ -11,6 +11,7 @@ import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { getCanonicalSlug, beachPageUrl } from "./lib/slug-resolver.js"
 import { legalHref, legalLinks } from "./lib/legal-links.js"
 import { isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours, satelliteFreshnessStatus } from "./lib/format-freshness.mjs"
+import { postLeadSinkAcked, leadSinkMessage, leadSinkAckEnabled } from "./lib/lead-sink-ack.js"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // ⚠️ NE PAS réimporter PassOffer ici : l'import était MORT (aucun `<PassOffer` dans
@@ -6592,21 +6593,38 @@ function HeroReco({allBeaches,sargData,island,lang,userPos,onBeachClick,communit
   // First-visit inline email capture (persisted via localStorage once submitted OR dismissed)
   const[heroEmail,setHeroEmail]=useState("")
   const[heroEmailSent,setHeroEmailSent]=useState(false)
+  const[heroEmailErr,setHeroEmailErr]=useState("")
   const[heroEmailHidden,setHeroEmailHidden]=useState(()=>{
     try{return !!localStorage.getItem("sg_email")||!!localStorage.getItem("sg_hero_email_dismiss")}catch{return false}
   })
-  const submitHeroEmail=()=>{
+  const submitHeroEmail=async()=>{
     if(!heroEmail||!heroEmail.includes("@"))return
     track("sg_hero_email_submit",{beach_id:top?.id,score:top?.score})
-    try{localStorage.setItem("sg_email",heroEmail)}catch{}
-    try{
-      const isl=IS_NEW_REGION?REGION.id.toUpperCase():window.location.hostname.includes("guadeloupe")?"GP":"MQ"
-      fetch(APPS_SCRIPT_URL,{
+    setHeroEmailErr("")
+    const isl=IS_NEW_REGION?REGION.id.toUpperCase():window.location.hostname.includes("guadeloupe")?"GP":"MQ"
+    const payload={email:heroEmail,island:isl,source:"hero_inline",date:new Date().toISOString()}
+    // Rollback historique ?leadack=0 : envoi no-cors fire-and-forget puis succès
+    // affiché quoi qu'il arrive (comportement d'avant le correctif #1633).
+    if(!leadSinkAckEnabled()){
+      try{localStorage.setItem("sg_email",heroEmail)}catch{}
+      try{fetch(APPS_SCRIPT_URL,{
         method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},
-        body:JSON.stringify({email:heroEmail,island:isl,source:"hero_inline",date:new Date().toISOString()})
-      }).catch(()=>{})
-    }catch{}
-    setHeroEmailSent(true)
+        body:JSON.stringify(payload)
+      }).catch(()=>{})}catch{}
+      setHeroEmailSent(true)
+      return
+    }
+    // Correctif #1633 : « C'est fait ! » UNIQUEMENT si le sink confirme {ok:true}.
+    // Sur 500 / timeout / réseau coupé : formulaire conservé, message honnête,
+    // et sg_email retiré pour que le formulaire revienne au prochain rendu.
+    const r=await postLeadSinkAcked({payload})
+    if(r.ok){
+      try{localStorage.setItem("sg_email",heroEmail)}catch{}
+      setHeroEmailSent(true)
+    }else{
+      try{localStorage.removeItem("sg_email")}catch{}
+      setHeroEmailErr(leadSinkMessage(lang))
+    }
   }
 
   if(!top)return null
@@ -6734,6 +6752,19 @@ function HeroReco({allBeaches,sargData,island,lang,userPos,onBeachClick,communit
             fontFamily:"inherit",flexShrink:0,display:"flex",alignItems:"center",
           }}
         ><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+      </div>
+    )}
+    {heroEmailErr&&(
+      <div role="alert" style={{
+        position:"relative",
+        borderTop:"2px solid #0D0D0D",
+        padding:"9px 14px",
+        background:"#FFD7D7",
+        fontSize:12,fontWeight:700,color:"#7A1C1C",
+        display:"flex",alignItems:"center",gap:7,
+      }}>
+        <span aria-hidden style={{fontSize:13,flexShrink:0}}>⚠</span>
+        <span>{heroEmailErr}</span>
       </div>
     )}
     {heroEmailSent&&(
@@ -8915,23 +8946,45 @@ function AlertCapture({beach,lang}){
   const[email,setEmail]=useState("")
   const[done,setDone]=useState(false)
   const[busy,setBusy]=useState(false)
+  const[err,setErr]=useState(false)
   const[hidden]=useState(()=>{try{return !!localStorage.getItem("sg_email")}catch(_){return false}})
   if(hidden)return null
-  const submit=e=>{
+  const submit=async e=>{
     e.preventDefault()
     if(!email||!email.includes("@"))return
     setBusy(true)
+    setErr(false)
     track("sg_email_submit",{source:"beach_alert",beach_id:beach.id})
-    try{localStorage.setItem("sg_email",email)}catch(_){}
     const island=IS_NEW_REGION?REGION.id.toUpperCase():window.location.hostname.includes("guadeloupe")?"GP":"MQ"
-    try{fetch(APPS_SCRIPT_URL,{
-      method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},
-      body:JSON.stringify({email,island,source:"beach_alert",beach_id:beach.id,date:new Date().toISOString()})
-    }).catch(()=>{})}catch(_){}
-    setDone(true)
-    // Alerte activée = intention explicite → chaîner permission push + nudge install
-    // (listener root sg:alert_email_ok → ensurePushAlerts). Rollback ?alertpush=0.
-    try{window.dispatchEvent(new Event("sg:alert_email_ok"))}catch(_){}
+    const payload={email,island,source:"beach_alert",beach_id:beach.id,date:new Date().toISOString()}
+    // Rollback historique ?leadack=0 : envoi no-cors fire-and-forget puis succès
+    // affiché quoi qu'il arrive (comportement d'avant le correctif #1633).
+    if(!leadSinkAckEnabled()){
+      try{localStorage.setItem("sg_email",email)}catch{}
+      try{fetch(APPS_SCRIPT_URL,{
+        method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},
+        body:JSON.stringify(payload)
+      }).catch(()=>{})}catch(_){}
+      setDone(true)
+      // Alerte activée = intention explicite → chaîner permission push + nudge install
+      // (listener root sg:alert_email_ok → ensurePushAlerts). Rollback ?alertpush=0.
+      try{window.dispatchEvent(new Event("sg:alert_email_ok"))}catch(_){}
+      setBusy(false)
+      return
+    }
+    // Correctif #1633 : succès UNIQUEMENT si le sink confirme {ok:true}. Sur
+    // 500 / timeout / réseau coupé : formulaire conservé, message honnête, et
+    // sg_email retiré pour que la capture ne disparaisse pas définitivement.
+    const r=await postLeadSinkAcked({payload})
+    if(r.ok){
+      try{localStorage.setItem("sg_email",email)}catch{}
+      setDone(true)
+      try{window.dispatchEvent(new Event("sg:alert_email_ok"))}catch(_){}
+    }else{
+      try{localStorage.removeItem("sg_email")}catch{}
+      setErr(true)
+    }
+    setBusy(false)
   }
   if(done)return(
     <div style={{display:"flex",alignItems:"center",gap:9,background:"rgba(46,204,113,.10)",
@@ -8953,6 +9006,7 @@ function AlertCapture({beach,lang}){
     </button>
   )
   return(
+    <>
     <form onSubmit={submit} style={{display:"flex",gap:8,margin:"0 0 14px"}}>
       <input type="email" inputMode="email" autoComplete="email" required autoFocus
         placeholder={_t(lang,"Ton email — verdict chaque matin","Your email — verdict every morning","Tu email — veredicto cada mañana")}
@@ -8963,6 +9017,12 @@ function AlertCapture({beach,lang}){
       <button type="submit" disabled={busy} style={{flexShrink:0,background:"#FFC72C",color:"#0D0D0D",border:"none",cursor:busy?"wait":"pointer",
         fontFamily:"inherit",fontWeight:800,fontSize:13,padding:"11px 14px",borderRadius:14,opacity:busy?0.6:1}}>{busy?"…":"OK"}</button>
     </form>
+    {err&&(
+      <div role="alert" style={{margin:"8px 0 14px",fontSize:12,fontWeight:700,color:"#B3261E"}}>
+        {leadSinkMessage(lang)}
+      </div>
+    )}
+    </>
   )
 }
 
@@ -10643,6 +10703,7 @@ function AlertHub({lang,island,beach,onPremium,onShowMap,onClose,onEnableAlerts}
   const [email,setEmail]=useState("")
   const [submitted,setSubmitted]=useState(false)
   const [busy,setBusy]=useState(false)
+  const [submitErr,setSubmitErr]=useState(false)
 
   // Verify if already subscribed
   const isSubscribed = (() => {
@@ -10656,31 +10717,52 @@ function AlertHub({lang,island,beach,onPremium,onShowMap,onClose,onEnableAlerts}
   const dateLong=new Date().toLocaleDateString(lang==="es"?"es-MX":lang==="en"?"en-US":"fr-FR",{weekday:"long",day:"numeric",month:"long"})
   const beachName = beach ? beach.name : (lang === "en" ? "your beach" : lang === "es" ? "tu playa" : "ta plage")
 
-  const handleSubmit = e => {
+  const handleSubmit = async e => {
     e.preventDefault()
     if (!email || !email.includes("@")) return
     setBusy(true)
+    setSubmitErr(false)
     track("sg_email_submit", { source: "alertes" })
-    try {
-      localStorage.setItem("sg_email", email)
-    } catch (_) {}
 
     const islandCode = IS_NEW_REGION ? REGION.id.toUpperCase() : window.location.hostname.includes("guadeloupe") ? "GP" : "MQ"
-    fetch(APPS_SCRIPT_URL, {
-      method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" },
-      body: JSON.stringify({ email, island: islandCode, source: "alertes", date: new Date().toISOString() })
-    })
-    .then(() => {
+    const payload = { email, island: islandCode, source: "alertes", date: new Date().toISOString() }
+    // Rollback historique ?leadack=0 : envoi no-cors fire-and-forget puis succès
+    // affiché quoi qu'il arrive (comportement d'avant le correctif #1633).
+    if (!leadSinkAckEnabled()) {
+      try {
+        localStorage.setItem("sg_email", email)
+      } catch (_) {}
+      try {
+        fetch(APPS_SCRIPT_URL, {
+          method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify(payload)
+        }).catch(() => {})
+      } catch (_) {}
       setSubmitted(true)
       setBusy(false)
-    })
-    .catch(() => {
+      // Alerte activée = intention explicite → chaîner la demande de permission push
+      // + le nudge install (grief fondateur 2026-07-02). Rollback ?alertpush=0.
+      try{onEnableAlerts&&onEnableAlerts()}catch(_){}
+      return
+    }
+    // Correctif #1633 : succès UNIQUEMENT si le sink confirme {ok:true}. Sur
+    // 500 / timeout / réseau coupé : formulaire conservé, message honnête, et
+    // sg_email retiré pour que l'état « déjà inscrit » ne mente pas au
+    // prochain rendu. La chaîne push ne se déclenche pas sur un échec.
+    const r = await postLeadSinkAcked({ payload })
+    if (r.ok) {
+      try {
+        localStorage.setItem("sg_email", email)
+      } catch (_) {}
       setSubmitted(true)
-      setBusy(false)
-    })
-    // Alerte activée = intention explicite → chaîner la demande de permission push
-    // + le nudge install (grief fondateur 2026-07-02). Rollback ?alertpush=0.
-    try{onEnableAlerts&&onEnableAlerts()}catch(_){}
+      try{onEnableAlerts&&onEnableAlerts()}catch(_){}
+    } else {
+      try {
+        localStorage.removeItem("sg_email")
+      } catch (_) {}
+      setSubmitErr(true)
+    }
+    setBusy(false)
   }
 
   // Bouton push visible quand la permission n'est pas accordée (inscrit ou pas) :
@@ -10771,6 +10853,11 @@ function AlertHub({lang,island,beach,onPremium,onShowMap,onClose,onEnableAlerts}
                     {busy ? "..." : _t(lang,"S'inscrire","Subscribe","Suscribirme")}
                   </button>
                 </form>
+                {submitErr&&(
+                  <div role="alert" style={{marginTop:10,fontSize:12.5,fontWeight:700,color:"#FFB3B3"}}>
+                    {leadSinkMessage(lang)}
+                  </div>
+                )}
               </>
             )}
           </div>
