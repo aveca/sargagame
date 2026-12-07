@@ -2,6 +2,8 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { buildAgentPrompt } = require('../../scripts/autopilot/lib/agent-prompt.cjs');
 
 const prompt = buildAgentPrompt({
@@ -52,5 +54,10 @@ const forbidden = [
   'Réponds alors par UNE phrase courte',
 ];
 for (const token of forbidden) assert.ok(!prompt.includes(token), 'obsolete early-exit instruction remains: ' + token);
+
+const config = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../.ai/autopilot/config.json'), 'utf8'));
+assert.equal(config.loop.maxRunMinutes, 180, 'orchestrator budget must allow multi-hour sessions');
+assert.equal(config.policy.agentMaxMinutes, 90, 'delegated agent must not be killed after 25 minutes');
+assert.ok(config.policy.autoMergeWhitelist.includes('tests/**'), 'tests are part of safe code-only auto-merge scope');
 
 console.log('AUTOPILOT AGENT PROMPT CONTRACT: OK');
