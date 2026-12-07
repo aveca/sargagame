@@ -1,3 +1,45 @@
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O3 (hit-slop) : liens de nav 14-21px portés à ≥24px WCAG 2.5.8 sans déplacement (PR #1652, empilée sur #1651)
+
+### Travail effectué
+- **Résumé 1 ligne** : hit-slop (padding-block compensé par marges négatives) sur les trois surfaces de navigation mesurées sous le plancher AA 24px — footer fiabilité 21→25px (legal 20→24), hero 14→24px, nav article SSR 19→25px — layout inchangé prouvé aux positions Y, exemptions inline préservées.
+- **Détails** :
+  - Mesures AVANT (preview local MQ, 320/390) : `.foot-nav a` h=21, `.foot-nav.legal a` h=20, `.hh-foot a` h=14, `.sg-sr-art nav a` h=19 (routes /conditions/ et /plages/ uniquement — /faq/, /previsions/, /alertes/, /methode-carte/, /carte-sargasses/ n'ont pas de `<nav>` dans l'article remonté).
+  - Correctif : `reliability-page.cjs` (+2/-2px sur `.foot-nav a`, couvre legal), `HomeHeroV2.jsx` (+5/-5px sur `.hh-foot a`), `sg-a11y-boost.css` §5 (+3/-3px sur `.sg-sr-art nav a`). Aucune règle sur `.foot-co a` ni `.sg-sr-art a` hors nav (exemption inline WCAG) — gardes dans le test.
+  - Mesures APRÈS : 25/24/24/25px aux deux largeurs ; ΔY = exactement le padding (boîtes de marge inchangées, zéro déplacement de contenu) ; liens de paragraphes FAQ inchangés (19px, exemptés).
+
+### Fichiers modifiés
+- `scripts/lib/reliability-page.cjs` — hit-slop `.foot-nav a`
+- `src/HomeHeroV2.jsx` — hit-slop `.hh-foot a` (CSS du chunk lazy hero)
+- `src/sg-a11y-boost.css` — hit-slop `.sg-sr-art nav a` (§5)
+- `tests/unit/touch-targets-hit-slop.test.cjs` (NOUVEAU) — valeurs parsées + arithmétique sur bases mesurées + gardes d'exemption (mutation testée)
+
+### Tests réalisés
+- [x] node tests/unit/touch-targets-hit-slop.test.cjs → PASS (mutation 5px→1px → échec attendu, restauré → vert)
+- [x] node scripts/run-tests.cjs → 240/240 OK (preview arrêté pendant la suite)
+- [x] builds ×3 exit 0 (MQ/FL/TUL) + restauration données — budgets 209,9/209,7/209,1 ≤ 210 Ko (inchangés : CSS + chunk lazy uniquement)
+- [x] ux-smoke.mjs → 4 tokens OK
+- [x] git diff --check → exit 0
+- [x] Navigateur réel (preview local MQ) avant/après : hauteurs + positions Y 320/390 sur les 3 surfaces (détail ci-dessus), captures footer fiabilité
+
+### Problèmes restants
+- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
+- [ ] O3 (reste) : autres cibles <44px encore en file (boutons chrome divers déjà ≥44 pour l'essentiel ; liens inline exemptés laissés tels quels) — à re-mesurer par surface si nouveau triage
+- [ ] O6/O7 : maillage + SSR manquant homes EN/ES du MQ — sévérité basse (SEO)
+- [ ] O8 : double `<h1>` `/alertes/` (panneau Veilleur) — préexistant — sévérité basse
+- [ ] Marge budget gzip MQ mince (209,9/210) : tout ajout eager futur doit passer par lazy/CSS
+
+### Prochaine action recommandée
+1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652 (HUMAN_GATE) — Rôle : fondateur
+2. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
+3. O6/O7 : maillage interne homes EN/ES + SSR éditorial des pages /en/* /es/* du domaine MQ — Rôle : coding/seo
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-TOUCH-HITSLOP-20261207`
+- PR : #1652 (base `agent/coding/SARG-8H-FRESHNESS-PICKUP-20261207`)
+- Commit code : `6aa9ed806daa15818ffea4fa9413f8c4afed3c3c`
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O9 (tranche captage) : le grid ERDDAP du jour n'existe pas à 15:55Z — cron de captage du soir 21:05Z ajouté à data-refresh (PR #1651, empilée sur #1650)
 
 ### Travail effectué

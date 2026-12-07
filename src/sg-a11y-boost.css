@@ -36,3 +36,10 @@
 @media (prefers-contrast: more) {
   :where(.small, .muted, .sub, .dim) { color: #d7dde6; }
 }
+
+/* 5. Hit-slop WCAG 2.5.8 (AA 24px) — nav des articles SSR (.sg-sr-art nav a,
+   mesurée 19px sur /conditions/ et /plages/) : +3px haut/bas compensés par
+   marges négatives = zone tappable 25px, zéro déplacement. Les liens inline
+   de paragraphes (.sg-sr-art a hors nav) restent exemptés (exception WCAG
+   "inline") et ne sont pas touchés. Rollback : supprimer ce bloc. */
+.sg-sr-art nav a { padding-block: 3px; margin-block: -3px; }
