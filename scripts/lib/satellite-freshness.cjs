@@ -69,8 +69,10 @@ function operationalSatelliteFreshness(payload, now = Date.now()) {
 
   const ageMs = now - timestamp;
   const ageMinutes = Math.floor(ageMs / 60_000);
-  // Gate operationnel strict a 900 min : a exactement 900 min, l'observation est
-  // hors SLA (frontiere identique a checkSatelliteFreshness : >= 900 min = FAILED).
+  // Gate operationnel strict a 900 min : décision sur l'âge EXACT en ms
+  // (<= 900 min = frais, > 900 min = hors SLA) — frontiere canonique unique,
+  // partagee par checkSatelliteFreshness (post-deploy) ; jamais sur un âge
+  // arrondi en minutes (899min30s et 900min exact sont frais).
   const fresh = ageMs <= OPERATIONAL_SLA_MINUTES * 60_000;
 
   return {
