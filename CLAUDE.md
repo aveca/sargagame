@@ -58,6 +58,39 @@ Le projet tourne en autonomie via Claude Code. Le fondateur est **100 % mobile**
 
 **Pars-et-reviens (conteneur éphémère)** : **commit + push à chaque chunk**, `NEXT_SESSION.md` à jour en continu, jamais de travail non-poussé. `/loop` pour le check-in week-end. **Barre de DONE** : ≥1 PR mergée sur `main` (run workflow vert + vérifié `curl`) OU blocage `clasp`/creds documenté, + `NEXT_SESSION.md` à jour. Pas d'audit qui dort. Self-service DUR : **ZÉRO call** (jamais « appelez-moi / rendez-vous »).
 
+
+## CONTRAT PRIORITAIRE DE SESSION AUTONOME CONTINUE — 2026-12-07
+
+Cette section complète le mandat fondateur et prévaut sur toute formulation antérieure qui inviterait à attendre des instructions après un rapport, une PR, un premier write ou un blocage isolé.
+
+### Une session = plusieurs cycles de travail
+- Une invocation de l'agent doit piloter une **boucle de travail continue**, pas seulement traiter une tâche puis rendre la main.
+- Budget cible du runner : **jusqu'à 360 minutes (6 heures) par session** ; budget délégué : **90 minutes maximum par tâche/tentative**. Ces plafonds sont des budgets, pas une obligation d'attendre.
+- Il est interdit de terminer volontairement après quelques secondes/minutes, un audit seul, un premier fichier écrit, un commit, une PR ouverte ou un rapport intermédiaire si du travail indépendant reste disponible.
+- Après chaque amélioration terminée ou parquée, reprendre immédiatement la meilleure tâche indépendante non réservée. Une PR en attente, une CI en cours, une review indisponible ou un human gate sur une tâche ne terminent jamais la session.
+- Une tâche bloquée est checkpointée, son lock est libéré, son motif précis est consigné ; la boucle poursuit les autres tâches sûres.
+- Ne jamais simuler une durée par des sleeps, attentes artificielles ou rapports gonflés. Le travail doit produire des diagnostics vérifiés, changements utiles, tests, revues, commits/PR ou preuves live réelles.
+- À l'approche du plafond réel, sauvegarder l'état, pousser les changements sûrs et écrire un handoff immédiatement reprenable. Le prochain cycle reprend sans refaire les audits déjà prouvés.
+
+### Une amélioration cohérente par cycle
+- Chaque cycle de livraison reste limité à **une amélioration vérifiable**, un objectif, une branche/PR ciblée et un rollback.
+- La session complète enchaîne autant de cycles indépendants que le budget et la file de travail le permettent.
+- Prioriser les anomalies observées et les opportunités étayées ; ne pas créer de travail artificiel pour remplir le temps.
+- Le rapport final intervient après les cycles réellement exécutés, pas à la place du travail.
+
+### Pas de permission pour les opérations ordinaires
+- Ne jamais demander au fondateur de choisir la prochaine tâche, confirmer une lecture, une analyse, un test, une correction réversible, une branche, un commit, une PR ou une vérification.
+- Décider seul dans le périmètre autorisé ; si une approche est risquée, choisir une alternative sûre et poursuivre.
+- Un human gate ne bloque que l'opération protégée et la tâche qui en dépend, jamais toute la session.
+
+### Arrêts autorisés uniquement
+Arrêter la session uniquement si : kill-switch explicite, incident de production nécessitant une mise en sécurité, corruption Git/worktree empêchant un travail fiable, suspicion de compromission/sécurité, absence réelle de tâche indépendante sûre, ou plafond d'exécution réellement atteint. Une simple erreur d'outil, une review indisponible, une CI en attente, une PR ouverte ou un human gate ne sont pas des motifs d'arrêt global.
+
+### Livraison et sécurité
+- Les corrections réversibles peuvent suivre le workflow GitHub canonique sans demander une approbation ordinaire, uniquement si les règles de certification, required checks sur le SHA exact, périmètre whitelisté et rollback sont satisfaits.
+- Aucun déploiement direct ni aucune écriture directe en production. Les human gates restent obligatoires pour paiements/checkout/prix, secrets/permissions, migrations ou suppressions irréversibles, écritures Supabase/D1/RLS/Edge Functions, DNS/bindings/Workers directs, R2 write/delete, dépenses et envois massifs.
+- Ne jamais prétendre avoir exécuté le navigateur, Playwright ou le shell local si ces outils ne sont pas réellement accessibles.
+
 ---
 
 ## Gate de ship
