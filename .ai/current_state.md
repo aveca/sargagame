@@ -40,6 +40,45 @@
 
 ---
 
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O9b (mesure) : rates funnel recalculés depuis les comptes — diagnostic conversion honnête, aucun KPI inventé (PR #1653, empilée sur #1652)
+
+### Travail effectué
+- **Résumé 1 ligne** : analyse réelle des 38 snapshots quotidiens (27/07→06/12) — seuls 6 jours funnel uniques sur 31 (25 doublons carry-forward, historique pré-02/12 sans `dataQuality`), `modal_to_cta` réel = 1,13% (4 jours distincts cohérents) contre 0 affiché par les rates entiers de l'endpoint ; le générateur recalcule désormais les rates dérivables depuis les comptes.
+- **Détails** :
+  - Données : déduplication par tuple complet (sessions/open/cta/conv/payReal/revReal/payments/revenue). Jours distincts récents (02-06/12) : ~20,5k sessions/j, ~1900 ouvertures modale (9,3%), 21-22 clics CTA (1,1%), 5 conversions/j ; `paymentsReal=0`/`revenueReal=0` CONTRE conversions=5 — compteur endpoint « menteur connu » (déjà documenté dans le générateur) ; vérité monnaie = blocs stripe (14 actifs, MRR 69,86 EUR, `carry`) / mollie (0 payé 30j, `carry`). GA4 : 34 sessions (2 régionsonly, 05/12) — non comparable au funnel. **Aucun taux ne doit agréger l'historique brut sans déduplication.**
+  - Parcours paywall vérifié au navigateur (preview MQ rebuild, 320/390/1440, état données anciennes) : double CTA « Débloquer → » visible sans scroll (mesuré : y613-659 + sticky y754-800 à 390), réassurance prix fixe/pas d'abonnement, bannière honnêteté satellite — **aucun défaut de présentation prouvé** ; le goulot démontré est la mesure, pas la modale.
+  - Correctif borné (mesure seule) : `daily-stats-check.cjs` recalcule `session_to_lock`, `modal_to_cta`, `modal_to_sample`, `cta_to_redirect`, `redirect_to_payment` depuis les comptes (2 décimales, null si dénominateur nul) ; clés non dérivables conservées de l'endpoint. Format `ab-eval` inchangé (« % »), valeur désormais exacte (ex. 1.13% au lieu de 0).
+
+### Fichiers modifiés
+- `scripts/automation/daily-stats-check.cjs` — recalcul des rates funnel depuis les comptes
+- `tests/unit/daily-stats-funnel-rates.test.cjs` (NOUVEAU) — source + arithmétique sur comptes réels du 05/12 (mutation testée)
+
+### Tests réalisés
+- [x] node tests/unit/daily-stats-funnel-rates.test.cjs → PASS (mutation pct→0 : échec attendu, restauré → vert)
+- [x] node --check scripts/automation/daily-stats-check.cjs → exit 0
+- [x] node scripts/run-tests.cjs → 241/241 OK (dist MQ de la pile, src applicatif inchangé ce cycle)
+- [x] Navigateur réel (preview MQ rebuild pile) : paywall 320/390/1440 — CTA ×2 visibles sans scroll, captures conv-paywall-*.png, 0 erreur JS
+- [x] git diff --check → exit 0
+
+### Problèmes restants
+- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
+- [ ] Mesure : `payments_real` endpoint incohérent (Apps Script externe, hors repo) ; historique pré-02/12 non étiqueté (ne pas agréger sans déduplication) ; qualification des `modalOpens` (exposition vs intention) non attribuable avec les champs actuels
+- [ ] O6/O7 : maillage + SSR manquant homes EN/ES du MQ — sévérité basse (SEO) — attention `vite.config.js` verrouillé #1643
+- [ ] O8 : double `<h1>` `/alertes/` (panneau Veilleur) — préexistant — sévérité basse
+- [ ] Marge budget gzip MQ mince (209,9/210) sur la pile
+
+### Prochaine action recommandée
+1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653 + #1645 débloquée (HUMAN_GATE) — Rôle : fondateur
+2. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
+3. O8 (petit, sûr) : double `<h1>` `/alertes/` — Rôle : coding
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-FUNNEL-RATES-20261207`
+- PR : #1653 (base `agent/coding/SARG-8H-TOUCH-HITSLOP-20261207`)
+- Commit code : `1da9e8a6c176ac288544ad4c5f4f2ae5ad805dd6`
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O9 (tranche captage) : le grid ERDDAP du jour n'existe pas à 15:55Z — cron de captage du soir 21:05Z ajouté à data-refresh (PR #1651, empilée sur #1650)
 
 ### Travail effectué
