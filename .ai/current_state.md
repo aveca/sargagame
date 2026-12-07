@@ -1,3 +1,52 @@
+## 2026-12-06 01:05 UTC · Agent: coding_agent (OpenCode) · SARG-WEATHER-QUALITY-1641 : VALIDATION FINALE — décision READY_FOR_FOUNDER_APPROVAL
+
+### Travail effectué
+- **Résumé 1 ligne** : PR #1641 validée de bout en bout sur son SHA exact `621433e51a` (mergeStateStatus=CLEAN, 4 check-runs success), aucun défaut fonctionnel, **décision publiée : READY_FOR_FOUNDER_APPROVAL** — et un fait majeur découvert : le défaut d'origine n'est plus actif en production.
+- **Découverte principale (honnêteté)** : le payload servi par les 6 domaines a été republié avec succès par l'ANCIEN collecteur à `2026-12-05T23:56:39.623Z` → **0 plage / 205** avec un champ Forecast `null` (le défaut 205/205 `null` est parti). #1641 n'est donc **pas** un correctif d'incident en cours mais un **verrou structurel** : aujourd'hui en production il n'existe aucun état par fournisseur, aucun horodatage par plage, aucune détection de péremption, aucune mesure de complétude — le même mensonge peut resurgir au prochain quota épuisé sans que rien ne le révèle.
+- **Instantané « avant » capturé** (6 domaines, lecture seule) et sauvegardé dans `%TEMP%\opencode\wx-before\` : 205 clés, `count=205`, `sources`/`counts`/`staleAfterHours` absents, 2 plages `null` sur `waveHeight`/`wavePeriod`, **20 plages à `precip=0`** (vraie mesure), `condition` = rough 56 / moderate 102 / calm 37 / windy 10. Sert de référence au protocole post-merge.
+- **CI sur le SHA exact** : `mergeStateStatus` était `UNSTABLE` (runs en cours) → les deux runs ont terminé **success** (CI Tests `47586002613`, Perf+Lighthouse `47586002626`) → état final **`CLEAN`**, `mergeable=MERGEABLE`, 4 check-runs `success` (`test-frontend`, `perf`, `lighthouse-report`, GitGuardian).
+- **Sonde « zéro ≠ absence »** : `waveHeight=0` (mer étale → `condition: calm`), `windSpeed=0`, `precip=0` conservés comme valeurs réelles, `complete=2 partial=0` — verrou contre la régression des 20 plages à `precip=0`.
+- **Sonde de migration** : ancien format réel (Forecast `null`, sans `sources`/`marineAt`) + 429 → `counts.partial=2`, `forecastAt: null`, `attempts=1` (aucun retry), `retryAfterSeconds` exposé ; variante valeur ancienne non horodatée → `forecastAt` = `updatedAt` précédent + `stale` explicite.
+- **Concurrence** : 23 autres PR ouvertes touchent `.ai/` (conflit textuel de mémoire possible au merge, sans conflit code).
+- **Production, hors périmètre mais vérifié** : `Cloudflare Production` run `47585105077` (main `f467b490f`, 23:56Z) → tous les jobs verts sauf `post-deploy-verify`, en échec sur **les 6 domaines** pour `satellite_freshness` (2161 min ≥ 2160 min). C'est **BUG-2026-018 déjà documenté** (donnée ERDDAP en retard, non causal) : mesuré `erddapTimestamp=2026-12-04T12:00:00Z`, âge 2173 min, `stale=true`. Attendu et non causal aussi après merge de #1641.
+
+### Fichiers modifiés
+- `.ai/current_state.md` — cette entrée
+- `.ai/tasks.md` — tâche #1641 marquée livrée avec décision et protocole
+- `.ai/changelog.md` — entrée de validation finale
+- Aucun fichier de code touché dans cette étape (documentation seule)
+
+### Livrables publiés
+- Rapport de validation complet dans #1640 : https://github.com/aveca/sargagame/issues/1640#issuecomment-7448334016
+- Correction de preuve sur la PR : https://github.com/aveca/sargagame/pull/1641#issuecomment-7448287250
+- Protocole post-merge (10 vérifications + comparaison avant/après) : `%TEMP%\opencode\wx-postmerge-protocol.md` — reproduction intégrale dans le commentaire de #1640
+
+### Tests réalisés (HEAD `621433e51a`, rejoués après le commit de correction)
+- [x] esbuild `--bundle=false` → exit 0
+- [x] `tests/unit/beach-weather-publication.test.cjs` → 74/74 OK, 0 FAIL
+- [x] `tests/unit/beach-weather-consumers.test.cjs` → 22/22 OK, 0 FAIL
+- [x] `npm test` → 241/241 fichiers OK
+- [x] `npm run build` → exit 0 (données régénérées restaurées)
+- [x] `check-bundle-budget.cjs` → 208,0 ≤ 210 Ko
+- [x] `ux-smoke.mjs` (vite preview :4173) → 4 tokens + `RAW_CSS_TEXT=[]`
+- [x] `git diff --check` → exit 0
+- [x] 3 sondes (migration, zéro, forme du payload) → exécutées, conformes
+- [x] Vérifié que mes 2 commits ne contiennent AUCUN fichier de données (les 28 fichiers de données vus sur GitHub = avance de `main`, pas de mon diff)
+
+### Problèmes restants
+- [ ] DOC-WX-01 : message de commit `94169ceea` + commentaire `completed` de #1640 portent encore « retentait 2× » / « au moins une source » (non corrigeable sans force-push, interdit) — contredit explicitement par la section « Correction de preuve ». Sévérité faible.
+- [ ] CLEAN-WX-01 : 8 check-suites d'apps tierces `queued` avec 0 check-run ; revue Codex non exécutée (limite de quota). Sévérité moyenne : **aucune revue de code indépendante n'existe** pour ce correctif.
+- [ ] BUG-2026-018 (existant) : `post-deploy-verify` rouge sur `satellite_freshness` (ERDDAP en retard). Hors périmètre, mais rendra le verdict de certification du prochain déploiement `DEPLOYED_PENDING_VERIFICATION`.
+
+### Prochaine action recommandée
+1. **Décision fondatrice : merger #1641 (`621433e51a`)** — Rôle : fondateur. Rollback = `git revert 94169ceeab91fc585a8ef8c7bddff7eb5573455b`
+2. Après merge : exécuter le protocole post-merge en 10 points sur les 6 domaines et publier `VERIFIED_POST_MERGE` dans #1640 — Rôle : data_agent
+
+### Branche / PR
+- Branche : `agent/coding/SARG-WEATHER-QUALITY-20261205-OPENMETEO429`
+- PR : #1641 — HEAD `621433e51a`, `mergeStateStatus=CLEAN`, 4 checks success sur le SHA exact
+- Décision publiée : READY_FOR_FOUNDER_APPROVAL
+</content>
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
 ### Travail effectué
