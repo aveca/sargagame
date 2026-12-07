@@ -1,3 +1,18 @@
+## 2026-12-07 - coding_agent (OpenCode) · SARG-P0-67-4-UXDAILY-PATH (#1143) Cron UX daily : chemin mort corrigé, garde anti-récurrence, runbook Factory
+
+### ANOMALIE PROUVÉE (reprise de l'issue #1143)
+`daily-copernicus.yml` lançait `node scripts/automation/ux-daily.cjs --send` — fichier inexistant (le script réel est `scripts/ux-daily.cjs`, ses chemins internes l'interdisent de déménager). Reproduit localement : exit 1, `MODULE_NOT_FOUND`, aucun envoi. Le step étant en `continue-on-error: true`, l'échec était silencieux : `ux-daily.json`/`ux-daily-history.json` gelés depuis le **2026-08-05** (git log), digest UX jamais envoyé depuis. Scan complet : **1 seul chemin mort sur 158 références** `node scripts/*.cjs` dans les 44 workflows.
+
+### CORRECTIF + GARDE
+- Workflow : chemin corrigé en `scripts/ux-daily.cjs` (comportement `--send` inchangé : dry-run par défaut dans le script, `mailReady`, dédup journalière par `ux-daily-sent.json`, marqueur écrit **après** succès SMTP seulement — relu, sain).
+- Verrou `tests/unit/workflow-script-paths.test.cjs` : existence de chaque script référencé par chaque workflow (mutation : retour au chemin mort → échec attendu, restauré → vert).
+- Runbook opérateur `docs/FACTORY-REARM-RUNBOOK.md` : diagnostic/réarmement du bridge Factory `:4187`, tâches `FactoryV3-*`, dispatch unique de test, locks/doublons, rollback ; contrat d'intégration Muse→Factory sur le bus GitHub existant (aucune API inventée, aucune intégration automatique prétendue).
+
+### PREUVE
+Exécution réelle dry-run `--mock` (échantillon `_stats-sample.json`) exit 0 : diff vs 2026-08-05 calculé, sortie « DRY-RUN — pas d'email », **aucun envoi, aucun contact client**. Suite **240/240** · `git diff --check` 0. Reste : merge fondateur (ferme #1143).
+
+---
+
 ## 2026-12-07 - muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 1 : /previsions/ pathname-gated + repli « à vérifier » — correctif + verrou livrés, PR à créer
 
 - **Cause racine prouvée** : `isPrevisions` calculé (`Sargasses_PROD.jsx:12458`) mais jamais utilisé ; `prevAZ` retombait sur `false` → /previsions/ = carte brute pour tout visiteur sans `?prev_az=1` (test navigateur live 2026-12-07 + lecture code).

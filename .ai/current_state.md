@@ -1,3 +1,40 @@
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-CONTINUOUS-GROWTH-20261207 · #1143 ux-daily : chemin cron mort corrigé + garde workflows (PR indépendante sur main)
+
+### Travail effectué
+- **Résumé 1 ligne** : le cron quotidien lançait un chemin inexistant (`scripts/automation/ux-daily.cjs`) en échec silencieux depuis des mois — chemin corrigé, garde d'existence sur les 158 références workflows, runbook de réarmement Factory livré.
+- **Détails** :
+  - Reprise vérifiée : `main` 15156cdc2 inchangé ; #1666/#1667/#1668 OPEN/MERGEABLE heads inchangés ; aucun lock tenu ; aucune branche de durcissement `--send` existante ; issue #1143 déjà ouverte pour ce défaut exact → reprise, pas de doublon.
+  - Audit borné des points `--send` du cron quotidien : winback (cadence persistée cross-run par le workflow ✓), revenue/ux/deliverability/factory-heartbeat watches (dry-run défaut, marqueur/après succès ✓), mollie-mrr (rapport seul) — **seule anomalie prouvée : le chemin ux-daily mort + `continue-on-error`** qui le masquait (données gelées 2026-08-05).
+  - Correctif : 1 ligne de workflow (`scripts/ux-daily.cjs`, le déplacement du fichier casserait ses chemins internes) + verrou d'existence généralisé + `docs/FACTORY-REARM-RUNBOOK.md` (bridge :4187, tâches FactoryV3-*, dispatch unique, contrat Muse→Factory sans API inventée).
+
+### Fichiers modifiés
+- `.github/workflows/daily-copernicus.yml` — chemin ux-daily corrigé
+- `tests/unit/workflow-script-paths.test.cjs` (NOUVEAU) — garde 44 workflows / 158 refs
+- `docs/FACTORY-REARM-RUNBOOK.md` (NOUVEAU) — runbook opérateur + contrat Muse
+- `.ai/tasks.md` / `.ai/changelog.md` / `.ai/current_state.md` — mémoire
+
+### Tests réalisés
+- [x] Ancien chemin reproduit : `node scripts/automation/ux-daily.cjs --send` → exit 1 MODULE_NOT_FOUND (aucun envoi possible)
+- [x] `node scripts/ux-daily.cjs --mock …` (dry-run, aucun --send) → exit 0, diff vs 2026-08-05, « pas d'email » ; données restaurées après coup
+- [x] node tests/unit/workflow-script-paths.test.cjs → PASS (mutation chemin mort → échec attendu, restauré → vert)
+- [x] node scripts/run-tests.cjs → 240/240 OK · git diff --check → 0
+
+### Problèmes restants
+- [ ] Merge fondateur de cette PR (+ #1666/#1667/#1668 et la pile) — HUMAN_GATE — sévérité haute
+- [ ] Réarmement machine du bridge Factory :4187 + tâches FactoryV3-* (opérateur, runbook livré) — sévérité haute
+- [ ] Suite §4 durcissement --send (autres points : déjà gardés dry-run/marqueurs ; provision-barbados + emails lifecycle à relire en cycle dédié) — sévérité moyenne
+
+### Prochaine action recommandée
+1. Merge fondateur (cette PR peut passer seule et fermera #1143) — Rôle : fondateur
+2. Exécuter le runbook de réarmement sur la machine — Rôle : opérateur/Factory
+3. Après merge #1659 + run funnel : lire `by_source_modal`, choisir LA surface d'ouverture — Rôle : coding/growth
+
+### Branche / PR
+- Branche : `agent/coding/SARG-P0-67-4-UXDAILY-PATH-20261207` (base `origin/main` 15156cdc2)
+- Issue : #1143 (reprise) · PR : indépendante sur `main`
+
+---
+
 ## 2026-12-07 (soir UTC) · Agent: muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 1 : /previsions/ affichait la carte brute au lieu de la landing — correctif + verrou livrés, PR à créer
 
 ### Travail effectué
