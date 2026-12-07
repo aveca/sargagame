@@ -40,6 +40,45 @@
 
 ---
 
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O8 : un seul <h1> sur /alertes/ — panneau AlertHub déclassé en <h2> (PR #1654, empilée sur #1653)
+
+### Travail effectué
+- **Résumé 1 ligne** : `/alertes/` rendait deux `<h1>` (article SSR ou sr-only + panneau AlertHub) en FR comme en EN ; le heading du panneau passe en `<h2>` — un seul `<h1>` par page dans tous les états, zéro octet de budget.
+- **Détails** :
+  - Reproduction navigateur (preview MQ) : ouvert h1=2 [article « Alertes sargasses Martinique et Guadeloupe — Le Veilleur », panneau « On surveille ta plage pendant que tu dors. »] ; fermé h1=2 [sr-only régional, panneau] ; /en/sargassum-alerts/ h1=2 ; home témoin h1=1.
+  - Correctif : `<h1>` → `<h2>` dans AlertHub (`Sargasses_PROD.jsx` l.10833, styles inchangés). Le `<h1>` de page reste l'article SSR monté ou le sr-only régional fermé (logique H2/H4 inchangée). AlertHub n'a qu'un seul heading interne — pas de collision de hiérarchie.
+  - Observation adjacente tracée (non corrigée) : sur le miroir EN du domaine MQ, le sr-only restant est le mot-clé régional FRANÇAIS sur page anglaise (fallback non localisé des domaines MQ/GP) → candidat O13.
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — heading panneau AlertHub `<h1>` → `<h2>` (+ commentaire de cause)
+- `tests/unit/rendered-dom-h1.test.cjs` — §11 (aucun `<h1>` dans AlertHub, commentaires neutralisés ; mutation testée)
+
+### Tests réalisés
+- [x] Navigateur (preview MQ rebuild) : /alertes/ ouvert h1=1, fermé h1=1, /en/ h1=1, home h1=1 ; 0 erreur JS ; captures o8-alertes-avant/ferme
+- [x] Mutation §11 : retour `<h1>` → échec attendu ; restauré → vert
+- [x] node scripts/run-tests.cjs → 241/241 OK
+- [x] builds ×3 exit 0 — budgets 209,9/209,7/209,1 Ko inchangés (déclassement neutre en octets)
+- [x] ux-smoke.mjs → 4 tokens OK (H1 home=1 inclus)
+- [x] git diff --check → exit 0
+
+### Problèmes restants
+- [ ] O13 (nouveau) : sr-only régional non localisé sur les miroirs EN/ES des domaines MQ/GP (h1 FR sur page EN mesuré) — correctif borné candidat
+- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
+- [ ] O6/O7 : maillage + SSR manquant homes EN/ES du MQ — sévérité basse (SEO) — `vite.config.js` verrouillé #1643 à évaluer
+- [ ] Marge budget gzip MQ mince (209,9/210)
+
+### Prochaine action recommandée
+1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654 + #1645 (HUMAN_GATE) — Rôle : fondateur
+2. O13 : localiser le fallback sr-only par `lang` (MQ/GP) + vérif EN/ES navigateur — Rôle : coding
+3. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-ALERTES-H1-20261207`
+- PR : #1654 (base `agent/coding/SARG-8H-FUNNEL-RATES-20261207`)
+- Commit code : `2cb4c95190a9ffb2bdfdfcb282f4d1d6f96c91d7`
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O9b (mesure) : rates funnel recalculés depuis les comptes — diagnostic conversion honnête, aucun KPI inventé (PR #1653, empilée sur #1652)
 
 ### Travail effectué
