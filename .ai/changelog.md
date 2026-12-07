@@ -1,3 +1,15 @@
+## 2026-12-03 - coding_agent (OpenCode) · PR #1630 (issue #1117) — champ public `stale` fixé à 2160 min (36h, `SAT_STALE_HOURS`), gate opérationnel 900 min conservé — branche `agent/coding/SARG-DATA-FRESHNESS-API-RECHECK-20261203`, commit `cf248b2cb`, PR #1630 sur `main` : https://github.com/aveca/sargagame/pull/1630
+
+- **Contrat appliqué** : `stale=true` à partir de 2160 min (métadonnée publique honnête via `SAT_STALE_HOURS` = 36h) ; `OPERATIONAL_SLA_MINUTES = 900` conservé comme gate opérationnel strict, jamais abaissé ni modifié.
+- `dataAgeMinutes` calculé depuis `erddapTimestamp` (jamais `updatedAt` comme timestamp scientifique).
+- Fail closed : timestamp absent, invalide ou futur ⇒ `stale: true`.
+- Aucune mesure, score, niveau, confiance, forecast ou historique modifié.
+- Coordination avec PR #1616 : aucune nouvelle PR créée ; PR #1630 mise à jour (pas de force-push sur `main`).
+- **Gate de ship local passé** : build exit 0 · bundle 208,1/210 Ko gzip · ux-smoke 4 tokens OK · tests unitaires ciblés OK (899/900/901 opérationnel, 2159/2160/2161 public, timestamps invalides/futurs/absents, six régions, préservation des champs scientifiques).
+- **En attente** : review/merge fondateur de PR #1630 ; coordination avec PR #1616 (double lecture Pages-only) bloquée tant que double lecture + contrôle de signature non prouvés.
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-P0-67-4-UXDAILY-PATH (#1143) Cron UX daily : chemin mort corrigé, garde anti-récurrence, runbook Factory
 
 ### ANOMALIE PROUVÉE (reprise de l'issue #1143)
