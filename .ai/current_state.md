@@ -35,6 +35,45 @@
 
 ---
 
+## 2026-12-07 (soir UTC) · Agent: muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 1 : /previsions/ affichait la carte brute au lieu de la landing — correctif + verrou livrés, PR à créer
+
+### Travail effectué
+- Audit P0 consolidé (3 volets, lecture seule) : Factory V3 non réutilisable en l'état (runner mort depuis 2026-10-15, `STOP` 2026-10-15, code réutilisable) ; surveillance : scheduler GitHub en dérive (sentinel 2 runs le 07/12 au lieu de ~130), fraîcheur ERDDAP hors SLA 900 min sans alerte (âge 2 033 min, `stale:false` au seuil public 36 h), sales-lifecycle 2 échecs/3 runs, morning-brief structurellement bloqué par la garde 900 min ; GitHub : 91 PR ouvertes sargagame (pas 30), chaîne SARG-8H de 16 PR empilées jusqu'à #1664, #1630 en conflit, #1643 clean 10/10 checks verts. Rapports : `workspace/audit-factory-v3-opencode-2026-12-07.md`, `workspace/surveillance-audit-2026-12-07.md`, `workspace/audit-github-automatisations-2026-12-07.md`.
+- Premier blocage prouvé choisi : **/previsions/ morte** — `isPrevisions` calculé (`Sargasses_PROD.jsx:12458`) mais jamais utilisé ; `prevAZ` retombait sur `false` ; tout visiteur sans `?prev_az=1` voyait la carte brute au lieu de la landing prévisions (ForecastChart + meilleur jour, porte d'entrée du paywall J+2→J+7). Prouvé par test navigateur live 2026-12-07 (page = homepage) et par le code.
+- Correctif minimal : `prevAZ` retombe sur `isPrevisions` ; override `?prev_az=1/0` conservé (`?prev_az=0` = carte brute = rollback produit). Repli explicite « À vérifier » si landing demandée mais aucune plage modèle (données chargées sans weekly utilisable) — plus de retombée silencieuse sur la carte. Aucun prix, paiement, secret, donnée scientifique touchés.
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — câblage `isPrevisions → prevAZ` + bloc repli « à vérifier » (+42/−5)
+- `scripts/test-previsions-landing.cjs` — sonde `default` (/previsions/ sans paramètre, landing exigée)
+- `tests/unit/previsions-landing-wiring.test.cjs` — verrou neuf (pathname-gate + override + repli + ForecastLanding gardé par prevHeroPick)
+- `agents/locks.md` — verrou `20261207-previsions-landing` (scope previsions-landing)
+
+### Tests réalisés
+- [x] `npm run build` → exit 0 (9,98 s, SW `sargasses-v221-2d3242bc`)
+- [x] `node scripts/check-bundle-budget.cjs` → 208,7 Ko ≤ 210 Ko gzip
+- [x] `node scripts/run-tests.cjs` → **240/240 OK** (dont nouveau verrou)
+- [x] esbuild fichiers modifiés → exit 0 ; `git diff --check` → exit 0 ; régions valides
+- [x] `node scripts/test-previsions-landing.cjs` sur build prod (vite preview 8790) : **default hasLanding false→true, hasChart 1 ; variant true/1 ; control false/1** — baseline main vérifiée par stash (default false, exit 1 aussi). Script exit 1 des deux côtés à cause d'erreurs console pré-existantes en environnement preview (ressources externes bloquées `ERR_TUNNEL_CONNECTION_FAILED` + endpoints PHP servis en texte brut → `Unexpected token '<'`) — bruit d'environnement, pas une régression.
+- [ ] `node scripts/ux-smoke.mjs` local PARTIEL : 1er run `FUNNEL_REACHED=map+fiche+paywall`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `ERRORS=[3× tunnel externe]`, `RM_INFINITE=[erreur nav harnais]` ; 2e run `TimeoutError` screenshot en attente des polices web (externes bloquées dans la VM). Gate complet à rejouer en CI (réseau réel).
+- [x] CI PR : créée #1671 (2026-12-07 22:21Z), mergeable_state `unstable` à 22:22Z (checks en cours) — merge après CI verte sur le SHA exact, non fait.
+- [ ] Merge + vérif production : après CI verte (autorisation permanente 2026-12-07 18:01).
+
+### Problèmes restants
+- [ ] Push + PR à créer (branche `agent/coding/P0-previsions-landing-20261207`, commit `278a2dce7cf2a0c5ea25d08359f7034ac46ed302`) — vérifier CI verte sur le SHA exact avant merge (autorisation permanente 2026-12-07 18:01 : merge/deploy si tests+CI verts, rollback `?prev_az=0`).
+- [ ] Collision de clone partagé : la mission MUSE-REPO-INTEGRATION utilise le même `~/workspace/sargagame` (branche `muse/integration-contract-20261207`, PR #1669) — elle a switché de branche pendant ce cycle (mes changements non commités ont survécu via stash, un verrou locks.md a été commité sur sa branche par mégarde puis ré-ajouté ici). Recommandation : un worktree dédié par mission.
+- [ ] Le repli « À vérifier » n'a pas été observé en navigateur (cas limite : données chargées sans weekly) — couvert par le verrou source uniquement ; à constater en production si une fenêtre sans weekly se présente.
+
+### Prochaine action recommandée
+1. Push branche + créer PR (titre `fix(previsions): pathname-gate /previsions/ landing`) — Rôle : coding_agent / Muse
+2. Vérifier CI (`test-frontend` + `perf` + `lighthouse-report` + GitGuardian) verte sur le SHA exact, puis merger (déploiement auto) — Rôle : release_agent
+3. Vérifier en production `sargasses-martinique.com/previsions/` affiche la landing (et `?prev_az=0` la carte) — Rôle : qa_agent
+4. Cycle P0 suivant : fraîcheur SLA (merge #1630 après résolution du conflit, puis #1643) ou « Fiche complète » (page dédiée `/plages/<slug>/`) — Rôle : Muse
+
+### Branche / PR
+- Branche : `agent/coding/P0-previsions-landing-20261207c` (rebase de #1672 sur main 81efc30a ; #1672 dirty sur locks.md, #1671 dirty sur les prépends docs après merges #1670 puis #1669)
+- PR : nouvelle PR à créer (supersède #1672, elle-même rebase de #1671)
+- Commit head : `278a2dce7cf2a0c5ea25d08359f7034ac46ed302` (fix local ; contenus identiques aux commits distants poussés via API)
+
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
 ### Travail effectué
