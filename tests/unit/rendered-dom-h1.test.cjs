@@ -100,4 +100,46 @@ assert.ok(src.includes('}catch(_){}') && src.includes('return ""})()'),
 assert.ok(seoOpenH1.test(src),
   'le heading SSR de fiche doit primer ; le mot-clé régional reste le fallback');
 
-console.log('OK Test 5: la fiche plage rend son heading SSR (entité + retard honnête), région en fallback');
+// ── 6. Les HUBS SSR rendent AUSSI leur heading (/plages/, /beaches/, /playas/,
+//       /previsions/) — même défaut, même remède (mesuré 2026-12-06, 8 pages) ────
+// DÉFAUT MESURÉ : /plages/ rendait « Sargasses Martinique par satellite — carte et
+// plages aujourd'hui » (mot-clé de la home) alors que son <noscript> SSR porte
+// « Toutes les plages de Martinique », identique au <title> de la page. 6 hubs
+// plage + 2 /previsions/ (MQ, GP — 404 sur MIA/PC/CUN/TUL) perdaient leur entité.
+assert.ok(src.includes('const HUB_ROUTE_RE=/^\\/(?:plages|beaches|playas|previsions)\\/?$/'),
+  'les routes hub (plages|beaches|playas|previsions, sans slug) doivent être reconnues');
+assert.ok(/const _isHub=HUB_ROUTE_RE\.test\(_path\)/.test(src),
+  'la détection hub doit être testée sur le pathname réel de la page');
+assert.ok(/if\(!_m&&!_isHub\)return ""/.test(src),
+  'hors route fiche ET hors hub, la lecture SSR ne doit rien renvoyer (fallback régional)');
+assert.ok(/const _slug=_m\?_m\[1\]:""/.test(src),
+  'la lecture du slug doit rester défensive (hub = pas de slug)');
+assert.ok(/if\(_slug&&Object\.values\(COAST_ZONES\)/.test(src),
+  'l\'exclusion des zones côtières ne doit s\'appliquer qu\'aux routes fiche (slug non vide)');
+// Garde anti-régression (FONCTIONNELLE, pas textuelle) : on extrait les deux
+// regex de la source et on les exécute sur les routes réelles des 6 domaines.
+assert.ok(/const _path=window\.location\.pathname\|\|""/.test(src),
+  'la détection doit utiliser le pathname (pas l\'URL complète, pas l\'état React)');
+const beachReLine = src.split(/\r?\n/).find(l => l.includes('const BEACH_ROUTE_RE='))
+const hubReLine = src.split(/\r?\n/).find(l => l.includes('const HUB_ROUTE_RE='))
+assert.ok(beachReLine && hubReLine, 'les deux regex de route doivent être déclarées au niveau module');
+// (extraction de la SOURCE entre les délimiteurs /…/ de la regex littérale)
+const beachRe = new RegExp(beachReLine.slice(beachReLine.indexOf('/^') + 1, beachReLine.lastIndexOf('/')))
+const hubRe = new RegExp(hubReLine.slice(hubReLine.indexOf('/^') + 1, hubReLine.lastIndexOf('/')))
+// Home et écrans sans heading SSR : JAMAIS captés (fallback régional intact).
+for (const homePath of ['/', '']) {
+  assert.ok(!beachRe.test(homePath) && !hubRe.test(homePath),
+    'la home (' + JSON.stringify(homePath) + ') ne doit jamais entrer dans la détection SSR');
+}
+// Hubs captés (avec et sans slash final) — entité « Toutes les plages… » rendue.
+for (const hub of ['/plages/', '/plages', '/beaches/', '/playas/', '/previsions/']) {
+  assert.ok(hubRe.test(hub) && !beachRe.test(hub),
+    'hub ' + hub + ' doit être reconnu comme hub (heading SSR relu)');
+}
+// Fiches captées par la regex fiche (et PAS par la regex hub → slug ≠ route exacte).
+for (const fiche of ['/plages/anse-mitan/', '/beaches/south-beach/', '/playas/playa-paraiso/']) {
+  assert.ok(beachRe.test(fiche) && !hubRe.test(fiche),
+    'fiche ' + fiche + ' doit rester sur la route fiche (pas absorbée par le hub)');
+}
+
+console.log('OK Test 6: les hubs SSR (/plages/, /beaches/, /playas/, /previsions/) rendent leur heading, home hors détection');

@@ -94,7 +94,7 @@ const VEILLE_OFF=(()=>{try{return /[?&]veille=0/.test(window.location.search)}ca
 // Rollback immédiat ?planb=0 (éteint l'exposition sur les 6 domaines sans redeploy) ;
 // ?planb=1 force (QA).
 const PLANB_ON=(()=>{try{const q=window.location.search;if(/[?&]planb=0/.test(q))return false;if(/[?&]planb=1/.test(q))return true;return true}catch(_){return true}})()
-// ── H1 DE LA FICHE PLAGE — reprendre le heading SSR déjà livré par la coquille ──
+// ── H1 DE LA FICHE PLAGE ET DES HUBS — reprendre le heading SSR de la coquille ──
 // DÉFAUT PRODUCTION MESURÉ (2026-12-06, Playwright Chromium 390×844, UA iPhone,
 // réseau réel, 6 domaines) : la fiche plage rendait le MÊME <h1> que la home —
 // `/beaches/south-beach/` affichait « Florida sargassum by satellite — beach map
@@ -105,21 +105,36 @@ const PLANB_ON=(()=>{try{const q=window.location.search;if(/[?&]planb=0/.test(q)
 // (childElementCount=0, hors #root) → jamais monté comme heading → le shell
 // rendait son mot-clé régional à la place. Écran et no-JS divergeaient donc sur
 // l'entité ET sur l'honnêteté (le retard satellite du générateur disparaissait).
-// Correctif : sur une route FICHE, on réutilise EXACTEMENT le heading SSR de la
-// page — zéro copie inventée, JS == no-JS, et la mention de retard reste celle
-// du générateur (aucune reconstitution, aucune promesse de prévision). Ailleurs
-// (home, hubs, zones côtières → écran carte monté), on garde le mot-clé régional.
+// Correctif : sur une route à heading SSR (FICHE ou HUB), on réutilise
+// EXACTEMENT le heading SSR de la page — zéro copie inventée, JS == no-JS, et la
+// mention de retard reste celle du générateur (aucune reconstitution, aucune
+// promesse de prévision). Ailleurs (home et écrans sans heading SSR), on garde le
+// mot-clé régional.
 // NB home : son <noscript> est DANS #root → createRoot le supprime au montage
 // (mesuré : aucun h1 SSR résiduel) → fallback inchangé, aucun effet home.
+// H3 — MÊME DÉFAUT SUR LES HUBS (mesuré 2026-12-06, campagne 6 domaines, Playwright
+// Chromium 390×844 UA iPhone, réseau réel) : /plages/ rendait « Sargasses
+// Martinique par satellite — carte et plages aujourd'hui » alors que son <noscript>
+// SSR porte « Toutes les plages de Martinique » (identique au <title> de la page).
+// 8 pages mesurées : 6 hubs plage (/plages/, /beaches/, /playas/) + les 2
+// /previsions/ réellement publiés (MQ, GP — 404 sur MIA/PC/CUN/TUL, hors sujet).
+// Remède identique : la route hub est reconnue et son heading SSR relu. La home
+// (« / ») n'entre dans AUCUNE des deux regex → son fallback est inchangé.
 const BEACH_ROUTE_RE=/^\/(?:plages|beaches|playas)\/([^/]+)\/?$/
+// Hubs SEO SSR : /plages/ /beaches/ /playas/ (« toutes les plages » de la région)
+// et /previsions/ (prévisions 7 j — publié sur MQ/GP seulement). Route EXACTE,
+// sans slug : /plages/plages-<zone>/ reste une route fiche → exclusion inchangée.
+const HUB_ROUTE_RE=/^\/(?:plages|beaches|playas|previsions)\/?$/
 const BEACH_PAGE_H1=(()=>{try{
   if(typeof window==="undefined"||typeof document==="undefined")return ""
-  const _m=BEACH_ROUTE_RE.exec(window.location.pathname||"")
-  if(!_m)return ""
-  const _slug=_m[1]
+  const _path=window.location.pathname||""
+  const _m=BEACH_ROUTE_RE.exec(_path)
+  const _isHub=HUB_ROUTE_RE.test(_path)
+  if(!_m&&!_isHub)return ""
+  const _slug=_m?_m[1]:""
   // Zones côtières (/plages/plages-<zone>/) = écran carte monté, pas une fiche →
   // on exclut les slugs de zone (même test que le deep-link du shell).
-  if(Object.values(COAST_ZONES).flat().some(z=>z.slug===_slug))return ""
+  if(_slug&&Object.values(COAST_ZONES).flat().some(z=>z.slug===_slug))return ""
   const blocks=document.querySelectorAll("noscript")
   for(let i=0;i<blocks.length;i++){
     const h=/>\s*<h1[^>]*>([\s\S]*?)<\/h1>/.exec(blocks[i].textContent||"")
