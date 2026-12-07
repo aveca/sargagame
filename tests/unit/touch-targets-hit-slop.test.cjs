@@ -81,3 +81,21 @@ console.log('TOUCH_TARGETS_HIT_SLOP PASS (foot-nav 21→25, legal 20→24, hh-fo
     'la règle .sg-v2-cookie-banner button doit porter min-height:44px !important (sinon l inline 44 est écrasé à 40)')
 }
 console.log('TOUCH_TARGETS_SWEEP PASS (consentement 44, payplain 44, mapchip 44, capture-btn 44)')
+
+// ── 3. Pastille d onboarding carte : position BASSE valide (SARG-8H) ────────
+// L inline historique bottom:"max(20px,env(safe-area-inset-bottom,0px)+8px)"
+// est une déclaration INVALIDE (arithmétique env()+8px hors calc()) → le
+// navigateur retombait en statique EN HAUT, pastille par-dessus la pill de
+// fraîcheur et la recherche (mesuré : top=0, z1400). La règle vit en CSS
+// (.sg-maptip) avec calc() valide ; le JSX ne porte plus que l animation.
+{
+  const appRuntime = fs.readFileSync(path.join(root, 'src/app-runtime.css'), 'utf8')
+  const prod = fs.readFileSync(path.join(root, 'src/Sargasses_PROD.jsx'), 'utf8')
+  assert.match(appRuntime, /\.sg-maptip\{position:absolute;left:50%;transform:translateX\(-50%\);bottom:calc\(20px \+ env\(safe-area-inset-bottom,0px\) \+ 8px\);z-index:1400;pointer-events:none\}/,
+    'la règle .sg-maptip doit porter le bottom calc() valide (env arithmétique uniquement dans calc)');
+  assert.match(prod, /<div className="sg-maptip" style=\{\{animation:"mapTipFade/,
+    'le wrapper pastille doit utiliser la classe sg-maptip (plus de bottom inline invalide)');
+  assert.ok(!prod.includes('bottom:"max(20px,env(safe-area-inset-bottom,0px)+8px)"'),
+    'le motif invalide bottom max(env()+8px) ne doit pas réapparaître');
+}
+console.log('MAPTIP_POSITION PASS (pastille ancrée en bas via .sg-maptip calc() valide, plus de recouvrement de la pill fraîcheur)')
