@@ -1,3 +1,51 @@
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O12 : même rail mort en mode CONTRÔLE — contrôles migrés en lazy, pill z710 masquée, stub mort supprimé (PR #1650, empilée sur #1649)
+
+### Travail effectué
+- **Résumé 1 ligne** : l'ArchipelView interne du mode contrôle (fixed z1006 opaque) enterrait le rail z700 exactement comme WorldMapView en mode world — même traitement (masquage + migration des contrôles dans la chrome contrôle, en chunk lazy pour tenir le budget gzip), pill `nextSuggestion` z710 masquée sous les deux cartes, stub jamais importé supprimé.
+- **Détails** :
+  - Diagnostic vérifié au repo entier : `src/ArchipelView.jsx` (100 lignes, sans `return`) n'a AUCUN importateur (src/tests/scripts/vite.config) — code mort supprimé ; le mode contrôle rend l'`ArchipelView` interne de `Sargasses_PROD.jsx` (racine l.11574 `fixed;inset:0;zIndex:1006;background:#04090B`), dont le dock bas (Près de moi/Toutes/Veilleur) ne contient ni cloche, ni compte, ni îles, ni langue, ni thème.
+  - Correctif : `archipelLive` masque Header + recherche basse en mode contrôle (même rollback `?mapchrome=0`) ; rendus gatés `rootMode && hors tour guidé` : segment MQ/GP (gauche) + cluster verre cloche/compte/thème/langue (droite) sous la carte guide, rangée mesurée à la capture (top 79px — 71px initial mordait la carte de ~4px, corrigé) ; `stopPropagation` contre le pan racine ; thème masqué ≤360px (même arbitrage qu'H6).
+  - Budget : l'inline dépassait le budget eager (210,9 > 210 Ko mesuré) → extraction en chunk LAZY `src/ArchipelChromeControls.jsx` (non préchargé : le plugin de preload ne vise que WorldMapView) + props des deux cartes factorisées en un seul objet `mapChromeProps` (un seul câblage, spread aux deux sites). Résultat : 209,9 Ko (marge 64 o — fragile mais déterministe).
+  - Pill `nextSuggestion` (z710, bouton « Voir » + ✕) masquée sous les deux cartes opaques dans les mêmes conditions que les wrappers z700.
+  - Garde tour guidé : seg/cluster masqués quand `tour!=null` (la carte guide y est déjà cachée ; pas de changement d'île en cours de visite).
+
+### Fichiers modifiés
+- `src/ArchipelChromeControls.jsx` (NOUVEAU, lazy) — segment îles + cluster verre du mode contrôle
+- `src/ArchipelView.jsx` — SUPPRIMÉ (stub mort jamais importé)
+- `src/Sargasses_PROD.jsx` — `archipelLive`, masquages étendus, pill z710 gatée, `mapChromeProps` partagé, props ArchipelView interne, rendu lazy des contrôles, gardes `showArch*`
+- `src/app-runtime.css` — `.sg-arch-btn/.sg-arch-seg-btn/.sg-arch-seg/.sg-arch-cluster/.sg-arch-lang` + masquage thème ≤360px
+- `tests/unit/rendered-dom-h1.test.cjs` — §9 regex props partagées + §10 (mutations testées ×2)
+
+### Tests réalisés
+- [x] node scripts/run-tests.cjs → 239/239 OK sur dist MQ (1 passe 238/239 : `sitemap-guard-beach-pages` dépend de l'état dist — prouvé échec sur dist TUL / vert sur dist MQ, pas une régression ; la CI construit MQ avant ses tests)
+- [x] builds ×3 exit 0 (MQ/FL/TUL) + restauration données après chaque build
+- [x] check-bundle-budget.cjs → MQ 209,9 / FL 209,7 / TUL 209,1 Ko ≤ 210 Ko (1re tentative inline : 210,9 ÉCHEC → extraction lazy → repassé)
+- [x] ux-smoke.mjs (build MQ) → 4 tokens OK (FUNNEL_REACHED, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] git diff --check → exit 0
+- [x] Navigateur réel (build MQ local) mode contrôle ?map_world=0 : lazySeg=true ×5 largeurs, headerDisp=none, seg (14,79) MQ=true, overlaps=[], overflowX=0, 0 erreur JS ; clics réels thème Dark→Light ✓, langue EN→ES ✓, GP aria-pressed ✓, **compte → dialog « My access »** ✓ ; rollback ?mapchrome=0 : header block, seg=0 ✓ ; régression world clic GP ✓. Captures : o12-control-mq-m390-final.png (seg sous la carte guide, or MQ actif)
+- [x] Mutations §10 : retrait archipelLive du masquage → échec attendu ; stub restauré → échec attendu ; restaurations vérifiées vertes
+- [ ] php -l : aucun `.php` touché (N/A)
+
+### Problèmes restants
+- [ ] O9 : `erddapTimestamp` stagnant sous SLA 900 min (cause amont, pipeline vert) — sévérité haute (honnêteté fraîcheur), hors code front
+- [ ] O3 : cibles tactiles < 44 px restantes (liens footer/hero/nav en file) — sévérité moyenne
+- [ ] O6/O7 : maillage interne homes EN/ES ; pages `/en/*` `/es/*` du domaine MQ sans SSR éditorial — sévérité basse (SEO)
+- [ ] O8 : double `<h1>` applicatif sur `/alertes/` (panneau Veilleur) — préexistant — sévérité basse
+- [ ] Marge budget gzip MQ mince (64 o) : tout ajout eager futur doit passer par lazy/CSS
+- [ ] Pill `nextSuggestion` masquée vérifiée en source (§10), non exercée au navigateur (état dépendant d'un parcours fiche)
+
+### Prochaine action recommandée
+1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650 (HUMAN_GATE) — Rôle : fondateur
+2. O9 : diagnostiquer la stagnation `erddapTimestamp` (pipeline daily-copernicus vert mais observation figée) — Rôle : data
+3. O3 (suite) : hit-slop 24px AA sur liens footer/hero/nav déjà triés — Rôle : coding/ui
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-CONTROL-CHROME-20261207`
+- PR : #1650 (base `agent/coding/SARG-8H-TOUCH-TARGETS-20261207`)
+- Commit code : `b23e71f731f8973790bfe5e9d1946112dddb9536`
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · H5/H6 : rail Header MORT en mode world (P0, 6 domaines) — contrôles migrés dans la chrome carte + pill fraîcheur dé-rognée (PR #1649, empilée sur #1648)
 
 ### Travail effectué
