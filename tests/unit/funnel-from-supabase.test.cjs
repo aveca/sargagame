@@ -50,6 +50,41 @@ assert.equal(result.distinct_sessions_by_region.rivieramaya, 2)
 assert.equal(result.distinct_sessions_by_region.tulum, 1)
 assert.equal(result.distinct_sessions_by_host['sargassumcancun.com'], 2)
 
+// Qualification par source (SARG-8H) : les events modale portent params.source
+// (émis par openPremium(source)) ; la ventilation doit suivre les comptes
+// production uniquement, source absente → "(none)".
+assert.equal(result.by_source_modal['(none)'].opens, 1, 'sans source : 1 ouverture (none) sur le jeu historique')
+assert.equal(result.by_source_modal['(none)'].cta, 2, 'sans source : 2 clics CTA pass_cta (none)')
+const srcRows = [
+  { event: 'sg_premium_modal_open', island: 'MQ', params: { hostname: 'sargasses-martinique.com', source: 'gauge_card', d: '{"sid":"s1","region":"mq"}' } },
+  { event: 'sg_premium_modal_open', island: 'MQ', params: { hostname: 'sargasses-martinique.com', source: 'gauge_card', d: '{"sid":"s2","region":"mq"}' } },
+  { event: 'sg_premium_modal_cta', island: 'MQ', params: { hostname: 'sargasses-martinique.com', source: 'gauge_card', d: '{"sid":"s1","region":"mq"}' } },
+  { event: 'sg_premium_modal_open', island: 'MQ', params: { hostname: 'sargasses-martinique.com', source: 'forecast_lock', d: '{"sid":"s3","region":"mq"}' } },
+  { event: 'sg_premium_modal_open', island: 'MQ', params: { hostname: 'localhost', source: 'gauge_card', d: '{"sid":"s4","region":"mq"}' } },
+]
+const srcResult = computeFunnel(srcRows)
+assert.equal(srcResult.by_source_modal.gauge_card.opens, 2, 'gauge_card : 2 ouvertures production (le localhost est exclu)')
+assert.equal(srcResult.by_source_modal.gauge_card.cta, 1, 'gauge_card : 1 clic CTA')
+assert.equal(srcResult.by_source_modal.gauge_card.modal_to_cta, 50, 'gauge_card : modal_to_cta = 50%')
+assert.equal(srcResult.by_source_modal.forecast_lock.opens, 1, 'forecast_lock : 1 ouverture')
+assert.equal(srcResult.by_source_modal.forecast_lock.cta, 0, 'forecast_lock : 0 clic CTA')
+assert.equal(srcResult.by_source_modal.forecast_lock.modal_to_cta, 0, 'forecast_lock : modal_to_cta = 0%')
+
 console.log('PASS: checkout_started is counted as the cross-provider on-site funnel entry')
 console.log('PASS: domain aliases, region casing and embedded session payloads normalize correctly')
 console.log('PASS: funnel output exposes region, hostname and distinct-session dimensions')
+console.log('PASS: modal opens/CTAs ventilés par source (production uniquement, (none) si absente)')
+
+// Contrat d'émission côté app : sans source portée par l'événement, la
+// ventilation ci-dessus ne mesurerait que "(none)". Les deux sites
+// d'émission de sg_premium_modal_open doivent passer {source}.
+{
+  const fs2 = require('node:fs')
+  const path2 = require('node:path')
+  const appSrc = fs2.readFileSync(path2.join(__dirname, '../../src/Sargasses_PROD.jsx'), 'utf8')
+  assert.ok(appSrc.includes('track("sg_premium_modal_open",{source:s})'),
+    'openPremium doit émettre sg_premium_modal_open avec {source:s} (sinon ventilation aveugle)')
+  assert.ok(appSrc.includes('track("sg_premium_modal_open",{source:"gate_cb"})'),
+    'le chemin gate_cb doit émettre sg_premium_modal_open avec sa source')
+  console.log('PASS: émission app sg_premium_modal_open porte {source} aux deux sites (openPremium + gate_cb)')
+}
