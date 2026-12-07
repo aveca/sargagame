@@ -4,6 +4,15 @@
 > Priorit├® : P0 = critique, P1 = haute, P2 = moyenne, P3 = basse.
 > 1 agent = 1 t├óche ├á la fois. Toujours choisir la priorit├® la plus haute disponible.
 
+> **Règle de merge (2026-12-07 18:01 + 18:38, permanente) :** les mentions
+> historiques « RESTE : merge fondateur » / « merge = validation fondatrice »
+> dans les entrées ci-dessous sont **caducs** — un merge se fait quand tests +
+> CI sont verts sur le SHA exact, sans redemander (sauf périmètre HumanGate).
+> Les anciennes PR vertes (#1621, #1623, #1627) restent à **re-vérifier en CI
+> sur leur tête actuelle** avant tout merge — une CI verte de décembre ne
+> vaut plus. Ne pas réécrire l'historique ci-dessous : les entrées sont des
+> traces, la règle ci-dessus prime.
+>
 ---
 
 ## R├®cemment compl├®t├®

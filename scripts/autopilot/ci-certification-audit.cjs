@@ -203,13 +203,15 @@ function checkCertificationGate() {
     warnings.push('No certification test directory found');
   }
 
-  // 6. Check that PR workflow has certification check
-  var agentHandoff = checkWorkflow('agent-handoff.yml');
+  // 6. Check that PR workflow has certification check — the PR workflow
+  // is ci-tests.yml (agent-handoff.yml was deleted 2026-12-07: dead
+  // 4 h loop, no live agent execution).
+  var agentHandoff = checkWorkflow('ci-tests.yml');
 
   if (agentHandoff.indexOf('CHECK_certification_status.cjs') !== -1) {
-    passes.push('agent-handoff.yml: Runs certification check');
+    passes.push('ci-tests.yml: Runs certification check');
   } else {
-    warnings.push('agent-handoff.yml: No certification check in handoff flow');
+    warnings.push('ci-tests.yml: No certification check in PR flow');
   }
 
   // Output results
