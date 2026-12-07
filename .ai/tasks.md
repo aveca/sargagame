@@ -243,14 +243,12 @@
 - **Estimation** : 4h
 - **Statut** : [x] done — P2 (TASK-P2-001) — PR #1586 sur main, commit 9b0144b08, branche agent/coding/TASK-P2-001 push. Gate de ship vert : build exit 0, bundle 208.0 <= 210 Ko gzip, ux-smoke 4 tokens OK, npm test suites PASS, esbuild 6 fichiers OK. PremiumModal.jsx split en use-pay-gateway.js (doSubscribe/wallet), PayGatewayHandler (Apple/Google Pay + réassurance), PayErrorModal (présentationnel), CompareTable/CompareRow (brise import circulaire). Chemin argent additif uniquement, rollback ?flag=0, aucun changement prix/checkout/paiement/webhook.
 
-### TASK-P2-002 BCD reccurring ÔåÆ expose enti├¿rement
-- **Priorit├®** : P2
-- **R├┤le** : coding_agent
-- **Description** : Les plans `mol_b2b_plans()` dans `mollie-lib.php` ont les montants; il faut exposer le CTA sur `/pro/` + auto-├®mission token essai 30j.
+### TASK-P2-002 BCD recurring expose entièrement
+- **Priorité** : P2
+- **Rôle** : coding_agent
+- **Description** : Les plans `mol_b2b_plans()` dans `mollie-lib.php` ont les montants; il faut exposer le CTA sur `/pro/` + auto-émission token essai 30j.
 - **Estimation** : 4h
-- **Statut** : [~] TASK-P2-002 ÔÇö in_progress by coding_agent
-
-### TASK-P2-003 Pages d├®di├®e payment succ├¿s/erreur
+- **Statut** : [x] done — P2 (TASK-P2-002) — branche agent/coding/TASK-P2-002-b2b-recurring. Mollie CTAs pro_monthly (79€/mois) et brief_monthly (29€/mois) exposés sur /pro/ (FR/EN/ES), carte plan Brief ajoutée, section Essai 30 jours ajoutée avant FAQ, pricing-pay.js gère [data-plan] → mollie.php create_subscription. Tests unitaires b2b-recurring-cta.test.cjs créés et PASS. pro-self-serve.test.cjs mis à jour (essai 30j attendu). Gate de ship vert : build exit 0, bundle 208.0 <= 210 Ko gzip, ux-smoke 4 tokens OK, npm test suites PASS, esbuild OK, PHP lint OK.
 - **Priorit├®** : P2
 - **R├┤le** : coding_agent + UX_agent
 - **Description** : Aujourd'hui via query params; les pages d├®di├®es `/payement/good` et `/payment/error` seraient plus propres.
