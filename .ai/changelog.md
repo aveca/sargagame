@@ -14,6 +14,19 @@ Hauteurs 25/24/24/25px aux deux largeurs, ΔY = padding seul (boîtes de marge i
 
 ---
 
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O6 (périmètre libre) : homes secondaires RM/TUL avec <h1> + liens plages localisés (PR #1656, empilée sur #1655)
+
+### DÉFAUT MESURÉ (builds réels)
+Shells de langues secondaires sans entité ni maillage : RM `/en/` h1=0/34 hrefs (FAQ+hubs seuls), MQ `/en|es/` h1=0/17 hrefs — quand les pages plages de la langue existent (RM : 20 dossiers `dist/en/beaches/`).
+
+### CORRECTIF (fichier libre uniquement)
+Branche secondaire de `region-seo-pages.cjs` : le noscript est préfixé du `<h1>`/intro localisés déjà générés (`homeTitle`/`homeDesc` échappés) et de la liste complète des plages vers `${prefix}/${t.beachesDir}/${slug}/`. Preuve : RM /en/ h1=1, 20 liens valides, hrefs 34→54 ; TUL /en/ h1=1, 5 liens ; racines inchangées.
+
+### HORS PÉRIMÈTRE DOCUMENTÉ (verrou #1643)
+Shells MQ/GP produits par le plugin de `vite.config.js` (l.442/948-964) — preuve par marqueur injecté dans `public/en/index.html` puis écrasé au build. Même enrichissement à porter là-bas dès déverrouillage fondateur (O6-suite). Verrou `secondary-home-noscript.test.cjs` (mutation testée), suite 242/242, budgets verts. Reste : merge fondateur (HUMAN_GATE).
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O13 : sr-only régional localisé par lang — fini le <h1> FR sur les pages EN/ES (PR #1655, empilée sur #1654)
 
 ### DÉFAUT MESURÉ AU NAVIGATEUR (preview MQ)

@@ -40,6 +40,47 @@
 
 ---
 
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O6 (périmètre libre) : homes secondaires RM/TUL avec <h1> + liens plages localisés ; shells MQ/GP bloqués par le verrou #1643 (PR #1656, empilée sur #1655)
+
+### Travail effectué
+- **Résumé 1 ligne** : les noscripts des homes secondaires (branche préfixe de `region-seo-pages.cjs`) n'avaient ni `<h1>` ni liens plages — préfixés du h1/intro localisés déjà générés + liste complète des plages dans la langue ; shells MQ/GP prouvés produits par `vite.config.js` verrouillé (expérience marqueur), correctif équivalent tracé en O6-suite.
+- **Détails** :
+  - Mesures avant (builds réels) : RM `dist/en/index.html` h1=0/34 hrefs (racine ES h1=1/48) ; MQ `dist/en|es/index.html` h1=0/17 hrefs (racine FR h1=1/37).
+  - Producteurs identifiés : nouvelles régions → `emitLangPages` branche secondaire (`region-seo-pages.cjs` l.1520-1524, FAQ seule) ; MQ/GP → plugin `vite.config.js` (l.442 copie vers /en/, l.948-964 écrit dist/en/index.html depuis le tpl racine) — **verrouillé #1643**. Expérience marqueur : `<noscript>` injecté dans `public/en/index.html` → absent de `dist/en/index.html` après build (écrasé) ; source restaurée.
+  - Correctif libre : `homeIntro` = `<h1>{homeTitle}</h1><p>{homeDesc}</p>` (chaînes déjà générées ci-dessus, échappées) + liste plages `${prefix}/${t.beachesDir}/${slug}/` (motif existant l.819) préfixant le noscript secondaire. Branche primaire inchangée.
+  - Preuves builds : RM /en/ h1=1, 20 liens plages valides (dirs dist/en/beaches existants), hrefs 34→54, racine inchangée ; TUL /en/ h1=1, 5 liens ; MQ /en|es/ inchangés h1=0 (verrou).
+
+### Fichiers modifiés
+- `scripts/lib/region-seo-pages.cjs` — homeIntro localisé dans le noscript secondaire (+ commentaire de périmètre verrouillé)
+- `tests/unit/secondary-home-noscript.test.cjs` (NOUVEAU) — source + mutation testée
+
+### Tests réalisés
+- [x] node tests/unit/secondary-home-noscript.test.cjs → PASS (mutation retrait homeIntro → échec attendu, restauré → vert)
+- [x] node --check scripts/lib/region-seo-pages.cjs → 0
+- [x] Builds réels RM/TUL/MQ exit 0 + budgets verts (RM 209,6 Ko mesuré ; MQ/TUL budgets 0) + restauration données après chaque build
+- [x] Mesures statiques des shells générés (h1/hrefs/liens plages) RM/TUL/MQ — tableau dans la PR
+- [x] node scripts/run-tests.cjs → 242/242 OK (dist MQ final)
+- [x] ux-smoke.mjs → 4 tokens OK
+- [x] git diff --check → exit 0
+
+### Problèmes restants
+- [ ] O6-suite (BLOQUÉ verrou #1643) : shells MQ/GP /en|es/ sans h1 ni liens plages — producteur `vite.config.js` l.442/948-964 ; appliquer le même enrichissement dès déverrouillage fondateur — sévérité moyenne (SEO FR/EN/ES du domaine historique)
+- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
+- [ ] Marge budget gzip MQ mince (215035/215040 o)
+- [ ] Qualification des `modalOpens` non attribuable (mesure) — instrumentation à concevoir avec preuve
+
+### Prochaine action recommandée
+1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654/#1655/#1656 + #1645 (HUMAN_GATE) — Rôle : fondateur
+2. Déverrouiller (ou autoriser une exception bornée sur) le plugin SEO de `vite.config.js` pour traiter O6-suite MQ/GP — Rôle : fondateur
+3. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-SECONDARY-HOME-SEO-20261207`
+- PR : #1656 (base `agent/coding/SARG-8H-SRONLY-LOCALE-20261207`)
+- Commit code : `54ce2bc0adae1a21677ec869fc046c3bd06e0501`
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O13 : sr-only régional localisé par lang — fini le <h1> FR sur les pages EN/ES (PR #1655, empilée sur #1654)
 
 ### Travail effectué
