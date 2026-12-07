@@ -74,6 +74,45 @@
 - PR : nouvelle PR à créer (supersède #1672, elle-même rebase de #1671)
 - Commit head : `278a2dce7cf2a0c5ea25d08359f7034ac46ed302` (fix local ; contenus identiques aux commits distants poussés via API)
 
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · OPENCODE-SARGAGAME-CONTINUOUS-20261207 §3 · Prévisions : verdict daté ≠ recommandation (PR indépendante sur main, verrou muse 20261207-previsions-verdict)
+
+### Travail effectué
+- **Résumé 1 ligne** : en état daté (12-36 h), la fiche complète et les recos hero/strip présentaient encore verdict+score comme actuels — désormais « À vérifier » sans score, et recos coupées hors observation <12 h.
+- **Détails** :
+  - Diagnostic : prod à 35,6 h — ChasseDetail (pin) suspend honnêtement ; BeachSheetComic (fiche complète) gardait titre recommandation + badge « Vas-y » + blob score en daté ; HeroReco/DailyRecoStrip sans aucun gate d'âge (verdicts « Propre et stable », « meilleure option du jour », count-up du score).
+  - Correctif : `datedNoTerrain` → titre/badge/suffixe « À vérifier / pas une confirmation actuelle », `hasScore` current-only ; HeroReco+DailyRecoStrip `return null` hors `satelliteVerdictFreshness().state==="current"` (import du prédicat partagé). Terrain récent et fraîcheur <12 h inchangés ; seuils 12h/36h/900min intacts.
+  - Coordination Muse : `.ai/muse/` lu (contrat v1.0 mergé #1669), verrou déposé dans `agents/locks.md`, correctif Muse #1673 (landing /previsions/) déjà sur main sans recouvrement de zones.
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — gardes daté/current (fiche + HeroReco + DailyRecoStrip) + import prédicat
+- `tests/unit/beach-sheet-satellite-freshness.test.cjs` — score current-only + pins daté/reco
+- `tests/unit/beach-sheet-dated-verdict.test.cjs` — bac runtime aligné (titre daté, stub datedNoTerrain)
+- `agents/locks.md` — verrou 20261207-previsions-verdict
+- `.ai/tasks.md` / `.ai/changelog.md` / `.ai/current_state.md` — mémoire
+
+### Tests réalisés
+- [x] Sondes navigateur prod (35,6 h : ChasseDetail honnête) + locales interceptées 35h/2h après correctif (35h: À vérifier sans score · 2h: score frais présent)
+- [x] node tests/unit/beach-sheet-dated-verdict.test.cjs → PASS (mutation datedNoTerrain → échec attendu, restauré → vert)
+- [x] node tests/unit/beach-sheet-satellite-freshness.test.cjs → PASS
+- [x] npm run build → exit 0 · budget 213697/215040 o · ux-smoke 4 tokens OK
+- [x] node scripts/run-tests.cjs → 241/241 OK
+
+### Problèmes restants
+- [ ] Merge fondateur de cette PR (+ pile/#1666/#1667/#1668) — HUMAN_GATE, aucune fusion de ma part — sévérité haute
+- [ ] Cron UX daily 00:00Z : observer le premier run schedule post-#1670 (script trouvé, rapport, envoi journalisé, données qui repartent) — sévérité moyenne
+- [ ] Bridge Factory :4187 + tâches FactoryV3-* (opérateur, runbook mergé) — sévérité haute
+
+### Prochaine action recommandée
+1. Vérifier le run Daily Copernicus de 00:00Z (step UX daily) dès déclenchement — Rôle : coding/QA
+2. Décision fondatrice de merge (cette PR peut passer seule, CI verte requise) — Rôle : fondateur
+3. Réarmement machine Factory selon runbook — Rôle : opérateur
+
+### Branche / PR
+- Branche : `agent/coding/SARG-PREVISIONS-VERDICT-20261207` (base `origin/main@d51a522f0`)
+- PR : indépendante sur `main` · Verrou : `20261207-previsions-verdict`
+
+---
+
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
 ### Travail effectué
