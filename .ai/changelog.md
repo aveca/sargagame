@@ -1,3 +1,19 @@
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O3 (hit-slop) : liens de nav 14-21px portés à ≥24px WCAG 2.5.8 sans déplacement (PR #1652, empilée sur #1651)
+
+### MESURÉ AU NAVIGATEUR (preview local MQ, 320/390) — surfaces non exemptées sous le plancher AA 24px
+`.foot-nav a` 21px (legal 20px) sur /fiabilite/ · `.hh-foot a` 14px (hero) · `.sg-sr-art nav a` 19px (articles /conditions/ et /plages/).
+
+### CORRECTIF (padding-block compensé par marges négatives, layout inchangé)
+- `reliability-page.cjs` : `.foot-nav a` +2/-2px → 25px (legal 24px)
+- `HomeHeroV2.jsx` : `.hh-foot a` +5/-5px → 24px
+- `sg-a11y-boost.css` : `.sg-sr-art nav a` +3/-3px → 25px
+Exemptions inline préservées (`.foot-co a`, `.sg-sr-art a` hors nav, lien cookie) — vérifiées inchangées au navigateur et verrouillées par test.
+
+### PREUVE APRÈS
+Hauteurs 25/24/24/25px aux deux largeurs, ΔY = padding seul (boîtes de marge identiques), paragraphes FAQ inchangés. Gate : suite 240/240 (nouveau `touch-targets-hit-slop.test.cjs`, mutation testée) · builds ×3 · budgets 209,9/209,7/209,1 (inchangés) · smoke 4 tokens. Reste : merge fondateur (HUMAN_GATE).
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O9 (captage) : le grid ERDDAP du jour n'existe pas à 15:55Z — cron 21:05Z ajouté (PR #1651, empilée sur #1650)
 
 ### DIAGNOSTIC MESURÉ (2026-12-07T15:55Z, 6 domaines)
