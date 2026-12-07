@@ -1,3 +1,43 @@
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · Topbar mobile : recherche carte restaurée (pill fraîcheur plafonnée 170px ≤430px) (PR #1660, empilée sur #1659)
+
+### Travail effectué
+- **Résumé 1 ligne** : à 320px l'input de recherche carte mesurait 0px (40px à 390) — la pill fraîcheur 259px en `flex-shrink:0` monopolisait la rangée ; plafond 170px + label ellipsis ≤430px (âge masqué ≤360px, répété dans la jauge) → recherche 59/99/129/169px à 320/360/390/430.
+- **Détails** :
+  - Diagnostic en deux temps : styles calculés corrects (`flex-shrink:1` appliqué après première passe CSS) mais **aucun effet** — sans plafond, la somme des bases tient dans le conteneur (259+16 < 288 à 320), le flex n'a aucune raison de céder de la place à la recherche en `flex-basis:0`. Le plafond explicite est le mécanisme, pas le shrink seul.
+  - Correctif : classes `sg-freshpill`/`sg-freshlbl`/`sg-freshage` (hooks JSX) + media ≤430px (plafond 170 + label ellipsis, pastille/âge fixes) et ≤360px (âge masqué — répété dans la carte jauge). Desktop >430px inchangé. Choix 170px arbitré à la capture (150px → label « S… » illisible ; 170px → « SATELLITE EN RETA… »).
+  - Bug propre évité cette fois : marge budget MQ à 21 o après hooks (+46c JS) — vérifiée par build à chaque étape.
+
+### Fichiers modifiés
+- `src/WorldMapView.jsx` — classes `sg-freshpill`/`sg-freshlbl`/`sg-freshage` sur la pill fraîcheur
+- `src/app-runtime.css` — media ≤430px (plafond+ellipsis) et ≤360px (âge masqué)
+- `tests/unit/touch-targets-hit-slop.test.cjs` — §4 topbar (mutation testée)
+
+### Tests réalisés
+- [x] Navigateur (preview MQ rebuild) avant/après : input recherche 0/10/40/80px → 59/99/129/169px à 320/360/390/430 ; captures topbar-320 (avant/après : placeholder « Chercher… » lisible, label tronqué proprement)
+- [x] Mutation §4 : pill de nouveau rigide (sans plafond) → échec attendu ; restauré → vert
+- [x] node scripts/run-tests.cjs → 242/242 OK
+- [x] builds ×3 exit 0 — budgets MQ 215019/215040 o (marge 21 o) / FL / TUL verts
+- [x] ux-smoke.mjs → 4 tokens OK
+- [x] git diff --check → exit 0
+
+### Problèmes restants
+- [ ] Lecture de `by_source_modal` réelle après merge (fenêtre 28 j) : choisir LA surface d'ouverture à corriger — sévérité haute (conversion)
+- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
+- [ ] O6-suite (BLOQUÉ verrou #1643) : shells MQ/GP /en|es/ sans h1/liens
+- [ ] Marge budget gzip MQ mince (21 o) : tout ajout eager doit être compensé
+
+### Prochaine action recommandée
+1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654/#1655/#1656/#1657/#1658/#1659/#1660 + #1645 (HUMAN_GATE) — Rôle : fondateur
+2. Après merge + 1 run funnel : lire `by_source_modal`, choisir LA surface d'ouverture à corriger (une seule) — Rôle : coding/growth
+3. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-TOPBAR-SEARCH-20261207`
+- PR : #1660 (base `agent/coding/SARG-8H-MODAL-SOURCE-20261207`)
+- Commit code : `7700f9756eaa882a13d44e665bf2eace37af9fc5`
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · Qualification modale : ventilation par source dans funnel-from-supabase (PR #1659, empilée sur #1658)
 
 ### Travail effectué
