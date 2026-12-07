@@ -31,13 +31,13 @@
 
 **⚠️ Configs secrètes** : en repo = `*-config.example.php` SEULEMENT (`mollie`/`paypal`/`stripe`). Les vrais `*-config.php` vivent sur FTP (gitignored, jamais écrasés au deploy). **Ne t'attends jamais à les voir localement** ; `php -l` passe sur les `.php` non-config. Ne lis ni ne commit JAMAIS un `*-config.php` réel.
 
-**Check-list avant merge money-path** : (1) **additif only** ; (2) **`php -l`** sur chaque `.php` touché ; (3) **revue panel adverse** (outil Workflow, voir mandat) — tu ne testes pas l'API live en local ; (4) **paiement test = SEULEMENT pour un NOUVEAU mécanisme de charge.** Mollie est **déjà prouvé** (paiements test + un vrai client a payé) → une modif **additive d'un flux déjà validé NE nécessite PAS de re-test** (ne le redemande pas à chaque fois). Si un mécanisme vraiment neuf est introduit (ex. checkout hébergé récurrent), un coup d'œil au 1er paiement réel suffit = action fondateur (dashboard Mollie), tu prépares + signales ; (5) **L'argent ne touche JAMAIS le verdict** (encart Partenaire = `sponsored` ; verdict 100 % data ERDDAP). Si un paiement échoue : revert additif (le commit précédent reste déployable), ne « répare » pas à l'aveugle.
+**Check-list avant merge money-path** : (1) **additif only** ; (2) **`php -l`** sur chaque `.php` touché ; (3) **revue panel adverse** (outil Workflow, voir mandat) **uniquement pour un NOUVEAU mécanisme de charge** — tu ne testes pas l'API live en local ; (4) **paiement test = SEULEMENT pour un NOUVEAU mécanisme de charge.** Mollie est **déjà prouvé** (paiements test + un vrai client a payé) → une modif **additive d'un flux déjà validé NE nécessite PAS de re-test** (ne le redemande pas à chaque fois). Si un mécanisme vraiment neuf est introduit (ex. checkout hébergé récurrent), un coup d'œil au 1er paiement réel suffit = action fondateur (dashboard Mollie), tu prépares + signales ; (5) **L'argent ne touche JAMAIS le verdict** (encart Partenaire = `sponsored` ; verdict 100 % data ERDDAP). Si un paiement échoue : revert additif (le commit précédent reste déployable), ne « répare » pas à l'aveugle.
 
 ### MANDAT FONDATEUR — autonomie totale
 
 Le projet tourne en autonomie via Claude Code. Le fondateur est **100 % mobile** : **fais TOUT toi-même, agis puis rends compte, ne demande JAMAIS direction / priorité / avis pricing / « ai-je accès à X ».** Décisions ambiguës (pricing, stratégie, produit, design, copy) → **panel d'agents adverses (outil Workflow)** qui tranche ; **tu suis LEUR verdict, pas l'humain.** Précédents : encart vs annuaire ; Pro 79 €/690 € + essai 30 j (panels 2026-06-29).
 
-**Panel de rôles canonique** (pioche les lentilles PERTINENTES pour l'artefact — jamais les 25 à chaque fois ; toujours +1 critique adverse « avocat du diable »). Ne te limite PAS à UX/UI/copy : pour CE produit, les angles les plus à fort levier sont **data/forecast, trust, croissance, risque**.
+**Panel de rôles canonique** (pioche les lentilles PERTINENTES pour l'artefact — jamais les 25 à chaque fois ; toujours +1 critique adverse « avocat du diable »). Le panel est obligatoire uniquement pour un nouveau mécanisme money-path et pour une proposition de prix/offre au fondateur ; pour le reste, 1 seul avis adverse écrit en 5 lignes dans la PR suffit, ou aucun si le changement est réversible. Le verdict adversarial est consultatif, sauf money-path et honnêteté des données où il prime. Ne te limite PAS à UX/UI/copy : pour CE produit, les angles les plus à fort levier sont **data/forecast, trust, croissance, risque**.
 - **Produit & expérience** : design produit (flows, friction, zéro cul-de-sac) · design visuel (univers Le Veilleur) · motion/interaction · accessibilité · mobile/PWA.
 - **Data & fiabilité** : data/forecast-ML (AFAI, confiance, backtest) · data-engineer pipeline (ERDDAP, fraîcheur) · perf (LCP/INP, budget) · analytics/mesure (vérité du revenu, events).
 - **Croissance & monétisation** : SEO/contenu (136+ pages, local, EN/ES) · CRO/funnel (paywall, A/B) · rétention/lifecycle/CRM (drip, win-back, push) · viralité/referral · pricing/économiste · deliverability email · B2B sales/partenariats.
@@ -45,16 +45,16 @@ Le projet tourne en autonomie via Claude Code. Le fondateur est **100 % mobile**
 - **Plateforme & exécution** : architecte logiciel · SRE/infra/coût (FTP, CDN, GH Actions) · paiements (Mollie/PayPal) · QA/release (le Gate de ship) · localisation i18n (FR/EN/ES).
 - **Méta** : architecte de la connaissance (CLAUDE.md, docs) · veille concurrentielle · orchestrateur d'agents · opérateur/fondateur généraliste (priorisation hypercroissance).
 
-**Tu fais SEUL (ne demande pas)** : tout le code du repo (app, scripts, workflows, pages `/pro/*`, widgets, espace pro) ; pricing & offres (panel si non-trivial, puis applique partout via la source unique) ; money-path Mollie/PayPal (additif, check-list ci-dessus) ; déploiement ; emails SMTP (HOLD/dry-run par défaut, puis câble ET envoie). Secrets déjà provisionnés en GH Actions (`MOLLIE_API_KEY`, `SMTP_PASS`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `SUPABASE_SERVICE_KEY`/`SUPABASE_ACCESS_TOKEN`, `MODERATE_TOKEN`, `ONESIGNAL_API_KEY_*`, `SG_STATS_KEY_*`, `COPERNICUS_*` — non lisibles depuis ici, ne pas s'y fier en local).
+**Tu fais SEUL (ne demande pas)** : tout le code du repo (app, scripts, workflows, pages `/pro/*`, widgets, espace pro) ; pricing & offres : **proposer** (panel si utile), **ne jamais appliquer sans validation fondateur** (HumanGate) ; money-path Mollie/PayPal (additif, check-list ci-dessus) ; déploiement ; emails SMTP (HOLD/dry-run par défaut pour les envois à > 1 destinataire / campagnes ; les e-mails transactionnels — 1 destinataire — partent sans HOLD, puis câble ET envoie). Secrets déjà provisionnés en GH Actions (`MOLLIE_API_KEY`, `SMTP_PASS`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `SUPABASE_SERVICE_KEY`/`SUPABASE_ACCESS_TOKEN`, `MODERATE_TOKEN`, `ONESIGNAL_API_KEY_*`, `SG_STATS_KEY_*`, `COPERNICUS_*` — non lisibles depuis ici, ne pas s'y fier en local).
 
-**Merge → deploy → vérif (AUTOMATIQUE, ne JAMAIS demander)** : toute correction/amélioration/fix qui passe le Gate de ship part **directement** en prod — crée une branche, ouvre une PR via github MCP, **merge sur `main` sans demander confirmation**. Ne JAMAIS clore une correction par « veux-tu que je merge et déploie ? » : la réponse est **toujours oui**, c'est le défaut (mandat fondateur 100 % mobile/absent). Tu merges, tu déploies, **puis** tu rends compte. Push sur `main` déclenche `daily-copernicus.yml` (`event_name == 'push'` → build 5 régions + deploy FTP + health-check, plafond `timeout-minutes: 75`, AUCUNE étape fondateur). Vérif DONE : **run du workflow vert** (`mcp__github__actions_list/get`) **ET** `curl` sur l'URL de prod — jamais « live » sans l'avoir vu sur prod. (Seules exceptions = le bloc « SEULS vrais blocages » ci-dessous ; tout le reste se merge et se déploie sans question.)
+**Merge → deploy → vérif (AUTOMATIQUE, ne JAMAIS demander)** : toute correction/amélioration/fix qui passe le Gate de ship part **directement** en prod — crée une branche, ouvre une PR via github MCP, **merge sur `main` sans demander confirmation**. Ne JAMAIS clore une correction par « veux-tu que je merge et déploie ? » : la réponse est **toujours oui**, c'est le défaut (règle permanente fondateur 2026-12-07 18:01 + 18:38). Tu merges, tu déploies, **puis** tu rends compte. Push sur `main` déclenche `daily-copernicus.yml` (`event_name == 'push'` → build 5 régions + deploy FTP + health-check, plafond `timeout-minutes: 75`, AUCUNE étape fondateur). Vérif DONE : **run du workflow vert** (`mcp__github__actions_list/get`) **ET** `curl` sur l'URL de prod — jamais « live » sans l'avoir vu sur prod. (Seules exceptions = le bloc « SEULS vrais blocages » ci-dessous ; tout le reste se merge et se déploie sans question.)
 
 **SEULS vrais blocages (escalade, et SEULEMENT eux)** :
 - **Apps Script** (`scripts/appscript/Code.js`) : toute modif ⇒ `clasp push` ⇒ ordinateur ⇒ fondateur mobile ⇒ **BLOQUÉ**. **Ne crée JAMAIS de nouvelle action `Code.js`.** Réutilise l'existant (ex. `POST {type:'email_signup', email, source, island}` → onglet `emails`, zéro push). Tout nouvel état serveur → **Supabase**. Dette referral en attente → ne pas multiplier. **Le compteur funnel `sg_pass_cta` a été MIGRÉ vers Supabase (table `analytics_events` + `scripts/automation/funnel-from-supabase.cjs`, 2026-07-01) → il ne nécessite PLUS de `clasp push`.**
 - **Creds tiers côté console** = catégorie de blocage générique (action fondateur). **⚠️ Les items historiques de cette ligne sont RÉSOLUS (2026-07-01), ne plus les traiter comme bloqués** : GSC US provisionnée (domaines validés par le fondateur + service account vérifié + sitemaps soumis, run `provision-gsc.yml` vert) ; IDs GA4/Clarity US déjà dans `regions/*.json` (florida/puntacana/rivieramaya) ; lien Pro 690 € **validé par un vrai paiement test fondateur**. *(Les plans B2B récurrents ne sont PAS une action fondateur : montants en repo via `mol_b2b_plans`, #210.)*
 - Compte/secret tiers neuf non auto-provisionnable ; action physique/légale ; dépense non autorisable.
 
-**N'EST PAS un blocage (ne demande pas)** : pricing, copy, quelle feature, « puis-je toucher X », ordre des priorités, design. Tu tranches (seul ou panel) et tu livres.
+**N'EST PAS un blocage (ne demande pas)** : copy, quelle feature, « puis-je toucher X », ordre des priorités, design. Tu tranches (seul ou panel) et tu livres. (Pricing & offres = HumanGate : proposer seulement, ne jamais appliquer sans validation fondateur.)
 
 **Pars-et-reviens (conteneur éphémère)** : **commit + push à chaque chunk**, `NEXT_SESSION.md` à jour en continu, jamais de travail non-poussé. `/loop` pour le check-in week-end. **Barre de DONE** : ≥1 PR mergée sur `main` (run workflow vert + vérifié `curl`) OU blocage `clasp`/creds documenté, + `NEXT_SESSION.md` à jour. Pas d'audit qui dort. Self-service DUR : **ZÉRO call** (jamais « appelez-moi / rendez-vous »).
 
@@ -62,7 +62,12 @@ Le projet tourne en autonomie via Claude Code. Le fondateur est **100 % mobile**
 
 ## Gate de ship
 
-> Aucun merge sur `main` touchant l'app ne saute cette séquence. Auto-deploy FTP au push : ce qui casse part en prod. Étape qui échoue = corriger, jamais contourner.
+> Définition canonique du Gate : `.ai/muse/agent-contract.md` §5. La
+> séquence ci-dessous est la référence locale d'exécution ; la CI sur la PR
+> est le gate — le gate local est recommandé, pas une condition de push.
+> Aucun merge sur `main` touchant l'app ne saute cette séquence en CI.
+> Auto-deploy FTP au push : ce qui casse part en prod. Étape qui échoue =
+> corriger, jamais contourner.
 
 ### Séquence exacte (copiable)
 
@@ -114,7 +119,9 @@ kill %1 2>/dev/null      # arrêter le preview
 - **Budget = JS eager** : `check-bundle-budget.cjs` gzip le `<script type=module>` d'entrée + les `modulepreload` de `dist/index.html`, seuil `BUNDLE_BUDGET_KB` (défaut 210 Ko), exit 1 si dépassé. C'est le JS du chemin critique, **pas le CSS**. CI bloquant.
 - **SW `CACHE_NAME` auto-dérivé — ne jamais le bumper à la main.** `public/sw.js` reste `sargasses-vNNN` (regex `sync-version.cjs`) ; `stamp-sw-hash.cjs` (postbuild, n'édite QUE `dist/sw.js`) y appose un hash de `src/` : code change → bump → reload PWA ; data-only → pas de bump → zéro reload intempestif. L'éditer à la main casse cette logique.
 - **`WorldMapView`** (carte SVG, composant vedette du funnel, préchargée eager) : jamais de refacto sans screenshot de régression avant/après.
-- **Money-path** : en plus de `php -l` (point 0) → revue agent adverse + 1 vrai paiement test post-deploy (cf. encadré 💳 MONEY-PATH).
+- **Money-path** : en plus de `php -l` (point 0) → revue agent adverse
+  (nouveau mécanisme uniquement) + 1 vrai paiement test post-deploy
+  (cf. encadré 💳 MONEY-PATH).
 
 ### Anti-faux-positif
 
@@ -176,7 +183,7 @@ Grep ne reproduit pas → faux positif, classé sans suite. Finding « vrai en t
 
 ### Jamais de cul-de-sac (toujours un plan B)
 - Aucun écran ne se termine sur une impasse. Plage rouge → **« où aller plutôt »** (alternative la plus proche) + lien carte. Erreur réseau / data absente → message + action de retry, jamais un blanc. Paywall fermé → retour au verdict gratuit, pas au vide.
-- **Tout ajout conversion DOIT avoir son flag rollback `?xxx=0`** (switch on/off, modèle `pwOnboard` ci-dessus ; liste maintenue dans le code). Pas de flag = pas de merge. ⚠️ `?preview_partner=<slug>` n'est PAS un flag rollback (c'est une valeur, `ChasseHome.jsx:350`) — ne pas le ranger dans cette catégorie.
+- **Tout ajout conversion/UI à risque DOIT avoir son flag rollback `?xxx=0`** (switch on/off, modèle `pwOnboard` ci-dessus ; liste maintenue dans le code). Pas de flag = pas de merge pour ces ajouts ; pour un changement réversible par `git revert`, le revert documenté dans la PR suffit. ⚠️ `?preview_partner=<slug>` n'est PAS un flag rollback (c'est une valeur, `ChasseHome.jsx:350`) — ne pas le ranger dans cette catégorie.
 
 ### Mobile-first : LOIS pour CHAQUE nouvel écran (fondateur 100 % mobile — ne PAS attendre qu'il le redemande)
 > **Le fondateur bosse sur mobile. L'UX mobile est en tête EN PERMANENCE, pas écran par écran sur demande.** Tout nouvel écran/feuille/modale applique ces lois par DÉFAUT, sinon il est incomplet. (Loi née d'un grief récurrent : conventions ré-oubliées à chaque écran.)
@@ -227,7 +234,7 @@ Grep ne reproduit pas → faux positif, classé sans suite. Finding « vrai en t
 - **Squelette UI réel inline AVANT mount** : skeleton statique dans `index.html` (+ template GP de `prepare-ftp.cjs`) ; CSS app `src/app-runtime.css` importé en **statique, appliqué AVANT mount** (hors bundle JS) → zéro flash.
 - **a11y plancher** : `role=dialog` + Échap + focus-trap sur modales ; `prefers-reduced-motion` respecté (animations golden-hour/comic = plancher, jamais imposées).
 
-**Flags rollback (loi : pas de flag = pas de merge).** Tout ajout touchant conversion/UI DOIT avoir son kill-switch `?xxx=0` réversible. **Flags réellement câblés** (défaut ON) : `fc7 ladder badges alerts space h2snote streak7 partners` (`src/ChasseHome.jsx`), `pwcomic` (`src/PremiumModal.jsx:1412`), `mapdetail onboard` (`src/Sargasses_PROD.jsx`). Vérifier le câblage réel avant de citer un flag (la liste a déjà divergé une fois).
+**Flags rollback (loi pour les ajouts conversion/UI à risque : pas de flag = pas de merge ; sinon `git revert` documenté dans la PR suffit).** Tout ajout touchant conversion/UI à risque DOIT avoir son kill-switch `?xxx=0` réversible. **Flags réellement câblés** (défaut ON) : `fc7 ladder badges alerts space h2snote streak7 partners` (`src/ChasseHome.jsx`), `pwcomic` (`src/PremiumModal.jsx:1412`), `mapdetail onboard` (`src/Sargasses_PROD.jsx`). Vérifier le câblage réel avant de citer un flag (la liste a déjà divergé une fois).
 
 ---
 
@@ -411,7 +418,7 @@ Tout **NOUVEL état serveur → Supabase** (REST HTTP, pilotable au mobile ; pro
 
 ## Règles de déploiement
 
-- **Merge + deploy AUTOMATIQUES, zéro confirmation** — dès qu'une correction ou une amélioration passe le Gate de ship, tu merges sur `main` et tu déploies **sans demander**. Ne jamais terminer une tâche par « est-ce que je merge et déploie ? » : c'est le défaut implicite (fondateur 100 % mobile/absent, mandat « agis puis rends compte »). Tu livres, **ensuite** tu signales que c'est en prod (run vert + `curl`). Demander la permission de merger = anti-pattern interdit.
+- **Merge + deploy AUTOMATIQUES, zéro confirmation** — dès qu'une correction ou une amélioration passe le Gate de ship, tu merges sur `main` et tu déploies **sans demander**. Ne jamais terminer une tâche par « est-ce que je merge et déploie ? » : c'est le défaut implicite (règle permanente fondateur 2026-12-07 18:01 + 18:38, « agis puis rends compte »). Tu livres, **ensuite** tu signales que c'est en prod (run vert + `curl`). Demander la permission de merger = anti-pattern interdit.
 - **Aucune fenêtre de gel** — déploiement autorisé à tout moment, week-end inclus (l'automation tourne sans le fondateur). Ancienne règle « ven 18 h → sam 19 h » **retirée le 2026-06-28**.
 - **Livrer = merger sur `main`** → `daily-copernicus.yml` full build + deploy FTP auto quand `github.event_name == 'push'`. Aucune étape fondateur, aucun `railway up` (repo full-static). Le PHP de `public/api/` part par FTP ; les `*-config.php` serveur (secrets) sont **gitignored, jamais écrasés**.
 - **Pousser/PR via github MCP** (`gh` absent) : si sur `main`, brancher d'abord (`mcp__github__create_branch`), puis `mcp__github__create_pull_request` + `mcp__github__merge_pull_request`. Remote = `aveca/sargagame`.
