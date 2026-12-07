@@ -88,6 +88,7 @@ function computeFunnel(rows) {
 
   const byRegion = {}
   const byHost = {}
+  const bySourceModal = {}
   const unverifiedByRegion = {}
   const sessionsByRegion = {}
   const observedSessionsByRegion = {}
@@ -127,6 +128,18 @@ function computeFunnel(rows) {
     }
 
     counts[evt]++
+    // Qualification des ouvertures modale par source (SARG-8H) : les events
+    // premium_modal_open/cta et pass_cta portent params.source (émis par
+    // openPremium(source) côté app). Le dénominateur global mélange
+    // exposition auto (locks, teasers) et intention — la ventilation par
+    // source rend le taux modal→cta lisible par surface. Production only
+    // (même gate que counts ci-dessus) ; source absente → "(none)".
+    if (evt === 'premium_modal_open' || evt === 'premium_modal_cta' || evt === 'pass_cta') {
+      const srcKey = typeof params.source === 'string' && params.source ? params.source : '(none)'
+      bySourceModal[srcKey] = bySourceModal[srcKey] || { opens: 0, cta: 0 }
+      if (evt === 'premium_modal_open') bySourceModal[srcKey].opens++
+      else bySourceModal[srcKey].cta++
+    }
     byRegion[region] = byRegion[region] || {}
     byRegion[region][evt] = (byRegion[region][evt] || 0) + 1
     if (host) {
@@ -180,6 +193,9 @@ function computeFunnel(rows) {
     by_region: byRegion,
     by_island: byIsland,
     by_host: byHost,
+    by_source_modal: Object.fromEntries(
+      Object.entries(bySourceModal).map(([s, v]) => [s, { opens: v.opens, cta: v.cta, modal_to_cta: v.opens > 0 ? pct(v.cta, v.opens) : null }])
+    ),
     unverified_by_region: unverifiedByRegion,
     unverified_by_island: unverifiedByIsland,
     distinct_sessions_by_region: distinctSessionsByRegion,
@@ -210,6 +226,9 @@ async function main() {
   console.log(`[funnel] ${DAYS}j · ${rows.length} events`)
   console.log('[funnel] counts:', JSON.stringify(funnel.counts))
   console.log('[funnel] rates :', JSON.stringify(funnel.rates))
+  for (const [s, v] of Object.entries(funnel.by_source_modal || {}).sort((a, b) => b[1].opens - a[1].opens)) {
+    console.log(`[funnel] modal source=${s} opens=${v.opens} cta=${v.cta} modal_to_cta=${v.modal_to_cta}`)
+  }
 }
 
 if (require.main === module) {
