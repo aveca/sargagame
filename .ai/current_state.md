@@ -8,7 +8,7 @@
   - Correctif H6 : `worldMapLive` (showArchipel + monde + hors view3d) masque les wrappers Header (l.14572) et recherche basse (l.14633) via `display:none` (plus de focusables invisibles au Tab) ; props transmises à `LazyWorldMapView` (onIslandChange même handler que le rail hors nouvelles régions, onLangToggle=toggleLang, langNext même formule que le rail, onThemeToggle=toggleTheme) ; rendus gatés `rootMode && prop` : segment MQ/GP à gauche de la rangée cluster (même top inset+62, cibles 44px, `aria-pressed`, track `sg_island_switch` conservé), stickers thème + langue dans le cluster. Thème masqué ≤360px par CSS (chevauchement segment mesuré ~8px à 320px).
   - BUG PROPRE TROUVÉ À LA CAPTURE ET CORRIGÉ : l'or de l'île active ne s'affichait pas (fond inline strippé par le skin `.sg-onink-scope button{background:unset!important}`) → `.sg-mapisl` triple-classe `!important` (+ verrou §9).
   - Correctif H5 conservé tel quel (pill `.sg-live` hors flux du rail, doublon compte ≤360px, réserve 52px supprimée) : effet visible dans les VUES SANS CARTE où le Header reste rendu ; en mode world la fraîcheur est portée par la pill carte. Portée énoncée honnêtement dans la PR — H5 seul n'avait aucun effet visible en mode world.
-  - Mode contrôle `?map_world=0` : `ArchipelView.jsx` est un stub de 100 lignes SANS `return` sur `main` (commit amont aca95d353) → React tombe sur le fallback guidé, rail couvert aussi. Préexistant, inchangé par cette PR → opportunité O12.
+  - Mode contrôle `?map_world=0` : même cause racine — l'`ArchipelView` INTERNE (`Sargasses_PROD.jsx` l.11574) est `position:fixed;inset:0;zIndex:1006` fond opaque, donc au-dessus du rail z700 (mesuré : clics bloqués, carte guide sur la bande haute). Préexistant, inchangé par cette PR → opportunité O12. (Correction du diagnostic initial : `src/ArchipelView.jsx`, stub de 100 lignes sans `return`, n'est importé NULLE PART — code mort inerte, piège à confusion, pas la cause.)
 
 ### Fichiers modifiés
 - `src/Sargasses_PROD.jsx` — `MAPCHROME_OFF`/`worldMapLive`, masquage wrappers Header + recherche basse en mode world, props H6 vers `LazyWorldMapView`, classe `sg-util-acct` (H5)
@@ -28,7 +28,7 @@
 - [ ] php -l : aucun `.php` touché (N/A)
 
 ### Problèmes restants
-- [ ] O12 : mode contrôle cassé en amont (`ArchipelView.jsx` stub sans return, `main`) + pill « prochaine plage » z710 (`nextSuggestion`) sous la carte en mode world — même famille, cycles dédiés — sévérité moyenne (contrôle = rollback path)
+- [ ] O12 : rail mort aussi en mode contrôle (ArchipelView interne fixed z1006 opaque, `Sargasses_PROD.jsx` l.11574) + pill « prochaine plage » z710 (`nextSuggestion`) sous la carte en mode world + stub mort `src/ArchipelView.jsx` jamais importé à retirer — même famille, cycle dédié — sévérité moyenne (contrôle = rollback path)
 - [ ] O8 : double `<h1>` applicatif sur `/alertes/` (panneau Veilleur) — préexistant — sévérité basse
 - [ ] O3 : cibles tactiles < 44 px restantes (liens inline exemptés WCAG triés ; footer/hero/nav en file) — sévérité moyenne
 - [ ] O6/O7 : maillage interne homes EN/ES ; pages `/en/*` `/es/*` du domaine MQ sans SSR éditorial — sévérité basse (SEO)
@@ -37,7 +37,7 @@
 
 ### Prochaine action recommandée
 1. Revue/merge fondateur PR #1649 (HUMAN_GATE) + les PRs #1644/#1646/#1647/#1648 — Rôle : fondateur
-2. O12 : restaurer le mode contrôle (ArchipelView) OU retirer proprement le chemin `?map_world=0`, et masquer/réparer `nextSuggestion` z710 en mode world — Rôle : coding
+2. O12 : appliquer le même traitement au mode contrôle (masquer le rail sous l'ArchipelView interne z1006 + migrer ses contrôles dans sa chrome, OU retirer proprement le chemin `?map_world=0`), réparer `nextSuggestion` z710, retirer le stub mort `src/ArchipelView.jsx` — Rôle : coding
 3. O9 : diagnostiquer la stagnation `erddapTimestamp` (pipeline daily-copernicus vert mais observation figée) — Rôle : data
 
 ### Branche / PR

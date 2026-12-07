@@ -12,7 +12,7 @@ Migration ArchipelView → WorldMapView par défaut (`map_world=world`) : le she
 - Rollback `?mapchrome=0` → état antérieur exact, vérifié au navigateur sur 3 régions.
 
 ### PREUVE APRÈS (navigateur réel, builds locaux MQ/FL/TUL, clics réels)
-MQ 320/360/390/430/1440 : `headerDisp=none`, segment présent (`MQ=true`), `overlaps=[]`, `overflowX=0`, `h1=1`, 0 erreur JS ; clic GP → titre « Guadeloupe needs checking » ; clic langue EN→ES ; clic thème Dark→Light. FL : segment absent, langue ES→EN. TUL : segment absent, langue EN→ES. Gate : tests 239/239 · builds ×3 exit 0 · budgets 209,7/209,4/208,9 ≤ 210 Ko · ux-smoke 4 tokens · `git diff --check` exit 0 · verrous §8+§9 mutations testées. Reste : merge fondateur (HUMAN_GATE). Opportunité O12 ouverte : mode contrôle `?map_world=0` cassé en amont (`ArchipelView.jsx` stub sans `return` sur main) + pill `nextSuggestion` z710 sous la carte.
+MQ 320/360/390/430/1440 : `headerDisp=none`, segment présent (`MQ=true`), `overlaps=[]`, `overflowX=0`, `h1=1`, 0 erreur JS ; clic GP → titre « Guadeloupe needs checking » ; clic langue EN→ES ; clic thème Dark→Light. FL : segment absent, langue ES→EN. TUL : segment absent, langue EN→ES. Gate : tests 239/239 · builds ×3 exit 0 · budgets 209,7/209,4/208,9 ≤ 210 Ko · ux-smoke 4 tokens · `git diff --check` exit 0 · verrous §8+§9 mutations testées. Reste : merge fondateur (HUMAN_GATE). Opportunité O12 ouverte : rail également mort en mode contrôle (ArchipelView interne fixed z1006 opaque) + pill `nextSuggestion` z710 sous la carte en mode world + stub mort `src/ArchipelView.jsx` jamais importé.
 
 ---
 
