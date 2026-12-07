@@ -25,6 +25,16 @@ on:
     # Décalé de +20 min par rapport aux crons de daily-copernicus (0,6,12,18)
     # pour éviter deux jobs de fetch simultanés sur la même branche.
     - cron: '20 0,6,12,18 * * *'
+    # SARG-8H-O9 (2026-12-07) : captage du soir 21:05Z. Preuve mesurée :
+    # à 15:55Z, ERDDAP AOML sert encore le grid de la veille (horodaté
+    # 12:00Z J-1) — le grid du jour n'est pas encore publié, le run de
+    # 12:20 le manque donc et la donnée du jour n'est captée qu'à 00:20
+    # le lendemain (âge servi jusqu'à ~1800 min, SLA 900 dépassé).
+    # Si le grid est disponible en soirée UTC, 21:05 le capte le jour même
+    # (âge ~545 min < SLA) ; sinon verify-ftp-ready refuse
+    # (BLOCKED_STALE_SOURCE) et le run est un no-op sans commit ni
+    # déploiement — gate fail-closed inchangé, SLA jamais assoupli.
+    - cron: '5 21 * * *'
   workflow_dispatch:
 
 permissions:
@@ -236,7 +246,7 @@ jobs:
       - name: Alerte — données non publiées
         if: steps.verify.outcome == 'failure'
         run: |
-          echo "::error title=Data refresh bloquee::verify-ftp-ready a refuse la publication. Aucun commit, aucun deploy - les donnees restent celles deja en prod. Prochain run (4x/j) re-tentera."
+          echo "::error title=Data refresh bloquee::verify-ftp-ready a refuse la publication. Aucun commit, aucun deploy - les donnees restent celles deja en prod. Prochain run (5x/j) re-tentera."
 
       - name: Report publication status
         id: publication_status
