@@ -94,7 +94,8 @@
                                      "**/*mollie*",
                                      "**/*stripe*",
                                      "**/*paypal*",
-                                     "src/PremiumModal/**"
+                                     "src/PremiumModal/**",
+                                     "src/PremiumModal.jsx"
                                  ],
                    "agentsEnabled":  true,
                    "allowAgentImplementation":  true,
