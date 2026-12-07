@@ -52,3 +52,32 @@ assert.ok(!/\.sg-sr-art a\s*\{[^}]*padding-block/.test(boost),
   '.sg-sr-art a (liens de paragraphes) doit rester exempté : aucun padding-block hors nav')
 
 console.log('TOUCH_TARGETS_HIT_SLOP PASS (foot-nav 21→25, legal 20→24, hh-foot 14→24, sr-art nav 19→25 ; exemptions inline intactes)')
+
+// ── 2. Sweep complet (2026-12-07) : boutons autonomes mesurés <44px ──────────
+// Consentement cookies : minHeight inline 40 → 44 (les deux boutons).
+// Retour paywall (.sg-payplain, mesuré 35px), chip B2B carte (.sg-mapchip,
+// mesuré 25-26px), bouton capture fiabilité (.capture-btn, mesuré 39px) :
+// min-height 44px en CSS (aucun octet JS eager ajouté — marge budget MQ 5 o).
+// Acceptés documentés (non touchés) : mute « son d'échouage » 42px (AA large),
+// boutons internes .sg-seg 40px dans conteneur 44px (AA ok), liens inline.
+{
+  const prod = fs.readFileSync(path.join(root, 'src/Sargasses_PROD.jsx'), 'utf8')
+  const themes = fs.readFileSync(path.join(root, 'src/Themes.css'), 'utf8')
+  const appRuntime = fs.readFileSync(path.join(root, 'src/app-runtime.css'), 'utf8')
+  const rel = fs.readFileSync(path.join(root, 'scripts/lib/reliability-page.cjs'), 'utf8')
+  assert.equal((prod.match(/minHeight:44/g) || []).length >= 2, true,
+    'les deux boutons de consentement doivent porter minHeight:44')
+  assert.ok(!prod.includes('boxShadow:"2px 2px 0 rgba(0,0,0,.35)",minHeight:40'),
+    'le bouton Accepter ne doit plus être à minHeight:40')
+  assert.match(themes, /html body \.sg-payplain\{[^}]*min-height:44px!important\}/,
+    'le retour paywall (.sg-payplain) doit porter min-height:44px forcé (échappatoire thème)')
+  assert.match(appRuntime, /\.sg-mapchip\.sg-mapchip\.sg-mapchip\{[^}]*min-height:44px\}/,
+    'le chip B2B carte (.sg-mapchip) doit porter min-height:44px')
+  assert.match(rel, /\.capture-btn \{[^}]*min-height: 44px;/,
+    'le bouton capture fiabilité (.capture-btn) doit porter min-height:44px')
+  // Le minHeight inline (44) est ÉCRASÉ par la règle v2 !important : les deux
+  // couches doivent porter 44 — mesuré au navigateur : calculé 40px avant ce fix.
+  assert.match(appRuntime, /\.sg-v2-cookie-banner button\{\s*min-height:44px !important;/,
+    'la règle .sg-v2-cookie-banner button doit porter min-height:44px !important (sinon l inline 44 est écrasé à 40)')
+}
+console.log('TOUCH_TARGETS_SWEEP PASS (consentement 44, payplain 44, mapchip 44, capture-btn 44)')

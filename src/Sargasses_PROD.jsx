@@ -15314,7 +15314,7 @@ display:"flex",flexDirection:"column",gap:8,backdropFilter:"blur(12px)",WebkitBa
                 try{track("sg_cookie_accept",{island})}catch(_){}
 }} style={{flex:"1 1 120px",background:"#FFC72C",color:"#0B2230",border:"none",borderRadius:10,
 padding:"9px 14px",fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:"inherit",
-boxShadow:"2px 2px 0 rgba(0,0,0,.35)",minHeight:40}}>
+boxShadow:"2px 2px 0 rgba(0,0,0,.35)",minHeight:44}}>
                 {_t(lang,"Accepter","Accept","Aceptar")}
               </button>
               <button onClick={()=>{
@@ -15322,7 +15322,7 @@ boxShadow:"2px 2px 0 rgba(0,0,0,.35)",minHeight:40}}>
                 setCookieConsent("denied")
                 try{track("sg_cookie_deny",{island})}catch(_){}
 }} style={{flex:"1 1 120px",background:"transparent",color:"rgba(255,255,255,.6)",border:"1.5px solid rgba(255,255,255,.2)",borderRadius:10,
-padding:"9px 14px",fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:"inherit",minHeight:40}}>
+padding:"9px 14px",fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:"inherit",minHeight:44}}>
                 {_t(lang,"Refuser","Decline","Rechazar")}
               </button>
             </div>
