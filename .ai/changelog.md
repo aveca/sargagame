@@ -14,6 +14,19 @@ Hauteurs 25/24/24/25px aux deux largeurs, ΔY = padding seul (boîtes de marge i
 
 ---
 
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O13 : sr-only régional localisé par lang — fini le <h1> FR sur les pages EN/ES (PR #1655, empilée sur #1654)
+
+### DÉFAUT MESURÉ AU NAVIGATEUR (preview MQ)
+Le `<h1>` sr-only de fallback affichait le mot-clé régional **français** sur les miroirs EN/ES (`/en/`, `/es/`, alertes) : la branche MQ/GP ignorait `lang`.
+
+### CORRECTIF
+Sélection par `lang` avec les templates EN/ES déjà utilisés en nouvelle région (zéro chaîne inventée) ; FR MQ/GP rendu inchangé via template par nom de région ; nom gardé pour les builds legacy (`REGION` null sur MQ/GP — crash transitoire de la v1 détecté à la sonde et corrigé dans le cycle). Gardes ArchipelView factorisées pour tenir le budget (215035/215040 o en MQ).
+
+### PREUVE APRÈS
+FR inchangé, EN/ES localisés, alertes ×3 langues — h1=1 partout, 0 erreur JS. Verrous §1/§4/§10/§12 (mutations testées), suite 241/241, budgets ×3 verts, smoke 4 tokens. Reste : merge fondateur (HUMAN_GATE).
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O8 : un seul <h1> sur /alertes/ — panneau AlertHub en <h2> (PR #1654, empilée sur #1653)
 
 ### DÉFAUT MESURÉ AU NAVIGATEUR (preview MQ)
