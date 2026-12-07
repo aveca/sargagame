@@ -99,3 +99,25 @@ console.log('TOUCH_TARGETS_SWEEP PASS (consentement 44, payplain 44, mapchip 44,
     'le motif invalide bottom max(env()+8px) ne doit pas réapparaître');
 }
 console.log('MAPTIP_POSITION PASS (pastille ancrée en bas via .sg-maptip calc() valide, plus de recouvrement de la pill fraîcheur)')
+
+// ── 4. Topbar mobile : la pill fraîcheur ne doit plus écraser la recherche ──
+// Mesuré navigateur (preview MQ, 2026-12-07) : pill 259px flexShrink:0 ⇒
+// input recherche w=0 à 320, 10px à 360, 40px à 390. À ≤430px la pill doit
+// pouvoir rétrécir (label ellipsis), jamais l'inverse (recherche écrasée).
+{
+  const wmv = fs.readFileSync(path.join(root, 'src/WorldMapView.jsx'), 'utf8')
+  const appRuntime = fs.readFileSync(path.join(root, 'src/app-runtime.css'), 'utf8')
+  assert.match(wmv, /className="sg-freshpill"/, 'la pill fraîcheur doit porter la classe sg-freshpill');
+  assert.match(wmv, /<span className="sg-freshlbl"/, 'le label de la pill doit porter la classe sg-freshlbl');
+  assert.match(appRuntime, /@media\(max-width:430px\)\{\s*\.sg-freshpill\{flex-shrink:1!important;min-width:0;max-width:170px\}/,
+    'à ≤430px la pill doit être plafonnée (170px) et rétrécissable — sans plafond, aucun débordement flex ne la fait céder de la place à la recherche');
+  assert.match(appRuntime, /\.sg-freshpill \.sg-freshlbl\{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis\}/,
+    'le label doit tronquer proprement (ellipsis) plutôt que déborder');
+  assert.match(appRuntime, /\.sg-freshpill>\*\{flex-shrink:0\}/,
+    'pastille et âge doivent rester fixes pendant que le label rétrécit');
+  assert.match(wmv, /<span className="sg-freshage"/,
+    'le chip d âge de la pill doit porter la classe sg-freshage');
+  assert.match(appRuntime, /@media\(max-width:360px\)\{\.sg-freshage\{display:none\}\}/,
+    'à ≤360px le chip d âge est masqué (répété dans la carte jauge) pour garder le label lisible');
+}
+console.log('TOPBAR_SEARCH PASS (pill rétrécissable ≤430px, recherche restaurée à 320/390)')

@@ -305,6 +305,21 @@ html.sg-standalone .sheet{bottom:calc(100dvh - var(--sg-vh,100dvh));padding-bott
    Règle en CSS avec calc() valide ; le keyframes mapTipFade (inline JSX)
    continue de piloter transform/opacity pendant l'animation. */
 .sg-maptip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px) + 8px);z-index:1400;pointer-events:none}
+/* SARG-8H topbar mobile : la pill fraîcheur (flexShrink:0 inline, 259px)
+   écrasait la recherche carte à 0px à 320 (mesuré : input w=0 à 320,
+   10px à 360, 40px à 390). ≤430px : pill plafonnée à 170px et rétrécissable
+   (label tronqué proprement par ellipsis, pastille+âge conservés) — sans
+   plafond, la somme des bases tient dans le conteneur et le flex n'a
+   aucune raison de céder de la place. Rollback : supprimer ce bloc. */
+@media(max-width:430px){
+  .sg-freshpill{flex-shrink:1!important;min-width:0;max-width:170px}
+  .sg-freshpill>*{flex-shrink:0}
+  .sg-freshpill .sg-freshlbl{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
+/* ≤360px : le chip d'âge est masqué (l'âge est répété dans la carte jauge
+   « Dernière observation… ») — le label garde ~128px lisibles au lieu de
+   « SATE… » mesuré à 320 avant ce masquage. Rollback : supprimer. */
+@media(max-width:360px){.sg-freshage{display:none}}
 /* SARG-8H-O12 : stickers VERRE de la chrome contrôle (ArchipelView interne,
    fond sombre #04090B) — triple-classe !important comme .sg-mapnav pour
    battre .theme-comic button{...!important} qui forcerait le fond crème. */

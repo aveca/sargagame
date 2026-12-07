@@ -1,3 +1,13 @@
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 Topbar mobile : recherche carte restaurée, pill fraîcheur plafonnée ≤430px (PR #1660, empilée sur #1659)
+
+### DÉFAUT MESURÉ AU NAVIGATEUR (preview MQ, 320/360/390/430)
+La pill de fraîcheur (259px, `flex-shrink:0` inline) monopolisait la rangée topbar : input de recherche carte à **0px à 320**, 10px à 360, 40px à 390, 80px à 430 — la voie primaire « chercher une plage » quasi invisible sur mobile. Diagnostic affiné : les styles calculés étaient corrects après une première passe CSS, mais **sans plafond, aucun débordement flex ne se produit** (la somme des bases tient dans le conteneur) — la recherche en `flex-basis:0` ne récupère que les miettes.
+
+### CORRECTIF
+Classes hooks `sg-freshpill`/`sg-freshlbl`/`sg-freshage` + media ≤430px : pill plafonnée à 170px et rétrécissable (label en ellipsis, pastille+âge fixes) ; ≤360px le chip d'âge est masqué (répété dans la carte jauge). Desktop >430px inchangé. Après : recherche 59/99/129/169px aux 4 largeurs, label lisible (« SATELLITE EN RETA… » à 320). Verrou §4 (mutation testée), suite 242/242, budgets verts (MQ 215019 o, marge 21 o), smoke 4 tokens. Reste : merge fondateur (HUMAN_GATE).
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 Qualification modale : ventilation par source dans funnel-from-supabase (PR #1659, empilée sur #1658)
 
 ### PROBLÈME DE MESURE

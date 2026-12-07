@@ -1805,7 +1805,7 @@ export default function WorldMapView({
               fond clair → ENCRE (loi palette : jamais d'or/teal en texte sur le papier), la
               fraîcheur reste portée par la pastille teintée + le point coloré.
               Couleur verte = satellite <12h ; neutre = 12–36h ; ambre = >=36h. */}
-          <div {...(!mapLiveTapOff?{role:"button",tabIndex:0,"aria-label":_t(lang,"Voir notre fiabilité","See our reliability","Ver nuestra fiabilidad"),onClick:_relGo,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();_relGo()}}}:{})} style={{
+          <div {...(!mapLiveTapOff?{role:"button",tabIndex:0,"aria-label":_t(lang,"Voir notre fiabilité","See our reliability","Ver nuestra fiabilidad"),onClick:_relGo,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();_relGo()}}}:{})} className="sg-freshpill" style={{
             display:"inline-flex",alignItems:"center",gap:7,pointerEvents:"auto",
             whiteSpace:"nowrap",flexShrink:0,
             padding:"6px 12px 6px 10px",borderRadius:999,minHeight:mapLiveTapOff?undefined:44,boxSizing:"border-box",
@@ -1816,8 +1816,8 @@ export default function WorldMapView({
             <div style={{
               width:8,height:8,borderRadius:"50%",background:wmSatColor,border:`1.5px solid ${INK}`,
             }}/>
-            <span style={{font:"800 11px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".06em",textTransform:"uppercase",color:INK}}>{wmSatLbl}</span>
-            <span style={{font:"700 11px/1 'JetBrains Mono',monospace",color:INK,marginLeft:2,
+            <span className="sg-freshlbl" style={{font:"800 11px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".06em",textTransform:"uppercase",color:INK}}>{wmSatLbl}</span>
+            <span className="sg-freshage" style={{font:"700 11px/1 'JetBrains Mono',monospace",color:INK,marginLeft:2,
               background:wmTint(wmSatColor,"#fdf6e3",.16),
               border:`1.5px solid ${INK}`,borderRadius:999,padding:"1.5px 6px"}}>
               {wmSatAge}
