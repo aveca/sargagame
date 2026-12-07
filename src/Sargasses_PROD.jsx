@@ -12453,10 +12453,12 @@ export default function App(){
   // interceptait les clics → dock bloqué). La CARTE = le cœur produit (« carte sargasses »)
   // → taper Carte ouvre la carte DIRECT. Opt-in debug ?mapintro=1.
   const[showMapIntro,setShowMapIntro]=useState(()=>{try{return /[?&]mapintro=1/.test(window.location.search)}catch(_){return false}})
-  // A/B `prev_az` : landing golden-hour sur /previsions/ (ForecastChart + meilleur jour)
-  // vs control (carte brute actuelle). 50/50. Override ?prev_az=1/0. Pathname-gated.
+  // /previsions/ : landing golden-hour (ForecastChart + meilleur jour).
+  // Pathname-gated : /previsions/ affiche la landing par défaut ; override ?prev_az=1/0.
+  // (Avant ce correctif, isPrevisions était calculé mais jamais utilisé : /previsions/
+  // retombait sur la carte brute pour tout visiteur sans ?prev_az=1.)
   const isPrevisions=(()=>{try{return /^\/previsions\/?$/.test(window.location.pathname)||/^\/_gp\/previsions\/?$/.test(window.location.pathname)}catch(_){return false}})()
-  const[prevAZ]=useState(()=>{try{const q=window.location.search;if(/[?&]prev_az=1/.test(q))return true;if(/[?&]prev_az=0/.test(q))return false;return false}catch(_){return false}})
+  const[prevAZ]=useState(()=>{try{const q=window.location.search;if(/[?&]prev_az=1/.test(q))return true;if(/[?&]prev_az=0/.test(q))return false;return isPrevisions}catch(_){return false}})
   const[showPrevLanding,setShowPrevLanding]=useState(prevAZ)
   const[prevExiting,setPrevExiting]=useState(false)
   const dismissPrevLanding=useCallback(action=>{
@@ -14264,8 +14266,8 @@ export default function App(){
             exiting={heroExiting}/>
         ))}
 
-        {/* PREVISIONS LANDING — /previsions/ A/B `prev_az` (golden-hour + ForecastChart).
-            Control = carte brute inchangée (showPrevLanding false). ?prev_az=1/0. */}
+        {/* PREVISIONS LANDING — /previsions/ (golden-hour + ForecastChart).
+            Pathname-gated : /previsions/ affiche la landing par défaut ; ?prev_az=1/0 force ou désactive. */}
         {showPrevLanding&&prevHeroPick&&sargData?.weekly&&(
           <ForecastLanding beach={prevHeroPick} lang={lang} island={island} sargData={sargData}
             isPremium={isPremium}
@@ -14278,6 +14280,36 @@ export default function App(){
             onShowMap={()=>dismissPrevLanding("map")}
             trackFn={track}
             exiting={prevExiting}/>
+        )}
+
+        {/* PREVISIONS — repli « à vérifier » : landing demandée mais aucune plage modèle
+            (données chargées sans weekly utilisable / aucune plage éligible). On affiche une
+            page explicite au lieu de retomber silencieusement sur la carte brute. */}
+        {showPrevLanding&&!prevHeroPick&&sargData&&(
+          <div style={{position:"fixed",inset:0,zIndex:1050,overflowY:"auto",overflowX:"hidden",background:"var(--sg-bg,#FDFCF7)"}}>
+            <div style={{position:"relative",background:"linear-gradient(180deg,#0B2230 0%,#155A5A 50%,#C97E3A 84%,#F2B05E 100%)",padding:"max(16px,env(safe-area-inset-top)) 20px 28px"}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+                <div style={{fontSize:10,fontWeight:700,letterSpacing:".08em",color:"rgba(255,255,255,.55)",textTransform:"uppercase"}}>
+                  {_t(lang,"Le Veilleur","The Watcher","El Vigía")}
+                </div>
+                <button onClick={()=>dismissPrevLanding("map")} aria-label={_t(lang,"Fermer","Close","Cerrar")} style={{width:44,height:44,borderRadius:"50%",background:"rgba(4,9,11,.45)",border:"1px solid rgba(255,255,255,.22)",color:"#fff",fontSize:16,cursor:"pointer"}}>✕</button>
+              </div>
+              <h1 style={{fontFamily:"'Anton',sans-serif",fontSize:38,lineHeight:.95,textTransform:"uppercase",color:"#fff",letterSpacing:"-.02em",margin:"16px 0 0"}}>
+                {_t(lang,"Prévisions 7 jours","7-day forecast","Pronóstico 7 días")}
+              </h1>
+              <p style={{fontSize:14,color:"rgba(255,255,255,.72)",margin:"10px 0 0",lineHeight:1.45,maxWidth:420}}>
+                {_t(lang,"À vérifier — aucune prévision publiée pour le moment.","Check first — no forecast published right now.","A verificar — ningún pronóstico publicado por el momento.")}
+              </p>
+            </div>
+            <div style={{padding:"20px 16px calc(100px + env(safe-area-inset-bottom))",maxWidth:520,margin:"0 auto"}}>
+              <p style={{fontSize:14,lineHeight:1.55,color:"var(--sg-ink,#0D0D0D)",margin:"0 0 16px"}}>
+                {_t(lang,"La dernière observation satellite est en cours de vérification : les prévisions reprendront dès qu'une mesure récente sera disponible. Aucun verdict n'est inventé en attendant.","The latest satellite observation is being checked: forecasts will resume as soon as a recent measurement is available. No verdict is made up in the meantime.","La última observación satelital está en verificación: los pronósticos se reanudarán cuando haya una medición reciente disponible. Mientras tanto, no se inventa ningún veredicto.")}
+              </p>
+              <button onClick={()=>dismissPrevLanding("map")} style={{display:"inline-block",padding:"12px 20px",borderRadius:999,background:"#0B2230",color:"#fff",fontSize:14,fontWeight:700,border:"none",cursor:"pointer"}}>
+                {_t(lang,"Voir la carte","See the map","Ver el mapa")}
+              </button>
+            </div>
+          </div>
         )}
 
         {/* CLEAN LIST — /plages-sans-sargasses/ A/B `clean_list` (golden-hour + rail clean). */}
