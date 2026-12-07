@@ -205,6 +205,9 @@ return ""})()
 const LazyChasse=lazyWithRetry(()=>import("./ChasseHome"))
 // Carte SVG monde golden-hour (bras A/B `map_world`) — port proto-map-v2, region-aware.
 const LazyWorldMapView=lazyWithRetry(()=>import("./WorldMapView"))
+// SARG-8H-O12 : chrome du mode contrôle en chunk LAZY (montée uniquement via
+// ?map_world=0 ⇒ hors chemin critique ; l'inline dépassait le budget gzip).
+const LazyArchipelChromeControls=lazyWithRetry(()=>import("./ArchipelChromeControls"))
 const LazyHomeHeroV2=lazyWithRetry(()=>import("./HomeHeroV2"))
 const LazyWorldView3D=lazyWithRetry(()=>import("./WorldView3D"))
 // Détail plage « monde comic » (ChasseDetail) ouvert au tap d'un pin carte — garde le
@@ -11330,7 +11333,13 @@ function WorldFeed({beaches,lang,onPremium,onClose,island}){
 // immediate (on atterrit MID-zoom sur SA cote, verdict <1s), l'exploration est un
 // bonus libre par-dessus. v0 = pan + zoom (wheel/pinch/double-tap) + atterrissage +
 // tap->BeachSheet existante (funnel INTACT). Pas de dive/momentum/LOD (slices 2-4).
-function ArchipelView({beaches,island,userPos,lang,onOpenBeach,onClose,onSolutions,onPremium,rootMode,updatedAt,initialZone,onRequestGeo,dataReady=true}){
+function ArchipelView({beaches,island,userPos,lang,onOpenBeach,onClose,onSolutions,onPremium,rootMode,updatedAt,initialZone,onRequestGeo,dataReady=true,
+  // SARG-8H-O12 : contrôles migrés du Header (invisible sous cette racine z1006
+  // opaque) — mêmes props/handlers que WorldMapView. null = non transmis
+  // (rollback ?mapchrome=0 côté parent) → chrome inchangée.
+  onIslandChange,onLangToggle,langNext,theme,onThemeToggle,isPremium=false,onAccess,onEnableNotif,alertsOn}){
+  // SARG-8H-O12 : état de la cloche calculé dans ArchipelChromeControls (lazy).
+  // Les gardes showArch* sont déclarées juste avant le return (tour y est défini).
   const wrapRef=useRef(null),gRef=useRef(null),camRef=useRef({cx:0,cy:0,cz:0.8}),rafRef=useRef(0)
   const pendingCenterRef=useRef(false) // P6 « Près de moi » : centrer dès que la géoloc arrive
   const ptrs=useRef(new Map()),movedRef=useRef(false),pinchRef=useRef(null),lastTap=useRef(0)
@@ -11569,6 +11578,13 @@ function ArchipelView({beaches,island,userPos,lang,onOpenBeach,onClose,onSolutio
   // et invite le tap → on la rend tapable (plonge dans la plage). Additif. Rollback : ?lecturetap=0.
   const lectureTapOn=(()=>{try{return !/[?&]lecturetap=0/.test(window.location.search)}catch(_){return true}})()
   const markConsulted=id=>{if(id&&!consultedRef.current.has(id)){consultedRef.current.add(id);try{localStorage.setItem("sg_consulted",JSON.stringify([...consultedRef.current].slice(-400)))}catch(_){};setFogTick(v=>v+1)}}
+  // SARG-8H-O12 : gardes des contrôles migrés (même pattern que showMapIsland/
+  // showMapTheme/showMapLang de WorldMapView) ; masqués pendant le tour guidé
+  // (la carte guide y est déjà cachée et l'île ne doit pas changer en visite).
+  const showArchIsland=rootMode&&tour==null&&!!onIslandChange
+  const showArchTheme=rootMode&&tour==null&&!!onThemeToggle
+  const showArchLang=rootMode&&tour==null&&!!onLangToggle&&!!langNext
+  const showArchCluster=rootMode&&tour==null&&(!!onAccess||!!onEnableNotif||showArchTheme||showArchLang)
   return(
     <div ref={wrapRef} role="region" aria-label={_t(lang,"Archipel du Veilleur","The Watcher's Archipelago","Archipiélago del Vigía")} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onClick={onTap}
       style={{position:"fixed",inset:0,zIndex:1006,background:"#04090B",touchAction:"none",overflow:"hidden",cursor:satGrab?"grabbing":"grab"}}>
@@ -11677,6 +11693,19 @@ function ArchipelView({beaches,island,userPos,lang,onOpenBeach,onClose,onSolutio
         <span style={{fontSize:13.5,fontWeight:800,color:"#FFD884",whiteSpace:"nowrap"}}>🔥 {veille.streak}</span>
         {proj.length>0&&<span style={{fontSize:9.5,fontWeight:700,color:"rgba(255,255,255,.55)",whiteSpace:"nowrap"}}>{consultedRef.current.size}/{proj.length}</span>}
       </div>}
+      {/* SARG-8H-O12 — Contrôles migrés du Header (invisible sous cette racine
+          z1006 opaque) : segment îles à gauche + cluster cloche/compte/thème/
+          langue à droite, rangée SOUS la carte guide (top 13px + hauteur carte
+          ~54px + marge ⇒ 79px, mesuré à la capture). Recette verre sombre de cette chrome (guide/streak/
+          dock) ; boutons forcés en triple-classe .sg-arch-btn car le skin
+          .theme-comic button{...!important} écraserait le style inline.
+          stopPropagation : le pan racine ne doit pas voler le tap. */}
+      {(showArchIsland||showArchCluster)&&(
+        <Suspense fallback={null}><LazyArchipelChromeControls lang={lang} island={island} track={track}
+          showIsland={showArchIsland} showCluster={showArchCluster} showTheme={showArchTheme} showLang={showArchLang}
+          onIslandChange={onIslandChange} onLangToggle={onLangToggle} langNext={langNext} theme={theme} onThemeToggle={onThemeToggle}
+          isPremium={isPremium} onAccess={onAccess} onEnableNotif={onEnableNotif} alertsOn={alertsOn}/></Suspense>
+      )}
       {/* Indice éphémère « touche une plage » (dead-click mer vide). pointerEvents:none = ne capte rien. */}
       {tapHint&&tour==null&&<div aria-hidden="true" style={{position:"absolute",bottom:"calc(84px + env(safe-area-inset-bottom))",left:0,right:0,zIndex:31,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
         <div style={{padding:"8px 14px",borderRadius:999,background:"rgba(4,9,11,.72)",border:"1px solid rgba(95,211,201,.34)",color:"#EAF7F4",fontSize:12.5,fontWeight:700,backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)",boxShadow:"0 6px 20px rgba(0,0,0,.4)"}}>📍 {_t(lang,"Touche une plage pour son verdict","Tap a beach for its verdict","Toca una playa para su veredicto")}</div>
@@ -12756,6 +12785,13 @@ export default function App(){
   // affichés, props carte non transmises). Verrou : test §9 rendered-dom-h1.
   const MAPCHROME_OFF=useMemo(()=>{try{return /[?&]mapchrome=0/.test(window.location.search)}catch(_){return false}},[])
   const worldMapLive=showArchipel&&mapWorld==="world"&&!view3d
+  // SARG-8H-O12 (2026-12-07) — MÊME DÉFAUT EN MODE CONTRÔLE : l'ArchipelView
+  // interne (l.11574) est `fixed;inset:0;zIndex:1006` à fond opaque ⇒ le rail
+  // z700 y est tout aussi invisible/incliquable (mesuré). Même traitement que
+  // H6 : wrappers masqués en mode contrôle et contrôles migrés dans la chrome
+  // de l'ArchipelView interne (segment îles + cluster cloche/compte/thème/
+  // langue, cf. showArchIsland/showArchCluster). Même rollback ?mapchrome=0.
+  const archipelLive=showArchipel&&mapWorld!=="world"&&!view3d
   // Carte monde RÉCHAUFFÉE golden-hour pour TOUS (décision produit 19/06 : un seul
   // monde comic cohérent, fin de la base teal froide). Override debug ?mapwarm=0.
   const mapWarm=useMemo(()=>{try{return /[?&]mapwarm=0/.test(window.location.search)?"control":"warm"}catch(_){return"warm"}},[])
@@ -13615,6 +13651,19 @@ export default function App(){
 
   const toggleTheme=useCallback(()=>setTheme(t=>t==="dark"?"light":"dark"),[])
   const toggleLang=useCallback(()=>setLang(l=>IS_NEW_REGION?(l===REGION.primaryLang?(REGION.secondaryLangs?.[0]||"en"):REGION.primaryLang):(l==="fr"?"en":l==="en"?"es":"fr")),[])
+  // SARG-8H-O12 : props chrome partagées monde/contrôle — UN seul câblage des
+  // handlers migrés (avant : dupliqué aux deux sites de montage, ≈ +1,2 Ko
+  // eager gzip et budget 210 Ko dépassé à 210,9). Rollback ?mapchrome=0 →
+  // objet vide (les deux cartes retombent sur leurs défauts null).
+  const mapChromeProps=MAPCHROME_OFF?{}:{
+    onIslandChange:IS_NEW_REGION?undefined:(id)=>{setIsland(id);setSelectedBeach(null)},
+    onLangToggle:toggleLang,
+    langNext:IS_NEW_REGION?(lang===REGION.primaryLang?(REGION.secondaryLangs?.[0]||"en"):REGION.primaryLang):(lang==="fr"?"en":lang==="en"?"es":"fr"),
+    theme,onThemeToggle:toggleTheme,isPremium,
+    onAccess:()=>{if(!ACCOUNT_OFF){openAccount("map");return}openAccessCheck("map")},
+    onEnableNotif:()=>{if(!ACCOUNT_OFF){toggleAlerts("map");return}loadPushNow("map")},
+    alertsOn:!ACCOUNT_OFF?alertsOn:null,
+  }
   // Sync document.documentElement.lang when lang changes (SEO + a11y)
   useEffect(()=>{try{if(typeof document!=="undefined")document.documentElement.lang=lang}catch{}},[lang])
 
@@ -14576,7 +14625,7 @@ export default function App(){
              sous la racine carte z1020 opaque = chrome invisible/incliquable).
              Rollback ?mapchrome=0. Hors mode world (vues sans carte), le Header
              reste rendu tel qu'avant — la pill H5 y garde tout son effet. */
-          display:(showPremium||(worldMapLive&&!MAPCHROME_OFF))?"none":undefined,
+          display:(showPremium||((worldMapLive||archipelLive)&&!MAPCHROME_OFF))?"none":undefined,
         }}>
           {/* Header chrome follows the same pattern as sg-map-chrome:
               wrapper pe:none so the empty band between pill-items passes
@@ -14638,7 +14687,7 @@ export default function App(){
             racine carte opaque (recherche bas invisible/incliquable, doublon de
             la recherche carte visible en barre haute) → masqué avec le Header.
             Rollback ?mapchrome=0. */}
-        {view==="map"&&!(worldMapLive&&!MAPCHROME_OFF)&&(
+        {view==="map"&&!((worldMapLive||archipelLive)&&!MAPCHROME_OFF)&&(
           <div style={{
             position:"absolute",left:0,right:0,zIndex:700,
             bottom:"calc(90px + max(12px, env(safe-area-inset-bottom,0px)) + 8px)",
@@ -14699,7 +14748,11 @@ export default function App(){
         {/* NEXT BEACH SUGGESTION — browse loop after closing a beach sheet.
             Same bottom-offset fix as the search stack (2026-04-17): 60→90 so
             this pill clears the floating nav pill with a visible gap. */}
-        {nextSuggestion&&!selectedBeach&&view==="map"&&(
+        {/* SARG-8H-O12 : pill z710 SOUS les deux cartes opaques (world z1020 /
+            contrôle z1006) = bouton « Voir » mort et ✕ invisible en mode carte.
+            Masquée dans les mêmes conditions que les wrappers z700 (les cartes
+            ont leur propre couche « où aller plutôt »). Rollback ?mapchrome=0. */}
+        {nextSuggestion&&!selectedBeach&&view==="map"&&!((worldMapLive||archipelLive)&&!MAPCHROME_OFF)&&(
           <div style={{position:"fixed",
             bottom:"calc(90px + max(12px, env(safe-area-inset-bottom,0px)) + 8px)",
             left:"max(12px, 3vw)",right:"max(12px, 3vw)",zIndex:710,
@@ -15076,10 +15129,10 @@ export default function App(){
                     props ci-dessous). Même handler onIslandChange que le Header
                     (track sg_island_switch dans la carte, comme le bouton rail).
                     Rollback ?mapchrome=0 → props non transmises, carte inchangée. */}
-                <LazyWorldMapView
+                <LazyWorldMapView {...mapChromeProps}
                   beaches={allBeaches} island={island} updatedAt={sargData?.updatedAt}
                   erddapTimestamp={sargData?.erddapTimestamp} source={sargData?.source}
-                  lang={lang} onOpenBeach={onMapBeach} onPremium={openPremium} isPremium={isPremium}
+                  lang={lang} onOpenBeach={onMapBeach} onPremium={openPremium}
                   rootMode={navWorld} track={track} initialZone={initialZone} warm={mapWarm==="warm"} dataReady={dataReady}
                   arrivals={mapArrivals}
                   forecastByBeach={mapForecastByBeach}
@@ -15090,15 +15143,10 @@ export default function App(){
                   topInset={(showRecoveryBanner||showPassExpired)?(bannerH||96):0}
                   onOpenPro={()=>{try{track("sg_b2b_open",{source:"map"})}catch(_){}; proB2BSrc.current="map_legend"; setShowProB2B(true)}}
                   previewBeach={previewBeachObj}
-                  onIslandChange={MAPCHROME_OFF||IS_NEW_REGION?undefined:(id)=>{setIsland(id);setSelectedBeach(null)}}
-                  onLangToggle={MAPCHROME_OFF?undefined:toggleLang}
-                  langNext={MAPCHROME_OFF?undefined:(IS_NEW_REGION?(lang===REGION.primaryLang?(REGION.secondaryLangs?.[0]||"en"):REGION.primaryLang):(lang==="fr"?"en":lang==="en"?"es":"fr"))}
-                  theme={theme} onThemeToggle={MAPCHROME_OFF?undefined:toggleTheme}
-                  onAccess={()=>{ if(!ACCOUNT_OFF){openAccount("map");return} openAccessCheck("map") }} onEnableNotif={()=>{ if(!ACCOUNT_OFF){toggleAlerts("map");return} loadPushNow("map") }} alertsOn={!ACCOUNT_OFF?alertsOn:null}
                   onClose={()=>{setShowArchipel(false);track("sg_archipel_close",{source:"map_world"})}}/>
               </>
             </Suspense></ErrBound>
-          :<ArchipelView beaches={allBeaches} island={island} userPos={userPos} lang={lang} onOpenBeach={onMapBeach} onSolutions={()=>{setShowSolutions(true);track("sg_archipel_to_solutions",{})}} onPremium={()=>openPremium("archipel")} rootMode={navWorld} updatedAt={sargData?.erddapTimestamp||sargData?.updatedAt||null} onClose={()=>{setShowArchipel(false);track("sg_archipel_close",{})}} initialZone={initialZone} onRequestGeo={requestGeo} dataReady={dataReady}/>
+          :<ArchipelView beaches={allBeaches} island={island} userPos={userPos} lang={lang} onOpenBeach={onMapBeach} onSolutions={()=>{setShowSolutions(true);track("sg_archipel_to_solutions",{})}} onPremium={()=>openPremium("archipel")} rootMode={navWorld} updatedAt={sargData?.erddapTimestamp||sargData?.updatedAt||null} onClose={()=>{setShowArchipel(false);track("sg_archipel_close",{})}} initialZone={initialZone} onRequestGeo={requestGeo} dataReady={dataReady} {...mapChromeProps}/>
 
         )}
 

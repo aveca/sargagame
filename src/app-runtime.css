@@ -297,6 +297,22 @@ html.sg-standalone .sheet{bottom:calc(100dvh - var(--sg-vh,100dvh));padding-bott
    de ~8px. La langue et les îles (fonctionnels) restent ; le thème (cosmétique)
    reste accessible ≥390px. Rollback : supprimer ce bloc. */
 @media(max-width:360px){.sg-mapnav-theme{display:none!important}}
+/* SARG-8H-O12 : stickers VERRE de la chrome contrôle (ArchipelView interne,
+   fond sombre #04090B) — triple-classe !important comme .sg-mapnav pour
+   battre .theme-comic button{...!important} qui forcerait le fond crème. */
+.sg-arch-btn.sg-arch-btn.sg-arch-btn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;background:rgba(4,9,11,.55)!important;color:#fff!important;border:1px solid rgba(255,255,255,.25)!important;border-radius:12px!important;box-shadow:none!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sg-arch-btn.sg-arch-btn.sg-arch-btn svg{stroke:#fff;width:21px;height:21px}
+.sg-arch-lang{font:800 13px/1 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:.03em}
+/* Conteneurs de la rangée contrôle (CSS plutôt qu'inline : hors budget JS). */
+.sg-arch-seg{position:absolute;left:14px;top:calc(79px + env(safe-area-inset-top));z-index:6;display:inline-flex;align-items:center;background:rgba(4,9,11,.55);border:1px solid rgba(255,255,255,.25);border-radius:999px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sg-arch-cluster{position:absolute;right:14px;top:calc(79px + env(safe-area-inset-top));z-index:6;display:flex;align-items:center;gap:9px}
+/* Segment îles contrôle : boutons plats dans le conteneur verre ; l'or actif
+   est re-forcé ici (le skin strippe aussi le fond inline, cf. .sg-mapisl). */
+.sg-arch-seg-btn.sg-arch-seg-btn.sg-arch-seg-btn{min-width:44px;min-height:44px;padding:0 10px;font:800 12px/1 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:.04em;cursor:pointer;background:transparent!important;color:#fff!important;border:none!important;border-radius:999px!important;box-shadow:none!important}
+.sg-arch-seg-btn.sg-arch-seg-btn.sg-arch-seg-btn[aria-pressed="true"]{background:#FFC72C!important;color:#0d0b14!important}
+/* Même arbitrage qu'en mode world : à ≤360px le thème (cosmétique) s'efface
+   pour laisser la place au segment îles + cloche/compte/langue. */
+@media(max-width:360px){.sg-arch-theme{display:none!important}}
 /* FAB stack — pictos SVG ink, recette comic */
 .sg-fab svg{width:24px;height:24px;display:block}
 /* Le picto Veilleur des FABs a des strokes clairs (teal/or/papier) qui n'ont de
