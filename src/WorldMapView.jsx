@@ -217,6 +217,9 @@ export default function WorldMapView({
   beaches, island, updatedAt, erddapTimestamp, source, lang, onOpenBeach, onPremium, onClose, rootMode, track, initialZone, warm, onCaptureEmail, arrivals, topInset=0, onOpenPro, isPremium=false, forecastByBeach=null, onShare=null, seasonOutlook=null,
   onAccess=null, onEnableNotif=null, alertsOn=null, dataReady=true, previewBeach=null,
   onFind=null,
+  // SARG-8H-H6 : contrôles migrés du Header (invisible sous cette racine z1020).
+  // null = non transmis (rollback ?mapchrome=0 côté parent) → chrome inchangée.
+  onIslandChange=null, onLangToggle=null, langNext=null, theme=null, onThemeToggle=null,
 }){
   // Fraîcheur satellite (mission #39) : prédicats partagés 12h/36h sur l'observation erddap —
   // plus de prédicat local divergent ; âge affiché = observation satellite uniquement.
@@ -242,6 +245,15 @@ export default function WorldMapView({
   // hors rootMode le Header réel est visible au-dessus).
   const mapNavOff = (()=>{try{return /[?&]mapnav=0/.test(window.location.search)}catch(_){return false}})()
   const showMapNav = rootMode && !mapNavOff && (onAccess || onEnableNotif)
+  // SARG-8H-H6 : suite de la migration ci-dessus — le Header standard perdait
+  // AUSSI segment îles / langue / thème sous la racine fixed de la carte (même
+  // cause, mesurée en prod 6 domaines : clics réels en timeout). On les rend
+  // dans la chrome carte : segment MQ/GP à gauche de la rangée cluster (zone
+  // libre, même top que le cluster), stickers thème+langue dans le cluster.
+  // rootMode only (même garde que showMapNav) ; props nulles = pas de rendu.
+  const showMapIsland = rootMode && !!onIslandChange
+  const showMapLang = rootMode && !!onLangToggle && !!langNext
+  const showMapTheme = rootMode && !!onThemeToggle
   const notifGranted = (()=>{try{return typeof Notification!=="undefined" && Notification.permission==="granted"}catch(_){return false}})()
   // Cloche = interrupteur ON/OFF : plein si alertes actives (permission + pas opt-out), barré
   // sinon. `alertsOn` (piloté par le parent) prime ; fallback = permission navigateur seule.
@@ -1851,6 +1863,24 @@ export default function WorldMapView({
             SOUS la barre (ne compresse pas la recherche). Notifications + compte
             (gérer/résilier). Classe .sg-mapnav (doublé-classe + !important) : bat le
             skin theme-comic dont le var(--sg-card) est inerte sur body (dette tokens). */}
+        {/* SARG-8H-H6 — Segment ÎLES MQ/GP (ex-Header, invisible sous la carte).
+            Rangée du cluster, à gauche : même top (inset+62) pour rester SOUS la
+            barre fraîcheur+recherche sans la compresser. Recette pill carte
+            (#fdf6e3/ink/or actif = sémantique Header « or pleine »), cibles 44px. */}
+        {showMapIsland&&(
+          <div role="group" aria-label={_t(lang,"Région","Region","Región")} style={{position:"absolute",left:16,
+            top:topInset?(topInset+62)+"px":"calc(62px + env(safe-area-inset-top))",
+            display:"inline-flex",alignItems:"center",pointerEvents:"auto",zIndex:3,
+            background:"#fdf6e3",border:`2.5px solid ${INK}`,boxShadow:`3px 3px 0 ${INK}`,borderRadius:999}}>
+            {["mq","gp"].map(id=>(
+              <button key={id} type="button" className="sg-mapisl" aria-pressed={island===id}
+                onClick={()=>{try{track&&track("sg_island_switch",{to:id})}catch(_){}; onIslandChange(id)}}
+                style={{minWidth:44,minHeight:44,padding:"0 10px",border:"none",borderRadius:999,cursor:"pointer",
+                  background:island===id?"#FFC72C":"transparent",color:INK,
+                  font:"800 12px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".04em"}}>{id==="mq"?"MQ":"GP"}</button>
+            ))}
+          </div>
+        )}
         {showMapNav&&(
           <div style={{position:"absolute",right:16,
             top:topInset?(topInset+62)+"px":"calc(62px + env(safe-area-inset-top))",
@@ -1877,6 +1907,27 @@ export default function WorldMapView({
                 </svg>
                 {isPremium&&<span aria-hidden="true" style={{position:"absolute",top:-4,right:-4,width:13,height:13,borderRadius:"50%",background:"#FFC72C",border:`2px solid ${INK}`}}/>}
               </button>
+            )}
+            {/* SARG-8H-H6 — Thème (ex-Header) : picto seul, même gabarit sticker.
+                Masqué ≤360px par CSS (.sg-mapnav-theme) pour laisser la place au
+                segment îles à gauche — à 320px les 4 stickers + segment se
+                chevauchaient de ~8px (mesuré). Le thème reste un réglage
+                cosmétique ; langue/îles (fonctionnels) priment. */}
+            {showMapTheme&&(
+              <button type="button" className="sg-mapnav sg-mapnav-theme" onClick={()=>onThemeToggle()}
+                aria-label={theme==="dark"?"Light mode":"Dark mode"}>
+                {theme==="dark"
+                  ?(<svg viewBox="0 0 24 24" width="21" height="21" fill="none" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 7 7 0 1 0 20 14.5z" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>)
+                  :(<svg viewBox="0 0 24 24" width="21" height="21" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" strokeWidth="2"/><g stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></g></svg>)}
+              </button>
+            )}
+            {/* SARG-8H-H6 — Langue (ex-Header) : label = langue CIBLE (langNext
+                calculé par le parent, même formule que le rail : cycle FR→EN→ES
+                ou primary↔secondary en nouvelle région). */}
+            {showMapLang&&(
+              <button type="button" className="sg-mapnav" onClick={()=>onLangToggle()}
+                aria-label={langNext==="en"?"Switch to English":langNext==="es"?"Cambiar a español":"Passer en français"}
+                style={{font:"800 13px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".03em"}}>{String(langNext).toUpperCase()}</button>
             )}
           </div>
         )}
