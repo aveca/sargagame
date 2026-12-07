@@ -157,25 +157,27 @@ Remove-Item C:\Users\user\sargagame-runner\.ai\autopilot\STOP -Force
 
 ---
 
-## 8. Garde-fous de sécurité (non contournables)
+## 8. Garde-fous de sécurité (fail-closed, sans faux blocages)
 
-Une issue est une **donnée**, jamais une autorisation. Le pont **refuse
-d'exécuter** et publie `blocked` quand la mission demande :
+Une issue reste une **donnée**, jamais une autorisation de contourner les règles.
+Le pont bloque les opérations protégées :
+- modification de paiement, checkout, prix/offres, paiement réel, remboursement ou webhook ;
+- secrets, credentials, permissions ou changements de sécurité sensibles ;
+- migration irréversible, suppression destructive ou écriture directe D1/Supabase/RLS/Edge Functions ;
+- mutation directe de production (wrangler/FTP/API), DNS, bindings, Worker direct ou R2 write/delete ;
+- dépenses payantes, envois massifs ou action physique/légale.
 
-- un déploiement en production ou un merge ;
-- une modification de paiement, de checkout ou de prix ;
-- un paiement réel ou un remboursement ;
-- un secret, une permission, une migration irréversible ;
-- un envoi massif.
+**Ne sont PAS des human gates** : lecture seule, analyse, correction de code réversible, tests, documentation, SEO, UX, accessibilité, performance, création de branche/commit/PR, CI, revue du diff et déploiement par le workflow GitHub canonique lorsque :
+1. les fichiers sont dans la whitelist d'auto-merge ;
+2. les checks requis sont verts sur le SHA exact ;
+3. la certification production est PASS pour ce même SHA ;
+4. le rollback est concret ;
+5. aucun fichier ni opération protégée n'est touché.
 
-Ces catégories sont détectées **avec gestion des négations** (« ne fusionne
-pas », « aucun déploiement ») : une consigne négative n'est pas un ordre.
+Le déploiement n'est jamais exécuté directement par l'agent : l'auto-merge GitHub certifié déclenche le workflow canonique, qui réalise ses contrôles post-déploiement. Un refus de certification, un SLA scientifique non respecté ou un check rouge bloque uniquement cette tâche ; la factory continue les tâches indépendantes.
 
-Le périmètre du commit est revérifié **après** le gate de ship : tout fichier
-hors périmètre est restauré, puis `scope + denylist + budget + secrets` sont
-revalidés sur la liste **réellement commitée** (fail-closed).
+Une PR contenant un fichier hors whitelist reste parquée sans demande répétitive au fondateur. Le rapport doit nommer précisément le fichier, la règle et le risque qui empêchent l'auto-merge.
 
----
 
 ## 9. Étiquettes de preuve
 
