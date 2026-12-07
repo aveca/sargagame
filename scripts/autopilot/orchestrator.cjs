@@ -262,14 +262,16 @@ async function phaseRevenueAndMeasure() {
   const q = mem.loadQueue();
   let changed = false;
   for (const o of (q.opportunities || [])) {
-    if (o.status !== 'shipped' || o.verifiedAt || !o.prUrl) continue;
+    if (!['shipped', 'ready-to-merge'].includes(o.status) || o.verifiedAt || !o.prUrl || (o.status === 'ready-to-merge' && o.autoMergeArmed !== true)) continue;
     const st = gitops.prState(o.prUrl);
     if (!st || st.state !== 'MERGED') { S('MEASURED', `${o.id} : PR pas encore mergée (${st ? st.state : 'inconnu'})`); continue; }
-    const prod = await gitops.prodFingerprint(cfg.health.requiredDomains[0]);
+    const domains = [...(cfg.health.requiredDomains || []), ...(cfg.health.warnDomains || [])];
+    const fingerprints = await Promise.all(domains.map(async domain => ({ domain, fingerprint: await gitops.prodFingerprint(domain) })));
     const short = (st.mergeCommit || '').slice(0, 8);
-    if (prod && prod.b && prod.b.startsWith(short)) {
-      o.verifiedAt = C.nowIso(); o.mergeCommit = st.mergeCommit; changed = true;
-      S('MEASURED', `${o.id} VÉRIFIÉ EN PROD (b=${prod.b} = merge ${short})`);
+    const allLiveMatch = fingerprints.length === 6 && fingerprints.every(x => x.fingerprint && x.fingerprint.b && x.fingerprint.b.startsWith(short));
+    if (allLiveMatch) {
+      o.verifiedAt = C.nowIso(); o.mergeCommit = st.mergeCommit; o.status = 'shipped'; changed = true;
+      S('MEASURED', o.id + ' VÉRIFIÉ EN PROD sur 6/6 domaines (merge ' + short + ')');
       try {
         const exp = experiments.start({
           id: o.id, surface: o.surface || surfaceOf(o), title: o.title,
@@ -283,7 +285,8 @@ async function phaseRevenueAndMeasure() {
         else throw e;
       }
     } else {
-      S('MEASURED', `${o.id} : mergée (${short}) mais prod b=${prod && prod.b} — revérification au prochain cycle`);
+      const detail = fingerprints.map(x => x.domain + '=' + (x.fingerprint && x.fingerprint.b || 'NOT_VERIFIED')).join(', ');
+      S('MEASURED', o.id + ' : PR mergée (' + short + ') mais empreinte non concordante sur tous les domaines : ' + detail + ' — revérification au prochain cycle');
     }
   }
   if (changed) mem.saveQueue(q);
@@ -481,7 +484,7 @@ async function phaseCommitAndPublish({ opp, wt, branch, allowedScope, gateFiles,
     reason: `PR ${pr.url} ouverte — gate vert, en attente de CI`,
   });
 
-  return { pr, branch, commitSha, wt };
+  return { pr, branch, commitSha, wt, files: finalDiff.files };
 }
 
 /** Implémentation locale avec self-repair ≤ 3 */
@@ -936,13 +939,11 @@ async function processOpportunity(opp) {
   const onlineResult = await phaseOnlineQA(opp, previewResult);
   if (onlineResult.parked) return onlineResult;
 
-  // 5. All green → READY TO MERGE = PARK, not stop
-  S('READY', `${opp.id} — all gates green, ready for merge`);
-  progress('READY       all gates green — parking task');
-  // Le statut `completed` n'est publié qu'APRÈS les gates : un `completed`
-  // sans commit, sans tests et sans PR serait un faux succès.
+  // 5. Tous les gates sont verts : auto-merge uniquement si le diff est whitelisté.
+  // GitHub conserve ses required checks ; la certification est relue sur le worktree exact.
+  S('READY', opp.id + ' — tous les gates sont verts');
   const gateSteps = (report.sections.TESTED || []).slice();
-  return parkTask(opp.id, 'READY TO MERGE — all gates green, awaiting human merge', 'ready-to-merge', {
+  const evidence = {
     branch,
     commit: commitSha,
     pr: pr && pr.url ? pr.url : null,
@@ -950,7 +951,31 @@ async function processOpportunity(opp) {
     model: (opp.agent && opp.agent.model) || null,
     startedAt: missionStartedAt,
     tests: gateSteps.length ? gateSteps : ['gate de ship exécuté (voir PR)'],
-  });
+  };
+  const autoMergeEligible = policy.canAutoMerge(implResult.files || [], cfg);
+  if (autoMergeEligible) {
+    try {
+      gitops.enableAutoMerge(wt, pr.url);
+      mem.updateOpportunity(opp.id, {
+        status: 'ready-to-merge',
+        autoMergeArmed: true,
+        autoMergeArmedAt: C.nowIso(),
+        prUrl: pr.url,
+        branch,
+        commit: commitSha,
+      });
+      S('AUTO_MERGE', 'GitHub auto-merge armé après certification PASS sur ' + commitSha.slice(0, 8) + '; required checks GitHub toujours obligatoires');
+      publishMissionStatus(opp.id, 'completed', 'AUTO-MERGE ARMED — certification PASS sur le SHA ' + commitSha + ' ; GitHub fusionnera uniquement après ses required checks', evidence);
+      return { parked: true, reason: 'auto-merge armed; awaiting GitHub required checks' };
+    } catch (e) {
+      const reason = 'auto-merge refusé par certification/policy : ' + String(e.message || e).split('\n').slice(0, 4).join(' / ').slice(0, 500);
+      S('AUTO_MERGE_BLOCKED', reason);
+      return parkTask(opp.id, reason, 'blocked', evidence);
+    }
+  }
+  const reason = 'PR prête mais non éligible à l’auto-merge : au moins un fichier est hors whitelist ; tâche parquée, la factory continue sans demander une validation pour les tâches indépendantes.';
+  S('READY', reason);
+  return parkTask(opp.id, reason, 'ready-to-merge', evidence);
   } finally {
     try { if (heartbeatTimer) clearInterval(heartbeatTimer); } catch (_) {}
   }
