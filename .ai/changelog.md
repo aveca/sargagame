@@ -14,6 +14,18 @@ Hauteurs 25/24/24/25px aux deux largeurs, ΔY = padding seul (boîtes de marge i
 
 ---
 
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O9b (mesure) : rates funnel recalculés depuis les comptes — diagnostic conversion honnête (PR #1653, empilée sur #1652)
+
+### DIAGNOSTIC MESURE (38 snapshots réels, 27/07→06/12)
+- **6 jours funnel uniques sur 31** : 25 doublons carry-forward (série figée 24/11→02/12, timeout corrigé le 02/12 ; historique pré-02/12 sans `dataQuality` — agréger sans dédupliquer surestime ×~5).
+- Jours distincts récents (02-06/12) : ~20,5k sessions/j, ~1900 ouvertures modale (9,3 %), 21-22 clics CTA (**1,1 %**), 5 conversions/j. `paymentsReal=0` contre conversions=5 (compteur endpoint « menteur connu ») ; vérité monnaie = blocs stripe (14 actifs, MRR 69,86 €, carry) / mollie (0/30 j). GA4 partiel (34 sessions, 2 régions) non comparable.
+- Parcours paywall vérifié au navigateur (320/390/1440) : double CTA visible sans scroll, réassurance et honnêteté satellite exemplaires — **aucun défaut de présentation prouvé** ; le goulot démontré est la mesure (rates entiers tronqués : `modal_to_cta=0` affiché pour 1,13 % réel).
+
+### CORRECTIF
+`daily-stats-check.cjs` recalcule les rates dérivables des comptes (2 décimales, null si dénominateur nul) ; clés non dérivables conservées de l'endpoint. `ab-eval` affiche désormais la valeur exacte. Verrou `daily-stats-funnel-rates.test.cjs` (mutation testée). Suite 241/241. Reste : merge fondateur (HUMAN_GATE) ; #1117 (metadata-only) toujours ouverte.
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O9 (captage) : le grid ERDDAP du jour n'existe pas à 15:55Z — cron 21:05Z ajouté (PR #1651, empilée sur #1650)
 
 ### DIAGNOSTIC MESURÉ (2026-12-07T15:55Z, 6 domaines)
