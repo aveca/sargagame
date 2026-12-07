@@ -1,3 +1,19 @@
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O12 : même rail mort en mode contrôle — contrôles migrés (lazy), pill z710 masquée, stub mort supprimé (PR #1650, empilée sur #1649)
+
+### MÊME CAUSE RACINE QUE H6, SURFACE CONTRÔLE
+L'`ArchipelView` interne du mode contrôle (`Sargasses_PROD.jsx`, racine `fixed inset:0 zIndex:1006` fond opaque) enterrait le rail z700 : mesuré au navigateur (clics bloqués, carte guide `right:64` sur la bande haute). Son dock bas (Près de moi/Toutes/Veilleur) ne contenait ni cloche, ni compte, ni îles, ni langue, ni thème. La pill `nextSuggestion` (z710) était morte sous les deux cartes opaques.
+
+### CORRECTIF
+- `archipelLive` masque Header + recherche basse en mode contrôle (même rollback `?mapchrome=0` que H6).
+- Contrôles rendus dans la chrome contrôle sous la carte guide (rangée mesurée à la capture, top 79px) : segment MQ/GP + cluster verre cloche/compte/thème/langue, `stopPropagation` anti-pan, gatés `rootMode && hors tour guidé`, thème masqué ≤360px.
+- Extraction en chunk **lazy** `ArchipelChromeControls.jsx` +props factorisées `mapChromeProps` (un seul câblage monde+contrôle) : l'inline dépassait le budget eager (210,9 > 210 Ko mesuré) ; après extraction 209,9 Ko sans rogner de fonction.
+- Pill z710 masquée sous les deux cartes. Suppression de `src/ArchipelView.jsx` (stub sans `return`, **jamais importé** — vérifié repo entier ; le mode contrôle rend l'ArchipelView interne).
+
+### PREUVE APRÈS (navigateur réel, build MQ local)
+Lazy chargé ×5 largeurs, `headerDisp=none`, segment (14,79) `MQ=true`, `overlaps=[]`, `overflowX=0`, 0 erreur JS ; clics réels thème/langue/GP OK, **compte → dialog « My access »** ; rollback restauré ; régression world OK. Gate : tests 239/239 (dist MQ ; `sitemap-guard` prouvé dépendant de l'état dist) · builds ×3 · budgets 209,9/209,7/209,1 ≤ 210 Ko · ux-smoke 4 tokens · verrous §9+§10 mutations testées. Reste : merge fondateur (HUMAN_GATE).
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 H5/H6 : rail Header mort en mode world (P0) — contrôles migrés dans la chrome carte, pill fraîcheur dé-rognée (PR #1649, empilée sur #1648)
 
 ### DÉFAUT P0 MESURÉ EN PRODUCTION (6 domaines, clics réels Playwright, mobile 390 + desktop 1440)
