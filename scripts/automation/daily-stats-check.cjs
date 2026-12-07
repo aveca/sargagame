@@ -406,7 +406,23 @@ async function main() {
       conversions: funnel.conversion ?? null,
       paymentsReal: funnel.payments_real ?? null, // ⚠️ trompeur, cf. memory
       revenueReal: funnel.revenue_real ?? null,
-      rates: funnel.rates || null,
+      // Rates RECALCULÉS depuis les comptes (SARG-8H-O9b, 2026-12-07) :
+      // l'endpoint sert des pourcentages ENTIERS tronqués — modal_to_cta=0
+      // alors que le réel est 1,13% (22/1948, 05/12) ; ab-eval affichait
+      // « modal→cta 0% ». Pourcentages à 2 décimales, null si dénominateur
+      // nul/absent. Les clés non dérivables des comptes gardent la valeur
+      // endpoint (lock_to_modal, modal_to_any_action, cta_to_checkout_open…).
+      rates: (() => {
+        const pct = (n, d) => (Number.isFinite(n) && Number.isFinite(d) && d > 0) ? Math.round(10000 * n / d) / 100 : null
+        return {
+          ...(funnel.rates || {}),
+          session_to_lock: pct(funnel.forecast_lock_click, funnel.session_start),
+          modal_to_cta: pct(funnel.premium_modal_cta, funnel.premium_modal_open),
+          modal_to_sample: pct(funnel.sample_start, funnel.premium_modal_open),
+          cta_to_redirect: pct(funnel.checkout_redirect, funnel.premium_modal_cta),
+          redirect_to_payment: pct(funnel.payments_real, funnel.checkout_redirect),
+        }
+      })(),
     } : lastKnown('funnel'),
     // Engagement email — pixel first-party (track-open.php / track-click.php) via
     // Supabase analytics_events. Les uniques (opens/clicks) sont agrégés par
