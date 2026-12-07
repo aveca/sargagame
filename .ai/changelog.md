@@ -14,6 +14,19 @@ Hauteurs 25/24/24/25px aux deux largeurs, ΔY = padding seul (boîtes de marge i
 
 ---
 
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O3 (sweep tactiles) : consentement, retour paywall, chip B2B et capture fiabilité à 44px (PR #1657, empilée sur #1656)
+
+### SWEEP MESURÉ AU NAVIGATEUR (preview MQ, 320/390, home/fiche/paywall/fiabilité)
+Boutons autonomes <44px : consentement cookies 40px (inline 40 **écrasé** par `.sg-v2-cookie-banner button{min-height:40px !important}` — calculé 40px malgré inline 44), retour paywall `.sg-payplain` 35px, chip B2B `.sg-mapchip` 25-26px, `.capture-btn` fiabilité 39px. Fiche : contrôles internes déjà ≥44px.
+
+### CORRECTIF (CSS seul + minHeight neutre en octets)
+Consentement inline 40→44 **et** règle v2 40→44px !important (double couche alignée, mesuré calculé 44px après) ; `.sg-payplain` min-height 44 (Themes.css) ; `.sg-mapchip` min-height 44 (app-runtime) ; `.capture-btn` min-height 44 (reliability-page.cjs). Acceptés documentés : mute 42px, internes `.sg-seg` 40px/44px, liens inline exemptés (cookie, CGV paywall dans sa phrase légale — chaîne DOM prouvée, mailto fiabilité).
+
+### PREUVE APRÈS
+Re-sweep : les 4 motifs sortent du <44px aux deux largeurs. Verrou §2 (mutation testée), suite 242/242, budget inchangé 215035 o, smoke 4 tokens. Reste : merge fondateur (HUMAN_GATE).
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O6 (périmètre libre) : homes secondaires RM/TUL avec <h1> + liens plages localisés (PR #1656, empilée sur #1655)
 
 ### DÉFAUT MESURÉ (builds réels)

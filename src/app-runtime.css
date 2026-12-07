@@ -246,7 +246,7 @@ html.sg-standalone .sheet{bottom:calc(100dvh - var(--sg-vh,100dvh));padding-bott
      Triple classe (0,3,0) + !important battent l inline et le skin de theme. */
   font-size:clamp(11px,2.9vw,12px) !important;
   border:2.5px solid #0d0b14 !important;box-shadow:3px 3px 0 #0d0b14 !important;
-  text-shadow:0 1px 2px rgba(0,0,0,.55) !important;-webkit-text-fill-color:#fdfcf7 !important;border-radius:999px !important}
+  text-shadow:0 1px 2px rgba(0,0,0,.55) !important;-webkit-text-fill-color:#fdfcf7 !important;border-radius:999px !important;min-height:44px}
 .sg-mapchip.sg-mapchip svg{stroke:#fdfcf7 !important}
 /* CTA primaire « Trouve ta plage » (mission P0 refonte UX 2026-10-14) : gradient or =
    action libre. Texte ink foncé sur or = contraste garanti. Triple-classe (0,3,0)
@@ -681,7 +681,7 @@ button.sg-fab,.sg-fab[role],.theme-comic .sg-fab,.theme-soft .sg-fab,.theme-mang
   gap:8px !important;
 }
 .sg-v2-cookie-banner button{
-  min-height:40px !important;
+  min-height:44px !important;
   padding:9px 12px !important;
   font-size:13px !important;
 }

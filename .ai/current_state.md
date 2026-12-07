@@ -40,6 +40,49 @@
 
 ---
 
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O3 (sweep tactiles) : consentement, retour paywall, chip B2B et capture fiabilité à 44px (PR #1657, empilée sur #1656)
+
+### Travail effectué
+- **Résumé 1 ligne** : re-sweep navigateur complet (home/fiche/paywall/fiabilité, 320/390) — 4 motifs de boutons autonomes <44px corrigés en CSS/min-height neutres en octets ; le reste <44px est documenté accepté ou exempté inline avec preuve DOM.
+- **Détails** :
+  - Mesures avant : consentement cookies 40px (inline 40 **écrasé** par `.sg-v2-cookie-banner button{min-height:40px !important}` — calculé 40px malgré inline 44 après première passe), retour paywall `.sg-payplain` 35px, chip B2B `.sg-mapchip` 25-26px, `.capture-btn` fiabilité 39px.
+  - Correctifs : minHeight inline consentement 40→44 (×2, neutre) + règle v2 40→44px !important (la couche qui écrasait) ; `.sg-payplain{min-height:44px!important}` (Themes.css) ; `.sg-mapchip{min-height:44px}` (app-runtime) ; `.capture-btn{min-height:44px}` (reliability-page.cjs).
+  - Acceptés documentés : mute 42px, boutons internes `.sg-seg` 40px (conteneur 44px), liens inline exemptés (cookie 14px, CGV paywall 12px dans sa phrase légale — chaîne DOM prouvée, mailto fiabilité 13px, paragraphes article). Fiche : contrôles internes déjà ≥44px (sweep par pin méthode smoke).
+  - Après : les 4 motifs sortent du re-sweep <44px aux deux largeurs ; consentement calculé 44px des deux côtés.
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — minHeight consentement 40→44 (×2, byte-neutral)
+- `src/app-runtime.css` — `.sg-v2-cookie-banner button` 44px !important + `.sg-mapchip` min-height 44px
+- `src/Themes.css` — `.sg-payplain` min-height 44px !important
+- `scripts/lib/reliability-page.cjs` — `.capture-btn` min-height 44px
+- `tests/unit/touch-targets-hit-slop.test.cjs` — §2 sweep (mutation testée)
+
+### Tests réalisés
+- [x] Navigateur (preview MQ rebuild) avant/après : sweep home/fiche/paywall/fiabilité 320+390 — hauteurs avant (40/35/25/39) puis motifs absents du <44px après ; diag consentement (calculé 40→44) ; contexte CGV (chaîne DOM inline)
+- [x] Mutations : minHeight consentement 44→40 → §2 échec attendu ; restauré → vert
+- [x] node scripts/run-tests.cjs → 242/242 OK
+- [x] build MQ exit 0 — budget 215035/215040 o INCHANGÉ (CSS + neutre en octets)
+- [x] ux-smoke.mjs → 4 tokens OK
+- [x] git diff --check → exit 0
+
+### Problèmes restants
+- [ ] O6-suite (BLOQUÉ verrou #1643) : shells MQ/GP /en|es/ sans h1/liens — déverrouillage fondateur requis
+- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
+- [ ] Marge budget gzip MQ critique (5 o)
+- [ ] Qualification des `modalOpens` non attribuable (mesure)
+
+### Prochaine action recommandée
+1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654/#1655/#1656/#1657 + #1645 (HUMAN_GATE) — Rôle : fondateur
+2. Déverrouiller (borné) le plugin SEO de `vite.config.js` pour O6-suite MQ/GP — Rôle : fondateur
+3. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-TOUCH-SWEEP-20261207`
+- PR : #1657 (base `agent/coding/SARG-8H-SECONDARY-HOME-SEO-20261207`)
+- Commit code : `82e7d7c71bd7804f5be2415d00cb14c8addd45c9`
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O6 (périmètre libre) : homes secondaires RM/TUL avec <h1> + liens plages localisés ; shells MQ/GP bloqués par le verrou #1643 (PR #1656, empilée sur #1655)
 
 ### Travail effectué

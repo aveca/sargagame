@@ -730,6 +730,7 @@ if (capForm) {
     border: 0;
     border-radius: 10px;
     padding: 0 18px;
+    min-height: 44px;
     font-size: 14px;
     font-weight: 800;
     cursor: pointer;
