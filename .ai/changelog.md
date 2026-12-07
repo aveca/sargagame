@@ -13,6 +13,14 @@ Exécution réelle dry-run `--mock` (échantillon `_stats-sample.json`) exit 0 :
 
 ---
 
+## 2026-12-07 - muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 1 : /previsions/ pathname-gated + repli « à vérifier » — correctif + verrou livrés, PR à créer
+
+- **Cause racine prouvée** : `isPrevisions` calculé (`Sargasses_PROD.jsx:12458`) mais jamais utilisé ; `prevAZ` retombait sur `false` → /previsions/ = carte brute pour tout visiteur sans `?prev_az=1` (test navigateur live 2026-12-07 + lecture code).
+- **Correctif** (commit `278a2dc`) : `prevAZ` retombe sur `isPrevisions` ; override `?prev_az=1/0` conservé (`?prev_az=0` = rollback produit) ; repli explicite « À vérifier » si landing demandée sans plage modèle. Aucun prix/paiement/secret/donnée touchés.
+- **Verrous** : `tests/unit/previsions-landing-wiring.test.cjs` neuf ; `scripts/test-previsions-landing.cjs` sonde désormais le `default` (/previsions/ sans paramètre).
+- **Tests locaux réels** : build exit 0 · bundle 208,7/210 Ko · `run-tests` **240/240 OK** · esbuild exit 0 · `git diff --check` exit 0 · previsions smoke **default hasLanding false→true** (baseline main vérifiée par stash), variant/control inchangés. Script exit 1 des deux côtés : erreurs console pré-existantes en preview VM (ressources externes bloquées + PHP en texte brut) — pas une régression. ux-smoke local partiel (1er run `FUNNEL_REACHED=map+fiche+paywall`, `WHITE=[]` ; 2e run `TimeoutError` screenshot en attente des polices web bloquées) — gate complet en CI.
+- **Reste** : push + PR + CI verte sur le SHA exact + merge (autorisation permanente 18:01) + vérif production. Collision de clone partagé avec la mission MUSE-REPO-INTEGRATION (PR #1669) documentée dans le handoff — worktree dédié par mission recommandé.
+
 ## 2026-12-03 - qa_agent (OpenCode) · TASK-E2E-HERO-BAND : les 12× « primary-cta-dead » sont un défaut du HARNAIS d'audit (bandeau hero jamais fermé) — correctif + verrou + preuve CI à produire
 
 ### TASK-E2E-HERO-BAND (run fautif 47192603054 — 12 défauts bloquants identiques)
