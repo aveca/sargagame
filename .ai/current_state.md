@@ -1,3 +1,54 @@
+## 2026-12-07 (soir UTC) · Agent: muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 2 : fraîcheur — rebase de PR #1645 sur main d51a522f
+
+### Véhicule choisi : #1645 (et non #1630)
+- #1645 = sur-ensemble strict de #1630 (ses 7 commits verbatim + résolution de conflit + raffinement). Gate post-déploiement en millisecondes exactes (`operationalSatelliteFreshness` : ≤900 min frais, >900 min ÉCHEC) ; #1630 arrondit aux minutes (`dataAgeMinutes >= 900`) et refuse à tort 899 min 30 s et exactement 900 min. #1645 abandonne aussi le fichier de données périmé (`sargassum.json` 2026-12-03) que #1630 embarquait. Rebase réel : hunks code de la PR appliqués sur main (`git apply` OK, main n'a pas touché ces fichiers depuis la base — vérifié via compare API + `git apply --check`) ; entrées .ai préfixées selon la convention e2c6e0b. `git fetch` des branches PR bloqué dans cette VM (~4 min, tué) — contourné sans fetch, aucun besoin de fetch pour ce rebase.
+- #1630 sera fermée comme remplacée par #1645 après le merge, avec commentaire explicatif. Puis #1643 (rebase sur le nouveau main), puis PR docs de clôture (verrou previsions + attestation #1673).
+
+### Correction au handoff 2026-12-03 ci-dessous (à lire avec)
+- Le marqueur public `stale` ne passe PAS de 900 à 2160 min : il était déjà à 36 h (2160 min) avant la PR et le reste après. Seul le gate `checkSatelliteFreshness` (post-déploiement) passe à 900 min. Preuve : `satellite-freshness-metadata.test.cjs` affirme `SAT_STALE_HOURS === 36` et la borne publique 2160 ; le corps de PR #1630 (« stale maintenant à 900 min ») est inexact sur ce point. Critère de vérification corrigé : gate post-déploiement ÉCHEC si âge ≥900 min ; `stale` public toujours à 36 h.
+- Sécurité : `bf77e691` (« retirer la prévision premium du dépôt PUBLIC ») ne contient en fait que des mises à jour .ai (vérifié via API commits) — aucun .gitignore, aucune suppression dans son diff. Sur main actuel : aucun `forecast-full.json` suivi (`git ls-files` ne trouve que les 8 `.htaccess` _private) ; la règle `public/api/copernicus/*/_private/*.json` existe déjà dans `.gitignore:216`. Rien à réintroduire par ce merge ; l'historique Git ancien reste hors scope de ce cycle.
+- Landing hero : ni #1630/#1645 ni #1643 ne masquent le score « Vas-y · 77/100 » périmé (voir `.cycle2-notes/landing-hero-stale-finding.md` — hors worktree, note de travail). `prevHeroPick` n'a aucun gate de fraîcheur ; correctif proposé pour le cycle suivant (gate 900 min → repli « À vérifier » existant).
+
+### Branche / PR
+- Branche : `factory/job-cl-04e53533d94427fa-1` (PR #1645), base `42ee26d5`, rebase sur main `d51a522f`. Reste : push via API GitHub (push-files), CI verte sur le SHA exact, merge (autorisation permanente 18:01), vérif déploiement + live.
+
+---
+
+## 2026-12-03 ~22:00 UTC · Agent: coding_agent (OpenCode) · SARG-DATA-FRESHNESS-API-RECHECK-20261203 (issue #1117, PR #1630) — TERMINÉ, en attente de review/merge fondateur
+- **Résumé 1 ligne** : champ public `stale` fixé honnêtement à 2160 min (36h, `SAT_STALE_HOURS`) ; gate opérationnel strict conservé à 900 min (`OPERATIONAL_SLA_MINUTES`), jamais abaissé.
+- **Détails** :
+  - `scripts/lib/satellite-freshness.cjs` : `stale` passe de 900 min à 2160 min (`PUBLIC_STALE_MINUTES = SAT_STALE_HOURS * 60`) ; `dataAgeMinutes` calculé depuis `erddapTimestamp` uniquement (jamais `updatedAt`) ; fail closed sur timestamp absent/invalide/futur.
+  - `scripts/autopilot/post-deploy-verify.cjs` : `checkSatelliteFreshness` compare `dataAgeMinutes >= OPERATIONAL_SLA_MINUTES` (900 min) directement, distinct du `stale` public (2160 min).
+  - `scripts/fetch-sargassum-live.cjs` : import `SAT_STALE_HOURS`, messages d'avertissement et commentaire `stale` mis à jour (seuil public 36h / 2160 min).
+  - `scripts/lib/erddap-grid-freshness.cjs` : commentaire 1D mis à jour (seuil public 2160 min, gate opérationnel 900 min indépendant).
+  - `tests/unit/satellite-freshness-metadata.test.cjs` : boundaries 899/900/901 (opérationnel), 2159/2160/2161 (public), timestamps invalides/futurs/absents, six régions, préservation exacte des champs scientifiques.
+- `scripts/lib/satellite-freshness.cjs` — cœur du contrat : stale à 2160 min public, gate 900 min préservé
+- `scripts/autopilot/post-deploy-verify.cjs` — checkSatelliteFreshness gate opérationnel 900 min sur dataAgeMinutes
+- `scripts/fetch-sargassum-live.cjs` — import SAT_STALE_HOURS, messages d'avertissement et commentaire stale à jour
+- `scripts/lib/erddap-grid-freshness.cjs` — commentaire 1D freshness (seuil public 2160 min)
+- `tests/unit/satellite-freshness-metadata.test.cjs` — tests boundary mis à jour (public 2160 min + opérationnel 900 min)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208,1 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `node tests/unit/satellite-freshness-metadata.test.cjs` → 20 assertions OK
+- [x] `node tests/unit/post-deploy-satellite-freshness.test.cjs` → 16 assertions OK
+- [x] `node tests/unit/erddap-1d-freshness.test.cjs` → PASS
+- [x] Suite complète : 369/371 fichiers OK (2 échecs pré-existants dans `.claude/worktrees/`, hors périmètre)
+- [x] `php -l` → N/A (aucun fichier PHP touché)
+- [ ] PR #1630 en attente de review/merge fondateur (contrat : pas de merge sans autorisation explicite)
+- [ ] Coordination avec PR #1616 (double lecture Pages-only) bloquée tant que double lecture + contrôle de signature non prouvés (règle utilisateur)
+- [ ] Aucun déploiement en production effectué (lecture seule autorisée après autorisation)
+1. Attendre review/merge fondateur de PR #1630 — Rôle : fondateur / release_agent
+2. Après autorisation, coordonner avec PR #1616 (double lecture cache-bustée + comparaison canonique des champs scientifiques) puis vérifier six API + six domaines en lecture seule — Rôle : data_agent / qa_agent
+- Branche : `agent/coding/SARG-DATA-FRESHNESS-API-RECHECK-20261203`
+- PR : #1630 (https://github.com/aveca/sargagame/pull/1630)
+- Commit head : `cf248b2cb` (merge de origin/main c387bdced sur ma branche)
+### Rollback documenté
+- `?flag=0` non applicable (aucun changement conversion/UI) ; `git revert cf248b2cb` restaure le seuil stale à 900 min (défaut précédent, à ne PAS reproduire)
+- Aucun état serveur touché (aucune écriture Cloudflare / FTP / Supabase / DNS)
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-CONTINUOUS-GROWTH-20261207 · #1143 ux-daily : chemin cron mort corrigé + garde workflows (PR indépendante sur main)
 
 ### Travail effectué

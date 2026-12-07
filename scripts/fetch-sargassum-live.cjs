@@ -28,7 +28,7 @@
 const fs = require('fs')
 const path = require('path')
 const { satelliteConfidence, memoryConfidence } = require('./lib/confidence.cjs')
-const { satelliteFreshness, SAT_STALE_HOURS } = require('./lib/satellite-freshness.cjs')
+const { satelliteFreshness, OPERATIONAL_SLA_MINUTES, SAT_STALE_HOURS } = require('./lib/satellite-freshness.cjs')
 const { extractFirstErddapTimestamp, getErddapGridAge, get1DGridFreshness } = require('./lib/erddap-grid-freshness.cjs')
 const { buildHonestForecast, statusFromAfai: statusFromAfaiForecast, DAYS: FDAYS } = require('./lib/forecast.cjs')
 const { gateWeekly, assertPrivateComplete } = require('./lib/forecast-gate.cjs')
@@ -1808,7 +1808,7 @@ async function main() {
     updatedAt,
     erddapTimestamp,
     dataAgeMinutes,
-    stale,        // true => le composite satellite depasse SAT_STALE_HOURS (freshness check fiable)
+    stale,        // true => le composite satellite depasse le seuil public stale (SAT_STALE_HOURS = 36h / 2160 min) ; le gate operationnel (900 min) est verifie separément par checkSatelliteFreshness
     pipelineVersion: '3.1', // +Beach Score
     levels,
     weekly: publicWeekly,
