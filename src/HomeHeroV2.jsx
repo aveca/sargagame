@@ -136,7 +136,10 @@ const HH_CSS = `
 .hh-card-d{font-size:11.5px;line-height:1.35;color:rgba(13,13,13,.78)}
 .hh-prices{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.01em;text-align:center;color:rgba(13,13,13,.62);margin:0 0 14px}
 .hh-foot{display:flex;align-items:center;justify-content:center;gap:8px;font-size:10.5px;color:rgba(13,13,13,.56);border-top:1.5px solid rgba(13,13,13,.15);padding-top:14px}
-.hh-foot a{color:rgba(13,13,13,.70);text-decoration:none;border-bottom:1.5px solid rgba(13,13,13,.22)}
+/* SARG-8H-O3 hit-slop WCAG 2.5.8 : liens mesurés 14px < plancher AA 24px →
+   +5px haut/bas compensés par marges négatives (boîte touchée 24px, layout
+   inchangé). Rollback : retirer padding-block/margin-block. */
+.hh-foot a{color:rgba(13,13,13,.70);text-decoration:none;border-bottom:1.5px solid rgba(13,13,13,.22);padding-block:5px;margin-block:-5px}
 .hh-in{animation:hh-in .42s cubic-bezier(.22,1,.36,1) both}
 @keyframes hh-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .hh-pulse::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid rgba(30,200,176,.5);animation:hh-ring 2.6s ease-out infinite}

@@ -625,7 +625,10 @@ if (capForm) {
   .dot{width:9px;height:9px;border-radius:50%;background:#22C55E;margin-top:7px;flex:none;box-shadow:0 0 0 4px rgba(34,197,94,.15)}
   .foot{margin-top:54px;margin-left:-22px;margin-right:-22px;padding:30px 22px calc(34px + env(safe-area-inset-bottom));background:radial-gradient(120% 160% at 12% -30%,rgba(255,199,44,.12),transparent 58%),linear-gradient(158deg,var(--night) 0%,var(--night-2) 100%);text-align:center;font-size:11.5px;color:rgba(255,255,255,.5)}
   .foot-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:7px 14px;margin-top:14px;font-size:12.5px}
-  .foot-nav a{color:rgba(255,255,255,.78);text-decoration:none;font-weight:600}
+  /* SARG-8H-O3 hit-slop WCAG 2.5.8 : liens de nav mesurés 21px (legal 20px)
+     < plancher AA 24px → +2px haut/bas compensés (zéro déplacement). Les
+     liens .foot-co restent exemptés (inline dans le texte légal). */
+  .foot-nav a{color:rgba(255,255,255,.78);text-decoration:none;font-weight:600;padding-block:2px;margin-block:-2px}
   .foot-nav a:hover{color:var(--gold)}
   .foot-nav.legal a{color:rgba(255,255,255,.52);font-weight:500;font-size:12px}
   .foot-co{margin-top:12px;font-size:11px;color:rgba(255,255,255,.45);line-height:1.7}
