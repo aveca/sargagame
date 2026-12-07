@@ -34,6 +34,10 @@
  * La preuve du rendu RÉEL (nombre de <h1> effectivement dans le DOM) est faite
  * au niveau navigateur, via le token `H1=` de scripts/ux-smoke.mjs (exécuté en
  * CI). Ici on verrouille la CAUSE dans la source.
+ *
+ * TROISIÈME DÉFAUT (2026-12-07, SARG-8H-H5) : la pill de fraîcheur `.sg-live`
+ * (« Observation du jour » / « vérification en cours », teal, unique lien vers
+ * la source Copernicus) était rognée à toutes les largeurs — voir §8.
  */
 
 const assert = require('node:assert/strict');
@@ -211,3 +215,140 @@ for (const homePath of ['/', '/en/', '/es/', '/en', '/es']) {
     'home ' + JSON.stringify(homePath) + ' ne doit jamais déclencher de remontage');
 }
 console.log('OK Test 7: l\'article éditorial SSR (noscript hors #root) est remonté, fiches/homes exclues');
+// ── 8. PILL FRAÎCHEUR `.sg-live` : plus de rognage, à TOUTES les largeurs ─────
+// DÉFAUT PRODUCTION MESURÉ (2026-12-07, 6 domaines, Playwright Chromium, mobile
+// 320/360/390/430 + desktop 1024/1280/1440/1920) : `a.sg-live` — pill « Observation
+// du jour » / « vérification en cours », teal, SEUL lien vers la source Copernicus
+// et signal de fraîcheur PRIMAIRE de la carte — était le seul enfant du rail sans
+// `flex-shrink:0` ET portait `min-width:0` + `overflow:hidden` : il absorbait à lui
+// seul tout le débordement du rail et son label `white-space:nowrap` (130px) était
+// rogné (pill écrasée à 22px en mobile ; clientWidth 115 vs scrollWidth 170 en
+// desktop, chrome plafonnée à 460px). Et `padding-right:52px` de `.sg-header-row`
+// (commit a60fee456) réservait 52px pour un `.sg-carib-btn` qui n'existe plus.
+// Preuve APRÈS (h5-verify.cjs) : pill `pos=absolute` hors flux, `lblClipped=false`,
+// rail `scroll==client` aux 7 largeurs, `outOfViewport=[]`, `overlaps=[]`.
+const css = fs.readFileSync(path.join(root, 'src', 'app-runtime.css'), 'utf8')
+const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8')
+const wmv = fs.readFileSync(path.join(root, 'src', 'WorldMapView.jsx'), 'utf8')
+
+// profondeur d'accolades à l'OUVERTURE de chaque ligne (commentaires neutralisés)
+function cssLineDepths(text) {
+  const clean = text.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '))
+  const depths = []
+  let d = 0
+  for (const line of clean.split(/\r?\n/)) {
+    depths.push(d)
+    for (const ch of line) { if (ch === '{') d++; else if (ch === '}') d-- }
+  }
+  return depths
+}
+function cssBlock(lines, idx) {
+  let depth = 0, started = false, out = []
+  for (let i = idx; i < lines.length; i++) {
+    out.push(lines[i])
+    for (const ch of lines[i]) { if (ch === '{') { depth++; started = true } else if (ch === '}') depth-- }
+    if (started && depth <= 0) break
+  }
+  return out.join('\n')
+}
+const cssLines = css.split(/\r?\n/)
+const cssDepths = cssLineDepths(css)
+
+// (a) la pill sort du flux du rail et occupe la rangée vide du cluster .sg-mapnav
+const pillIdx = cssLines.findIndex(l => /^\s*\.sg-rail\s+\.sg-live\{/.test(l))
+assert.ok(pillIdx >= 0, 'la règle .sg-rail .sg-live (pill hors flux) doit exister dans app-runtime.css')
+assert.equal(cssDepths[pillIdx], 0,
+  'la règle pill doit être hors de toute @media — le rognage desktop a été mesuré à 1024–1920px, reçu profondeur ' + cssDepths[pillIdx])
+const pillRule = cssBlock(cssLines, pillIdx)
+assert.match(pillRule, /position:absolute/, 'la pill doit sortir du flux du rail (position:absolute)')
+assert.match(pillRule, /left:0/, 'la pill doit s\'ancrer à gauche du chrome (rangée vide sous le rail)')
+assert.match(pillRule, /top:50px/, 'la pill doit occuper la rangée du cluster (top:50px relatif au rail → y=62)')
+assert.match(pillRule, /flex:0 0 auto/, 'la pill ne doit plus jamais rétrécir (flex:0 0 auto)')
+assert.match(pillRule, /max-width:none/, 'max-width:none neutralise le min-width:0 hérité (label nowrap non rogné)')
+assert.match(pillRule, /height:44px/, 'la pill doit garder une cible tactile de 44px')
+assert.match(pillRule, /z-index:\d+/, 'z-index littéral (pas de var() qui pourrait passer sous une couche carte)')
+// la pill doit rester RENDUE : le correctif la déplace, il ne la supprime pas
+assert.match(src, /className="sg-seg sg-live"/, 'la pill fraîcheur doit rester rendue dans le rail (déplacée, jamais supprimée)')
+assert.match(src, /href="https:\/\/marine\.copernicus\.eu"/, 'la pill doit rester le lien vers la source Copernicus')
+
+// (b) le doublon compte ne sort du rail qu'aux très petites largeurs
+const acctIdx = cssLines.findIndex(l => /\.sg-util\s+\.sg-util-acct\{display:none\}/.test(l))
+assert.ok(acctIdx >= 0, 'le masquage conditionnel .sg-util .sg-util-acct doit exister')
+assert.ok(cssDepths[acctIdx] > 0,
+  'le retrait du bouton compte doit rester conditionné à une media query (jamais global)')
+let acctMedia = ''
+for (let i = acctIdx; i >= 0; i--) {
+  const m = /@media\(([^)]*)\)/.exec(cssLines[i])
+  if (m) { acctMedia = m[1]; break }
+}
+const acctMax = /max-width:\s*(\d{2,4})px/.exec(acctMedia)
+assert.ok(acctMax && Number(acctMax[1]) <= 380,
+  'le doublon compte ne doit être masqué que sur les très petites largeurs (≤380px), reçu ' + JSON.stringify(acctMedia))
+// Garde FONCTIONNELLE : retirer un doublon ne doit perdre AUCUNE fonction — le
+// cluster .sg-mapnav (rendu juste sous le rail) offre les deux mêmes entrées.
+const acctLine = src.split(/\r?\n/).find(l => /<button\s+className="sg-util-acct"/.test(l))
+assert.ok(acctLine && /onClick=\{onAccess\}/.test(acctLine),
+  'le bouton compte du rail doit garder le même handler onAccess que le doublon du cluster')
+assert.match(wmv, /className="sg-mapnav"[\s\S]{0,240}onAccess\(\)/,
+  'le cluster .sg-mapnav doit continuer à offrir le point d\'entrée compte (onAccess) — aucune fonction perdue')
+assert.match(wmv, /className="sg-mapnav"[\s\S]{0,240}onEnableNotif\(\)/,
+  'le cluster .sg-mapnav doit continuer à offrir la cloche alertes (onEnableNotif)')
+
+// (c) la réserve morte du header doit rester supprimée
+assert.ok(!/\.sg-header-row\{padding-right:52px\}/.test(indexHtml),
+  'la réserve morte padding-right:52px (.sg-carib-btn disparu du JSX) doit rester supprimée')
+assert.match(indexHtml, /Rollback/, 'la suppression doit documenter son rollback dans index.html')
+assert.ok(!src.includes('className="sg-carib-btn"'),
+  '.sg-carib-btn ne doit pas revenir dans le JSX (sinon la réserve du header redevient nécessaire)')
+console.log('OK Test 8: pill fraîcheur hors flux (toutes largeurs), doublon compte masqué à ≤360px, réserve morte supprimée');
+
+// ═══ 9. RAIL HEADER MORT EN MODE WORLD : wrappers masqués, contrôles migrés ═══
+// DÉFAUT PRODUCTION MESURÉ (2026-12-07, 6 domaines + local, clics réels
+// Playwright) : la racine WorldMapView (fixed, zIndex:1020, fond opaque) est
+// peinte PAR-DESSUS les wrappers z700 du Header et de la recherche basse ⇒
+// invisibles ET incliquables (timeout au clic). Seuls cloche+compte avaient
+// un doublon visible (.sg-mapnav) ; îles MQ/GP, langue, thème et pill fraîcheur
+// étaient perdus pour le pointeur (et pièges à Tab invisibles au clavier).
+// Correctif SARG-8H-H6 : en mode world, les wrappers z700 sont masqués
+// (display:none, plus aucun focusable invisible) et les contrôles sont rendus
+// dans la chrome carte (segment îles + stickers thème/langue, rootMode only).
+// Rollback : ?mapchrome=0 → état antérieur exact. Ce verrou échoue si le
+// masquage disparaît, si les props carte sont débranchées, si le track
+// sg_island_switch (parité rail) saute, ou si le masquage thème ≤360px devient
+// global (réglage perdu à toutes les largeurs).
+assert.match(src, /const MAPCHROME_OFF=/, 'le flag rollback ?mapchrome=0 doit exister (SARG-8H-H6)');
+assert.match(src, /const worldMapLive=showArchipel&&mapWorld==="world"&&!view3d/,
+  'worldMapLive doit décrire exactement le montage de WorldMapView (showArchipel + monde + hors view3d)');
+assert.match(src, /display:\(showPremium\|\|\(worldMapLive&&!MAPCHROME_OFF\)\)\?"none":undefined/,
+  'le wrapper Header doit être masqué en mode world (la chrome carte fait foi)');
+assert.match(src, /\{view==="map"&&!\(worldMapLive&&!MAPCHROME_OFF\)&&\(/,
+  'le panneau recherche bas z700 doit être masqué en mode world (même cause racine)');
+assert.match(src, /onLangToggle=\{MAPCHROME_OFF\?undefined:toggleLang\}/,
+  'la langue doit être transmise à la carte (même toggleLang que le Header)');
+assert.match(src, /onThemeToggle=\{MAPCHROME_OFF\?undefined:toggleTheme\}/,
+  'le thème doit être transmis à la carte (même toggleTheme que le Header)');
+assert.match(src, /onIslandChange=\{MAPCHROME_OFF\|\|IS_NEW_REGION\?undefined:\(id\)=>\{setIsland\(id\);setSelectedBeach\(null\)\}\}/,
+  'le segment îles doit recevoir le même handler que le rail, absent en nouvelle région (build mono-région)');
+assert.match(wmv, /const showMapIsland = rootMode && !!onIslandChange/,
+  'le segment îles carte doit être gaté rootMode + prop transmise');
+assert.match(wmv, /const showMapLang = rootMode && !!onLangToggle && !!langNext/,
+  'le sticker langue carte doit être gaté rootMode + props transmises');
+assert.match(wmv, /const showMapTheme = rootMode && !!onThemeToggle/,
+  'le sticker thème carte doit être gaté rootMode + prop transmise');
+assert.match(wmv, /track&&track\("sg_island_switch",\{to:id\}\)/,
+  'le segment îles carte doit garder le track sg_island_switch du rail');
+assert.match(wmv, /aria-pressed=\{island===id\}/,
+  'le segment îles carte doit exposer l\'île active (aria-pressed)');
+const themeIdx = cssLines.findIndex(l => /\.sg-mapnav-theme\{display:none/.test(l));
+assert.ok(themeIdx >= 0, 'le masquage ≤360px du sticker thème carte doit exister (chevauchement segment îles à 320px)');
+let themeMedia = '';
+for (let i = themeIdx; i >= 0; i--) { const m = /@media\(([^)]*)\)/.exec(cssLines[i]); if (m) { themeMedia = m[1]; break } }
+const themeMax = /max-width:\s*(\d{2,4})px/.exec(themeMedia);
+assert.ok(themeMax && Number(themeMax[1]) <= 360,
+  'le sticker thème ne doit être masqué que ≤360px (accessible ≥390px), reçu ' + JSON.stringify(themeMedia));
+// le skin .sg-onink-scope strippe le fond inline des <button> : sans règle
+// forcée, l'île active resterait visuellement indistincte (aria seul ne suffit pas)
+assert.match(css, /\.sg-mapisl\.sg-mapisl\.sg-mapisl\[aria-pressed="true"\]\{background:#FFC72C!important\}/,
+  'l\'or de l\'île active doit être re-forcé en triple-classe !important (skin .sg-onink-scope)');
+assert.match(wmv, /className="sg-mapisl"/, 'les boutons du segment îles carte doivent porter la classe sg-mapisl');
+console.log('OK Test 9: rail masqué en mode world, contrôles migrés dans la chrome carte (îles/langue/thème), rollback ?mapchrome=0');

@@ -7730,7 +7730,13 @@ const Header = React.memo(function Header({island,onIslandChange,lang,onLangTogg
           </button>)
         })()}
         {showAccess&&(
-          <button onClick={onAccess} aria-label={_t(lang,"Mon accès","My access","Mi acceso")}
+          /* className="sg-util-acct" : doublon EXACT du bouton compte du cluster
+             .sg-mapnav sous la barre (WorldMapView l.1869, même prop onAccess). À ≤360px
+             le rail déborde de 20px même sans la pill (home+iso+util = 308 > 288) : on
+             retire CE doublon du rail pour que le bouton langue reste dans l'écran,
+             cf. app-runtime.css @media(max-width:500px) (b). Rollback : supprimer la
+             classe. SARG-8H-H5 2026-12-07. */
+          <button className="sg-util-acct" onClick={onAccess} aria-label={_t(lang,"Mon accès","My access","Mi acceso")}
             title={_t(lang,"Mon accès","My access","Mi acceso")}>
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="8" r="3.4" stroke="currentColor" strokeWidth="2"/>
@@ -12736,6 +12742,20 @@ export default function App(){
   const mapWorld=useMemo(()=>{try{return /[?&]map_world=0/.test(window.location.search)?"control":"world"}catch(_){return"world"}},[])
   // Flag rollback ?view3d=0 — scène 3D immersive (Three.js, lazy chunk). Default OFF.
   const view3d=useMemo(()=>{try{return /[?&]view3d=1/.test(window.location.search)}catch(_){return false}},[])
+  // SARG-8H-H6 (2026-12-07) — RAIL HEADER MORT EN MODE WORLD (P0, prouvé en prod
+  // 6 domaines) : la racine WorldMapView est `position:fixed;zIndex:1020;inset:0`
+  // (background OPAQUE) ⇒ le wrapper Header z700 ET le panneau recherche bas z700
+  // sont peints DESSOUS : invisibles et incliquables (clics réels Playwright en
+  // timeout, elementFromPoint = svg/carte). Seuls cloche+compte avaient un doublon
+  // visible (.sg-mapnav) ; home, MQ/GP, langue, thème et la pill .sg-live étaient
+  // perdus pour le pointeur (et pièges à Tab invisibles au clavier). Correctif :
+  // en mode world, la chrome CARTE fait foi — on masque les deux wrappers z700
+  // et on passe les contrôles manquants à WorldMapView (segment MQ/GP + stickers
+  // thème/langue dans le cluster, cf. WorldMapView showMapIsland/showMapTheme/
+  // showMapLang). Rollback : ?mapchrome=0 → état antérieur exact (wrappers
+  // affichés, props carte non transmises). Verrou : test §9 rendered-dom-h1.
+  const MAPCHROME_OFF=useMemo(()=>{try{return /[?&]mapchrome=0/.test(window.location.search)}catch(_){return false}},[])
+  const worldMapLive=showArchipel&&mapWorld==="world"&&!view3d
   // Carte monde RÉCHAUFFÉE golden-hour pour TOUS (décision produit 19/06 : un seul
   // monde comic cohérent, fin de la base teal froide). Override debug ?mapwarm=0.
   const mapWarm=useMemo(()=>{try{return /[?&]mapwarm=0/.test(window.location.search)?"control":"warm"}catch(_){return"warm"}},[])
@@ -14552,7 +14572,11 @@ export default function App(){
           padding:`${(showRecoveryBanner||showPassExpired)?((bannerH||96)+8)+"px":"calc(max(12px, env(safe-area-inset-top)) + "+(showPushPrimer?58:0)+"px)"} 16px 0`,
           pointerEvents:"none",
           transition:"padding-top .25s ease",
-          display:showPremium?"none":undefined,
+          /* SARG-8H-H6 : masqué aussi quand la carte-monde est montée (wrapper z700
+             sous la racine carte z1020 opaque = chrome invisible/incliquable).
+             Rollback ?mapchrome=0. Hors mode world (vues sans carte), le Header
+             reste rendu tel qu'avant — la pill H5 y garde tout son effet. */
+          display:(showPremium||(worldMapLive&&!MAPCHROME_OFF))?"none":undefined,
         }}>
           {/* Header chrome follows the same pattern as sg-map-chrome:
               wrapper pe:none so the empty band between pill-items passes
@@ -14609,8 +14633,12 @@ export default function App(){
             (2) Inner container max-width 460px instead of 600 so the invisible
                 pointerEvents:auto hitbox doesn't eat clicks on beach pins
                 flanking the search zone (user screenshot confirmed pins beneath
-                the search card were unclickable in some zones). */}
-        {view==="map"&&(
+                the search card were unclickable in some zones).
+            SARG-8H-H6 : en mode world ce panneau z700 était lui aussi SOUS la
+            racine carte opaque (recherche bas invisible/incliquable, doublon de
+            la recherche carte visible en barre haute) → masqué avec le Header.
+            Rollback ?mapchrome=0. */}
+        {view==="map"&&!(worldMapLive&&!MAPCHROME_OFF)&&(
           <div style={{
             position:"absolute",left:0,right:0,zIndex:700,
             bottom:"calc(90px + max(12px, env(safe-area-inset-bottom,0px)) + 8px)",
@@ -15043,6 +15071,11 @@ export default function App(){
                   locked={!isPremium}
                   openPremium={openPremium}
                 />
+                {/* SARG-8H-H6 : contrôles du Header migrés dans la chrome carte
+                    (segment MQ/GP hors nouvelles régions + langue + thème,
+                    props ci-dessous). Même handler onIslandChange que le Header
+                    (track sg_island_switch dans la carte, comme le bouton rail).
+                    Rollback ?mapchrome=0 → props non transmises, carte inchangée. */}
                 <LazyWorldMapView
                   beaches={allBeaches} island={island} updatedAt={sargData?.updatedAt}
                   erddapTimestamp={sargData?.erddapTimestamp} source={sargData?.source}
@@ -15057,6 +15090,10 @@ export default function App(){
                   topInset={(showRecoveryBanner||showPassExpired)?(bannerH||96):0}
                   onOpenPro={()=>{try{track("sg_b2b_open",{source:"map"})}catch(_){}; proB2BSrc.current="map_legend"; setShowProB2B(true)}}
                   previewBeach={previewBeachObj}
+                  onIslandChange={MAPCHROME_OFF||IS_NEW_REGION?undefined:(id)=>{setIsland(id);setSelectedBeach(null)}}
+                  onLangToggle={MAPCHROME_OFF?undefined:toggleLang}
+                  langNext={MAPCHROME_OFF?undefined:(IS_NEW_REGION?(lang===REGION.primaryLang?(REGION.secondaryLangs?.[0]||"en"):REGION.primaryLang):(lang==="fr"?"en":lang==="en"?"es":"fr"))}
+                  theme={theme} onThemeToggle={MAPCHROME_OFF?undefined:toggleTheme}
                   onAccess={()=>{ if(!ACCOUNT_OFF){openAccount("map");return} openAccessCheck("map") }} onEnableNotif={()=>{ if(!ACCOUNT_OFF){toggleAlerts("map");return} loadPushNow("map") }} alertsOn={!ACCOUNT_OFF?alertsOn:null}
                   onClose={()=>{setShowArchipel(false);track("sg_archipel_close",{source:"map_world"})}}/>
               </>
