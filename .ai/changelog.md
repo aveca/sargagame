@@ -1,3 +1,11 @@
+## 2026-12-04 - coding_agent (OpenCode) · TASK-P2-002 CTA /pro + token essai 30j — DoD terminé, PR #1636 verte
+
+### TASK-P2-002 BCD recurring → exposition entière
+- **Branche** : `agent/coding/TASK-P2-002` · **Commit** : `7855ed85b` · **PR #1636** : https://github.com/aveca/sargagame/pull/1636 — checks `test-frontend`/`perf`/`lighthouse-report`/GitGuardian tous **SUCCESS sur le SHA exact** `7855ed85b`
+- **Livré** : CTA `.cta-pro` sur `public/pro/index.html` → `https://sargasses-martinique.com/?pro=1` ; auto-émission token essai 30j déjà dans B2BModal via `activateTrialAcked()` → `/api/b2b-trial.php`
+- **Gate de ship** : esbuild exit 0 · `vite build` exit 0 · budget **208,0 / 210 Ko gzip** · ux-smoke 4 tokens OK
+- **Non fait** : aucun merge, aucun déploiement, aucune écriture production (Cloudflare / FTP / Supabase / DNS), aucun prix/checkout/paiement/webhook touché, SG-P1-002 non touché (stash préservé)
+
 ## 2026-12-03 - qa_agent (OpenCode) · TASK-E2E-HERO-BAND : les 12× « primary-cta-dead » sont un défaut du HARNAIS d'audit (bandeau hero jamais fermé) — correctif + verrou + preuve CI à produire
 
 ### TASK-E2E-HERO-BAND (run fautif 47192603054 — 12 défauts bloquants identiques)

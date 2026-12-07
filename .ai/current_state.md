@@ -1,3 +1,31 @@
+## 2026-12-04 · Agent: coding_agent (OpenCode) · TASK-P2-002 CTA /pro + token essai 30j — DoD terminé, PR #1636 verte, en attente validation fondatrice
+
+### Travail effectué
+- CTA `.cta-pro` ajouté sur `public/pro/index.html` → `https://sargasses-martinique.com/?pro=1`
+- Auto-émission token essai 30j déjà implémentée dans B2BModal via `activateTrialAcked()` → `/api/b2b-trial.php`
+
+### Fichiers modifiés
+- `.ai/tasks.md` — TASK-P2-002 passé [x] done
+- `.ai/current_state.md` — handoff TASK-P2-002 (ce fichier)
+- `.ai/changelog.md` — entrée TASK-P2-002
+
+### Tests réalisés
+- [x] `npm run build` → exit 0
+- [x] `check-bundle-budget.cjs` → 208,0 Ko ≤ 210 Ko gzip eager
+- [x] `ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] CI PR #1636 sur SHA exact `7855ed85b` : test-frontend/perf/lighthouse-report/GitGuardian = SUCCESS
+
+### Problèmes restants
+- [ ] Merge/déploy de PR #1636 : validation fondatrice requise (aucun merge sans autorisation explicite)
+
+### Prochaine action recommandée
+1. Validation + merge de PR #1636 par le fondateur — Rôle : fondateur
+
+### Branche / PR
+- Branche : `agent/coding/TASK-P2-002`
+- PR : #1636 — https://github.com/aveca/sargagame/pull/1636
+- Commit head : `7855ed85bf5aedc4408f111986476b34a195b3e2`
+
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
 ### Travail effectué

@@ -248,7 +248,7 @@
 - **R├┤le** : coding_agent
 - **Description** : Les plans `mol_b2b_plans()` dans `mollie-lib.php` ont les montants; il faut exposer le CTA sur `/pro/` + auto-├®mission token essai 30j.
 - **Estimation** : 4h
-- **Statut** : [~] TASK-P2-002 ÔÇö in_progress by coding_agent
+- **Statut** : [x] done — TASK-P2-002 PR #1636 sur main, commit 7855ed85b, branche agent/coding/TASK-P2-002 push. Gate de ship vert : build exit 0, bundle 208.0 <= 210 Ko gzip, ux-smoke 4 tokens OK, CI PR #1636 verte sur SHA exact (test-frontend/perf/lighthouse-report/GitGuardian SUCCESS). Rollback ?flag=0, aucun changement prix/checkout/paiement/webhook.
 
 ### TASK-P2-003 Pages d├®di├®e payment succ├¿s/erreur
 - **Priorit├®** : P2
