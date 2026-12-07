@@ -94,6 +94,44 @@ const VEILLE_OFF=(()=>{try{return /[?&]veille=0/.test(window.location.search)}ca
 // Rollback immédiat ?planb=0 (éteint l'exposition sur les 6 domaines sans redeploy) ;
 // ?planb=1 force (QA).
 const PLANB_ON=(()=>{try{const q=window.location.search;if(/[?&]planb=0/.test(q))return false;if(/[?&]planb=1/.test(q))return true;return true}catch(_){return true}})()
+// ── H1 DE LA FICHE PLAGE — reprendre le heading SSR déjà livré par la coquille ──
+// DÉFAUT PRODUCTION MESURÉ (2026-12-06, Playwright Chromium 390×844, UA iPhone,
+// réseau réel, 6 domaines) : la fiche plage rendait le MÊME <h1> que la home —
+// `/beaches/south-beach/` affichait « Florida sargassum by satellite — beach map
+// today ». 8/8 pages à heading SSR (fiches MQ/GP/MIA/PC/CUN/TUL, /plages/,
+// /previsions/) PERDAIENT leur entité. Cause : ces pages livrent le bon heading
+// dans leur <noscript> SSR (« South Beach Sargassum — satellite observation
+// delayed ») mais, JS actif, le parser conserve le bloc en TEXTE
+// (childElementCount=0, hors #root) → jamais monté comme heading → le shell
+// rendait son mot-clé régional à la place. Écran et no-JS divergeaient donc sur
+// l'entité ET sur l'honnêteté (le retard satellite du générateur disparaissait).
+// Correctif : sur une route FICHE, on réutilise EXACTEMENT le heading SSR de la
+// page — zéro copie inventée, JS == no-JS, et la mention de retard reste celle
+// du générateur (aucune reconstitution, aucune promesse de prévision). Ailleurs
+// (home, hubs, zones côtières → écran carte monté), on garde le mot-clé régional.
+// NB home : son <noscript> est DANS #root → createRoot le supprime au montage
+// (mesuré : aucun h1 SSR résiduel) → fallback inchangé, aucun effet home.
+const BEACH_ROUTE_RE=/^\/(?:plages|beaches|playas)\/([^/]+)\/?$/
+const BEACH_PAGE_H1=(()=>{try{
+  if(typeof window==="undefined"||typeof document==="undefined")return ""
+  const _m=BEACH_ROUTE_RE.exec(window.location.pathname||"")
+  if(!_m)return ""
+  const _slug=_m[1]
+  // Zones côtières (/plages/plages-<zone>/) = écran carte monté, pas une fiche →
+  // on exclut les slugs de zone (même test que le deep-link du shell).
+  if(Object.values(COAST_ZONES).flat().some(z=>z.slug===_slug))return ""
+  const blocks=document.querySelectorAll("noscript")
+  for(let i=0;i<blocks.length;i++){
+    const h=/>\s*<h1[^>]*>([\s\S]*?)<\/h1>/.exec(blocks[i].textContent||"")
+    if(h){
+      const d=document.createElement("div")// décodage des entités HTML (', &…)
+      d.innerHTML=h[1]
+      const t=(d.textContent||"").replace(/\s+/g," ").trim()
+      if(t)return t
+    }
+  }
+}catch(_){}
+return ""})()
 // Accueil « LA CHASSE » (bras A/B `arena_loop`) — boucle de jeu TCG comic.
 const LazyChasse=lazyWithRetry(()=>import("./ChasseHome"))
 // Carte SVG monde golden-hour (bras A/B `map_world`) — port proto-map-v2, region-aware.
@@ -13970,8 +14008,12 @@ export default function App(){
           fiche plage, h1 absent). Le commentaire précédent supposait un <h1> visible qui
           n'existe pas → home + fiche rendues sans aucun heading de niveau 1.
           Ce sr-only est donc l'unique <h1> de la page : un seul h1, texte crawlable,
-          invisible par construction (position:absolute + clip + 1px). */}
-      <h1 style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{IS_NEW_REGION?(REGION.primaryLang==="es"?`Sargazo en ${REGION.name} por satélite — mapa de playas hoy`:`${REGION.name} sargassum by satellite — beach map today`):island==="mq"?"Sargasses Martinique par satellite — carte et plages aujourd'hui":"Sargasses Guadeloupe par satellite — carte et plages aujourd'hui"}</h1>
+          invisible par construction (position:absolute + clip + 1px).
+          2026-12-06 : sur une route FICHE, ce h1 reprend le heading SSR de la page
+          (BEACH_PAGE_H1) — sinon la fiche plage affichait le <h1> de la home et
+          perdait son entité (8/8 pages mesurées). Le mot-clé régional reste le
+          fallback des écrans sans heading SSR (home, hubs) — cf. helper en tête. */}
+      <h1 style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{BEACH_PAGE_H1||(IS_NEW_REGION?(REGION.primaryLang==="es"?`Sargazo en ${REGION.name} por satélite — mapa de playas hoy`:`${REGION.name} sargassum by satellite — beach map today`):island==="mq"?"Sargasses Martinique par satellite — carte et plages aujourd'hui":"Sargasses Guadeloupe par satellite — carte et plages aujourd'hui")}</h1>
       {/* contentVisibility:hidden pendant l'attract → la carte (WorldMapView, statique au
           repos) n'est plus peinte/composée sous le reel opaque (perf bas de gamme). No-op si
           non supporté ; "visible" par défaut → zéro impact hors attract (smoke inchangé). */}
