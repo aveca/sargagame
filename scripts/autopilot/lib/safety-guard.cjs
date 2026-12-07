@@ -7,7 +7,8 @@
  * BLOQUÉE avec un motif précis publié sur l'issue.
  *
  * Catégories bloquantes (mission P0 §7) :
- *   - direct-production-mutation : mutation directe hors workflow GitHub canonique\n *   - production-data-write    : écriture directe dans les données de production
+ *   - direct-production-mutation : mutation directe hors workflow GitHub canonique
+ *   - production-data-write    : écriture directe dans les données de production
  *   - payments-security-merge : fusion touchant paiements ou sécurité
  *   - payment-live            : création/modification de paiements réels, remboursements
  *   - pricing                 : modification des prix / forfaits
