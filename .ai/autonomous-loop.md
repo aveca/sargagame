@@ -5,6 +5,9 @@
 
 ## Principe
 
+**Une invocation = une session de travail continue, pas une seule tâche.** Une mission peut contenir une seule amélioration produit, mais la session doit enchaîner plusieurs cycles indépendants. Une PR ouverte, un contrôle en attente ou un human gate sur une tâche ne termine jamais la session.
+
+
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                    BOUCLE AUTONOME                          │
@@ -146,7 +149,7 @@ gh pr create --title "TASK-P1-001: Purge A/B tests morts" \
 - Vérification post-deploy : `curl` sur URL prod
 
 ### 9. LOOP — Recommencer
-Retour à l'étape 1 pour la prochaine tâche.
+Retour à l'étape 1 et sélection immédiate de la prochaine tâche indépendante. Continuer jusqu'au STOP, à une panne de production, à une corruption Git ou à la limite d'exécution de session.
 
 ---
 
@@ -184,3 +187,11 @@ Documenter dans `.ai/changelog.md` + `.ai/bugs.md`
 5. **Merge auto sur main si CI vert** (jamais demander permission)
 6. **Rollback documenté** pour tout ajout conversion/UI (`?flag=0`)
 7. **Ne jamais ignorer une erreur** — corriger ou documenter comme known issue
+
+## Durée et continuité de session
+
+- La limite de 90 minutes est une limite **par tâche/tentative**, pas par session.
+- La configuration runtime autorise jusqu'à 180 minutes par cycle orchestrateur et 90 minutes pour l'agent délégué ; le runner doit enchaîner les cycles jusqu'au kill-switch.
+- Ne pas déclarer une mission terminée après un audit, une seule écriture, un rapport, une PR ouverte ou une CI en attente.
+- Après un blocage limité à une tâche, consigner le motif, libérer son lock et poursuivre les tâches indépendantes.
+- Ne jamais produire de fausses preuves de durée : rapporter les cycles, commits, tests, PR, checks et vérifications effectivement réalisés.
