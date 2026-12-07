@@ -1,3 +1,4 @@
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 H3 : les HUBS rendaient le <h1> de la home — heading SSR réutilisé (PR #1647, empilée sur #1646)
 ## 2026-12-08 - coding_agent (OpenCode) · SARG-1117-CAPTURE-0105 Captage post-dépôt nocturne 01:05Z (data-refresh)
 
 Ajout du cron `5 1 * * *` à `data-refresh.yml` : le dépôt AOML du grid labellé J-1 12:00Z tombe peu après 00:00Z (mesuré au run de 00:50Z du 2026-12-08) ; à 01:05 son âge est ~785 min < 900 — la fenêtre fraîche réelle du jour, que le fetch de 00:20 peut manquer selon l'heure exacte du dépôt. Sans nouveau grid, `verify-ftp-ready` refuse la publication (fail-closed inchangé, aucun assouplissement). Compatible avec #1651 (captage du soir) : union des crons au merge de la pile. Verrou `data-refresh-captage-cron` (mutation testée), suite 254/254. Détail : PR du cycle.
