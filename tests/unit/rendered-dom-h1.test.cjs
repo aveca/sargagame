@@ -51,7 +51,7 @@ const src = fs.readFileSync(path.join(root, 'src', 'Sargasses_PROD.jsx'), 'utf8'
 // (le heading SSR de la fiche, `BEACH_PAGE_H1||`, prime désormais sur le mot-clé
 //  régional — voir §5 ; le fallback régional doit rester la dernière branche.)
 const seoOpenP = /<p\s+style=\{\{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect\(0,0,0,0\)",whiteSpace:"nowrap"\}\}>\{IS_NEW_REGION\?/;
-const seoOpenH1 = /<h1\s+style=\{\{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect\(0,0,0,0\)",whiteSpace:"nowrap"\}\}>\{BEACH_PAGE_H1\|\|\(?IS_NEW_REGION\?/;
+const seoOpenH1 = /<h1\s+style=\{\{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect\(0,0,0,0\)",whiteSpace:"nowrap"\}\}>\{BEACH_PAGE_H1\|\|\(\(\)=>/;
 
 assert.ok(!seoOpenP.test(src),
   'le mot-clé SEO sr-only ne doit PLUS être un <p> (il était rendu sans aucun <h1> de niveau 1)');
@@ -75,10 +75,9 @@ assert.ok(/clip:"rect\(0,0,0,0\)"/.test(h1Line), 'le <h1> est clippé à zéro (
 assert.ok(/whiteSpace:"nowrap"/.test(h1Line), 'le <h1> reste sur une ligne (pas de saut de layout)');
 
 // ── 4. Le texte reste multilingue (3 langues, aucune chaîne inventée) ───────
-assert.ok(/Sargazo en \$\{REGION\.name\} por satélite — mapa de playas hoy/.test(src), 'libellé ES conservé');
-assert.ok(/\$\{REGION\.name\} sargassum by satellite — beach map today/.test(src), 'libellé EN conservé');
-assert.ok(/Sargasses Martinique par satellite — carte et plages aujourd'hui/.test(src), 'libellé FR MQ conservé');
-assert.ok(/Sargasses Guadeloupe par satellite — carte et plages aujourd'hui/.test(src), 'libellé FR GP conservé');
+assert.ok(/Sargazo en \$\{n\} por satélite — mapa de playas hoy/.test(src), 'libellé ES conservé');
+assert.ok(/\$\{n\} sargassum by satellite — beach map today/.test(src), 'libellé EN conservé');
+assert.ok(/Sargasses \$\{n\} par satellite — carte et plages aujourd'hui/.test(src), 'libellé FR (template par nom de région calculé, MQ/GP) conservé');
 
 // ── 5. La fiche plage rend SON entité (défaut mesuré 2026-12-06, 8/8 pages) ──
 // Le heading SSR de la page doit être réutilisé sur les routes fiche, sans
@@ -370,10 +369,12 @@ assert.match(src, /const archipelLive=showArchipel&&mapWorld!=="world"&&!view3d/
   'archipelLive doit décrire exactement le montage de l ArchipelView interne (showArchipel + contrôle + hors view3d)');
 assert.match(src, /\{nextSuggestion&&!selectedBeach&&view==="map"&&!\(\(worldMapLive\|\|archipelLive\)&&!MAPCHROME_OFF\)&&\(/,
   'la pill nextSuggestion z710 doit être masquée sous les cartes opaques world ET contrôle');
-assert.match(src, /const showArchIsland=rootMode&&tour==null&&!!onIslandChange/,
-  'le segment îles contrôle doit être gaté rootMode + hors tour guidé + prop transmise');
-assert.match(src, /const showArchCluster=rootMode&&tour==null&&\(!!onAccess\|\|!!onEnableNotif\|\|showArchTheme\|\|showArchLang\)/,
-  'le cluster contrôle doit être gaté rootMode + hors tour guidé + au moins un contrôle transmis');
+assert.match(src, /const archOn=rootMode&&tour==null/,
+  'les gardes contrôle doivent partager le préfixe rootMode + hors tour guidé (archOn)');
+assert.match(src, /const showArchIsland=archOn&&!!onIslandChange/,
+  'le segment îles contrôle doit être gaté archOn + prop transmise');
+assert.match(src, /const showArchCluster=archOn&&\(!!onAccess\|\|!!onEnableNotif\|\|showArchTheme\|\|showArchLang\)/,
+  'le cluster contrôle doit être gaté archOn + au moins un contrôle transmis');
 const archControls = fs.readFileSync(path.join(root, 'src', 'ArchipelChromeControls.jsx'), 'utf8')
 assert.match(archControls, /className="sg-arch-seg-btn"/,
   'les boutons du segment îles contrôle doivent porter sg-arch-seg-btn (fond forcé car le skin strippe l inline)');
@@ -410,3 +411,26 @@ console.log('OK Test 10: rail masqué en mode contrôle, contrôles migrés dans
     'le heading déclassé doit être fermé en </h2>');
 }
 console.log('OK Test 11: panneau AlertHub en <h2> — un seul <h1> par page sur /alertes/ (article ouvert comme fermé)');
+
+// ═══ 12. SR-ONLY LOCALISÉ PAR LANG (SARG-8H-O13) ═══
+// Mesuré navigateur (preview MQ, 2026-12-07) : sur /en/ et /es/, le <h1>
+// sr-only affichait le mot-clé régional FRANÇAIS (« Sargasses Martinique par
+// satellite… ») — le fallback MQ/GP ignorait `lang`. Le choix doit être
+// piloté par la langue d'interface (templates EN/ES déjà utilisés en
+// nouvelle région), le FR MQ/GP restant inchangé octet pour octet.
+{
+  const srIdx = src.indexOf('BEACH_PAGE_H1||(')
+  assert.ok(srIdx >= 0, 'expression du fallback sr-only introuvable')
+  const srBlock = src.slice(srIdx, srIdx + 700)
+  assert.match(srBlock, /const n=IS_NEW_REGION\?REGION\.name:island==="mq"\?"Martinique":"Guadeloupe"/,
+    'le nom de région du sr-only doit être gardé (REGION est null sur les builds MQ/GP legacy)');
+  assert.match(srBlock, /lang==="es"\?`Sargazo en \$\{n\} por satélite — mapa de playas hoy`/,
+    'la branche espagnole du sr-only doit être sélectionnée par lang==="es"');
+  assert.match(srBlock, /lang==="en"\|\|IS_NEW_REGION\?`\$\{n\} sargassum by satellite — beach map today`/,
+    'la branche anglaise du sr-only doit être sélectionnée par lang==="en" (ou nouvelle région)');
+  assert.ok(!/primaryLang==="es"/.test(srBlock),
+    'le sr-only ne doit plus dépendre de REGION.primaryLang (langue d interface seule)');
+  assert.ok(srBlock.includes('`Sargasses ${n} par satellite — carte et plages aujourd\'hui`'),
+    'le fallback FR doit rester le template par nom calculé (rendu MQ/GP identique aux anciennes chaînes)');
+}
+console.log('OK Test 12: sr-only régional localisé par lang (FR inchangé, EN/ES via templates existants)');
