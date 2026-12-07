@@ -1,3 +1,15 @@
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O9 (captage) : le grid ERDDAP du jour n'existe pas à 15:55Z — cron 21:05Z ajouté (PR #1651, empilée sur #1650)
+
+### DIAGNOSTIC MESURÉ (2026-12-07T15:55Z, 6 domaines)
+- API prod ×6 : observation `2026-12-06T12:00:00Z`, âge **1675 min > SLA 900**, `dataAgeMinutes=1235` figé au fetch (dérive ensuite), `stale=false`.
+- ERDDAP AOML direct (AFAI_7D + AFAI_1D) : dernier timestamp servi = **veille 12:00Z à 15:55Z** — lag de publication ≥ 4 h après l'horodatage nominal. Le run de 12:20 le manque par construction ; captage à 00:20 le lendemain (âge servi jusqu'à ~1800 min). Runs planifiés GitHub en retard de ~2 h observé.
+- Affichage visiteur honnête vérifié au navigateur sur les 6 domaines (verdicts suspendus, date réelle, aucun « EN DIRECT ») ; gates/sentinel recalculent depuis `erddapTimestamp`.
+
+### CORRECTIF
+Cron `5 21 * * *` dans `data-refresh.yml` (+ alerte 5×/j) : capte le grid du jour en soirée UTC s'il est publié (âge ~545 min < SLA), sinon no-op gaté `BLOCKED_STALE_SOURCE` sans commit ni déploiement. SLA 900 et seuil 2160 inchangés ; le chemin metadata-only de l'issue #1117 reste à arbitrer (non contourné). Verrou contrat workflow (+ mutation). Reste : merge fondateur (HUMAN_GATE).
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O12 : même rail mort en mode contrôle — contrôles migrés (lazy), pill z710 masquée, stub mort supprimé (PR #1650, empilée sur #1649)
 
 ### MÊME CAUSE RACINE QUE H6, SURFACE CONTRÔLE

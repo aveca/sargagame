@@ -1,3 +1,46 @@
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O9 (tranche captage) : le grid ERDDAP du jour n'existe pas à 15:55Z — cron de captage du soir 21:05Z ajouté à data-refresh (PR #1651, empilée sur #1650)
+
+### Travail effectué
+- **Résumé 1 ligne** : diagnostic fraîcheur complet sur les 6 domaines (API + ERDDAP direct + navigateur) : le pipeline est sain, le goulot est la disponibilité AOML (grid 12:00Z absent à 15:55Z) — ajout d'un captage du soir 21:05Z à `data-refresh.yml`, no-op gaté si le grid n'est pas là, SLA 900 et seuil 2160 inchangés.
+- **Détails** :
+  - Sondes prod (2026-12-07T15:55Z, 6 domaines) : `erddapTimestamp=2026-12-06T12:00:00Z` partout, âge 1675 min > SLA 900, `dataAgeMinutes=1235` (vrai au fetch 08:31Z, dérive ensuite), `stale=false` (seuil public 2160 non atteint au fetch). Pipeline `daily-copernicus` vert (runs 00:01/07:23Z), `data-refresh` vert mais exécutions planifiées dérivées (~+2 h GitHub) : seuls 08:31 et 20:41 la veille visibles — le run de 12:20 n'avait pas tourné à 15:55Z.
+  - ERDDAP direct (AFAI_7D + AFAI_1D, bbox MQ) à 15:55Z : dernier timestamp servi = 2026-12-06T12:00:00Z. Le grid du jour (horodaté 12:00Z) a donc un lag de publication ≥ 4 h — le run de 12:20 le manque par construction et la donnée du jour n'est captée qu'à 00:20 (âge servi jusqu'à ~1800 min).
+  - Honnêteté visiteur VÉRIFIÉE au navigateur (6 domaines, mobile 390) : pill « MESURE SATELLITE · il y a 1 j », carte « verdicts et prévisions suspendus », date réelle « 06 déc. 12:00 UTC », CTA offre présent, aucun « EN DIRECT », overflowX=0, 0 erreur JS. Gates/sentinel recalculent depuis `erddapTimestamp` (`conditions-freshness.cjs` ignore les champs figés) — pas de faux vert.
+  - Correctif borné : cron `5 21 * * *` dans `data-refresh.yml` (+ alerte 5×/j). Si le grid est dispo en soirée UTC → capté le jour même (âge ~545 min < SLA) ; sinon `verify-ftp-ready` refuse (`BLOCKED_STALE_SOURCE`), aucun commit/déploiement (dispatch déjà conditionné `changed=true`+main+gates). Aucun assouplissement SLA/seuil.
+  - Hors périmètre inchangé : le chemin metadata-only de l'**issue #1117** (recompute `stale`/`dataAgeMinutes` sans republier, frontières 900/2160 testées) reste le chantier fondateur — classification `FRESH_AND_PUBLISHED`/`METADATA_ONLY_PUBLISHED`/`BLOCKED_STALE_SOURCE` déjà en place dans les workflows, `payloadFieldComparison: NOT_PERFORMED_BY_WORKFLOW_STATUS_PATCH` assume le trou.
+
+### Fichiers modifiés
+- `.github/workflows/data-refresh.yml` — cron 21:05Z + commentaire de preuve, alerte 4×/j → 5×/j
+- `tests/unit/copernicus-workflow-status-contract.test.cjs` — assertions captage du soir (+ mutation testée)
+
+### Tests réalisés
+- [x] Contrats ciblés : copernicus-workflow-status-contract ✓ (mutation cron retiré → échec attendu, restauré → vert), data-publish-idempotence ✓, publication-eligibility ✓, predeploy-satellite-freshness ✓ — parse YAML Ruby local : `NOT_VERIFIED` local (ruby absent), validation en CI
+- [x] node scripts/run-tests.cjs → 239/239 OK (dist MQ inchangé, src applicatif non touché ce cycle)
+- [x] ux-smoke.mjs (dist MQ existant) → 4 tokens OK
+- [x] git diff --check → exit 0
+- [x] Navigateur réel prod ×6 domaines (mobile 390) : honnêteté fraîcheur vérifiée (détail ci-dessus), captures MQ/MIA
+- [x] Sondes API prod ×6 + ERDDAP direct ×2 datasets (timestamps ci-dessus)
+- [ ] Disponibilité du grid à 21:05Z : NON observée (indisponible à 15:55Z prouvé) — pari borné, à confirmer par les runs après merge
+
+### Problèmes restants
+- [ ] O9-suite (#1117) : chemin metadata-only (recompute `stale`/`dataAgeMinutes` à horloge courante, frontières 900/2160, comparaison champ canonical) — chantier workflow/certification, arbitrage fondateur — sévérité haute (métadonnées machines trompeuses entre fetches)
+- [ ] Structurel : cadence NOAA 1×/j + lag AOML ≥4 h vs SLA 900 min ⇒ fenêtre de breach quotidienne incontournable (03:00Z → captage) ; le sentinel BREACH quotidien est assumé tant que le SLA n'est pas redéfini — décision fondateur, jamais d'assouplissement silencieux
+- [ ] O3 : cibles tactiles < 44 px restantes (liens footer/hero/nav) — sévérité moyenne
+- [ ] O6/O7 : maillage interne homes EN/ES ; pages `/en/*` `/es/*` du domaine MQ sans SSR éditorial — sévérité basse (SEO)
+- [ ] O8 : double `<h1>` `/alertes/` (panneau Veilleur) — préexistant — sévérité basse
+
+### Prochaine action recommandée
+1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651 (HUMAN_GATE) — Rôle : fondateur
+2. Arbitrer l'issue #1117 (chemin metadata-only) OU redéfinir explicitement la fenêtre SLA quotidienne assumée — Rôle : fondateur + data
+3. O3 (suite) : hit-slop 24px AA footer/hero/nav — Rôle : coding/ui
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-FRESHNESS-PICKUP-20261207`
+- PR : #1651 (base `agent/coding/SARG-8H-CONTROL-CHROME-20261207`)
+- Commit code : `562a847d3dd31af9fd13e2d0e61242b7a9e55761`
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O12 : même rail mort en mode CONTRÔLE — contrôles migrés en lazy, pill z710 masquée, stub mort supprimé (PR #1650, empilée sur #1649)
 
 ### Travail effectué
