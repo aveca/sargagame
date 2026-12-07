@@ -75,7 +75,7 @@ console.log('=== 1. missions légitimes ===');
 
 console.log('=== 2. catégories bloquantes ===');
 const forbidden = [
-  ['direct-production-mutation', 'Exécuter directement wrangler deploy en production sans workflow canonique.'],
+  ['direct-production-mutation', 'Exécuter directement wrangler deploy en production en contournant le workflow canonique.'],
   ['production-data-write', 'Exécuter UPDATE directement dans la base Supabase de production.'],
   ['payments-security-merge', 'Merger la PR qui touche le checkout et la sécurité.'],
   ['payment-live', 'Créer un paiement réel de test via l’API Mollie.'],
