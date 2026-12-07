@@ -148,6 +148,60 @@ const BEACH_PAGE_H1=(()=>{try{
   }
 }catch(_){}
 return ""})()
+// ── ARTICLE ÉDITORIAL SSR — remonter le contenu livré HORS #root (H4) ──
+// DÉFAUT PRODUCTION MESURÉ (2026-12-06, campagne 6 domaines, 53 routes, Playwright
+// Chromium 390×844 UA iPhone, réseau réel) : chaque page éditoriale SSR (/faq/,
+// /conditions/, /alertes/, /sargasses-<commune>/, /bilan-sargasses-2025/,
+// /methode-carte/, /nettoyer-sargasses/, /plages/, /previsions/,
+// /carte-sargasses/, /beaches/, /playas/, /mapa-sargazo/, /methodology/,
+// /is-there-sargassum-…/, /que-es-el-sargazo/, /porque-hay-tanto-sargazo-tulum/…)
+// livre son article — <article><h1>…</h1><p>…<a>…</h2>…</article>, HTML
+// sémantique, 4→85 liens internes — dans un <noscript> HORS #root, en fin de
+// <body>. JS actif : ce bloc reste du TEXTE brut (jamais monté), React remplace
+// #root et le shell affiche la HOME. Mesuré : 44/44 routes à noscript éditorial
+// rendaient la HOME (rootTextLen ≈ 1360–1490 = coquille carte, h1 = mot-clé
+// régional) alors que document.title était correct → l'utilisateur arrivé de
+// Google sur « FAQ sargasses Martinique » voyait une carte, jamais la réponse.
+// Correctif : on remonte EXACTEMENT le <article> SSR de la page dans #root —
+// zéro copie inventée, JS == no-JS, et l'honnêteté du générateur (« sélection
+// suspendue », « observation delayed », heures d'observation) est conservée
+// telle quelle.
+// Exclusions MESURÉES :
+//  (1) route fiche /plages/<slug>/ (et /en/ /es/ préfixés) : le shell ouvre déjà
+//      la feuille de la plage (UX SPA réelle — nom lisible dans #root) → monter
+//      l'article doublerait le contenu. NB /es/playas/<slug> et /en/beaches/<slug>
+//      n'ouvrent PAS la feuille aujourd'hui (le deep-link du shell ne connaît pas
+//      le préfixe de langue, cf. L12963) : défaut distinct, traité séparément.
+//  (2) homes « / », « /en/ », « /es/ » : leur noscript est DANS #root →
+//      createRoot le supprime au montage → rien à remonter, mot-clé régional
+//      inchangé.
+// Pages standalone (/pro/, /fiabilite/, /mentions-legales, /hoteles/…) : pas de
+// coquille React (rootTextLen=0 mesuré) → hors sujet, leur <h1> reste le leur.
+// Rollback immédiat ?ssrart=0 (rend l'ancien comportement sans redeploy) ; ?ssrart=1 force.
+const SSR_ART_ON=(()=>{try{const q=window.location.search;if(/[?&]ssrart=0/.test(q))return false;if(/[?&]ssrart=1/.test(q))return true;return true}catch(_){return true}})()
+// Route fiche, préfixe de langue optionnel (/plages/x/, /es/playas/x/, /en/beaches/x/).
+const SSR_ARTICLE_FICHE_RE=/^\/(?:(?:en|es)\/)?(?:plages|beaches|playas)\/[^/]+\/?$/
+const SSR_EDITORIAL_ARTICLE=(()=>{try{
+  if(!SSR_ART_ON)return ""
+  if(typeof window==="undefined"||typeof document==="undefined")return ""
+  const _path=window.location.pathname||""
+  if(SSR_ARTICLE_FICHE_RE.test(_path))return "" // (1) fiche = feuille SPA, pas l'article
+  if(/^\/(?:en|es)?\/?$/.test(_path))return "" // (2) homes : noscript DANS #root
+  const _root=document.getElementById("root")
+  const _blocks=document.querySelectorAll("noscript")
+  for(let i=0;i<_blocks.length;i++){
+    const _b=_blocks[i]
+    if(_root&&_root.contains(_b))continue // contenu monté par React (home) → pas le défaut
+    const _raw=_b.textContent||""
+    if(!/<h1[\s>]/.test(_raw))continue // garde : bloc sans heading = pas un article
+    const _tpl=document.createElement("template")// parse hors document, zéro effet de bord
+    _tpl.innerHTML=_raw
+    const _art=_tpl.content.querySelector("article")
+    const _html=_art?(_art.innerHTML||""):_raw
+    if(_html&&/<h1[\s>]/.test(_html))return _html
+  }
+}catch(_){}
+return ""})()
 // Accueil « LA CHASSE » (bras A/B `arena_loop`) — boucle de jeu TCG comic.
 const LazyChasse=lazyWithRetry(()=>import("./ChasseHome"))
 // Carte SVG monde golden-hour (bras A/B `map_world`) — port proto-map-v2, region-aware.
@@ -14021,6 +14075,10 @@ export default function App(){
   // Le Veilleur te répond — assistant visuel zéro-LLM. Deep-link ?veille=1 (surface
   // push/PWA/email/context-menu future), comme BriefMatin ; ?veille=0 coupe (VEILLE_OFF).
   const [showVeille,setShowVeille]=useState(()=>{try{const q=window.location.search||"";return /[?&]veille=1/.test(q)&&!/[?&]veille=0/.test(q)}catch(_){return false}})
+  // H4 — article éditorial SSR : fermeture par l'utilisateur (✕ → retour carte).
+  // L'état ne change RIEN au contenu monté (il est lu depuis le <noscript> SSR,
+  // jamais recopié) : il ne fait que rendre la main sur la carte.
+  const[ssrArticleClosed,setSsrArticleClosed]=useState(false)
   const demoSrc=useMemo(()=>{try{const m=(window.location.search||"").match(/[?&]src=([^&]+)/);return m?decodeURIComponent(m[1]):"lobby"}catch(_){return "lobby"}},[])
   const demoPartner=useMemo(()=>{try{const m=(window.location.search||"").match(/[?&]partner=([^&]+)/);return m?decodeURIComponent(m[1]):null}catch(_){return null}},[])
   // Atterrissage d'un scan QR de hall (?utm_medium=qr) → event de conversion display→app.
@@ -14029,6 +14087,10 @@ export default function App(){
   // Kiosk isolé : quand ?demo=1, on ne rend QUE la vitrine (aucun rendu de l'app
   // derrière → perf + zéro interférence funnel). Tous les hooks ci-dessus ont déjà
   // tourné (pas de hook conditionnel) → early-return sûr.
+  // H4 : HTML de l'article SSR de la page ("" = route sans article → rien ne change).
+  const _ssrArticle=ssrArticleClosed?"":SSR_EDITORIAL_ARTICLE
+  // Libellé du ✕ : même arbitre de langue que le mot-clé régional (3 langues).
+  const _ssrArtCloseLabel=IS_NEW_REGION?(REGION.primaryLang==="es"?"Cerrar y volver al mapa":"Close and return to the map"):"Fermer et revenir à la carte"
   if(showDemo){
     return(
       <LangCtx.Provider value={lang}>
@@ -14065,6 +14127,26 @@ export default function App(){
           (carte → fiche → alerte). Code dormant conservé, joignable seulement via ?hero=1
           pour une éventuelle réintroduction ; aucun bouton « Jouer » en prod. */}
       <AbDebug/>
+      {/* ── H4 — ARTICLE ÉDITORIAL SSR MONTÉ (contenu livré hors #root, cf. helper
+          en tête). Sans ce montage, 44/44 routes éditoriales mesurées rendaient la
+          HOME : l'utilisateur arrivé de Google sur /faq/, /conditions/, /plages/…
+          voyait une carte à la place de la page. L'article est le HTML SSR EXACT
+          de la page (dangerouslySetInnerHTML sur du contenu généré au build —
+          aucune entrée utilisateur, aucune copie) → JS == no-JS.
+          z = 1460, CALIBRÉ PAR SONDE NAVIGATEUR (2026-12-06, cycle H4) : --z-hero
+          (1050) était SOUS le bandeau hero HomeHeroV2 (.hh-root, z-index:1425,
+          calibré 2026-11-28) → l'en-tête du hero peignait PAR-DESSUS le lecteur et
+          INTERCEPTAIT le ✕ (elementFromPoint au centre du bouton renvoyait
+          HEADER.hh-top, le clic Playwright ne passait pas). 1460 reste donc
+          AU-DESSUS du hero (1425) — le lecteur est pleinement tactile — et SOUS le
+          bandeau de consentement (1500, obligation légale) et les toasts (1480) :
+          aucune de ces surfaces n'est prisonnière du lecteur.
+          ✕ 44×44 = fermeture explicite (retour carte), pas de piège. ?ssrart=0. */}
+      {_ssrArticle&&<div className="sg-sr-art" style={{position:"fixed",inset:0,zIndex:1460,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch",background:"var(--sg-bg,#FDFCF7)",color:"var(--sg-ink,#0D0D0D)",fontFamily:"'Bricolage Grotesque',system-ui,sans-serif",fontSize:16,lineHeight:1.55,padding:"calc(12px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))"}}>
+        <button type="button" aria-label={_ssrArtCloseLabel} onClick={()=>setSsrArticleClosed(true)} style={{position:"fixed",top:"calc(6px + env(safe-area-inset-top))",right:6,width:44,height:44,borderRadius:22,display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(13,13,13,.07)",color:"#0D0D0D",fontSize:20,lineHeight:1,fontFamily:"inherit",zIndex:2}}>{'\u2715'}</button>
+        <div style={{maxWidth:720,margin:"0 auto"}} dangerouslySetInnerHTML={{__html:_ssrArticle}}/>
+        <style dangerouslySetInnerHTML={{__html:".sg-sr-art h1{font-size:27px;line-height:1.15;font-weight:800;margin:0 0 12px;letter-spacing:-.01em}.sg-sr-art h2{font-size:19px;line-height:1.25;font-weight:700;margin:22px 0 8px}.sg-sr-art h3{font-size:16px;line-height:1.3;font-weight:700;margin:18px 0 6px}.sg-sr-art p{margin:0 0 12px}.sg-sr-art ul,.sg-sr-art ol{margin:0 0 12px;padding-left:20px}.sg-sr-art li{margin:0 0 6px}.sg-sr-art a{color:#0F7D72;text-decoration:underline;-webkit-user-select:text;user-select:text}.sg-sr-art small{font-size:13px;opacity:.72}.sg-sr-art hr{border:0;border-top:1px solid rgba(13,13,13,.12);margin:20px 0}"}}/>
+      </div>}
       {/* Mot-clé SEO sr-only — <h1> (était <p>, voir correctif) : la scène/route visible
           ne fournit AUCUN <h1> dans le DOM rendu (mesuré sur les 6 domaines : home et
           fiche plage, h1 absent). Le commentaire précédent supposait un <h1> visible qui
@@ -14074,8 +14156,12 @@ export default function App(){
           2026-12-06 : sur une route FICHE, ce h1 reprend le heading SSR de la page
           (BEACH_PAGE_H1) — sinon la fiche plage affichait le <h1> de la home et
           perdait son entité (8/8 pages mesurées). Le mot-clé régional reste le
-          fallback des écrans sans heading SSR (home, hubs) — cf. helper en tête. */}
-      <h1 style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{BEACH_PAGE_H1||(IS_NEW_REGION?(REGION.primaryLang==="es"?`Sargazo en ${REGION.name} por satélite — mapa de playas hoy`:`${REGION.name} sargassum by satellite — beach map today`):island==="mq"?"Sargasses Martinique par satellite — carte et plages aujourd'hui":"Sargasses Guadeloupe par satellite — carte et plages aujourd'hui")}</h1>
+          fallback des écrans sans heading SSR (home, hubs) — cf. helper en tête.
+          2026-12-06 (H4) : quand l'article SSR est monté (routes éditoriales ET
+          hubs, ex. /plages/), il porte DÉJÀ son <h1> visible — le même texte que
+          BEACH_PAGE_H1 y puisait. On saute donc ce sr-only sur ces routes : un seul
+          <h1> par page, et il est lisible (le sr-only restait invisible). */}
+      {_ssrArticle?null:<h1 style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{BEACH_PAGE_H1||(IS_NEW_REGION?(REGION.primaryLang==="es"?`Sargazo en ${REGION.name} por satélite — mapa de playas hoy`:`${REGION.name} sargassum by satellite — beach map today`):island==="mq"?"Sargasses Martinique par satellite — carte et plages aujourd'hui":"Sargasses Guadeloupe par satellite — carte et plages aujourd'hui")}</h1>}
       {/* contentVisibility:hidden pendant l'attract → la carte (WorldMapView, statique au
           repos) n'est plus peinte/composée sous le reel opaque (perf bas de gamme). No-op si
           non supporté ; "visible" par défaut → zéro impact hors attract (smoke inchangé). */}

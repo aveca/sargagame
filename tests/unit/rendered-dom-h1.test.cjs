@@ -143,3 +143,71 @@ for (const fiche of ['/plages/anse-mitan/', '/beaches/south-beach/', '/playas/pl
 }
 
 console.log('OK Test 6: les hubs SSR (/plages/, /beaches/, /playas/, /previsions/) rendent leur heading, home hors détection');
+// ── 7. L'ARTICLE ÉDITORIAL SSR doit être MONTÉ dans #root ───────────────────
+// DÉFAUT PRODUCTION MESURÉ (2026-12-06, 53 routes, 6 domaines, Playwright
+// Chromium 390×844 UA iPhone, réseau réel) : chaque page éditoriale SSR livre
+// son article (<article><h1>…</h1><p>…<a>…</h2></article>, 4→85 liens) dans un
+// <noscript> HORS #root, en fin de <body>. JS actif, ce bloc reste du texte brut
+// et React remplace #root par la HOME : 44/44 routes mesurées rendaient la carte
+// (rootTextLen ≈ 1360–1490, h1 = mot-clé régional) alors que document.title était
+// correct. L'utilisateur arrivé de Google ne voyait donc jamais la page.
+// Correctif verrouillé ici : le <noscript> hors #root est remonté tel quel.
+assert.ok(src.includes('const SSR_EDITORIAL_ARTICLE='),
+  'le helper d\'article éditorial SSR doit exister');
+assert.ok(src.includes('const SSR_ART_ON='),
+  'le kill-switch ?ssrart=0 doit exister (rollback immédiat, sans redeploy)');
+assert.ok(/\[\?&\]ssrart=0/.test(src), 'rollback ?ssrart=0 documenté dans la source');
+assert.ok(src.includes('document.createElement("template")'),
+  'le contenu du noscript doit être parsé HORS document (aucun effet de bord)');
+assert.ok(/if\(_root&&_root\.contains\(_b\)\)continue/.test(src),
+  'le contenu DANS #root (home : supprimé par createRoot) doit être exclu du remontage');
+assert.ok(/if\(!\/<h1\[\\s>\]\/\.test\(_raw\)\)continue/.test(src),
+  'un bloc noscript sans heading ne doit pas être remonté (garde)');
+assert.ok(src.includes('dangerouslySetInnerHTML={{__html:_ssrArticle}}'),
+  'l\'article doit être monté TEL QUEL (zéro copie inventée, JS == no-JS)');
+assert.ok(src.includes('className="sg-sr-art"'),
+  'le lecteur doit être scopé par une classe (styles dédiés, aucun reset global)');
+assert.ok(src.includes('_ssrArticle?null:<h1 style={{position:"absolute"'),
+  'l\'article monté porte son <h1> visible → le sr-only doit être sauté (un seul h1/page)');
+// z-index calibré par sonde navigateur (H4) : --z-hero (1050) passe SOUS le bandeau
+// hero HomeHeroV2 (.hh-root, z-index:1425, calibré 2026-11-28) → l'en-tête du hero
+// peignait par-dessus le lecteur et INTERCEPTAIT le ✕ (elementFromPoint renvoyait
+// HEADER.hh-top, clic réel impossible). Le lecteur doit donc être > 1425 tout en
+// restant sous les toasts (1480) et la bannière de consentement (1500).
+// (extraction depuis la ligne du panneau .sg-sr-art, pas d'une autre modale)
+const panelLine = src.split(/\r?\n/).find(l => l.includes('className="sg-sr-art"') && l.includes('zIndex:'))
+const zPanelMatch = panelLine ? /zIndex:(\d+)/.exec(panelLine) : null
+assert.ok(zPanelMatch, 'le panneau lecteur doit porter un z-index littéral (pas var(--z-hero))')
+const zPanel = Number(zPanelMatch[1])
+assert.ok(zPanel > 1425, 'le lecteur doit passer AU-DESSUS du hero bandeau (.hh-root 1425), reçu ' + zPanel)
+assert.ok(zPanel < 1480, 'le lecteur doit rester SOUS les toasts (1480) / bannière (1500), reçu ' + zPanel)
+// Garde anti-régression FONCTIONNELLE : les exclusions de route sont extraites de
+// la source et exécutées sur les routes réelles des 6 domaines.
+// (extraction entre le délimiteur initial /^ et le $/ final du littéral regex)
+function extractRe(src, marker) {
+  const line = src.split(/\r?\n/).find(l => l.includes(marker))
+  if (!line) return null
+  const from = line.indexOf('/^')
+  const to = line.indexOf('$/')
+  if (from < 0 || to < 0) return null
+  return new RegExp(line.slice(from + 1, to + 1))
+}
+const ficheRe = extractRe(src, 'const SSR_ARTICLE_FICHE_RE=')
+const homeRe = extractRe(src, 'noscript DANS #root')
+assert.ok(ficheRe && homeRe, 'les exclusions fiche/home doivent être déclarées au niveau module');
+// Fiches : feuille SPA réelle → JAMAIS remontées (doublon de contenu évité).
+for (const fiche of ['/plages/plage-des-salines/', '/beaches/south-beach/', '/playas/playa-paraiso/', '/es/playas/miami-beach/', '/en/beaches/playa-delfines/']) {
+  assert.ok(ficheRe.test(fiche) && !homeRe.test(fiche),
+    'fiche ' + fiche + ' doit rester exclue du remontage (feuille SPA)');
+}
+// Routes éditoriales/hubs remontables (mesurées rendues HOME avant correctif).
+for (const editorial of ['/faq/', '/conditions/', '/alertes/', '/sargasses-le-marin/', '/sargasses-saint-pierre/', '/bilan-sargasses-2025/', '/methode-carte/', '/nettoyer-sargasses/', '/carte-sargasses/', '/mapa-sargazo/', '/methodology/', '/que-es-el-sargazo/', '/porque-hay-tanto-sargazo-tulum/', '/plages/', '/beaches/', '/playas/', '/previsions/', '/en/beaches/', '/es/playas/']) {
+  assert.ok(!ficheRe.test(editorial) && !homeRe.test(editorial),
+    'route éditoriale ' + editorial + ' doit rester remontable');
+}
+// Homes : jamais captées (leur noscript est DANS #root, mot-clé régional intact).
+for (const homePath of ['/', '/en/', '/es/', '/en', '/es']) {
+  assert.ok(homeRe.test(homePath) && !ficheRe.test(homePath),
+    'home ' + JSON.stringify(homePath) + ' ne doit jamais déclencher de remontage');
+}
+console.log('OK Test 7: l\'article éditorial SSR (noscript hors #root) est remonté, fiches/homes exclues');
