@@ -261,7 +261,7 @@ function openAutopilotPR() {
  *  aucun contournement par option. */
 function enableAutoMerge(wt, prUrl) {
   const { assertDeployCertified } = require('../../lib/certification-gate.cjs');
-  assertDeployCertified({ throwOnFail: true, label: 'auto-merge' });
+  assertDeployCertified({ cwd: wt, throwOnFail: true, label: 'auto-merge' });
   const bin = process.platform === 'win32' ? 'gh.exe' : 'gh';
   execFileSync(bin, ['pr', 'merge', prUrl, '--auto', '--squash'], {
     cwd: wt, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000,
