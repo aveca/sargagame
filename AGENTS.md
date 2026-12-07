@@ -388,19 +388,25 @@ node scripts/agent-handoff.cjs --status
 6. **Rollback documenté** pour tout ajout conversion/UI (`?flag=0`)
 7. **Ne jamais ignorer une erreur** — corriger ou documenter comme known issue
 
-### Agent Timebox (garde-fou autonomie)
+### Agent Timebox — par tâche, jamais par session
 
-Une tâche doit produire un résultat vérifiable **< 90 minutes**.
+Une tâche doit produire un résultat vérifiable en **90 minutes maximum par tentative**.
+Cette limite est un garde-fou contre une tâche bloquée ; **ce n'est PAS une durée maximale de session** et elle n'autorise jamais l'agent à s'arrêter après un seul rapport ou une seule écriture.
 
-Si bloqué :
-1. Documenter le blocage dans `.ai/current_state.md`
-2. Créer entrée `.ai/bugs.md` si nécessaire
-3. Passer à la tâche suivante
+Après chaque tâche terminée ou parquée :
+1. enregistrer les preuves et l'état exact ;
+2. libérer les fichiers et verrous de cette tâche ;
+3. reprendre immédiatement la meilleure tâche indépendante non réservée ;
+4. continuer la boucle jusqu'au kill-switch, à une panne de production, à une corruption Git ou à une limite d'exécution réellement atteinte.
 
-**Interdit :**
-- Boucler sur une erreur > 3 tentatives
-- Refactor global sans TASK dédiée
-- Modifier plusieurs domaines critiques simultanément (paiement + funnel + data)
+Si une tâche atteint sa limite :
+- sauvegarder/committer le travail sûr déjà effectué ;
+- documenter le point exact restant ;
+- parquer cette tâche sans arrêter la factory ;
+- sélectionner une autre tâche indépendante.
+
+**Interdit :** terminer une session parce qu'une PR est ouverte, parce qu'un rapport a été écrit, parce qu'un contrôle est en attente, ou parce qu'une première tentative d'outil a échoué.
+**Interdit :** simuler du temps par des attentes/sleeps ; le temps de travail doit correspondre à des actions, tests, vérifications et livrables réels.
 
 ---
 
