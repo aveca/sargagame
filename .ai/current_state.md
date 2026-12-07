@@ -40,6 +40,45 @@
 
 ---
 
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O13 : sr-only régional localisé par lang — fini le <h1> FR sur les pages EN/ES (PR #1655, empilée sur #1654)
+
+### Travail effectué
+- **Résumé 1 ligne** : le fallback sr-only MQ/GP ignorait `lang` (mot-clé FR sur les miroirs EN/ES, mesuré navigateur) — sélection désormais pilotée par `lang` avec les templates EN/ES existants, FR rendu inchangé, garde `REGION` null pour les builds legacy.
+- **Détails** :
+  - Reproduction (preview MQ) : `/en/`, `/es/`, `/en/sargassum-alerts/`, `/es/alertas-sargazo/` → sr-only FRANÇAIS sur page EN/ES. `/` FR témoin sain.
+  - Correctif : expression unifiée `(lang==="es" ? ES : lang==="en"||IS_NEW_REGION ? EN : FR)` avec nom calculé une fois (`IS_NEW_REGION ? REGION.name : mq/gp`) — `REGION` vaut `null` sur les builds MQ/GP legacy. **Bug propre du cycle** : première version déréférençant `REGION.name` sans garde → crash blanc EN/ES (`TypeError`, rootLen=0, détecté à la sonde), corrigée par le nom gardé avant tout commit.
+  - Budget : première forme à 215044 o (ÉCHEC 210 Ko de 4 o) → template FR par interpolation du nom (rendu MQ/GP identique) + gardes ArchipelView factorisées (`archOn`) → 215035 o (marge 5 o, déterministe).
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — fallback sr-only piloté par `lang` (nom gardé, templates existants), gardes `archOn` factorisées
+- `tests/unit/rendered-dom-h1.test.cjs` — §1/§4/§10 alignés + §12 (garde REGION null, branches lang, FR conservé ; mutation testée)
+
+### Tests réalisés
+- [x] Navigateur (preview MQ rebuild) : FR inchangé, EN « Martinique sargassum by satellite — beach map today », ES « Sargazo en Martinique por satélite — mapa de playas hoy », alertes ×3 langues — h1=1 partout, 0 erreur JS (le crash transitoire de la v1 est documenté ci-dessus)
+- [x] Mutations : retour `primaryLang` → échec §12 attendu ; restauré → vert
+- [x] node scripts/run-tests.cjs → 241/241 OK
+- [x] builds ×3 exit 0 — budgets MQ 215035/215040 o (5 o) / FL / TUL verts
+- [x] ux-smoke.mjs → 4 tokens OK
+- [x] git diff --check → exit 0
+
+### Problèmes restants
+- [ ] Marge budget gzip MQ critique (5 o) : tout ajout eager doit être compensé (lazy/CSS) ou découpé ailleurs en premier
+- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
+- [ ] O6/O7 : maillage + SSR manquant homes EN/ES du MQ — sévérité basse (SEO) — `vite.config.js` verrouillé #1643 à évaluer
+- [ ] Qualification des `modalOpens` (exposition vs intention) non attribuable — instrumentation à concevoir avec preuve
+
+### Prochaine action recommandée
+1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654/#1655 + #1645 (HUMAN_GATE) — Rôle : fondateur
+2. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
+3. O6/O7 : évaluer le périmètre non verrouillé (`region-seo-pages.cjs` vs `vite.config.js` #1643) avant tout code — Rôle : coding/seo
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-SRONLY-LOCALE-20261207`
+- PR : #1655 (base `agent/coding/SARG-8H-ALERTES-H1-20261207`)
+- Commit code : `baa5450c1b7f5938233b74638a909a61d16ad6c3`
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O8 : un seul <h1> sur /alertes/ — panneau AlertHub déclassé en <h2> (PR #1654, empilée sur #1653)
 
 ### Travail effectué
