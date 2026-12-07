@@ -14,6 +14,16 @@ Hauteurs 25/24/24/25px aux deux largeurs, ΔY = padding seul (boîtes de marge i
 
 ---
 
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O8 : un seul <h1> sur /alertes/ — panneau AlertHub en <h2> (PR #1654, empilée sur #1653)
+
+### DÉFAUT MESURÉ AU NAVIGATEUR (preview MQ)
+`/alertes/` rendait **deux `<h1>`** dans les deux états : article SSR (« Alertes sargasses Martinique et Guadeloupe — Le Veilleur ») + panneau AlertHub (« On surveille ta plage pendant que tu dors. ») quand l'article est ouvert ; sr-only régional + panneau quand il est fermé. Même doublon sur `/en/sargassum-alerts/`.
+
+### CORRECTIF
+Heading du panneau AlertHub `<h1>` → `<h2>` (styles inchangés, zéro octet). Le `<h1>` de page reste l'article SSR monté ou le sr-only régional fermé — exactement un par page (route directe, navigation interne, EN). Verrou §11 (aucun `<h1>` dans AlertHub, mutation testée). Preuve après : h1=1 ouvert/fermé/EN, home témoin inchangé, suite 241/241, budgets inchangés, smoke 4 tokens. Observation adjacente tracée : sr-only régional FR sur page EN du miroir MQ (→ O13). Reste : merge fondateur (HUMAN_GATE).
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O9b (mesure) : rates funnel recalculés depuis les comptes — diagnostic conversion honnête (PR #1653, empilée sur #1652)
 
 ### DIAGNOSTIC MESURE (38 snapshots réels, 27/07→06/12)

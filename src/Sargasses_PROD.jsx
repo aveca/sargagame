@@ -10830,9 +10830,14 @@ function AlertHub({lang,island,beach,onPremium,onShowMap,onClose,onEnableAlerts}
           <div style={{fontSize:10.5,fontWeight:800,color:"#156a96",letterSpacing:".14em",textTransform:"uppercase",marginBottom:8}}>
             {dateLong} · {_t(lang,"LE VEILLEUR PERSONNEL","YOUR PERSONAL WATCHER","TU VIGÍA PERSONAL")}
           </div>
-          <h1 style={{fontFamily:"'Anton',sans-serif",fontWeight:400,fontSize:"clamp(28px,6.5vw,42px)",lineHeight:1.02,letterSpacing:".01em",textTransform:"uppercase",margin:"0 0 16px",color:"#fff"}}>
+          {/* SARG-8H-O8 : ce heading était un <h1> — la page en rendait DEUX
+              (article SSR « Alertes sargasses… » ou sr-only régional, + ce
+              panneau, mesuré /alertes/ FR et /en/ : h1=2 dans les deux états).
+              Déclassé en <h2> : le <h1> de la page reste l'article (ouvert) ou
+              le sr-only (fermé) — exactement un par page. */}
+          <h2 style={{fontFamily:"'Anton',sans-serif",fontWeight:400,fontSize:"clamp(28px,6.5vw,42px)",lineHeight:1.02,letterSpacing:".01em",textTransform:"uppercase",margin:"0 0 16px",color:"#fff"}}>
             {_t(lang,"On surveille ta plage pendant que tu dors.","We watch your beach while you sleep.","Vigilamos tu playa mientras duermes.")}
-          </h1>
+          </h2>
           <div style={{display:"flex",justifyContent:"center",margin:"12px 0 16px"}}>
             <Veilleur mood="serein" size={64} />
           </div>
