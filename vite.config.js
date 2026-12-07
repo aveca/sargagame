@@ -1427,10 +1427,21 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
           try { _widgetRenderer = _require('./scripts/lib/widget-embed.cjs') } catch (e) { console.warn('   ⚠ widget-embed non chargé:', e.message) }
           // Backtest reader for fiche-dive reliability data
           const readBacktestFD = () => { try { return JSON.parse(readFileSync(resolve(__dirname, 'scripts/automation/data/backtest-results.json'), 'utf-8')) } catch { return null } }
-          let _heroLive = { updatedAt: null, levelsBySlug: {}, weeklyBySlug: {}, scoresBySarg: {} }
+          let _heroLive = { updatedAt: null, erddapTimestamp: null, dataAgeMinutes: null, stale: null,
+                            levelsBySlug: {}, weeklyBySlug: {}, scoresBySarg: {} }
           try {
             const _lj = JSON.parse(readFileSync(resolve(__dirname, 'public/api/copernicus/sargassum.json'), 'utf-8'))
             _heroLive.updatedAt = _lj.updatedAt || null
+            // Horodatage + fraîcheur de l'OBSERVATION satellite : au release, le
+            // payload est régénéré (updatedAt = heure du build) alors que
+            // erddapTimestamp reste celui du dernier passage satellite. Sans ces
+            // 3 champs, la plongée datait sa fraîcheur de l'horloge du build et
+            // affichait « il y a 1 h » sur une observation de 37 h, en
+            // contradiction avec la fiche SPA (« À VÉRIFIER · 37 H »).
+            _heroLive.erddapTimestamp = _lj.erddapTimestamp || null
+            _heroLive.dataAgeMinutes = (typeof _lj.dataAgeMinutes === 'number' && _lj.dataAgeMinutes >= 0)
+              ? _lj.dataAgeMinutes : null
+            _heroLive.stale = (typeof _lj.stale === 'boolean') ? _lj.stale : null
             // Le live est clé par slug-id legacy (ex. "diamant") ≠ beaches-list id
             // ("mq016"). On ré-indexe par slug(name)/id pour matcher le score réel
             // quand il existe ; sinon on dégrade proprement (mood depuis status).
@@ -2109,7 +2120,14 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
                   forecast: _fd_forecast,
                   nearby: _fd_nearby,
                   reliability: _fd_rel,
-                  updatedAt: _fd_updatedAt
+                  updatedAt: _fd_updatedAt,
+                  // Contrat de fraîcheur HONNÊTE (même source que
+                  // src/observation-freshness.js) : le moteur de la plongée
+                  // décide de la péremption sur l'OBSERVATION, pas sur l'horloge
+                  // du build. null = inconnu → verdict suspendu, jamais inventé.
+                  erddapTimestamp: _heroLive.erddapTimestamp,
+                  dataAgeMinutes: _heroLive.dataAgeMinutes,
+                  stale: _heroLive.stale
                 })
                 // Build the A/B shell:
                 // - control-only div = existing noscriptHero (HTML, js-off visible)
