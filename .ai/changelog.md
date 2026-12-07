@@ -1,3 +1,16 @@
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 Qualification modale : ventilation par source dans funnel-from-supabase (PR #1659, empilée sur #1658)
+
+### PROBLÈME DE MESURE
+Le dénominateur `premium_modal_open` (~1900/j) mélange exposition automatique (locks, teasers) et intention — le taux modal→CTA global (1,13 % réel) est inexploitable pour décider. Or l'app émettait **déjà** `source` aux deux sites (`openPremium {source:s}` + `gate_cb`) vers Supabase `analytics_events` : seul l'agrégateur jetait le champ.
+
+### CORRECTIF (automation uniquement, zéro octet eager)
+`computeFunnel` accumule `by_source_modal {source: {opens, cta, modal_to_cta}}` pour `premium_modal_open`/`premium_modal_cta`/`pass_cta`, production uniquement (même gate hostClass), source absente → `"(none)"` ; lignes stdout par source dans `main()`. Contrat d'émission app épinglé par test aux deux sites.
+
+### PREUVE
+Tests synthétiques : gauge_card 2 ouvertures/1 clic/50 %, forecast_lock 1/0/0 %, localhost exclu (non-production), `(none)` sur lignes historiques ; mutation testée. Navigateur : modale ouverte via CTA gauge et deep-link `?paywall=1` (deux sources distinctes), 0 erreur JS. Suite 242/242. La ventilation réelle se remplira au prochain run planifié post-merge (fenêtre 28 j). Reste : merge fondateur (HUMAN_GATE).
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O3 (hit-slop) : liens de nav 14-21px portés à ≥24px WCAG 2.5.8 sans déplacement (PR #1652, empilée sur #1651)
 
 ### MESURÉ AU NAVIGATEUR (preview local MQ, 320/390) — surfaces non exemptées sous le plancher AA 24px

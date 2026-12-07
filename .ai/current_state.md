@@ -1,3 +1,43 @@
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · Qualification modale : ventilation par source dans funnel-from-supabase (PR #1659, empilée sur #1658)
+
+### Travail effectué
+- **Résumé 1 ligne** : le dénominateur `premium_modal_open` (~1900/j) mélange exposition auto et intention — l'app émettait déjà `source` aux deux sites mais l'agrégateur la jetait ; `by_source_modal {opens, cta, modal_to_cta}` ajouté (production uniquement), zéro octet eager.
+- **Détails** :
+  - Constat code : `track("sg_premium_modal_open",{source:s})` (openPremium) + `{source:"gate_cb"}` → Supabase `analytics_events.params` via `logAnalyticsEvent` ; `parseEventParams` préserve `source` (merge `{...embedded, ...source}`).
+  - Correctif automation seule : accumulation dans la boucle production de `computeFunnel` pour `premium_modal_open`/`premium_modal_cta`/`pass_cta` (source absente → `"(none)"`), exposition `by_source_modal` + lignes stdout par source dans `main()`. Aucun changement app/UI/prix/paiement.
+  - Preuve navigateur : modale ouverte via CTA gauge ET deep-link `?paywall=1` (deux chemins openPremium distincts), 0 erreur JS — émission distante no-op en local non configuré (preuve payload par tests + sites épinglés).
+
+### Fichiers modifiés
+- `scripts/automation/funnel-from-supabase.cjs` — ventilation `by_source_modal` (production only) + log par source
+- `tests/unit/funnel-from-supabase.test.cjs` — lignes sources synthétiques (gauge_card/forecast_lock/localhost exclu/(none)) + contrat d'émission app aux deux sites (mutation testée)
+
+### Tests réalisés
+- [x] node tests/unit/funnel-from-supabase.test.cjs → PASS (ventilation : gauge_card 2 ouvertures/1 clic/50%, forecast_lock 1/0/0%, localhost exclu, (none) historique ; émission {source} épinglée ×2 sites)
+- [x] Mutation source forcée "(none)" → échec attendu ; restauré → vert
+- [x] node --check scripts/automation/funnel-from-supabase.cjs → 0
+- [x] node scripts/run-tests.cjs → 242/242 OK
+- [x] Navigateur (preview MQ dist pile) : ouvertures modale via gauge + ?paywall=1 OK, 0 erreur JS
+- [x] git diff --check → exit 0
+- [ ] Agrégation réelle : nécessite SUPABASE_SERVICE_KEY (secret CI) — le snapshot `by_source_modal` se remplira au prochain run planifié post-merge
+
+### Problèmes restants
+- [ ] Lecture de la ventilation réelle après merge (fenêtre 28 j glissante) : identifier LA surface qui ouvre sans convertir → prochain correctif conversion ciblé (une seule surface)
+- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
+- [ ] O6-suite (BLOQUÉ verrou #1643) : shells MQ/GP /en|es/ sans h1/liens
+- [ ] Marge budget gzip MQ mince (215001/215040 o)
+
+### Prochaine action recommandée
+1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654/#1655/#1656/#1657/#1658/#1659 + #1645 (HUMAN_GATE) — Rôle : fondateur
+2. Après merge + 1 run funnel : lire `by_source_modal`, choisir LA surface d'ouverture à corriger (une seule) — Rôle : coding/growth
+3. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-MODAL-SOURCE-20261207`
+- PR : #1659 (base `agent/coding/SARG-8H-MAPTIP-POSITION-20261207`)
+- Commit code : `9ae1803b34b2f5d7392eff856702edad0a5035c3`
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O3 (hit-slop) : liens de nav 14-21px portés à ≥24px WCAG 2.5.8 sans déplacement (PR #1652, empilée sur #1651)
 
 ### Travail effectué
