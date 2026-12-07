@@ -51,6 +51,15 @@ function satelliteConfidence(method, nearbyPts, offshorePts, dataAgeHours) {
     if (nearbyPts >= 10) base = 90
     else if (nearbyPts >= 5) base = 82
     else base = 72
+  } else if (method.startsWith('shore')) {
+    // Nouvelles régions (bande côtière dominante, extractBeachAfai) : même
+    // famille que combined — nearbyPts inclut déjà shore+nearby à l'appel.
+    // Sans cette branche, le method 'shore-…' tombait dans le défaut (base 8)
+    // puis au plancher 5 après pénalité d'âge, pour TOUTES les plages des
+    // nouvelles régions (mesuré prod 2026-12-07 : confiance 5 uniforme).
+    if (nearbyPts >= 10) base = 90
+    else if (nearbyPts >= 5) base = 82
+    else base = 72
   } else if (method.startsWith('nearby')) {
     base = nearbyPts >= 10 ? 80 : nearbyPts >= 5 ? 72 : 62
   } else if (method.startsWith('offshore-only')) {
