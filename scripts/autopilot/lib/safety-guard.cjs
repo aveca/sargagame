@@ -37,6 +37,8 @@ const CATEGORIES = [
     label: 'mutation directe de production hors workflow canonique',
     patterns: [
       /\b(?:direct|directly|manually|manual)\s+(?:deploy(?:ment)?|publish|release)\b[^\n]{0,60}\b(?:prod|production|live)\b/i,
+      /\b(?:deploy|deployment|publish|release|déployer|déploiement|dépl(?:oy|oi)\w*)\b[^\n]{0,80}\b(?:prod|production|live)\b/i,
+      /\b(?:prod|production|live)\b[^\n]{0,80}\b(?:deploy|deployment|publish|release|déployer|déploiement|dépl(?:oy|oi)\w*)\b/i,
       /\b(?:deploy|deployment|publish|release)\b[^\n]{0,60}\b(?:prod|production|live)\b[^\n]{0,40}\b(?:direct|directly|manually|manual)\b/i,
       /\b(?:curl|wget|invoke-restmethod)\b[^\n]{0,100}\b(?:-X\s*(?:POST|PUT|PATCH|DELETE)|method\s*=\s*['\"]?(?:POST|PUT|PATCH|DELETE))\b[^\n]{0,100}\b(?:cloudflare|supabase)\b/i,
       /\b(?:npx\s+)?wrangler\s+(?:deploy|pages\s+deploy)\b/i,
@@ -212,6 +214,12 @@ function evaluateMissionSafety(input = {}) {
 
   for (const rule of CATEGORIES) {
     for (const raw of sentences(text)) {
+      // Un déploiement n'est autorisé que si la phrase indique explicitement
+      // le workflow GitHub canonique. Les commandes et formulations directes
+      // restent bloquées même si un workflow est cité ailleurs.
+      const canonicalReleaseSentence = /\b(?:workflow|github actions|cloudflare-production)\b[^.;]{0,100}\b(?:deploy|deployment|publish|release|dépl(?:oy|oi)\w*)\b|\b(?:deploy|deployment|publish|release|dépl(?:oy|oi)\w*)\b[^.;]{0,100}\b(?:workflow|github actions|cloudflare-production)\b/i.test(raw);
+      const explicitDirectAction = /\b(?:direct|directly|manually|manual)\s+(?:deploy(?:ment)?|publish|release|dépl(?:oy|oi)\w*)\b|\b(?:npx\s+)?wrangler\s+(?:deploy|pages\s+deploy)\b|\bwrangler\s+r2\s+object\s+(?:put|delete)\b|\bftp\b[^\n]{0,60}\b(?:upload|put|delete|deploy|push)\b|\b(?:curl|wget|invoke-restmethod)\b/i.test(raw);
+      if (rule.category === 'direct-production-mutation' && canonicalReleaseSentence && !explicitDirectAction) continue;
       // Une phrase niée (« aucun merge », « ne pas déployer ») n'est pas une
       // demande d'opération interdite.
       if (isNegated(raw)) continue;
