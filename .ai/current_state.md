@@ -1,3 +1,41 @@
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-REAL-EXECUTION-20261207 · AroundMe : le flag explicite prime sur le bandeau hero (PR indépendante sur main, empilée sur rien)
+
+### Travail effectué
+- **Résumé 1 ligne** : panneau AroundMe monté mais inopérant derrière le bandeau hero (prod mesurée) — précédence `world_around_me=1` > hero dans la dérivation `homeHeroV2`, preuve navigateur avant/après par clics réels.
+- **Détails** :
+  - Diagnostic prod (MQ 390×844, `?world_around_me=1`) : panneau z1021 visible, `elementFromPoint(centre « Me localiser »)` = `.hh-go` du hero (z1425), hitSelf=false ; après fermeture du hero, hitSelf=true. Suite de BUG-2026-014 : le plan d'origine (z≥1021) était appliqué, la promotion hero-bandeau a réintroduit l'interception au-dessus.
+  - Correctif : 1 garde dans la dérivation `homeHeroV2` — `world_around_me=1` → `"control"` avant `homeherov2=1`. Hors flag/`=0` : hero inchangé (vérifié navigateur ×3 états).
+  - E2E `around-me.spec.ts` : 8/10 après correctif (était en échec d'interception avant). Restants préexistants : harnais test45 (variable Node lue côté page), spec test86 (fallback « hors zone » jamais émis sur refus par l'implémentation) — documentés, hors périmètre de ce cycle, non gatés en CI PR.
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — précédence world_around_me dans la dérivation homeHeroV2 (+ commentaire de cause)
+- `tests/unit/around-me-hero-precedence.test.cjs` (NOUVEAU) — verrou de précédence (mutation testée)
+- `.ai/bugs.md` / `.ai/tasks.md` / `.ai/changelog.md` / `.ai/current_state.md` — mémoire du cycle
+
+### Tests réalisés
+- [x] node tests/unit/around-me-hero-precedence.test.cjs → PASS (mutation neutralisée → échec attendu, restauré → vert)
+- [x] Navigateur (build local MQ + preview) avant/après : flag ON hero absent + clic « Me localiser » → « Localisé ✓ » + 5 plages ; défaut et flag=0 inchangés
+- [x] node scripts/run-tests.cjs → 240/240 OK
+- [x] npm run build → exit 0 · check-bundle-budget → 212994/215040 o (208,0 Ko ≤ 210)
+- [x] ux-smoke.mjs → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall · ERRORS=[] · WHITE_OR_TRANSPARENT_BUTTONS=[] · RM_INFINITE=[])
+- [x] npx playwright test tests/e2e/around-me.spec.ts → 8 passed / 2 failed (préexistants harnais/spec, voir ci-dessus)
+
+### Problèmes restants
+- [ ] Merge fondateur de cette PR indépendante + de la pile SARG-8H (HUMAN_GATE) — sévérité haute (livraison)
+- [ ] Harnais e2e around-me test45 (compteur page) + spec test86 (fallback refus) — à corriger dans un cycle harnais dédié — sévérité basse
+- [ ] Lecture `by_source_modal` réelle après merge de #1659 — sévérité haute (conversion)
+- [ ] Issue #1117 metadata-only — arbitrage fondateur — sévérité haute
+
+### Prochaine action recommandée
+1. Décision fondatrice sur la politique de merge (proposition complète au rapport SARG-RELEASE-UNBLOCK) — Rôle : fondateur
+2. Après merge + 1 run funnel : lire `by_source_modal`, choisir LA surface d'ouverture à corriger — Rôle : coding/growth
+
+### Branche / PR
+- Branche : `agent/coding/SARG-AROUNDME-HERO-20261207` (base `origin/main` 15156cdc2)
+- PR : indépendante sur `main`
+
+---
+
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
 ### Travail effectué
