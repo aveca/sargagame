@@ -10,3 +10,4 @@ Un scope `active` dont `expires` est dans le futur est pris. Ne pas le reprendre
 | 20261107-redact-1287 | next-session-redaction | cursor-cloud | security/redact-next-session-live-mollie-20261105 | done | 2026-11-08T18:00:00Z | #1287 mergée `18cb16d7`. Valeur de clé non recopiée. |
 | 20261107-paylink-urls | paylink-url-swap | cursor-cloud | cursor/paylink-url-swap-bbee | active | 2026-11-08T18:00:00Z | Brouillon #1353. URLs encore vides. Montants inchangés. |
 | 20261107-sos-1328 | sos-return | cursor-cloud | fix/sos-mollie-return-pending-current-main-20261106 | done | 2026-11-08T18:00:00Z | #1328 mergée après `test-frontend` vert. #1136 non fusionnée. |
+| 20261207-muse-integration-contract | .ai/muse/ contract | muse | muse/integration-contract-20261207 | active | 2026-12-08T18:00:00Z | Mission MUSE-REPO-INTEGRATION-20261207 en cours : contrat commun .ai/muse/ (5 fichiers), aucune autre zone. |
