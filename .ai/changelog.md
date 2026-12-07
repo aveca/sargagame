@@ -10,6 +10,39 @@
 
 ---
 
+## 2026-12-07 - coding_agent (OpenCode) · SARG-P0-67-4-UXDAILY-PATH (#1143) Cron UX daily : chemin mort corrigé, garde anti-récurrence, runbook Factory
+
+### ANOMALIE PROUVÉE (reprise de l'issue #1143)
+`daily-copernicus.yml` lançait `node scripts/automation/ux-daily.cjs --send` — fichier inexistant (le script réel est `scripts/ux-daily.cjs`, ses chemins internes l'interdisent de déménager). Reproduit localement : exit 1, `MODULE_NOT_FOUND`, aucun envoi. Le step étant en `continue-on-error: true`, l'échec était silencieux : `ux-daily.json`/`ux-daily-history.json` gelés depuis le **2026-08-05** (git log), digest UX jamais envoyé depuis. Scan complet : **1 seul chemin mort sur 158 références** `node scripts/*.cjs` dans les 44 workflows.
+
+### CORRECTIF + GARDE
+- Workflow : chemin corrigé en `scripts/ux-daily.cjs` (comportement `--send` inchangé : dry-run par défaut dans le script, `mailReady`, dédup journalière par `ux-daily-sent.json`, marqueur écrit **après** succès SMTP seulement — relu, sain).
+- Verrou `tests/unit/workflow-script-paths.test.cjs` : existence de chaque script référencé par chaque workflow (mutation : retour au chemin mort → échec attendu, restauré → vert).
+- Runbook opérateur `docs/FACTORY-REARM-RUNBOOK.md` : diagnostic/réarmement du bridge Factory `:4187`, tâches `FactoryV3-*`, dispatch unique de test, locks/doublons, rollback ; contrat d'intégration Muse→Factory sur le bus GitHub existant (aucune API inventée, aucune intégration automatique prétendue).
+
+### PREUVE
+Exécution réelle dry-run `--mock` (échantillon `_stats-sample.json`) exit 0 : diff vs 2026-08-05 calculé, sortie « DRY-RUN — pas d'email », **aucun envoi, aucun contact client**. Suite **240/240** · `git diff --check` 0. Reste : merge fondateur (ferme #1143).
+
+---
+
+## 2026-12-07 - muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 1 : /previsions/ pathname-gated + repli « à vérifier » — correctif + verrou livrés, PR à créer
+
+- **Cause racine prouvée** : `isPrevisions` calculé (`Sargasses_PROD.jsx:12458`) mais jamais utilisé ; `prevAZ` retombait sur `false` → /previsions/ = carte brute pour tout visiteur sans `?prev_az=1` (test navigateur live 2026-12-07 + lecture code).
+- **Correctif** (commit `278a2dc`) : `prevAZ` retombe sur `isPrevisions` ; override `?prev_az=1/0` conservé (`?prev_az=0` = rollback produit) ; repli explicite « À vérifier » si landing demandée sans plage modèle. Aucun prix/paiement/secret/donnée touchés.
+- **Verrous** : `tests/unit/previsions-landing-wiring.test.cjs` neuf ; `scripts/test-previsions-landing.cjs` sonde désormais le `default` (/previsions/ sans paramètre).
+- **Tests locaux réels** : build exit 0 · bundle 208,7/210 Ko · `run-tests` **240/240 OK** · esbuild exit 0 · `git diff --check` exit 0 · previsions smoke **default hasLanding false→true** (baseline main vérifiée par stash), variant/control inchangés. Script exit 1 des deux côtés : erreurs console pré-existantes en preview VM (ressources externes bloquées + PHP en texte brut) — pas une régression. ux-smoke local partiel (1er run `FUNNEL_REACHED=map+fiche+paywall`, `WHITE=[]` ; 2e run `TimeoutError` screenshot en attente des polices web bloquées) — gate complet en CI.
+- **Reste** : push + PR + CI verte sur le SHA exact + merge (autorisation permanente 18:01) + vérif production. Collision de clone partagé avec la mission MUSE-REPO-INTEGRATION (PR #1669) documentée dans le handoff — worktree dédié par mission recommandé.
+
+## 2026-12-03 - qa_agent (OpenCode) · TASK-E2E-HERO-BAND : les 12× « primary-cta-dead » sont un défaut du HARNAIS d'audit (bandeau hero jamais fermé) — correctif + verrou + preuve CI à produire
+
+### TASK-E2E-HERO-BAND (run fautif 47192603054 — 12 défauts bloquants identiques)
+- **Cause racine prouvée** : HomeHeroV2 (BUG-2026-021, bandeau 100 % du trafic depuis 2026-12-02) est `.hh-root{position:absolute;top:0;z-index:1425;max-height:min(58svh,560px)}` : il recouvre le haut de l'écran, donc la porte d'offre stale ancrée dans le header de la carte (WorldMapView). `visible()` passe (style calculé OK) mais le clic Playwright est intercepté → timeout 5 s → 12× `primary-cta-dead`, exactement 1 par domaine/viewport. Le bandeau n'est PAS un `[role="dialog"]` : `closeChat()` ne pouvait jamais l'atteindre ; l'audit datait d'avant la promotion du hero en bandeau (`6682b7698`). Défaut du harnais, PAS du produit — la capture `journey-mq-mobile.png` montre le bandeau (header « LE VEILLEUR / SARGASSES / MARTINIQUE » + X, CTA or « DÉCOUVRIR PREMIUM ») par-dessus la carte.
+- **Correctif** (`scripts/automation/user-journey-audit.cjs`, ~30 lignes, hors prix/paiement) : nouvelle étape `hero-banner` après la bannière cookies — détection `.hh-root`, fermeture via `.hh-close` (repli aria-label `fermer|close|cerrar` sur tout `button, [role="button"]`, puis repli final `.hh-ghost` « Voir l'état des plages »), trace `via: closed|map-cta|no-exit` ; `closeChat()` durci (match insensible à la casse — innerText rend « LE VEILLEUR » vs motif « Le Veilleur » — et fermetures `[role="button"]` acceptées).
+- **Verrou** `tests/unit/user-journey-hero-dismiss.test.cjs` (~75 lignes) : contrat produit (`.hh-close`/`.hh-go`/`.hh-ghost` exposés, `setHeroDismissed(true)` branché sur `onShowMap`) + ORDRE réel du harnais (fermeture AVANT le clic du CTA stale, sinon garde-fou rouge) + `closeChat()` insensible à la casse.
+- **Tests locaux réels** : `node --check` exit 0 · nouveau test exit 0 · `user-journey-stale-selector-contract` PASS · `user-journey-notify` 35 assertions PASS · `user-journey-report` 39 assertions PASS (dont « changement audit-only ne déclenche pas le déploiement financier ») · `git diff --check` exit 0. `node_modules` absent du worktree : build/smoke non rejouables localement — prévus en CI.
+- **Rollback** : `git revert` du commit ; rollback produit du bandeau `?homeherov2=0` (non touché).
+- **PREUVE RÉELLE (2026-12-03 21:42-21:45Z)** : run `47209499057` (`workflow_dispatch` sur la branche, conclusion success) — artefact `user-journey-report.json` = `{"runs":12,"defects":0,"blocking":0,"ux":0}` ; 12/12 `hero-banner ok=true via="closed"` ; 12/12 `stale-offer-entry ok=true via="wm-stale-offer-cta"` (libellés réels « Voir l'offre → » / « See the offer → » / « Ver la oferta → ») ; 12/12 `paywall-open ok=true`. Avant correctif (run `47192603054`) : 12 défauts bloquants `primary-cta-dead`. CI PR #1627 : `test-frontend`/`perf`/`lighthouse-report`/GitGuardian tous SUCCESS. **RESTE** : merge soumis à validation fondatrice (Phase 13) — aucun merge, aucun déploiement.
+
 ## 2026-12-03 - coding_agent (OpenCode) · 2 missions livrées : bannière premium persistante (P0 fondateur) + images Scene Atlas 404 (cause racine #1602) — 2 PR VERTES, aucun merge
 
 ### Mission 1 — SG-CRO-PREMIUM-BANNER-001 (backlog P0 fondateur : surface d'offre persistante)

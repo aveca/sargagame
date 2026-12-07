@@ -1,6 +1,20 @@
-## 2026-12-03 ~22:00 UTC · Agent: coding_agent (OpenCode) · SARG-DATA-FRESHNESS-API-RECHECK-20261203 (issue #1117, PR #1630) — TERMINÉ, en attente de review/merge fondateur
+## 2026-12-07 (soir UTC) · Agent: muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 2 : fraîcheur — rebase de PR #1645 sur main d51a522f
 
-### Travail effectué
+### Véhicule choisi : #1645 (et non #1630)
+- #1645 = sur-ensemble strict de #1630 (ses 7 commits verbatim + résolution de conflit + raffinement). Gate post-déploiement en millisecondes exactes (`operationalSatelliteFreshness` : ≤900 min frais, >900 min ÉCHEC) ; #1630 arrondit aux minutes (`dataAgeMinutes >= 900`) et refuse à tort 899 min 30 s et exactement 900 min. #1645 abandonne aussi le fichier de données périmé (`sargassum.json` 2026-12-03) que #1630 embarquait. Rebase réel : hunks code de la PR appliqués sur main (`git apply` OK, main n'a pas touché ces fichiers depuis la base — vérifié via compare API + `git apply --check`) ; entrées .ai préfixées selon la convention e2c6e0b. `git fetch` des branches PR bloqué dans cette VM (~4 min, tué) — contourné sans fetch, aucun besoin de fetch pour ce rebase.
+- #1630 sera fermée comme remplacée par #1645 après le merge, avec commentaire explicatif. Puis #1643 (rebase sur le nouveau main), puis PR docs de clôture (verrou previsions + attestation #1673).
+
+### Correction au handoff 2026-12-03 ci-dessous (à lire avec)
+- Le marqueur public `stale` ne passe PAS de 900 à 2160 min : il était déjà à 36 h (2160 min) avant la PR et le reste après. Seul le gate `checkSatelliteFreshness` (post-déploiement) passe à 900 min. Preuve : `satellite-freshness-metadata.test.cjs` affirme `SAT_STALE_HOURS === 36` et la borne publique 2160 ; le corps de PR #1630 (« stale maintenant à 900 min ») est inexact sur ce point. Critère de vérification corrigé : gate post-déploiement ÉCHEC si âge ≥900 min ; `stale` public toujours à 36 h.
+- Sécurité : `bf77e691` (« retirer la prévision premium du dépôt PUBLIC ») ne contient en fait que des mises à jour .ai (vérifié via API commits) — aucun .gitignore, aucune suppression dans son diff. Sur main actuel : aucun `forecast-full.json` suivi (`git ls-files` ne trouve que les 8 `.htaccess` _private) ; la règle `public/api/copernicus/*/_private/*.json` existe déjà dans `.gitignore:216`. Rien à réintroduire par ce merge ; l'historique Git ancien reste hors scope de ce cycle.
+- Landing hero : ni #1630/#1645 ni #1643 ne masquent le score « Vas-y · 77/100 » périmé (voir `.cycle2-notes/landing-hero-stale-finding.md` — hors worktree, note de travail). `prevHeroPick` n'a aucun gate de fraîcheur ; correctif proposé pour le cycle suivant (gate 900 min → repli « À vérifier » existant).
+
+### Branche / PR
+- Branche : `factory/job-cl-04e53533d94427fa-1` (PR #1645), base `42ee26d5`, rebase sur main `d51a522f`. Reste : push via API GitHub (push-files), CI verte sur le SHA exact, merge (autorisation permanente 18:01), vérif déploiement + live.
+
+---
+
+## 2026-12-03 ~22:00 UTC · Agent: coding_agent (OpenCode) · SARG-DATA-FRESHNESS-API-RECHECK-20261203 (issue #1117, PR #1630) — TERMINÉ, en attente de review/merge fondateur
 - **Résumé 1 ligne** : champ public `stale` fixé honnêtement à 2160 min (36h, `SAT_STALE_HOURS`) ; gate opérationnel strict conservé à 900 min (`OPERATIONAL_SLA_MINUTES`), jamais abaissé.
 - **Détails** :
   - `scripts/lib/satellite-freshness.cjs` : `stale` passe de 900 min à 2160 min (`PUBLIC_STALE_MINUTES = SAT_STALE_HOURS * 60`) ; `dataAgeMinutes` calculé depuis `erddapTimestamp` uniquement (jamais `updatedAt`) ; fail closed sur timestamp absent/invalide/futur.
@@ -8,15 +22,11 @@
   - `scripts/fetch-sargassum-live.cjs` : import `SAT_STALE_HOURS`, messages d'avertissement et commentaire `stale` mis à jour (seuil public 36h / 2160 min).
   - `scripts/lib/erddap-grid-freshness.cjs` : commentaire 1D mis à jour (seuil public 2160 min, gate opérationnel 900 min indépendant).
   - `tests/unit/satellite-freshness-metadata.test.cjs` : boundaries 899/900/901 (opérationnel), 2159/2160/2161 (public), timestamps invalides/futurs/absents, six régions, préservation exacte des champs scientifiques.
-
-### Fichiers modifiés
 - `scripts/lib/satellite-freshness.cjs` — cœur du contrat : stale à 2160 min public, gate 900 min préservé
 - `scripts/autopilot/post-deploy-verify.cjs` — checkSatelliteFreshness gate opérationnel 900 min sur dataAgeMinutes
 - `scripts/fetch-sargassum-live.cjs` — import SAT_STALE_HOURS, messages d'avertissement et commentaire stale à jour
 - `scripts/lib/erddap-grid-freshness.cjs` — commentaire 1D freshness (seuil public 2160 min)
 - `tests/unit/satellite-freshness-metadata.test.cjs` — tests boundary mis à jour (public 2160 min + opérationnel 900 min)
-
-### Tests réalisés
 - [x] `npm run build` → exit 0
 - [x] `node scripts/check-bundle-budget.cjs` → 208,1 Ko ≤ 210 Ko gzip
 - [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
@@ -25,26 +35,132 @@
 - [x] `node tests/unit/erddap-1d-freshness.test.cjs` → PASS
 - [x] Suite complète : 369/371 fichiers OK (2 échecs pré-existants dans `.claude/worktrees/`, hors périmètre)
 - [x] `php -l` → N/A (aucun fichier PHP touché)
-
-### Problèmes restants
 - [ ] PR #1630 en attente de review/merge fondateur (contrat : pas de merge sans autorisation explicite)
 - [ ] Coordination avec PR #1616 (double lecture Pages-only) bloquée tant que double lecture + contrôle de signature non prouvés (règle utilisateur)
 - [ ] Aucun déploiement en production effectué (lecture seule autorisée après autorisation)
-
-### Prochaine action recommandée
 1. Attendre review/merge fondateur de PR #1630 — Rôle : fondateur / release_agent
 2. Après autorisation, coordonner avec PR #1616 (double lecture cache-bustée + comparaison canonique des champs scientifiques) puis vérifier six API + six domaines en lecture seule — Rôle : data_agent / qa_agent
-
-### Branche / PR
 - Branche : `agent/coding/SARG-DATA-FRESHNESS-API-RECHECK-20261203`
 - PR : #1630 (https://github.com/aveca/sargagame/pull/1630)
 - Commit head : `cf248b2cb` (merge de origin/main c387bdced sur ma branche)
-
 ### Rollback documenté
 - `?flag=0` non applicable (aucun changement conversion/UI) ; `git revert cf248b2cb` restaure le seuil stale à 900 min (défaut précédent, à ne PAS reproduire)
 - Aucun état serveur touché (aucune écriture Cloudflare / FTP / Supabase / DNS)
 
 ---
+
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-CONTINUOUS-GROWTH-20261207 · #1143 ux-daily : chemin cron mort corrigé + garde workflows (PR indépendante sur main)
+
+### Travail effectué
+- **Résumé 1 ligne** : le cron quotidien lançait un chemin inexistant (`scripts/automation/ux-daily.cjs`) en échec silencieux depuis des mois — chemin corrigé, garde d'existence sur les 158 références workflows, runbook de réarmement Factory livré.
+- **Détails** :
+  - Reprise vérifiée : `main` 15156cdc2 inchangé ; #1666/#1667/#1668 OPEN/MERGEABLE heads inchangés ; aucun lock tenu ; aucune branche de durcissement `--send` existante ; issue #1143 déjà ouverte pour ce défaut exact → reprise, pas de doublon.
+  - Audit borné des points `--send` du cron quotidien : winback (cadence persistée cross-run par le workflow ✓), revenue/ux/deliverability/factory-heartbeat watches (dry-run défaut, marqueur/après succès ✓), mollie-mrr (rapport seul) — **seule anomalie prouvée : le chemin ux-daily mort + `continue-on-error`** qui le masquait (données gelées 2026-08-05).
+  - Correctif : 1 ligne de workflow (`scripts/ux-daily.cjs`, le déplacement du fichier casserait ses chemins internes) + verrou d'existence généralisé + `docs/FACTORY-REARM-RUNBOOK.md` (bridge :4187, tâches FactoryV3-*, dispatch unique, contrat Muse→Factory sans API inventée).
+
+### Fichiers modifiés
+- `.github/workflows/daily-copernicus.yml` — chemin ux-daily corrigé
+- `tests/unit/workflow-script-paths.test.cjs` (NOUVEAU) — garde 44 workflows / 158 refs
+- `docs/FACTORY-REARM-RUNBOOK.md` (NOUVEAU) — runbook opérateur + contrat Muse
+- `.ai/tasks.md` / `.ai/changelog.md` / `.ai/current_state.md` — mémoire
+
+### Tests réalisés
+- [x] Ancien chemin reproduit : `node scripts/automation/ux-daily.cjs --send` → exit 1 MODULE_NOT_FOUND (aucun envoi possible)
+- [x] `node scripts/ux-daily.cjs --mock …` (dry-run, aucun --send) → exit 0, diff vs 2026-08-05, « pas d'email » ; données restaurées après coup
+- [x] node tests/unit/workflow-script-paths.test.cjs → PASS (mutation chemin mort → échec attendu, restauré → vert)
+- [x] node scripts/run-tests.cjs → 240/240 OK · git diff --check → 0
+
+### Problèmes restants
+- [ ] Merge fondateur de cette PR (+ #1666/#1667/#1668 et la pile) — HUMAN_GATE — sévérité haute
+- [ ] Réarmement machine du bridge Factory :4187 + tâches FactoryV3-* (opérateur, runbook livré) — sévérité haute
+- [ ] Suite §4 durcissement --send (autres points : déjà gardés dry-run/marqueurs ; provision-barbados + emails lifecycle à relire en cycle dédié) — sévérité moyenne
+
+### Prochaine action recommandée
+1. Merge fondateur (cette PR peut passer seule et fermera #1143) — Rôle : fondateur
+2. Exécuter le runbook de réarmement sur la machine — Rôle : opérateur/Factory
+3. Après merge #1659 + run funnel : lire `by_source_modal`, choisir LA surface d'ouverture — Rôle : coding/growth
+
+### Branche / PR
+- Branche : `agent/coding/SARG-P0-67-4-UXDAILY-PATH-20261207` (base `origin/main` 15156cdc2)
+- Issue : #1143 (reprise) · PR : indépendante sur `main`
+
+---
+
+## 2026-12-07 (soir UTC) · Agent: muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 1 : /previsions/ affichait la carte brute au lieu de la landing — correctif + verrou livrés, PR à créer
+
+### Travail effectué
+- Audit P0 consolidé (3 volets, lecture seule) : Factory V3 non réutilisable en l'état (runner mort depuis 2026-10-15, `STOP` 2026-10-15, code réutilisable) ; surveillance : scheduler GitHub en dérive (sentinel 2 runs le 07/12 au lieu de ~130), fraîcheur ERDDAP hors SLA 900 min sans alerte (âge 2 033 min, `stale:false` au seuil public 36 h), sales-lifecycle 2 échecs/3 runs, morning-brief structurellement bloqué par la garde 900 min ; GitHub : 91 PR ouvertes sargagame (pas 30), chaîne SARG-8H de 16 PR empilées jusqu'à #1664, #1630 en conflit, #1643 clean 10/10 checks verts. Rapports : `workspace/audit-factory-v3-opencode-2026-12-07.md`, `workspace/surveillance-audit-2026-12-07.md`, `workspace/audit-github-automatisations-2026-12-07.md`.
+- Premier blocage prouvé choisi : **/previsions/ morte** — `isPrevisions` calculé (`Sargasses_PROD.jsx:12458`) mais jamais utilisé ; `prevAZ` retombait sur `false` ; tout visiteur sans `?prev_az=1` voyait la carte brute au lieu de la landing prévisions (ForecastChart + meilleur jour, porte d'entrée du paywall J+2→J+7). Prouvé par test navigateur live 2026-12-07 (page = homepage) et par le code.
+- Correctif minimal : `prevAZ` retombe sur `isPrevisions` ; override `?prev_az=1/0` conservé (`?prev_az=0` = carte brute = rollback produit). Repli explicite « À vérifier » si landing demandée mais aucune plage modèle (données chargées sans weekly utilisable) — plus de retombée silencieuse sur la carte. Aucun prix, paiement, secret, donnée scientifique touchés.
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — câblage `isPrevisions → prevAZ` + bloc repli « à vérifier » (+42/−5)
+- `scripts/test-previsions-landing.cjs` — sonde `default` (/previsions/ sans paramètre, landing exigée)
+- `tests/unit/previsions-landing-wiring.test.cjs` — verrou neuf (pathname-gate + override + repli + ForecastLanding gardé par prevHeroPick)
+- `agents/locks.md` — verrou `20261207-previsions-landing` (scope previsions-landing)
+
+### Tests réalisés
+- [x] `npm run build` → exit 0 (9,98 s, SW `sargasses-v221-2d3242bc`)
+- [x] `node scripts/check-bundle-budget.cjs` → 208,7 Ko ≤ 210 Ko gzip
+- [x] `node scripts/run-tests.cjs` → **240/240 OK** (dont nouveau verrou)
+- [x] esbuild fichiers modifiés → exit 0 ; `git diff --check` → exit 0 ; régions valides
+- [x] `node scripts/test-previsions-landing.cjs` sur build prod (vite preview 8790) : **default hasLanding false→true, hasChart 1 ; variant true/1 ; control false/1** — baseline main vérifiée par stash (default false, exit 1 aussi). Script exit 1 des deux côtés à cause d'erreurs console pré-existantes en environnement preview (ressources externes bloquées `ERR_TUNNEL_CONNECTION_FAILED` + endpoints PHP servis en texte brut → `Unexpected token '<'`) — bruit d'environnement, pas une régression.
+- [ ] `node scripts/ux-smoke.mjs` local PARTIEL : 1er run `FUNNEL_REACHED=map+fiche+paywall`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `ERRORS=[3× tunnel externe]`, `RM_INFINITE=[erreur nav harnais]` ; 2e run `TimeoutError` screenshot en attente des polices web (externes bloquées dans la VM). Gate complet à rejouer en CI (réseau réel).
+- [x] CI PR : créée #1671 (2026-12-07 22:21Z), mergeable_state `unstable` à 22:22Z (checks en cours) — merge après CI verte sur le SHA exact, non fait.
+- [ ] Merge + vérif production : après CI verte (autorisation permanente 2026-12-07 18:01).
+
+### Problèmes restants
+- [ ] Push + PR à créer (branche `agent/coding/P0-previsions-landing-20261207`, commit `278a2dce7cf2a0c5ea25d08359f7034ac46ed302`) — vérifier CI verte sur le SHA exact avant merge (autorisation permanente 2026-12-07 18:01 : merge/deploy si tests+CI verts, rollback `?prev_az=0`).
+- [ ] Collision de clone partagé : la mission MUSE-REPO-INTEGRATION utilise le même `~/workspace/sargagame` (branche `muse/integration-contract-20261207`, PR #1669) — elle a switché de branche pendant ce cycle (mes changements non commités ont survécu via stash, un verrou locks.md a été commité sur sa branche par mégarde puis ré-ajouté ici). Recommandation : un worktree dédié par mission.
+- [ ] Le repli « À vérifier » n'a pas été observé en navigateur (cas limite : données chargées sans weekly) — couvert par le verrou source uniquement ; à constater en production si une fenêtre sans weekly se présente.
+
+### Prochaine action recommandée
+1. Push branche + créer PR (titre `fix(previsions): pathname-gate /previsions/ landing`) — Rôle : coding_agent / Muse
+2. Vérifier CI (`test-frontend` + `perf` + `lighthouse-report` + GitGuardian) verte sur le SHA exact, puis merger (déploiement auto) — Rôle : release_agent
+3. Vérifier en production `sargasses-martinique.com/previsions/` affiche la landing (et `?prev_az=0` la carte) — Rôle : qa_agent
+4. Cycle P0 suivant : fraîcheur SLA (merge #1630 après résolution du conflit, puis #1643) ou « Fiche complète » (page dédiée `/plages/<slug>/`) — Rôle : Muse
+
+### Branche / PR
+- Branche : `agent/coding/P0-previsions-landing-20261207c` (rebase de #1672 sur main 81efc30a ; #1672 dirty sur locks.md, #1671 dirty sur les prépends docs après merges #1670 puis #1669)
+- PR : nouvelle PR à créer (supersède #1672, elle-même rebase de #1671)
+- Commit head : `278a2dce7cf2a0c5ea25d08359f7034ac46ed302` (fix local ; contenus identiques aux commits distants poussés via API)
+
+## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
+
+### Travail effectué
+- Run fautif 47192603054 analysé : 12 défauts bloquants identiques (`[primary-cta-dead] <domaine> / stale-offer-entry`, `locator.click` timeout 5 s sur `[data-testid="wm-stale-offer-cta"]`), 1 par domaine/viewport, incidents existants #1593/#1595/#1597/#1599/#1601/#1603.
+- Cause racine prouvée : bandeau HomeHeroV2 (`.hh-root`, z 1425, max-height 58svh, absolute top:0) qui recouvre le header de carte où vit le CTA ; `visible()` passe, clic intercepté. Bandeau non-`[role=dialog]` → `closeChat()` inopérant ; audit antérieur à `6682b7698` (2026-12-02).
+- Correctif : étape `hero-banner` (fermeture `.hh-close` → fallback aria-label `fermer|close|cerrar` → repli `.hh-ghost`) + `closeChat()` insensible à la casse et ouvert à `[role="button"]`.
+
+### Fichiers modifiés
+- `scripts/automation/user-journey-audit.cjs` — fermeture du bandeau hero avant les branches stale/fraîche (+30 l.)
+- `tests/unit/user-journey-hero-dismiss.test.cjs` — verrou neuf (contrat produit + ordre fermeture<clic + closeChat)
+
+### Tests réalisés
+- [x] `node --check scripts/automation/user-journey-audit.cjs` → exit 0
+- [x] `node tests/unit/user-journey-hero-dismiss.test.cjs` → exit 0
+- [x] `node tests/unit/user-journey-stale-selector-contract.test.cjs` → PASS
+- [x] `node tests/unit/user-journey-notify.test.cjs` → 35 assertions PASS
+- [x] `node tests/unit/user-journey-report.test.cjs` → 39 assertions PASS
+- [x] `git diff --check` → exit 0
+- [ ] `npm run build` + smoke — NON REJOUABLES localement (`node_modules` absent dans le worktree) → CI
+- [ ] Preuve navigateur réelle (audit 6 domaines × 2 viewports sur la branche) → `workflow_dispatch`
+
+### Problèmes restants
+- [x] Preuve E2E réelle : run `47209499057` (workflow_dispatch branche, 21:42-21:45Z) = `{"runs":12,"defects":0,"blocking":0,"ux":0}`, 12/12 `hero-banner via=closed`, 12/12 `stale-offer-entry ok`, 12/12 `paywall-open ok`
+- [x] Branche poussée + PR #1627 créée (https://github.com/aveca/sargagame/pull/1627) + commentaire de preuve
+- [x] CI PR #1627 verte : `test-frontend` 2m54s · `perf` 19s · `lighthouse-report` 3m18s · GitGuardian
+- [ ] Merge : validation fondatrice requise (Phase 13) — aucun merge/déploiement automatique malgré la règle repo « auto-merge »
+
+### Prochaine action recommandée
+1. Merge fondateur de #1627 après relecture du diff — Rôle : fondateur
+2. Surveiller le prochain run programmé de l'audit sur `main` (0 défaut attendu) — Rôle : qa_agent
+
+### Branche / PR
+- Branche : `agent/qa/TASK-E2E-HERO-BAND`
+- PR : #1627 — https://github.com/aveca/sargagame/pull/1627
+- Commit head : `a026b385b49a40c254cd994316b3c4ec3c886e56`
+
 ## 2026-12-03 19:10 UTC · Agent: coding_agent (OpenCode) · 2 missions livrées, 2 PR ouvertes VERTES, aucun merge
 
 ### Mission 1 — SG-CRO-PREMIUM-BANNER-001 (backlog P0 fondateur : surface d'offre persistante)
