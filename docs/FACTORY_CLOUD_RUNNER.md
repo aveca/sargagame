@@ -1,12 +1,14 @@
-# Sargagame Remote Cloud Runner
+# Sargagame Remote Cloud Runner — RETIRÉ
 
-The Sargagame remote cloud runner utilizes Cloudflare D1 for a factory_jobs queue, claim/finish protocol in `scripts/factory/cloud-runner.mjs`, and a GitHub Actions workflow `factory-cloud-runner.yml` scheduled every 15 minutes with a 55-minute timeout. The workflow runs on a GitHub-hosted runner, leveraging a local Ollama qwen2.5-coder:7b model via Docker and Aider. Changes are made in isolated `factory/cloud-*` branches, gated by npm test and npm run build. PR-only publication is enforced, with no auto-merge. D1 tracks events and heartbeats in `factory_events` and `factory_heartbeats`.
-
-## Constraints
-- Repository scope: `aveca/sargagame` only.
-- Task type: `DOCS`.
-- Job ID: `factory-e2e-night-20261014-002`.
-- Do not modify `.github/`, `scripts/factory/cloud-runner.mjs`, wrangler configuration, deployment workflows, secrets, or environment files.
-- Do not add credentials.
-- Make the smallest tested change that fulfills the task.
-- Do not claim tests passed unless actual code changes and tests pass.
+> **Retiré le 2026-12-07** (PR d'accélération des règles). Le runner
+> GitHub hébergé (Ollama local, file D1 `factory_jobs`, workflow
+> `factory-cloud-runner.yml`) était **neutralisé depuis le 2026-10-15** :
+> aucun cycle, aucune PR, aucun heartbeat depuis. Le workflow est supprimé ;
+> ce fichier ne garde que la trace, pour ne pas qu'un agent le réinvente.
+>
+> Système vivant aujourd'hui : Muse + GitHub (branches, PR, `.ai/muse/`),
+> surveillance horaire Muse. Voir `.ai/muse/README.md` et
+> `.ai/muse/coordination.md` §8.
+>
+> Ne pas réactiver ce chemin legacy (Ollama local + D1 + Aider) sans
+> décision explicite du fondateur et preuve d'un cycle complet.

@@ -2,7 +2,7 @@
 
 **Dépôt :** `aveca/sargagame` · **Version du contrat :** 1.0 · **Date :** 2026-12-07
 **Mission d'origine :** `MUSE-REPO-INTEGRATION-20261207`
-**Statut :** actif, en validation locale (branche `muse/integration-contract-20261207`)
+**Statut :** actif, mergé dans `main` (PR #1669, commit `81efc30a`, 2026-12-07).
 
 ## Ce que ce dossier est — et n'est pas
 
@@ -48,8 +48,10 @@ les unifie. L'état vivant reste là où il est déjà :
   manuelles, ex. PR #1621/#1623/#1627 du 2026-12-03). Aucune session
   persistante / checkpoint prouvé dans ce dépôt.
 - **Agents = exécution spécialisée** (rôles dans `.ai/roles/`).
-- **QA = vérification indépendante** (revue par un agent qui n'a pas écrit
-  le changement ; voir `coordination.md`).
+- **QA = vérification indépendante** — obligatoire seulement pour
+  money-path, funnel/paiement, données scientifiques, PR > ~300 lignes ou
+  touchant `src/Sargasses_PROD.jsx` / `WorldMapView` ; sinon CI + checklist
+  dans la PR (voir `coordination.md`).
 
 ## Règle d'autorité (tranchée par Yacov, 2026-12-07 18:01 -04)
 
@@ -70,13 +72,17 @@ la contradiction historique du dépôt sur l'auto-merge (AGENTS.md L52/L387/
 L469 et CLAUDE.md L50 disent « jamais demander la permission », alors que
 `.ai/current_state.md` L26 et le protocole ChatGPT↔OpenCode en fin de
 AGENTS.md exigent une autorisation explicite, et que la pratique de décembre
-2026 est « validation fondatrice requise »). **Les fichiers AGENTS.md et
-CLAUDE.md n'ont pas encore été alignés sur cette formulation** : c'est la
-prochaine action documentée (`NEXT_ACTION` dans le rapport de mission), pas
-une chose à deviner ici. En cas de conflit entre ce contrat et AGENTS.md /
-CLAUDE.md sur le merge/deploy, **cette autorisation du 2026-12-07 18:01 -04
-prime pour le travail de Muse**, et le conflit doit être signalé, jamais
-masqué.
+2026 est « validation fondatrice requise »). **Règle du 2026-12-07 18:38 :
+cette règle de merge vaut pour toutes les modifications des sites, sans
+redemander.** AGENTS.md et CLAUDE.md sont alignés sur cette formulation par
+la PR d'accélération des règles du 2026-12-07 ; en cas de conflit résiduel
+entre ce contrat et AGENTS.md / CLAUDE.md sur le merge/deploy, **cette
+autorisation du 2026-12-07 18:01 -04 prime pour le travail de Muse**, et le
+conflit doit être signalé, jamais masqué.
+
+**« CI verte » = `test-frontend` + `perf` verts sur le SHA exact, et rien
+d'autre.** GitGuardian, `lighthouse-report` (report-only) et les revues
+Devin/Codex sont informatifs uniquement, jamais des gates de merge.
 
 ## Fichiers du contrat
 
@@ -101,7 +107,10 @@ est identique entre les deux dépôts ; seules les instructions métier diffère
 ## Lecture obligatoire avant toute mission Muse sur ce dépôt
 
 1. Ce contrat (`.ai/muse/README.md` + `agent-contract.md`)
-2. `AGENTS.md` + `CLAUDE.md` (doctrine, interdictions produit)
-3. `.ai/current_state.md` (état réel) et `.ai/tasks.md` (backlog)
-4. `agents/locks.md` (verrous actifs) et `docs/mission-registry/` (missions)
-5. `docs/delivery-ledger/ledger.json` (preuves de livraison)
+2. Tête de `NEXT_SESSION.md` + `git log --oneline -10`
+3. `AGENTS.md` + `CLAUDE.md` (doctrine, interdictions produit), par grep
+   ciblé si pertinent — jamais en entier
+4. `agents/locks.md` (verrous sensibles) et `docs/mission-registry/`
+   (missions majeures), par grep ciblé si pertinent
+5. `.ai/current_state.md` et `.ai/tasks.md`, par grep ciblé si pertinent —
+   jamais en entier (`current_state.md` fait 3 946 lignes)
