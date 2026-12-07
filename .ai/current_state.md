@@ -1,3 +1,43 @@
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · Confiance shore : la branche manquante coinçait les nouvelles régions au plancher 5 (PR #1664, empilée sur #1660) + revue #1663 postée
+
+### Travail effectué
+- **Résumé 1 ligne** : `confidence` prod uniforme par région (60 MQ/GP, **5** FL/PC/CUN/TUL malgré des scores 75-96) — cause : méthode `shore-*` non reconnue par `satelliteConfidence` (base 8 − pénalité d'âge → clamp 5) ; branche shore ajoutée (famille combined), preuve bout-en-bout par fetch réel en sandbox (60 partout après recalcul).
+- **Détails** :
+  - Sondes prod : champ `confidence` constant par région (MQ/GP=60, nouvelles=5) ; modèle lu dans `scripts/lib/confidence.cjs` (combined 90/82/72, nearby 80/72/62, offshore-only 55/48/40, défaut 8, pénalité −2/h>6h plafonnée −30, clamp [5,95]) et `extractBeachAfai` (method `shore-…` nouvelles régions l.554, `nearLikePts = shore+nearby` l.575 — l'appelant comptait déjà shore comme nearby, seul le scoring l'ignorait).
+  - Correctif : branche `shore` = famille combined (≥10→90, ≥5→82, sinon 72) avant `nearby` ; commentaire de frontière aligné. Aucun seuil SLA touché.
+  - Preuve bout-en-bout : fetch pipeline complet en sandbox (`SARG_OUT_DIR` temporaire, ERDDAP live, S2 off) → confiances recalculées = 60 sur les 6 régions (90 − pénalité plafonnée sur l'obs du 06/12 12:00Z), exactement comme MQ/GP. Le JSON committé ne changera qu'au prochain run planifié post-merge.
+  - Revue PR #1663 (autopilot safety) : diff lue intégralement (safety-guard/gitops/orchestrator/config), suite exécutée en worktree propre (`safety-guard.test.cjs` + 7 tests autopilot = exit 0), CI de la PR verte sur son head — verdict posté en commentaire : direction plus stricte (patterns directs élargis, `PremiumModal.jsx` ajouté au denylist, cert relue sur worktree exact, vérif prod 6/6), exemption « workflow canonique » bornée et couverte par `explicitDirectAction` ; **réserve** : tension de politique entre auto-merge whitelisté `src/**` (AGENTS.md §5) et règle CLAUDE.md « pas de merge sans autorisation » — décision fondatrice, aucun merge de ma part. Commentaire : PR #1663 #issuecomment-7492189927.
+
+### Fichiers modifiés
+- `scripts/lib/confidence.cjs` — branche `shore` dans `satelliteConfidence`
+- `tests/unit/satellite-confidence.test.cjs` (NOUVEAU) — table des branches + régression shore (mutation testée)
+
+### Tests réalisés
+- [x] node tests/unit/satellite-confidence.test.cjs → PASS 10 assertions (mutation branche neutralisée → échec attendu, restauré → vert)
+- [x] Fetch pipeline réel sandbox (`SARG_OUT_DIR` TEMP) → confiances recalculées 60/60/60/60/60/60 (avant : 60/60/5/5/5/5 en prod)
+- [x] node scripts/run-tests.cjs → 243/243 OK
+- [x] git diff --check → exit 0
+- [x] Revue #1663 : diff intégral lu + safety-guard.test + 7 tests autopilot-unit en worktree propre → tous exit 0 ; CI de la PR verte relue (checks pass sur son head)
+
+### Problèmes restants
+- [ ] Lecture `by_source_modal` réelle après merge (fenêtre 28 j) : choisir LA surface d'ouverture à corriger — sévérité haute (conversion)
+- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
+- [ ] O6-suite (BLOQUÉ verrou #1643) : shells MQ/GP /en|es/ sans h1/liens
+- [ ] Marge budget gzip MQ mince (215019/215040 o)
+- [ ] Tension de politique merge à trancher : AGENTS.md (auto-merge certifié) vs CLAUDE.md (autorisation explicite) — décision fondatrice
+
+### Prochaine action recommandée
+1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654/#1655/#1656/#1657/#1658/#1659/#1660/#1664 + #1645/#1663 (HUMAN_GATE) — Rôle : fondateur
+2. Après merge + 1 run funnel : lire `by_source_modal`, choisir LA surface d'ouverture à corriger (une seule) — Rôle : coding/growth
+3. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-CONFIDENCE-SHORE-20261207`
+- PR : #1664 (base `agent/coding/SARG-8H-TOPBAR-SEARCH-20261207`)
+- Commit code : `8b6c9d6e7d96c0ff8b60eff105c8134690b4d2ef`
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · Topbar mobile : recherche carte restaurée (pill fraîcheur plafonnée 170px ≤430px) (PR #1660, empilée sur #1659)
 
 ### Travail effectué

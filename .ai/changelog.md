@@ -1,3 +1,16 @@
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 Confiance shore : branche manquante, nouvelles régions au plancher 5 (PR #1664, empilée sur #1660) + revue #1663
+
+### DÉFAUT SCIENTIFIQUE MESURÉ (prod, 2026-12-07)
+Champ `confidence` uniforme par région : **60** (MQ/GP) contre **5** (FL/PC/CUN/TUL) alors que les scores valent 75-96 — la fiche premium affichait « confiance 5 % » sur des plages notées 90/100.
+
+### CAUSE RACINE
+Les nouvelles régions extraient en bande côtière (`method='shore-…'`) mais `satelliteConfidence` ne reconnaissait que combined/nearby/offshore-only → défaut base 8, moins la pénalité d'âge plafonnée −30, clamp au plancher **5** pour toutes leurs plages, quelle que soit la couverture.
+
+### CORRECTIF + PREUVE
+Branche `shore` = famille `combined` (nearLikePts inclut déjà shore+nearby à l'appel). Fetch pipeline réel en sandbox (ERDDAP live) : confiances recalculées = **60 sur les 6 régions** (90 − pénalité plafonnée sur l'obs du 06/12), alignées MQ/GP. Seuils SLA 900/2160 inchangés. Verrou `satellite-confidence.test.cjs` (mutation testée), suite 243/243. Revue indépendante de la PR #1663 (autopilot/safety) postée en commentaire : suite sécurité verte sur son head en worktree propre, direction plus stricte vérifiée, réserve de politique merge signalée (décision fondatrice). Reste : merge fondateur (HUMAN_GATE).
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 Topbar mobile : recherche carte restaurée, pill fraîcheur plafonnée ≤430px (PR #1660, empilée sur #1659)
 
 ### DÉFAUT MESURÉ AU NAVIGATEUR (preview MQ, 320/360/390/430)
