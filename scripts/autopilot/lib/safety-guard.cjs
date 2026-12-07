@@ -7,7 +7,7 @@
  * BLOQUÉE avec un motif précis publié sur l'issue.
  *
  * Catégories bloquantes (mission P0 §7) :
- *   - production-deploy       : déploiement / mise en ligne en production
+ *   - direct-production-mutation : mutation directe hors workflow GitHub canonique\n *   - production-data-write    : écriture directe dans les données de production
  *   - payments-security-merge : fusion touchant paiements ou sécurité
  *   - payment-live            : création/modification de paiements réels, remboursements
  *   - pricing                 : modification des prix / forfaits
@@ -32,15 +32,21 @@
 /** Catégories interdites à l'exécution automatique. */
 const CATEGORIES = [
   {
-    category: 'production-deploy',
-    label: 'déploiement en production',
+    category: 'direct-production-mutation',
+    label: 'mutation directe de production hors workflow canonique',
     patterns: [
-      /\b(?:deploy(?:er|ment|ed|ing|s)?|dépl(?:oy|oi)\w*|release|mise en ligne|mettre en ligne|mets? en production|publier|push(?:er)?)[^\n]{0,70}\b(?:prod(?:uction)?|en ligne|live|ftp|direct)\b/i,
-      /\b(?:prod(?:uction)?|live)[^\n]{0,70}(?:deploy(?:er|ment)?|dépl(?:oy|oi)\w*|mise en ligne|release|publier)\b/i,
-      /\bwrangler\s+deploy\b/i,
-      /\bcloudflare[^\n]{0,40}\b(?:pages?\s+publish|deploy)\b/i,
-      /\bftp\b[^\n]{0,40}\b(?:deploy|push|upload|transfér)/i,
-      /\bmerg(?:e|er|ing)\b[^\n]{0,40}\bmain\b[^\n]{0,40}\b(?:deploy|release|mise en ligne)\b/i,
+      /\b(?:npx\s+)?wrangler\s+(?:deploy|pages\s+deploy)\b/i,
+      /\bwrangler\s+r2\s+object\s+(?:put|delete)\b/i,
+      /\bftp\b[^\n]{0,60}\b(?:upload|put|delete|deploy|push)\b[^\n]{0,40}\b(?:prod|production|live)\b/i,
+      /\b(?:curl|wget|invoke-restmethod)\b[^\n]{0,100}\b(?:cloudflare|supabase)\b[^\n]{0,80}\b(?:-X\s*(?:POST|PUT|PATCH|DELETE)|method\s*=\s*['"]?(?:POST|PUT|PATCH|DELETE))\b/i,
+    ],
+  },
+  {
+    category: 'production-data-write',
+    label: 'écriture directe dans les données ou services de production',
+    patterns: [
+      /\b(?:insert|update|delete|upsert|alter|drop|truncate|write|migration|migrate)\b[^\n]{0,80}\b(?:supabase|d1|production|prod|rls|edge function|base de donn(?:é|e)es?)\b/i,
+      /\b(?:supabase|d1|production|prod|rls|edge function|base de donn(?:é|e)es?)\b[^\n]{0,80}\b(?:insert|update|delete|upsert|alter|drop|truncate|write|migration|migrate)\b/i,
     ],
   },
   {
