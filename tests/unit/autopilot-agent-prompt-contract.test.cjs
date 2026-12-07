@@ -56,8 +56,12 @@ const forbidden = [
 for (const token of forbidden) assert.ok(!prompt.includes(token), 'obsolete early-exit instruction remains: ' + token);
 
 const config = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../.ai/autopilot/config.json'), 'utf8'));
-assert.equal(config.loop.maxRunMinutes, 180, 'orchestrator budget must allow multi-hour sessions');
+assert.equal(config.loop.maxRunMinutes, 360, 'orchestrator budget must allow six-hour multi-cycle sessions');
 assert.equal(config.policy.agentMaxMinutes, 90, 'delegated agent must not be killed after 25 minutes');
 assert.ok(config.policy.autoMergeWhitelist.includes('tests/**'), 'tests are part of safe code-only auto-merge scope');
+const claudePolicy = fs.readFileSync(path.resolve(__dirname, '../../CLAUDE.md'), 'utf8');
+assert.ok(claudePolicy.includes('jusqu\'à 360 minutes (6 heures) par session'), 'canonical CLAUDE policy must define the six-hour session budget');
+assert.ok(claudePolicy.includes('Une PR en attente, une CI en cours'), 'canonical CLAUDE policy must prohibit stopping on a pending PR/CI');
+
 
 console.log('AUTOPILOT AGENT PROMPT CONTRACT: OK');
