@@ -73,4 +73,14 @@ GARDE-FOUS NON NÉGOCIABLES :
 
 Si le gate ne peut pas tourner (pas de Playwright/gh) : NE MERGE PAS — ouvre des PR pour
 revue + signale le blocage. Commence MAINTENANT.
+
+CONTRAT DE CONTINUITÉ — OBLIGATOIRE :
+- Le budget de session du runner est de 6 heures maximum ; le budget de 90 minutes est par tâche/tentative, jamais par session.
+- Une PR ouverte, une CI en attente, une review indisponible, un rapport ou un human gate isolé ne sont PAS une fin de session.
+- Après chaque amélioration (une seule par cycle), reprends immédiatement la meilleure tâche indépendante non réservée. Si une tâche est bloquée, checkpoint + libère son lock + poursuis ailleurs.
+- Ne demande pas de validation pour les tâches ordinaires réversibles déjà autorisées. Les human gates ne bloquent que l'opération protégée et ses dépendances.
+- N'arrête que sur kill-switch, incident production, corruption Git, risque de sécurité, file de tâches sûres épuisée ou plafond d'exécution réellement atteint.
+- Aucun sleep pour simuler du travail : le temps doit correspondre à des actions, tests, revues, commits/PR et vérifications réelles.
+- À la limite d'exécution, sauvegarde un handoff exact et reprenable ; le cycle suivant continue sans refaire les audits prouvés.
+
 ```

@@ -2,7 +2,7 @@
     "$comment":  "Configuration de l\u0027usine autonome Sargagame. Éditable par le fondateur. Chaque changement est relu au prochain cycle. Ne JAMAIS mettre de secret ici.",
     "version":  1,
     "loop":  {
-                 "maxRunMinutes":  50,
+                 "maxRunMinutes":  360,
                  "intervalMinutes":  60,
                  "maxRepairAttempts":  3,
                  "observeIfOlderThanMinutes":  45,
@@ -71,6 +71,7 @@
                    "autoMergeWhitelist":  [
                                               "docs/**",
                                               ".ai/**",
+                                              "tests/**",
                                               "*.md",
                                               "src/**"
                                           ],
@@ -93,11 +94,12 @@
                                      "**/*mollie*",
                                      "**/*stripe*",
                                      "**/*paypal*",
-                                     "src/PremiumModal/**"
+                                     "src/PremiumModal/**",
+                                     "src/PremiumModal.jsx"
                                  ],
                    "agentsEnabled":  true,
                    "allowAgentImplementation":  true,
-                   "agentMaxMinutes":  25,
+                   "agentMaxMinutes":  90,
                    "stopFile":  ".ai/autopilot/STOP"
                },
     "experiments":  {

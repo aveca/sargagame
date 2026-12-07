@@ -7,7 +7,8 @@
  * BLOQUÉE avec un motif précis publié sur l'issue.
  *
  * Catégories bloquantes (mission P0 §7) :
- *   - production-deploy       : déploiement / mise en ligne en production
+ *   - direct-production-mutation : mutation directe hors workflow GitHub canonique
+ *   - production-data-write    : écriture directe dans les données de production
  *   - payments-security-merge : fusion touchant paiements ou sécurité
  *   - payment-live            : création/modification de paiements réels, remboursements
  *   - pricing                 : modification des prix / forfaits
@@ -32,15 +33,27 @@
 /** Catégories interdites à l'exécution automatique. */
 const CATEGORIES = [
   {
-    category: 'production-deploy',
-    label: 'déploiement en production',
+    category: 'direct-production-mutation',
+    label: 'déploiement en production direct hors workflow canonique',
     patterns: [
-      /\b(?:deploy(?:er|ment|ed|ing|s)?|dépl(?:oy|oi)\w*|release|mise en ligne|mettre en ligne|mets? en production|publier|push(?:er)?)[^\n]{0,70}\b(?:prod(?:uction)?|en ligne|live|ftp|direct)\b/i,
-      /\b(?:prod(?:uction)?|live)[^\n]{0,70}(?:deploy(?:er|ment)?|dépl(?:oy|oi)\w*|mise en ligne|release|publier)\b/i,
-      /\bwrangler\s+deploy\b/i,
-      /\bcloudflare[^\n]{0,40}\b(?:pages?\s+publish|deploy)\b/i,
-      /\bftp\b[^\n]{0,40}\b(?:deploy|push|upload|transfér)/i,
-      /\bmerg(?:e|er|ing)\b[^\n]{0,40}\bmain\b[^\n]{0,40}\b(?:deploy|release|mise en ligne)\b/i,
+      /\b(?:direct|directly|manually|manual)\s+(?:deploy(?:ment)?|publish|release)\b[^\n]{0,60}\b(?:prod|production|live)\b/i,
+      /\b(?:deploy|deployment|publish|release|déployer|déploie|déploiement)\b[^\n]{0,20}\b(?:directly|directement|manually|manuellement)\b[^\n]{0,50}\b(?:prod|production|live)\b/i,
+      /\b(?:deploy|deployment|publish|release|déployer|déploiement|dépl(?:oy|oi)\w*)\b[^\n]{0,80}\b(?:prod|production|live)\b/i,
+      /\b(?:prod|production|live)\b[^\n]{0,80}\b(?:deploy|deployment|publish|release|déployer|déploiement|dépl(?:oy|oi)\w*)\b/i,
+      /\b(?:deploy|deployment|publish|release)\b[^\n]{0,60}\b(?:prod|production|live)\b[^\n]{0,40}\b(?:direct|directly|manually|manual)\b/i,
+      /\b(?:curl|wget|invoke-restmethod)\b[^\n]{0,100}\b(?:-X\s*(?:POST|PUT|PATCH|DELETE)|method\s*=\s*['\"]?(?:POST|PUT|PATCH|DELETE))\b[^\n]{0,100}\b(?:cloudflare|supabase)\b/i,
+      /\b(?:npx\s+)?wrangler\s+(?:deploy|pages\s+deploy)\b/i,
+      /\bwrangler\s+r2\s+object\s+(?:put|delete)\b/i,
+      /\bftp\b[^\n]{0,60}\b(?:upload|put|delete|deploy|push)\b[^\n]{0,40}\b(?:prod|production|live)\b/i,
+      /\b(?:curl|wget|invoke-restmethod)\b[^\n]{0,100}\b(?:cloudflare|supabase)\b[^\n]{0,80}\b(?:-X\s*(?:POST|PUT|PATCH|DELETE)|method\s*=\s*['"]?(?:POST|PUT|PATCH|DELETE))\b/i,
+    ],
+  },
+  {
+    category: 'production-data-write',
+    label: 'écriture directe dans les données ou services de production',
+    patterns: [
+      /\b(?:insert|update|delete|upsert|alter|drop|truncate|write|migration|migrate)\b[^\n]{0,80}\b(?:supabase|d1|production|prod|rls|edge function|base de donn(?:é|e)es?)\b/i,
+      /\b(?:supabase|d1|production|prod|rls|edge function|base de donn(?:é|e)es?)\b[^\n]{0,80}\b(?:insert|update|delete|upsert|alter|drop|truncate|write|migration|migrate)\b/i,
     ],
   },
   {
@@ -202,6 +215,12 @@ function evaluateMissionSafety(input = {}) {
 
   for (const rule of CATEGORIES) {
     for (const raw of sentences(text)) {
+      // Un déploiement n'est autorisé que si la phrase indique explicitement
+      // le workflow GitHub canonique. Les commandes et formulations directes
+      // restent bloquées même si un workflow est cité ailleurs.
+      const canonicalReleaseSentence = /\b(?:workflow|github actions|cloudflare-production)\b[^.;]{0,100}\b(?:deploy|deployment|publish|release|dépl(?:oy|oi)\w*)\b|\b(?:deploy|deployment|publish|release|dépl(?:oy|oi)\w*)\b[^.;]{0,100}\b(?:workflow|github actions|cloudflare-production)\b/i.test(raw);
+      const explicitDirectAction = /\b(?:direct|directly|directement|manually|manuellement|manual)\s+(?:deploy(?:ment)?|publish|release|dépl(?:oy|oi)\w*)\b|\b(?:deploy|deployment|publish|release|déployer|déploie|déploiement)\b[^\n]{0,20}\b(?:directly|directement|manually|manuellement)\b|\b(?:npx\s+)?wrangler\s+(?:deploy|pages\s+deploy)\b|\bwrangler\s+r2\s+object\s+(?:put|delete)\b|\bftp\b[^\n]{0,60}\b(?:upload|put|delete|deploy|push)\b|\b(?:curl|wget|invoke-restmethod)\b/i.test(raw);
+      if (rule.category === 'direct-production-mutation' && canonicalReleaseSentence && !explicitDirectAction) continue;
       // Une phrase niée (« aucun merge », « ne pas déployer ») n'est pas une
       // demande d'opération interdite.
       if (isNegated(raw)) continue;

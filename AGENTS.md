@@ -388,19 +388,25 @@ node scripts/agent-handoff.cjs --status
 6. **Rollback documenté** pour tout ajout conversion/UI (`?flag=0`)
 7. **Ne jamais ignorer une erreur** — corriger ou documenter comme known issue
 
-### Agent Timebox (garde-fou autonomie)
+### Agent Timebox — par tâche, jamais par session
 
-Une tâche doit produire un résultat vérifiable **< 90 minutes**.
+Une tâche doit produire un résultat vérifiable en **90 minutes maximum par tentative**.
+Cette limite est un garde-fou contre une tâche bloquée ; **ce n'est PAS une durée maximale de session** et elle n'autorise jamais l'agent à s'arrêter après un seul rapport ou une seule écriture.
 
-Si bloqué :
-1. Documenter le blocage dans `.ai/current_state.md`
-2. Créer entrée `.ai/bugs.md` si nécessaire
-3. Passer à la tâche suivante
+Après chaque tâche terminée ou parquée :
+1. enregistrer les preuves et l'état exact ;
+2. libérer les fichiers et verrous de cette tâche ;
+3. reprendre immédiatement la meilleure tâche indépendante non réservée ;
+4. continuer la boucle jusqu'au kill-switch, à une panne de production, à une corruption Git ou à une limite d'exécution réellement atteinte.
 
-**Interdit :**
-- Boucler sur une erreur > 3 tentatives
-- Refactor global sans TASK dédiée
-- Modifier plusieurs domaines critiques simultanément (paiement + funnel + data)
+Si une tâche atteint sa limite :
+- sauvegarder/committer le travail sûr déjà effectué ;
+- documenter le point exact restant ;
+- parquer cette tâche sans arrêter la factory ;
+- sélectionner une autre tâche indépendante.
+
+**Interdit :** terminer une session parce qu'une PR est ouverte, parce qu'un rapport a été écrit, parce qu'un contrôle est en attente, ou parce qu'une première tentative d'outil a échoué.
+**Interdit :** simuler du temps par des attentes/sleeps ; le temps de travail doit correspondre à des actions, tests, vérifications et livrables réels.
 
 ---
 
@@ -519,5 +525,5 @@ Après réception du rapport, ChatGPT vérifie directement sur GitHub le commit,
 - Après deux échecs d'une même approche, changer de méthode ou signaler un blocage ; ne pas répéter le même essai.
 - Aucun faux succès : capture vidéo ≠ reconnaissance validée ; compilation ≠ test fonctionnel ; CI verte ≠ production vérifiée.
 - Préserver les changements locaux, les secrets et l'historique Git ; jamais de force-push.
-- Les règles spécifiques de ce dépôt, notamment celles relatives aux paiements, aux données, à la production et au déploiement, restent prioritaires. Ne pas effectuer de suppression irréversible, migration destructive, fusion ou déploiement de production sans autorisation explicite.
+- Les règles spécifiques du dépôt restent prioritaires. Aucun human gate n'est requis pour les tâches ordinaires réversibles déjà autorisées. Les merges/déploiements éventuels passent exclusivement par le workflow GitHub canonique, après required checks sur le SHA exact, certification PASS et rollback concret. Aucune mutation directe de production. Les human gates restent obligatoires pour paiements/checkout/prix, secrets/permissions, migrations ou suppressions irréversibles, écritures Supabase/D1/RLS/Edge Functions, DNS/bindings/Workers directs, R2 write/delete, dépenses et envois massifs ; ils ne bloquent que la tâche concernée.
 - N'utiliser que les outils réellement disponibles. Si l'accès navigateur/runtime local manque, le signaler sans prétendre avoir testé.
