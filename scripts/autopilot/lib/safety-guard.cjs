@@ -36,6 +36,9 @@ const CATEGORIES = [
     category: 'direct-production-mutation',
     label: 'mutation directe de production hors workflow canonique',
     patterns: [
+      /\b(?:direct|directly|manually|manual)\s+(?:deploy(?:ment)?|publish|release)\b[^\n]{0,60}\b(?:prod|production|live)\b/i,
+      /\b(?:deploy|deployment|publish|release)\b[^\n]{0,60}\b(?:prod|production|live)\b[^\n]{0,40}\b(?:direct|directly|manually|manual)\b/i,
+      /\b(?:curl|wget|invoke-restmethod)\b[^\n]{0,100}\b(?:-X\s*(?:POST|PUT|PATCH|DELETE)|method\s*=\s*['\"]?(?:POST|PUT|PATCH|DELETE))\b[^\n]{0,100}\b(?:cloudflare|supabase)\b/i,
       /\b(?:npx\s+)?wrangler\s+(?:deploy|pages\s+deploy)\b/i,
       /\bwrangler\s+r2\s+object\s+(?:put|delete)\b/i,
       /\bftp\b[^\n]{0,60}\b(?:upload|put|delete|deploy|push)\b[^\n]{0,40}\b(?:prod|production|live)\b/i,
