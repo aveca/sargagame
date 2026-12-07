@@ -18,7 +18,8 @@
 - [x] esbuild fichiers modifiés → exit 0 ; `git diff --check` → exit 0 ; régions valides
 - [x] `node scripts/test-previsions-landing.cjs` sur build prod (vite preview 8790) : **default hasLanding false→true, hasChart 1 ; variant true/1 ; control false/1** — baseline main vérifiée par stash (default false, exit 1 aussi). Script exit 1 des deux côtés à cause d'erreurs console pré-existantes en environnement preview (ressources externes bloquées `ERR_TUNNEL_CONNECTION_FAILED` + endpoints PHP servis en texte brut → `Unexpected token '<'`) — bruit d'environnement, pas une régression.
 - [ ] `node scripts/ux-smoke.mjs` local PARTIEL : 1er run `FUNNEL_REACHED=map+fiche+paywall`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `ERRORS=[3× tunnel externe]`, `RM_INFINITE=[erreur nav harnais]` ; 2e run `TimeoutError` screenshot en attente des polices web (externes bloquées dans la VM). Gate complet à rejouer en CI (réseau réel).
-- [ ] CI PR : non déclenchée (PR à créer) ; merge non fait.
+- [x] CI PR : créée #1671 (2026-12-07 22:21Z), mergeable_state `unstable` à 22:22Z (checks en cours) — merge après CI verte sur le SHA exact, non fait.
+- [ ] Merge + vérif production : après CI verte (autorisation permanente 2026-12-07 18:01).
 
 ### Problèmes restants
 - [ ] Push + PR à créer (branche `agent/coding/P0-previsions-landing-20261207`, commit `278a2dce7cf2a0c5ea25d08359f7034ac46ed302`) — vérifier CI verte sur le SHA exact avant merge (autorisation permanente 2026-12-07 18:01 : merge/deploy si tests+CI verts, rollback `?prev_az=0`).
@@ -33,8 +34,8 @@
 
 ### Branche / PR
 - Branche : `agent/coding/P0-previsions-landing-20261207`
-- PR : à créer
-- Commit head : `278a2dce7cf2a0c5ea25d08359f7034ac46ed302`
+- PR : #1671 — https://github.com/aveca/sargagame/pull/1671 (créée 2026-12-07 22:21Z, head distant `ff7520208de3f72f5fae71b31631a40e9b842e9d`, +153/−8, 6 fichiers, 1 commit)
+- Commit head : `278a2dce7cf2a0c5ea25d08359f7034ac46ed302` (local ; contenus identiques au commit distant `ff752020` poussé via API)
 
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
