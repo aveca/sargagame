@@ -33,6 +33,25 @@ Exécution réelle dry-run `--mock` (échantillon `_stats-sample.json`) exit 0 :
 - **Tests locaux réels** : build exit 0 · bundle 208,7/210 Ko · `run-tests` **240/240 OK** · esbuild exit 0 · `git diff --check` exit 0 · previsions smoke **default hasLanding false→true** (baseline main vérifiée par stash), variant/control inchangés. Script exit 1 des deux côtés : erreurs console pré-existantes en preview VM (ressources externes bloquées + PHP en texte brut) — pas une régression. ux-smoke local partiel (1er run `FUNNEL_REACHED=map+fiche+paywall`, `WHITE=[]` ; 2e run `TimeoutError` screenshot en attente des polices web bloquées) — gate complet en CI.
 - **Reste** : push + PR + CI verte sur le SHA exact + merge (autorisation permanente 18:01) + vérif production. Collision de clone partagé avec la mission MUSE-REPO-INTEGRATION (PR #1669) documentée dans le handoff — worktree dédié par mission recommandé.
 
+## 2026-12-07 - coding_agent (OpenCode) · OPENCODE-SARGAGAME-CONTINUOUS §3 Prévisions : un verdict daté n'est plus une recommandation
+
+### ANOMALIE (prod + source)
+Observation de ~35 h : les prévisions se suspendent (gate 12 h) mais la fiche complète affichait encore en titre « Baignade OK », badge « Vas-y », score « 77/100 » — seule une mention secondaire disait « Dernier statut observé ». `HeroReco` (plage modèle du hero) et `DailyRecoStrip` recommandaient du même tonneau **sans aucun contrôle d'âge**. La fiche carte (ChasseDetail), elle, masquait tout correctement — incohérence entre surfaces sur la même donnée.
+
+### CORRECTIF (règles de validité inchangées : current <12h / dated 12-36h / stale ≥36h, SLA 900 inchangé)
+- **BeachSheetComic, état daté sans terrain** : titre « À vérifier » (comme le stale), badge neutre, suffixe « pas une confirmation actuelle », blob score masqué (`hasScore` = current uniquement). Le statut daté reste cité en historique (« Dernier statut observé · il y a X h »). Signalement terrain récent : comportement inchangé (donnée d'actualité réelle).
+- **HeroReco / DailyRecoStrip** : rendus null hors `satelliteVerdictFreshness(sargData).state === "current"` — aucune reco chiffrée sur observation datée/périmée/inconnue.
+- Aucune donnée historique supprimée, aucune inventée ; les strings existantes sont réutilisées (budget inchangé : 213697/215040 o).
+
+### PREUVE
+- Sondes navigateur : prod à 35,6 h (ChasseDetail honnête ✓, fiche complète sur le chemin `_loading`) ; locales interceptées — 35 h après correctif : « À vérifier » + mention datée, aucun score/Vas-y ; 2 h : score frais conservé (54/100).
+- Verrous alignés : `beach-sheet-satellite-freshness` (score current-only, badge/suffixe datés, gates reco) + `beach-sheet-dated-verdict` (exécution runtime du bloc V par état, mutation testée) · suite **241/241** · build exit 0 · smoke 4 tokens.
+- Coordination : verrou `20261207-previsions-verdict` dans `agents/locks.md` ; aucun fichier détenu par une PR ouverte autre que `src/Sargasses_PROD.jsx` (pile SARG-8H plus bas dans le fichier, zones distinctes).
+
+Reste : merge (HUMAN_GATE — PR livrée non mergée) ; cron UX daily 00:00Z à observer (activation #1670).
+
+---
+
 ## 2026-12-03 - qa_agent (OpenCode) · TASK-E2E-HERO-BAND : les 12× « primary-cta-dead » sont un défaut du HARNAIS d'audit (bandeau hero jamais fermé) — correctif + verrou + preuve CI à produire
 
 ### TASK-E2E-HERO-BAND (run fautif 47192603054 — 12 défauts bloquants identiques)
