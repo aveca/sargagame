@@ -1,3 +1,39 @@
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 H4 : 44 pages éditoriales SSR rendaient la HOME — l'article du `<noscript>` hors `#root` est monté (PR #1648, empilée sur #1647)
+
+### DÉFAUT P0 MESURÉ EN PRODUCTION (6 domaines, 53 routes, Playwright Chromium 390×844 UA iPhone, réseau réel)
+Chaque page éditoriale SSR livrée dans un `<noscript>` **hors `#root`** (`<article><h1>…</h1><p>…<a>…</h2>…</article>`, HTML sémantique, 4→85 liens internes, zéro image/SVG/`<style>`) était **invisible pour l'utilisateur JavaScript** : le bloc restait du texte brut, React remplaçait `#root` et montait la HOME.
+**44/44 routes mesurées rendaient la coquille carte** (`rootTextLen` ≈ 1360–1490, `<h1>` = mot-clé régional type « Sargasses Martinique par satellite — carte et plages aujourd'hui ») alors que `document.title` était correct. Exemple mesuré : `/alertes/` → `renderedH1 = [home, Veilleur]`, `rootTextLen 1723`.
+
+### CAUSE RACINE
+`vite.config.js` (l.331-347, **VERROUILLÉ PR #1643**) remplace le premier `<noscript>` de l'index built par le `<noscript>` SSR régional. Pour les pages générées par `generateRegionSeoPages()`, ce bloc est écrit **hors `#root`** — position variable selon le build : fin de `<body>` en MQ/GP, **début de `<body>` avant `#root`** en régions EN/ES (mesuré : FL `dist/methodology/index.html`, noscript à 15078 < `#root` à 25498). Il survit donc à `createRoot` mais n'est jamais interprété. Aucun code applicatif ne le lisait : le contenu no-JS n'avait pas d'équivalent JS.
+
+### CORRECTIF (shell uniquement, aucun fichier verrouillé)
+- `SSR_EDITORIAL_ARTICLE` au scope module (comme `BEACH_PAGE_H1` de H2) : premier `<noscript>` hors `#root` (`!root.contains`) dont le `textContent` matche `/<h1[\s>]/`, parsé via `<template>` hors document (zéro effet de bord), monté **tel quel** → zéro copie inventée, JS == no-JS.
+- `SSR_ART_ON` : kill-switch `?ssrart=0` (rollback immédiat, sans redeploy).
+- `SSR_ARTICLE_FICHE_RE` : fiches (vraie UX SPA, feuille dans `#root`) et homes `^\/?(?:en|es)?\/?$` exclus → aucun doublon, mot-clé régional intact.
+- Panneau `.sg-sr-art` styles inline scopés → **aucune modification de CSS ni de `vite.config.js`** ; fermeture ✕ 44×44.
+- Le `<h1>` sr-only est sauté quand l'article est monté (un seul `<h1>` ajouté par page).
+- **BUG PROPRE TROUVÉ AU NAVIGATEUR ET CORRIGÉ** : le ✕ était intercepté par `HEADER.hh-top` du hero (`elementFromPoint` → `BUTTON.hh-close`, `.hh-root` z-index **1425** vs lecteur 1050) → lecteur calé à **1460** (sous toasts 1480, bannière consentement 1500).
+
+### PREUVE APRÈS (navigateur réel, builds locaux, mobile 390×844 UA iPhone + desktop 1440×900)
+| Région | Mobile | Desktop |
+|---|---|---|
+| MQ | 15/15 OK | 17/18 (`/alertes/` = double `<h1>` NON-RÉGRESSION prouvée) |
+| FL | 23/23 OK | 11/11 OK |
+| TUL | 20/20 OK | 13/13 OK |
+
+`overflowX=0`, **0 erreur JS** sur les 8 passes ; fermeture ✕ `hitIsSelfOrDesc:true` (retour carte, `rootLen` 13409–14883) ; hygiène du HTML injecté : **147 articles SSR inspectés, 0 `<script>`, 0 `on*`, 0 `<embed>`, 0 `javascript:`**. Pages honnêteté conservées telles quelles (FL « Weekly forecast unavailable in Florida », « Current beach status unavailable » ; TUL « Estado actual de playas no disponible »).
+
+### Gate
+tests 239/239 · builds ×3 (mq, florida, tulum) exit 0 · budgets gzip **209,1 / 208,9 / 208,3 Ko ≤ 210 Ko** · ux-smoke 4 tokens OK · `git diff --check` exit 0 · CI (workflow_dispatch, SHA head `e9963b8bc`) `test-frontend` ✓, `perf` ✓, `lighthouse-report` ✓.
+
+### Limite documentée (NON-RÉGRESSION)
+`/alertes/` rend 2 `<h1>` (article + panneau Veilleur `Sargasses_PROD.jsx` l.10825). Mesure **avant** = déjà 2 `<h1>` (home + Veilleur) → nombre identique, contenu du premier désormais correct. Capturé comme opportunité O8.
+
+### RESTE
+- Merge fondateur (HUMAN_GATE) — aucune fusion, aucun déploiement.
+- Opportunités ouvertes : O8 (double `<h1>` Veilleur), O3 (cibles < 44 px sur 6 domaines), O6 (maillage interne homes EN/ES), O7 (pages `/en/*` `/es/*` du domaine MQ sans SSR éditorial), O9 (source observation stagnante, `erddapTimestamp` 2026-12-05T12:00Z > SLA 900 min — cause amont hors code).
+- Aucun prix, paiement, source scientifique, secret ou seuil touché. Rollback : `?ssrart=0` (sans redeploy) / `git revert 87e82be69`.
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 H3 : les HUBS rendaient le <h1> de la home — heading SSR réutilisé (PR #1647, empilée sur #1646)
 
 ## 2026-12-06 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 H2 : la fiche plage rendait le <h1> de la home — heading SSR réutilisé (PR #1646, CI à surveiller)
