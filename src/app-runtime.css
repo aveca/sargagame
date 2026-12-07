@@ -297,6 +297,14 @@ html.sg-standalone .sheet{bottom:calc(100dvh - var(--sg-vh,100dvh));padding-bott
    de ~8px. La langue et les îles (fonctionnels) restent ; le thème (cosmétique)
    reste accessible ≥390px. Rollback : supprimer ce bloc. */
 @media(max-width:360px){.sg-mapnav-theme{display:none!important}}
+/* SARG-8H pastille d'onboarding carte : l'inline historique portait
+   bottom:"max(20px,env(safe-area-inset-bottom,0px)+8px)" — arithmétique
+   env()+8px HORS calc() = déclaration invalide, bottom:auto ⇒ la pastille
+   retombait en statique EN HAUT sur la pill fraîcheur + la recherche
+   (mesuré navigateur : top=0, recouvrement de la zone 12-56px).
+   Règle en CSS avec calc() valide ; le keyframes mapTipFade (inline JSX)
+   continue de piloter transform/opacity pendant l'animation. */
+.sg-maptip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px) + 8px);z-index:1400;pointer-events:none}
 /* SARG-8H-O12 : stickers VERRE de la chrome contrôle (ArchipelView interne,
    fond sombre #04090B) — triple-classe !important comme .sg-mapnav pour
    battre .theme-comic button{...!important} qui forcerait le fond crème. */

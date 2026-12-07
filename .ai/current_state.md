@@ -40,6 +40,46 @@
 
 ---
 
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · Pastille onboarding : bottom invalide (env hors calc) la plaquait sur la pill fraîcheur — ancrée en bas via .sg-maptip (PR #1658, empilée sur #1657)
+
+### Travail effectué
+- **Résumé 1 ligne** : la pastille « Tape une plage » (z1400) recouvrait la pill de fraîcheur + la recherche en haut d'écran — cause : `bottom:"max(20px,env(safe-area-inset-bottom,0px)+8px)"` invalide (arithmétique env hors calc) → repli statique en haut. Règle `.sg-maptip` en CSS avec calc() valide, JSX allégé (marge budget 5→39 o).
+- **Détails** :
+  - Diagnostic navigateur (preview MQ 390+1440) : wrapper computed `top=0px, bottom=801px` (masquant la zone 12-56px : pill fraîcheur + recherche) ; pattern vérifié unique dans src (les autres `max(…,env())` sans `+Npx` sont valides ; ceux avec arithmétique passent par calc()).
+  - Correctif : `.sg-maptip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px) + 8px);z-index:1400;pointer-events:none}` (app-runtime.css) ; JSX ne garde que la classe + l'animation keyframe inchangée.
+  - Après : bottom calculé 28px (y773-816 @390, y829-872 @1440), pill fraîcheur entièrement lisible, 0 erreur JS ; le bandeau consentement (z1600) la recouvre toujours quand présent (origine, transitoire, pointer-events none).
+
+### Fichiers modifiés
+- `src/app-runtime.css` — règle `.sg-maptip` (calc valide)
+- `src/Sargasses_PROD.jsx` — wrapper pastille en classe seule (+ commentaire de cause)
+- `tests/unit/touch-targets-hit-slop.test.cjs` — §3 (mutation testée)
+
+### Tests réalisés
+- [x] Navigateur (preview MQ rebuild) avant/après : rects + chaîne de positionnement de la pastille, pill fraîcheur dégagée, capture pastille-m390 finale
+- [x] Mutation §3 : retour à l'inline invalide → échec attendu ; restauré → vert
+- [x] node scripts/run-tests.cjs → 242/242 OK
+- [x] build MQ exit 0 — budget 215001/215040 o (marge 39 o, améliorée)
+- [x] ux-smoke.mjs → 4 tokens OK
+- [x] git diff --check → exit 0
+
+### Problèmes restants
+- [ ] Marge budget gzip MQ mince (39 o) : tout ajout eager doit être compensé
+- [ ] O6-suite (BLOQUÉ verrou #1643) : shells MQ/GP /en|es/ sans h1/liens
+- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
+- [ ] Qualification des `modalOpens` non attribuable (mesure)
+
+### Prochaine action recommandée
+1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654/#1655/#1656/#1657/#1658 + #1645 (HUMAN_GATE) — Rôle : fondateur
+2. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
+3. Qualification des ouvertures modale (lecture des émetteurs d'événements d'abord ; delta eager à compenser) — Rôle : coding
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-MAPTIP-POSITION-20261207`
+- PR : #1658 (base `agent/coding/SARG-8H-TOUCH-SWEEP-20261207`)
+- Commit code : `c15bdfbc72caffe63eb493ffb84c4c9d8960c5c9`
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O3 (sweep tactiles) : consentement, retour paywall, chip B2B et capture fiabilité à 44px (PR #1657, empilée sur #1656)
 
 ### Travail effectué

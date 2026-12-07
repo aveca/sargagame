@@ -14,6 +14,19 @@ Hauteurs 25/24/24/25px aux deux largeurs, ΔY = padding seul (boîtes de marge i
 
 ---
 
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 Pastille onboarding : bottom invalide rectifié en .sg-maptip calc() (PR #1658, empilée sur #1657)
+
+### DÉFAUT VISUEL MESURÉ AU NAVIGATEUR (preview MQ, 390+1440)
+La pastille « Tape une plage » (z1400) s'affichait en haut au centre, par-dessus la pill de fraîcheur et la recherche (wrapper calculé `top=0, bottom=801px`), alors que le code visait le bas d'écran.
+
+### CAUSE RACINE
+`bottom:"max(20px,env(safe-area-inset-bottom,0px)+8px)"` : arithmétique `env()+8px` hors `calc()` = déclaration invalide → `bottom:auto` → repli statique en haut. Pattern unique dans le repo (les autres `max(…,env())` sans arithmétique ajoutée sont valides).
+
+### CORRECTIF
+Règle `.sg-maptip` en CSS avec `bottom:calc(20px + env(safe-area-inset-bottom,0px) + 8px)` ; JSX réduit à la classe + animation inchangée (gain net eager). Preuve après : bottom calculé 28px (y773-816 @390), pill fraîcheur entièrement lisible, 0 erreur JS. Verrou §3 (mutation testée), suite 242/242, budget 215001 o (marge 39 o), smoke 4 tokens. Reste : merge fondateur (HUMAN_GATE).
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O3 (sweep tactiles) : consentement, retour paywall, chip B2B et capture fiabilité à 44px (PR #1657, empilée sur #1656)
 
 ### SWEEP MESURÉ AU NAVIGATEUR (preview MQ, 320/390, home/fiche/paywall/fiabilité)
