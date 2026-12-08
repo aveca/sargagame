@@ -11,10 +11,13 @@
  * (non compressé) → ~3× la taille transférée, donc non corrélé à ce que vit le
  * mobile sur 4G. Ici on gzip chaque chunk eager comme le ferait le serveur.
  *
- * Budget réglable : BUNDLE_BUDGET_KB (défaut 210). L'eager réel ≈ 193 Ko gzip
- * (entry 168 + WorldMapView 15 préchargée comme carte du first paint + preact 9)
- * → ~8 % de marge pour absorber les ajouts mineurs sans rougir, assez serré pour
- * attraper une régression (ex. un GROS chunk lazy redevenu eager).
+ * Budget réglable : BUNDLE_BUDGET_KB (défaut 1024 — garde-fou, pas une
+ * contrainte produit : le plafond 210 Ko est LEVÉ par décision fondateur
+ * 2026-12-08). L'eager réel ≈ 193 Ko gzip (entry 168 + WorldMapView 15
+ * préchargée comme carte du first paint + preact 9). Le défaut 1024 Ko ne
+ * bloque qu'un gonflement absurde du chemin critique (ex. un GROS chunk lazy
+ * redevenu eager) ; un dépassement ≤ 5 % reste un avertissement avec
+ * justification obligatoire dans la PR (voir ci-dessous).
  *
  * Usage : node scripts/check-bundle-budget.cjs   (après `vite build`)
  */
@@ -23,7 +26,7 @@ const path = require('path')
 const zlib = require('zlib')
 
 const DIST = path.resolve(__dirname, '..', 'dist')
-const BUDGET_KB = Number(process.env.BUNDLE_BUDGET_KB || 210)
+const BUDGET_KB = Number(process.env.BUNDLE_BUDGET_KB || 1024)
 const indexPath = path.join(DIST, 'index.html')
 
 // Skip (2026-12-07) : si la PR ne touche aucun fichier pouvant changer le

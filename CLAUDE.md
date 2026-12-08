@@ -116,7 +116,7 @@ kill %1 2>/dev/null      # arrêter le preview
 
 - **Couleurs jugées en `getComputedStyle`, jamais sur capture headless** (forced-colors/fonts système fuient → le PNG ment). Lire `getComputedStyle(el).backgroundColor`. Les `/tmp/j*.png` servent au layout/présence, pas au colorimètre.
 - **`reduced-motion`** : toute anim doit dégrader proprement sous `prefers-reduced-motion`. ✅ Couvert par `ux-smoke.mjs` depuis 2026-07-01 : passe `emulateMedia({reducedMotion:'reduce'})` + `document.getAnimations()` → token `RM_INFINITE=[]` (animations infinies encore actives = blocage ; spinners/skeletons de chargement whitelistés). La passe ne couvre que la surface d'atterrissage — pour un nouvel écran profond, vérif manuelle en plus.
-- **Budget = JS eager** : `check-bundle-budget.cjs` gzip le `<script type=module>` d'entrée + les `modulepreload` de `dist/index.html`, seuil `BUNDLE_BUDGET_KB` (défaut 210 Ko), exit 1 si dépassé. C'est le JS du chemin critique, **pas le CSS**. CI bloquant.
+- **Budget = JS eager** : `check-bundle-budget.cjs` gzip le `<script type=module>` d'entrée + les `modulepreload` de `dist/index.html`, seuil `BUNDLE_BUDGET_KB` (défaut 1024 Ko — garde-fou, plafond 210 Ko levé 2026-12-08), exit 1 si dépassé. C'est le JS du chemin critique, **pas le CSS**. CI bloquant.
 - **SW `CACHE_NAME` auto-dérivé — ne jamais le bumper à la main.** `public/sw.js` reste `sargasses-vNNN` (regex `sync-version.cjs`) ; `stamp-sw-hash.cjs` (postbuild, n'édite QUE `dist/sw.js`) y appose un hash de `src/` : code change → bump → reload PWA ; data-only → pas de bump → zéro reload intempestif. L'éditer à la main casse cette logique.
 - **`WorldMapView`** (carte SVG, composant vedette du funnel, préchargée eager) : jamais de refacto sans screenshot de régression avant/après.
 - **Money-path** : en plus de `php -l` (point 0) → revue agent adverse
@@ -199,13 +199,27 @@ Grep ne reproduit pas → faux positif, classé sans suite. Finding « vrai en t
 - Contraste suffisant sur ink/paper et thème pro sombre `#0a1620` ; cibles tap ≥44px ; jamais d'info portée par la couleur seule.
 
 ### Perf = revenu (budget CI bloquant)
-- **Budget gzip eager ≤210 Ko** (`check-bundle-budget.cjs`, CI bloquant). Entry JS ~169 Ko gzip post-refonte — toute hausse se justifie ou se chunk. Chunks lazy hors first-paint (`PremiumModal`, scènes), bake SVG→PNG différé idle off-thread.
+- **Budget gzip eager ≤1024 Ko (garde-fou ; plafond 210 Ko levé 2026-12-08)** (`check-bundle-budget.cjs`, CI bloquant). Entry JS ~169 Ko gzip post-refonte — toute hausse se justifie ou se chunk. Chunks lazy hors first-paint (`PremiumModal`, scènes), bake SVG→PNG différé idle off-thread.
 - **PWA mobile-first** : push OneSignal, nudge install, **crop standalone iOS** (`#root` en `top/right/bottom/left:0` SANS `width/height:100%` — détail dans §Architecture rapide, ne pas dupliquer ici). Tester l'UI réelle (build prod), jamais le seul dev-server.
+
+### Décisions fondatrices — budget + SLA (2026-12-07 / 2026-12-08)
+
+Ces deux décisions du fondateur remplacent les anciennes règles (plafond 210 Ko, SLA fixe 900 min) comme contrat. Le code du gate 900 min, lui, n'a pas encore changé — voir la note de transition ci-dessous.
+
+#### Budget bundle levé (2026-12-08)
+
+Le plafond 210 Ko est **levé** (« osef du budget de performance », fondateur 2026-12-08 00:09 -04). `scripts/check-bundle-budget.cjs` garde un défaut de **1024 Ko** comme garde-fou contre un gonflement absurde du chemin critique — pas une contrainte produit. Dépassement ≤ 5 % au-dessus du défaut = avertissement (justification obligatoire dans la PR) ; au-delà = échec. `BUNDLE_BUDGET_KB` reste surchargeable en env.
+
+#### SLA cadence-aware (approuvé 2026-12-07, deadline 08:00Z)
+
+Le SLA fixe de 900 min est remplacé comme contrat par le **SLA cadence-aware**, défini exactement par `evaluatePublicationCadence` (`scripts/lib/publication-cadence.cjs`) : NOAA AOML publie **un composite AFAI par jour, libellé (N−1)T12:00:00Z** ; ce libellé doit être en ligne au plus tard à **08:00Z le jour N** (label + 20 h = 1200 min, `PUBLICATION_DEADLINE_MINUTES`). Le label exigible (`latestDueLabel`) est le plus récent libellé 12:00Z dont la deadline (label + 1200 min) est passée (jour J puis J−1) ; si aucun label n'est encore exigible → `PENDING` (fenêtre d'atterrissage, aucune alerte avant 08:00Z) ; si `floor((latestDueLabel − erddapTimestamp) / 1 jour) ≥ 1` → `PUBLICATION_OVERDUE` (au moins une publication quotidienne attendue manque) ; sinon `ON_CADENCE`. Horodatage invalide, manquant ou futur → `UNKNOWN`. Seuil public `stale` **inchangé : 36 h / 2160 min** (`PUBLIC_STALE_MINUTES`).
+
+**Transition : le gate 900 min reste dans le code** (`MAX_AGE_MINUTES = 900`, `scripts/autopilot/check-predeploy-satellite-freshness.cjs`) **tant que le gate cadence-aware n'est pas implémenté** — le contrat a changé, le code du gate pas encore. Ne pas présenter un dépassement structurel de 900 min (nuit, ~03:00Z → atterrissage) comme un incident : c'est la cadence de la source.
 
 ### Barre du « waouh » avant de montrer/merger
 - 4 tests, OUI partout sinon ce n'est pas done : (1) beau sans JS ; (2) data réelle tissée (`sargData` branché, pas de placeholder) ; (3) utile en 1 écran ; (4) convertit avec une promesse POSITIVE.
 - **`WorldMapView`** : jamais de refacto sans screenshot de régression (protocole encart COMMANDES).
-- Note : les 4 tests sont qualitatifs (jugement humain) ; le seul gate chiffré-bloquant est le budget gzip ≤210 Ko en CI.
+- Note : les 4 tests sont qualitatifs (jugement humain) ; le seul gate chiffré-bloquant est le budget gzip ≤1024 Ko en CI.
 
 ---
 
@@ -435,7 +449,7 @@ Tout **NOUVEL état serveur → Supabase** (REST HTTP, pilotable au mobile ; pro
 
 - **App (monolithe)** : `src/Sargasses_PROD.jsx` — **~13 400 lignes**, React. Carte = **SVG** (`WorldMapView`/`ArchipelView`) ; Leaflet retiré comme carte primaire (fallback `?nav=map` vivant — cf. bloc maître). `WorldMapView` = carte du first paint, préchargée eager → tout changement pèse sur le budget JS critique.
 - **Paywall lazy** : chunk → `src/PremiumModal.jsx` (`PremiumModal` + variantes World/Comic/B2B). Deps via **exports nommés** de `Sargasses_PROD`, chargé en `lazyWithRetry`. CSS app sorti du bundle JS → `src/app-runtime.css` (import statique, appliqué **AVANT** mount). Scènes hors first-paint en lazy. **Note sargasses (`BeachReport`)** sur la preview comic = passée en prop `ReportComp` (anti-import-circulaire).
-- **Budget perf** : `check-bundle-budget.cjs` (CI bloquant) mesure le **JS eager gzip** au premier paint (entry + modulepreload), seuil **≤210 Ko** (réel ~193 : entry 168 + WorldMapView 15 + preact 9). Échoue si un chunk lazy redevient eager.
+- **Budget perf** : `check-bundle-budget.cjs` (CI bloquant) mesure le **JS eager gzip** au premier paint (entry + modulepreload), seuil **≤1024 Ko** (garde-fou ; réel ~193 : entry 168 + WorldMapView 15 + preact 9). Échoue si un chunk lazy redevient eager.
 - **Build + deploy (canonique, par région)** : `VITE_REGION=florida npm run martinique` — `npm run build` = `sync-version.cjs` → `build-sargassum-json.cjs` → `gen-b2b-partners.cjs` → `vite build` → `stamp-sw-hash.cjs` ; puis `prepare-ftp.cjs`. `martinique`/`guadeloupe` = défauts EUR. **136+ pages plages SEO** générées par `vite.config.js`. Build région isolé par `VITE_REGION` (anti-cannibalisation, défaut `mq`).
 - **Moteur régions** : `regions/<id>.json` (seul fichier requis), validé par `regions/index.cjs` (fail-fast `island===id`, bbox, `beachFilter.island===id`). **Valider une édition** : `node -e "require('./regions/index.cjs').assertAllRegionsValid()"` — PAS `loadAll()` (qui ISOLE les régions non-core en warn et renvoie exit 0 sur fichier cassé → fausse confiance). 6 régions, `regions/` = source unique.
 - **Pipeline v3 (données)** : `scripts/fetch-sargassum-live.cjs` + `scripts/lib/forecast.cjs` + `scripts/lib/confidence.cjs` (persistance exponentielle, **half-life 5,0 j** — backtest 3,5/4/5/6 ≈ 75 % identique, valeur libre, on garde 5,0). Source = ERDDAP-live, 4×/j. Sortie = `public/api/copernicus/sargassum.json` — champs load-bearing : `source`, `updatedAt`, `erddapTimestamp`, `stale`, `dataAgeMinutes` (parsés par le hook startup). Ne pas changer le schéma sans lire `docs/DATA-PIPELINE.md`.
