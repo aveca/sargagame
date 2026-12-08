@@ -3620,7 +3620,13 @@ function ForecastLanding({beach,lang,island,sargData,isPremium,onPremium,onOpenB
   const weather=useWeather(beach)
   const sargId=IS_NEW_REGION?beach?.id:BEACH_TO_SARG[beach?.id]
   const enriched=sargData?._enrichedWeekly||sargData?.weekly
-  const activeWeekly=sargId&&enriched?enriched[sargId]:null
+  // SARG-CONTINUOUS-STALE-VERDICT-FIX-20261207 (issue #1675) : weekly interpolé —
+  // les plages non-sentinelles (ex : mq023) n'ont pas d'entrée directe ; leur
+  // weekly vit sous `_interp_<beach.id>` dans _enrichedWeekly (même pattern que
+  // BeachSheetComic). Sans ce repli, forecast restait null en permanence.
+  // Garde : le repli interpolé ne doit PAS être conditionné par sargId —
+  // pour une non-sentinelle sargId est undefined et le `||` ne serait jamais atteint.
+  const activeWeekly=enriched?((sargId&&enriched[sargId])||enriched[`_interp_${beach?.id}`]||null):null
   const forecast=activeWeekly?.forecast||null
   const mood=moodFromStatus(beach?.status||"clean")
   const freshLbl=(()=>{
@@ -4505,9 +4511,16 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   const _satStatus=beach?.status||"_loading"
   const _terrainStatus=terrainDisplayStatus(beach?.status,terrainEvents)
   const h=satelliteAgeHours(sargData),c=h!=null&&h<12,d=h!=null&&h>=12&&h<36
-  const status=_terrainStatus||((c||d)?_satStatus:"_loading")
+  // SARG-CONTINUOUS-STALE-VERDICT-FIX-20261207 (issue #1675) : gate 12 h STRICT —
+  // `c` seul (< 12 h). En branche d (12-36 h) le statut devient « À vérifier »
+  // (satLabel daté) et le score est masqué : la fiche ne publie plus de verdict
+  // impératif (« BAIGNADE OK ») ni de score sur une observation périmée, en
+  // cohérence avec l'affirmation publiée de la carte. (La branche `d` de `V`
+  // ci-dessous devient inatteignable sans signalement terrain ; laissée en place,
+  // nettoyage futur hors de cette mission.)
+  const status=_terrainStatus||(c?_satStatus:"_loading")
   const sc=comicStatusColor(status)
-  const hasScore=(c||d)&&typeof beach?.score==="number"
+  const hasScore=c&&typeof beach?.score==="number"
   const daypart=(()=>{try{const h=new Date().getHours();return h<12?"matin":h<18?"aprem":"soir"}catch(_){return "matin"}})()
 
   // ── Score count-up « tally » cartoon — anime 0 → score à l'ouverture de la fiche
@@ -12712,7 +12725,11 @@ export default function App(){
     return pick?{...pick,_heroImg:"/beaches/"+imageMap[pick.id]}:null
   },[showHero,allBeaches,imageMap,imageQ,heroVids,island,userPos])
   // Plage modèle pour /previsions/ (prev_az) : meilleure propre ou meilleur score, sans exiger imageMap.
+  // SARG-CONTINUOUS-STALE-VERDICT-FIX-20261207 (issue #1675) : gate 12 h strict —
+  // observation satellite >12 h (ou absente/invalide) ⇒ null, le repli existant
+  // « À vérifier — aucune prévision publiée pour le moment » se déclenche.
   const prevHeroPick=useMemo(()=>{
+    if(!isSatelliteFresh12h(sargData))return null
     if(!showPrevLanding||!allBeaches?.length||!sargData?.weekly)return null
     const cands=allBeaches.filter(b=>(IS_NEW_REGION||b.island===island)&&b.status&&b.lat&&b.lng)
     if(!cands.length)return null
@@ -12729,7 +12746,12 @@ export default function App(){
   // Capture de sortie (exit-intent) : meilleure plage propre du jour, SANS le gate
   // showPrevLanding (prevHeroPick est toujours null au moment du tir). null = pas de
   // bande (règle « pas de popup sans données »).
+  // SARG-CONTINUOUS-STALE-VERDICT-FIX-20261207 (issue #1675, extension modale
+  // Veilleur) : même gate 12 h strict que prevHeroPick — observation >12 h (ou
+  // absente/invalide) ⇒ null, donc ni la modale ExitVeilleurCard ni le bandeau
+  // ExitEmailBand ne s'affichent (leurs rendus exigent déjà exitcapPick).
   const exitcapPick=useMemo(()=>{
+    if(!isSatelliteFresh12h(sargData))return null
     if(!allBeaches?.length||!sargData?.weekly)return null
     const cands=allBeaches.filter(b=>(IS_NEW_REGION||b.island===island)&&b.status&&b.lat&&b.lng)
     if(!cands.length)return null

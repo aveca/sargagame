@@ -50,13 +50,18 @@ const componentEnd = source.indexOf('\nfunction BeachSheet(', componentStart)
 assert.ok(componentStart >= 0 && componentEnd > freshnessStart, 'beach-sheet component exists')
 const component = source.slice(componentStart, componentEnd)
 
-// 6a. Quand pas fresh (>=12h), le statut ne reste pas un verdict actuel non daté
-assert.ok(component.includes('status=_terrainStatus||((c||d)?_satStatus:"_loading")'),
+// 6a. Quand pas fresh (>=12h), le statut ne reste pas un verdict actuel non daté.
+// SARG-CONTINUOUS-STALE-VERDICT-FIX-20261207 (issue #1675) : gate 12 h STRICT —
+// `c` seul ; en branche d (12-36 h) le statut devient « À vérifier », cohérent
+// avec l'affirmation publiée de la carte (aucun verdict actuel publié).
+assert.ok(component.includes('status=_terrainStatus||(c?_satStatus:"_loading")'),
   'stale/dated satellite status must not remain a current unverified decision')
 
-// 6b. Le score est affiché seulement quand current (<12h) ou dated (12-36h)
-assert.ok(component.includes('const hasScore=(c||d)&&typeof beach?.score==="number"'),
-  'numeric score shown when current or dated (with historical mention)')
+// 6b. Le score est affiché seulement quand current (<12h) — masqué dès 12 h.
+// SARG-CONTINUOUS-STALE-VERDICT-FIX-20261207 (issue #1675) : la branche d ne
+// publie plus ni verdict impératif ni score (ancien contrat (c||d) retiré).
+assert.ok(component.includes('const hasScore=c&&typeof beach?.score==="number"'),
+  'numeric score shown when current only (<12h)')
 
 // 6c. Plan B uniquement quand current (<12h) — pas de recommandation sur des données périmées
 assert.ok(component.includes('if(!c||!beach||!allBeaches||status==="clean"||status==="_loading")return[]'),
