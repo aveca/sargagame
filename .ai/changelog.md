@@ -1,3 +1,9 @@
+## 2026-12-08 - coding_agent (OpenCode) · SARG-1117-CAPTURE-0105 Captage post-dépôt nocturne 01:05Z (data-refresh)
+
+Ajout du cron `5 1 * * *` à `data-refresh.yml` : le dépôt AOML du grid labellé J-1 12:00Z tombe peu après 00:00Z (mesuré au run de 00:50Z du 2026-12-08) ; à 01:05 son âge est ~785 min < 900 — la fenêtre fraîche réelle du jour, que le fetch de 00:20 peut manquer selon l'heure exacte du dépôt. Sans nouveau grid, `verify-ftp-ready` refuse la publication (fail-closed inchangé, aucun assouplissement). Compatible avec #1651 (captage du soir) : union des crons au merge de la pile. Verrou `data-refresh-captage-cron` (mutation testée), suite 254/254. Détail : PR du cycle.
+
+---
+
 ## 2026-12-08 - coding_agent (OpenCode) · SARG-UXDAILY-SUPABASE Source UX daily repointée sur le funnel Supabase
 
 `stats.php` répond 404 sur les domaines (migration Cloudflare) : le cron trouvait le script mais aucune donnée (gel depuis 2026-08-05). `ux-daily` lit désormais `analytics_events` via le funnel existant (fenêtre 24 h glissante, sessions distinctes production, taux modal→CTA / CTA→redirect / redirect→conversion par région) ; les métriques heatmap (rage, dead-clicks, bored) n’existent pas côté Supabase et restent `null` explicites (ignorées par le diff, jamais inventées) ; le diff signale le changement de source au lieu de comparer des définitions différentes. Repli legacy conservé sans clé ; destinataire et fréquence du digest inchangés (≤1/jour, dédup existante). Preuve : unitaire 13 assertions (mutation testée), mock legacy inchangé, suite 253/253. Détail : PR du cycle.

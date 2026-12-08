@@ -1,3 +1,10 @@
+## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-1117-CAPTURE-0105 — captage post-dépôt nocturne 01:05Z (PR sur main)
+
+- **Fait** : cron `5 1 * * *` ajouté à `data-refresh.yml` — le grid J-1 12:00Z déposé après 00:00Z est capté à ~785 min (<900) dans sa fenêtre fraîche, sans toucher au gate ; sans nouveau grid, verify-ftp-ready refuse (no-op). Compatible #1651 (union des crons). Détail + preuves dans la PR.
+- **Reste** : merge si CI verte ; observer le run 01:05Z du 2026-12-09 (fraîcheur réelle + meta à jour) ; #1117 reste ouvert pour la dérive résiduelle et le post-deploy strict.
+
+---
+
 ## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-UXDAILY-SUPABASE — source UX daily repointée Supabase (PR sur main)
 
 - **Fait** : `stats.php` mort en 404 (cron 00:50Z logged, sonde) → `ux-daily` lit désormais le funnel Supabase (fenêtre 24 h glissante, sessions distinctes production + taux par région) ; métriques heatmap (rage/dead/bored) passent à `null` explicite — jamais inventées ; diff cross-source signalé sans delta fabriqué ; repli legacy conservé sans clé. Détail + preuves dans la PR.

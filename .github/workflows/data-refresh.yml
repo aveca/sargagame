@@ -25,6 +25,13 @@ on:
     # Décalé de +20 min par rapport aux crons de daily-copernicus (0,6,12,18)
     # pour éviter deux jobs de fetch simultanés sur la même branche.
     - cron: '20 0,6,12,18 * * *'
+    # Captage post-dépôt nocturne 01:05Z (SARG-1117, 2026-12-08) : le grid
+    # labellé J-1 12:00Z est déposé par AOML peu après 00:00Z (mesuré capté au
+    # run de 00:50Z le 2026-12-08) — à 01:05 son âge est ~785 min < SLA 900,
+    # fenêtre fraîche réelle que le run de 00:20 (fetch ~00:21-25) peut
+    # manquer si le dépôt tombe après son passage. Sans nouveau grid,
+    # verify-ftp-ready refuse (BLOCKED_STALE_SOURCE) : no-op fail-closed.
+    - cron: '5 1 * * *'
   workflow_dispatch:
 
 permissions:
