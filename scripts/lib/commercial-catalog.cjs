@@ -27,11 +27,16 @@ const PRO = Object.freeze({
   usd: Object.freeze({ month: '$89', year: '$790', monthAmount: 89, yearAmount: 790, currency: 'USD' }),
 })
 
-/** Langue de la page d'offres : consigne propriétaire, pas le primaryLang brut. */
+/** Langue de la page d'offres : consigne propriétaire, pas le primaryLang brut.
+ * Exception Punta Cana (2026-12-07, Agent D) : le site est intégralement en
+ * anglais (primaryLang 'en') et sa page /offres/ sortait entièrement en
+ * espagnol (« Ofertas para Punta Cana », « Elegir este pase ») — incohérent
+ * avec le domaine. La page suit donc la langue du domaine ; l'écart à la
+ * consigne propriétaire est signalé dans la PR. */
 function offerLang(region) {
   const id = region && region.id
-  if (id === 'florida') return 'en'
-  if (id === 'puntacana' || id === 'rivieramaya' || id === 'tulum') return 'es'
+  if (id === 'florida' || id === 'puntacana') return 'en'
+  if (id === 'rivieramaya' || id === 'tulum') return 'es'
   return 'fr'
 }
 

@@ -3,6 +3,7 @@
 const { B2C, PRO, offerLang, currencyOf } = require('./commercial-catalog.cjs')
 const { STRIPE_LIVE_LINKS } = require('./stripe-live-links.cjs')
 const { formatObservation } = require('./home-first.cjs')
+const { buildLegalLinks } = require('./legal-links-table.cjs')
 
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -55,6 +56,8 @@ function buildOffersPage(region, iso) {
     how1: 'Elige tu pase: 7 días, 30 días o la temporada (210 días).',
     how2: 'Pagas una sola vez con tarjeta. Sin suscripción, sin renovación automática.',
     how3: 'Tu acceso se abre con el email introducido al pagar: mapa satelital, previsiones 7 días, alertas.',
+    termsL: 'Términos',
+    mapL: 'Mapa',
   } : lang === 'en' ? {
     title: `Sargassum offers — ${name}`,
     desc: `What is free and what is paid in ${name}. One-time passes and Pro for hotels, with the satellite observation time.`,
@@ -78,6 +81,8 @@ function buildOffersPage(region, iso) {
     how1: 'Pick your pass: 7 days, 30 days, or the season (210 days).',
     how2: 'Pay once by card. No subscription, no automatic renewal.',
     how3: 'Your access opens with the email entered at payment: satellite map, 7-day forecasts, alerts.',
+    termsL: 'Terms',
+    mapL: 'Map',
   } : {
     title: `Offres sargasses — ${name}`,
     desc: `Ce qui est gratuit et ce qui est payant à ${name}. Pass à paiement unique et Pro pour les hôtels, avec l'heure de l'observation satellite.`,
@@ -101,7 +106,13 @@ function buildOffersPage(region, iso) {
     how1: 'Tu choisis ton pass : 7 jours, 30 jours ou la saison (210 jours).',
     how2: 'Tu pays une seule fois par carte. Aucun abonnement, aucun renouvellement automatique.',
     how3: 'Ton accès s\'ouvre avec l\'email saisi au paiement : carte satellite, prévisions 7 jours, alertes.',
+    termsL: 'CGV',
+    mapL: 'Carte',
   }
+  // Pied de page localisé : libellés dans la langue de la page, lien CGV vers
+  // la page légale réellement livrée pour cette langue (table unique
+  // legal-links-table.cjs) ; repli /cgv.html pour MQ/GP (page FR historique).
+  const termsHref = lang === 'fr' ? '/cgv.html' : (buildLegalLinks(region)?.pages?.[lang]?.terms || '/cgv.html')
   const choose = lang === 'es' ? 'Elegir este pase' : lang === 'en' ? 'Choose this pass' : 'Choisir ce pass'
   const cards = passes.map((o) => {
     const days = lang === 'es' ? `${o.days} días` : lang === 'en' ? `${o.days} days` : `${o.days} jours`
@@ -171,7 +182,7 @@ article a{display:inline-flex;align-items:center;justify-content:center;min-heig
 <p>${escapeHtml(copy.legal)} <a href="mailto:${escapeHtml(support)}">${escapeHtml(support)}</a></p>
 </section>
 ${affiliateHtml(lang)}
-<p class="links"><a href="/cgv.html">CGV</a> · <a href="/">Carte</a></p>
+<p class="links"><a href="${escapeHtml(termsHref)}">${escapeHtml(copy.termsL)}</a> · <a href="/">${escapeHtml(copy.mapL)}</a></p>
 </main>
 <script src="/b2b-capture.js"></script>
 <script src="/b2b-lead-form.js"></script>
