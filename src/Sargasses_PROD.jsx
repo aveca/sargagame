@@ -14154,6 +14154,7 @@ export default function App(){
               sargData={sargData}
               lang={lang}
               onClose={()=>setShowRecommend(false)}
+              onExplore={()=>{setShowRecommend(false);setShowCleanList(true)}}
             />
           </Suspense></ErrBound>
         )}
@@ -14977,8 +14978,19 @@ export default function App(){
 
         )}
 
+        {/* Pastille « Tape une plage » — position BASSE, au-dessus de la chrome basse.
+            BUG (audit navigateur 2026-12-07, reproduit en Playwright local) : l'ancien
+            bottom en max() avec une somme nue (env + 8px, sans calc) plaçait la pastille
+            EN HAUT de l'écran (top:0, prouvé : bottom calculé 801px au lieu de 20px —
+            une somme nue en argument de max() est mal évaluée par Chromium).
+            La pastille chevauchait alors le champ de recherche et masquait en partie le
+            badge de fraîcheur. Correctif : calc() explicite (somme enveloppée, prouvé :
+            20px), et hauteur 172px = haut de la barre de recherche (110+49=159px) + 13px
+            de marge, remontée de --sg-consent-h tant que la bannière cookies est affichée
+            (même mécanisme que le CTA « Trouve ta plage ») — la pastille ne touche donc
+            ni la recherche, ni le CTA, ni le dock archipel, sur desktop comme à 390px. */}
         {!mapTipDismissed&&(
-          <div style={{position:"absolute",bottom:"max(20px,env(safe-area-inset-bottom,0px)+8px)",left:"50%",transform:"translateX(-50%)",zIndex:1400,pointerEvents:"none",animation:"mapTipFade 4s ease-out 8s both"}}>
+          <div style={{position:"absolute",bottom:"calc(172px + env(safe-area-inset-bottom,0px) + var(--sg-consent-h, 0px))",left:"50%",transform:"translateX(-50%)",zIndex:1400,pointerEvents:"none",animation:"mapTipFade 4s ease-out 8s both"}}>
             <style>{`@keyframes mapTipFade{0%,60%{opacity:1;transform:translateX(-50%) translateY(0)}90%{opacity:0;transform:translateX(-50%) translateY(6px)}100%{opacity:0;transform:translateX(-50%) translateY(6px);pointer-events:none}}`}</style>
             <div style={{display:"inline-flex",alignItems:"center",gap:9,padding:"12px 20px",borderRadius:14,background:"rgba(13,17,23,.92)",border:"1.5px solid rgba(255,199,44,.35)",boxShadow:"0 4px 0 0 rgba(0,0,0,.35),0 8px 32px rgba(0,0,0,.4)"}}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFC72C" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7Z"/></svg>

@@ -870,9 +870,15 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
           <button type="button" className="lc-detail-full" onClick={share}>
             <Svg html={SVG_SHARE} />{shared?_t({fr:"Copié !",en:"Copied!",es:"¡Copiado!"}):_t({fr:"Partager",en:"Share",es:"Compartir"})}
           </button>
-          <button type="button" className="lc-detail-full lc-detail-go" onClick={onFull}>
+          {/* « Fiche complète » ne se rend QUE si onFull est fourni (garde onFull&&,
+              miroir du CTA premium ci-dessus) : sans handler, onClick={onFull} avec
+              onFull undefined = clic silencieux, bouton mort sans erreur — l'audit
+              navigateur 2026-12-07 l'a observé en conditions réelles, cause runtime
+              non départageable en Playwright (le câblage des 2 chemins connus est
+              prouvé ; cette garde protège tout appelant futur). */}
+          {onFull&&<button type="button" className="lc-detail-full lc-detail-go" onClick={onFull}>
             {_t({fr:"Fiche complète →",en:"Full sheet →",es:"Ficha completa →"})}
-          </button>
+          </button>}
         </div>
 
         {planB.length>0 ? (
