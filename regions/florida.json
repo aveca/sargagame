@@ -10,13 +10,11 @@
   ],
   "currency": "USD",
   "pricing": {
-    "monthly": "$9.99",
-    "yearly": "$79",
-    "tripPass": "$8.99"
+    "tripPass": "$8.99",
+    "p30": "$16.99",
+    "season": "$27.99"
   },
   "stripeProducts": {
-    "monthly": "price_1Tgc8SP9RK8Orx51I3pK41W7",
-    "yearly": "price_1Tgc8SP9RK8Orx515NtJzugN",
     "tripPass": "price_1TiiGdP9RK8Orx51GXHqLIRj"
   },
   "timezone": "America/New_York",
@@ -260,7 +258,7 @@
       "name": "Deerfield Beach",
       "commune": "Deerfield Beach",
       "lat": 26.3165,
-      "lng": -80.0740,
+      "lng": -80.074,
       "status": "moderate",
       "kids": true,
       "snorkel": false,
@@ -316,8 +314,6 @@
     }
   ],
   "paymentLinks": {
-    "monthly": "https://buy.stripe.com/7sY4gB5Bp4AW8Oxfwv0co0H",
-    "yearly": "https://buy.stripe.com/bJe3cxe7VgjE6Gp2JJ0co0I",
     "tripPass": "https://buy.stripe.com/6oU3cx2pd2sO0i1ckj0co0P"
   },
   "countryCode": "US",

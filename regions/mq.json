@@ -8,13 +8,11 @@
   "secondaryLangs": ["en", "es"],
   "currency": "EUR",
   "pricing": {
-    "monthly": "4,99 €",
-    "yearly": "49 €",
-    "tripPass": "7,99 €"
+    "tripPass": "7,99 €",
+    "p30": "14,99 €",
+    "season": "24,99 €"
   },
   "stripeProducts": {
-    "monthly": "price_existing_EUR_mo",
-    "yearly": "price_existing_EUR_yr",
     "tripPass": "price_REPLACE_ME_STRIPE_EUR_trippass_7d"
   },
   "timezone": "America/Martinique",
