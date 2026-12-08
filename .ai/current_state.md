@@ -281,6 +281,48 @@
 - PR : #1627 — https://github.com/aveca/sargagame/pull/1627
 - Commit head : `a026b385b49a40c254cd994316b3c4ec3c886e56`
 
+## 2026-12-06 (mission 8h, cycle H1) · Agent: coding_agent (OpenCode) · SARG-8H-COMMUNITY-FRESHNESS-20261206 : le verdict ne s'escalade plus sur un signalement périmé — PR #1644 VERTE (4/4 sur le SHA exact), aucun merge
+
+### Travail effectué
+- **Résumé 1 ligne** : le snapshot communautaire gelé (178 jours) ne peut plus escalader le verdict satellite ; nouveau contrat de fraîcheur 48 h partagé par les 4 surfaces de consensus.
+- **Détails** :
+  - Défaut prod mesuré sur `/plages/plage-des-salines/` (MQ) : pastille SPA « Sargasses modérées » alors que la mesure du jour disait `clean` (afai 0,05).
+  - Cause racine démontrée : `app-reports.json` figé au 2026-06-21 (dernier signalement 2026-06-10), `aggregate-app-reports.cjs` gardant le fichier existant si l'endpoint échoue → les poids pondérés survivent éternellement ; les 4 surfaces ne lisaient que `total`.
+  - Preuve d'isolation navigateur : prod + neutralisation réseau des 2 fichiers communautaires → pastille verte « Sargasses faibles ».
+  - Correctif : `src/lib/community-consensus.mjs` (communityFreshConsensus / communityRecentCount), exige `recent24h + prev24_48h > 0` (fenêtre 48 h = fenêtre terrain), fail-closed sur payload absent/vide/malformé/poids hostiles ; seuils historiques inchangés (≥2 verdict, ≥3 badge + classement) ; aucun adoucissement introduit.
+  - Câblé aux 4 sites : rendu critique (anti-flash), overlay différé 3 s, badge « Consensus » du sheet, classement `rankBeaches` (hero + bandeau du jour).
+  - Preuve finale navigateur : bundle neuf + octets du snapshot gelé → **vert « Sargasses faibles »** ; contrôle même payload + `recent24h` peuplé → **orange « Sargasses modérées »** (escalade intacte, communauté non désactivée).
+
+### Fichiers modifiés
+- `src/lib/community-consensus.mjs` — NOUVEAU (68 l.) — contrat de fraîcheur du consensus
+- `src/Sargasses_PROD.jsx` — +44 / −9 — import + 4 sites de décision + conservation des bacs dans les merges
+- `tests/unit/community-consensus-freshness.test.cjs` — NOUVEAU (117 l., 25 assertions)
+
+### Tests réalisés
+- [x] `node scripts/run-tests.cjs` → 240/240 OK, exit 0
+- [x] `node tests/unit/community-consensus-freshness.test.cjs` → 25 assertions OK
+- [x] `npm run build` → exit 0 (fichiers de données régénérés restaurés par `git checkout`)
+- [x] `node scripts/check-bundle-budget.cjs` → 208,3 ≤ 210 Ko gzip, exit 0
+- [x] `node scripts/ux-smoke.mjs` (dist frais + preview neuf) → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`, `RAW_CSS_TEXT=[]`, exit 0
+- [x] `git diff --check` → exit 0
+- [x] Preuve navigateur iPhone 12 390 px, avant/après (shots/community-freshness-{frozen,fresh}-390.png)
+
+### Problèmes restants
+- [ ] Défaut TOUJOURS ACTIF EN PRODUCTION tant que la PR n'est pas mergée (moat honnêteté : un verdict stale continue d'être affiché chaque jour) — sévérité haute — action : merge fondateur
+- [ ] `stale` booléen public figé à l'heure du release sur les 6 domaines (`prepare-pages-code-only-payload.cjs` → `refreshSatellitePayload(now)`) → diverge avec le temps ; GP a publié `stale:false` sur une observation de 36-37 h — non corrigé, hors périmètre du cycle
+- [ ] Beats nearby + prévision 7 jours du dive sans garde de péremption — cartographiés, attente décision fondatrice (liée au verrou PR #1643)
+- [ ] PR #1641 (SARG-WEATHER-QUALITY, payload météo 429) en attente d'autorisation fondatrice
+
+### Prochaine action recommandée
+1. Merge fondateur de PR #1644 (défaut d'honnêteté quotidien en prod) — Rôle : fondateur
+2. Poursuivre la cadence 8 h : H2 conversion (liens internes crawlables de l'accueil MQ = seulement `/fiabilite/`, `/previsions/`, `/confidentialite.html`) — Rôle : coding_agent
+3. Reprendre la qualification `rankBeaches`/`beachMemory` sur les 6 domaines (au moins une fiche chacun) — Rôle : qa_agent
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-COMMUNITY-FRESHNESS-20261206` (base `origin/main` `04be51fb2`)
+- PR : #1644 — https://github.com/aveca/sargagame/pull/1644 — MERGEABLE, `test-frontend`/`perf`/`lighthouse-report`/`GitGuardian` SUCCESS sur `d7fcad255b8ea53c2ebfcabbeb0bd3b268a93bae`
+- Commit head : `d7fcad255b8ea53c2ebfcabbeb0bd3b268a93bae`
+- Rollback : `git revert d7fcad255b8ea53c2ebfcabbeb0bd3b268a93bae` puis push (redeploy auto)
 ## 2026-12-03 19:10 UTC · Agent: coding_agent (OpenCode) · 2 missions livrées, 2 PR ouvertes VERTES, aucun merge
 
 ### Mission 1 — SG-CRO-PREMIUM-BANNER-001 (backlog P0 fondateur : surface d'offre persistante)
