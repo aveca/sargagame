@@ -266,6 +266,43 @@
 
 ---
 
+## 2026-12-06 (nuit UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · H2 : la fiche plage rendait le <h1> de la home — corrigé et prouvé (PR #1646)
+
+### Travail effectué
+- **Résumé 1 ligne** : sur les 6 domaines, chaque fiche plage rendait un <h1> unique = le titre générique de la home ; le heading SSR livré par la coquille était perdu à l'écran (8/8 pages mesurées) — corrigé par réutilisation exacte de ce heading SSR, PR #1646.
+- **Détails** :
+  - Mesure AVANT (Playwright Chromium 390×844, UA iPhone, réseau réel, 6 domaines) : matrice <h1> SSR (no-JS, lu dans noscript.textContent) vs <h1> rendu (JS actif). Fiches MQ "Anse Mitan", GP "Plage de Sainte-Anne", MIA/PC/CUN "<plage> Sargassum — satellite observation delayed", TUL "Sargazo en <plage> — observación satelital retrasada" — **toutes remplacées à l'écran par le mot-clé régional** ; hubs /plages/ et /previsions/ aussi ; homes saines (leur <noscript> est DANS #root → supprimé au montage).
+  - Cause racine : les blocs <noscript> SEO des fiches vivent HORS #root ; JS actif le parser les conserve en texte (childElementCount=0) → jamais montés comme heading → le sr-only du shell régional restait le seul <h1>. Écran et no-JD divergeaient sur l'entité ET sur l'honnêteté (la mention de retard satellite du générateur disparaissait à l'écran).
+  - Correctif (hors fichiers verrouillés) : helper `BEACH_PAGE_H1` + `BEACH_ROUTE_RE` en tête de src/Sargasses_PROD.jsx — sur une route fiche (/plages|/beaches|/playas/<slug>/, hors slugs de zone côtière via COAST_ZONES), relit le heading SSR dans son <noscript>, décode les entités HTML, normalise les espaces, fail-safe (try/catch, vide → fallback). Le <h1> sr-only rend `BEACH_PAGE_H1 || (mot-clé régional)` : zéro copie inventée, JS == no-JS.
+  - Preuve APRÈS (builds locaux réels FR/EN/ES, avant commit) : MQ fiche "Anse Mitan", MIA fiche "South Beach Sargassum — satellite observation delayed", TUL fiche "Sargazo en Playa Paraíso — observación satelital retrasada" — h1=1, overflowX=0, zéro erreur JS ; homes et hubs inchangés (mot-clé régional).
+  - Extraction des pages SEO régionales pour la vérif locale : `generateRegionSeoPages(REGION, resolve(__dirname,'dist'))` écrit dans un outDir CODÉ EN DUR → un build `--outDir dist-mia` produit des fiches dont les hashes d'assets ne correspondent pas (SPA non montée, h1 absent). Vérif faite en buildant la région directement dans dist (comportement de prod).
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — helper BEACH_ROUTE_RE/BEACH_PAGE_H1 (commentaire de preuve mesurée) + <h1> rendant `BEACH_PAGE_H1||(régional)`
+- `tests/unit/rendered-dom-h1.test.cjs` — 5e assertion : route fiche reconnue (mêmes préfixes que le deep-link du shell), lecture du <noscript>, décodage des entités, exclusion des zones côtières, fail-safe, régional en FALLBACK (jamais seule source)
+
+### Tests réalisés
+- [x] node scripts/run-tests.cjs → 239/239 OK (+1 vs cette base : le test communauté de PR #1644, non mergé ici)
+- [x] npm run build → exit 0 (restauration public/api/b2b-partners.json, public/api/copernicus/sargassum.json, public/data/b2b-partners.json, public/version.json, public/404.html)
+- [x] check-bundle-budget.cjs → 208,3 Ko gzip ≤ 210 Ko (213 249 / 215 040 octets)
+- [x] ux-smoke.mjs (preview neuf 4173) → FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[], H1 home=1
+- [x] playwright local avant/après FR+EN+ES → tableau ci-dessus
+- [x] git diff --check → exit 0
+
+### Problèmes restants
+- [ ] Hubs /plages/ et /previsions/ (et /beaches/ EN) perdent aussi leur heading SSR à l'écran (écran carte monté) — non corrigé, piste H3 — sévérité moyenne
+- [ ] Aucune Fusion/déploiement : HUMAN_GATE actif (PR #1644 et #1646 en attente de validation fondatrice)
+
+### Prochaine action recommandée
+1. Verrouiller le heading des hubs (/plages/, /previsions/, /beaches/) par la même mécanique — Rôle : coding
+2. Liaison interne : les homes EN/ES n'exposent AUCUN lien plage hors paywall dans leur noscript (MIA 24 liens dont 0 plage) — Rôle : growth
+3. Cibles tactiles < 44 px partagées par les 6 domaines (button 44×40 "Enable sargassum alerts", input 59×19 recherche) — Rôle : ui
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-FICHE-H1-20261206` (base origin/main 04be51fb2)
+- PR : #1646 (MERGEABLE, CI en cours)
+- Commit head : `1fd107b30bb2c7b1ed16ec1d22315e5d22219ec9`
+
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
 ### Travail effectué
