@@ -7,6 +7,15 @@
 
 ## 🟥 Non résolus
 
+### BUG-2026-024 — Le sélecteur de tâches du superviseur dépôt est aveugle au format actuel de `tasks.md` (« 0 pending » mensonger) + workflow handoff en échec série — ✅ **CORRIGÉ côté dépôt le 2026-12-07 (SARG-FACTORY-RESUME, PR indépendante sur `main`)**, reste le réarmement machine du bridge Factory
+
+- **Date** : 2026-12-07 · **Sévérité** : **P1** (continuité du travail autonome : aucun agent ne peut reprendre une tâche via le pointeur officiel, les sessions s'arrêtent sans relève côté dépôt)
+- **Fichiers** : `scripts/agent-handoff.cjs` (`parseTasks`/`findNextTask`/`claimTask`/`completeTask`) · `.github/workflows/agent-handoff.yml` (steps pick/claim) · `.ai/tasks.md` (format liste actuel `- [ ] P0 (tag) - …`)
+- **Description (mesurée)** : `node scripts/agent-handoff.cjs --status` annonçait « 0 pending, 0 done » alors que le backlog réel contient 11 pending / 91 done. Cause : le parser ne reconnaissait que `- [ ] TASK-P1-001` (legacy), invisible au format liste actuel. Le workflow avait la même cécité (awk sur en-têtes `### TASK-…` + python) : ses runs planifiés ont échoué en série (8/8 derniers, dernier 2026-12-03) avant retrait du schedule. Côté machine : les tâches planifiées `FactoryV3-*` sont `Désactivé` (seul le watchdog tourne), le superviseur réel (`C:\factory\...\continuous-loop.js`, cycle #5004 vivant) ne peut pas dispatcher (bridge HTTP 127.0.0.1:4187 en `ECONNREFUSED`, doublons <7 j, worktrees verrouillés).
+- **Reproduction** : `node scripts/agent-handoff.cjs --status` (avant correctif : « 0 pending ») ; `gh run list --workflow agent-handoff.yml` (8 échecs) ; `schtasks /query` (FactoryV3-* Désactivé).
+- **Correction appliquée (dépôt)** : parser double-format tolérant CRLF (le `\r` final cassait `(.*)$` — cause du `null` initial en test), détection HUMAN_GATE jamais auto-claimée, claim/complete par ligne exacte préservant le CRLF, `--resume` checkpoint lecture seule, `--next-json`/`--claim-only` ; workflow pick/claim délégués au script. Preuve : verrou `agent-handoff-parser.test.cjs` (mutation testée) + bac à sable Git 16/16 (resume×2 identique lecture seule, claim unique, double-claim refusé, gate refusé, complete+reprise) + suite 240/240.
+- **Reste (hors dépôt, non maquillé)** : relancer le bridge Factory :4187 et réarmer les tâches `FactoryV3-*` côté machine/opérateur ; sans cela la continuité 24/7 réelle reste assurée par les checkpoints committés (`.ai/current_state.md`) repris à chaque session, pas par un dispatch automatique.
+
 ### BUG-2026-019 — L'alerte « ta plage bascule » est vendue comme bénéfice Premium mais **aucun job planifié ne l'envoie** : le bénéfice le plus vendeur du paywall n'est pas câblé (P0, décision fondateur) — ✅ **CORRIGÉ le 2026-12-02, voie 1 « câbler » (voir point 10 + preuve)**
 
 - **Date** : 2026-12-01 · **Sévérité** : **P0 (honnêteté de l'offre)** — pas de perte d'argent (Mollie intact), mais **la copie du paywall promet un bénéfice que la machine ne délivre à personne**, gratuit comme premium. C'est le seul type de défaut qui peut détruire le moat (confiance) — et le seul que la mission interdit de masquer.
