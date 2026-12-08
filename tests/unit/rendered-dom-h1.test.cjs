@@ -319,15 +319,19 @@ console.log('OK Test 8: pill fraîcheur hors flux (toutes largeurs), doublon com
 assert.match(src, /const MAPCHROME_OFF=/, 'le flag rollback ?mapchrome=0 doit exister (SARG-8H-H6)');
 assert.match(src, /const worldMapLive=showArchipel&&mapWorld==="world"&&!view3d/,
   'worldMapLive doit décrire exactement le montage de WorldMapView (showArchipel + monde + hors view3d)');
-assert.match(src, /display:\(showPremium\|\|\(worldMapLive&&!MAPCHROME_OFF\)\)\?"none":undefined/,
-  'le wrapper Header doit être masqué en mode world (la chrome carte fait foi)');
-assert.match(src, /\{view==="map"&&!\(worldMapLive&&!MAPCHROME_OFF\)&&\(/,
-  'le panneau recherche bas z700 doit être masqué en mode world (même cause racine)');
-assert.match(src, /onLangToggle=\{MAPCHROME_OFF\?undefined:toggleLang\}/,
-  'la langue doit être transmise à la carte (même toggleLang que le Header)');
-assert.match(src, /onThemeToggle=\{MAPCHROME_OFF\?undefined:toggleTheme\}/,
-  'le thème doit être transmis à la carte (même toggleTheme que le Header)');
-assert.match(src, /onIslandChange=\{MAPCHROME_OFF\|\|IS_NEW_REGION\?undefined:\(id\)=>\{setIsland\(id\);setSelectedBeach\(null\)\}\}/,
+assert.match(src, /display:\(showPremium\|\|\(\(worldMapLive\|\|archipelLive\)&&!MAPCHROME_OFF\)\)\?"none":undefined/,
+  'le wrapper Header doit être masqué en mode world ET en mode contrôle (la chrome carte fait foi)');
+assert.match(src, /\{view==="map"&&!\(\(worldMapLive\|\|archipelLive\)&&!MAPCHROME_OFF\)&&\(/,
+  'le panneau recherche bas z700 doit être masqué en mode world et contrôle (même cause racine)');
+assert.match(src, /const mapChromeProps=MAPCHROME_OFF\?\{\}:\{/,
+  'les props chrome monde/contrôle doivent venir d UN objet partagé (budget eager : duplication = +1,2 Ko)');
+assert.ok((src.match(/\{\.\.\.mapChromeProps\}/g) || []).length >= 2,
+  'mapChromeProps doit être répandu aux deux sites de montage (WorldMapView + ArchipelView)');
+assert.match(src, /onLangToggle:toggleLang,/,
+  'la langue doit être transmise aux cartes (même toggleLang que le Header)');
+assert.match(src, /onThemeToggle:toggleTheme/,
+  'le thème doit être transmis aux cartes (même toggleTheme que le Header)');
+assert.match(src, /onIslandChange:IS_NEW_REGION\?undefined:\(id\)=>\{setIsland\(id\);setSelectedBeach\(null\)\}/,
   'le segment îles doit recevoir le même handler que le rail, absent en nouvelle région (build mono-région)');
 assert.match(wmv, /const showMapIsland = rootMode && !!onIslandChange/,
   'le segment îles carte doit être gaté rootMode + prop transmise');
@@ -352,3 +356,35 @@ assert.match(css, /\.sg-mapisl\.sg-mapisl\.sg-mapisl\[aria-pressed="true"\]\{bac
   'l\'or de l\'île active doit être re-forcé en triple-classe !important (skin .sg-onink-scope)');
 assert.match(wmv, /className="sg-mapisl"/, 'les boutons du segment îles carte doivent porter la classe sg-mapisl');
 console.log('OK Test 9: rail masqué en mode world, contrôles migrés dans la chrome carte (îles/langue/thème), rollback ?mapchrome=0');
+
+// ═══ 10. MÊME DÉFAUT EN MODE CONTRÔLE (SARG-8H-O12) + PILL z710 + STUB MORT ═══
+// L'ArchipelView INTERNE (Sargasses_PROD, fixed z1006 opaque) couve le rail
+// z700 exactement comme WorldMapView : mesuré en contrôle (clics bloqués).
+// Correctif : archipelLive masque les mêmes wrappers, les contrôles sont
+// rendus dans la chrome contrôle (segment îles + cluster verre), la pill
+// « prochaine plage » z710 est masquée sous les deux cartes, et le stub
+// jamais importé src/ArchipelView.jsx est supprimé (piège à confusion).
+// Ce verrou échoue si le masquage contrôle disparaît, si la pill z710 redevient
+// rendue sous une carte opaque, ou si le stub mort réapparaît.
+assert.match(src, /const archipelLive=showArchipel&&mapWorld!=="world"&&!view3d/,
+  'archipelLive doit décrire exactement le montage de l ArchipelView interne (showArchipel + contrôle + hors view3d)');
+assert.match(src, /\{nextSuggestion&&!selectedBeach&&view==="map"&&!\(\(worldMapLive\|\|archipelLive\)&&!MAPCHROME_OFF\)&&\(/,
+  'la pill nextSuggestion z710 doit être masquée sous les cartes opaques world ET contrôle');
+assert.match(src, /const showArchIsland=rootMode&&tour==null&&!!onIslandChange/,
+  'le segment îles contrôle doit être gaté rootMode + hors tour guidé + prop transmise');
+assert.match(src, /const showArchCluster=rootMode&&tour==null&&\(!!onAccess\|\|!!onEnableNotif\|\|showArchTheme\|\|showArchLang\)/,
+  'le cluster contrôle doit être gaté rootMode + hors tour guidé + au moins un contrôle transmis');
+const archControls = fs.readFileSync(path.join(root, 'src', 'ArchipelChromeControls.jsx'), 'utf8')
+assert.match(archControls, /className="sg-arch-seg-btn"/,
+  'les boutons du segment îles contrôle doivent porter sg-arch-seg-btn (fond forcé car le skin strippe l inline)');
+assert.match(archControls, /track && track\("sg_island_switch", \{ to: id \}\)/,
+  'le segment îles contrôle (chunk lazy) doit garder le track sg_island_switch du rail');
+assert.match(src, /\(showArchIsland\|\|showArchCluster\)&&\(\s*<Suspense fallback=\{null\}><LazyArchipelChromeControls/,
+  'la chrome contrôle doit être montée en lazy (hors budget eager, montée uniquement en mode contrôle)');
+assert.match(css, /\.sg-arch-btn\.sg-arch-btn\.sg-arch-btn\{[^}]*background:rgba\(4,9,11,\.55\)!important/,
+  'les stickers contrôle doivent être forcés en verre triple-classe (skin .theme-comic button sinon crème)');
+assert.match(css, /\.sg-arch-seg-btn\.sg-arch-seg-btn\.sg-arch-seg-btn\[aria-pressed="true"\]\{background:#FFC72C!important;color:#0d0b14!important\}/,
+  'l or de l île active contrôle doit être re-forcé (skin .theme-comic button)');
+assert.ok(!fs.existsSync(path.join(root, 'src', 'ArchipelView.jsx')),
+  'le stub mort src/ArchipelView.jsx (jamais importé) doit rester supprimé — le mode contrôle rend l ArchipelView interne');
+console.log('OK Test 10: rail masqué en mode contrôle, contrôles migrés dans la chrome contrôle, pill z710 masquée sous les cartes, stub mort supprimé');
