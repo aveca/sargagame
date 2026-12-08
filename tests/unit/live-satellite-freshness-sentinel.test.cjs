@@ -22,12 +22,19 @@ check(!workflowSource.includes('--sampling-rate=1'), 'Sentinel never passes the 
 
 
 (async () => {
+  // Horloge déterministe (mission SG-P1-002) : 2026-12-01T19:40:00Z.
+  // Les libellés NOAA AOML sont (N-1)T12:00:00Z, publiables jusqu'à 08:00Z le
+  // lendemain — les fixtures sont alignés sur ces libellés pour que la
+  // classification de cadence soit stable, quel que soit l'heure d'exécution.
+  const NOW_MS = Date.parse('2026-12-01T19:40:00.000Z');
+  const LABEL_TODAY = '2026-11-30T12:00:00.000Z';   // dernière publication de la source (age 1900 min)
+  const LABEL_TWO_DAYS_AGO = '2026-11-29T12:00:00.000Z'; // une publication manquée (age 3340 min)
   const payload = {
     source: 'erddap-live',
-    updatedAt: new Date().toISOString(),
-    erddapTimestamp: new Date(Date.now() - 37 * 60 * 60 * 1000).toISOString(),
-    dataAgeMinutes: 1713,
-    stale: false,
+    updatedAt: new Date(NOW_MS - 2 * 60 * 1000).toISOString(),
+    erddapTimestamp: LABEL_TWO_DAYS_AGO,
+    dataAgeMinutes: 3340,
+    stale: true,
   };
 
   global.fetch = async (url) => ({
@@ -38,13 +45,27 @@ check(!workflowSource.includes('--sampling-rate=1'), 'Sentinel never passes the 
   });
 
   try {
-    const stale = await sentinel.checkDomain('example.test');
-    check(stale.publicationAgeMinutes < 15, 'fresh updatedAt is reported as publication age only');
-    check(stale.satelliteAgeMinutes >= 36 * 60, 'satellite age is recalculated from erddapTimestamp');
-    check(stale.operationalFreshness.status === 'OPERATIONAL_SLA_BREACHED', 'fresh publication cannot hide a satellite observation beyond the 900-minute SLA');
-    check(stale.errors.length === 0, 'stale satellite data is not misclassified as an HTTP error');
-    check(stale.httpOk === true, 'HTTP and JSON health remain true when the endpoint responds with valid JSON');
-    check(stale.ok === false, 'overall domain status is degraded when satellite freshness fails');
+    // (a) Publication RÉELLEMENT manquée : deux libellés de retard, deadline
+    //     08:00Z dépassée => vraie alerte (fail-closed conservé).
+    const overdue = await sentinel.checkDomain('example.test', { nowMs: NOW_MS });
+    check(overdue.publicationAgeMinutes === 2, 'fresh updatedAt is reported as publication age only');
+    check(overdue.satelliteAgeMinutes >= 36 * 60, 'satellite age is recalculated from erddapTimestamp');
+    check(overdue.operationalFreshness.status === 'OPERATIONAL_SLA_BREACHED', 'fresh publication cannot hide a satellite observation beyond the 900-minute SLA');
+    check(overdue.operationalFreshness.cause === 'PUBLICATION_OVERDUE', 'a missing daily publication is classified PUBLICATION_OVERDUE');
+    check(overdue.errors.length === 0, 'stale satellite data is not misclassified as an HTTP error');
+    check(overdue.httpOk === true, 'HTTP and JSON health remain true when the endpoint responds with valid JSON');
+    check(overdue.ok === false, 'overall domain status is degraded when the publication is actually overdue');
+
+    // (b) Âge OVERNIGHT structurel : la dernière publication de la source est
+    //     en ligne (ON_CADENCE), l'âge dépasse le SLA 900 min — qui n'est PAS
+    //     abaissé. Le domaine reste sain, le dépassement reste compté.
+    payload.erddapTimestamp = LABEL_TODAY;
+    const structural = await sentinel.checkDomain('example.test', { nowMs: NOW_MS });
+    check(structural.satelliteAgeMinutes === 1900, 'overnight age is measured exactly from the label (31h40)');
+    check(structural.operationalFreshness.status === 'OPERATIONAL_SLA_BREACHED', 'the 900-minute SLA breach stays explicit for an overnight age');
+    check(structural.operationalFreshness.ok === false, 'the breach itself is never hidden (only its cause is named)');
+    check(structural.operationalFreshness.cause === 'STRUCTURAL_CADENCE', 'overnight age is classified STRUCTURAL_CADENCE (one composite per day)');
+    check(structural.ok === true, 'a domain serving the latest source publication is healthy');
 
     payload.updatedAt = new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString();
     payload.erddapTimestamp = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
@@ -59,7 +80,7 @@ check(!workflowSource.includes('--sampling-rate=1'), 'Sentinel never passes the 
       status: 200,
       text: async () => String(url).endsWith('/api/copernicus/sargassum.json') ? '{"source":' : 'ok',
     });
-    const malformed = await sentinel.checkDomain('example.test', 900);
+    const malformed = await sentinel.checkDomain('example.test');
     check(malformed.ok === false, 'HTTP 200 with malformed JSON fails closed');
     check(malformed.errors.some(error => error.startsWith('sargassum.json JSON invalide')), 'malformed JSON has an explicit error');
 

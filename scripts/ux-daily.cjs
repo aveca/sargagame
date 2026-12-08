@@ -105,6 +105,7 @@ function snapshot(id, data) {
   let worstBored = { screen: null, rate: 0 }
   for (const [scr, o] of Object.entries(data.screens || {})) if ((o.visits || 0) >= 15 && (o.bored_rate || 0) > worstBored.rate) worstBored = { screen: scr, rate: o.bored_rate }
   return {
+    source: 'stats',
     sessions: data.sessions || 0,
     friction: br.friction || 0, // rage-clicks (sg_friction)
     dead_rate: n ? Math.round((dead / n) * 1000) / 1000 : 0,
@@ -119,9 +120,38 @@ function snapshot(id, data) {
   }
 }
 
+// Cliché depuis le funnel Supabase (remplacement de stats.php, mort en 404
+// après la migration Cloudflare). Mêmes champs que snapshot() ; les métriques
+// heatmap (rage/dead-clicks/bored) n'existent pas côté Supabase analytics —
+// elles restent null (jamais inventées) et diff() les ignore.
+function snapshotSupabase(id, funnel) {
+  const r = (funnel && funnel.by_region && funnel.by_region[id]) || {}
+  const sessions = funnel && funnel.distinct_sessions_by_region ? (funnel.distinct_sessions_by_region[id] ?? null) : null
+  const pct = (n, d) => (d > 0 ? Math.round((n / d) * 1000) / 10 : null)
+  const cta = (r.premium_modal_cta || 0) + (r.pass_cta || 0)
+  return {
+    source: 'supabase',
+    sessions,
+    friction: null,
+    dead_rate: null,
+    dead_worst: null,
+    top_dead_els: [],
+    bored_worst: null,
+    modal_to_cta: pct(cta, r.premium_modal_open || 0),
+    cta_to_redirect: pct(r.checkout_redirect || 0, cta),
+    redirect_to_conversion: pct(r.conversion || 0, r.checkout_redirect || 0),
+    session_to_conversion: pct(r.conversion || 0, sessions || 0),
+    session_to_email: pct(r.email_submit || 0, sessions || 0),
+  }
+}
+
 // Diff numérique + set-diff des coupables dead-click, en langage humain.
 function diff(id, cur, prev) {
   if (!prev) return { prev_date: null, changes: ['(pas de veille — premier cliché)'] }
+  // Changement de source (stats.php → supabase) : les définitions diffèrent,
+  // aucun delta numérique n'est comparable — on le signale au lieu de produire un faux delta.
+  if ((prev.source || 'stats') !== (cur.source || 'stats'))
+    return { prev_date: prev.date, changes: ['(source changée stats→supabase — premier cliché comparable)'] }
   const ch = []
   const delta = (label, a, b, unit, goodDown) => {
     if (a == null || b == null) return
@@ -162,6 +192,23 @@ async function main() {
     const data = load(path.resolve(ROOT, MOCK), null)
     const id = (data && data.regions && Object.keys(data.regions)[0]) || 'mock'
     perRegion.push({ id, data })
+  } else if (process.env.SUPABASE_SERVICE_KEY) {
+    // Source primaire : funnel Supabase (stats.php est mort en 404 depuis la
+    // migration Cloudflare). Fenêtre glissante 24 h — même sémantique
+    // intraday qu'avant (chaque run écrase l'entrée du jour dans l'historique).
+    try {
+      const { fetchAll, computeFunnel } = require('./automation/funnel-from-supabase.cjs')
+      const since = new Date(Date.now() - 25 * 3600000).toISOString()
+      const rowsAll = await fetchAll(since)
+      const rows = rowsAll.filter(r => { const t = Date.parse(r.ts || ''); return Number.isFinite(t) && t >= Date.now() - 86400000 })
+      if (!rows.length) { console.log('Aucun event Supabase sur 24h — rien écrit.'); return }
+      const funnel = computeFunnel(rows)
+      for (const site of regionsList()) {
+        if (!funnel.by_region[site.id] && !(funnel.distinct_sessions_by_region || {})[site.id]) continue
+        perRegion.push({ id: site.id, supabase: true, funnel })
+      }
+      if (!perRegion.length) { console.log('Aucun event Supabase exploitable par région — rien écrit.'); return }
+    } catch (e) { console.error('source supabase:', e.message); return }
   } else {
     const { env, map } = loadKeys()
     if (!env && !Object.keys(map).length) {
@@ -181,8 +228,9 @@ async function main() {
   const shipped = shippedLast24h()
   const out = { generated: new Date().toISOString(), date: TODAY, days: 1, regions: perRegion.map(p => p.id), shipped, perRegion: [] }
 
-  for (const { id, data } of perRegion) {
-    const cur = snapshot(id, data)
+  for (const p of perRegion) {
+    const { id } = p
+    const cur = p.supabase ? snapshotSupabase(id, p.funnel) : snapshot(id, p.data)
     // Veille = dernière entrée de CETTE région avec une date antérieure.
     const prev = [...history].reverse().find(h => h.region === id && h.date < TODAY) || null
     const d = diff(id, cur, prev)
@@ -204,7 +252,7 @@ async function main() {
   console.log(`\n═══ UX JOURNALIER · ${TODAY} · régions: ${out.regions.join(', ') || '—'} ═══`)
   if (shipped.length) console.log(`  shippé <24h (${shipped.length}) : ${shipped.slice(0, 6).map(s => s.h).join(' ')}${shipped.length > 6 ? ' …' : ''}`)
   for (const r of out.perRegion) {
-    console.log(`\n[${r.region.toUpperCase()}] sessions=${r.sessions} · dead-rate=${r.dead_rate} · rage=${r.friction} · modal→CTA=${r.modal_to_cta ?? '—'}%`)
+    console.log(`\n[${r.region.toUpperCase()}] sessions=${r.sessions ?? '—'} · dead-rate=${r.dead_rate ?? '—'} · rage=${r.friction ?? '—'} · modal→CTA=${r.modal_to_cta ?? '—'}%`)
     if (r.top_dead_els.length) console.log(`   dead-clicks top : ${r.top_dead_els.map(e => `${e.el}(${e.count})`).join(', ')}`)
     console.log(`   vs ${r.prev_date || 'veille?'} : ${r.changes.join(' · ')}`)
   }
@@ -236,4 +284,6 @@ async function main() {
     .catch(e => console.error('send:', e.message))
 }
 
-main().catch(e => { console.error(e.message); process.exit(1) })
+if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1) })
+
+module.exports = { snapshot, snapshotSupabase, diff }

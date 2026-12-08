@@ -822,12 +822,27 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
              : (window.__SG_BEACH__ ? [] : MOCK_FORECAST),
     nearby:  INJ.nearby  || MOCK_NEARBY,
     reliability: INJ.reliability || MOCK_RELIABILITY,
-    updatedAt: INJ.updatedAt || "2026-06-16T09:24:01.239Z"
+    updatedAt: INJ.updatedAt || "2026-06-16T09:24:01.239Z",
+    // FRAÎCHEUR — l'horloge qui compte est celle de l'OBSERVATION satellite
+    // (erddapTimestamp), JAMAIS celle de la republication (updatedAt = build /
+    // pipeline : rafraîchi au release, donc toujours « fraîche » même quand le
+    // satellite n'a pas passé depuis 37 h). Injecté par vite.config.js depuis
+    // public/api/copernicus/sargassum.json. MÊME contrat que
+    // src/observation-freshness.js : périmé si stale===true OU âge > SLA 900 min.
+    // Absent → inconnu → on n'affirme RIEN (pas de verdict « ce matin »).
+    erddapTimestamp: INJ.erddapTimestamp || null,
+    dataAgeMinutes: (typeof INJ.dataAgeMinutes === "number" && INJ.dataAgeMinutes >= 0) ? INJ.dataAgeMinutes : null,
+    staleFlag: (typeof INJ.stale === "boolean") ? INJ.stale : null
   };
   // overrides deep-link sur la plage courante
   if(qp("beach")) DATA.beach = Object.assign({}, DATA.beach, {name:qp("beach")});
   if(qp("status")) DATA.beach.status = qp("status");
   if(qp("score")!=null){ DATA.score.score = +qp("score"); DATA.beach.score = +qp("score"); }
+  // overrides de TEST de la fraîcheur (proto standalone) : ?erddap=<ISO> force
+  // l'horodatage de l'observation, ?obsstale=1 force le drapeau périmé. Soumis
+  // au même calcul que la prod (SLA 900 min) — aucunement un chemin de démo.
+  if(qp("erddap")) DATA.erddapTimestamp = qp("erddap");
+  if(qp("obsstale")==="1") DATA.staleFlag = true;
 
   var SCORE = (DATA.score.score!=null) ? DATA.score.score : (DATA.beach.score||0);
 
@@ -849,12 +864,45 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
   function _t(fr,en,es){ return LANG==="en"?en : LANG==="es"?es : fr; }
   var $ = function(id){ return document.getElementById(id); };
 
-  /* verdict VERBAL dérivé du STATUT réel (jamais inventé) */
+  /* ====================================================================
+     FRAÎCHEUR DE L'OBSERVATION SATELLITE — la seule horloge honnête.
+     Contract identique à src/observation-freshness.js :
+       âge = max(maintenant − erddapTimestamp, dataAgeMinutes publié)
+       périmé si stale===true OU âge > SLA opérationnel (900 min)
+     updatedAt (republication) ne décide de RIEN : au release il est
+     rafraîchi à l'heure du build, donc une observation de 37 h s'y
+     affichait « il y a 1 h » — en contradiction avec la fiche SPA
+     (« À VÉRIFIER · 37 H · pas une confirmation actuelle »).
+     ==================================================================== */
+  var SAT_OBS_SLA_MIN = 900;
+  function obsAgeMin(){
+    if(!DATA.erddapTimestamp) return null;
+    var ms = new Date(DATA.erddapTimestamp).getTime();
+    if(!isFinite(ms) || ms > Date.now()) return null;   // absent/invalide/futur → inconnu
+    var age = (Date.now() - ms)/60000;
+    // L'âge publié par le pipeline est pris s'il est PLUS VIEUX que le calcul
+    // client (horloge locale différente, gel au release) — jamais l'inverse.
+    if(DATA.dataAgeMinutes != null) age = Math.max(age, DATA.dataAgeMinutes);
+    return age;
+  }
+  var OBS_AGE  = obsAgeMin();                                   // minutes, ou null
+  var OBS_KNOWN = OBS_AGE != null;                              // observation identifiée
+  var OBS_STALE = (DATA.staleFlag === true) || (!OBS_KNOWN) || (OBS_AGE > SAT_OBS_SLA_MIN);
+  function obsAgeHours(){ return OBS_KNOWN ? Math.round(OBS_AGE/60) : null; }
+
+  /* verdict VERBAL dérivé du STATUT réel (jamais inventé).
+     Observation périmée → le statut mesuré n'est PAS une confirmation
+     actuelle : même vocabulaire que la fiche SPA (« À VÉRIFIER »). */
   function verbalVerdict(){
+    if(OBS_STALE) return _t(["À VÉRIFIER,","PAS ACTUEL"],["STALE READING,","NOT CURRENT"],["POR VERIFICAR,","NO ACTUAL"]);
     if(STATUS==="clean") return _t(["BAIGNADE OK","CE MATIN"],["GOOD TO SWIM","THIS MORNING"],["BAÑO OK","ESTA MAÑANA"]);
     if(STATUS==="moderate") return _t(["ÇA SE TIENT,","SURVEILLE"],["IT HOLDS,","KEEP AN EYE"],["AGUANTA,","VIGILA"]);
     return _t(["MER CHARGÉE,","ÉVITE"],["SEA LOADED,","SKIP IT"],["MAR CARGADO,","EVITA"]);
   }
+  // Pastille de statut : observation périmée → « À VÉRIFIER » (jamais « Propre »).
+  var PILL_STALE = {fr:"À VÉRIFIER", en:"CHECK REQUIRED", es:"POR VERIFICAR"};
+  // Couleur neutre d'avertissement (déjà dans la palette : ambre « modéré »).
+  var WARN_COL = "#E8B23A";
   var STATUS_WORD = {
     clean:    {fr:"Propre", en:"Clean", es:"Limpia"},
     moderate: {fr:"Modéré", en:"Moderate", es:"Moderado"},
@@ -865,14 +913,20 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
   function beachNoArticle(n){ return (n||"").replace(/^l['’]\s*/i,"").replace(/^(le|la|les|plage du|plage de la|plage des|plage d['’])\s*/i,""); }
   function beachName(){ return LANG==="fr" ? DATA.beach.name : beachNoArticle(DATA.beach.name); }
 
-  /* fraîcheur HONNÊTE : <12h => "il y a Xh", sinon "vérification en cours" (jamais faux chrono) */
+  /* fraîcheur HONNÊTE — mesurée sur l'OBSERVATION (erddapTimestamp), pas sur
+     l'horloge de republication. < SLA => « il y a X » (âge RÉEL de la mesure) ;
+     au-delà ou observation inconnue => « vérification en cours » (jamais un
+     faux chrono, jamais « il y a 1 h » sur une mesure de 37 h). */
   function freshLabel(){
-    var age = (Date.now() - new Date(DATA.updatedAt).getTime())/60000;
-    if(isFinite(age) && age>=0 && age < 12*60){
-      if(age < 60) return _t("il y a "+Math.max(1,Math.round(age))+" min","· "+Math.max(1,Math.round(age))+" min ago","hace "+Math.max(1,Math.round(age))+" min");
-      var h=Math.round(age/60); return _t("il y a "+h+" h","· "+h+"h ago","hace "+h+" h");
-    }
-    return _t("vérification en cours","checking…","verificación en curso");
+    if(!OBS_KNOWN) return _t("vérification en cours","checking…","verificación en curso");
+    if(OBS_STALE) return _t("il y a "+obsAgeHours()+" h (périmée)","· "+obsAgeHours()+"h ago (stale)","hace "+obsAgeHours()+" h (obsoleta)");
+    if(OBS_AGE < 60) return _t("il y a "+Math.max(1,Math.round(OBS_AGE))+" min","· "+Math.max(1,Math.round(OBS_AGE))+" min ago","hace "+Math.max(1,Math.round(OBS_AGE))+" min");
+    var h=Math.round(OBS_AGE/60); return _t("il y a "+h+" h","· "+h+"h ago","hace "+h+" h");
+  }
+  /* segment d'âge de l'eyebrow d'arrivée (MAJUSCULES, house style) */
+  function obsAgeLabel(){
+    if(!OBS_KNOWN) return _t("ÂGE INCONNU","AGE UNKNOWN","EDAD DESCONOCIDA");
+    return _t("IL Y A "+obsAgeHours()+" H","· "+obsAgeHours()+"H AGO","HACE "+obsAgeHours()+" H");
   }
 
   /* date du jour */
@@ -903,11 +957,20 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
 
     eb0:    {fr:["MESURÉ AU SATELLITE · "," · "], en:["SATELLITE-MEASURED · "," · "], es:["MEDIDO POR SATÉLITE · "," · "]},
     s0:     {fr:"L'état réel de l'eau ce matin — mesuré au satellite, pas deviné.", en:"The real state of the water this morning — measured by satellite, not guessed.", es:"El estado real del agua esta mañana — medido por satélite, no adivinado."},
+    // MÊME vérité quand l'observation est périmée : on annonce l'âge de la
+    // mesure et la suspension du verdict — jamais « ce matin » sur 37 h.
+    eb0Stale:{fr:["OBSERVATION TROP ANCIENNE · "," · "], en:["STALE SATELLITE OBSERVATION · "," · "], es:["OBSERVACIÓN SATELITAL ANTIGUA · "," · "]},
+    s0Stale:{fr:"Dernière mesure satellite : il y a {H} h. Le verdict du jour est suspendu — ce n'est pas une confirmation actuelle.",
+             en:"Last satellite reading: {H}h ago. Today's verdict is paused — this is not a current confirmation.",
+             es:"Última medición satelital: hace {H} h. El veredicto de hoy está suspendido: no es una confirmación actual."},
     ctaArriveT:{fr:"Voir la preuve", en:"See the proof", es:"Ver la prueba"},
     ctaArriveS:{fr:"score · 7 facteurs · prévision 7 jours", en:"score · 7 factors · 7-day forecast", es:"puntaje · 7 factores · pronóstico 7 días"},
 
     eb1:    {fr:"LE VERDICT, EN CLAIR", en:"THE VERDICT, PLAINLY", es:"EL VEREDICTO, CLARO"},
     h1:     {fr:[["SON SCORE"],["DU MATIN"]], en:[["ITS MORNING"],["SCORE"]], es:[["SU PUNTAJE"],["DE HOY"]]},
+    // Même garde que le verdict d'arrivée : sur une observation périmée, le
+    // score est celui de la DERNIÈRE MESURE, pas « du matin ».
+    h1Stale:{fr:[["SON SCORE DE LA"],["DERNIÈRE MESURE"]], en:[["ITS LAST"],["READING SCORE"]], es:[["SU PUNTAJE DE LA"],["ÚLTIMA MEDICIÓN"]]},
     s1:     {fr:"Sur 100, recalculé à chaque passage satellite.", en:"Out of 100, recomputed on every satellite pass.", es:"Sobre 100, recalculado en cada pasada."},
     ctaVerdictT:{fr:"D'où vient ce chiffre ?", en:"Where's this number from?", es:"¿De dónde sale?"},
 
@@ -1097,17 +1160,19 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
     }
   }
   function setEyebrow0(){
-    var el=$("eb0"), parts=T.eb0[LANG];
+    var el=$("eb0"), parts=(OBS_STALE ? T.eb0Stale[LANG] : T.eb0[LANG]);
     while(el.firstChild) el.removeChild(el.firstChild);
     el.appendChild(document.createTextNode(parts[0]));
-    var dt=document.createElement("span"); dt.className="dt"; dt.textContent=dateLabel(); el.appendChild(dt);
+    // Segment central = l'ÂGE DE LA MESURE (observation), pas la date du jour :
+    // « il y a 1 h » venait de l'horloge du build et contredisait la fiche SPA.
+    var dt=document.createElement("span"); dt.className="dt"; dt.textContent=(OBS_STALE ? obsAgeLabel() : dateLabel()); el.appendChild(dt);
     el.appendChild(document.createTextNode(parts[1]));
     var bn=document.createElement("span"); bn.className="dt"; bn.textContent=beachName().toUpperCase(); el.appendChild(bn);
   }
   function setVerbalVerdict(){
     var el=$("verdictVerbal"), v=verbalVerdict();
     while(el.firstChild) el.removeChild(el.firstChild);
-    var hl=document.createElement("span"); hl.className="hl"; hl.style.color=STCOL;
+    var hl=document.createElement("span"); hl.className="hl"; hl.style.color=(OBS_STALE ? WARN_COL : STCOL);
     hl.textContent=v[0]; el.appendChild(hl);
     el.appendChild(document.createElement("br"));
     el.appendChild(document.createTextNode(v[1]));
@@ -1268,14 +1333,19 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
 
     // STAGE 0
     setEyebrow0(); setVerbalVerdict();
-    $("s0").textContent=T.s0[LANG];
+    // Verdict soupir : observation périmée → on annonce l'âge RÉEL de la mesure
+    // et la suspension (jamais « mesuré au satellite, pas deviné » sur 37 h).
+    $("s0").textContent=(OBS_STALE && OBS_KNOWN)
+      ? T.s0Stale[LANG].replace("{H}", obsAgeHours())
+      : (OBS_STALE ? _t("Observation satellite indisponible : le verdict du jour est suspendu.","Satellite observation unavailable: today's verdict is paused.","Observación satelital no disponible: el veredicto de hoy está suspendido.") : T.s0[LANG]);
     $("ctaArriveT").textContent=T.ctaArriveT[LANG]; $("ctaArriveS").textContent=T.ctaArriveS[LANG];
-    $("spStatus").textContent=STATUS_WORD[STATUS][LANG]; $("spStatus").style.color=STCOL;
-    $("statusPill").querySelector(".pd").style.background=STCOL;
+    $("spStatus").textContent=(OBS_STALE ? PILL_STALE[LANG] : STATUS_WORD[STATUS][LANG]);
+    $("spStatus").style.color=(OBS_STALE ? WARN_COL : STCOL);
+    $("statusPill").querySelector(".pd").style.background=(OBS_STALE ? WARN_COL : STCOL);
     $("spFresh").textContent="· "+freshLabel();
 
     // STAGE 1
-    $("eb1").textContent=T.eb1[LANG]; setHeading($("h1"),T.h1[LANG]); $("s1").textContent=T.s1[LANG];
+    $("eb1").textContent=T.eb1[LANG]; setHeading($("h1"),(OBS_STALE ? T.h1Stale[LANG] : T.h1[LANG])); $("s1").textContent=T.s1[LANG];
     $("scoreLab").textContent="/100";
     $("ctaVerdictT").textContent=T.ctaVerdictT[LANG];
     buildChips();

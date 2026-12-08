@@ -108,6 +108,27 @@ async function runJourney(browser, region, viewport) {
     await page.waitForTimeout(1500)
     steps.push({ step: 'cookie-banner', ok: true, via: cookie })
 
+    // 1ter. Bandeau hero HomeHeroV2 (BUG-2026-021, 100 % du trafic depuis
+    // 2026-12-02) : .hh-root est un bandeau ancré en haut (position:absolute,
+    // z-index 1425, max-height 58svh) qui RECOUVRE la porte d'offre stale —
+    // celle-ci vit dans le header de la carte. visible() passe (style calculé
+    // OK) mais le clic Playwright est intercepté → timeout → 12×
+    // « primary-cta-dead » identiques (run 47192603054). Ce bandeau n'est PAS
+    // un [role="dialog"] : closeChat() ne peut jamais l'atteindre. Le vrai
+    // visiteur le ferme (X ou « Voir l'état des plages ») avant d'agir.
+    const hero = await page.evaluate(() => {
+      const root = document.querySelector('.hh-root')
+      if (!root) return 'none'
+      const x = root.querySelector('.hh-close') ||
+        [...root.querySelectorAll('button, [role="button"]')].find(b => /fermer|close|cerrar/i.test(b.getAttribute('aria-label') || ''))
+      if (x && typeof x.click === 'function') { x.click(); return 'closed' }
+      const mapCta = root.querySelector('.hh-ghost')
+      if (mapCta && typeof mapCta.click === 'function') { mapCta.click(); return 'map-cta' }
+      return 'no-exit'
+    })
+    if (hero !== 'none') await page.waitForTimeout(1200)
+    steps.push({ step: 'hero-banner', ok: hero !== 'no-exit', via: hero })
+
     // 2. Le parcours dépend de la fraîcheur réelle : en mode stale, la carte
     //    et les sélections de plage sont volontairement suspendues. Le contrat
     //    commercial à vérifier est alors la porte d'offre + l'ouverture du paywall.
@@ -127,11 +148,13 @@ async function runJourney(browser, region, viewport) {
       observation = { ok: false, current: false, reason: String(error?.message || error).slice(0, 160) }
     }
 
+    // innerText est le texte RENDU (text-transform) : le match est insensible à
+    // la casse, sinon « LE VEILLEUR » échoue au motif « Le Veilleur ».
     const closeChat = () => page.evaluate(() => {
       const dlgs = [...document.querySelectorAll('[role="dialog"]')]
       const chat = dlgs[dlgs.length - 1]
-      if (chat && /Le Veilleur|The Watchman|El Vigía/.test(chat.innerText)) {
-        const x = [...chat.querySelectorAll('button')].find(b => /✕|×|Fermer|Close|Cerrar/i.test(b.getAttribute('aria-label') || '') || /^(✕|×)$/.test((b.textContent || '').trim()))
+      if (chat && /le veilleur|the watchman|el vigía/i.test(chat.innerText)) {
+        const x = [...chat.querySelectorAll('button, [role="button"]')].find(b => /✕|×|fermer|close|cerrar/i.test(b.getAttribute('aria-label') || '') || /^(✕|×)$/.test((b.textContent || '').trim()))
         if (x) x.click()
       }
     })

@@ -331,7 +331,7 @@ const prod = read('src/Sargasses_PROD.jsx');
 const eurTrip = /export const EUR_TRIP_CENTS=(\d+)/.exec(prod);
 check(!!eurTrip && Number(eurTrip[1]) === clientPrices.trip7.eur,
   'Sargasses_PROD EUR_TRIP_CENTS = ' + clientPrices.trip7.eur + ' (identique au serveur)');
-const priceTrip = /export const PRICE_TRIP=REGION_PAY\?\(REGION\.pricing\?\.tripPass\|\|"\$8\.99"\)/.test(prod);
+const priceTrip = /export const PRICE_TRIP=IS_NEW_REGION\?\(REGION\.pricing\?\.tripPass\|\|"\$8\.99"\):null/.test(prod);
 check(priceTrip, 'PRICE_TRIP par défaut = $8.99 (identique à trip7 USD)');
 
 // ── 9. Prix d'entrée par région (regions/*.json) ────────────────────────────
@@ -350,7 +350,8 @@ for (const f of fs.readdirSync(path.join(root, 'regions')).filter((x) => x.endsW
 console.log('\n10. Mesure de l’écart affichage/débit');
 check(/'amount'\s*=>\s*\['value'\s*=>\s*\$amount\['value'\]/.test(molliePhp),
   'mollie.php renvoie le montant facturé dans la réponse create_payment');
-check(/sg_price_mismatch/.test(premiumModal),
+const payGateway = read('src/lib/use-pay-gateway.js');
+check(/sg_price_mismatch/.test(premiumModal) || /sg_price_mismatch/.test(payGateway),
   'PremiumModal compare le montant serveur au montant affiché (sg_price_mismatch)');
 check(/"sg_price_mismatch"/.test(prod),
   'sg_price_mismatch est dans l’allowlist des événements de funnel (mesurable)');

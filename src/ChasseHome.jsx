@@ -870,9 +870,15 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
           <button type="button" className="lc-detail-full" onClick={share}>
             <Svg html={SVG_SHARE} />{shared?_t({fr:"Copié !",en:"Copied!",es:"¡Copiado!"}):_t({fr:"Partager",en:"Share",es:"Compartir"})}
           </button>
-          <button type="button" className="lc-detail-full lc-detail-go" onClick={onFull}>
+          {/* « Fiche complète » ne se rend QUE si onFull est fourni (garde onFull&&,
+              miroir du CTA premium ci-dessus) : sans handler, onClick={onFull} avec
+              onFull undefined = clic silencieux, bouton mort sans erreur — l'audit
+              navigateur 2026-12-07 l'a observé en conditions réelles, cause runtime
+              non départageable en Playwright (le câblage des 2 chemins connus est
+              prouvé ; cette garde protège tout appelant futur). */}
+          {onFull&&<button type="button" className="lc-detail-full lc-detail-go" onClick={onFull}>
             {_t({fr:"Fiche complète →",en:"Full sheet →",es:"Ficha completa →"})}
-          </button>
+          </button>}
         </div>
 
         {planB.length>0 ? (
@@ -1305,7 +1311,7 @@ const STREAK7_I18N={
 }
 
 const I18N={
-  eyebrow:{fr:"LA CHASSE · EN DIRECT",en:"THE HUNT · LIVE",es:"LA CAZA · EN DIRECTO"},
+  eyebrow:{fr:"LA CHASSE · DONNÉE DU JOUR",en:"THE HUNT · TODAY'S OBSERVATION",es:"LA CAZA · OBSERVACIÓN DEL DÍA"},
   guessTitle:{fr:"DEVINE LE VERDICT",en:"GUESS THE VERDICT",es:"ADIVINA EL VEREDICTO"},
   guessSub:{fr:"La carte du jour. Mesurée au satellite, pas devinée — à toi de jouer.",
             en:"Today's card. Measured by satellite, not guessed — your turn.",
@@ -1326,7 +1332,7 @@ const I18N={
            en:"Unlock the forecast beach by beach, and the alert the day it flips.",
            es:"Desbloquea el pronóstico playa por playa, y la alerta el día que cambia."},
   lockCta:{fr:"Activer mon Veilleur",en:"Turn on my Watcher",es:"Activar mi Vigía"},
-  mapLink:{fr:"Ouvrir la carte en direct",en:"Open the live map",es:"Abrir el mapa en directo"},
+  mapLink:{fr:"Ouvrir la carte satellite",en:"Open the satellite map",es:"Abrir el mapa satelital"},
   guessBtn:{clean:{fr:"PROPRE",en:"CLEAN",es:"LIMPIA"},moderate:{fr:"MODÉRÉ",en:"MODERATE",es:"MODERADA"},avoid:{fr:"À ÉVITER",en:"AVOID",es:"EVITAR"}}
 }
 

@@ -13,19 +13,36 @@ par plage pour voyageurs (B2C) et hôteliers (B2B), 6 domaines/régions configur
 - le funnel utilisateur (carte → verdict → paywall → paiement)
 - les paiements (Mollie on-site, Stripe legacy lecture seule)
 - la donnée scientifique (ERDDAP-live, forecast, confidence)
-- les performances mobiles (budget gzip eager ≤ 210 Ko)
+- les performances mobiles (budget bundle levé 2026-12-08 — garde-fou 1024 Ko, voir § Décisions fondatrices)
 - la confiance utilisateur (moat = honnêteté, `/fiabilite/`)
 
 ## Règle fondamentale
 
 **Avant toute modification** :
 
-1. Lire CLAUDE.md (doctrine + état + money-path)
-2. Lire NEXT_SESSION.md (handoff session courante)
-3. Lire `.ai/current_state.md` (état réel du projet)
-4. Lire `.ai/tasks.md` (backlog priorisé)
-5. Vérifier si la fonctionnalité existe déjà (`grep`/`rg` avant de coder)
-6. Chercher avant de créer — ~80 % est déjà dans le repo
+1. Lire la tête de `NEXT_SESSION.md` (session courante)
+2. `git log --oneline -10`
+3. `grep` ciblé sur le périmètre de la mission (vérifier si la
+   fonctionnalité existe déjà — ~80 % est déjà dans le repo)
+
+Le reste se lit par grep si pertinent, jamais en entier : `CLAUDE.md`
+(doctrine), `.ai/current_state.md` (3 946 lignes), `.ai/tasks.md`,
+`.ai/bugs.md`. Toute entrée ajoutée à `current_state.md` / `tasks.md` fait
+≤ 10 lignes (détail = lien PR/commit).
+
+## Décisions fondatrices — budget + SLA (2026-12-07 / 2026-12-08)
+
+Ces deux décisions du fondateur remplacent les anciennes règles (plafond 210 Ko, SLA fixe 900 min) comme contrat. Le code du gate 900 min, lui, n'a pas encore changé — voir la note de transition ci-dessous.
+
+### Budget bundle levé (2026-12-08)
+
+Le plafond 210 Ko est **levé** (« osef du budget de performance », fondateur 2026-12-08 00:09 -04). `scripts/check-bundle-budget.cjs` garde un défaut de **1024 Ko** comme garde-fou contre un gonflement absurde du chemin critique — pas une contrainte produit. Dépassement ≤ 5 % au-dessus du défaut = avertissement (justification obligatoire dans la PR) ; au-delà = échec. `BUNDLE_BUDGET_KB` reste surchargeable en env.
+
+### SLA cadence-aware (approuvé 2026-12-07, deadline 08:00Z)
+
+Le SLA fixe de 900 min est remplacé comme contrat par le **SLA cadence-aware**, défini exactement par `evaluatePublicationCadence` (`scripts/lib/publication-cadence.cjs`) : NOAA AOML publie **un composite AFAI par jour, libellé (N−1)T12:00:00Z** ; ce libellé doit être en ligne au plus tard à **08:00Z le jour N** (label + 20 h = 1200 min, `PUBLICATION_DEADLINE_MINUTES`). Le label exigible (`latestDueLabel`) est le plus récent libellé 12:00Z dont la deadline (label + 1200 min) est passée (jour J puis J−1) ; si aucun label n'est encore exigible → `PENDING` (fenêtre d'atterrissage, aucune alerte avant 08:00Z) ; si `floor((latestDueLabel − erddapTimestamp) / 1 jour) ≥ 1` → `PUBLICATION_OVERDUE` (au moins une publication quotidienne attendue manque) ; sinon `ON_CADENCE`. Horodatage invalide, manquant ou futur → `UNKNOWN`. Seuil public `stale` **inchangé : 36 h / 2160 min** (`PUBLIC_STALE_MINUTES`).
+
+**Transition : le gate 900 min reste dans le code** (`MAX_AGE_MINUTES = 900`, `scripts/autopilot/check-predeploy-satellite-freshness.cjs`) **tant que le gate cadence-aware n'est pas implémenté** — le contrat a changé, le code du gate pas encore. Ne pas présenter un dépassement structurel de 900 min (nuit, ~03:00Z → atterrissage) comme un incident : c'est la cadence de la source.
 
 ## Mode opératoire
 
@@ -46,10 +63,10 @@ Tu :
 | Inventer des données | Le moat = honnêteté. Fausses données = mort du produit |
 | Remplacer une source scientifique | ERDDAP = source unique, jamais remplacée |
 | Casser le pipeline paiement | Mollie = caisse active. Aucun test sans approval |
-| Ajouter une dépendance inutile | Budget bundle ≤ 210 Ko eager gzip |
+| Ajouter une dépendance inutile | Budget bundle levé — garde-fou 1024 Ko eager gzip (décision fondateur 2026-12-08) |
 | Créer un nouvel état serveur hors Supabase | Apps Script = bloquant (clasp push = fondateur mobile) |
 | Push sans passer le Gate de ship | Build + smoke + PHP lint = obligatoire |
-| Demander la permission de merger | Mandat fondateur 100 % mobile : agis puis rends compte |
+| Demander la permission de merger | Règle permanente 2026-12-07 18:01 + 18:38 : merge/deploy automatiques quand tests + CI verts sur le SHA exact, rollback possible ; seule exception : HumanGate, validation fondateur à chaque fois. Ne jamais demander pour le reste. |
 
 ## Definition of Done
 
@@ -58,12 +75,18 @@ Une tâche est terminée **uniquement** si :
 - [ ] Code compilable (`npm run build` exit 0)
 - [ ] PHP syntaxe OK (`php -l` sur chaque `.php` touché)
 - [ ] Smoke UX passant (4 tokens `FUNNEL_REACHED`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
-- [ ] Budget bundle ≤ 210 Ko (`check-bundle-budget.cjs` exit 0)
+- [ ] Budget bundle ≤ 1024 Ko — garde-fou (`check-bundle-budget.cjs` exit 0 ; plafond 210 Ko levé 2026-12-08)
 - [ ] Aucune régression non intentionnelle (grep patterns critiques)
-- [ ] Rollback documenté (`?flag=0` pour tout ajout conversion/UI)
-- [ ] `.ai/current_state.md` mis à jour (format handoff)
-- [ ] `.ai/changelog.md` mis à jour
-- [ ] `.ai/tasks.md` tâche marquée `[x] done`
+- [ ] Rollback documenté (`?flag=0` pour tout ajout conversion/UI à risque ;
+      `git revert` documenté dans la PR suffit sinon)
+- [ ] Description de la PR = rapport de fin (11 lignes, voir
+      `.ai/muse/mission-template.md`)
+
+Gate de ship : définition unique dans `.ai/muse/agent-contract.md` §5 ; la
+CI sur la PR fait foi — le gate local est recommandé, pas une condition de
+push. `.ai/current_state.md`, `.ai/changelog.md` et `.ai/tasks.md` sont mis
+à jour une fois par semaine ou à la clôture d'une mission majeure — pas à
+chaque tâche.
 
 ## Architecture de la connaissance
 
@@ -85,8 +108,8 @@ NEXT_SESSION.md        ← handoff/WIP (seul état qui survit entre sessions)
 .ai/personas/          ← personas adverses (panel de review)
 .cursor/rules/         ← règles Cursor (architecture, frontend, money, deploy)
 tests/                 ← stratégie Playwright (e2e/, integration/, unit/)
-scripts/agent-handoff.cjs  ← script handoff automatisé
-.github/workflows/agent-handoff.yml ← workflow CI handoff auto
+scripts/agent-handoff.cjs  ← script handoff automatisé (local ; le workflow CI
+  `agent-handoff.yml` a été supprimé le 2026-12-07 — boucle autonome morte)
 ```
 
 ## Utilisation des prompts
@@ -103,26 +126,28 @@ Chaque prompt dans `.ai/prompts/` est un **point d'entrée spécialisé**.
 | Optimiser la croissance | `05-growth-agent` | product-manager |
 | Livrer en production | `06-release-agent` | senior-engineer + ux-critic |
 
-## Panel d'agents (décisions ambiguës)
+## Panel d'agents (décisions ambiguës — optionnel et ciblé)
 
-Pour toute décision **non trivial** (pricing, design, strategy, copy) :
-1. Lancer le panel avec 2-3 personas pertinents
-2. Chaque persona donne son verdict argumenté
-3. Le verdict **adversarial** prime si conflit (il protège le produit)
-4. Appliquer la décision sans redemander au fondateur
+Le panel est **obligatoire uniquement** pour (a) un nouveau mécanisme
+money-path, (b) un changement de prix/offre *proposé* au fondateur (pas
+appliqué — pricing = HumanGate). Pour le reste (design, stratégie, copy) :
+1 seul avis adverse *écrit en 5 lignes dans la PR* suffit, ou aucun si le
+changement est réversible par `?flag=0` / `git revert`. Le verdict
+adversarial est consultatif, sauf money-path et honnêteté des données où
+il prime. Appliquer la décision sans redemander au fondateur.
 
 ---
 
 ## 1. MÉMOIRE PARTAGÉE ENTRE AGENTS
 
-### Couche `.ai/` — Obligatoire à lire avant toute action
+### Couche `.ai/` — Lecture ciblée (jamais intégrale)
 
 | Fichier | Rôle | Fréquence lecture |
 |---------|------|-------------------|
 | `.ai/context.md` | Contexte produit permanent (immuable) | **À chaque session** |
-| `.ai/current_state.md` | État réel + dernier handoff | **À chaque session** |
-| `.ai/tasks.md` | Backlog priorisé (source de vérité) | **À chaque session** |
-| `.ai/bugs.md` | Bugs connus + reproduction | **À chaque session** |
+| `.ai/current_state.md` | État réel + dernier handoff | **Par grep si pertinent** |
+| `.ai/tasks.md` | Backlog priorisé (source de vérité) | **Par grep si pertinent** |
+| `.ai/bugs.md` | Bugs connus + reproduction | **Par grep si pertinent** |
 | `.ai/decisions.md` | Décisions techniques archivées | Si décision ambiguë |
 | `.ai/changelog.md` | Historique changements agents | Pour contexte |
 | `.ai/roles/<role>.md` | Définition du rôle assigné | Au claim de tâche |
@@ -130,12 +155,15 @@ Pour toute décision **non trivial** (pricing, design, strategy, copy) :
 ### Règle de handoff
 
 **Chaque agent qui termine une tâche DOIT :**
-1. Mettre à jour `.ai/current_state.md` (format handoff-template.md)
-2. Ajouter entrée dans `.ai/changelog.md`
-3. Marquer `[x] done` dans `.ai/tasks.md`
-4. Pousser la branche + créer PR (auto-merge si CI vert)
+1. Décrire la PR (rapport 11 lignes, voir `.ai/muse/mission-template.md`)
+2. Pousser la branche + créer la PR (auto-merge si CI verte)
 
-Le prochain agent lit `.ai/current_state.md` en premier et reprend immédiatement.
+`.ai/current_state.md` et `.ai/changelog.md` sont mis à jour une fois par
+semaine ou à la clôture d'une mission majeure — pas à chaque tâche.
+`.ai/tasks.md` n'est plus édité par les agents en cours de mission : la
+tâche se marque `[x]` à la clôture, via la PR qui la ferme.
+
+Le prochain agent lit la tête de `NEXT_SESSION.md` en premier et reprend immédiatement.
 
 ---
 
@@ -205,12 +233,12 @@ Exemples :
 ### Processus standard (7 étapes)
 
 ```
-1. READ    → .ai/current_state.md + .ai/tasks.md + npm run session
+1. READ    → tête de NEXT_SESSION.md + git log -10 + grep ciblé
 2. PICK    → Priorité #1 non assignée (P0 > P1 > P2 > P3)
-3. CLAIM   → Marquer [~] in_progress by <agent> dans .ai/tasks.md
+3. CLAIM   → Créer la branche + PR draft (la branche = le claim)
 4. BRANCH  → git checkout -b agent/<rôle>/<task-id>
-5. WORK    → Analyser → Coder → Tester (Gate de ship LOCAL)
-6. DOCUMENT → MAJ .ai/changelog.md + .ai/current_state.md + .ai/tasks.md [x]
+5. WORK    → Analyser → Coder → Tester (Gate de ship en CI sur la PR)
+6. DOCUMENT → Description de la PR (rapport 11 lignes)
 7. HANDOFF → Push branche + PR auto-merge → main → deploy auto
 ```
 
@@ -237,7 +265,7 @@ php -l <fichiers php>
 npm run build
 
 # 2. Bundle budget
-node scripts/check-bundle-budget.cjs  # ≤ 210 Ko gzip eager
+node scripts/check-bundle-budget.cjs  # ≤ 1024 Ko gzip eager (garde-fou)
 
 # 3. Smoke funnel (sur build prod via vite preview)
 node scripts/ux-smoke.mjs
@@ -274,7 +302,7 @@ node -e "require('./regions/index.cjs').assertAllRegionsValid()"
 | `daily-copernicus.yml` | cron + push main | Pipeline data + build/deploy des 5 régions principales + health-check |
 | `ci-tests.yml` | PR | Lint + tests + build + bundle budget |
 | `perf-budget.yml` | PR | Bundle budget check |
-| `agent-handoff.yml` | schedule (4h) + dispatch | Boucle autonome agent handoff |
+| `agent-handoff.yml` | workflow_dispatch uniquement (diagnostic) | Boucle autonome retirée — la surveillance horaire Muse est la seule couverture réelle |
 | `weekly-optimize.yml` | cron | Optimisations hebdo |
 | `weekly-seo-automation.yml` | cron | SEO programmatique |
 | `weekly-ux-report.yml` | cron | Rapport UX auto |
@@ -282,13 +310,12 @@ node -e "require('./regions/index.cjs').assertAllRegionsValid()"
 ### Règle de merge
 
 **Merge → deploy AUTOMATIQUE, zéro confirmation, sous verrou de certification par étapes (contrat v3, 2026-10-09)** :
-- États : `PREDEPLOY_ELIGIBLE` (checks CI `test-frontend`+`perf` verts SUR LE SHA EXACT, vérifiés via API GitHub) → déploiement autorisé ; `DEPLOYED_PENDING_VERIFICATION` → déployé mais contrôle post-déploiement pas terminé ; `PRODUCTION_VERIFIED` → attestation complète committée (preuves réelles post-déploiement, sha256 scellés au SHA) ; `NOT_PROVEN`/`FAILED` → refus.
+- États : `PREDEPLOY_ELIGIBLE` (checks CI `test-frontend`+`perf` verts SUR LE SHA EXACT, vérifiés via API GitHub) → déploiement autorisé ; `DEPLOYED_PENDING_VERIFICATION` → déployé mais contrôle post-déploiement pas terminé ; `PRODUCTION_VERIFIED` → contrôles post-déploiement réels passés (l'artefact `post-deploy-*` du run + le run CI sont la preuve, horodatés et liés au SHA — pas d'attestation committée, pas de sha256 scellés à la main, pas de `job_id` à propager) ; `NOT_PROVEN`/`FAILED` → refus.
 - `cloudflare-production.yml` : job `certification-gate` (`--mode deploy`) → jobs `deploy`/`deploy-pages` (`needs`) → job `post-deploy-verify` (contrôles HTTP réels : accessibilité, artefact v/b, fraîcheur données, cohérence région↔plages, params régionaux/GA4, `?sos=1`, contrat paiement POST `__payment_smoke__`→400 ; un contrôle irréalisable reste `NOT_VERIFIED`, jamais simulé).
 - FTP (`scripts/manual-ftp-deploy.cjs` + workflows `weekly-optimize`/`weekly-seo-automation`/`provision-barbados`) : même Contrôle B avant toute connexion.
 - CI des PR (Contrôle A) : `ci-tests.yml` inclut `--mode pr` + audits de câblage (`ci-certification-audit`, `deploy-audit`) ; la certification n'est JAMAIS une condition de merge des PR.
-- Une attestation présente mais invalide (hash, scellement SHA, péremption) ⇒ REFUS dur, aucun repli. Une preuve de production n'est JAMAIS fabriquée depuis un build local ou un mock.
-- Traçabilité : même `job_id` propagé (trace `scripts/traces/`, artefacts `trace-*`/ `post-deploy-*` du run).
-- **Jamais** demander « veux-tu que je merge ? » → oui, sous réserve du verrou ci-dessus.
+- Une preuve de production n'est JAMAIS fabriquée depuis un build local ou un mock.
+- **Jamais** demander « veux-tu que je merge ? » → oui, sous réserve du verrou ci-dessus (règle permanente 18:01 + 18:38).
 
 ### Rollback
 
@@ -302,9 +329,14 @@ git push origin main
 
 ## 6. SYSTÈME DE HANDOFF ENTRE AGENTS
 
-### Format canonique (`.ai/handoff-template.md`)
+### Format canonique
 
-Ajouté au **DÉBUT** de `.ai/current_state.md` :
+Le handoff est la **description de la PR** (rapport 11 lignes, voir
+`.ai/muse/mission-template.md`). `.ai/current_state.md` et
+`.ai/changelog.md` sont mis à jour une fois par semaine ou à la clôture
+d'une mission majeure — pas à chaque tâche.
+
+Format d'aide (optionnel, anciennement `.ai/handoff-template.md`) :
 
 ```
 ## YYYY-MM-DD HH:MM UTC · Agent: <NOM> (<TYPE>)
@@ -318,7 +350,7 @@ Ajouté au **DÉBUT** de `.ai/current_state.md` :
 
 ### Tests réalisés
 - [ ] npm run build → exit 0
-- [ ] check-bundle-budget → ≤ 210 Ko
+- [ ] check-bundle-budget → ≤ 1024 Ko (garde-fou)
 - [ ] php -l → OK
 - [ ] ux-smoke → 4 tokens OK
 - [ ] playwright test → <résultat>
@@ -360,45 +392,51 @@ node scripts/agent-handoff.cjs --status
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  1. READ    → .ai/current_state.md + .ai/tasks.md           │
+│  1. READ    → tête de NEXT_SESSION.md + git log -10          │
 │  2. PICK    → Priorité #1 non assignée (P0 > P1 > P2 > P3)  │
-│  3. CLAIM   → Marquer [~] in_progress by <agent>            │
+│  3. CLAIM   → Créer la branche + PR draft                   │
 │  4. BRANCH  → git checkout -b agent/<type>/<task-id>        │
 │  5. WORK    → Analyser → Coder → Tester → Commit            │
-│  6. VALIDATE → Gate de ship (build + smoke + bundle + PHP)  │
-│  7. DOCUMENT → MAJ .ai/current_state.md + .ai/changelog.md  │
-│  8. HANDOFF → Push branche + créer PR + MAJ task [x] done   │
+│  6. VALIDATE → Gate de ship (CI sur la PR)                  │
+│  7. DOCUMENT → Description de la PR (rapport 11 lignes)    │
+│  8. HANDOFF → Push branche + créer PR                       │
 │  9. LOOP    → Retour à 1                                    │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 ### Déclencheurs automatiques
 
-- **Schedule** : `.github/workflows/agent-handoff.yml` (toutes les 4h)
+- **Surveillance horaire Muse** (crons 1 h / 4 h) : seule couverture réelle
+  de disponibilité aujourd'hui (`agent-handoff.yml` schedule 4 h retiré).
 - **PR merged** : webhook → prochain agent pick tâche suivante
 - **Manuel** : `node scripts/agent-handoff.cjs --auto`
 
 ### Règles d'or
 
-1. **Un agent = une tâche à la fois**
-2. **Toujours tester LOCAL avant push** (Gate de ship)
+1. **Un agent = une tâche à la fois** ; autant de missions parallèles que
+   de périmètres disjoints
+2. **Toujours tester LOCAL avant push** (Gate de ship recommandé)
 3. **Commit + push à chaque chunk** (pas de travail non-poussé)
-4. **Documenter AVANT de passer la main** (changelog + current_state + tasks)
-5. **Merge auto sur main si CI vert** (jamais demander permission)
-6. **Rollback documenté** pour tout ajout conversion/UI (`?flag=0`)
+4. **Documenter dans la description de la PR** avant de passer la main
+5. **Merge auto sur main si CI vert** (jamais demander permission —
+   règle 18:38)
+6. **Rollback documenté** pour tout ajout conversion/UI à risque (`?flag=0`)
 7. **Ne jamais ignorer une erreur** — corriger ou documenter comme known issue
 
 ### Agent Timebox (garde-fou autonomie)
 
-Une tâche doit produire un résultat vérifiable **< 90 minutes**.
+Au-delà de 90 minutes sans commit poussé, publier un point d'étape (commit
++ commentaire PR). Le timebox est un signal, pas un abandon.
 
 Si bloqué :
-1. Documenter le blocage dans `.ai/current_state.md`
+1. Documenter le blocage dans la description de la PR
 2. Créer entrée `.ai/bugs.md` si nécessaire
 3. Passer à la tâche suivante
 
 **Interdit :**
-- Boucler sur une erreur > 3 tentatives
+- Après 2 échecs de la même approche : changer de méthode. Après 3 échecs
+  de la même opération : documenter le blocage (PR/issue) et passer à une
+  tâche indépendante.
 - Refactor global sans TASK dédiée
 - Modifier plusieurs domaines critiques simultanément (paiement + funnel + data)
 
@@ -429,14 +467,14 @@ Si bloqué :
 
 Le repo est considéré prêt quand :
 
-✅ Un nouvel agent comprend le projet en 5 minutes (lit `.ai/context.md` + `.ai/current_state.md`)
-✅ Plusieurs agents peuvent travailler sans conflit (branches `agent/<rôle>/<task>`, handoff documenté)
-✅ Chaque changement est traçable (`.ai/changelog.md` + git commits conventionnels)
+✅ Un nouvel agent comprend le projet en 5 minutes (lit `.ai/context.md` + tête de `NEXT_SESSION.md`)
+✅ Plusieurs agents peuvent travailler sans conflit (branches `agent/<rôle>/<task>`, handoff documenté dans la PR)
+✅ Chaque changement est traçable (PR + git commits conventionnels)
 ✅ Chaque fonctionnalité critique est testée (Playwright E2E + smoke + integration + unit)
 ✅ Les bugs sont documentés avec reproduction (`.ai/bugs.md` format standard)
-✅ L'état du projet est toujours connu (`.ai/current_state.md` mis à jour à chaque handoff)
+✅ L'état du projet est toujours connu (la PR porte l'état ; `current_state.md` mis à jour à la clôture des missions majeures)
 ✅ Le déploiement est automatisé (push main → build → FTP → health-check, zero touch)
-✅ La boucle 24/7 tourne (`agent-handoff.yml` schedule + script `agent-handoff.cjs`)
+✅ La boucle 24/7 tourne (surveillance horaire Muse + script `agent-handoff.cjs`)
 
 ---
 
@@ -446,11 +484,10 @@ Le repo est considéré prêt quand :
 # 1. Clone + install
 git clone <repo> && cd sargagame && npm ci
 
-# 2. Lire la mémoire (OBLIGATOIRE)
-cat .ai/context.md
-cat .ai/current_state.md
-cat .ai/tasks.md
-cat .ai/bugs.md
+# 2. Lire la mémoire (tête de NEXT_SESSION.md + git log -10 ; le reste par
+#    grep si pertinent)
+cat NEXT_SESSION.md | head -100
+git log --oneline -10
 
 # 3. Choisir tâche
 node scripts/agent-handoff.cjs --status
@@ -464,7 +501,7 @@ node scripts/agent-handoff.cjs --auto
 
 # 6. Compléter
 node scripts/agent-handoff.cjs --complete
-# → guide pour MAJ changelog + current_state + tasks
+# → guide pour la description de la PR
 
 # 7. Push + PR (auto-merge si CI vert)
 git push origin agent/<role>/<task-id>
@@ -477,47 +514,24 @@ gh pr create --title "<task>: <description>" --base main
 Pour la doctrine d'exécution détaillée → `CLAUDE.md`.
 Pour l'état de la session courante → `NEXT_SESSION.md` (tête) + `.ai/current_state.md` (handoffs historiques).
 
-## ChatGPT ↔ OpenCode : protocole de collaboration
+## Boucle de contrôle (PR + CI)
 
-Ce protocole organise les missions transmises par ChatGPT. Il complète les règles métier et techniques déjà présentes dans ce dépôt ; il ne les remplace pas.
+Le protocole ChatGPT ↔ OpenCode (pilote humain relayant prompts et rapports
+entre deux outils) est retiré le 2026-12-07 : il ne correspond plus au
+runtime réel (Muse + GitHub) et chaque itération exigeait un relais humain
+manuel. La boucle de contrôle est désormais la PR GitHub + la CI sur le SHA
+exact ; aucun relais humain de prompts/rapports.
 
-### Répartition des rôles
-- **ChatGPT** pilote les missions, inspecte les éléments publiés sur GitHub, définit les critères de réussite et contrôle le diff, les commits et la CI.
-- **OpenCode** exécute dans l'environnement local : inspection du dépôt, code, terminal, tests, navigateur, YouTube, extensions et autres outils effectivement disponibles.
-- **GitHub** est la source de vérité commune pour les changements publiés, les commits, les PR, les rapports et les résultats CI.
-- **L'utilisateur** transmet le prompt ChatGPT à OpenCode, puis rapporte la réponse OpenCode à ChatGPT. Ne lui délègue pas d'analyse technique ou de validation ordinaire.
+Le rapport de fin est le corps de la PR (11 lignes, voir
+`.ai/muse/mission-template.md`). Pour les PR de moins de 5 fichiers, ce
+rapport est optionnel : la PR elle-même (diff, SHA, CI) fait foi. Le rapport
+seul n'est jamais une preuve. Ne demande pas à l'utilisateur de valider
+chaque étape ordinaire.
 
-### Cycle obligatoire
-1. À réception d'une mission, vérifier l'état réel du dépôt, la branche, le remote et les changements locaux avant d'agir.
-2. Lire les consignes spécifiques de ce dépôt et les fichiers d'état pertinents. Ne pas refaire un audit général lorsqu'un diagnostic ciblé suffit.
-3. Définir une seule tâche cohérente avec un résultat mesurable et un périmètre limité.
-4. Travailler sur une branche dédiée, sauf instruction explicite différente. Ne jamais écraser des changements locaux préexistants.
-5. Exécuter les tests réellement pertinents, puis inspecter le diff complet et `git diff --check`.
-6. Si les vérifications passent, créer un commit ciblé et pousser la branche. Ne pas pousser directement sur la branche par défaut pour les changements applicatifs ordinaires.
-7. Fournir le rapport compact ci-dessous. Ne pas inventer de résultat et distinguer les tests locaux, CI et tests réels dans le navigateur/runtime.
-
-### Rapport de fin obligatoire
-```text
-MISSION: <nom court>
-REPOSITORY: <owner/repo>
-BRANCH: <branche>
-COMMIT: <SHA complet ou aucun>
-PUSH: oui/non
-MODIFICATIONS: <résumé + fichiers essentiels>
-TESTS: <commandes exactes + résultats réels>
-CI: <URL + statut, ou non déclenchée>
-TESTS LOCAUX RÉELS: <faits + résultats>
-NON VÉRIFIÉ: <limites, ou aucun>
-BLOCAGE: oui/non — <raison>
-```
-
-### Boucle de contrôle ChatGPT
-Après réception du rapport, ChatGPT vérifie directement sur GitHub le commit, le diff réel et les exécutions CI accessibles. Le rapport seul n'est jamais considéré comme une preuve. ChatGPT renvoie ensuite soit un prompt correctif précis, soit le prompt de la mission suivante, soit un bref statut TERMINÉ. Ne demande pas à l'utilisateur de valider chaque étape ordinaire.
-
-### Efficacité et sécurité
+## Efficacité et sécurité
 - Modification minimale, sans refonte ni dépendance sans justification démontrée.
 - Après deux échecs d'une même approche, changer de méthode ou signaler un blocage ; ne pas répéter le même essai.
 - Aucun faux succès : capture vidéo ≠ reconnaissance validée ; compilation ≠ test fonctionnel ; CI verte ≠ production vérifiée.
 - Préserver les changements locaux, les secrets et l'historique Git ; jamais de force-push.
-- Les règles spécifiques de ce dépôt, notamment celles relatives aux paiements, aux données, à la production et au déploiement, restent prioritaires. Ne pas effectuer de suppression irréversible, migration destructive, fusion ou déploiement de production sans autorisation explicite.
+- Les règles spécifiques de ce dépôt, notamment celles relatives aux paiements, aux données, à la production et au déploiement, restent prioritaires. Ne pas effectuer de suppression irréversible ou de migration destructive sans autorisation explicite ; fusion et déploiement de production : règle permanente 18:01 + 18:38 (merge quand tests + CI verts sur le SHA exact, sans redemander — sauf périmètre HumanGate).
 - N'utiliser que les outils réellement disponibles. Si l'accès navigateur/runtime local manque, le signaler sans prétendre avoir testé.

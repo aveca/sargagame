@@ -16,53 +16,108 @@
  *   golden-hour. Zéro emoji OS (pictos SVG), zéro image/vidéo IA, zéro donnée
  *   inventée (la fraîcheur vient de lcLastObservationLabel, fail-closed).
  *
- * EMPILEMENT (bug corrigé 2026-11-28) : le hôte rend ce hero DANS le conteneur
- *   `.sg-screen-1-hero` (flex column, height:100%, overflow:hidden) qui contient
- *   AUSSI `.sg-screen-2-map` (position:absolute, z-auto) peinte en dernier, PLUS
- *   un wrapper `.sg-map-chrome` en z-index:700 (barre îles MQ/GP, langues,
- *   champ recherche), ainsi qu'une pastille d'onboarding en z=1400
- *   ("Tape une plage", pointer-events:none) et les FAB cartes en 960/1030.
- *   D'où `position:relative;z-index:1425` sur la racine — au-dessus de TOUTE
- *   la chrome carte, SOUS la bannière cookies (1600) et la Fab thème (99998) —
- *   `max-height:100svh;overflow-y:auto` : sur 380 px, le hero scrolle
- *   INTERNEMENT au lieu d'être coupé par le conteneur hôte.
+ * EMPILEMENT — BANDEAU, PAS ÉCRAN PLEIN (arbitrage fondateur 2026-12-02,
+ * BUG-2026-021 « voie 2 »). Le hôte rend ce hero DANS le conteneur
+ * `.sg-screen-1-hero` (flex column, height:100%, overflow:hidden) qui contient
+ * AUSSI la carte (`LazyWorldMapView` via showArchipel, `position:absolute`,
+ * inset:0), le wrapper `.sg-map-chrome` en z-index:700 (barre îles MQ/GP,
+ * langues, champ recherche — ancré en BAS de l'écran), les FAB cartes en
+ * 960/1030 et une pastille d'onboarding en z=1400 ("Tape une plage").
+ * Le hero est donc un BANDEAU ancré en HAUT (`position:absolute;top:0;
+ * z-index:1425;max-height:min(58svh,560px);overflow-y:auto`) : la carte est
+ * montée, VISIBLE et TAPPABLE autour de lui (atterrissage CARTE-FIRST
+ * conservé — cf. Sargasses_PROD.jsx « on atterrit sur la CARTE »).
+ * `z-index:1425` reste SOUS la bannière cookies (1600, obligation légale,
+ * doit rester cliquable) et sous la Fab thème (99998) — ne PAS dépasser 1599.
  *
  * MOTION : chaque animation a un plancher `prefers-reduced-motion` (bas de HH_CSS).
+ *
+ * SCÈNES — PAS DE PHOTO SCENE-ATLAS (correctif #1602, 2026-12-03) :
+ *   Les 4 vignettes du hero chargeaient des PNG de `public/scene-atlas/`
+ *   (photo hero + vignette de chaque carte plage). CAUSE RACINE : ces médias
+ *   sont `.gitignore`és (.gitignore L121-123, doctrine « on COMMIT le manifest
+ *   + la galerie, PAS les médias ») et le build Cloudflare (`npm run build`
+ *   par région + prepare-ftp) part d'un checkout git → AUCUN déploiement ne les
+ *   contient jamais. Le workflow `scene-clips.yml` les fabrique mais ne fait
+ *   qu'un `upload-artifact`, jamais un déploiement. Résultat MESURÉ en
+ *   production (six domaines, sonde HTTP) : `/scene-atlas/*.png` → 404 sur
+ *   `sargasses-martinique.com`, `sargasses-guadeloupe.com` et `sargazotulum.com`
+ *   — donc une icône d'image cassée dans le hero ET dans les 3 rails de plages,
+ *   sur toutes les régions. Le préfixe était de surcroît faux (`/public/…` en
+ *   URL alors que Vite copie `public/` à la racine de `dist/` : seuls
+ *   `/scene-atlas/…` et `/manifest.json` existent, eux aussi sans les médias).
+ *   CORRECTIF : on retire les références cassées. Le hero et les rails gardent
+ *   leur cadre encré teal + halftone (déjà dessinés en CSS) — c'est l'état
+ *   VOULU par le design system, pas une dégradation : l'image n'a jamais été
+ *   visible en production. Depuis 2026-12-08, le cadre du hero n'est plus un
+ *   rectangle vide : il porte l'identité de la destination (nom + pays +
+ *   nombre de plages suivies, données réelles — voir « PANNEAU DESTINATION »
+ *   dans HH_CSS). Aucune vignette inventée, aucun faux visuel (moat =
+ *   honnêteté). Les rails gagnent au passage en a11y : l'`alt` de l'image
+ *   dupliquait le nom de la plage déjà écrit juste en dessous.
+ *   Verrou : `tests/unit/scene-atlas-deployed-assets.test.cjs` — plus AUCUNE
+ *   référence depuis `src/` vers un média gitignoré, et plus AUCUNE URL
+ *   `/public/…` émise dans le DOM (404 garanti en prod).
  */
-import React, { useEffect } from "react"
+import React, { useEffect, useMemo } from "react"
 import { lcLastObservationLabel } from "./lib/format-freshness.mjs"
+import beaches from "../public/data/beaches-list.json"
 
 const INK = "#0D0D0D"
 const PAPER = "#FDFCF7"
 /* Statuts trio sacrés — jamais d'or ici. */
 const STATUS = { clean: "#22C55E", moderate: "#B87A00", avoid: "#E8522A" }
 
+/* Photo hero : AUCUNE image scene-atlas — voir l'en-tête (#1602). Le cadre
+   `.hh-hero-frame` (teal + halftone + badge île) porte seul le visuel. */
+
+/* Données plage réelles depuis sargData.levels (erddap) + beaches-list.json.
+   Retourne le tableau trié par score desc, limité à 4, avec N°1 sur le meilleur. */
+const rankedBeaches = (sargData, island) => {
+  if (!sargData?.levels) return []
+  const byId = Object.fromEntries(beaches.map((b) => [b.id, b]))
+  return sargData.levels
+    .filter((l) => byId[l.id]?.island === island)
+    .map((l) => ({ ...l, ...byId[l.id] }))
+    .sort((a, b) => (b.score || 0) - (a.score || 0))
+    .slice(0, 4)
+}
+
+/* Statut lisible pour une puce. */
+const statusChip = (status) =>
+  status === "clean" ? "Propre" : status === "moderate" ? "Modéré" : "À éviter"
+
 /* Styles en classes (PRODUCT.md §5 : pas de styles inline éparpillés). Le bloc est
    auto-contenu et préfixé `hh-` : zéro fuite dans le reste de l'app. */
 const HH_CSS = `
 /* z-index:1425 CALIBRÉ (sonde navigateur 2026-11-28) — pile mesurée DANS
-   .sg-screen-1-hero : chrome carte (sg-map-chrome 700) · FAB sg-fab (960/1030) ·
-   pastille onboarding "Tape une plage" (1400, pointer-events:none) · bannière
-   cookies (1600) · Fab thème (99998). 1425 couvre TOUTE la chrome carte —
-   pastille d'onboarding comprise (elle n'a aucun sens au-dessus du hero) —
-   tout en restant SOUS la bannière cookies (obligation légale, doit rester
-   cliquable) et sous la Fab thème (99998, toujours accessible). Contrepartie
-   assumée : les FAB cartes (960/1030) sont masquées pendant le hero — les
-   sorties sont la croix du hero ET le CTA secondaire "Voir l'état des plages".
-   Ne PAS dépasser 1599 : la bannière cookies doit survivre. */
-.hh-root{position:relative;z-index:1425;box-sizing:border-box;width:100%;min-height:100svh;max-height:100svh;overflow-y:auto;overscroll-behavior:contain;background:${PAPER};color:${INK};padding:18px 16px calc(30px + env(safe-area-inset-bottom));font-family:"Bricolage Grotesque",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+   .sg-screen-1-hero : chrome carte (sg-map-chrome 700, ancrée en BAS) · FAB
+   sg-fab (960/1030, en bas) · pastille onboarding "Tape une plage" (1400,
+   pointer-events:none) · bannière cookies (1600) · Fab thème (99998).
+   Depuis l'arbitrage BUG-2026-021 « voie 2 » (2026-12-02), le hero n'est PLUS
+   un écran plein : c'est un BANDEAU ancré en HAUT (position:absolute;top:0)
+   qui ne couvre que la partie haute de l'écran. La chrome carte (bas), les FAB
+   et la pastille restent donc visibles et cliquables ; la carte est montée
+   derrière. 1425 reste SOUS la bannière cookies (obligation légale, doit
+   rester cliquable) et sous la Fab thème. Ne PAS dépasser 1599. */
+.hh-root{position:absolute;top:0;left:0;right:0;z-index:1425;box-sizing:border-box;width:100%;max-height:min(58svh,560px);overflow-y:auto;overscroll-behavior:contain;background:${PAPER};color:${INK};padding:12px 16px 16px;font-family:"Bricolage Grotesque",system-ui,sans-serif;-webkit-font-smoothing:antialiased;border-bottom:3px solid ${INK};border-radius:0 0 20px 20px;box-shadow:0 5px 0 rgba(13,13,13,.18)}
 .hh-root *{box-sizing:border-box}
 .hh-bg{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(115% 75% at 90% -12%,rgba(255,213,116,.40) 0%,rgba(255,213,116,0) 58%),radial-gradient(95% 55% at 4% 104%,rgba(30,200,176,.15) 0%,rgba(30,200,176,0) 62%),radial-gradient(circle at 1px 1px,rgba(13,13,13,.06) 1px,transparent 1.7px);background-size:auto,auto,8px 8px}
-.hh-inner{position:relative;z-index:1;display:flex;flex-direction:column;flex:1 1 auto;min-height:100%}
-.hh-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.hh-inner{position:relative;z-index:1;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;max-width:680px;width:100%;margin:0 auto}
+.hh-top{position:sticky;top:0;z-index:3;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 -16px 12px;padding:12px 16px 8px;background:${PAPER};border-bottom:1.5px solid rgba(13,13,13,.10)}
 .hh-brand{font-family:Anton,sans-serif;font-weight:400;font-size:19px;line-height:1;letter-spacing:.02em;text-transform:uppercase;color:${INK}}
 .hh-brand-sub{margin-top:4px;font-size:9.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.62)}
 .hh-top-right{display:flex;align-items:center;gap:10px}
 .hh-stamp{font-family:Anton,sans-serif;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:${PAPER};background:${INK};padding:5px 9px;border-radius:4px;transform:rotate(-2.5deg);box-shadow:2px 2px 0 rgba(13,13,13,.28);white-space:nowrap}
 .hh-close{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 auto;padding:0;background:#fff;border:2.5px solid ${INK};border-radius:10px;color:${INK};cursor:pointer;box-shadow:3px 3px 0 ${INK}}
 .hh-close:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
-.hh-title{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;margin:0 0 10px}
-.hh-sub{color:rgba(13,13,13,.80);max-width:34ch;margin:0 0 14px}
+/* Taille EXPLICITE (le titre était un <h1> qui héritait de .sg-screen-1-hero h1
+   dans sg-ctr-responsive.css ; il est désormais un <h2> — voir BUG-2026-021 :
+   la home ne doit rendre qu'UN SEUL <h1>, le sr-only SEO de Sargasses_PROD). */
+.hh-title{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;margin:0 0 10px;font-size:clamp(24px,6.6vw,32px);line-height:1.04}
+.hh-root .hh-sub{font-size:13.5px!important;line-height:1.42!important;color:rgba(13,13,13,.80);max-width:38ch;margin:0 0 12px!important}
+@media (min-width:641px){.hh-title{font-size:clamp(30px,3.4vw,38px)}}
+@media (min-width:1025px){.hh-title{font-size:38px}}
 .hh-acts{display:flex;flex-direction:column;gap:9px;margin:0 0 14px}
 .hh-root .hh-go.gbtn{width:100%!important;max-width:360px!important;margin:0 auto!important;padding:15px 22px!important;font-family:Anton,"Bricolage Grotesque",sans-serif!important;font-size:15px!important;font-weight:400!important;letter-spacing:.05em!important;text-transform:uppercase!important;color:${INK}!important;background:linear-gradient(180deg,#FFE47A 0%,#FFC72C 55%,#E8A800 100%)!important;border:2.5px solid ${INK}!important;border-radius:14px!important;box-shadow:4px 4px 0 ${INK}!important}
 .hh-root .hh-go.gbtn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 ${INK}!important}
@@ -99,7 +154,7 @@ const HH_CSS = `
    3. .theme-comic [class*="cta"]{dégradé OR} → nos classes sont RENOMMÉES SANS la
       sous-chaîne "cta" (.hh-go/.hh-acts/.hh-hint) : le catch-all or ne nous atteint
       plus. L'or reste sur le SEUL CTA premium (.hh-go.gbtn), comme la BIBLE veut. */
-.hh-root h1.hh-title{font-family:Anton,sans-serif!important;letter-spacing:.01em!important;text-shadow:none!important}
+.hh-root h2.hh-title{font-family:Anton,sans-serif!important;letter-spacing:.01em!important;text-shadow:none!important}
 .hh-root .hh-close{font-family:inherit!important;border:2.5px solid ${INK}!important;border-radius:10px!important;box-shadow:3px 3px 0 ${INK}!important;color:${INK}!important;background:#fff!important;text-shadow:none!important}
 .hh-root .hh-ghost{font-family:inherit!important;border:2.5px solid ${INK}!important;border-radius:12px!important;box-shadow:3px 3px 0 ${INK}!important;color:${INK}!important;background:${PAPER}!important;text-shadow:none!important}
 /* Plancher reduced-motion : aucune animation, aucun décalage — tout est posé d'office. */
@@ -107,6 +162,101 @@ const HH_CSS = `
   .hh-in{animation:none!important}
   .hh-pulse::after{animation:none!important;opacity:0}
   .hh-root .hh-go.gbtn:active,.hh-ghost:active,.hh-close:active{transform:none!important}
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════
+   PANNEAU DESTINATION — le cadre teal encré porte désormais l'identité de la
+   destination (nom + pays + nombre de plages suivies), au lieu d'un rectangle
+   vide. Toujours AUCUNE image (cf. #1602 ci-dessus : les médias scene-atlas
+   ne sont pas déployés) : le visuel est le cadre lui-même (teal + halftone +
+   badge île), rempli par du contenu RÉEL — nom de la région (REGION_LABELS,
+   verrouillé contre regions/*.json par tests/unit/home-hero-v2-identity.test.cjs),
+   pays (idem), nombre de plages (prop beachCount du parent = allBeaches de
+   l'île, jamais inventé ; masqué tant que les données ne sont pas chargées).
+   Le cadre reste compact (contenu seul, pas de ratio 16/9) pour que le CTA
+   Premium soit entièrement visible dans le bandeau 58svh — avant correctif,
+   le cadre 16/9 (320 px desktop) poussait le CTA à moitié sous le pli
+   (mesuré : 46/57 px visibles à 1920×1000, six domaines).
+   ═════════════════════════════════════════════════════════════════════════════════ */
+.hh-hero-frame{
+  position:relative;
+  border:3px solid ${INK};
+  background:#1EC8B0;
+  box-shadow:6px 6px 0 ${INK};
+  overflow:hidden;
+  max-width:100%;
+  margin:0 auto 14px;
+  padding:20px 18px 16px;
+}
+.hh-dest{position:relative;z-index:1}
+.hh-dest-name{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(30px,8vw,40px);line-height:1;letter-spacing:.01em;text-transform:uppercase;color:${INK}}
+.hh-dest-sub{margin-top:7px;font-size:12px;font-weight:700;letter-spacing:.05em;color:rgba(13,13,13,.78)}
+.hh-hero-halftone{
+  position:absolute;inset:0;
+  background-image:radial-gradient(circle, rgba(13,13,13,.05) 1px, transparent 1px);
+  background-size:10px 10px;pointer-events:none;
+}
+.hh-hero-badge{
+  position:absolute;top:-12px;left:-12px;z-index:2;
+  background:#FFC72C;color:${INK};
+  border:3px solid ${INK};border-radius:999px;
+  padding:4px 14px;font-size:11px;font-weight:900;
+  letter-spacing:.1em;text-transform:uppercase;
+  box-shadow:5px 5px 0 ${INK};
+}
+.hh-rail-title{
+  font-family:Anton,sans-serif;
+  font-size:19px;font-weight:800;letter-spacing:.06em;color:${INK};
+  display:flex;align-items:center;gap:10px;margin:22px 0 10px;
+}
+.hh-rail-title .n1{color:#FFC72C;font-size:15px}
+.hh-rails{
+  display:flex;gap:12px;overflow-x:auto;padding-bottom:16px;
+  margin-bottom:10px;scrollbar-width:none;
+}
+.hh-rails::-webkit-scrollbar{display:none}
+.hh-rail-card{
+  position:relative;width:148px;height:196px;flex:0 0 auto;
+  background:${PAPER};border:3px solid ${INK};border-radius:14px;
+  box-shadow:7px 7px 0 ${INK};
+  transition:transform .1s,box-shadow .1s;
+}
+.hh-rail-card:hover{transform:translate(-3px,-3px);box-shadow:10px 10px 0 ${INK}}
+.hh-rail-card:active{transform:translate(2px,2px);box-shadow:4px 4px 0 ${INK}}
+.hh-rail-card .frame{
+  width:100%;height:100px;border-bottom:3px solid ${INK};
+  background:#1EC8B0;overflow:hidden;position:relative;
+}
+.hh-rail-card .badge-n1{
+  position:absolute;top:8px;left:8px;z-index:3;
+  background:#FFC72C;color:${INK};border:3px solid ${INK};border-radius:999px;
+  padding:3px 9px;font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
+  box-shadow:3px 3px 0 ${INK};
+}
+.hh-rail-card .info{padding:8px 8px 6px}
+.hh-rail-card .name{font-size:13px;font-weight:900;color:${INK};line-height:1.3;margin-bottom:2px}
+.hh-rail-card .commune{font-size:10px;color:#666;margin-bottom:6px}
+.hh-rail-card .chip{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:10px;font-weight:900;padding:3px 7px;border-radius:8px;
+  letter-spacing:.04em;text-transform:uppercase;box-shadow:2px 2px 0 rgba(0,0,0,.2)
+}
+.hh-rail-card .chip.clean{background:#22C55E;color:#fff}
+.hh-rail-card .chip.moderate{background:#B87A00;color:#fff}
+.hh-rail-card .chip.avoid{background:#E8522A;color:#fff}
+.hh-rail-card .meta{font-size:10px;color:${INK};display:flex;gap:8px;margin-top:6px}
+.hh-rail-card .meta b{color:#1EC8B0}
+
+/* Desktop : rangées en grille (le panneau destination reste compact, piloté par son contenu). */
+@media (min-width: 768px){
+  .hh-rails{gap:16px;padding-bottom:20px}
+  .hh-rail-card{width:180px;height:230px}
+  .hh-rail-card .frame{height:118px}
+  .hh-rail-card .name{font-size:15px}
+  .hh-rail-card .commune{font-size:11px}
+  .hh-rail-card .chip{font-size:11px;padding:4px 8px}
+  .hh-rail-card .meta{font-size:11px}
+  .hh-rail-card .badge-n1{font-size:11px;padding:4px 10px}
 }
 `
 
@@ -132,6 +282,7 @@ const T = {
     ],
     close: "Fermer",
     links: ["Notre méthode", "Comment ça marche"],
+    followed: "plages suivies par satellite",
   },
   en: {
     title: "Know where to swim",
@@ -153,6 +304,7 @@ const T = {
     ],
     close: "Close",
     links: ["Our method", "How it works"],
+    followed: "beaches monitored by satellite",
   },
   es: {
     title: "Sabe dónde bañarte",
@@ -174,7 +326,24 @@ const T = {
     ],
     close: "Cerrar",
     links: ["Nuestro método", "Cómo funciona"],
+    followed: "playas monitoreadas por satélite",
   },
+}
+
+/* Identité de destination — source de vérité : regions/*.json (même `name` et
+   `country`). NE PAS écrire « Martinique » en repli : l'ancien ternaire
+   `island === "gp" ? "Guadeloupe" : "Martinique"` affichait MARTINIQUE sur
+   Miami, Punta Cana, Cancún et Tulum (audit navigateur 2026-12-07). Toute
+   île inconnue retombe sur son identifiant brut (jamais sur une autre
+   destination). Verrou : tests/unit/home-hero-v2-identity.test.cjs compare
+   cette table aux regions/*.json à chaque run. */
+const REGION_LABELS = {
+  mq: { name: "Martinique", country: "France (DROM)" },
+  gp: { name: "Guadeloupe", country: "France (DROM)" },
+  florida: { name: "Florida", country: "United States" },
+  puntacana: { name: "Punta Cana", country: "Dominican Republic" },
+  rivieramaya: { name: "Riviera Maya", country: "Mexico" },
+  tulum: { name: "Tulum", country: "Mexico" },
 }
 
 /* Pictos SVG maison : mono-trait, contour encre 2,5 px. Jamais d'emoji OS. */
@@ -194,34 +363,48 @@ function Glyph({ name, size = 20, color = INK, className, style }) {
   )
 }
 
-export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMap, track }) {
+export default function HomeHeroV2({ lang, sargData, island, beachCount, onPremium, onShowMap, track }) {
   const t = T[lang] || T.fr
   const l = lang === "en" ? "en" : lang === "es" ? "es" : "fr"
+  // Nom + pays de la destination RÉELLE (prop `island`), jamais un repli Martinique.
+  const regionLabel = REGION_LABELS[island] || { name: String(island || "").toUpperCase(), country: "" }
+  const regionName = regionLabel.name
+  const regionCountry = regionLabel.country
+  // Nombre de plages suivies (prop parent = allBeaches de l'île) ; 0 = données
+  // pas encore chargées → on masque le compteur plutôt que d'afficher « 0 ».
+  const nBeaches = Number.isFinite(beachCount) && beachCount > 0 ? beachCount : 0
 
   // Track impression (once per mount)
   useEffect(() => {
     try { track && track("sg_home_hero_view", { variant: "hero" }) } catch (_) {}
   }, [])  // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ACCESSIBILITÉ — le hero RECOUVRE la chrome carte (z 1425). Un bouton peint
-  // sous le hero mais présent dans l'arbre a11y capterait le focus clavier
-  // sans être visible (WCAG 2.4.7). Donc, tant que le hero est monté, on
-  // neutralise (inert + aria-hidden) les enfants directs de .sg-screen-1-hero
-  // QUE LE HERO COUVRE — c.-à-d. ceux dont le z-index calculé est <= 1425.
+  // ACCESSIBILITÉ — depuis l'arbitrage BUG-2026-021 « voie 2 » (2026-12-02), le
+  // hero n'est plus un écran plein : c'est un BANDEAU en haut de l'écran et la
+  // carte reste montée, visible ET interactive autour de lui. « Neutraliser
+  // tout ce qui est sous le hero » (ancienne règle au z-index) rendrait donc
+  // des zones VISIBILES inutilisables au clavier (WCAG 2.4.7 — focus obscurci)
+  // et mentirait à l'utilisateur voyant la carte sans pouvoir la toucher.
+  // Nouvelle règle, géométrique et vérifiable : on neutralise (inert +
+  // aria-hidden) UNIQUEMENT les enfants de .sg-screen-1-hero ENTIÈREMENT
+  // couverts par le bandeau (les 4 bords dans son rect, tolérance 8 px).
   // Sont volontairement ÉPARGNÉS : la bannière cookies (1600, obligation
-  // légale, doit rester cliquable) et la Fab thème (99998). Restauration
-  // STRICTE au démontage (on ne retire que ce qu'on a posé).
+  // légale, doit rester cliquable) et la Fab thème (99998), jamais couvertes.
+  // Restauration STRICTE au démontage (on ne retire que ce qu'on a posé).
   useEffect(() => {
     const touched = []
     try {
       const host = document.querySelector(".sg-screen-1-hero")
       const me = document.querySelector(".hh-root")
       if (host && me) {
+        const band = me.getBoundingClientRect()
         for (const child of host.children) {
           if (child === me || me.contains(child)) continue
-          let z = null
-          try { z = parseInt(getComputedStyle(child).zIndex, 10) } catch (_) {}
-          if (Number.isFinite(z) && z > 1425) continue // au-dessus du hero : on n'y touche pas
+          const r = child.getBoundingClientRect()
+          if (r.width <= 0 || r.height <= 0) continue
+          const covered = r.top >= band.top - 8 && r.bottom <= band.bottom + 8
+            && r.left >= band.left - 8 && r.right <= band.right + 8
+          if (!covered) continue // hors bandeau : il reste utilisable
           touched.push({
             el: child,
             hadInert: child.hasAttribute("inert"),
@@ -246,6 +429,10 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
   // Fraîcheur HONNÊTE : lib existante, fail-closed (jamais de date inventée).
   const freshLabel = lcLastObservationLabel(sargData, l)
 
+  // Plages de l'île triées par score (N°1 en tête) — données réelles sargData + beaches-list.
+  const ranked = useMemo(() => rankedBeaches(sargData, island), [sargData, island])
+  const top1 = ranked[0]
+
   const handleCta = () => {
     try { track && track("sg_home_hero_cta_click", { section: "hero" }) } catch (_) {}
     onPremium && onPremium("home_hero_v2")
@@ -269,15 +456,31 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
             <div className="hh-brand-sub">Sargasses</div>
           </div>
           <div className="hh-top-right">
-            {/* Tampon comic : l'île réelle (prop `island`), pas une invention. */}
-            <span className="hh-stamp">{island === "gp" ? "Guadeloupe" : "Martinique"}</span>
+            {/* Tampon comic : l'île réelle (REGION_LABELS), pas une invention. */}
+            <span className="hh-stamp">{regionName}</span>
             <button className="hh-close" onClick={handleDismiss} aria-label={t.close}>
               <Glyph name="close" size={16} />
             </button>
           </div>
         </header>
 
-        <h1 className="hh-title hh-in">{t.title}</h1>
+        {/* Acte 1 — Panneau destination (cadre teal + halftone, pas d'image :
+            les médias scene-atlas ne sont pas déployés — cf. en-tête #1602).
+            Contenu RÉEL : nom de la destination, pays, nombre de plages
+            suivies. Le cadre n'est plus un rectangle vide et reste compact
+            pour que le CTA Premium soit entièrement visible dans le bandeau. */}
+        <div className="hh-hero-frame hh-in">
+          <div className="hh-hero-halftone" aria-hidden="true" />
+          <div className="hh-hero-badge" aria-hidden="true">{regionName}</div>
+          <div className="hh-dest">
+            <div className="hh-dest-name">{regionName}</div>
+            <div className="hh-dest-sub">{nBeaches > 0 ? `${regionCountry} · ${nBeaches} ${t.followed}` : regionCountry}</div>
+          </div>
+        </div>
+
+        {/* <h2> et NON <h1> : la home ne rend qu'UN SEUL <h1> (le sr-only SEO de
+            Sargasses_PROD). Mesuré avant correctif : 2 <h1> avec le hero monté. */}
+        <h2 className="hh-title hh-in">{t.title}</h2>
         <p className="hh-sub hh-in">{t.sub}</p>
 
         <div className="hh-acts hh-in">
@@ -293,6 +496,69 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
           <span className="hh-pulse" aria-hidden="true" />
           <span>{freshLabel}</span>
         </div>
+
+        {/* Acte 2 — Rangées horizontales de plages réelles (scroll mobile / grille desktop). */}
+        {ranked.length > 0 && (
+          <>
+            <section className="hh-rail-title hh-in">
+              Vos plages suivies
+            </section>
+            <div className="hh-rails hh-in">
+              {ranked.map((b) => (
+                <article className="hh-rail-card" key={b.id}>
+                  <div className="frame" aria-hidden="true">
+                    {/* Vignette : cadre teal encré, PAS d'image scene-atlas (#1602). */}
+                  </div>
+                  <div className="info">
+                    <div className="name">{b.name}</div>
+                    <div className="commune">{b.commune} · {regionName}</div>
+                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
+                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <section className="hh-rail-title hh-in">
+              <span className="n1">N°1</span> Les plus propres aujourd'hui
+            </section>
+            <div className="hh-rails hh-in">
+              {ranked.slice(0, 4).map((b, i) => (
+                <article className="hh-rail-card" key={`top-${b.id}`}>
+                  {i === 0 && <div className="badge-n1">N°1</div>}
+                  <div className="frame" aria-hidden="true">
+                    {/* Vignette : cadre teal encré, PAS d'image scene-atlas (#1602). */}
+                  </div>
+                  <div className="info">
+                    <div className="name">{b.name}</div>
+                    <div className="commune">{b.commune} · {regionName}</div>
+                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
+                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <section className="hh-rail-title hh-in">
+              À éviter aujourd'hui
+            </section>
+            <div className="hh-rails hh-in">
+              {[...ranked].reverse().slice(0, 2).map((b) => (
+                <article className="hh-rail-card" key={`avoid-${b.id}`}>
+                  <div className="frame" aria-hidden="true">
+                    {/* Vignette : cadre teal encré, PAS d'image scene-atlas (#1602). */}
+                  </div>
+                  <div className="info">
+                    <div className="name">{b.name}</div>
+                    <div className="commune">{b.commune} · {regionName}</div>
+                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
+                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
 
         {/* A-HA : le code de lecture de la carte, AVANT la carte.
             Statuts trio sacrés (jamais d'or sur un statut). */}

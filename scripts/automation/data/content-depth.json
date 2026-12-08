@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-23T22:50:45.988Z",
+  "generatedAt": "2026-12-08T00:42:31.774Z",
   "sites": {
     "mq": {
-      "pageCount": 366,
-      "medianWords": 41,
-      "thinCount": 221,
+      "pageCount": 369,
+      "medianWords": 44,
+      "thinCount": 224,
       "richCount": 78,
       "thinPages": [
         {
@@ -147,7 +147,7 @@
         },
         {
           "url": "/plages/grande-anse-d-arlet/",
-          "words": 1860
+          "words": 1862
         },
         {
           "url": "/plages/plage-du-marin/",
@@ -159,7 +159,7 @@
         },
         {
           "url": "/plages/anse-mitan/",
-          "words": 1837
+          "words": 1839
         },
         {
           "url": "/plages/anse-corps-de-garde/",
@@ -167,14 +167,14 @@
         },
         {
           "url": "/plages/bourg-de-tartane/",
-          "words": 1830
+          "words": 1832
         }
       ]
     },
     "gp": {
-      "pageCount": 405,
+      "pageCount": 408,
       "medianWords": 191,
-      "thinCount": 219,
+      "thinCount": 222,
       "richCount": 109,
       "thinPages": [
         {
@@ -329,7 +329,7 @@
         },
         {
           "url": "/plages/plage-de-malendure/",
-          "words": 1860
+          "words": 1858
         },
         {
           "url": "/plages/plage-du-gosier/",
@@ -337,7 +337,7 @@
         },
         {
           "url": "/plages/plage-de-la-desirade-sud/",
-          "words": 1850
+          "words": 1852
         }
       ]
     }

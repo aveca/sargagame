@@ -1,16 +1,26 @@
 {
-  "generatedAt": "2026-11-23T22:50:37.516Z",
+  "generatedAt": "2026-12-08T00:42:23.094Z",
   "kind": "delta",
   "changes": [
+    {
+      "site": "mq",
+      "formFactor": "combined",
+      "metric": "INP",
+      "from": 267,
+      "to": 194,
+      "delta": -73,
+      "kind": "improvement",
+      "crossesThreshold": true
+    },
     {
       "site": "gp",
       "formFactor": "combined",
       "metric": "INP",
-      "from": 429,
-      "to": 368,
-      "delta": -61,
+      "from": 262,
+      "to": 197,
+      "delta": -65,
       "kind": "improvement",
-      "crossesThreshold": false
+      "crossesThreshold": true
     }
   ]
 }

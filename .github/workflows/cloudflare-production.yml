@@ -222,6 +222,7 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           TRIGGER_BRANCH: ${{ github.event.workflow_run.head_branch }}
           TRIGGER_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          TRIGGER_EVENT: ${{ github.event.workflow_run.event }}
         run: |
           set -euo pipefail
           production=false
@@ -241,8 +242,16 @@ jobs:
               ;;
             workflow_run)
               if [ "$TRIGGER_BRANCH" = "main" ] && [ "$TRIGGER_CONCLUSION" = "success" ]; then
-                production=true
-                reason="workflow_run 'Daily Copernicus + Deploy' reussi sur 'main' : parcours de production applicable"
+                # Daily Copernicus also runs on every main push for build-only
+                # validation. Only schedule/dispatch runs may unlock the
+                # workflow_run production path; a push run must never redeploy
+                # Workers or payment secrets.
+                if [ "$TRIGGER_EVENT" = "schedule" ] || [ "$TRIGGER_EVENT" = "workflow_dispatch" ]; then
+                  production=true
+                  reason="workflow_run Daily Copernicus reussi sur main (source=$TRIGGER_EVENT) : parcours de production applicable"
+                else
+                  reason="workflow_run Daily Copernicus ignore : evenement source '$TRIGGER_EVENT' isole (aucun deploy)"
+                fi
               fi
               ;;
             *)
@@ -467,6 +476,11 @@ jobs:
           set -euo pipefail
           node scripts/prepare-ftp.cjs
           node -e "const fs=require('fs');const d=require('./regions/index.cjs').getRegion(process.env.VITE_REGION).ftpDir;for(const f of ['index.html','sitemap.xml','robots.txt','version.json','api/copernicus/sargassum.json']){if(!fs.existsSync(d+'/'+f)){console.error('missing: '+d+'/'+f);process.exit(1)}}console.log('assets dir OK -> '+d)"
+      # Écrit mollie-config.php (avec webhook_secret) dans chaque <region>-ftp/api/.
+      # MOLLIE_WEBHOOK_SECRET est fail-closed : si absent, le job échoue (exit 1)
+      # et aucun déploiement ne se fait sans signature webhook vérifiée.
+      - name: Inject Mollie config (webhook secret) into ftp api/
+        run: node scripts/write-mollie-config.cjs
       - name: Validate deploy HTML CSP and bundle references
         env:
           VITE_REGION: ${{ matrix.id }}

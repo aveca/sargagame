@@ -55,6 +55,7 @@ check(prep >= 0 && prep < buildGate && buildGate < validate, 'all six prepared r
 check(build.includes('fail-fast: false'), 'one regional build failure does not cancel the other regions');
 check(htmlShowsStaleObservation('<p>2026-11-12T12:00:00Z. Donnée satellite non actualisée.</p>', '2026-11-12T12:00:00Z').ok, 'a prepared page can show the real date and the not-updated notice');
 check(!htmlShowsStaleObservation('<p>Donnée satellite non actualisée.</p>', '2026-11-12T12:00:00Z').ok, 'the notice without the observation date is not enough');
+check(htmlShowsStaleObservation('<p>Dernière observation satellite : <time datetime="2026-11-12T12:00:00Z">12 novembre 2026</time> UTC. Donnée satellite non actualisée.</p>', '2026-11-12T12:00:00Z').ok, 'a machine-readable datetime attribute satisfies the labeled-stale day requirement without raw ISO display');
 check(build.includes("if: github.ref == 'refs/heads/main'"), 'production gate is restricted to main so PR validation remains possible');
 for (const id of ['mq', 'gp', 'florida', 'puntacana', 'rivieramaya', 'tulum']) {
   check(build.includes(`- id: ${id}`), `build matrix includes ${id}`);

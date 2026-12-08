@@ -721,6 +721,176 @@
           "combined": null
         }
       }
+    },
+    {
+      "date": "2026-12-01",
+      "sites": {
+        "mq": {
+          "combined": {
+            "LCP": {
+              "p75": 1294,
+              "good": null
+            },
+            "INP": {
+              "p75": 267,
+              "good": null
+            },
+            "CLS": {
+              "p75": 0.01,
+              "good": null
+            },
+            "TTFB": {
+              "p75": 462,
+              "good": null
+            }
+          }
+        },
+        "gp": {
+          "combined": {
+            "LCP": {
+              "p75": 1399,
+              "good": null
+            },
+            "INP": {
+              "p75": 262,
+              "good": null
+            },
+            "CLS": {
+              "p75": 0.01,
+              "good": null
+            },
+            "TTFB": {
+              "p75": 471,
+              "good": null
+            }
+          }
+        },
+        "florida": {
+          "combined": {
+            "LCP": {
+              "p75": 1785,
+              "good": null
+            },
+            "CLS": {
+              "p75": 0,
+              "good": null
+            },
+            "TTFB": {
+              "p75": 589,
+              "good": null
+            }
+          }
+        },
+        "puntacana": {
+          "combined": {
+            "LCP": {
+              "p75": 1320,
+              "good": null
+            },
+            "INP": {
+              "p75": 148,
+              "good": null
+            },
+            "CLS": {
+              "p75": 0,
+              "good": null
+            },
+            "TTFB": {
+              "p75": 494,
+              "good": null
+            }
+          }
+        },
+        "rivieramaya": {
+          "combined": null
+        },
+        "tulum": {
+          "combined": null
+        }
+      }
+    },
+    {
+      "date": "2026-12-08",
+      "sites": {
+        "mq": {
+          "combined": {
+            "LCP": {
+              "p75": 1383,
+              "good": null
+            },
+            "INP": {
+              "p75": 194,
+              "good": null
+            },
+            "CLS": {
+              "p75": 0,
+              "good": null
+            },
+            "TTFB": {
+              "p75": 517,
+              "good": null
+            }
+          }
+        },
+        "gp": {
+          "combined": {
+            "LCP": {
+              "p75": 1380,
+              "good": null
+            },
+            "INP": {
+              "p75": 197,
+              "good": null
+            },
+            "CLS": {
+              "p75": 0.01,
+              "good": null
+            },
+            "TTFB": {
+              "p75": 481,
+              "good": null
+            }
+          }
+        },
+        "florida": {
+          "combined": {
+            "LCP": {
+              "p75": 1874,
+              "good": null
+            },
+            "CLS": {
+              "p75": 0,
+              "good": null
+            }
+          }
+        },
+        "puntacana": {
+          "combined": {
+            "LCP": {
+              "p75": 1337,
+              "good": null
+            },
+            "INP": {
+              "p75": 145,
+              "good": null
+            },
+            "CLS": {
+              "p75": 0,
+              "good": null
+            },
+            "TTFB": {
+              "p75": 547,
+              "good": null
+            }
+          }
+        },
+        "rivieramaya": {
+          "combined": null
+        },
+        "tulum": {
+          "combined": null
+        }
+      }
     }
   ]
 }

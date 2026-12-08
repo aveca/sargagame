@@ -535,8 +535,92 @@
     "tortugabayhotel.com": {
       "date": "2026-11-24T20:41:46.260Z",
       "status": "no-email"
+    },
+    "thereserveatpuntacana.com": {
+      "date": "2026-12-02T07:44:36.454Z",
+      "status": "no-email"
+    },
+    "zoetrypuntacana.com": {
+      "date": "2026-12-02T07:44:36.490Z",
+      "status": "no-email"
+    },
+    "cataloniahotels.com": {
+      "date": "2026-12-02T07:45:09.853Z",
+      "status": "no-email"
+    },
+    "bavarobeachresort.com": {
+      "date": "2026-12-02T07:46:05.852Z",
+      "status": "no-email"
+    },
+    "godominicanrepublic.com": {
+      "date": "2026-12-02T07:46:08.327Z",
+      "emailHash": "b07acb382512acdfa70522fe93e57140",
+      "emailDomain": "otrepubliquedominicaine.com",
+      "island": "puntacana",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "asonahores.com": {
+      "date": "2026-12-02T07:46:19.139Z",
+      "emailHash": "c86531b66d8d46719ff0c65e8326f3b7",
+      "emailDomain": "asonahores.com",
+      "island": "puntacana",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "puntacanavillage.com": {
+      "date": "2026-12-02T07:46:20.590Z",
+      "status": "no-email"
+    },
+    "bavaroprincess.com": {
+      "date": "2026-12-02T07:46:20.879Z",
+      "status": "no-email"
+    },
+    "serenade-punta-cana.com": {
+      "date": "2026-12-08T21:56:55.421Z",
+      "status": "no-email"
+    },
+    "fontainebleau.com": {
+      "date": "2026-12-08T21:56:55.646Z",
+      "status": "no-email"
+    },
+    "eden-roc-miami.com": {
+      "date": "2026-12-08T21:56:55.666Z",
+      "status": "no-email"
+    },
+    "thesetaihotels.com": {
+      "date": "2026-12-08T21:56:59.174Z",
+      "status": "no-email"
+    },
+    "loewshotels.com": {
+      "date": "2026-12-08T21:57:09.425Z",
+      "emailHash": "a7974b719dfb4e0b22c91844836553ed",
+      "emailDomain": "loewshotels.com",
+      "island": "florida",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "1hotels.com": {
+      "date": "2026-12-08T21:57:14.226Z",
+      "emailHash": "ce41d3bc53f8a13d8fbd3772259b48e8",
+      "emailDomain": "1hotels.com",
+      "island": "florida",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "fourseasons.com": {
+      "date": "2026-12-08T21:57:14.381Z",
+      "status": "no-email"
+    },
+    "thebetsyhotel.com": {
+      "date": "2026-12-08T21:57:18.367Z",
+      "emailHash": "0730ff761f548d0b025814d20e870e88",
+      "emailDomain": "thebetsyhotel.com",
+      "island": "florida",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
     }
   },
-  "lastRun": "2026-11-24T20:41:46.260Z",
+  "lastRun": "2026-12-08T21:57:18.368Z",
   "totalSent": 11
 }

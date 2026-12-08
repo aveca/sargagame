@@ -12,9 +12,9 @@
   "currency": "USD",
   "countryCode": "BB",
   "pricing": {
-    "monthly": "$9.99",
-    "yearly": "$79",
-    "tripPass": "$8.99"
+    "tripPass": "$8.99",
+    "p30": "$16.99",
+    "season": "$27.99"
   },
   "timezone": "America/Barbados",
   "bbox": [

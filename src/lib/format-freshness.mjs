@@ -141,19 +141,19 @@ const CHASSE_MAP_CTA_COPY = {
     unknown: "Horodatage satellite à vérifier · aucun statut en direct",
     delayed: hours => `Dernière mesure satellite il y a ${hours} h · pas de statut en direct`,
     stale: "Données satellite en retard · vérifie avant de choisir",
-    live: (clean, total) => `${clean}/${total} plages propres aujourd'hui · en direct`,
+    live: (clean, total) => `${clean}/${total} plages propres aujourd'hui · observation du jour`,
   },
   en: {
     unknown: "Satellite timestamp needs checking · no live status",
     delayed: hours => `Last satellite reading ${hours}h ago · no live status`,
     stale: "Satellite data delayed · check before choosing",
-    live: (clean, total) => `${clean}/${total} clean beaches today · live`,
+    live: (clean, total) => `${clean}/${total} clean beaches today · today's observation`,
   },
   es: {
     unknown: "Hora satelital por verificar · sin estado en vivo",
     delayed: hours => `Última medición satelital hace ${hours} h · sin estado en vivo`,
     stale: "Datos satelitales atrasados · verifica antes de elegir",
-    live: (clean, total) => `${clean}/${total} playas limpias hoy · en directo`,
+    live: (clean, total) => `${clean}/${total} playas limpias hoy · observación del día`,
   },
 };
 
@@ -330,6 +330,16 @@ export function lcLastObservationLabel(sargData, lang = 'fr', now = Date.now()) 
       : `${prefix}: horodatage à vérifier (aucune donnée inventée).`;
   }
   return `${prefix} : ${formatObservationTimestamp(timestamp, locale)}`;
+}
+
+// BUG-2026-015 — état de fraîcheur du verdict de plage : current (<12h), dated (12-36h), stale (>=36h), unknown. erddapTimestamp uniquement.
+export function satelliteVerdictFreshness(sargData, now = Date.now()) {
+  const ageH = satelliteAgeHours(sargData, now)
+  if (ageH == null) return { state: 'unknown', ageHours: null, ageMinutes: null, showVerdict: false, showForecast: false, label: 'unknown', badge: 'unknown' }
+  const m = Math.round(ageH * 60)
+  if (ageH < 12) return { state: 'current', ageHours: ageH, ageMinutes: m, showVerdict: true, showForecast: true, label: 'current', badge: 'current' }
+  if (ageH < 36) return { state: 'dated', ageHours: ageH, ageMinutes: m, showVerdict: true, showForecast: false, label: 'dated', badge: 'dated' }
+  return { state: 'stale', ageHours: ageH, ageMinutes: m, showVerdict: false, showForecast: false, label: 'stale', badge: 'stale' }
 }
 
 /**

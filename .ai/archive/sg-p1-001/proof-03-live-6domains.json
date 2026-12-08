@@ -1,0 +1,25 @@
+{
+  "mission": "SG-P1-001",
+  "proof": "LIVE 6-domain verification — HTTP 200 + content",
+  "archivedAt": "2026-12-01T13:40:00Z",
+  "version": "v221",
+  "fingerprint": "v221 / b887215a",
+  "erddapTimestamp": "2026-11-30T12:00:00Z",
+  "dataAgeMinutes": 1765,
+  "stale": false,
+  "domains": [
+    "sargasses-martinique.com",
+    "sargasses-guadeloupe.com",
+    "sargassummiami.com",
+    "sargassumpuntacana.com",
+    "sargassumcancun.com",
+    "sargazotulum.com"
+  ],
+  "endpointsChecked": [
+    "/version.json",
+    "/api/copernicus/sargassum.json"
+  ],
+  "httpStatus": "200 on all 6 domains",
+  "contentVerified": true,
+  "note": "All 6 domains LIVE with HTTP 200 on /version.json and /api/copernicus/sargassum.json. Fingerprint v221 / b887215a. erddapTimestamp 2026-11-30T12:00:00Z, dataAgeMinutes 1765, stale: false (correctly not publicly stale — public threshold is 2160 min)."
+}

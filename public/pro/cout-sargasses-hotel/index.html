@@ -159,7 +159,7 @@
       <a class="btn btn-gold" href="https://sargasses-martinique.com/pro/hotels/">Anticiper sur ma plage</a>
       <a class="btn btn-ghost" href="https://sargasses-martinique.com/" target="_blank" rel="noopener">Voir la prévision en direct</a>
     </div>
-    <div class="freshpill"><span class="pulse"></span><span id="fresh">données satellite en direct</span></div>
+    <div class="freshpill"><span class="pulse"></span><span id="fresh">données satellite</span></div>
   </div>
 </header>
 
@@ -280,8 +280,8 @@
     if(!iso) return '';
     var h=(Date.now()-new Date(iso).getTime())/3.6e6;
     if(h>=12) return 'vérification en cours…';
-    if(h<1){var m=Math.max(1,Math.round(h*60));return 'EN DIRECT · il y a '+m+' min';}
-    return 'EN DIRECT · il y a '+Math.max(1,Math.round(h))+' h';
+    if(h<1){var m=Math.max(1,Math.round(h*60));return 'dernière observation satellite · il y a '+m+' min';}
+    return 'dernière observation satellite · il y a '+Math.max(1,Math.round(h))+' h';
   }
 
   // --- Preuve live : track-record.json (chiffre JAMAIS codé en dur) ---
@@ -313,7 +313,7 @@
   // --- Fraîcheur du pill : sargassum.json (pas de timestamp figé) ---
   fetch('/api/copernicus/sargassum.json').then(function(r){return r.json()}).then(function(d){
     try{
-      document.getElementById('fresh').textContent=relTime(d.updatedAt)||'données satellite en direct';
+      document.getElementById('fresh').textContent=relTime(d.updatedAt)||'données satellite';
     }catch(e){}
   }).catch(function(){});
 })();
