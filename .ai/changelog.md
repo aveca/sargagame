@@ -185,6 +185,22 @@ Reste : merge fondateur (HUMAN_GATE). Aucun prix/paiement/donnée/seuil touché.
 
 ---
 
+## 2026-12-07 - coding_agent (OpenCode) · SARG-FACTORY-SYNERGY-20261207 AroundMe : refus de géolocalisation localisé honnête + harnais e2e réparé (10/10)
+
+### DÉFAUT
+Sur refus de géolocalisation, le panneau AroundMe affichait `err.message` brut du navigateur (anglais, variable selon les moteurs). La spec e2e attendait un fallback « centre de région » jamais implémenté — et l'implémenter afficherait un faux « Localisé ✓ » sur une position inventée. Le harnais lui-même était cassé : compteur de requête posé côté Node mais écrit depuis le contexte page (toujours false), et aucun traitement du bandeau hero qui recouvre le panneau sur main.
+
+### CORRECTIF
+- `src/world/useAroundMe.js` : `geoErrorLabel(reason, lang)` trilingue (denied/unavailable/timeout/unsupported) — le refus reste un refus, aucune position de repli fabriquée, le bandeau d'info reste disponible pour réessayer/refuser.
+- `tests/e2e/around-me.spec.ts` : compteur `window.__geoReq` relu depuis la page ; hero désactivé par URL (`homeherov2=0`, paramètre officiel — les tentatives de clic/attente DOM sur `.hh-close` pendaient jusqu'au timeout du test, mesuré) ; attente sur refus = message localisé visible + zéro plage listée.
+
+### PREUVE
+- E2E around-me : **10/10** (16,4 s) — avant : 8/10 sur la branche hero, 6-7 échecs timeout en harnais intermédiaire sur main.
+- Verrou `tests/unit/around-me-geo-error.test.cjs` (10 assertions, mutation du libellé FR testée) · suite **240/240** · build exit 0 · budget **213345/215040 o** (208,3 Ko) · ux-smoke 4 tokens OK.
+- Indépendante de #1666 : le harnais passe avec ou sans la précédence hero (URL `homeherov2=0` neutre dans les deux mondes). Reste : merge fondateur.
+
+---
+
 ## 2026-12-02 (nuit) - coding_agent (OpenCode) · SG-CRO-B2B-001 : friction CTA hero page B2B hotels — 4 champs → 1 champ email
 
 - **Contexte** : parcours B2B 152 contacts → 4 leads → 0 client payant. Sur `/pro/hotels/` (FR/EN/ES), le CTA hero « Activer le brief gratuit / Start the free brief / Activar el resumen gratuito » ancrait vers le formulaire B2B à 4 champs (#demande / #request) en bas de page, alors qu'un formulaire lead magnet email-only (#magnet-form) existait déjà plus haut. Désalignement copie/action : le visiteur clique sur « brief gratuit » et atterrit sur 4 champs (nom hôtel, email, zone, note) → friction inutile.

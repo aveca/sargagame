@@ -459,6 +459,44 @@ J'ai sondé le **JS réellement servi** par les 6 domaines : le bundle de prod n
 
 ---
 
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-FACTORY-SYNERGY-20261207 · AroundMe refus géoloc : erreur localisée + e2e 10/10 (PR indépendante sur main)
+
+### Travail effectué
+- **Résumé 1 ligne** : refus de géoloc = message trilingue honnête (plus de `err.message` navigateur brut, aucune position inventée) et harnais e2e AroundMe réparé — spec 10/10 verte sur main.
+- **Détails** :
+  - `useAroundMe.js` : `geoErrorLabel` par raison/langue ; le callback d'erreur ne passe plus le message brut ; refus explicite ≠ fallback (pas de faux « Localisé » sur centre de région — décision documentée en code).
+  - `around-me.spec.ts` : compteur `window.__geoReq` (l'ancien était écrit côté page, lu côté Node : toujours false) ; hero écarté par URL `homeherov2=0` (les clics/attentes DOM sur `.hh-close` ont timeouté les tests — mesuré deux fois) ; attente refus = texte localisé + 0 plage.
+  - Indépendance d'ordre de merge avec #1666 vérifiable par construction du harnais (URL neutre).
+
+### Fichiers modifiés
+- `src/world/useAroundMe.js` — libellés d'erreur localisés
+- `tests/e2e/around-me.spec.ts` — harnais réparé (compteur page, hero par URL, attente refus)
+- `tests/unit/around-me-geo-error.test.cjs` (NOUVEAU) — verrou (mutation testée)
+- `.ai/tasks.md` / `.ai/changelog.md` / `.ai/current_state.md` — mémoire
+
+### Tests réalisés
+- [x] npx playwright test tests/e2e/around-me.spec.ts → **10/10** (16,4 s)
+- [x] node tests/unit/around-me-geo-error.test.cjs → PASS (mutation libellé → échec attendu, restauré → vert)
+- [x] node scripts/run-tests.cjs → 240/240 OK
+- [x] npm run build → exit 0 · budget 213345/215040 o (208,3 Ko ≤ 210)
+- [x] ux-smoke.mjs → 4 tokens OK
+
+### Problèmes restants
+- [ ] Merge fondateur : cette PR + #1666 + #1667 + pile SARG-8H (HUMAN_GATE) — sévérité haute
+- [ ] Bridge Factory C:\factory :4187 + tâches FactoryV3-* désactivées (machine/opérateur) — sévérité haute
+- [ ] Lecture `by_source_modal` réelle après merge de #1659 — sévérité haute (conversion)
+
+### Prochaine action recommandée
+1. Décision fondatrice de merge (chaque PR indépendante peut passer seule) — Rôle : fondateur
+2. Réarmement machine du bridge Factory :4187 — Rôle : fondateur/Factory
+3. Après merge #1659 + 1 run funnel : lire `by_source_modal`, choisir LA surface d'ouverture — Rôle : coding/growth
+
+### Branche / PR
+- Branche : `agent/coding/SARG-AROUNDME-DENIED-20261207` (base `origin/main` 15156cdc2)
+- PR : indépendante sur `main`
+
+---
+
 ## 2026-12-02 (nuit) · Agent: coding_agent (OpenCode) — SG-CRO-B2B-001 : friction CTA hero page B2B hotels — 4 champs → 1 champ email (branche `agent/coding/b2b-conversion-001`, CI verte, déploiement en attente de merge)
 
 ### Travail effectué

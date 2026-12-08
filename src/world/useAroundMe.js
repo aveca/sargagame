@@ -54,6 +54,33 @@ function setOptOut() {
   } catch {}
 }
 
+// Libellés d'erreur géoloc localisés par raison — affichés tels quels par le
+// contrôleur. Le message navigateur brut (anglais, variable) n'est jamais
+// montré à l'utilisateur.
+function geoErrorLabel(reason, lang) {
+  const L = lang === "es"
+    ? {
+        denied: "Ubicación denegada — permítela en tu navegador para ordenar por distancia.",
+        unavailable: "Posición no disponible — inténtalo de nuevo en un momento.",
+        timeout: "Localización demasiado lenta — inténtalo de nuevo.",
+        unsupported: "Geolocalización no disponible en este dispositivo."
+      }
+    : lang === "en"
+      ? {
+          denied: "Location permission denied — allow it in your browser to sort by distance.",
+          unavailable: "Position unavailable — try again in a moment.",
+          timeout: "Location took too long — try again.",
+          unsupported: "Geolocation is not available on this device."
+        }
+      : {
+          denied: "Localisation refusée — autorise la géolocalisation dans ton navigateur pour trier par distance.",
+          unavailable: "Position indisponible — réessaie dans un moment.",
+          timeout: "Localisation trop lente — réessaie.",
+          unsupported: "Géolocalisation non disponible sur cet appareil."
+        }
+  return L[reason] || L.unavailable
+}
+
 export function useAroundMe(beaches, region, track, lang) {
   const flagEnabled = useMemo(() => getFlag(), [])
   const [userLoc, setUserLoc] = useState(null)
@@ -69,7 +96,7 @@ export function useAroundMe(beaches, region, track, lang) {
 
   const requestGeolocation = useCallback(() => {
     if (!navigator.geolocation) {
-      setGeoError("Geolocation not supported")
+      setGeoError(geoErrorLabel("unsupported", lang))
       if (track) track("sg_around_me_geo_error", { region: region?.id, inZone: false, source: "unsupported" })
       return
     }
@@ -88,7 +115,10 @@ export function useAroundMe(beaches, region, track, lang) {
       },
       err => {
         const reason = err.code === 1 ? "denied" : err.code === 2 ? "unavailable" : "timeout"
-        setGeoError(err.message)
+        // Message localisé par raison (jamais le err.message brut du navigateur,
+        // en anglais navigateur). Refus = refus : aucune position de repli
+        // inventée (pas de faux "Localisé" sur un centre de région).
+        setGeoError(geoErrorLabel(reason, lang))
         setGeoPending(false)
         if (track) track("sg_around_me_geo_error", { region: region?.id, inZone: false, source: reason })
         if (reason === "denied") {
@@ -97,7 +127,7 @@ export function useAroundMe(beaches, region, track, lang) {
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
     )
-  }, [track, optedOut, region])
+  }, [track, optedOut, region, lang])
 
   const dismissInfo = useCallback(() => {
     setShowInfo(false)
