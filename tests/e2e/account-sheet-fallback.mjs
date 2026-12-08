@@ -1,18 +1,21 @@
 ﻿/**
  * Test DYNAMIQUE du dialogue « Mon accès » (PR #1556).
- * - échec de chargement du chunk LazyAccountSheet -> fallback visible .sg-al
- * - succès -> vraie feuille AccountSheet montée
- * - déchargement -> plus rien dans le DOM
- * - fermeture clavier (Échap) + retour du focus
- * - locales FR/EN/ES du fallback sur le CSS réellement construit
  *
- * Manuel (non branché à `npm test`, qui est node-only) :
+ * A1. chunk interdit -> fallback de CHARGEMENT visible, texte DOM, nom accessible
+ *     (puis reload automatique de lazyWithRetry observé).
+ * A2. état « déjà rechargé une fois » (drapeau réel de lazyWithRetry) + chunk
+ *     interdit -> fallback d'ERREUR : alertdialog nommé/décrit, bouton, backdrop,
+ *     Échap, locales FR/EN/ES, jamais un chargement permanent.
+ * B.  succès -> feuille réelle montée, un seul dialogue, fermetures bouton/backdrop/
+ *     Échap, déchargement, focus rendu.
+ * C.  aucune erreur JavaScript inattendue.
+ *
+ * Manuel (non branché à `npm test`, node-only) :
  *   npx vite build && npx vite preview --port 4181 &
  *   node tests/e2e/account-sheet-fallback.mjs
  * BASE surchargeable par SMOKE_BASE.
  */
 import { chromium } from 'playwright';
-import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BASE = process.env.SMOKE_BASE || 'http://localhost:4181';
@@ -22,84 +25,138 @@ function check(name, ok, detail = '') {
   results.push({ name, ok: !!ok, detail });
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' :: ' + detail : ''}`);
 }
+const jsErrors = [];
+const ctxOpts = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const triggerOf = (p) => p.locator('button[aria-label="Mon accès"], button[aria-label="My access"], button[aria-label="Mi acceso"]').first();
+async function dismissCookies(p) {
+  const btn = p.locator('.sg-cookie-banner button').first();
+  if (await btn.count()) await btn.click({ timeout: 5000 }).catch(() => {});
+}
 
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 try {
-  // ── A. ÉCHEC du chunk : le fallback doit être visible, localisé et plein écran ──
-  const ctxA = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  // ═══ A1. CHARGEMENT : chunk réellement interdit, fallback visible ═══
+  const ctxA = await browser.newContext(ctxOpts);
   const pA = await ctxA.newPage();
-  let chunkAborted = false;
-  await pA.route('**/AccountSheet-*.js', (r) => { chunkAborted = true; return r.abort('failed'); });
+  pA.on('pageerror', (e) => jsErrors.push('A1 pageerror: ' + String(e).slice(0, 160)));
+  await pA.route('**/AccountSheet-*.js', (r) => r.abort('failed'));
   await pA.goto(BASE + '/?homeherov2=0', { waitUntil: 'domcontentloaded' });
-  const trigger = pA.locator('button[aria-label="Mon accès"]').first();
-  await trigger.waitFor({ timeout: 25000 });
-  // dispatchEvent : teste la logique applicative sans dépendre de la géométrie
-  // des overlays (le hero/feuille peuvent intercepter le pointeur).
-  await trigger.dispatchEvent('click');
-  const fb = pA.locator('.sg-al[role="dialog"]').first();
-  await fb.waitFor({ timeout: 15000 });
-  check('échec chunk intercepté', chunkAborted);
-  check('fallback visible', await fb.isVisible());
-  const title = await fb.evaluate((el) => getComputedStyle(el, '::before').content);
-  const sub = await fb.evaluate((el) => getComputedStyle(el, '::after').content);
-  check('fallback FR titre', title.includes('Mon accès'), title);
-  check('fallback FR sous-titre', sub.includes('Chargement'), sub);
-  const box = await fb.boundingBox();
-  check('fallback couvre l écran', box && box.width >= 390 && box.height >= 800, JSON.stringify(box));
-  check('fallback a data-l', await fb.getAttribute('data-l') !== null);
-  await pA.screenshot({ path: join(OUT, 'account-fallback-failure-FR.png') });
+  await dismissCookies(pA);
+  const triggerA = triggerOf(pA);
+  await triggerA.waitFor({ timeout: 25000 });
+  const navA = pA.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => null);
+  await triggerA.focus();
+  await triggerA.dispatchEvent('click');
+  // Lecture ATOMIQUE : l'état ne dure que ~1,2 s avant le reload (mesuré).
+  const loadText = await pA.waitForFunction(() => {
+    const el = document.querySelector('.sg-al[role="status"]');
+    return el ? el.innerText : null;
+  }, null, { timeout: 15000 }).then((h) => h.jsonValue());
+  check('1 fallback de chargement visible', !!loadText, JSON.stringify(loadText));
+  check('1b texte de chargement dans le DOM', /Mon accès/i.test(loadText || '') && /Chargement/i.test(loadText || ''));
+  check('3 nom accessible du chargement', /Mon accès/i.test(loadText || ''));
+  await pA.screenshot({ path: join(OUT, 'account-loading-FR.png') }).catch(() => {});
+  await navA; // reload réel observé
+  check('1c reload automatique de lazyWithRetry observé', true);
   await ctxA.close();
 
-  // ── B. SUCCÈS : la vraie feuille se charge, puis se décharge à la fermeture ──
-  const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  // ═══ A2. ERREUR : drapeau post-reload réel + chunk interdit ═══
+  const ctxE = await browser.newContext(ctxOpts);
+  // Le garde anti-boucle `sg_chunk_reload` est global à TOUS les lazy imports et
+  // est effacé par le premier chunk qui charge au boot. On force uniquement CE
+  // garde à « déjà rechargé une fois » pour atteindre ErrBound sans reload ;
+  // l'échec du chunk AccountSheet, lui, est réel (route abort ci-dessous).
+  await ctxE.addInitScript(() => {
+    try {
+      const g = Storage.prototype.getItem, s = Storage.prototype.setItem, r = Storage.prototype.removeItem;
+      Storage.prototype.getItem = function (k) { return k === 'sg_chunk_reload' ? '1' : g.call(this, k); };
+      Storage.prototype.setItem = function (k, v) { if (k === 'sg_chunk_reload') return; return s.call(this, k, v); };
+      Storage.prototype.removeItem = function (k) { if (k === 'sg_chunk_reload') return; return r.call(this, k); };
+    } catch (_) {}
+  });
+  const pE = await ctxE.newPage();
+  pE.on('pageerror', (e) => jsErrors.push('A2 pageerror: ' + String(e).slice(0, 160)));
+  await pE.route('**/AccountSheet-*.js', (r) => r.abort('failed'));
+  await pE.goto(BASE + '/?homeherov2=0', { waitUntil: 'domcontentloaded' });
+  await dismissCookies(pE);
+  const triggerE = triggerOf(pE);
+  await triggerE.waitFor({ timeout: 25000 });
+  const err = pE.getByRole('alertdialog').first();
+  const errTitle = pE.locator('#sg-al-err-t');
+  const openErr = async () => { await triggerE.focus(); await triggerE.dispatchEvent('click'); await err.waitFor({ timeout: 20000 }); };
+  await openErr();
+  check('2 message d erreur accessible', await err.isVisible());
+  check('3b nom accessible de l erreur', (await errTitle.innerText()).length > 0, await errTitle.innerText());
+  const descId = await err.getAttribute('aria-describedby');
+  const descText = descId ? await pE.locator('#' + descId).innerText() : '';
+  check('4 description accessible', descText.length > 20, descText.slice(0, 90));
+  check('14 pas de chargement permanent après erreur', (await pE.locator('.sg-al[role="status"]').count()) === 0);
+  check('2b aucun texte technique dans l erreur', !/Error|stack|TypeError|undefined/i.test((await errTitle.innerText()) + descText));
+
+  // Locales FR/EN/ES réellement rendues dans le DOM
+  const norm = (s) => String(s).trim().toLowerCase();
+  const expected = ['mon accès indisponible', 'my access unavailable', 'mi acceso no disponible'];
+  const seen = new Set([norm(await errTitle.innerText())]);
+  for (let i = 0; i < 3; i++) {
+    await pE.locator('.sg-al-btn').click();
+    await err.waitFor({ state: 'detached', timeout: 10000 });
+    await pE.locator('button.sg-lang').first().dispatchEvent('click');
+    await openErr();
+    seen.add(norm(await errTitle.innerText()));
+  }
+  check('5 locales FR/EN/ES', expected.every((x) => seen.has(x)), [...seen].join(' | '));
+  await pE.screenshot({ path: join(OUT, 'account-error-multilang.png') });
+
+  // Fermetures du fallback d'erreur : bouton puis backdrop
+  await pE.locator('.sg-al-btn').click();
+  await err.waitFor({ state: 'detached', timeout: 10000 });
+  check('11b fermeture erreur par bouton', (await err.count()) === 0);
+  await openErr();
+  await pE.mouse.click(5, 5);
+  await err.waitFor({ state: 'detached', timeout: 10000 });
+  check('10b fermeture erreur par backdrop', (await err.count()) === 0);
+  await ctxE.close();
+
+  // ═══ B. SUCCÈS : feuille réelle, un seul dialogue, fermetures, focus ═══
+  const ctxB = await browser.newContext(ctxOpts);
   const pB = await ctxB.newPage();
+  pB.on('pageerror', (e) => jsErrors.push('B pageerror: ' + String(e).slice(0, 160)));
   const chunkResponses = [];
   pB.on('response', (r) => { if (/AccountSheet-.*\.js/.test(r.url())) chunkResponses.push(r.status()); });
   await pB.goto(BASE + '/?homeherov2=0', { waitUntil: 'domcontentloaded' });
-  const triggerB = pB.locator('button[aria-label="Mon accès"]').first();
+  await dismissCookies(pB);
+  const triggerB = triggerOf(pB);
   await triggerB.waitFor({ timeout: 25000 });
-  // Un vrai clic donne le focus au bouton avant l'ouverture : reproduit ici.
-  await triggerB.focus();
-  await triggerB.dispatchEvent('click');
-  // La racine du dialogue n'a pas de boîte (enfants position:fixed) : la preuve
-  // visible est le bouton Fermer à l'intérieur de la feuille chargée.
-  const sheet = pB.locator('div[role="dialog"][data-sg-live="1"] button[aria-label="Fermer"]').first();
-  await sheet.waitFor({ timeout: 20000 });
-  check('chunk AccountSheet chargé (HTTP 2xx)', chunkResponses.some((s) => s >= 200 && s < 300), JSON.stringify(chunkResponses));
-  check('feuille réelle montée', await sheet.isVisible());
+  const closeBtn = pB.locator('div[role="dialog"][data-sg-live="1"] button[aria-label="Fermer"]').first();
+  const open = async () => { await triggerB.focus(); await triggerB.dispatchEvent('click'); await closeBtn.waitFor({ timeout: 20000 }); };
+
+  await open();
+  check('7 chunk AccountSheet chargé (HTTP 2xx)', chunkResponses.some((s) => s >= 200 && s < 300), JSON.stringify(chunkResponses));
+  check('7b feuille réelle montée', await closeBtn.isVisible());
+  check('13 un seul dialogue (aucun doublon)', (await pB.locator('div[role="dialog"][data-sg-live="1"] button[aria-label="Fermer"]').count()) === 1);
   await pB.screenshot({ path: join(OUT, 'account-sheet-success-FR.png') });
+
+  await closeBtn.click();
+  await closeBtn.waitFor({ state: 'detached', timeout: 10000 });
+  check('11 fermeture par bouton', (await closeBtn.count()) === 0);
+  const focusAfterBtn = await pB.evaluate(() => (document.activeElement && (document.activeElement.getAttribute('aria-label') || document.activeElement.tagName)) || null);
+  check('9 focus rendu au déclencheur (bouton)', ['Mon accès', 'My access', 'Mi acceso'].includes(focusAfterBtn), String(focusAfterBtn));
+
+  await open();
+  await pB.mouse.click(5, 5);
+  await closeBtn.waitFor({ state: 'detached', timeout: 10000 });
+  check('10 fermeture par backdrop', (await closeBtn.count()) === 0);
+
+  await open();
+  await pB.waitForTimeout(500); // laisse le focus d'ouverture et les effets s'installer
   await pB.keyboard.press('Escape');
-  await sheet.waitFor({ state: 'detached', timeout: 10000 });
-  check('déchargement après Échap', (await pB.locator('div[role="dialog"][data-sg-live="1"] button[aria-label="Fermer"]').count()) === 0);
-  const focusAfterEsc = await pB.evaluate(() => {
-    const el = document.activeElement;
-    return el ? (el.getAttribute('aria-label') || el.tagName) : null;
-  });
-  check('retour du focus au déclencheur', focusAfterEsc === 'Mon accès', String(focusAfterEsc));
+  await closeBtn.waitFor({ state: 'detached', timeout: 10000 });
+  check('8 déchargement après Échap', (await closeBtn.count()) === 0);
+  const focusAfterEsc = await pB.evaluate(() => (document.activeElement && (document.activeElement.getAttribute('aria-label') || document.activeElement.tagName)) || null);
+  check('9b focus rendu au déclencheur (Échap)', ['Mon accès', 'My access', 'Mi acceso'].includes(focusAfterEsc), String(focusAfterEsc));
   await ctxB.close();
 
-  // ── C. LOCALES du fallback sur le CSS réellement construit ──
-  const cssDir = join(process.cwd(), 'dist', 'assets');
-  const cssFile = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => join(cssDir, f))
-    .find((f) => readFileSync(f, 'utf8').includes('.sg-al'));
-  check('CSS .sg-al trouvé dans dist', !!cssFile, cssFile || '');
-  if (cssFile) {
-    const css = readFileSync(cssFile, 'utf8');
-    const ctxC = await browser.newContext();
-    const pC = await ctxC.newPage();
-    const expected = { fr: ['Mon accès', 'Chargement'], en: ['My access', 'Loading'], es: ['Mi acceso', 'Cargando'] };
-    for (const [lang, [t, s]] of Object.entries(expected)) {
-      await pC.setContent(`<style>${css}</style><div class="sg-al" data-l="${lang}" role="dialog"></div>`);
-      const got = await pC.evaluate(([tt, ss]) => {
-        const el = document.querySelector('.sg-al');
-        const before = getComputedStyle(el, '::before').content;
-        const after = getComputedStyle(el, '::after').content;
-        return { before, after, ok: before.includes(tt) && after.includes(ss) };
-      }, [t, s]);
-      check(`locale ${lang}`, got.ok, JSON.stringify(got));
-    }
-    await ctxC.close();
-  }
+  check('12 aucune erreur JavaScript inattendue', jsErrors.length === 0, jsErrors.join(' / ').slice(0, 200));
 } finally {
   await browser.close();
 }

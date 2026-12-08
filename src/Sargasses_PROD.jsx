@@ -269,6 +269,37 @@ class ErrBound extends Component{
   }
 }
 
+// Fallbacks ACCESSIBLES du dialogue « Mon accès » (PR #1556) : le texte vit
+// dans le DOM (jamais uniquement en pseudo-éléments CSS), localisé par _t.
+// Chargement = role=status (jamais annoncé comme une erreur) ; erreur =
+// alertdialog nommé + décrit + bouton de fermeture (jamais une stack trace).
+function AccountLoadingFallback({lang}){
+  return <div className="sg-al" role="status" aria-busy="true">
+    <div className="sg-al-card">
+      <b className="sg-al-title">{_t(lang,"Mon accès","My access","Mi acceso")}</b>
+      <span className="sg-al-sub">{_t(lang,"Chargement…","Loading…","Cargando…")}</span>
+    </div>
+  </div>
+}
+function AccountErrorFallback({lang,onClose}){
+  const closeRef=useRef(null), prevFocus=useRef(null)
+  useEffect(()=>{ prevFocus.current=document.activeElement; try{ closeRef.current && closeRef.current.focus() }catch(_){} },[])
+  const close=()=>{ try{ const el=prevFocus.current; if(el && el.focus && document.contains(el)) el.focus() }catch(_){} onClose && onClose() }
+  return <div className="sg-al" role="alertdialog" aria-modal="true"
+    aria-labelledby="sg-al-err-t" aria-describedby="sg-al-err-d"
+    onClick={(e)=>{ if(e.target===e.currentTarget) close() }}
+    onKeyDown={(e)=>{ if(e.key==="Escape"){ e.stopPropagation(); close() } }}>
+    <div className="sg-al-card">
+      <b id="sg-al-err-t" className="sg-al-title">{_t(lang,"Mon accès indisponible","My access unavailable","Mi acceso no disponible")}</b>
+      <span id="sg-al-err-d" className="sg-al-sub">{_t(lang,
+        "La feuille Mon accès n'a pas pu être chargée. Ferme puis réessaie.",
+        "The My access sheet could not be loaded. Close and try again.",
+        "No se pudo cargar Mi acceso. Cierra e inténtalo de nuevo.")}</span>
+      <button ref={closeRef} type="button" className="sg-al-btn" onClick={close}>{_t(lang,"Fermer","Close","Cerrar")}</button>
+    </div>
+  </div>
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    RÉGION ACTIVE (injectée au build via __REGION__)
    Build dédié à une NOUVELLE région (id != mq/gp) → __REGION__ fait foi.
@@ -14912,8 +14943,8 @@ export default function App(){
 
         {/* MON ACCÈS — feuille compte (email lié + alertes) ouverte par l'icône personnage.
             Restaurer/gérer réutilisent openAccessCheck (recurring → ?manage=1). */}
-        {showAccount&&<ErrBound fallback={<div className="sg-al"/>}>
-          <Suspense fallback={<div className="sg-al" role="dialog" data-l={lang}/>}><LazyAccountSheet lang={lang} isPremium={isPremium}
+        {showAccount&&<ErrBound fallback={<AccountErrorFallback lang={lang} onClose={()=>setShowAccount(false)}/>}>
+          <Suspense fallback={<AccountLoadingFallback lang={lang}/>}><LazyAccountSheet lang={lang} isPremium={isPremium}
             onClose={()=>setShowAccount(false)}
             alertsOn={alertsOn} onToggleAlerts={()=>toggleAlerts("account")}
             onEnableNotif={()=>forceEnablePush("account")}
