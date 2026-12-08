@@ -331,7 +331,7 @@ const prod = read('src/Sargasses_PROD.jsx');
 const eurTrip = /export const EUR_TRIP_CENTS=(\d+)/.exec(prod);
 check(!!eurTrip && Number(eurTrip[1]) === clientPrices.trip7.eur,
   'Sargasses_PROD EUR_TRIP_CENTS = ' + clientPrices.trip7.eur + ' (identique au serveur)');
-const priceTrip = /export const PRICE_TRIP=REGION_PAY\?\(REGION\.pricing\?\.tripPass\|\|"\$8\.99"\)/.test(prod);
+const priceTrip = /export const PRICE_TRIP=IS_NEW_REGION\?\(REGION\.pricing\?\.tripPass\|\|"\$8\.99"\):null/.test(prod);
 check(priceTrip, 'PRICE_TRIP par défaut = $8.99 (identique à trip7 USD)');
 
 // ── 9. Prix d'entrée par région (regions/*.json) ────────────────────────────

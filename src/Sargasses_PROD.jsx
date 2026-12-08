@@ -1504,8 +1504,8 @@ export const T={
     wind:"Vent",uv:"UV",temp:"Température",drive:"min",
     kids:"Enfants",snorkel:"Snorkeling",parking:"Parking",
     premium:"Premium",premiumDesc:"Ton veilleur sargasses : brief matin, alertes plages favorites, reco du jour.",
-    premiumPrice:"4,99 €/mois",premiumCta:"Activer Premium — 4,99 €/mois",
-    premiumFeatures:["Accès complet immédiat — 4,99 €/mois, annulable en 2 clics","Brief matin : ta meilleure plage, chaque jour","Alertes push avant que les sargasses arrivent","Sans pub · Sans engagement · Paiement unique"],
+    premiumPrice:"14,99 €",premiumCta:"Activer mon pass — 14,99 €",
+    premiumFeatures:["Accès complet immédiat — paiement unique, sans abonnement","Brief matin : ta meilleure plage, chaque jour","Alertes push avant que les sargasses arrivent","Sans pub · Sans engagement · Paiement unique"],
     h2sWarn:"Si des sargasses sont échouées et en décomposition sur place, éloignez-vous (risque H₂S). Source : HCSP/ARS.",
     copernicus:"Copernicus Marine",live:"OBSERVATION DU JOUR",
     nClean:"{n} propres",island_mq:"Martinique",island_gp:"Guadeloupe",
@@ -1570,7 +1570,7 @@ export const T={
     wind:"Wind",uv:"UV",temp:"Temperature",drive:"min",
     kids:"Kids",snorkel:"Snorkeling",parking:"Parking",
     premium:"Premium",premiumDesc:"Your sargassum watchman: morning brief, favourite-beach alerts, daily pick.",
-    premiumPrice:"€4.99/mo",premiumCta:"Activate Premium — €4.99/mo",
+    premiumPrice:"€14.99",premiumCta:"Activate my pass — €14.99",
     premiumFeatures:["Full immediate access to the 7-day forecast and alerts","Morning brief: your best beach, every day","Push alerts before sargassum hits your favourites","No ads · One-time payment · Instant access"],
     h2sWarn:"If sargassum is beached and decomposing on site, move away (H₂S risk). Source: HCSP/ARS.",
     copernicus:"Copernicus Marine",live:"TODAY'S OBSERVATION",
@@ -1636,7 +1636,7 @@ export const T={
     wind:"Viento",uv:"UV",temp:"Temperatura",drive:"min",
     kids:"Niños",snorkel:"Snorkel",parking:"Estacionamiento",
     premium:"Premium",premiumDesc:"Tu vigía del sargazo: resumen matutino, alertas de playas favoritas, recomendación del día.",
-    premiumPrice:"4,99 €/mes",premiumCta:"Activar Premium — 4,99 €/mes",
+    premiumPrice:"14,99 €",premiumCta:"Activar mi pase — 14,99 €",
     premiumFeatures:["Acceso completo inmediato a la previsión de 7 días y las alertas","Resumen matutino: tu mejor playa, cada día","Alertas push antes de que llegue el sargazo","Sin anuncios · Pago único · Acceso inmediato"],
     h2sWarn:"Si el sargazo está varado y en descomposición, aléjese (riesgo de H₂S). Fuente: HCSP/ARS.",
     copernicus:"Copernicus Marine",live:"OBSERVACIÓN DEL DÍA",
@@ -1769,16 +1769,10 @@ function findMostRelevantThreat(banks,beaches,favorites,userPos,island){
   return best
 }
 
-// 2026-06-17 — Payment Links OFF-SITE retirés : checkout 100% on-site (Stripe
-// Payment Element via /api/create-checkout.php). Plus AUCUN redirect buy.stripe.com.
-// Constantes vidées (conservées vides pour compat des refs aval + PAYWALL_READY).
-const STRIPE_LINK_MONTHLY=""
-const STRIPE_LINK_ANNUAL=""
-// Pro tier — activate by creating a new Stripe Payment Link @ 9.99 EUR/mo
-// (dashboard.stripe.com/payment-links) then paste the URL below. When empty,
-// the Pro tier is not shown anywhere in the UI. See `hasPro` flag below.
-const STRIPE_LINK_PRO=""   // TODO: 9.99 EUR/mo + 7d trial — Pro tier (WhatsApp alerts + 14d forecast + API)
-const STRIPE_BUY_BTN_PRO=""  // TODO: Buy Button ID for Pro tier
+// 2026-06-17 — Payment Links OFF-SITE retirés : checkout 100% on-site.
+// 2026-12-08 (paiement unique) : les constantes STRIPE_LINK_MONTHLY/ANNUAL/PRO
+// et STRIPE_BUY_BTN_PRO (vides / mortes) sont supprimées avec l'abonnement
+// 4,99 €/49 €. Le Pro B2B vit sur /pro/pricing/ (79 €/mois ou 690 €/an).
 export const STRIPE_PK="pk_live_51PW2TGP9RK8Orx516Nx5mGUixrk2ozE8ppOcygq9Wkb1Tz5CkozRcRFcPAv53uNOmuVCHakWAse09I7KXuUiAb5r00CKYHh9zE"
 // ── Pont paiement réversible (flag PAY_PROVIDER) ─────────────────────────────
 // TEST-FIRST : PayPal est LIVE (creds + plans live) mais le DÉFAUT reste non-PayPal
@@ -1792,10 +1786,10 @@ export const PAY_PROVIDER=(()=>{try{const q=window.location.search;if(/[?&]pay=s
 export const PAY_LABEL=PAY_PROVIDER==="mollie"?"Mollie":PAY_PROVIDER==="paypal"?"PayPal":"Stripe"
 export const MOLLIE_PROFILE="pfl_t8KCk4Cm2C"  // profil Mollie du compte (test & live partagent le même pfl_). Source de vérité du front (le profile_id de mollie-config.php n.est pas réinjecté ici).
 export const MOLLIE_TESTMODE=(()=>{try{return /[?&]mollie_test=1/.test(window.location.search)}catch(_){return false}})() // défaut LIVE (faux) ; ?mollie_test=1 force le mode test pour la QA (clé test_ dans mollie-config.php).
-// PayPal abo via bouton — LIVE (client_id public + plans régénérés par scripts/create-paypal-plans.cjs).
-// Le SDK PayPal déduit l'environnement du client-id.
-export const PAYPAL_CLIENT_ID="AadXarqTbu1KiLVh89ESKJ9tIXn-RZ_2U43fDU8lnQ3TgzChda6ZPVZKbpyqO70ySqerJIDXLUyFukSI"
-export const PAYPAL_PLANS={monthly:"P-68F60416PW205280SNI474LI",annual:"P-2B698370FU622014SNI474LI"}
+// RETIRÉ 2026-12-08 (paiement unique) : PAYPAL_CLIENT_ID / PAYPAL_PLANS — le
+// bouton d'abonnement PayPal du front est supprimé (aucun checkout 4,99 €
+// fonctionnel). Le serveur public/api/paypal.php est conservé pour les
+// abonnés historiques (vérification/annulation).
 // ── Mode CAPTURE (paiements indisponibles) ───────────────────────────────────
 // Stripe bloqué + carte Mollie en revue (~4-7j) → AUCUN processeur ne peut charger
 // pour l'instant. Le CTA paywall CAPTURE l'email (waitlist, source 'mollie_waitlist')
@@ -1816,49 +1810,30 @@ export const PAY_CAPTURE_ONLY=(()=>{try{const q=window.location.search;
   if(/[?&]pay_capture=1/.test(q))return true;
   if(/[?&]pay_capture=0/.test(q)||/[?&]pay=(paypal|mollie|stripe)/.test(q))return false;
 }catch(_){}return IS_NEW_REGION&&!MOLLIE_LIVE_USD.has(REGION.id)})()
-// Buy Button IDs — creer sur dashboard.stripe.com/buy-buttons puis coller ici
-const STRIPE_BUY_BTN_MONTHLY="buy_btn_1TJLdoP9RK8Orx514zzwL1B4" // 4.99€/mois + trial 7j + taxes
-const STRIPE_BUY_BTN_ANNUAL="buy_btn_1TJLcjP9RK8Orx51JDzUFge3"
-/* ── Paywall région-aware — nouvelles régions UNIQUEMENT (MQ/GP : constantes EUR
-   ci-dessus inchangées). REGION.paymentLinks={monthly,yearly} en devise locale.
-   Liens absents → CTA paywall masqué (waitlist), JAMAIS de fallback vers l'EUR. ── */
-export const REGION_PAY=IS_NEW_REGION?(REGION.paymentLinks||{}):null
+// RETIRÉ 2026-12-08 (paiement unique) : STRIPE_BUY_BTN_MONTHLY/ANNUAL —
+// boutons morts (zéro référence) de l'abonnement 4,99 €/49 €.
+// RETIRÉ 2026-12-08 (paiement unique) : REGION_PAY (REGION.paymentLinks) —
+// l'abonnement 4,99 €/49 € n'a jamais eu de checkout fonctionnel (diagnostic
+// sargagame-paywall). Le Trip Pass est re-câblé sur REGION directement.
 // Devise de paiement front (miroir du backend mollie.php $CUR_BY_ISLAND). USD pour
 // les régions touristes (Floride/Punta Cana/Cancún), EUR pour MQ/GP. Pilote PassOffer
 // (prix $), l'écran de paiement (passCtxRef.cur) et la feuille native Apple/Google Pay.
 export const PAY_CUR=(IS_NEW_REGION&&REGION&&REGION.currency==="USD")?"usd":"eur"
-// EUR (MQ/GP, REGION_PAY null) : plans dispo ON-SITE → marqueur truthy "onsite"
-// (PAS une URL) qui alimente hasMonthly/hasAnnual/PAYWALL_READY sans réintroduire
-// le moindre lien off-site. Aucun code ne navigue plus vers LINK_* (stripeLinkFor
-// est mort depuis le retrait des redirects) : ces consts ne sont que des drapeaux.
-export const LINK_MONTHLY=REGION_PAY?(REGION_PAY.monthly||""):"onsite"
-export const LINK_ANNUAL=REGION_PAY?(REGION_PAY.yearly||""):"onsite"
-// Offre annuelle disponible (même source que PremiumModal : LINK_ANNUAL).
-// P0 2026-10-23 : openPremium() référençait `hasAnnual` sans que ce nom existe
-// dans CE module → ReferenceError à chaque clic sur un CTA premium
-// (VER LOS 7 DÍAS, Activar mi alerta…) : le paywall ne s'ouvrait pas,
-// sur les 6 domaines ( reproduit en production avant correction ).
-export const hasAnnual=!!LINK_ANNUAL
-export const LINK_PRO=REGION_PAY?"":STRIPE_LINK_PRO
-export const PAYWALL_READY=!REGION_PAY||!!LINK_MONTHLY
-// EUR (MQ/GP, REGION_PAY null) : fallback de prix non-null OBLIGATOIRE — depuis
-// le passage no-trial global, les branches "accès immédiat" consomment PRICE_MO/
-// PRICE_YR à nu (avant, elles ne tournaient que pour l'USD). getLang() est défini
-// au module (l.81) → libellé localisé fr/en. Sans ça : "null/mois", "Payer null".
-export const PRICE_MO=REGION_PAY?(REGION.pricing?.monthly||"$9.99"):(getLang()==="en"?"€4.99":"4,99 €")
-// EUR (MQ/GP) : annuel porté de 39,99 € → 49 € (offre miroir de l'US $79/an).
-// Le serveur résout prices['annual'] depuis stripe-config.php — le price ID
-// 'annual' EUR doit refléter 49 €/an (action fondateur).
-export const PRICE_YR=REGION_PAY?(REGION.pricing?.yearly||"$79"):(getLang()==="en"?"€49":"49 €")
-// Prix/jour dérivé du mensuel (devise-aware) — pour l'ancrage « moins qu'un café »
-// dans la fiche. USD → "$0.33", EUR → "0,16 €". Null si non-parsable (fallback).
+// RETIRÉ 2026-12-08 (paiement unique) : LINK_MONTHLY/LINK_ANNUAL/LINK_PRO,
+// hasAnnual, PAYWALL_READY, PRICE_MO/PRICE_YR — voir ci-dessus.
+// Prix/jour dérivé de la grille des PASSES (miroir de src/lib/pricing.js —
+// ce fichier ne l'importe pas : chunk EAGER, cf. tête de fichier).
+// Ancrage = le moins cher par jour (pass Saison : 24,99 €/210 j → 0,12 € ;
+// $27.99/210 j → $0.13). L'ancien ancrage (4,99 €/30 j = 0,16 €) venait de
+// l'abonnement, supprimé 2026-12-08. Jamais de montant inventé : les valeurs
+// ci-dessous sont celles de pricing.js (PASS_BASE_CENTS / PASS_DAYS).
 function pricePerDay(){
   try{
-    const mo=String(PRICE_MO)
-    const num=parseFloat(mo.replace(',','.').replace(/[^0-9.]/g,''))
-    if(!isFinite(num)||num<=0)return null
-    const d=num/30
-    return /\$/.test(mo)?`$${d.toFixed(2)}`:`${d.toFixed(2).replace('.',',')} €`
+    const usd=PAY_CUR==="usd"
+    // [cents, jours] du pass Saison, le moins cher par jour de la grille.
+    const c=usd?2799:2499, days=210
+    const d=(c/100)/days
+    return usd?`$${d.toFixed(2)}`:(getLang()==="en"?`€${d.toFixed(2)}`:`${d.toFixed(2).replace('.',',')} €`)
   }catch(_){return null}
 }
 // Trip Pass (USD A/B pw_trippass) : accès UNIQUE 7 jours, paiement one-time —
@@ -1866,17 +1841,17 @@ function pricePerDay(){
 // REGION.paymentLinks.tripPass n'existe pas (le lien Stripe one-time est créé
 // par create-region-payment-links.cjs). Jamais branché sur effectivePlan /
 // stripeLinkFor (chemin funnel protégé) : chemin de checkout séparé.
-const LINK_TRIP=REGION_PAY?(REGION_PAY.tripPass||""):""
 // Prix du Trip Pass affiché (offre validée 2026-11-09 : trip7 = 7,99 € / $8.99).
-export const PRICE_TRIP=REGION_PAY?(REGION.pricing?.tripPass||"$8.99"):null
+// Re-câblé sur REGION (2026-12-08) : REGION_PAY est supprimé avec l'abonnement.
+export const PRICE_TRIP=IS_NEW_REGION?(REGION.pricing?.tripPass||"$8.99"):null
 // Montant du Trip Pass en cents, dérivé du prix région ("$8.99" → 899). Doit
 // matcher l'allowlist serveur create-checkout.php action:pay_once ($USD_ISLANDS
 // → [899]). 0 si non-parsable → startTripPass devient inerte (jamais d'appel
 // avec un montant hors allowlist qui se ferait rejeter 400).
 export const TRIP_CENTS=(()=>{const n=parseFloat(String(PRICE_TRIP||"").replace(/[^\d.]/g,""));return Number.isFinite(n)&&n>0?Math.round(n*100):0})()
-// ── Offres EUR (MQ/GP) en MIROIR de l'US — Trip Pass 7j + Annuel ──────────────
+// ── Offres EUR (MQ/GP) en MIROIR de l'US — Trip Pass 7j ─────────────────────
 // MQ/GP = build PARTAGÉ → REGION=null (détection hostname). Les prix d'affichage
-// sont donc des CONSTANTES en dur, comme PRICE_MO/PRICE_YR ci-dessus (REGION.pricing
+// sont donc des CONSTANTES en dur, comme PRICE_TRIP ci-dessus (REGION.pricing
 // n'est lisible que pour les NOUVELLES régions). Les valeurs miroir du bloc
 // `pricing` ajouté à regions/mq.json + gp.json (source de vérité config).
 //
@@ -1886,12 +1861,9 @@ export const TRIP_CENTS=(()=>{const n=parseFloat(String(PRICE_TRIP||"").replace(
 // (create-checkout.php → [799, 1499, 2499]). EUR uniquement (!IS_NEW_REGION).
 export const EUR_TRIP_CENTS=799
 export const PRICE_TRIP_EUR=getLang()==="en"?"€7.99":"7,99 €"
-// ANNUEL EUR : 49 €/an (miroir du yearly USD $79). DÉJÀ entièrement câblé côté
-// code (hasAnnual=true pour EUR → toggle annuel, défaut=annuel, serveur 'subscribe'
-// résout prices['annual'] depuis stripe-config.php). Seul l'affichage du prix
-// annuel restait à 39,99 € : PRICE_YR ci-dessus le porte désormais à 49 € (sans
-// toucher la copy sous A/B). Le vrai price ID 'annual' EUR doit exister dans
-// stripe-config.php (action fondateur — price_REPLACE_ME_STRIPE_EUR_yearly_49).
+// RETIRÉ 2026-12-08 (paiement unique) : l'annuel EUR 49 € (miroir du yearly USD
+// $79) — l'abonnement n'a jamais eu de checkout fonctionnel. Les passes sont
+// les seules offres B2C (7,99 € / 14,99 € / 24,99 €).
 // 2026-06-17 — Essai gratuit retiré PARTOUT : paiement IMMÉDIAT (USD + EUR, MQ/GP
 // inclus). Le serveur (create-checkout.php $noTrial=true) facture immédiatement ;
 // cette constante bascule toute la copy front en mode "accès immédiat". Le
@@ -3444,9 +3416,7 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
   // lock1 A/B test ended: control (simple CTA) 3.66% vs loss framing 2.35% — simple CTA wins.
   const inSeason=SARGASSES_SEASON==="high"
   const lockCTA=_t(lang,"Débloquer","Unlock forecast","Desbloquear")
-  const lockSub=NO_TRIAL
-    ?_t(lang,"+ brief matin & alertes","+ morning brief & alerts","+ brief matutino y alertas")
-    :_t(lang,"+ brief matin & alertes · 7j gratuit","+ morning brief & alerts · 7 days free","+ brief matutino y alertas · 7 días gratis")
+  const lockSub=_t(lang,"+ brief matin & alertes","+ morning brief & alerts","+ brief matutino y alertas")
   const firstConf=visible[1]?.confidence||40
   // Direction J+0→J+1 (flèche honnête, sans révéler le statut) — gap de curiosité.
   const _RK={clean:0,moderate:1,avoid:2}
@@ -4835,7 +4805,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
           <button className="bsc-gobtn cta-premium ripple" onClick={onCTA} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8,position:"relative",zIndex:1}}><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>{ctaLabel} →</button>
           {!isPremium&&<>
             <div style={{font:"600 11.5px/1.4 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",margin:"9px 8px 0"}}>{_t(lang,"Ne découvre plus les algues une fois sur place. Sois prévenu·e la veille.","Stop discovering the seaweed once you're there. Get warned the day before.","Deja de descubrir el sargazo al llegar. Te avisamos la víspera.")}</div>
-            <div style={{font:"700 11px/1.3 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",marginTop:6}}>≈ {pricePerDay()||"0,16 €"} / {_t(lang,"jour","day","día")} · {_t(lang,"Pass unique, sans abonnement · rien à résilier","One-time pass, no subscription · nothing to cancel","Pase único, sin suscripción · nada que cancelar")}</div>
+            <div style={{font:"700 11px/1.3 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",marginTop:6}}>≈ {pricePerDay()||"0,12 €"} / {_t(lang,"jour","day","día")} · {_t(lang,"Pass unique, sans abonnement · rien à résilier","One-time pass, no subscription · nothing to cancel","Pase único, sin suscripción · nada que cancelar")}</div>
             {!IS_NEW_REGION&&<div style={{font:"800 11px/1.3 'Bricolage Grotesque'",color:COMIC.ink,textAlign:"center",marginTop:6,display:"flex",alignItems:"center",justifyContent:"center",gap:5}}><svg width="12" height="12" viewBox="0 0 24 24" fill="#E8A800" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>{_t(lang,`Rejoint par ${socialN}+ vacanciers`,`Joined by ${socialN}+ beachgoers`,`${socialN}+ veraneantes ya dentro`)}</div>}
           </>}
           <button onClick={()=>{setShowProof(v=>!v);trk("sg_beach_proof",{beach_id:beach.id,open:!showProof})}}
@@ -5392,9 +5362,7 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
                     color:ST[forecast[1].status]?.c||"#999"}}>{lang==="es"?ST[forecast[1].status]?.les:lang==="en"?ST[forecast[1].status]?.le:ST[forecast[1].status]?.l||"?"}</span>
                 </div>
                 <div style={{fontSize:11,color:"rgba(255,255,255,.45)",marginTop:4}}>
-                  {NO_TRIAL
-                    ?_t(lang,"Débloquer les 7 jours","Unlock the 7-day forecast","Desbloquear los 7 días")
-                    :_t(lang,"Débloquer · 7 jours gratuit","Unlock with free trial","Desbloquear · 7 días gratis")}
+                  {_t(lang,"Débloquer les 7 jours","Unlock the 7-day forecast","Desbloquear los 7 días")}
                 </div>
               </div>
               <div style={{width:44,height:44,borderRadius:12,
@@ -8015,10 +7983,10 @@ function CaptureGateModal({lang,onSubmit,onClose,onPay,beach}){
             <div style={{flex:1,height:1,background:"rgba(255,255,255,.12)"}}/>{_t(lang,"OU","OR","O")}<div style={{flex:1,height:1,background:"rgba(255,255,255,.12)"}}/>
           </div>
           <button type="button" onClick={onPay} className="gbtn" style={{width:"100%",padding:"13px",borderRadius:14,border:"none",cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:14.5,marginBottom:7}}>
-            {_t(lang,`Débloquer tout par carte — ${PRICE_MO}/mois`,`Unlock everything by card — ${PRICE_MO}/mo`,`Desbloquéalo todo con tarjeta — ${PRICE_MO}/mes`)}
+            {_t(lang,"Voir les passes — dès 7,99 €","See the passes — from €7.99","Ver los pases — desde 7,99 €")}
           </button>
           <div style={{fontSize:11,color:"rgba(255,255,255,.45)",marginBottom:14,lineHeight:1.35}}>
-            {_t(lang,"Alertes + reco du jour + prévision 7 jours · accès immédiat · annule en 2 clics","Alerts + daily pick + 7-day forecast · instant access · cancel in 2 clicks","Alertas + playa del día + pronóstico 7 días · acceso inmediato · cancela en 2 clics")}
+            {_t(lang,"Alertes + reco du jour + prévision 7 jours · accès immédiat · paiement unique","Alerts + daily pick + 7-day forecast · instant access · one-time payment","Alertas + playa del día + pronóstico 7 días · acceso inmediato · pago único")}
           </div>
           </>)}
           
@@ -13693,7 +13661,7 @@ export default function App(){
       let hasEm=false;try{hasEm=!!localStorage.getItem("sg_email")}catch(_){}
       if(!hasEm){setCaptureGateSrc(s);setShowCaptureGate(true);track("sg_capture_gate_view",{src:s});return}
     }
-    setPremiumSource(s);setShowPremium(true);track("sg_premium_modal_open",{source:s});track("sg_paywall_view",{source:s,offer:hasAnnual?"annual":"monthly",price_monthly:PRICE_MO||null,price_annual:PRICE_YR||null});track("pricing_view",{livemode:true,correlation_id:sgCorrelation(),source:s})
+    setPremiumSource(s);setShowPremium(true);track("sg_premium_modal_open",{source:s});track("sg_paywall_view",{source:s,offer:"pass",price_p30:PAY_CUR==="usd"?"$16.99":"14,99 €",price_trip7:PAY_CUR==="usd"?"$8.99":"7,99 €",price_season:PAY_CUR==="usd"?"$27.99":"24,99 €"});track("pricing_view",{livemode:true,correlation_id:sgCorrelation(),source:s})
   },[captureGate])
 
   // ── Listener custom event sg_open_paywall (relance après paiement échoué) ───

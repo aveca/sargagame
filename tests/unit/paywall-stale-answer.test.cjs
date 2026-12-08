@@ -189,11 +189,14 @@ for (const name of new Set(emitted)) {
   assert.ok(NAMES.has(name), `nom d'événement NON PRÉVU émis par PremiumModal : ${name} (verrou anti-fabrication — si l'ajout est voulu, mettre à jour l'allowlist ET la convention Apps Script Code.js)`)
 }
 
-// ── 8. La donnée réelle est passée aux DEUX points de rendu du storefront ───
-const callSites = code.match(/<PassStorefront[^>]*sargData=\{sargData\}\/>/g) || []
-assert.equal(callSites.length, 2,
-  'les deux points de rendu de PassStorefront (pass-only LIVE + pwPass) doivent recevoir la donnée réelle (sargData) — le bloc doit pouvoir s\'afficher sur les deux, ou sur aucun')
-assert.match(code, /const PassStorefront = memo\(function PassStorefront\(\{ lang = "fr", currency = "eur", source = "unknown", setPayStep, passCtxRef, highlightedKey, sargData = null \}\)/,
+// ── 8. La donnée réelle est passée au point de rendu du storefront ────────────
+// 2026-12-08 (paiement unique) : UN SEUL point de rendu survit — le rendu
+// classique mort `{!PAY_CAPTURE_ONLY&&pwPass&&<PassStorefront…}` (jamais rendu :
+// pwPass ⇒ passOnly) est supprimé. Le storefront unique reçoit sargData.
+const callSites = code.match(/<PassStorefront[^>]*sargData=\{sargData\}[^>]*\/>/g) || []
+assert.equal(callSites.length, 1,
+  'le point de rendu unique de PassStorefront (showPassStorefront) doit recevoir la donnée réelle (sargData)')
+assert.match(code, /const PassStorefront = memo\(function PassStorefront\(\{ lang = "fr", currency = "eur", source = "unknown", setPayStep, passCtxRef, highlightedKey, sargData = null, onAlready \}\)/,
   'PassStorefront doit accepter la donnée réelle en prop (valeur par défaut neutre, aucune fabrication)')
 
 // ── 9. Non-régression : le storefront V2 reste la surface rendue par défaut ─
