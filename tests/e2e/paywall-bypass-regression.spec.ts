@@ -181,4 +181,75 @@ test("(b) retour Mollie vérifié : le paiement confirmé accorde toujours l'acc
 
   // L'URL est nettoyée (plus de ?mollie_return=1) : revisiter le lien ne re-grante pas.
   expect(page.url().split("?")[0]).toBe(BASE_URL + "/")
+
+  // Actualisation après paiement légitime : les droits persistent (passEnd) et
+  // l'accueil « Paiement validé » n'est PAS rejoué (flag consommé au 1er affichage).
+  await page.reload({ waitUntil: "load", timeout: 60000 })
+  await page.waitForTimeout(3000)
+  const st2 = await page.evaluate(() => ({
+    passEnd: localStorage.getItem("sg_premium_pass_end"),
+    premium: localStorage.getItem("sg_premium"),
+  }))
+  expect(Number(st2.passEnd), "le pass doit survivre à l'actualisation").toBeGreaterThan(Date.now())
+  await assertNoSplash(page)
+})
+
+test("(c) retour Mollie NON vérifié : aucun droit accordé + redirection payment_failed", async ({ page }) => {
+  const paymentId = "test-mollie-unpaid-" + Date.now().toString(36)
+  let statusCalls = 0
+
+  await page.addInitScript(({ pid }: { pid: string }) => {
+    try {
+      if (window.location.search.includes("mollie_return=1")) {
+        const ctx = { paymentId: pid, email: "test-unpaid@example.com", pass: "p30", days: 30, plan: "p30" }
+        sessionStorage.setItem("sg_mollie_pending", JSON.stringify(ctx))
+        localStorage.setItem("sg_mollie_pending", JSON.stringify(ctx))
+      }
+    } catch (_) {}
+  }, { pid: paymentId })
+
+  // Le serveur répond `pending` (jamais payé) : l'app ne doit accorder AUCUN droit,
+  // même si l'URL prétend revenir de Mollie (?mollie_return=1).
+  await page.route("**/api/mollie.php", async (route) => {
+    const body = route.request().postData() || ""
+    if (body.includes("payment_status")) {
+      statusCalls++
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ paid: false, status: "pending", terminal: false }),
+      })
+    } else {
+      await route.continue()
+    }
+  })
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(BASE_URL + "/?mollie_return=1", { waitUntil: "load", timeout: 60000 })
+
+  // 3 tentatives de vérification (2 s d'espace) puis redirection d'échec.
+  await expect.poll(() => page.url(), { timeout: 30000 }).toContain("payment_failed=1")
+  expect(statusCalls, "le retour doit avoir interrogé payment_status").toBeGreaterThan(0)
+
+  const st = await page.evaluate(() => ({
+    premium: localStorage.getItem("sg_premium"),
+    passEnd: localStorage.getItem("sg_premium_pass_end"),
+    welcome: localStorage.getItem("sg_premium_welcome"),
+  }))
+  expect(st.premium, "un retour non payé ne pose jamais sg_premium").toBeNull()
+  expect(st.passEnd, "un retour non payé ne pose jamais sg_premium_pass_end").toBeNull()
+  expect(st.welcome, "un retour non payé ne pose jamais sg_premium_welcome").toBeNull()
+  await assertNoSplash(page)
+})
+
+test("(d) paramètres d'URL falsifiés : aucun droit accordé", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(BASE_URL + "/?premium=1&success=1&session_id=fake&pass=p30&paywall=0", { waitUntil: "load", timeout: 60000 })
+  await page.waitForTimeout(4000)
+  await dismissCookieBanner(page)
+  await assertNoSplash(page)
+  const st = await premiumState(page)
+  expect(st.sgPremium, "?premium=1&success=1 ne doit rien accorder").toBeNull()
+  expect(st.passEnd, "?session_id=fake ne doit rien accorder").toBeNull()
+  expect(st.welcome, "aucun accueil premium sur paramètres falsifiés").toBeNull()
 })
