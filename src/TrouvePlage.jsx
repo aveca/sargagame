@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { beachPageUrl } from './lib/slug-resolver.js'
 import { getBeachRecommendation, matchesRegion } from './lib/trouve-plage-recommendation.js'
+import { formatObservationTimestamp } from './lib/format-freshness.mjs'
 import './TrouvePlage.css'
 
 const COPY = {
@@ -110,15 +111,14 @@ function localeFor(lang) {
   return lang === 'es' ? 'es-MX' : lang === 'en' ? 'en-US' : 'fr-FR'
 }
 
-function formattedObservation(observationMs, lang, timezone) {
+function formattedObservation(observationMs, lang) {
   if (!Number.isFinite(observationMs)) return null
-  const options = { dateStyle: 'medium', timeStyle: 'short' }
-  try {
-    if (timezone) options.timeZone = timezone
-    return new Intl.DateTimeFormat(localeFor(lang), options).format(new Date(observationMs))
-  } catch (_) {
-    return new Intl.DateTimeFormat(localeFor(lang), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(observationMs))
-  }
+  // UTC explicite + suffixe « UTC » (contrat formatObservationTimestamp) :
+  // l'heure locale du visiteur, sans fuseau, faisait diverger « 12:00 UTC »
+  // (pages statiques) et « 08:00 » (cette vue) pour la même observation.
+  // Le fuseau de la région n'est plus utilisé ici : l'affichage est cohérent
+  // avec le reste de l'app (libellé « Dernière observation satellite »).
+  return formatObservationTimestamp(observationMs, lang)
 }
 
 function withinRegionBounds(position, region) {
@@ -222,7 +222,7 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
     return Number.isFinite(value) ? value : null
   }, [observationAt])
   const ageHours = observationMs == null ? null : (Date.now() - observationMs) / 3600000
-  const observationDate = formattedObservation(observationMs, lang, region && region.timezone)
+  const observationDate = formattedObservation(observationMs, lang)
   const freshnessLabel = ageHours == null ? null
     : ageHours < 1 ? t.freshnessMinutes(Math.max(1, Math.round(ageHours * 60)))
       : t.freshnessHours(Math.round(ageHours))

@@ -51,13 +51,27 @@ assert.match(miami, /2026/)
 assert.doesNotMatch(miami, /219/)
 assert.doesNotMatch(miami, /Martinique/)
 
-for (const id of ['rivieramaya', 'puntacana', 'tulum']) {
+for (const id of ['rivieramaya', 'tulum']) {
   const html = buildOffersPage(regions[id], iso)
   assert.match(html, /lang="es"/, id)
   assert.match(html, /\$8\.99/, id)
   assert.match(html, /data-sg-lead/, id)
   assert.doesNotMatch(html, /Prévisions sargasses Martinique/, id)
   assert.doesNotMatch(html, /219/, id)
+}
+
+// Punta Cana : le site est en anglais, sa page /offres/ aussi (Agent D,
+// 2026-12-07 — correction de la consigne propriétaire qui la mettait en
+// espagnol ; voir offerLang dans scripts/lib/commercial-catalog.cjs).
+{
+  const html = buildOffersPage(regions.puntacana, iso)
+  assert.match(html, /lang="en"/, 'puntacana')
+  assert.match(html, /Offers for Punta Cana/, 'puntacana')
+  assert.doesNotMatch(html, /Ofertas para Punta Cana|Elegir este pase/, 'puntacana')
+  assert.match(html, /\$8\.99/, 'puntacana')
+  assert.match(html, /data-sg-lead/, 'puntacana')
+  assert.doesNotMatch(html, /Prévisions sargasses Martinique/, 'puntacana')
+  assert.doesNotMatch(html, /219/, 'puntacana')
 }
 
 const home = injectFirstPaint('<div id="root"><div id="sg-boot"></div><noscript><h1>old</h1></noscript></div>', regions.florida, iso)

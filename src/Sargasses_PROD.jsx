@@ -10,7 +10,7 @@ import {computeScore as _computeBeachScore} from "./lib/score.js"
 import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { getCanonicalSlug, beachPageUrl } from "./lib/slug-resolver.js"
 import { legalHref, legalLinks } from "./lib/legal-links.js"
-import { isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours, satelliteFreshnessStatus, satelliteVerdictFreshness } from "./lib/format-freshness.mjs"
+import { formatObservationTimestamp, isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours, satelliteFreshnessStatus, satelliteVerdictFreshness } from "./lib/format-freshness.mjs"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // ⚠️ NE PAS réimporter PassOffer ici : l'import était MORT (aucun `<PassOffer` dans
@@ -9672,9 +9672,12 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
   // la scène — JAMAIS de rAF/var pilotée (un rAF throttlé rendrait la scène
   // invisible). reduced-motion = état final statique (cf. <style>).
   const upd=(()=>{try{
-    // Heure affichee = observation satellite UNIQUEMENT (jamais updatedAt = republication).
+    // Heure affichée = observation satellite UNIQUEMENT (jamais updatedAt = republication).
+    // UTC explicite + suffixe « UTC » (contrat formatObservationTimestamp) : l'heure
+    // locale du visiteur, sans fuseau, faisait diverger « 12:00 UTC » et « 08:00 »
+    // pour la même observation. Vide si pas d'horodatage (comportement inchangé).
     const ts=sargData?.erddapTimestamp
-    return ts?new Date(ts).toLocaleTimeString(lang==="fr"?"fr-FR":lang==="es"?"es-MX":"en-US",{hour:"2-digit",minute:"2-digit"}):""
+    return ts?formatObservationTimestamp(ts,lang):""
   }catch(_){return""}})()
   // Gate 12h anti-fake-LIVE (contrat produit) : seule l'observation satellite prouve la fraîcheur.
   const updFresh=isSatelliteFresh12h(sargData)
@@ -10205,9 +10208,12 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
     return parts.join(" · ")
   })()
   const upd=(()=>{try{
-    // Heure affichee = observation satellite UNIQUEMENT (jamais updatedAt = republication).
+    // Heure affichée = observation satellite UNIQUEMENT (jamais updatedAt = republication).
+    // UTC explicite + suffixe « UTC » (contrat formatObservationTimestamp) : l'heure
+    // locale du visiteur, sans fuseau, faisait diverger « 12:00 UTC » et « 08:00 »
+    // pour la même observation. Vide si pas d'horodatage (comportement inchangé).
     const ts=sargData?.erddapTimestamp
-    return ts?new Date(ts).toLocaleTimeString(lang==="fr"?"fr-FR":lang==="es"?"es-MX":"en-US",{hour:"2-digit",minute:"2-digit"}):""
+    return ts?formatObservationTimestamp(ts,lang):""
   }catch(_){return""}})()
   // Gate 12h anti-fake-LIVE (contrat produit) : seule l'observation satellite prouve la fraîcheur.
   const updFresh=isSatelliteFresh12h(sargData)
@@ -12471,7 +12477,20 @@ export default function App(){
   // Pathname-gated : /previsions/ affiche la landing par défaut ; override ?prev_az=1/0.
   // (Avant ce correctif, isPrevisions était calculé mais jamais utilisé : /previsions/
   // retombait sur la carte brute pour tout visiteur sans ?prev_az=1.)
-  const isPrevisions=(()=>{try{return /^\/previsions\/?$/.test(window.location.pathname)||/^\/_gp\/previsions\/?$/.test(window.location.pathname)}catch(_){return false}})()
+  // Prévisions des nouvelles régions : chaque domaine a son slug propre (primaire +
+  // secondaire), défini dans regions/seo-content/<id>[.<lang>].json — par ex.
+  // /sargassum-forecast/ (Floride, Punta Cana), /pronostico-sargazo/ (Cancún),
+  // /pronostico-sargazo-tulum/ (Tulum). Sans cette table, ces URL montaient la
+  // carte d'accueil au lieu de la landing prévisions (audit 2026-12-07).
+  // Parité verrouillée par tests/unit/previsions-regional-paths.test.cjs : un
+  // slug renommé côté SEO doit l'être ici.
+  const REGIONAL_FORECAST_PATHS=IS_NEW_REGION?{
+    florida:["/sargassum-forecast/","/es/pronostico-sargazo/"],
+    puntacana:["/sargassum-forecast/","/es/pronostico-sargazo/"],
+    rivieramaya:["/pronostico-sargazo/","/en/sargassum-forecast/"],
+    tulum:["/pronostico-sargazo-tulum/","/en/sargassum-forecast-tulum/"],
+  }[REGION.id]||[]:[]
+  const isPrevisions=(()=>{try{const p=window.location.pathname.replace(/\/$/,"")||"/";return p==="/previsions"||p==="/_gp/previsions"||REGIONAL_FORECAST_PATHS.some(x=>x.replace(/\/$/,"")===p)}catch(_){return false}})()
   const[prevAZ]=useState(()=>{try{const q=window.location.search;if(/[?&]prev_az=1/.test(q))return true;if(/[?&]prev_az=0/.test(q))return false;return isPrevisions}catch(_){return false}})
   const[showPrevLanding,setShowPrevLanding]=useState(prevAZ)
   const[prevExiting,setPrevExiting]=useState(false)
