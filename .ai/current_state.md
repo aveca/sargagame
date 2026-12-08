@@ -1,4 +1,54 @@
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · H5/H6 : rail Header MORT en mode world (P0, 6 domaines) — contrôles migrés dans la chrome carte + pill fraîcheur dé-rognée (PR #1649, empilée sur #1648)
+
+### Travail effectué
+- **Résumé 1 ligne** : la racine `WorldMapView` (fixed z1020 opaque) peignait PAR-DESSUS les wrappers z700 du Header et de la recherche basse ⇒ les 8 contrôles du rail (home, MQ/GP, pill Copernicus, cloche, compte, thème, langue) étaient invisibles et incliquables pour 100 % des visiteurs ; en mode world les wrappers sont masqués et les contrôles manquants sont rendus dans la chrome carte (segment îles + stickers thème/langue), rollback `?mapchrome=0`.
+- **Détails** :
+  - Découverte : la vérification H5 (géométrie seule : pill non rognée, `lblClipped=false`) était HONNÊTE mais insuffisante — la sonde de clics réels a prouvé que la pill, et tout le rail, ne recevaient AUCUN clic, AVANT comme APRÈS H5, en local ET en production (6 domaines, mobile 390 + desktop 1440, 12/12 mesures : `elementFromPoint` = span/div/input/svg de la couche carte ; clics Playwright en timeout). Capture prod : la barre haute visible (« MESURE SATELLITE » + recherche) est celle de la carte ; le rail est dessous, fond carte opaque.
+  - Cause racine : migration ArchipelView → WorldMapView (défaut `map_world=world`, l.12742) — seuls cloche+compte avaient été dupliqués dans la chrome carte (`.sg-mapnav`, commentaire l.236 qui admet le pattern « Header sous la chrome fixed → invisible ») ; les 5 autres contrôles n'avaient aucun équivalent visible (`altIsland=[]`, `altLang=[]` mesurés). Le commentaire « hors rootMode le Header réel est visible au-dessus » est mort : `navWorld=true` constant (l.12562) ⇒ rootMode toujours vrai quand la carte est montée.
+  - Correctif H6 : `worldMapLive` (showArchipel + monde + hors view3d) masque les wrappers Header (l.14572) et recherche basse (l.14633) via `display:none` (plus de focusables invisibles au Tab) ; props transmises à `LazyWorldMapView` (onIslandChange même handler que le rail hors nouvelles régions, onLangToggle=toggleLang, langNext même formule que le rail, onThemeToggle=toggleTheme) ; rendus gatés `rootMode && prop` : segment MQ/GP à gauche de la rangée cluster (même top inset+62, cibles 44px, `aria-pressed`, track `sg_island_switch` conservé), stickers thème + langue dans le cluster. Thème masqué ≤360px par CSS (chevauchement segment mesuré ~8px à 320px).
+  - BUG PROPRE TROUVÉ À LA CAPTURE ET CORRIGÉ : l'or de l'île active ne s'affichait pas (fond inline strippé par le skin `.sg-onink-scope button{background:unset!important}`) → `.sg-mapisl` triple-classe `!important` (+ verrou §9).
+  - Correctif H5 conservé tel quel (pill `.sg-live` hors flux du rail, doublon compte ≤360px, réserve 52px supprimée) : effet visible dans les VUES SANS CARTE où le Header reste rendu ; en mode world la fraîcheur est portée par la pill carte. Portée énoncée honnêtement dans la PR — H5 seul n'avait aucun effet visible en mode world.
+  - Mode contrôle `?map_world=0` : même cause racine — l'`ArchipelView` INTERNE (`Sargasses_PROD.jsx` l.11574) est `position:fixed;inset:0;zIndex:1006` fond opaque, donc au-dessus du rail z700 (mesuré : clics bloqués, carte guide sur la bande haute). Préexistant, inchangé par cette PR → opportunité O12. (Correction du diagnostic initial : `src/ArchipelView.jsx`, stub de 100 lignes sans `return`, n'est importé NULLE PART — code mort inerte, piège à confusion, pas la cause.)
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — `MAPCHROME_OFF`/`worldMapLive`, masquage wrappers Header + recherche basse en mode world, props H6 vers `LazyWorldMapView`, classe `sg-util-acct` (H5)
+- `src/WorldMapView.jsx` — props `onIslandChange/onLangToggle/langNext/theme/onThemeToggle`, gardes `showMapIsland/showMapLang/showMapTheme`, segment îles `.sg-mapisl`, stickers thème/langue du cluster
+- `src/app-runtime.css` — pill `.sg-live` hors flux + doublon compte ≤360px (H5) ; `.sg-mapisl[aria-pressed=true]` or forcé + `.sg-mapnav-theme` masqué ≤360px (H6)
+- `index.html` — réserve `padding-right:52px` morte supprimée (H5)
+- `tests/unit/rendered-dom-h1.test.cjs` — §8 (H5) + §9 (H6 : masquage, props, parité track, media thème, or île active), mutations testées ×2
+
+### Tests réalisés
+- [x] node scripts/run-tests.cjs → 239/239 OK (1re passe : 238/239 — mon commentaire JSX dans une balise cassait esbuild, corrigé et re-vérifié ; passe finale après retouche segment : 239/239)
+- [x] builds ×3 exit 0 (MQ/FL/TUL, env VITE_REGION) + restauration fichiers de données après chaque build
+- [x] check-bundle-budget.cjs → MQ 209,7 / FL 209,4 / TUL 208,9 Ko gzip ≤ 210 Ko
+- [x] ux-smoke.mjs (preview 4173, build MQ) → FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[], H1 home=1
+- [x] git diff --check → exit 0
+- [x] Navigateur réel (builds locaux, clics Playwright RÉELS) : MQ 320/360/390/430+1440 — headerDisp=none, panneau bas absent, segment présent MQ=true, overlaps=[], overflowX=0, h1=1, 0 erreur JS ; clic thème Dark→Light ✓ ; clic langue EN→ES ✓ ; clic GP → aria-pressed bascule + titre « Guadeloupe needs checking » ✓. FL : segment absent ✓, langNext=ES→EN ✓. TUL : segment absent ✓, langNext=EN→ES ✓. Rollback ?mapchrome=0 (×3 régions) : headerDisp=block, segment absent ✓
+- [x] Mutations §9 : worldMapLive sans `!view3d` → échec attendu ; media thème 360→900px → échec attendu ; fichiers restaurés, test repassé vert
+- [ ] php -l : aucun `.php` touché (N/A)
+
+### Problèmes restants
+- [ ] O12 : rail mort aussi en mode contrôle (ArchipelView interne fixed z1006 opaque, `Sargasses_PROD.jsx` l.11574) + pill « prochaine plage » z710 (`nextSuggestion`) sous la carte en mode world + stub mort `src/ArchipelView.jsx` jamais importé à retirer — même famille, cycle dédié — sévérité moyenne (contrôle = rollback path)
+- [ ] O8 : double `<h1>` applicatif sur `/alertes/` (panneau Veilleur) — préexistant — sévérité basse
+- [ ] O3 : cibles tactiles < 44 px restantes (liens inline exemptés WCAG triés ; footer/hero/nav en file) — sévérité moyenne
+- [ ] O6/O7 : maillage interne homes EN/ES ; pages `/en/*` `/es/*` du domaine MQ sans SSR éditorial — sévérité basse (SEO)
+- [ ] O9 : `erddapTimestamp` stagnant sous SLA 900 min (cause amont, pipeline vert) — sévérité haute (honnêteté fraîcheur), hors code front
+- [ ] Barre haute carte serrée à 320px (pill fraîcheur 243px + recherche compressée) — préexistant, inchangé
+
+### Prochaine action recommandée
+1. Revue/merge fondateur PR #1649 (HUMAN_GATE) + les PRs #1644/#1646/#1647/#1648 — Rôle : fondateur
+2. O12 : appliquer le même traitement au mode contrôle (masquer le rail sous l'ArchipelView interne z1006 + migrer ses contrôles dans sa chrome, OU retirer proprement le chemin `?map_world=0`), réparer `nextSuggestion` z710, retirer le stub mort `src/ArchipelView.jsx` — Rôle : coding
+3. O9 : diagnostiquer la stagnation `erddapTimestamp` (pipeline daily-copernicus vert mais observation figée) — Rôle : data
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-TOUCH-TARGETS-20261207`
+- PR : #1649 (base `agent/coding/SARG-8H-EDITORIAL-SSR-20261206`)
+- Commit code : `ce2acdc893b4c58cd461acdd0062772d7af742df`
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · H4 : 44 pages éditoriales SSR rendaient la HOME — article remonté (PR à créer, empilée sur #1647)
+  - CI rejouée sur le SHA head final 79df37817 : `test-frontend` ✓, perf ✓, lighthouse-report ✓ (runs 47750906402 + 47750934633) — preuve jointée en commentaire sur PR #1648.
 
 ### Travail effectué
 - **Résumé 1 ligne** : toute page éditoriale SSR livrée dans un `<noscript>` HORS `#root` était invisible pour l'utilisateur JavaScript — React remplaçait `#root` et montait la HOME ; le contenu est désormais remonté tel quel (zéro copie inventée), avec kill-switch `?ssrart=0`.

@@ -1,3 +1,21 @@
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 H5/H6 : rail Header mort en mode world (P0) — contrôles migrés dans la chrome carte, pill fraîcheur dé-rognée (PR #1649, empilée sur #1648)
+
+### DÉFAUT P0 MESURÉ EN PRODUCTION (6 domaines, clics réels Playwright, mobile 390 + desktop 1440)
+La racine `WorldMapView` (`fixed`, `zIndex:1020`, fond opaque) se peint **par-dessus** les wrappers z700 du Header et de la recherche basse : les 8 contrôles du rail (Accueil, MQ, GP, pill fraîcheur Copernicus, cloche, compte, thème, langue) étaient **invisibles ET incliquables** — clics réels en timeout, `elementFromPoint` = éléments de la carte, 12/12 mesures (6 domaines × 2 viewports). Seuls cloche+compte avaient un doublon visible (`.sg-mapnav`, migration partielle documentée l.236 de `WorldMapView.jsx`) ; segment îles, langue et thème n'avaient **aucun** chemin alternatif (sondes `altIsland=[]`/`altLang=[]`). Bonus a11y : contrôles focusables invisibles au Tab.
+
+### CAUSE RACINE
+Migration ArchipelView → WorldMapView par défaut (`map_world=world`) : le shell continue de rendre sa chrome z700 (conçue pour ArchipelView) sous une carte opaque z1020 qui possède déjà la sienne. Le commentaire « hors rootMode le Header réel est visible au-dessus » est mort (`navWorld=true` constant ⇒ `rootMode` toujours vrai quand la carte est montée).
+
+### CORRECTIF
+- En mode world (`worldMapLive` = showArchipel + monde + hors view3d) : wrappers Header et recherche basse masqués (`display:none`), props transmises à `LazyWorldMapView` (mêmes handlers que le rail : île, langue, thème ; `langNext` = même formule que le rail), rendus gatés `rootMode && prop` dans la chrome carte : segment MQ/GP (44px, `aria-pressed`, track `sg_island_switch`, or actif re-forcé `.sg-mapisl` triple-classe car le skin `.sg-onink-scope` strippe le fond inline des boutons — trouvé à la capture), stickers thème/langue dans le cluster (thème masqué ≤360px : chevauchement mesuré à 320px).
+- H5 conservé : pill `.sg-live` hors flux, doublon compte ≤360px, réserve 52px morte supprimée — effet visible dans les vues sans carte (portée énoncée honnêtement : H5 seul n'avait aucun effet visible en mode world).
+- Rollback `?mapchrome=0` → état antérieur exact, vérifié au navigateur sur 3 régions.
+
+### PREUVE APRÈS (navigateur réel, builds locaux MQ/FL/TUL, clics réels)
+MQ 320/360/390/430/1440 : `headerDisp=none`, segment présent (`MQ=true`), `overlaps=[]`, `overflowX=0`, `h1=1`, 0 erreur JS ; clic GP → titre « Guadeloupe needs checking » ; clic langue EN→ES ; clic thème Dark→Light. FL : segment absent, langue ES→EN. TUL : segment absent, langue EN→ES. Gate : tests 239/239 · builds ×3 exit 0 · budgets 209,7/209,4/208,9 ≤ 210 Ko · ux-smoke 4 tokens · `git diff --check` exit 0 · verrous §8+§9 mutations testées. Reste : merge fondateur (HUMAN_GATE). Opportunité O12 ouverte : rail également mort en mode contrôle (ArchipelView interne fixed z1006 opaque) + pill `nextSuggestion` z710 sous la carte en mode world + stub mort `src/ArchipelView.jsx` jamais importé.
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 H4 : 44 pages éditoriales SSR rendaient la HOME — l'article du `<noscript>` hors `#root` est monté (PR #1648, empilée sur #1647)
 
 ### DÉFAUT P0 MESURÉ EN PRODUCTION (6 domaines, 53 routes, Playwright Chromium 390×844 UA iPhone, réseau réel)

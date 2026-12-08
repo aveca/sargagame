@@ -287,6 +287,16 @@ html.sg-standalone .sheet{bottom:calc(100dvh - var(--sg-vh,100dvh));padding-bott
   border:2.5px solid #0B2230 !important;border-radius:12px !important;box-shadow:3px 3px 0 #0B2230 !important}
 .sg-mapnav.sg-mapnav.sg-mapnav svg{stroke:#0B2230 !important}
 .sg-mapnav.sg-mapnav.sg-mapnav:active{box-shadow:0 0 0 #0B2230 !important;transform:translate(3px,3px)}
+/* SARG-8H-H6 : état actif du segment îles carte — le skin .sg-onink-scope
+   strippe le fond inline des <button> (background:unset!important) ⇒ l'or de
+   l'île active doit être re-forcé en triple-classe (même recette que
+   .sg-mapnav), sinon aucun retour visuel pour l'utilisateur voyant. */
+.sg-mapisl.sg-mapisl.sg-mapisl[aria-pressed="true"]{background:#FFC72C!important}
+/* SARG-8H-H6 : à ≤360px, le sticker THÈME du cluster carte s'efface — à 320px,
+   segment îles (~93px à gauche) + 4 stickers (203px à droite) se chevauchaient
+   de ~8px. La langue et les îles (fonctionnels) restent ; le thème (cosmétique)
+   reste accessible ≥390px. Rollback : supprimer ce bloc. */
+@media(max-width:360px){.sg-mapnav-theme{display:none!important}}
 /* FAB stack — pictos SVG ink, recette comic */
 .sg-fab svg{width:24px;height:24px;display:block}
 /* Le picto Veilleur des FABs a des strokes clairs (teal/or/papier) qui n'ont de
@@ -310,7 +320,47 @@ button.sg-fab,.sg-fab[role],.theme-comic .sg-fab,.theme-soft .sg-fab,.theme-mang
   .sg-seg.sg-seg-home{width:44px}
   .sg-iso button{padding:0 8px!important}
   .sg-live .sg-live-age{display:none}
+  /* SARG-8H-H5 (b) : doublon compte retiré du rail. Le rail débordait déjà de 20px
+     SANS la pill (home 44 + iso 76 + util 180 + gaps = 308 > 288 utiles à 320px) → le
+     dernier bouton de .sg-util (langue, mesuré right=348 sur viewport 320) sortait de
+     l'écran. On retire donc le bouton COMPTE, DOUBLON EXACT du cluster .sg-mapnav rendu
+     6px plus bas (même prop `onAccess`, même destination openAccount/openAccessCheck) :
+     le contrôle reste atteignable, rien n'est perdu. La cloche reste au rail (le cluster
+     peut la masquer quand `onEnableNotif` est absent). Rollback : supprimer cette ligne. */
+  .sg-util .sg-util-acct{display:none}
 }
+
+/* ═══ SARG-8H-H5 (2026-12-07) — PILL FRAÎCHEUR ROGNÉE, TOUTES LARGEURS (P0 confiance) ═══
+   DÉFAUT (prod, 6 domaines) : `.sg-live` était le SEUL enfant du rail sans
+   `flex-shrink:0` (`.sg-seg{flex-shrink:0}` l.189 pour tous les autres) ET portait
+   `min-width:0` → il absorbait À LUI SEUL tout le débordement du rail et son label
+   `white-space:nowrap` (130px) était rogné par son propre `overflow:hidden`.
+   Le signal de fraîcheur PRIMAIRE (« Observation du jour » / « vérification en cours »,
+   teal, lien vers la source Copernicus) se réduisait donc à un point + un mot :
+   le seul repère qui dit à l'utilisateur si la carte est à jour devenait muet.
+     · mobile 320/360 : pill écrasée à 22px, rail scrollWidth 334 > clientWidth 288,
+       `.sg-util` peignait jusqu'à x=350 hors d'un viewport 320 (preuve prod : 6 domaines).
+     · desktop ≥1024 : chrome plafonnée à 460px (Sargasses_PROD.jsx l.14563) →
+       home 44 + iso 99 + util 180 + gaps = 335, reste 119px pour une pill qui en
+       demande 170 → scrollWidth 170 vs clientWidth 115, label coupé aux 4 largeurs
+       testées (1024/1280/1440/1920).
+
+   CORRECTION : la pill quitte le flux du rail et occupe la moitié GAUCHE VIDE de la
+   rangée du cluster `.sg-mapnav` (notif + compte, collés à droite : x=207..304 à 320px,
+   x=1327..1424 à 1440px). Cette zone est libre par construction : `<Header>` n'est monté
+   qu'à UN endroit (Sargasses_PROD.jsx l.14565) et cohabite TOUJOURS avec le cluster
+   (WorldMapView l.1854), dont `top:inset+62` le place juste sous le rail (y=12..56) sans
+   jamais le chevaucher ; le bloc titre carte, lui, démarre à y=112 (`58+54`, l.1887).
+   La pill sortant du flux, la hauteur du rail est inchangée → `--sg-header-offset:108px`
+   (index.html l.113/178) reste juste, la carte ne bouge pas, le cluster ne bouge pas.
+   Rollback : supprimer la règle (a) ci-dessous (la pill revient dans le rail, telle
+   qu'avant, rognage inclus — c'est l'état d'origine). */
+  /* (a) pill hors flux, à gauche de la rangée cluster. top:50px relatif au rail
+         (position:relative l.186) → y=12+50=62 = rangée du cluster ; left:0 → bord
+         gauche du chrome. flex:0 0 auto + max-width:none : plus AUCUNE raison de
+         rétrécir, dot + label (130px) + âge satellitaire s'affichent en entier. */
+  .sg-rail .sg-live{position:absolute;left:0;top:50px;height:44px;flex:0 0 auto;
+    min-width:0;max-width:none;z-index:101}
 
 /* ═══ MODALS SECONDAIRES « SUR FOND SOMBRE » (bible 22/06) ═══
    Surfaces dark plein-écran (Assistant / Comprendre / Solutions / Journal) :
