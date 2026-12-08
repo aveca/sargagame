@@ -13,7 +13,7 @@ par plage pour voyageurs (B2C) et hôteliers (B2B), 6 domaines/régions configur
 - le funnel utilisateur (carte → verdict → paywall → paiement)
 - les paiements (Mollie on-site, Stripe legacy lecture seule)
 - la donnée scientifique (ERDDAP-live, forecast, confidence)
-- les performances mobiles (budget gzip eager ≤ 210 Ko)
+- les performances mobiles (budget bundle levé 2026-12-08 — garde-fou 1024 Ko, voir § Décisions fondatrices)
 - la confiance utilisateur (moat = honnêteté, `/fiabilite/`)
 
 ## Règle fondamentale
@@ -29,6 +29,20 @@ Le reste se lit par grep si pertinent, jamais en entier : `CLAUDE.md`
 (doctrine), `.ai/current_state.md` (3 946 lignes), `.ai/tasks.md`,
 `.ai/bugs.md`. Toute entrée ajoutée à `current_state.md` / `tasks.md` fait
 ≤ 10 lignes (détail = lien PR/commit).
+
+## Décisions fondatrices — budget + SLA (2026-12-07 / 2026-12-08)
+
+Ces deux décisions du fondateur remplacent les anciennes règles (plafond 210 Ko, SLA fixe 900 min) comme contrat. Le code du gate 900 min, lui, n'a pas encore changé — voir la note de transition ci-dessous.
+
+### Budget bundle levé (2026-12-08)
+
+Le plafond 210 Ko est **levé** (« osef du budget de performance », fondateur 2026-12-08 00:09 -04). `scripts/check-bundle-budget.cjs` garde un défaut de **1024 Ko** comme garde-fou contre un gonflement absurde du chemin critique — pas une contrainte produit. Dépassement ≤ 5 % au-dessus du défaut = avertissement (justification obligatoire dans la PR) ; au-delà = échec. `BUNDLE_BUDGET_KB` reste surchargeable en env.
+
+### SLA cadence-aware (approuvé 2026-12-07, deadline 08:00Z)
+
+Le SLA fixe de 900 min est remplacé comme contrat par le **SLA cadence-aware**, défini exactement par `evaluatePublicationCadence` (`scripts/lib/publication-cadence.cjs`) : NOAA AOML publie **un composite AFAI par jour, libellé (N−1)T12:00:00Z** ; ce libellé doit être en ligne au plus tard à **08:00Z le jour N** (label + 20 h = 1200 min, `PUBLICATION_DEADLINE_MINUTES`). Le label exigible (`latestDueLabel`) est le plus récent libellé 12:00Z dont la deadline (label + 1200 min) est passée (jour J puis J−1) ; si aucun label n'est encore exigible → `PENDING` (fenêtre d'atterrissage, aucune alerte avant 08:00Z) ; si `floor((latestDueLabel − erddapTimestamp) / 1 jour) ≥ 1` → `PUBLICATION_OVERDUE` (au moins une publication quotidienne attendue manque) ; sinon `ON_CADENCE`. Horodatage invalide, manquant ou futur → `UNKNOWN`. Seuil public `stale` **inchangé : 36 h / 2160 min** (`PUBLIC_STALE_MINUTES`).
+
+**Transition : le gate 900 min reste dans le code** (`MAX_AGE_MINUTES = 900`, `scripts/autopilot/check-predeploy-satellite-freshness.cjs`) **tant que le gate cadence-aware n'est pas implémenté** — le contrat a changé, le code du gate pas encore. Ne pas présenter un dépassement structurel de 900 min (nuit, ~03:00Z → atterrissage) comme un incident : c'est la cadence de la source.
 
 ## Mode opératoire
 
@@ -49,7 +63,7 @@ Tu :
 | Inventer des données | Le moat = honnêteté. Fausses données = mort du produit |
 | Remplacer une source scientifique | ERDDAP = source unique, jamais remplacée |
 | Casser le pipeline paiement | Mollie = caisse active. Aucun test sans approval |
-| Ajouter une dépendance inutile | Budget bundle ≤ 210 Ko eager gzip |
+| Ajouter une dépendance inutile | Budget bundle levé — garde-fou 1024 Ko eager gzip (décision fondateur 2026-12-08) |
 | Créer un nouvel état serveur hors Supabase | Apps Script = bloquant (clasp push = fondateur mobile) |
 | Push sans passer le Gate de ship | Build + smoke + PHP lint = obligatoire |
 | Demander la permission de merger | Règle permanente 2026-12-07 18:01 + 18:38 : merge/deploy automatiques quand tests + CI verts sur le SHA exact, rollback possible ; seule exception : HumanGate, validation fondateur à chaque fois. Ne jamais demander pour le reste. |
@@ -61,7 +75,7 @@ Une tâche est terminée **uniquement** si :
 - [ ] Code compilable (`npm run build` exit 0)
 - [ ] PHP syntaxe OK (`php -l` sur chaque `.php` touché)
 - [ ] Smoke UX passant (4 tokens `FUNNEL_REACHED`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`)
-- [ ] Budget bundle ≤ 210 Ko (`check-bundle-budget.cjs` exit 0)
+- [ ] Budget bundle ≤ 1024 Ko — garde-fou (`check-bundle-budget.cjs` exit 0 ; plafond 210 Ko levé 2026-12-08)
 - [ ] Aucune régression non intentionnelle (grep patterns critiques)
 - [ ] Rollback documenté (`?flag=0` pour tout ajout conversion/UI à risque ;
       `git revert` documenté dans la PR suffit sinon)
@@ -251,7 +265,7 @@ php -l <fichiers php>
 npm run build
 
 # 2. Bundle budget
-node scripts/check-bundle-budget.cjs  # ≤ 210 Ko gzip eager
+node scripts/check-bundle-budget.cjs  # ≤ 1024 Ko gzip eager (garde-fou)
 
 # 3. Smoke funnel (sur build prod via vite preview)
 node scripts/ux-smoke.mjs
@@ -336,7 +350,7 @@ Format d'aide (optionnel, anciennement `.ai/handoff-template.md`) :
 
 ### Tests réalisés
 - [ ] npm run build → exit 0
-- [ ] check-bundle-budget → ≤ 210 Ko
+- [ ] check-bundle-budget → ≤ 1024 Ko (garde-fou)
 - [ ] php -l → OK
 - [ ] ux-smoke → 4 tokens OK
 - [ ] playwright test → <résultat>
