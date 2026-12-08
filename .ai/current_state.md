@@ -1,3 +1,10 @@
+## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-1117-METADATA (#1616) — double lecture concordante avant publication Pages
+
+- **Fait** : `prepare-pages-code-only-payload` lit désormais la normale **puis** la cache-bustée (`_sg_verify`, no-store) ; signatures de données divergentes, HTTP non-2xx ou JSON invalide = échec sans écriture ; la cache-bustée concordante sert de base (seuls `dataAgeMinutes`/`stale` peuvent différer). Prouvé : test unitaire 14 assertions (mutation testée) + double lecture live concordante MQ/Florida (âge réel 1070 min, `stale=false` correct <2160). Suite 252/252. Détail : PR du cycle.
+- **Reste** : merge si CI verte (règle permanente) ; #1117 reste ouvert pour le reliquat (dérive metadata entre déploiements ≤~6 h, post-deploy strict 900 assumé par Muse).
+
+---
+
 ## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · CLÔTURE session — relais Muse
 
 - **Livré et mergé cette session** : #1670 ux-daily chemin (ferme #1143), #1677 verdict daté (déployé, post-deploy fraîcheur fail-closed), #1667 superviseur/parser (script seul, suppression workflow upstream acceptée), #1690 gate datetime (déploiements débloqués, empreinte `7c825beb`).
