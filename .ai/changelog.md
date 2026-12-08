@@ -156,6 +156,24 @@ Sondage du **JS réellement servi** par les 6 domaines : le bundle de prod ne co
 
 ---
 
+## 2026-12-07 - coding_agent (OpenCode) · SARG-REAL-EXECUTION-20261207 AroundMe : le flag explicite prime sur le bandeau hero (PR indépendante sur main)
+
+### DÉFAUT MESURÉ (prod, navigateur réel, MQ 390×844)
+Avec `?world_around_me=1`, le panneau AroundMe est monté au-dessus de la carte (z1021) mais son bouton « Me localiser » est intercepté par le CTA du bandeau hero (`.hh-go`, z1425) : `elementFromPoint` au centre du bouton = élément du hero, `hitSelf=false`. Le correctif d'origine de BUG-2026-014 (passer le panneau au-dessus de la carte) avait été appliqué ; la promotion du hero en bandeau (BUG-2026-021 voie 2, 2026-12-02) a réintroduit la même interception une couche plus haut. Après fermeture manuelle du hero, le même bouton devient frappable (hitSelf=true) — la fonctionnalité n'était pas cassée, elle était enterrée.
+
+### CORRECTIF
+Une précédence dans la dérivation `homeHeroV2` (`src/Sargasses_PROD.jsx`) : `world_around_me=1` rend `"control"` avant le forçage `homeherov2=1`. Le mode AroundMe est explicite (URL flag) : il remplace le bandeau. Hors flag ou `=0`, le hero reste le premier écran par défaut — aucun changement du parcours nominal. Rollback : `?world_around_me=0` (hero normal) ou `git revert`.
+
+### PREUVE APRÈS (build local + preview + clics réels Playwright)
+- Flag ON : hero absent, panneau présent, frappe du bouton = lui-même, clic → géolocalisation (mock Martinique) → « Localisé ✓ » + 5 plages triées par distance, 0 erreur JS propre au parcours.
+- Sans flag : hero présent, panneau absent (premier écran inchangé). Flag=0 : idem.
+- Verrou `around-me-hero-precedence.test.cjs` (6 assertions, mutation testée). Gate : suite 240/240 · build exit 0 · budget 212994/215040 o (208,0 Ko) · ux-smoke 4 tokens OK.
+- E2E around-me existante : 8/10. Les 2 échecs restants sont préexistants et démasqués par les clics désormais aboutis : test45 compte une variable Node depuis le contexte page (harnais), test86 attend un texte de fallback « hors zone » que l'implémentation n'émet jamais sur refus de géoloc. Ni l'un ni l'autre n'est causé par ce correctif ; aucun n'est gaté en CI PR.
+
+Reste : merge fondateur (HUMAN_GATE). Aucun prix/paiement/donnée/seuil touché.
+
+---
+
 ## 2026-12-02 - coding_agent (OpenCode) · BUG-2026-014 : "Me localiser" incliquable sur mobile — AroundMe z-index fix — livré en prod sur les 6 domaines (PR #1612)
 
 - **Contexte** : le bouton "Me localiser" du panneau Around me était incliquable sur mobile (z-index trop bas, masqué par d'autres couches).

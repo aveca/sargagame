@@ -11638,7 +11638,14 @@ export default function App(){
   // Le hero est un BANDEAU en haut de l'écran (HomeHeroV2, z 1425) : la carte
   // s'auto-ouvre DERRIÈRE lui et reste tappable (pas de garde anti-Archipel).
   // ?homeherov2=1 force le variant ; ?homeherov2=0 force le control (rollback).
-  const homeHeroV2=(()=>{try{const q=window.location.search;if(/[?&]homeherov2=1/.test(q))return"hero";if(/[?&]homeherov2=0/.test(q))return"control";return abVariant("home_hero_v2",["control","hero"],[0,1])}catch(_){return"control"}})()
+  // BUG-2026-014 (suite hero, mesuré prod 2026-12-07) : le bandeau hero (z 1425)
+  // peint PAR-DESSUS le panneau AroundMe (z 1021, juste au-dessus de la carte
+  // z 1020) — elementFromPoint au centre de « Me localiser » renvoyait le CTA
+  // hero, panneau visible mais inopérant tant que le hero n'était pas fermé.
+  // Le flag explicite world_around_me=1 est un mode à part entière : il prend
+  // le pas sur le hero (même avec homeherov2=1). Sans le flag (ou =0), le hero
+  // reste le premier écran par défaut, inchangé.
+  const homeHeroV2=(()=>{try{const q=window.location.search;if(/[?&]world_around_me=1(?:&|$)/.test(q))return"control";if(/[?&]homeherov2=1/.test(q))return"hero";if(/[?&]homeherov2=0/.test(q))return"control";return abVariant("home_hero_v2",["control","hero"],[0,1])}catch(_){return"control"}})()
   const[search,setSearch]=useState("")
   const[filter,setFilter]=useState(0) // index in T.filters
   const[selectedBeach,setSelectedBeach]=useState(null)
