@@ -23,7 +23,8 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const root = path.resolve(__dirname, '../..')
-const { formatObservation } = require(path.join(root, 'scripts/lib/home-first.cjs'))
+const { formatObservation, formatObservationHtml } = require(path.join(root, 'scripts/lib/home-first.cjs'))
+const { htmlShowsStaleObservation } = require(path.join(root, 'scripts/autopilot/check-predeploy-satellite-freshness.cjs'))
 const { offerLang } = require(path.join(root, 'scripts/lib/commercial-catalog.cjs'))
 const { buildOffersPage } = require(path.join(root, 'scripts/lib/offers-page.cjs'))
 const prod = fs.readFileSync(path.join(root, 'src/Sargasses_PROD.jsx'), 'utf-8')
@@ -76,8 +77,8 @@ assert.match(pc, />Terms<\/a>/, 'offres[PC]: pied de page « Terms » en anglais
 assert.match(pc, />Map<\/a>/, 'offres[PC]: pied de page « Map » en anglais')
 assert.match(pc, /<a href="\/terms\/">Terms<\/a>/, 'offres[PC]: CGV localisées /terms/')
 assert.doesNotMatch(pc, />CGV<\/a>|>Carte<\/a>/, 'offres[PC]: plus de libellés français')
-assert.doesNotMatch(pc, ISO_RE, 'offres[PC]: pas de timestamp ISO brut')
-assert.doesNotMatch(pc, /2026-12-06T12:00:00\.000Z/, 'offres[PC]: l\'ISO exact ne doit pas fuiter')
+assert.doesNotMatch(pc.replace(/datetime="[^"]*"/g, ''), ISO_RE, 'offres[PC]: pas de timestamp ISO brut visible (attribut datetime autorisé)')
+assert.doesNotMatch(pc.replace(/datetime="[^"]*"/g, ''), /2026-12-06T12:00:00\.000Z/, 'offres[PC]: l\'ISO exact ne doit pas fuiter hors attribut datetime')
 
 const rm = buildOffersPage(
   JSON.parse(fs.readFileSync(path.join(root, 'regions/rivieramaya.json'), 'utf-8')),
@@ -87,7 +88,7 @@ assert.match(rm, /<html lang="es">/, 'offres[RM]: page en espagnol')
 assert.match(rm, />Términos<\/a>/, 'offres[RM]: pied de page « Términos »')
 assert.match(rm, />Mapa<\/a>/, 'offres[RM]: pied de page « Mapa »')
 assert.match(rm, /<a href="\/terminos\/">Términos<\/a>/, 'offres[RM]: CGV localisées /terminos/')
-assert.doesNotMatch(rm, ISO_RE, 'offres[RM]: pas de timestamp ISO brut')
+assert.doesNotMatch(rm.replace(/datetime="[^"]*"/g, ''), ISO_RE, 'offres[RM]: pas de timestamp ISO brut visible (attribut datetime autorisé)')
 
 const mq = buildOffersPage(
   JSON.parse(fs.readFileSync(path.join(root, 'regions/mq.json'), 'utf-8')),
@@ -97,7 +98,8 @@ assert.match(mq, /<html lang="fr">/, 'offres[MQ]: page en français')
 assert.match(mq, />CGV<\/a>/, 'offres[MQ]: pied de page « CGV » conservé en français')
 assert.match(mq, />Carte<\/a>/, 'offres[MQ]: pied de page « Carte » conservé en français')
 assert.match(mq, /<a href="\/cgv\.html">CGV<\/a>/, 'offres[MQ]: CGV historiques /cgv.html')
-assert.doesNotMatch(mq, ISO_RE, 'offres[MQ]: pas de timestamp ISO brut')
+assert.doesNotMatch(mq.replace(/datetime="[^"]*"/g, ''), ISO_RE, 'offres[MQ]: pas de timestamp ISO brut visible (attribut datetime machine-readable autorisé, gate predeploy)')
+assert.match(mq, /<time datetime="2026-12-06T12:00:00.000Z">/, 'offres[MQ]: jour ISO en attribut datetime pour le gate predeploy')
 
 // --- 4. Garde-fou d'espacement (artefact d'audit, voir en-tête) --------------
 assert.match(prod, /Your <span style=\{hl\}>week<\/span> of clean beaches is ready\./,
@@ -116,5 +118,17 @@ assert.match(prod, /\{counts\.rawTotal\|\|Math\.round\(total\)\} \{lang==="es"\?
   'comptes: espace entre le nombre et le mot (« 1 signalement », pas « 1signalement »)')
 assert.doesNotMatch(prod, /YOURWEEKOF|differentbeach|at7am|TUSEMANADE|seaotraplaya|a las7h|1signalement|0report|1reports/,
   'modale+comptes: aucune des chaînes collées de l\'audit ne doit exister en source')
+
+// --- 5. Variante HTML : datetime machine-readable pour le gate predeploy ----
+// Le gate (check-predeploy-satellite-freshness) exige avis + jour ISO dans le
+// site préparé ; la variante HTML porte l'ISO en attribut <time datetime>
+// sans jamais l'afficher. Avant correctif : hasDay=false -> déploiements bloqués.
+for (const lang of ['fr', 'en', 'es']) {
+  const html = formatObservationHtml(STALE_ISO, lang)
+  assert.ok(html.includes(`datetime="${STALE_ISO}"`), `html[${lang}]: attribut datetime ISO présent`)
+  assert.doesNotMatch(html.replace(/datetime="[^"]*"/g, ''), ISO_RE, `html[${lang}]: aucun ISO brut visible hors attribut`)
+  assert.ok(htmlShowsStaleObservation('<p>' + html + '</p>', STALE_ISO).ok, `html[${lang}]: le gate predeploy accepte la page datée étiquetée`)
+  assert.doesNotMatch(formatObservationHtml(null, lang), /datetime=/, `html[${lang}]: aucune date inventée quand inconnue`)
+}
 
 console.log('I18N_DATES_OFFERS PASS')

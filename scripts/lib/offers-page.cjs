@@ -2,7 +2,7 @@
 
 const { B2C, PRO, offerLang, currencyOf } = require('./commercial-catalog.cjs')
 const { STRIPE_LIVE_LINKS } = require('./stripe-live-links.cjs')
-const { formatObservation } = require('./home-first.cjs')
+const { formatObservationHtml } = require('./home-first.cjs')
 const { buildLegalLinks } = require('./legal-links-table.cjs')
 
 function escapeHtml(s) {
@@ -31,7 +31,7 @@ function buildOffersPage(region, iso) {
   const domain = region.domain || 'sargasses-martinique.com'
   const passes = B2C[cur]
   const pro = PRO[cur]
-  const obs = escapeHtml(formatObservation(iso, lang))
+  const obs = formatObservationHtml(iso, lang)
   const support = (region.emails && region.emails.support) || `support@${domain}`
   const copy = lang === 'es' ? {
     title: `Ofertas de sargazo — ${name}`,
