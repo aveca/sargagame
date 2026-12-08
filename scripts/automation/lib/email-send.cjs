@@ -9,27 +9,28 @@
  *      anti-spam, fallback clients sans HTML, accessibilité).
  *   3. LIST-UNSUBSCRIBE one-click — header RFC 8058 (déjà attendu par Gmail/Outlook).
  *
- * TRANSPORT : SMTP Gmail de la boîte yacovassaraf@gmail.com (smtp.gmail.com:587,
+ * TRANSPORT : SMTP Outlook de la boîte botwow@outlook.com (smtp-mail.outlook.com:587,
  * mot de passe d'application), via nodemailer — PLUS de cPanel. Le From est
  * NORMALISÉ sur cette adresse (le display-name passé par l'appelant est conservé) :
- * les envois partent de yacovassaraf@gmail.com. L'adresse de contact publiée
+ * les envois partent de botwow@outlook.com. L'adresse de contact publiée
  * (alerte@sargasses-martinique.com) reste inchangée : elle est reçue via le
- * transfert Cloudflare Email Routing vers cette boîte Gmail.
+ * transfert Cloudflare Email Routing vers cette boîte Outlook.
  * Pas de PII en log.
  */
 
 const nodemailer = require('nodemailer')
 const { logId } = require('./email-hash.cjs')
 
-// SMTP — boîte Gmail yacovassaraf@gmail.com. Host/user/port non sensibles
+// SMTP — boîte Outlook botwow@outlook.com. Host/user/port non sensibles
 // (defaults ici) ; seul SMTP_PASS est un secret (mot de passe d'application
-// Gmail, 16 caractères). Lecture PARESSEUSE de process.env : un script qui
-// charge un .env local avant d'envoyer est ainsi pris en compte.
+// Outlook). Lecture PARESSEUSE de process.env : un script qui charge un .env
+// local avant d'envoyer est ainsi pris en compte. NB : l'auth SMTP (SMTP AUTH)
+// doit être activée sur le compte Outlook, sinon l'envoi échoue.
 function smtpCfg() {
   return {
-    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    host: process.env.SMTP_HOST || 'smtp-mail.outlook.com',
     port: +(process.env.SMTP_PORT || 587),
-    user: process.env.SMTP_USER || 'yacovassaraf@gmail.com',
+    user: process.env.SMTP_USER || 'botwow@outlook.com',
     pass: process.env.SMTP_PASS || '',
   }
 }
@@ -52,7 +53,7 @@ function getTransport() {
 
 // Force l'adresse From sur la boîte authentifiée (SPF/DKIM), en gardant le
 // display-name voulu par l'appelant. "Sargassum Florida <alerte@sargassummiami.com>"
-// → "Sargassum Florida <yacovassaraf@gmail.com>".
+// → "Sargassum Florida <botwow@outlook.com>".
 function normalizeFrom(from) {
   const addr = smtpCfg().user
   const raw = String(from || '').trim()
@@ -150,7 +151,7 @@ function injectTracking(html, trackingId) {
 }
 
 /**
- * Envoie un email "propre" via SMTP (boîte Gmail yacovassaraf@gmail.com). Retourne
+ * Envoie un email "propre" via SMTP (boîte Outlook botwow@outlook.com). Retourne
  * un objet compatible avec l'ancien appelant Resend : { data: { id }, error: null | Error }.
  *
  * Signatures supportées (back-compat) :
