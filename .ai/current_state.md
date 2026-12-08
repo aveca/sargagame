@@ -1,3 +1,24 @@
+## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-1117-CAPTURE-0105 — captage post-dépôt nocturne 01:05Z (PR sur main)
+
+- **Fait** : cron `5 1 * * *` ajouté à `data-refresh.yml` — le grid J-1 12:00Z déposé après 00:00Z est capté à ~785 min (<900) dans sa fenêtre fraîche, sans toucher au gate ; sans nouveau grid, verify-ftp-ready refuse (no-op). Compatible #1651 (union des crons). Détail + preuves dans la PR.
+- **Reste** : merge si CI verte ; observer le run 01:05Z du 2026-12-09 (fraîcheur réelle + meta à jour) ; #1117 reste ouvert pour la dérive résiduelle et le post-deploy strict.
+
+---
+
+## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-UXDAILY-SUPABASE — source UX daily repointée Supabase (PR sur main)
+
+- **Fait** : `stats.php` mort en 404 (cron 00:50Z logged, sonde) → `ux-daily` lit désormais le funnel Supabase (fenêtre 24 h glissante, sessions distinctes production + taux par région) ; métriques heatmap (rage/dead/bored) passent à `null` explicite — jamais inventées ; diff cross-source signalé sans delta fabriqué ; repli legacy conservé sans clé. Détail + preuves dans la PR.
+- **Reste** : merge si CI verte (règle permanente) ; premier digest réel au prochain run schedule (vérifier step + aucune double émission) ; SMTP 535 = rotation secret opérateur (inchangé).
+
+---
+
+## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-1117-METADATA (#1616) — double lecture concordante avant publication Pages
+
+- **Fait** : `prepare-pages-code-only-payload` lit désormais la normale **puis** la cache-bustée (`_sg_verify`, no-store) ; signatures de données divergentes, HTTP non-2xx ou JSON invalide = échec sans écriture ; la cache-bustée concordante sert de base (seuls `dataAgeMinutes`/`stale` peuvent différer). Prouvé : test unitaire 14 assertions (mutation testée) + double lecture live concordante MQ/Florida (âge réel 1070 min, `stale=false` correct <2160). Suite 252/252. Détail : PR du cycle.
+- **Reste** : merge si CI verte (règle permanente) ; #1117 reste ouvert pour le reliquat (dérive metadata entre déploiements ≤~6 h, post-deploy strict 900 assumé par Muse).
+
+---
+
 ## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · CLÔTURE session — relais Muse
 
 - **Livré et mergé cette session** : #1670 ux-daily chemin (ferme #1143), #1677 verdict daté (déployé, post-deploy fraîcheur fail-closed), #1667 superviseur/parser (script seul, suppression workflow upstream acceptée), #1690 gate datetime (déploiements débloqués, empreinte `7c825beb`).
@@ -493,6 +514,44 @@ J'ai sondé le **JS réellement servi** par les 6 domaines : le bundle de prod n
 - Commit head : `56d5362061c6500f23036fb74fbe9898a8417600`
 - CI : 12 checks verts (`test-frontend`, `perf`, 6 × `Build and package`, `lighthouse-report`, `GitGuardian`, `Devin Review`) — l'étape `No private premium payload committed (SG-SECURITY-001)` a tourné et est passée
 - Preuve post-correction : raw.githubusercontent.com sur la BRANCHE → HTTP 404 pour `mq/_private/forecast-full.json` et `_private/forecast-full.json` ; sur `main` → HTTP 200 (53 803 o) tant que la PR n'est pas mergée
+
+---
+
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-FACTORY-SYNERGY-20261207 · AroundMe refus géoloc : erreur localisée + e2e 10/10 (PR indépendante sur main)
+
+### Travail effectué
+- **Résumé 1 ligne** : refus de géoloc = message trilingue honnête (plus de `err.message` navigateur brut, aucune position inventée) et harnais e2e AroundMe réparé — spec 10/10 verte sur main.
+- **Détails** :
+  - `useAroundMe.js` : `geoErrorLabel` par raison/langue ; le callback d'erreur ne passe plus le message brut ; refus explicite ≠ fallback (pas de faux « Localisé » sur centre de région — décision documentée en code).
+  - `around-me.spec.ts` : compteur `window.__geoReq` (l'ancien était écrit côté page, lu côté Node : toujours false) ; hero écarté par URL `homeherov2=0` (les clics/attentes DOM sur `.hh-close` ont timeouté les tests — mesuré deux fois) ; attente refus = texte localisé + 0 plage.
+  - Indépendance d'ordre de merge avec #1666 vérifiable par construction du harnais (URL neutre).
+
+### Fichiers modifiés
+- `src/world/useAroundMe.js` — libellés d'erreur localisés
+- `tests/e2e/around-me.spec.ts` — harnais réparé (compteur page, hero par URL, attente refus)
+- `tests/unit/around-me-geo-error.test.cjs` (NOUVEAU) — verrou (mutation testée)
+- `.ai/tasks.md` / `.ai/changelog.md` / `.ai/current_state.md` — mémoire
+
+### Tests réalisés
+- [x] npx playwright test tests/e2e/around-me.spec.ts → **10/10** (16,4 s)
+- [x] node tests/unit/around-me-geo-error.test.cjs → PASS (mutation libellé → échec attendu, restauré → vert)
+- [x] node scripts/run-tests.cjs → 240/240 OK
+- [x] npm run build → exit 0 · budget 213345/215040 o (208,3 Ko ≤ 210)
+- [x] ux-smoke.mjs → 4 tokens OK
+
+### Problèmes restants
+- [ ] Merge fondateur : cette PR + #1666 + #1667 + pile SARG-8H (HUMAN_GATE) — sévérité haute
+- [ ] Bridge Factory C:\factory :4187 + tâches FactoryV3-* désactivées (machine/opérateur) — sévérité haute
+- [ ] Lecture `by_source_modal` réelle après merge de #1659 — sévérité haute (conversion)
+
+### Prochaine action recommandée
+1. Décision fondatrice de merge (chaque PR indépendante peut passer seule) — Rôle : fondateur
+2. Réarmement machine du bridge Factory :4187 — Rôle : fondateur/Factory
+3. Après merge #1659 + 1 run funnel : lire `by_source_modal`, choisir LA surface d'ouverture — Rôle : coding/growth
+
+### Branche / PR
+- Branche : `agent/coding/SARG-AROUNDME-DENIED-20261207` (base `origin/main` 15156cdc2)
+- PR : indépendante sur `main`
 
 ---
 

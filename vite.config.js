@@ -554,6 +554,9 @@ export default defineConfig({
             .replace(/(<meta name="geo\.placename" content=")Martinique(")/, '$1Guadeloupe$2')
             .replace(/"Sargasses Martinique"/g, '"Sargasses Guadeloupe"')
             .replace(/("name":"Plages )Martinique/g, '$1Guadeloupe')
+            // Compteur hérité du WebApplication de index.html : 53 plages
+            // (Martinique) → 83 plages (Guadeloupe).
+            .replace(/Scores de 53 plages en Martinique/g, 'Scores de 83 plages en Guadeloupe')
             .replace(/"sameAs":\["https:\/\/sargasses-guadeloupe\.com"\]/g, '"sameAs":["https://sargasses-martinique.com"]')
             .replace(/<script type="application\/ld\+json">(?=[\s\S]{0,200}?"@type":"FAQPage")[\s\S]*?<\/script>\s*/, '')
           const scriptMatch = html.match(/src="([^"]+\.js)"/)
@@ -684,6 +687,18 @@ export default defineConfig({
           }
           // Noscript data-backed des pages communes générées (fusionné après le littéral).
           Object.assign(editorialContent, _commune.communeNoscripts())
+          // Articles éditoriaux dédiés Guadeloupe (override du miroir GP) —
+          // l'article partagé editorialContent['previsions'] est martiniquais
+          // (plages Caraïbe de Martinique) ; le miroir GP ne doit pas le
+          // recycler par swap aveugle (il fabriquait « En Guadeloupe, les
+          // plages Caraïbe (Grande Anse d'Arlet, Anse Dufour, Anse Mitan)… »).
+          // Structure (méthode, niveaux, fiabilité) reprise à l'identique ;
+          // fiabilité : chiffre publié pour la Guadeloupe, 80 % à J+1 (FAQPage
+          // de l'overlay homepage, scripts/prepare-ftp.cjs), pas le 76-79 %
+          // martiniquais.
+          const editorialContentGP = {
+            'previsions': `<article><h1>Prévisions sargasses Guadeloupe — 7 jours par plage</h1><p>Où aller à la plage <strong>cette semaine</strong> sans risquer les sargasses ? Nos prévisions sur 7 jours sont calculées plage par plage, en croisant les données satellite Copernicus, les modèles de courant MOTHY et les vents en altitude.</p><h2>Comment fonctionnent les prévisions 7 jours ?</h2><p>Chaque matin, l'algorithme analyse les bancs de sargasses détectés au large (indice AFAI, satellites Sentinel-2/3) et projette leur dérive selon les courants de surface et les vents. La prévision intègre aussi la <strong>persistance exponentielle</strong> : un banc présent depuis 3 jours a plus de chances de rester qu'un banc apparu hier. La demi-vie est estimée à 3,5 jours pour les échouages côtiers.</p><h2>Que signifient les niveaux ?</h2><ul><li><strong>Propre (vert) :</strong> probabilité &gt;70% que la plage soit propre J+1 à J+3. Confiance élevée.</li><li><strong>Modéré (orange) :</strong> présence possible ou arrivage imminent. Vérifiez la veille.</li><li><strong>À éviter (rouge) :</strong> échouage probable ou persistant. Voir nos <a href="/alertes/">alertes push</a> pour être prévenu à l'avance.</li></ul><h2>Quelle plage choisir cette semaine ?</h2><p>En Guadeloupe, la côte sous-le-vent de Basse-Terre est le refuge le plus fiable : <a href="/plages/plage-de-malendure/">Plage de Malendure</a> (Bouillante), <a href="/plages/la-grande-anse-deshaies/">La Grande Anse</a> (Deshaies) et <a href="/plages/plage-de-la-perle/">Plage de la Perle</a> (Deshaies) sont historiquement les plus stables. Consultez les <a href="/meilleures-plages-guadeloupe-sargasses/">meilleures plages de Guadeloupe</a> et <a href="/saison-sargasses-guadeloupe/">la saison des sargasses en Guadeloupe</a>.</p><h2>Fiabilité des prévisions</h2><p>Fiabilité : <strong>80% à J+1</strong>, décroissante ensuite — voir <a href="/fiabilite/">notre page fiabilité</a>. À J+5-J+7, la précision baisse : activez les <a href="/alertes/">alertes</a> pour être prévenu dès que la situation évolue.</p><p><a href="/">Carte en temps réel</a> · <a href="/plages-sans-sargasses/">Plages propres</a> · <a href="/alertes/">Alertes push</a> · <a href="/previsions-methode/">Notre méthode</a></p></article>`,
+          }
           // FAQPage schema — Google rich result. Keys must match pages with Q&A structure.
           const faqSchemas = {
             // Page carte (asset le plus demandé du réseau GSC) — Q&R île-neutres
@@ -927,8 +942,35 @@ export default defineConfig({
               .replace(/"name":"Sargasses Martinique"/g, '"name":"Sargasses Guadeloupe"')
               // JSON-LD Article headline + description — Martinique standalone uniquement (composites protégés ci-dessus)
               .replace(/(("headline"|"description"):"[^"]*?)Martinique([^"]*?")/g, '$1Guadeloupe$3')
-              // noscript editorialContent — swap Martinique standalone → Guadeloupe (composites protégés ci-dessus)
-              .replace(/(<noscript>[\s\S]*?<\/noscript>)/g, (m) => m.replace(/Martinique/g, 'Guadeloupe'))
+              // noscript editorialContent — override GP dédié si présent, sinon
+              // swap Martinique standalone → Guadeloupe (composites protégés
+              // ci-dessus). Ciblé sur le bloc <article> injecté : un swap sur
+              // tous les <noscript> partait du commentaire « <noscript> SEO »
+              // (index.html) jusqu'à la fermeture du bloc éditorial et
+              // réécrivait tout le corps de la page.
+              .replace(/(<noscript><article>[\s\S]*?<\/article><\/noscript>)/g, (m) => editorialContentGP[p] ? `<noscript>${editorialContentGP[p]}</noscript>` : m.replace(/Martinique/g, 'Guadeloupe'))
+              // FAQPage JSON-LD hérité de index.html — questions martiniquaises
+              // (« Quelle plage de Martinique aujourd'hui ? ») : swap île
+              // uniquement dans ce bloc hérité (les FAQ injectées par
+              // faqSchemas, elles, sont déjà régionales et peuvent citer
+              // légitimement l'autre île — on ne les touche pas).
+              .replace(/(<script type="application\/ld\+json">(?=[\s\S]{0,200}?"@type":"FAQPage")[\s\S]*?Quelle plage de Martinique[\s\S]*?<\/script>)/g, (m) => m.replace(/Martinique/g, 'Guadeloupe'))
+              // Compteur hérité du WebApplication de index.html : 53 plages
+              // (Martinique) → 83 plages (Guadeloupe). Le swap headline /
+              // description ci-dessus a déjà transformé « en Martinique » en
+              // « en Guadeloupe » dans cette description.
+              .replace(/Scores de 53 plages en Guadeloupe/g, 'Scores de 83 plages en Guadeloupe')
+              // Métadonnées héritées de index.html, mêmes swaps que toGpMirror
+              // (qui les applique aux pages /plages/ GP) : geo, nom WebApplication.
+              // areaServed / knowsAbout gardent « Martinique » : l'application
+              // couvre bien les deux îles.
+              .replace(/(<meta name="geo\.region" content=")MQ(")/, '$1GP$2')
+              .replace(/(<meta name="geo\.placename" content=")Martinique(")/, '$1Guadeloupe$2')
+              .replace(/("name":"Plages )Martinique/g, '$1Guadeloupe')
+              // Écran de premier paint (#sg-first, scripts/lib/home-first.cjs)
+              // injecté avec REGION=mq avant le miroir : la phrase d'accueil
+              // dirait sinon « chaque plage de Martinique » sur le site GP.
+              .replace(/L'état de chaque plage de Martinique/g, "L'état de chaque plage de Guadeloupe")
               .replace(/(<title>[^<]*?)Martinique([^<]*?<\/title>)/g, '$1Guadeloupe$2')
               .replace(/(<meta name="description" content="[^"]*?)Martinique([^"]*?")/g, '$1Guadeloupe$2')
               .replace(/(<meta property="og:title" content="[^"]*?)Martinique([^"]*?")/g, '$1Guadeloupe$2')
@@ -1427,10 +1469,21 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
           try { _widgetRenderer = _require('./scripts/lib/widget-embed.cjs') } catch (e) { console.warn('   ⚠ widget-embed non chargé:', e.message) }
           // Backtest reader for fiche-dive reliability data
           const readBacktestFD = () => { try { return JSON.parse(readFileSync(resolve(__dirname, 'scripts/automation/data/backtest-results.json'), 'utf-8')) } catch { return null } }
-          let _heroLive = { updatedAt: null, levelsBySlug: {}, weeklyBySlug: {}, scoresBySarg: {} }
+          let _heroLive = { updatedAt: null, erddapTimestamp: null, dataAgeMinutes: null, stale: null,
+                            levelsBySlug: {}, weeklyBySlug: {}, scoresBySarg: {} }
           try {
             const _lj = JSON.parse(readFileSync(resolve(__dirname, 'public/api/copernicus/sargassum.json'), 'utf-8'))
             _heroLive.updatedAt = _lj.updatedAt || null
+            // Horodatage + fraîcheur de l'OBSERVATION satellite : au release, le
+            // payload est régénéré (updatedAt = heure du build) alors que
+            // erddapTimestamp reste celui du dernier passage satellite. Sans ces
+            // 3 champs, la plongée datait sa fraîcheur de l'horloge du build et
+            // affichait « il y a 1 h » sur une observation de 37 h, en
+            // contradiction avec la fiche SPA (« À VÉRIFIER · 37 H »).
+            _heroLive.erddapTimestamp = _lj.erddapTimestamp || null
+            _heroLive.dataAgeMinutes = (typeof _lj.dataAgeMinutes === 'number' && _lj.dataAgeMinutes >= 0)
+              ? _lj.dataAgeMinutes : null
+            _heroLive.stale = (typeof _lj.stale === 'boolean') ? _lj.stale : null
             // Le live est clé par slug-id legacy (ex. "diamant") ≠ beaches-list id
             // ("mq016"). On ré-indexe par slug(name)/id pour matcher le score réel
             // quand il existe ; sinon on dégrade proprement (mood depuis status).
@@ -2109,7 +2162,14 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
                   forecast: _fd_forecast,
                   nearby: _fd_nearby,
                   reliability: _fd_rel,
-                  updatedAt: _fd_updatedAt
+                  updatedAt: _fd_updatedAt,
+                  // Contrat de fraîcheur HONNÊTE (même source que
+                  // src/observation-freshness.js) : le moteur de la plongée
+                  // décide de la péremption sur l'OBSERVATION, pas sur l'horloge
+                  // du build. null = inconnu → verdict suspendu, jamais inventé.
+                  erddapTimestamp: _heroLive.erddapTimestamp,
+                  dataAgeMinutes: _heroLive.dataAgeMinutes,
+                  stale: _heroLive.stale
                 })
                 // Build the A/B shell:
                 // - control-only div = existing noscriptHero (HTML, js-off visible)

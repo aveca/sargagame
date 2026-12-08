@@ -1,3 +1,21 @@
+## 2026-12-08 - coding_agent (OpenCode) · SARG-1117-CAPTURE-0105 Captage post-dépôt nocturne 01:05Z (data-refresh)
+
+Ajout du cron `5 1 * * *` à `data-refresh.yml` : le dépôt AOML du grid labellé J-1 12:00Z tombe peu après 00:00Z (mesuré au run de 00:50Z du 2026-12-08) ; à 01:05 son âge est ~785 min < 900 — la fenêtre fraîche réelle du jour, que le fetch de 00:20 peut manquer selon l'heure exacte du dépôt. Sans nouveau grid, `verify-ftp-ready` refuse la publication (fail-closed inchangé, aucun assouplissement). Compatible avec #1651 (captage du soir) : union des crons au merge de la pile. Verrou `data-refresh-captage-cron` (mutation testée), suite 254/254. Détail : PR du cycle.
+
+---
+
+## 2026-12-08 - coding_agent (OpenCode) · SARG-UXDAILY-SUPABASE Source UX daily repointée sur le funnel Supabase
+
+`stats.php` répond 404 sur les domaines (migration Cloudflare) : le cron trouvait le script mais aucune donnée (gel depuis 2026-08-05). `ux-daily` lit désormais `analytics_events` via le funnel existant (fenêtre 24 h glissante, sessions distinctes production, taux modal→CTA / CTA→redirect / redirect→conversion par région) ; les métriques heatmap (rage, dead-clicks, bored) n’existent pas côté Supabase et restent `null` explicites (ignorées par le diff, jamais inventées) ; le diff signale le changement de source au lieu de comparer des définitions différentes. Repli legacy conservé sans clé ; destinataire et fréquence du digest inchangés (≤1/jour, dédup existante). Preuve : unitaire 13 assertions (mutation testée), mock legacy inchangé, suite 253/253. Détail : PR du cycle.
+
+---
+
+## 2026-12-08 - coding_agent (OpenCode) · SARG-1117-METADATA (#1616) Double lecture concordante avant publication Pages code-only
+
+`prepare-pages-code-only-payload` lit la réponse normale puis une cache-bustée (`_sg_verify`, `no-store`) ; signatures de données (hors `dataAgeMinutes`/`stale`) exigées identiques, sinon échec sans écriture ; la cache-bustée concordante sert de base au payload metadata-only. Test unitaire isolé (14 assertions, mutation testée) + double lecture live concordante MQ/Florida. Suite 252/252. Détail : PR du cycle.
+
+---
+
 ## 2026-12-08 - coding_agent (OpenCode) · SARG-GATE-DATETIME-20261208 (#1688) Gate predeploy débloqué : jour ISO en attribut datetime, jamais affiché
 
 Le gate exigeait avis + jour ISO dans le HTML préparé ; l'avis ne portait plus que la date formatée → builds bloqués hors SLA. `formatObservationHtml` enveloppe la date dans `<time datetime="ISO">` (visible inchangé, zéro ISO brut à l'écran) ; first-paint et offres basculent dessus, le texte brut reste l'API des tests. Preuve : gate `hasDay` false→true ×3 langues, rejouée bout-en-bout en local (build MQ + prepare-ftp + gate PASS `labeledStale=true`), suite 248/248. Détail : PR du cycle.
@@ -184,6 +202,22 @@ Reste : merge fondateur (HUMAN_GATE). Aucun prix/paiement/donnée/seuil touché.
 - **Preuve LIVE** : PR #1612 mergée (merge commit `3b42fe0a8cf300a1fd2d298548a70900577123c6`, 2026-12-02T23:38:11Z), CI verte sur SHA exact `e5de4f30c`, déploiement Cloudflare Production SUCCESS sur `main`. Fix vérifiée dans les chunks servis sur les 6 domaines (`sargasses-martinique.com`, `sargasses-guadeloupe.com`, `sargassummiami.com`, `sargassumpuntacana.com`, `sargassumcancun.com`, `sargazotulum.com`) — HTTP 200, `position:"fixed"`, `zIndex:1021`, `around-me-controller` présents. Contrôle mobile (iPhone 12) et desktop (1280×800) passé : zéro erreur console, contrôle visible/activé.
 - **Rollback** : `git revert e5de4f30c`.
 - **Branche / PR** : `agent/coding/fix-around-me-mobile` → PR #1612 → mergée sur `main`.
+
+---
+
+## 2026-12-07 - coding_agent (OpenCode) · SARG-FACTORY-SYNERGY-20261207 AroundMe : refus de géolocalisation localisé honnête + harnais e2e réparé (10/10)
+
+### DÉFAUT
+Sur refus de géolocalisation, le panneau AroundMe affichait `err.message` brut du navigateur (anglais, variable selon les moteurs). La spec e2e attendait un fallback « centre de région » jamais implémenté — et l'implémenter afficherait un faux « Localisé ✓ » sur une position inventée. Le harnais lui-même était cassé : compteur de requête posé côté Node mais écrit depuis le contexte page (toujours false), et aucun traitement du bandeau hero qui recouvre le panneau sur main.
+
+### CORRECTIF
+- `src/world/useAroundMe.js` : `geoErrorLabel(reason, lang)` trilingue (denied/unavailable/timeout/unsupported) — le refus reste un refus, aucune position de repli fabriquée, le bandeau d'info reste disponible pour réessayer/refuser.
+- `tests/e2e/around-me.spec.ts` : compteur `window.__geoReq` relu depuis la page ; hero désactivé par URL (`homeherov2=0`, paramètre officiel — les tentatives de clic/attente DOM sur `.hh-close` pendaient jusqu'au timeout du test, mesuré) ; attente sur refus = message localisé visible + zéro plage listée.
+
+### PREUVE
+- E2E around-me : **10/10** (16,4 s) — avant : 8/10 sur la branche hero, 6-7 échecs timeout en harnais intermédiaire sur main.
+- Verrou `tests/unit/around-me-geo-error.test.cjs` (10 assertions, mutation du libellé FR testée) · suite **240/240** · build exit 0 · budget **213345/215040 o** (208,3 Ko) · ux-smoke 4 tokens OK.
+- Indépendante de #1666 : le harnais passe avec ou sans la précédence hero (URL `homeherov2=0` neutre dans les deux mondes). Reste : merge fondateur.
 
 ---
 

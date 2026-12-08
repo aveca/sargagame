@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-01T00:19:24.097Z",
+  "generatedAt": "2026-12-08T00:42:31.774Z",
   "sites": {
     "mq": {
-      "pageCount": 368,
+      "pageCount": 369,
       "medianWords": 44,
-      "thinCount": 223,
+      "thinCount": 224,
       "richCount": 78,
       "thinPages": [
         {
@@ -147,19 +147,19 @@
         },
         {
           "url": "/plages/grande-anse-d-arlet/",
-          "words": 1860
+          "words": 1862
         },
         {
           "url": "/plages/plage-du-marin/",
-          "words": 1854
+          "words": 1852
         },
         {
           "url": "/plages/plage-du-bourg-sainte-anne/",
-          "words": 1847
+          "words": 1845
         },
         {
           "url": "/plages/anse-mitan/",
-          "words": 1837
+          "words": 1839
         },
         {
           "url": "/plages/anse-corps-de-garde/",
@@ -172,9 +172,9 @@
       ]
     },
     "gp": {
-      "pageCount": 407,
+      "pageCount": 408,
       "medianWords": 191,
-      "thinCount": 221,
+      "thinCount": 222,
       "richCount": 109,
       "thinPages": [
         {

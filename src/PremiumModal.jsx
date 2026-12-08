@@ -2,8 +2,10 @@
  * EXTRAIT de Sargasses_PROD.jsx (perf #173) pour sortir ~215 Ko de JS du chemin
  * critique : ce module est chargé en LAZY (lazyWithRetry) à l'ouverture du paywall.
  * ⚠️ CHEMIN DE L'ARGENT — code déplacé À L'IDENTIQUE. Les helpers/constantes partagés
- * (track, _t, C, T, abVariant, startCheckout deps, loadMollieJs/Stripe/PayPal, pricing…)
- * sont importés depuis Sargasses_PROD.jsx via exports nommés (mêmes singletons). */
+ * (track, _t, C, T, abVariant, loadMollieJs/Stripe, pricing…)
+ * sont importés depuis Sargasses_PROD.jsx via exports nommés (mêmes singletons).
+ * 2026-12-08 — PAIEMENT UNIQUE : l'abonnement 4,99 €/49 € est retiré (aucun
+ * checkout fonctionnel, diagnostic sargagame-paywall). Seule offre : les passes. */
 import React,{useState,useEffect,useMemo,useRef,useCallback,memo} from "react"
 import {SeqDots} from "./SeqPrimitives.jsx"
 import { legalHref as _legalHref } from "./lib/legal-links.js"
@@ -21,11 +23,11 @@ import { formatObservationTimestamp, satelliteAgeHours } from "./lib/format-fres
 import { submitB2BWithAck, b2bAckMessage } from "./lib/b2b-ack.js"
 import * as SG from "./Sargasses_PROD.jsx"
 const {
-  BEACHES_FALLBACK, BEACH_TO_SARG, C, COMIC, EUR_TRIP_CENTS, IS_NEW_REGION, LINK_ANNUAL, LINK_MONTHLY,
-  LINK_PRO, MOLLIE_PROFILE, MOLLIE_TESTMODE, MOL_FIELD, MOL_LABEL, NO_TRIAL, PAYPAL_CLIENT_ID, PAYPAL_PLANS,
-  PAYWALL_READY, PAY_CAPTURE_ONLY, PAY_CUR, PAY_LABEL, PAY_PROVIDER, PRICE_MO, PRICE_TRIP, PRICE_TRIP_EUR,
-  PRICE_YR, REGION, REGION_PAY, SARG_TO_BEACH, STRIPE_PK, SUPPORT_EMAIL, T, TRIP_CENTS,
-  VEILLEUR_MOOD, __COMM, __REL, _t, abVariant, fmtPassPrice, loadMollieJs, loadPayPalSdk,
+  BEACHES_FALLBACK, BEACH_TO_SARG, C, COMIC, EUR_TRIP_CENTS, IS_NEW_REGION,
+  MOLLIE_PROFILE, MOLLIE_TESTMODE, MOL_FIELD, MOL_LABEL,
+  PAY_CAPTURE_ONLY, PAY_CUR, PAY_LABEL, PAY_PROVIDER, PRICE_TRIP, PRICE_TRIP_EUR,
+  REGION, SARG_TO_BEACH, STRIPE_PK, SUPPORT_EMAIL, T, TRIP_CENTS,
+  VEILLEUR_MOOD, __COMM, __REL, _t, abVariant, fmtPassPrice, loadMollieJs,
   loadStripeJs, miVeil, moodFromStatus, sgMyReferralCode, sgReferredBy, sgToast, sgVerifySub, submitLead,
   track, walletAvail
 } = SG
@@ -153,7 +155,7 @@ const PremiumModalSkeleton=()=>(<div style={{display:"flex",flexDirection:"colum
 const SEG_URL = "https://script.google.com/macros/s/AKfycbwkV1tQSEmrZ_zFPcIHBXh1EidFy16z72lx6ztABtVp4Ae3AikFHeGwN6JFMccbpoU07w/exec"
 function sbeacon(p) { try { const b = JSON.stringify({ type: "analytics_event", e: "sg_pass_seg", p: p || {}, t: Date.now() }); if (typeof navigator !== "undefined" && navigator.sendBeacon) navigator.sendBeacon(SEG_URL, b); else fetch(SEG_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: b }).catch(() => {}) } catch (_) {} }
 
-const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "eur", source = "unknown", setPayStep, passCtxRef, highlightedKey, sargData = null }) {
+const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "eur", source = "unknown", setPayStep, passCtxRef, highlightedKey, sargData = null, onAlready }) {
   const cur = currency === "usd" ? "usd" : "eur"
   const featuredKey = "p30" // produit mis en avant (offre validée 2026-11-09)
   const seg = getSegment()
@@ -230,6 +232,27 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
     try { localStorage.setItem("sg_checkout_abandoned", JSON.stringify({ email: localStorage.getItem("sg_email") || "", ts: Date.now() })) } catch (_) {}
     setPayStep(true)
   }
+  // Lien discret Pro (2026-12-08, décision coordinateur) : le Pro B2B vit sur
+  // /pro/pricing/ (79 €/mois ou 690 €/an ; 89 $/mois ou 790 $/an en USD).
+  // AUCUN checkout Pro dans le modal — simple lien vers la page de tarifs.
+  const proHref=lang==="en"?"/pro/en/pricing/":lang==="es"?"/pro/es/pricing/":"/pro/pricing/"
+  const proLink=(
+    <a href={proHref} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_b2b_open",{source:source||"unknown",from:"pass_storefront_pro"})}catch(_){}}}
+      style={{display:"block",textAlign:"center",margin:"10px 0 0",fontSize:12,fontWeight:700,color:"rgba(234,247,244,.6)",textDecoration:"underline",textUnderlineOffset:2}}>
+      {cur==="usd"
+        ?_t(lang,"Hôtel ou pro ? Pro : 89 $/mois ou 790 $/an →","Hotel or pro? Pro: $89/mo or $790/yr →","¿Hotel o pro? Pro: 89 $/mes o 790 $/año →")
+        :_t(lang,"Hôtel ou pro ? Pro : 79 €/mois ou 690 €/an →","Hotel or pro? Pro: €79/mo or €690/yr →","¿Hotel o pro? Pro: 79 €/mes o 690 €/año →")}
+    </a>
+  )
+  // Récupération d'un pass existant (2026-12-08) : le storefront est la vue
+  // par défaut du modal — sans ce lien, un détenteur de pass n'avait aucun
+  // moyen de retrouver son accès depuis l'écran principal.
+  const alreadyLink=onAlready&&(
+    <button type="button" onClick={onAlready}
+      style={{display:"block",margin:"10px auto 0",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:12,fontWeight:700,color:"rgba(234,247,244,.6)",textDecoration:"underline",textUnderlineOffset:2}}>
+      {_t(lang,"J'ai déjà un pass","I already have a pass","Ya tengo un pase")}
+    </button>
+  )
   // ROLLBACK documenté (contrat AGENTS.md) : ?passui=0 sert la mise en page
   // d'origine, conservée intacte ci-dessous.
   if (!passUIV2) return (
@@ -285,6 +308,8 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       <p style={{ fontSize: 12, opacity: .55, margin: "9px 0 0", textAlign: "center" }}>
         {_t(lang, "Mollie · paiement sécurisé · accès immédiat", "Mollie · secure payment · instant access", "Mollie · pago seguro · acceso inmediato")}
       </p>
+      {proLink}
+      {alreadyLink}
     </section>
   )
   // ── V2 ────────────────────────────────────────────────────────────────────
@@ -459,6 +484,8 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
         {_t(lang, "Méthode, précision mesurée et limites →", "Method, measured accuracy & limitations →", "Método, precisión medida y límites →")}
       </a>
       {trustRow}
+      {proLink}
+      {alreadyLink}
       {/* Comparatif Gratuit / Premium — AUDIT HONNÊTETÉ 2026-12-01 (TASK-P1-014).
           Surface RÉELLEMENT affichée (PassStorefront = flux par défaut du modal).
           AUDIT ADVERSARIAL 2026-12-01 : chaque ligne recâblée sur le code VIVANT
@@ -1085,55 +1112,21 @@ function B2BModal({lang,onClose,sargData=null,island=null,beach=null,source=""})
 }
 
 // ── WorldPaywall — skin « continuité du monde SVG » (A/B pw_world). Jury winner.
-// MÊME signature de props que ComicPaywall → ZÉRO logique de paiement ici, on réutilise
-// à l'identique ses dérivations prix (pMo/pYr/eqMo/perDay/ctaSub, devise-aware) + le câblage
-// (onStart/setPlan/plan/effectivePlan/onAlready/onB2B/onClose). Le paywall PROLONGE l'univers
+// MÊME signature de props que ComicPaywall → ZÉRO logique de paiement ici (le CTA
+// onStart ouvre le storefront des passes — paiement unique, 2026-12-08). Le paywall
+// PROLONGE l'univers
 // de la carte : même mer golden-hour, même langage comic, même Veilleur. On VEND la prévision
 // en la MONTRANT (aperçu 7 jours, Auj/Dem révélés verts, J+2…J+6 verrouillés). Classes .pww-*
 // pour ne pas collisionner avec ComicPaywall (.pwx-*). reduced-motion respecté (tableau, pas
 // aquarium). Asset validé : design/wow-candidates/paywall-world-continuity.html.
-function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxStatus,cleanCount,totalCount,recordProof,allCalm,pwCalm,seasonMsg,plan,setPlan,effectivePlan,hasAnnual,onStart,onAlready,onClose,onB2B,onSeason,captureMode}){
+function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxStatus,cleanCount,totalCount,recordProof,allCalm,pwCalm,seasonMsg,onStart,onAlready,onClose,onB2B,onSeason,captureMode}){
    // Verdict plage (depuis le contexte d'ouverture) → loc affichée dans l'aperçu 7 jours.
    const ST=ctxStatus||(beach&&beach.status)||null
    const ctxLoc=ctxName||topName||null
-   // Prix — réutilise À L'IDENTIQUE les dérivations de ComicPaywall (aucune divergence,
-   // aucun hardcode devise). pMo/pYr = cartes plan, eqMo = « soit X/mois » sous l'annuel,
-   // ctaSub = 1re sous-ligne CTA, perDay = 2e sous-ligne (« moins qu'un café »).
-   const pMo=REGION_PAY?PRICE_MO:(lang==="en"?"€4.99":"4,99 €")
-  const pYr=REGION_PAY?PRICE_YR:(lang==="en"?"€49":"49 €")
-  // Economie annuelle EXACTE (mission « clarifier la valeur ») :
-  // 12 mensualites - prix annuel, en % du total mensuel. Calcule depuis les
-  // prix REELS de la region (MQ/GP 4,99 EUR -> 59,88 EUR vs 49 EUR = 10,88 EUR /
-  // 18,2 % ; regions USD 9,99 USD -> 119,88 USD vs 79 USD = 40,88 USD / 34,1 %).
-  // Jamais en dur : la valeur suit le pricing regional.
-  const saveYr=(()=>{
-    const mo=REGION_PAY?PRICE_MO:"4.99", yr=REGION_PAY?PRICE_YR:"49"
-    const nMo=parseFloat(String(mo).replace(/[^0-9.,]/g,"").replace(",","."))
-    const nYr=parseFloat(String(yr).replace(/[^0-9.,]/g,"").replace(",","."))
-    if(!nMo||!nYr)return null
-    const sym=(String(yr).match(/[€$£]/)||["€"])[0]
-    const base=nMo*12, save=base-nYr
-    if(save<=0)return null
-    const s1=save.toFixed(2).replace(".",lang==="fr"?",":".")
-    const pct=Math.round(save/base*1000)/10
-    const s3=String(pct).replace(".",lang==="fr"?",":".")
-    return _t(lang,`Économise ${s1} ${sym} · ${s3} %`,`Save ${sym}${s1} · ${s3}%`,`Ahorra ${sym}${s1} · ${s3}%`)
-  })()
-  const eqMo=(()=>{const raw=REGION_PAY?PRICE_YR:"49";const n=parseFloat(String(raw).replace(/[^0-9.,]/g,"").replace(",","."));if(!n)return null;const sym=(String(raw).match(/[€$£]/)||["€"])[0];const e=(n/12).toFixed(2).replace(".",lang==="fr"?",":".");return _t(lang,`soit ${e} ${sym}/mois`,`${sym}${e}/mo`,`${sym}${e}/mes`)})()
-  // « par jour » dérivé du prix réellement présélectionné (annuel si dispo, sinon mensuel).
-  const perDay=(()=>{
-    const useYr=effectivePlan==="annual"
-    const raw=useYr?(REGION_PAY?PRICE_YR:"49"):(REGION_PAY?PRICE_MO:"4.99")
-    const n=parseFloat(String(raw).replace(/[^0-9.,]/g,"").replace(",","."));if(!n)return null
-    const sym=(String(raw).match(/[€$£]/)||["€"])[0]
-    const per=(n/(useYr?365:30))
-    const d=per.toFixed(2).replace(".",lang==="fr"?",":".")
-    return _t(lang,`soit ${d} ${sym}/jour · moins qu'un café`,`just ${sym}${d}/day · less than a coffee`,`solo ${sym}${d}/día · menos que un café`)
-  })()
-  // 1re sous-ligne CTA — suit effectivePlan (mensuel ↔ annuel), no-trial partout.
-  const ctaSub=NO_TRIAL
-    ?_t(lang,`${effectivePlan==="annual"?pYr+"/an":pMo+"/mois"} · annulable en 2 clics`,`${effectivePlan==="annual"?pYr+"/yr":pMo+"/mo"} · cancel anytime`,`${effectivePlan==="annual"?pYr+"/año":pMo+"/mes"} · cancela cuando quieras`)
-    :_t(lang,"7 jours offerts, puis "+(effectivePlan==="annual"?pYr+"/an":pMo+"/mois"),"7 days free, then "+(effectivePlan==="annual"?pYr+"/yr":pMo+"/mo"),"7 días gratis, luego "+(effectivePlan==="annual"?pYr+"/año":pMo+"/mes"))
+   // RETIRÉ 2026-12-08 (paiement unique) : les dérivations d'abonnement (pMo/pYr/
+  // saveYr/eqMo/perDay/ctaSub) et le toggle Mensuel/Annuel. L'abonnement 4,99 €/49 €
+  // n'a jamais eu de checkout fonctionnel (diagnostic sargagame-paywall) ; le CTA
+  // ouvre désormais le storefront des passes (onStart → showPass, parent).
   // Cadenas SVG réutilisé (jours verrouillés + bandeau + footer secure).
   const Lock=({s})=>(<svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>)
   // Aperçu 7 jours = STATIQUE / illustratif (pas de fausse donnée live), Auj/Dem verts.
@@ -1141,20 +1134,6 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
   const today=new Date().getDay() // 0=Dim
   const dn=i=>{if(i===0)return _t(lang,"Auj","Today","Hoy");if(i===1)return _t(lang,"Dem","Tom","Mañ");return dayNames[(today+i)%7]}
   const previewDots=["ok","ok","mod","bad","bad","mod","ok"] // illustratif
-  const planBtn=(key,label,price,unit,slam,eq,save)=>(
-    <button type="button" onClick={()=>{setPlan(key);try{track("sg_plan_toggle",{plan:key,skin:"world"})}catch(_){}}}
-      className={"pww-plan"+(plan===key?" on":"")}>
-      {slam&&<span className="pww-slam" aria-hidden="true">
-        <svg viewBox="0 0 50 50"><path d="M25 1 L31 9 L41 6 L40 17 L49 22 L42 30 L47 40 L36 40 L31 49 L25 42 L19 49 L14 40 L3 40 L8 30 L1 22 L10 17 L9 6 L19 9 Z" fill="#E8522A" stroke="#0D0D0D" strokeWidth="2.5" strokeLinejoin="round"/></svg>
-        <span>{slam}</span>
-      </span>}
-      <span className="pww-selck" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#0D0D0D" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
-      <span className="pww-pn">{label}</span>
-      <span className="pww-pr">{price}<small>/{unit}</small></span>
-      {eq?<span className="pww-eq">{eq}</span>:<span className="pww-none">—</span>}
-  {save?<span className="pww-save">{save}</span>:null}
-    </button>
-  )
   return(<>
     <style>{`
       .pww-wrap{--bg:#FDFCF7;--gold:#E8A800;--goldL:#FFC72C;--goldLL:#FFE47A;--teal:#009E8E;--tealL:#1EC8B0;--green:#22C55E;--coral:#E8522A;--ink:#0D0D0D;--mid:#5A5A5A;
@@ -1416,10 +1395,6 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
         {/* PLANS — masqués en mode capture : rien n'est facturé (la 2e étape offre 7 j
             contre l'email), donc afficher des prix serait du bait-and-switch + plombe le
             clic modal→CTA. Réversible avec tout le reste via ?pay_capture=0. */}
-        {hasAnnual&&!captureMode&&<div className="pww-plans">
-          {planBtn("monthly",_t(lang,"Pass 7 jours","7-day pass","Pase 7 días"),pMo,_t(lang,"7 j","7d","7d"),null,null)}
-          {planBtn("annual",_t(lang,"Pass 30 jours","30-day pass","Pase 30 días"),pYr,_t(lang,"30 j","30d","30d"),"★",eqMo,saveYr)}
-        </div>}
 
         {/* CTA — en capture, framing GRATUIT (juste l'email, sans carte) = exactement ce
             que la 2e étape délivre, et lève la friction prix du goulot modal→CTA. */}
@@ -1431,8 +1406,9 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
 :_t(lang,"Vérifier la prévision de ma plage →","Check the forecast for my beach →","Ver el pronóstico de mi playa →")}</span>
           <span className="s1">{captureMode
             ?_t(lang,"Juste ton email · sans carte","Just your email · no card","Solo tu email · sin tarjeta")
-            :ctaSub}</span>
-          {!captureMode&&perDay&&<span className="s2">{perDay}</span>}
+            :PAY_CUR==="usd"
+            ?_t(lang,"Pass dès 8,99 $ · paiement unique, sans abonnement","Pass from $8.99 · one-time, no subscription","Pase desde 8,99 $ · pago único, sin suscripción")
+            :_t(lang,"Pass dès 7,99 € · paiement unique, sans abonnement","Pass from €7.99 · one-time, no subscription","Pase desde 7,99 € · pago único, sin suscripción")}</span>
         </button>
 
         {/* 3 RASSURANCES — en capture, on remplace les rassurances « paiement » (sécurisé /
@@ -1441,7 +1417,7 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
         <div className="pww-trust">
           <div className="pww-tc"><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="#0D0D0D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg><b>{captureMode?_t(lang,"Offert","On us","Gratis"):PAY_LABEL}</b><em>{captureMode?_t(lang,"7 jours premium","7 days premium","7 días premium"):_t(lang,"Paiement sécurisé","Secure payment","Pago seguro")}</em></div>
           <div className="pww-tc"><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="#009E8E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><b>{captureMode?_t(lang,"Sans carte","No card","Sin tarjeta"):_t(lang,"Paiement unique","One-time","Pago único")}</b><em>{captureMode?_t(lang,"juste ton email","just your email","solo tu email"):_t(lang,"Sans abonnement","No subscription","Sin suscripción")}</em></div>
-          <div className="pww-tc"><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><b>{captureMode?_t(lang,"Sans engagement","No strings","Sin compromiso"):_t(lang,"2 clics","2 clicks","2 clics")}</b><em>{captureMode?_t(lang,"stop quand tu veux","stop anytime","para cuando quieras"):_t(lang,"Annule quand tu veux","Cancel anytime","Cancela cuando quieras")}</em></div>
+          <div className="pww-tc"><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><b>{captureMode?_t(lang,"Sans engagement","No strings","Sin compromiso"):_t(lang,"Accès immédiat","Instant access","Acceso inmediato")}</b><em>{captureMode?_t(lang,"stop quand tu veux","stop anytime","para cuando quieras"):_t(lang,"Dès le paiement","Right after payment","Nada más pagar")}</em></div>
         </div>
 
         {/* Comparatif Gratuit/Premium honnête — MÊME table que PassStorefront
@@ -1479,12 +1455,13 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
 }
 
 // ── ComicPaywall — skin BD du paywall (A/B pw_comic). PRODUCT.md §6 / pivot 19/06.
-// PUREMENT VISUEL : reçoit toutes les portes (onStart=startCheckout, onAlready, onClose,
-// plan/setPlan/effectivePlan) du PremiumModal parent → ZÉRO logique de paiement ici.
+// PUREMENT VISUEL : reçoit toutes les portes (onStart → storefront des passes,
+ // onAlready, onClose, onB2B, onSeason) du PremiumModal parent → ZÉRO logique de
+ // paiement ici (paiement unique, 2026-12-08).
 // Tokens .lc- (paper/ink/yel) + scène golden-hour + cases BD, miroir de ChasseDetail.
 // Asset validé : design/proto-paywall-comic.html (vérifié navigateur 2026-06-19).
 // Header variants: scene (golden-hour), constel (constellation map), beat (beat panel).
-function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxStatus,cleanCount,totalCount,recordProof,allCalm,pwCalm,seasonMsg,plan,setPlan,effectivePlan,hasAnnual,onStart,onAlready,onClose,onB2B,onSeason,captureMode,headerVariant="scene"}){
+function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxStatus,cleanCount,totalCount,recordProof,allCalm,pwCalm,seasonMsg,onStart,onAlready,onClose,onB2B,onSeason,captureMode,headerVariant="scene"}){
    const ST=ctxStatus||(beach&&beach.status)||null
    const stCls=ST==="avoid"?"bad":ST==="moderate"?"mod":"ok"
    const iris=ST==="avoid"?"#e8322a":ST==="moderate"?"#ffd23f":"#27c46b"
@@ -1496,25 +1473,8 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
   // l'observation → dissonance → pas de clic. On bascule vers la value-prop POSITIVE que
   // le gratuit n'a PAS (la prévision DEMAIN). Honnête : on n'invente aucun danger.
   const calm=pwCalm&&allCalm===true
-  // prix (mêmes expressions que le toggle classique — aucune divergence)
-  const pMo=REGION_PAY?PRICE_MO:(lang==="en"?"€4.99":"4,99 €")
-  const pYr=REGION_PAY?PRICE_YR:(lang==="en"?"€49":"49 €")
-  const eqMo=(()=>{const raw=REGION_PAY?PRICE_YR:"49";const n=parseFloat(String(raw).replace(/[^0-9.,]/g,"").replace(",","."));if(!n)return null;const sym=(String(raw).match(/[€$£]/)||["€"])[0];const e=(n/12).toFixed(2).replace(".",lang==="fr"?",":".");return _t(lang,`soit ${e} ${sym}/mois`,`${sym}${e}/mo`,`${sym}${e}/mes`)})()
-  // Ancrage prix « par jour » dérivé du prix réellement présélectionné (annuel si
-  // dispo, sinon mensuel) — recalculé depuis les MÊMES strings que le toggle, zéro
-  // hardcode devise. « moins qu'un café » = ancrage de référence quotidien.
-  const perDay=(()=>{
-    const useYr=effectivePlan==="annual"
-    const raw=useYr?(REGION_PAY?PRICE_YR:"49"):(REGION_PAY?PRICE_MO:"4.99")
-    const n=parseFloat(String(raw).replace(/[^0-9.,]/g,"").replace(",","."));if(!n)return null
-    const sym=(String(raw).match(/[€$£]/)||["€"])[0]
-    const per=(n/(useYr?365:30))
-    const d=(per<1?per.toFixed(2):per.toFixed(2)).replace(".",lang==="fr"?",":".")
-    return _t(lang,`soit ${d} ${sym}/jour · moins qu'un café`,`just ${sym}${d}/day · less than a coffee`,`solo ${sym}${d}/día · menos que un café`)
-  })()
-  const ctaSub=NO_TRIAL
-    ?_t(lang,`${effectivePlan==="annual"?pYr+"/an":pMo+"/mois"} · annulable en 2 clics`,`${effectivePlan==="annual"?pYr+"/yr":pMo+"/mo"} · cancel anytime`,`${effectivePlan==="annual"?pYr+"/año":pMo+"/mes"} · cancela cuando quieras`)
-    :_t(lang,"7 jours offerts, puis "+(effectivePlan==="annual"?pYr+"/an":pMo+"/mois"),"7 days free, then "+(effectivePlan==="annual"?pYr+"/yr":pMo+"/mo"),"7 días gratis, luego "+(effectivePlan==="annual"?pYr+"/año":pMo+"/mes"))
+  // RETIRÉ 2026-12-08 (paiement unique) : les dérivations d'abonnement (pMo/pYr/
+  // eqMo/perDay/ctaSub) et le toggle Mensuel/Annuel — voir WorldPaywall.
   const panel=(num,gold,kicker,line,meta,featureKey)=>(
     <div className={"pwx-panel"+(gold?" gold":"")} onClick={()=>{if(featureKey){try{track("sg_premium_feature_click",{feature:featureKey,source:source||"unknown"})}catch(_){}}}} style={{cursor:pointer}}>
       <span className="pwx-num">{num}</span>
@@ -1524,14 +1484,6 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
         {meta&&<span className="pwx-meta">{meta}</span>}
       </span>
     </div>
-  )
-  const planBtn=(key,label,price,unit,badge,eq)=>(
-    <button type="button" onClick={()=>{setPlan(key);try{track("sg_plan_toggle",{plan:key,skin:"comic"})}catch(_){}}}
-      className={"pwx-plan"+(plan===key?" on":"")}>
-      {badge&&<span className="pwx-badge">{badge}</span>}
-      <b>{label}</b><span className="pwx-pr">{price}<small>/{unit}</small></span>
-      {eq&&<span className="pwx-eq">{eq}</span>}
-    </button>
   )
   return(<>
     <style>{`
@@ -1763,7 +1715,9 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
                   <span className="big">{wkend&&wkend.name
 ?_t(lang,`Vérifier ${wkend.name} pour ma plage →`,`Check ${wkend.name} for my beach →`,`Ver ${wkend.name} para mi playa →`)
 :_t(lang,"Vérifier la prévision de ma plage →","Check the forecast for my beach →","Ver el pronóstico de mi playa →")}</span>
-                  <span className="sm">{ctaSub}</span>
+                  <span className="sm">{PAY_CUR==="usd"
+                    ?_t(lang,"Pass dès 8,99 $ · paiement unique, sans abonnement","Pass from $8.99 · one-time, no subscription","Pase desde 8,99 $ · pago único, sin suscripción")
+                    :_t(lang,"Pass dès 7,99 € · paiement unique, sans abonnement","Pass from €7.99 · one-time, no subscription","Pase desde 7,99 € · pago único, sin suscripción")}</span>
                   <svg className="pwx-pow" viewBox="0 0 130 130" aria-hidden="true">
                     <polygon points="65,4 76,40 112,30 86,58 122,72 84,74 96,112 65,86 34,112 46,74 8,72 44,58 18,30 54,40" fill="var(--yel)" stroke="#0d0b14" strokeWidth="3" strokeLinejoin="round"/>
                     <g fill="#0d0b14"><circle cx="91" cy="65" r="2.4"/><circle cx="83.4" cy="83.4" r="2.4"/><circle cx="65" cy="91" r="2.4"/><circle cx="46.6" cy="83.4" r="2.4"/><circle cx="39" cy="65" r="2.4"/><circle cx="46.6" cy="46.6" r="2.4"/><circle cx="65" cy="39" r="2.4"/><circle cx="83.4" cy="46.6" r="2.4"/></g>
@@ -1809,10 +1763,6 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
             :_t(lang,`${totalCount} plages suivies · dernière observation satellite · prévision 7 jours`,`${totalCount} beaches tracked · latest satellite observation · 7-day forecast`,`${totalCount} playas · última observación satelital · pronóstico 7 días`)}</div>}
 
         <div className="pwx-act">
-          {hasAnnual&&!captureMode&&<div className="pwx-plans">
-            {planBtn("monthly",_t(lang,"Mensuel","Monthly","Mensual"),pMo,_t(lang,"mois","mo","mes"),null,null)}
-            {planBtn("annual",_t(lang,"Annuel","Annual","Anual"),pYr,_t(lang,"an","yr","año"),"-33%",eqMo)}
-          </div>}
           <button type="button" className="pwx-cta"
             onClick={e=>{const b=e.currentTarget;b.classList.remove("pow");void b.offsetWidth;b.classList.add("pow");onStart(e)}}
             onAnimationEnd={e=>{if(e.animationName==="pwxPow")e.currentTarget.classList.remove("pow")}}>
@@ -1823,17 +1773,18 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
 :_t(lang,"Vérifier la prévision de ma plage →","Check the forecast for my beach →","Ver el pronóstico de mi playa →")}</span>
             <span className="sm">{captureMode
               ?_t(lang,"Juste ton email · sans carte","Just your email · no card","Solo tu email · sin tarjeta")
-              :ctaSub}</span>
+              :PAY_CUR==="usd"
+              ?_t(lang,"Pass dès 8,99 $ · paiement unique, sans abonnement","Pass from $8.99 · one-time, no subscription","Pase desde 8,99 $ · pago único, sin suscripción")
+              :_t(lang,"Pass dès 7,99 € · paiement unique, sans abonnement","Pass from €7.99 · one-time, no subscription","Pase desde 7,99 € · pago único, sin suscripción")}</span>
             <svg className="pwx-pow" viewBox="0 0 130 130" aria-hidden="true">
               <polygon points="65,4 76,40 112,30 86,58 122,72 84,74 96,112 65,86 34,112 46,74 8,72 44,58 18,30 54,40" fill="var(--yel)" stroke="#0d0b14" strokeWidth="3" strokeLinejoin="round"/>
               <g fill="#0d0b14"><circle cx="91" cy="65" r="2.4"/><circle cx="83.4" cy="83.4" r="2.4"/><circle cx="65" cy="91" r="2.4"/><circle cx="46.6" cy="83.4" r="2.4"/><circle cx="39" cy="65" r="2.4"/><circle cx="46.6" cy="46.6" r="2.4"/><circle cx="65" cy="39" r="2.4"/><circle cx="83.4" cy="46.6" r="2.4"/></g>
             </svg>
           </button>
-          {!captureMode&&perDay&&<div className="pwx-perday">{perDay}</div>}
           <div className="pwx-trust">
             <div className="pwx-tc"><span className="ic">{captureMode?"🎁":"🛡"}</span><b>{captureMode?_t(lang,"Offert","On us","Gratis"):(PAY_PROVIDER==="mollie"?"Mollie":"Stripe")}</b><em>{captureMode?_t(lang,"7 jours premium","7 days premium","7 días premium"):_t(lang,"Paiement sécurisé","Secure payment","Pago seguro")}</em></div>
             <div className="pwx-tc"><span className="ic">{captureMode?"✉️":"⏱"}</span><b>{captureMode?_t(lang,"Sans carte","No card","Sin tarjeta"):_t(lang,"Paiement unique","One-time","Pago único")}</b><em>{captureMode?_t(lang,"juste ton email","just your email","solo tu email"):_t(lang,"Sans abonnement","No subscription","Sin suscripción")}</em></div>
-            <div className="pwx-tc"><span className="ic">✕</span><b>{captureMode?_t(lang,"Sans engagement","No strings","Sin compromiso"):_t(lang,"2 clics","2 clicks","2 clics")}</b><em>{captureMode?_t(lang,"stop quand tu veux","stop anytime","para cuando quieras"):_t(lang,"Annule quand tu veux","Cancel anytime","Cancela cuando quieras")}</em></div>
+            <div className="pwx-tc"><span className="ic">✕</span><b>{captureMode?_t(lang,"Sans engagement","No strings","Sin compromiso"):_t(lang,"Accès immédiat","Instant access","Acceso inmediato")}</b><em>{captureMode?_t(lang,"stop quand tu veux","stop anytime","para cuando quieras"):_t(lang,"Dès le paiement","Right after payment","Nada más pagar")}</em></div>
           </div>
           {/* Comparatif Gratuit/Premium honnête (définition unique CompareTable). */}
           {compareTableOn&&<CompareTable lang={lang} ink/>}
@@ -1905,12 +1856,10 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
         `${pct}% correctos · ${nf} pronósticos “agua limpia” verificados · registro público`)
     }catch(_){return null}
   })()
-  const hasAnnual=!!LINK_ANNUAL
-  const hasPro=!!LINK_PRO
-  // isPro = user has paid for the Pro tier (9.99€, unlocks WhatsApp alerts,
-  // 14-day forecast, priority email support). Separate flag from sg_premium
-  // so existing €4.99 subs keep their current access; Pro is strictly additive.
-  const isPro=typeof window!=="undefined"&&localStorage.getItem("sg_premium_pro")==="1"
+  // RETIRÉ 2026-12-08 (paiement unique) : hasAnnual/hasPro/isPro. L'abonnement
+  // 4,99 €/49 € n'a jamais eu de checkout fonctionnel ; le Pro B2B vit sur
+  // /pro/pricing/ (lien discret dans le storefront). Mémoire : les abos legacy
+  // €4.99 existants gardent leur accès via sgVerifySub ; le Pro est strictement additif.
   // Real beach data from live sargassum.json — makes the "morning brief" preview genuine
   // levels is keyed by numeric index ("0","1",...); beach id is in b.id field
   const _lvls=Object.values(sargData?.levels||{})
@@ -2025,48 +1974,15 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   // a11y plancher : focus-trap (Tab piégé dans le panel) + restauration du focus au close.
   // Échap déjà géré juste au-dessus (tracké) → escClose=false pour ne pas doubler onClose.
   useModalA11y(panelRef,onClose,false)
-  // Annuel par défaut (best practice SaaS : AOV +60%, churn plus bas, cash
-  // upfront) quand un lien annuel existe — sinon mensuel. Le badge -33% et le
-  // prix /mois équivalent vendent l'annuel sans forcer l'user à diviser.
-  // USD (no-trial) : Mensuel par défaut — audit Starlink 2026-06-11 : leur 1er
-  // contact prix est TOUJOURS mensuel ; un « $79 billed today » présélectionné
-  // 60s après la découverte = le point de rupture probable. EUR inchangé (A/B).
-  // Défaut plan : EUR (MQ/GP, REGION_PAY null) → Annuel (engagement saison, +LTV) ;
-  // USD (REGION_PAY) → Mensuel (audit Starlink : 1er contact prix mensuel). On
-  // dérive de REGION_PAY (et non plus de NO_TRIAL, désormais true partout).
-  const[plan,setPlan]=useState(()=>{
-    // Préselection deep-link depuis /offres/ (?plan=…), consommée une fois.
-    try{const dp=sessionStorage.getItem("sg_deep_plan");if(dp==="monthly"||dp==="annual"){sessionStorage.removeItem("sg_deep_plan");if(dp==="monthly"||hasAnnual)return dp}}catch(_){}
-    return hasAnnual&&!REGION_PAY?"annual":"monthly"
-  })
-  // effectivePlan is what we ship to Stripe on CTA click. Fallback chain:
-  //   pro → annual → monthly, only if Stripe Link is configured for that tier.
-  const effectivePlan=
-    (plan==="pro"&&hasPro)?"pro"
-    :(plan==="annual"&&hasAnnual)?"annual"
-    :"monthly"
-  const stripeLinkFor={monthly:LINK_MONTHLY,annual:LINK_ANNUAL,pro:LINK_PRO}
-  // Enrichit le Payment Link Stripe : prefilled_email (friction checkout -10/30%
-  // selon Stripe, l'email est déjà en localStorage) + client_reference_id
-  // (débloque l'attribution paiement→source/plan/région, aujourd'hui aveugle —
-  // remonte dans le webhook + Stripe dashboard). buy.stripe.com = le processeur
-  // de paiement choisi par l'user, pas un tiers : prefill standard et attendu.
-  const stripeUrlWith=(link,plan)=>{
-    if(!link)return link
-    try{
-      const u=new URL(link)
-      const email=localStorage.getItem("sg_email")||""
-      if(email)u.searchParams.set("prefilled_email",email)
-      // ARMER le panier abandonné (audit widget-factory) : ce point est le
-      // chokepoint pré-checkout. La bannière de récupération (l.9564) LIT
-      // sg_checkout_abandoned mais rien ne l'écrivait → code mort. Effacé à la
-      // conversion (effet isPremium). Sans email la bannière ne s'affiche pas (OK).
-      try{localStorage.setItem("sg_checkout_abandoned",JSON.stringify({email,ts:Date.now()}))}catch(_){}
-      const ref=[IS_NEW_REGION?REGION.id:(island||"mq"),plan||effectivePlan,source||"unknown"].join("_").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,200)
-      u.searchParams.set("client_reference_id",ref)
-      return u.toString()
-    }catch{return link}
-  }
+  // RETIRÉ 2026-12-08 (paiement unique) : état `plan`/`effectivePlan`,
+  // `stripeLinkFor`/`stripeUrlWith` (liens Stripe off-site morts) et la
+  // présélection deep-link `sg_deep_plan`. Le paywall n'a plus qu'UNE offre :
+  // les passes (PassStorefront). Les skins rollback (?pwpass=0) gardent leur
+  // habillage, mais leur CTA ouvre le storefront (`showPass`) au lieu de
+  // l'ancienne entrée abonnement `startCheckout` (supprimée).
+  // L'armement de la relance panier abandonné (ex-effet de bord de
+  // stripeUrlWith) vit désormais dans chaque entrée pass (onBuy/startTripPass/…).
+  const[showPass,setShowPass]=useState(false)
   // ── Checkout ON-SITE (Stripe Payment Element, design maison) ──────────────
   // Formulaire de paiement DANS le modal, aux couleurs de l'app : Payment
   // Element (carte+Link) + Express Checkout (Apple/Google Pay), thème sombre.
@@ -2074,8 +1990,8 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   // 2026-06-10 a été retiré sur feedback utilisateur). Le SetupIntent +
   // js.stripe.com sont préchauffés à l'ouverture du paywall (~1s) ; au clic,
   // les Elements montent en <1s. confirmSetup (3DS en iframe, jamais de
-  // redirect: types card+link only) → action subscribe (essai 7j, prix
-  // région) → premium activé EN PLACE. Fallback intégral : Payment Link.
+  // redirect: types card+link only) → action pay_once (pass, paiement unique)
+  // → accès activé EN PLACE.
   const[payStep,_setPayStep]=useState(false)
   // ── Disponibilité des wallets express (Apple Pay / Google Pay) ─────────────
   // ⚠️ 2026-11-27 — DÉFAUT LIVE MESURÉ : `walletAvail()` (Sargasses_PROD.jsx)
@@ -2111,7 +2027,10 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
     return()=>{alive=false}
   },[payStep,PAY_PROVIDER,PAY_CAPTURE_ONLY])
   const payStepRef=useRef(false)
-  const passCtxRef=useRef(null) // {pass,cents,days} si achat d'un PASS on-site, sinon null (abo)
+  // Paiement unique (2026-12-08) : passCtxRef porte TOUJOURS un pass
+  // {pass,cents,days,cur} quand l'écran de paiement est ouvert (jamais null
+  // hors capture) — l'ancienne entrée abonnement (null) est supprimée.
+  const passCtxRef=useRef(null)
   // ── Présélection du pass depuis l'URL (?pass=p30|trip7|season) ───────────────
   // C'est l'étape « DURÉE » du tunnel : plage → verdict → intention → durée →
   // offre → checkout → confirmation → alertes. La page /offres/ (et toute page
@@ -2132,6 +2051,20 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
     }catch(_){return "p30"}
   })()
   const setPayStep=useCallback(v=>{payStepRef.current=v;_setPayStep(v)},[])
+  // Entrée CAPTURE (région sans caisse) : email offert 7 j, sans paiement.
+  // Ex-startCheckout(), branche capture — le reste de startCheckout (entrée
+  // abonnement) est supprimé avec l'abonnement (2026-12-08).
+  const startCapture=useCallback(()=>{
+    try{track("sg_checkout_redirect",{plan:"capture",source:source||"unknown",destination:"capture",via:"skin",provider:PAY_PROVIDER,product:"capture"})}catch(_){}
+    setPayStep(true)
+  },[source])
+  // CTA d'un skin rollback (?pwpass=0) : en capture → étape email offerte ;
+  // sinon → révèle le storefront des passes (le skin reste l'habillage).
+  const handleSkinStart=useCallback((skin)=>{
+    if(PAY_CAPTURE_ONLY){startCapture();return}
+    try{track("sg_premium_modal_cta",{source:source||"unknown",skin:skin||"skin",via:"show_pass"})}catch(_){}
+    setShowPass(true)
+  },[PAY_CAPTURE_ONLY,startCapture,source])
   // Swipe-down to go back depuis l'écran paiement on-site (overlay z1300, rendu
   // hors du panel → ne bénéficie pas du swipe du paywall). Même geste que le
   // paywall : ne déclenche que si l'overlay est scrollé tout en haut, glisse
@@ -2150,7 +2083,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
     const reset=()=>{if(payContentRef.current){payContentRef.current.style.transition="transform .3s cubic-bezier(.32,.72,0,1)";payContentRef.current.style.transform="";setTimeout(()=>{if(payContentRef.current)payContentRef.current.style.transition=""},300)}}
     if(payScrollRef.current&&payScrollRef.current.scrollTop>5){reset();return}
     const dy=(e.changedTouches[0]?.clientY||0)-payStartYRef.current
-    if(dy>60){if(payContentRef.current)payContentRef.current.style.transform="";track("sg_pay_onsite_back",{plan:payPlanRef.current,via:"swipe"});setPayStep(false)}
+    if(dy>60){if(payContentRef.current)payContentRef.current.style.transform="";track("sg_pay_onsite_back",{plan:passCtxRef.current?passCtxRef.current.pass:"capture",via:"swipe"});setPayStep(false)}
     else reset()
   }
   const[payReady,setPayReady]=useState(false)
@@ -2179,12 +2112,10 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   const setupSecretRef=useRef(null)
   const payPrewarmPromiseRef=useRef(null)
   const payMountedRef=useRef(false)
-  const payPlanRef=useRef("monthly")
   const payReadyRef=useRef(false)
   const payEmailRef=useRef(null)
   const payEmailCapturedRef=useRef("") // dernière valeur d'email déjà enrôlée au blur (pré-Stripe), évite les doublons
   const payEmailDebounceRef=useRef(null) // debounce timer pour capture email sur input (pas juste blur)
-  const paypalBtnRef=useRef(null) // pont PayPal : conteneur du bouton d'abo
   const payDivRef=useRef(null)
   const expressDivRef=useRef(null)
   const mollieRef=useRef(null)        // pont Mollie : objet Mollie(profileId)
@@ -2201,7 +2132,6 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   // Le MONTAGE des Components (mount) se fait dans un effet séparé qui dépend de payStep,
   // car les refs (molNumberRef etc.) n'existent que quand le step paiement est rendu.
   useEffect(()=>{
-    if(!PAYWALL_READY)return
     if(PAY_CAPTURE_ONLY){payReadyRef.current=true;setPayReady(true);return}
     if(PAY_PROVIDER==="mollie"){
       // Hosted Checkout : aucune carte n'est saisie dans notre UI.
@@ -2211,7 +2141,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
       return
     }
     if(PAY_PROVIDER==="paypal"){payReadyRef.current=true;setPayReady(true);return}
-  },[PAYWALL_READY,PAY_CAPTURE_ONLY,PAY_PROVIDER,lang])
+  },[PAY_CAPTURE_ONLY,PAY_PROVIDER,lang])
 
   // MONTAGE des Components Mollie : ne s'exécute QUE quand payStep=true (refs disponibles)
   useEffect(()=>{
@@ -2298,42 +2228,9 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
       dateEl.textContent = new Date(exp).toLocaleDateString(lang==="en"?"en-US":lang==="es"?"es-ES":"fr-FR",{day:"numeric",month:"long"})
     }
   },[lang, passCtxRef.current])
-  // ── Pont PayPal : rend le bouton d'abo quand l'écran paiement s'ouvre (abo only ;
-  // les passes restent en capture). createSubscription(plan_id) → popup PayPal →
-  // onApprove pose sg_premium + confirme côté serveur (forward Apps Script). ───────
-  useEffect(()=>{
-    if(!payStep||PAY_PROVIDER!=="paypal"||passCtxRef.current||typeof window==="undefined")return
-    let cancelled=false
-    ;(async()=>{
-      try{
-        await loadPayPalSdk(PAYPAL_CLIENT_ID)
-        if(cancelled||!paypalBtnRef.current||!window.paypal)return
-        try{paypalBtnRef.current.replaceChildren()}catch(_){} // re-render propre
-        payReadyRef.current=true;setPayReady(true)
-        const plan=payPlanRef.current==="annual"?"annual":"monthly"
-        const isl=IS_NEW_REGION?REGION.id:(window.location.hostname.includes("guadeloupe")?"gp":"mq")
-        window.paypal.Buttons({
-          style:{layout:"vertical",color:"gold",shape:"pill",label:"subscribe"},
-          createSubscription:(d,actions)=>actions.subscription.create({
-            plan_id:PAYPAL_PLANS[plan],
-            custom_id:(isl+"_"+plan+"_"+(source||"unknown")).slice(0,127),
-          }),
-          onApprove:(d)=>{
-            const email=((payEmailRef.current&&payEmailRef.current.value)||localStorage.getItem("sg_email")||"").trim()
-            try{localStorage.setItem("sg_email",email)
-              localStorage.setItem("sg_premium","1");if(email)localStorage.setItem("sg_premium_email",email)}catch(_){}
-            try{submitLead(email,"paypal_sub")}catch(_){}
-            try{fetch("/api/paypal.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"confirm_subscription",subscriptionId:d.subscriptionID,email,plan})}).catch(()=>{})}catch(_){}
-            track("sg_conversion",{session_id:d.subscriptionID,method:"paypal",plan})
-            onActivated&&onActivated();onClose&&onClose()
-          },
-          onError:(err)=>{try{console.error("paypal onError",err)}catch(_){}setPayError("PayPal: "+String((err&&err.message)||err).slice(0,140));track("sg_pay_onsite_error",{plan,provider:"paypal",message:String((err&&err.message)||err).slice(0,120)});track("sg_payment_failed",{plan,source:source||"unknown",provider:"paypal",reason:String((err&&err.message)||"unknown").slice(0,50)})},
-        }).render(paypalBtnRef.current)
-      }catch(e){if(!cancelled)setPayError(_t(lang,"PayPal n'a pas pu démarrer. Réessaie.","PayPal couldn't start. Retry.","PayPal no pudo iniciar. Reintenta."))}
-    })()
-    return ()=>{cancelled=true}
-  },[payStep])
-  const ppSub=PAY_PROVIDER==="paypal"&&!passCtxRef.current // abo PayPal (bouton) vs pass/capture
+  // RETIRÉ 2026-12-08 (paiement unique) : le pont PayPal (bouton d'abonnement,
+  // createSubscription PAYPAL_PLANS) — il ne servait que l'entrée abonnement.
+  // Le serveur public/api/paypal.php est conservé pour les abonnés historiques.
   // Capture l'email DÈS qu'il quitte le champ (onBlur) sur l'écran de paiement —
   // càd au moment exact où l'user clique sur la carte/PayPal = « juste avant Stripe ».
   // Le partant qui tape son email puis hésite sur la carte est un lead chaud : enrôlé
@@ -2352,7 +2249,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
       // Arme la relance panier abandonné avec l'email désormais connu (sinon la
       // bannière/recover-abandoned-cart restaient muets faute d'email).
       try{localStorage.setItem("sg_checkout_abandoned",JSON.stringify({email,ts:Date.now()}))}catch(_){}
-      try{track("sg_pay_email_captured",{plan:payPlanRef.current,source:source||"unknown"})}catch(_){}
+      try{track("sg_pay_email_captured",{plan:passCtxRef.current?passCtxRef.current.pass:"capture",source:source||"unknown"})}catch(_){}
     }catch(_){}
   },[source])
   // Capture email sur chaque saisie (debounced 800ms) — pas juste au blur.
@@ -2362,7 +2259,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
     payEmailDebounceRef.current=setTimeout(()=>{capturePayEmail()},800)
   },[capturePayEmail])
   const doSubscribe=useCallback(async()=>{
-    const plan=payPlanRef.current
+    const plan=passCtxRef.current?passCtxRef.current.pass:"capture"
     if(payBusy)return
     // Components pas encore prêts (SDK chargé ≠ composants montés chez Mollie) :
     // message clair au lieu de l'erreur SDK brute « Components are not yet loaded ».
@@ -2376,7 +2273,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
       return
     }
     // Consentement requis sur le chemin Pass B2C payant (renonciation rétractation 14 j).
-    // Pas de gate en capture (offre gratuite, pas de paiement) ni sur l'abo (passCtxRef null),
+    // Pas de gate en capture (offre gratuite, pas de paiement),
     // ni si le flag ?consent=0 désactive la case.
     if(consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk){
       setPayError(_t(lang,"Coche la case pour activer ton accès immédiat.","Tick the box to activate your immediate access.","Marca la casilla para activar tu acceso inmediato."))
@@ -2387,15 +2284,23 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
     if(PAY_CAPTURE_ONLY){
       // GAP FREEMIUM : paiements indispo → on OFFRE 7j de premium contre l'email
       // (liste chaude + accroche au produit). Relance à la réouverture (source
-      // 'gap_freemium') : « garde ton accès pour 4,99 € ». Accès time-boxé = pas de
+      // 'gap_freemium') : « garde ton accès avec un pass ». Accès time-boxé = pas de
       // fuite premium permanente + urgence de conversion.
       setPayBusy(true);setPayError("")
       try{submitLead(email,"gap_freemium")}catch(_){}
       try{localStorage.setItem("sg_email",email)
         localStorage.setItem("sg_premium_pass_end",String(Date.now()+7*86400000))
       }catch(_){}
-      track("sg_gap_freemium_unlock",{plan:payPlanRef.current,pass:passCtxRef.current?passCtxRef.current.pass:null,source:source||"unknown"})
+      track("sg_gap_freemium_unlock",{plan:"capture",pass:passCtxRef.current?passCtxRef.current.pass:null,source:source||"unknown"})
       setPayBusy(false);onActivated&&onActivated();onClose&&onClose();return
+    }
+    // Paiement unique (2026-12-08) : l'écran de paiement ne s'ouvre plus que
+    // pour un pass (passCtxRef posé par PassStorefront / startTripPass / …).
+    // Sans pass, pas de paiement possible — erreur explicite, jamais de repli
+    // vers un abonnement (l'ancien create_subscription est supprimé).
+    if(!passCtxRef.current){
+      setPayError(_t(lang,"Choisis d'abord un pass.","Choose a pass first.","Elige primero un pase."))
+      return
     }
     // Lane « paiement indirect par mails » : enrôle l'email haute-intention dans le
     // drip AVANT de tenter le paiement → récupérable si carte refusée / 3DS abandonné /
@@ -2405,7 +2310,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
     // P0.7 (2026-10-22) : début réel du checkout ON-SITE, tous providers. Avant ce
     // fix le funnel Apps Script ne comptait que sg_checkout_redirect (PayPal seul)
     // → métrique checkout=0 malgré les PAID réels. Mesure réparée.
-    track("sg_checkout_started",{plan:payPlanRef.current||plan,source:source||"unknown",provider:PAY_PROVIDER})
+    track("sg_checkout_started",{plan,source:source||"unknown",provider:PAY_PROVIDER})
     // ── Pont Mollie : hosted checkout ─────────────────────────────────────
     // Le Worker Cloudflare crée le paiement Mollie et renvoie l'URL de checkout.
     // Aucun token Mollie Components n'est nécessaire ici : le token était collecté
@@ -2416,14 +2321,12 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
       setPayBusy(true);setPayError("")
       try{
         const _pc=passCtxRef.current
-        const _pcCur=_pc?_pc.cur:undefined
         // Parrainage (Mollie) : transmet le code parrain + le mien (attribution
         // enregistrée côté serveur ; la récompense est appliquée au go-live Mollie,
         // cf. MOLLIE_MIGRATION.md — Mollie n'a pas de coupon/balance comme Stripe).
         const _refBy=sgReferredBy(),_myRef=sgMyReferralCode()
-        const body=_pc
-          ?{action:"create_payment",pass:_pc.pass,cents:_pc.cents,cur:_pc.cur,email,source:source||"unknown",lang,referredBy:_refBy,myReferralCode:_myRef,consent:{accepted:true,v:"2026-06-29",lang}}
-          :{action:"create_subscription",plan,email,cur:_pcCur,source:source||"unknown",lang,referredBy:_refBy,myReferralCode:_myRef}
+        // Paiement unique : create_payment (pass) uniquement.
+        const body={action:"create_payment",pass:_pc.pass,cents:_pc.cents,cur:_pc.cur,email,source:source||"unknown",lang,referredBy:_refBy,myReferralCode:_myRef,consent:{accepted:true,v:"2026-06-29",lang}}
          const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
          const d=await r.json().catch(()=>({}))
          // ── CONTRÔLE affichage = débit ────────────────────────────────────────
@@ -2470,8 +2373,7 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
         }
         if(!cd.paid)throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
         localStorage.setItem("sg_email",email)
-        if(_pc){localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000));track("sg_conversion",{session_id:d.paymentId,method:"mollie_pass",plan:_pc.pass,pass_days:_pc.days})}
-        else{localStorage.setItem("sg_premium","1");localStorage.setItem("sg_premium_email",email);track("sg_conversion",{session_id:d.paymentId,method:"mollie",plan});if(_refBy)track("sg_referral_convert",{ref_code:_refBy,plan,provider:"mollie"})}
+        localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000));track("sg_conversion",{session_id:d.paymentId,method:"mollie_pass",plan:_pc.pass,pass_days:_pc.days})
         setPayBusy(false)
         setPaySuccess(true)
         setTimeout(()=>{onActivated?.();onClose()},900);return
@@ -2516,34 +2418,10 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
         track("sg_conversion",{session_id:pd.paymentIntentId,method:"onsite_pass",plan:_pc.pass,pass_days:_pc.days})
         setPayBusy(false);onActivated?.();onClose();return
       }
-      // Parrainage : transmet le code parrain (le filleul ramené crédite le parrain
-      // de jours de pass — cf. mollie.php refcredit) + mon propre code en metadata customer.
-      const _refBy=sgReferredBy(),_myRef=sgMyReferralCode()
-      const r=await fetch("/api/create-checkout.php",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({action:"subscribe",email,plan,setupIntentId:setupIntent.id,lang,source:source||"unknown",referredBy:_refBy,myReferralCode:_myRef})})
-      const d=await r.json().catch(()=>({}))
-      if(!r.ok||d.error||!d.subscriptionId)throw new Error(d.error||"subscribe failed")
-      // NO_TRIAL (USD) : la 1re facture part immédiatement — si la banque
-      // exige une confirmation (3DS), on la joue ici, dans le même écran.
-      if(d.paymentFailed)throw new Error(_t(lang,"Carte refusée. Essaie une autre carte.","Card declined. Try another card.","Tarjeta rechazada. Prueba otra tarjeta."))
-      if(d.requiresAction&&d.piClientSecret){
-        const{error:payErr,paymentIntent}=await stripeRef.current.confirmCardPayment(d.piClientSecret)
-        if(payErr)throw payErr
-        if(paymentIntent&&paymentIntent.status!=="succeeded"&&paymentIntent.status!=="processing"){
-          throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
-        }
-        track("sg_pay_onsite_3ds",{plan,status:paymentIntent?.status||"unknown"})
-      }
-      // SUCCÈS — premium activé en place, zéro redirect
-      localStorage.setItem("sg_email",email)
-      localStorage.setItem("sg_premium","1")
-      localStorage.setItem("sg_premium_email",email)
-      if(d.trialEnd)localStorage.setItem("sg_premium_trial_end",String(d.trialEnd))
-      track("sg_conversion",{session_id:d.subscriptionId,method:"onsite",plan})
-      if(_refBy)track("sg_referral_convert",{ref_code:_refBy,plan})
-      setPayBusy(false)
-      onActivated?.()
-      onClose()
+      // RETIRÉ 2026-12-08 (paiement unique) : la branche `subscribe` (abonnement
+      // Stripe on-site) — le pay_once ci-dessus est le seul chemin carte. Sans
+      // pass, le garde en tête de doSubscribe a déjà refusé.
+      throw new Error(_t(lang,"Choisis un pass pour payer.","Choose a pass to pay.","Elige un pase para pagar."))
     }catch(e){
       setPayBusy(false)
       const msg=(e&&e.message)?String(e.message):""
@@ -2575,16 +2453,16 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   // Apple Pay quand l'intégration directe n'est pas dispo / domaine pas encore validé.
 const walletRedirect=useCallback(async(method)=>{
       const _pc=passCtxRef.current
-      const _pcCur=_pc?_pc.cur:undefined
       const email=((payEmailRef.current&&payEmailRef.current.value)||"").trim()
-      const plan=payPlanRef.current
+      const plan=_pc?_pc.pass:"capture"
       setPayBusy(true);setPayError("")
+      // Paiement unique (2026-12-08) : le wallet ne paie qu'un pass.
+      if(!_pc){setPayBusy(false);setPayError(_t(lang,"Choisis d'abord un pass.","Choose a pass first.","Elige primero un pase."));return}
       if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){try{submitLead(email,"onsite_wallet")}catch(_){}try{localStorage.setItem("sg_email",email)}catch(_){}}
       try{
         const _refBy=sgReferredBy(),_myRef=sgMyReferralCode()
-       const body=_pc
-           ?{action:"create_payment",paymentMethod:method,pass:_pc.pass,cents:_pc.cents,cur:_pc.cur,email,source:source||"unknown",lang,referredBy:_refBy,myReferralCode:_myRef,consent:{accepted:true,v:"2026-06-29",lang}}
-           :{action:"create_subscription",paymentMethod:method,plan,email,cur:_pcCur,source:source||"unknown",lang,referredBy:_refBy,myReferralCode:_myRef}
+       // Paiement unique : create_payment (pass) uniquement.
+       const body={action:"create_payment",paymentMethod:method,pass:_pc.pass,cents:_pc.cents,cur:_pc.cur,email,source:source||"unknown",lang,referredBy:_refBy,myReferralCode:_myRef,consent:{accepted:true,v:"2026-06-29",lang}}
        const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
        const d=await r.json().catch(()=>({}))
        if(!r.ok||d.error||(!d.paymentId&&!d.subscriptionId)){
@@ -2620,8 +2498,7 @@ const walletRedirect=useCallback(async(method)=>{
           throw new Error(statusMsg[cd.status]||_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
         }
         if(!cd.paid)throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
-        if(_pc){localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000))}
-        else{localStorage.setItem("sg_premium","1");localStorage.setItem("sg_premium_email",email)}
+        localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000))
         setPayBusy(false)
         setPaySuccess(true)
         setTimeout(()=>{onActivated?.();onClose()},900)
@@ -2643,13 +2520,13 @@ const walletRedirect=useCallback(async(method)=>{
       setPayError(_t(lang,"Coche la case pour activer ton accès immédiat.","Tick the box to activate your immediate access.","Marca la casilla para activar tu acceso inmediato."))
       return
     }
-    const email=((payEmailRef.current&&payEmailRef.current.value)||"").trim()
-    const emailOk=!!email&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
-    if(!_pc&&!emailOk){
-      setPayError(_t(lang,"Ajoute ton email d'abord.","Add your email first.","Añade tu email primero."))
-      try{payEmailRef.current&&payEmailRef.current.focus()}catch(_){}
+    // Paiement unique (2026-12-08) : le wallet ne paie qu'un pass — erreur
+    // explicite sans pass (l'ancien repli `?? 799` servait l'entrée abonnement).
+    if(!_pc){
+      setPayError(_t(lang,"Choisis d'abord un pass.","Choose a pass first.","Elige primero un pase."))
       return
     }
+    const email=((payEmailRef.current&&payEmailRef.current.value)||"").trim()
     // ── Apple Pay ON-SITE (direct) : feuille NATIVE sur notre page, zéro redirect ──
     // Nécessite domaine validé chez Apple + Mollie. Si pas validé → fallback hosted.
     const applePayDomainReady = typeof window !== "undefined" && window.__SG_APPLEPAY_DOMAIN_READY === true
@@ -2657,14 +2534,13 @@ const walletRedirect=useCallback(async(method)=>{
       let canAP=false;try{canAP=window.ApplePaySession.canMakePayments()}catch(_){}
       if(canAP && applePayDomainReady){
         try{
-          // Repli = Trip Pass (offre validée 2026-11-09 : 7,99 € / $8.99).
-          const cents=_pc?_pc.cents:(PAY_CUR==="usd"?899:799)
+          const cents=_pc.cents
           const ses=new window.ApplePaySession(3,{countryCode:"FR",currencyCode:(PAY_CUR==="usd"?"USD":"EUR"),merchantCapabilities:["supports3DS"],
             supportedNetworks:["visa","masterCard","amex","cartesBancaires","maestro"],
             total:{label:_t(lang,"Pass Sargasses","Sargasses Pass","Pase Sargazo"),amount:(cents/100).toFixed(2)},
             requiredBillingContactFields:["email"]})
           setPayBusy(true);setPayError("")
-          track("sg_pay_wallet_start",{plan:payPlanRef.current,provider:"mollie",method:"applepay_native",pass:_pc?_pc.pass:null})
+          track("sg_pay_wallet_start",{plan:_pc.pass,provider:"mollie",method:"applepay_native",pass:_pc.pass})
           ses.onvalidatemerchant=async(ev)=>{
             try{
               const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"applepay_session",validationUrl:ev.validationURL})})
@@ -2677,10 +2553,8 @@ const walletRedirect=useCallback(async(method)=>{
             try{
               const token=JSON.stringify(ev.payment.token)
               const apEmail=(ev.payment.billingContact&&ev.payment.billingContact.emailAddress)||email||""
-              const _pcCur=_pc?_pc.cur:undefined
-              const body=_pc
-                ?{action:"create_payment",applePayPaymentToken:token,pass:_pc.pass,cents:_pc.cents,cur:_pc.cur,email:apEmail,source:source||"unknown",lang,referredBy:sgReferredBy(),myReferralCode:sgMyReferralCode(),consent:{accepted:true,v:"2026-06-29",lang}}
-                :{action:"create_subscription",applePayPaymentToken:token,plan:payPlanRef.current,email:apEmail,cur:_pcCur,source:source||"unknown",lang,referredBy:sgReferredBy(),myReferralCode:sgMyReferralCode()}
+              // Paiement unique : create_payment (pass) uniquement.
+              const body={action:"create_payment",applePayPaymentToken:token,pass:_pc.pass,cents:_pc.cents,cur:_pc.cur,email:apEmail,source:source||"unknown",lang,referredBy:sgReferredBy(),myReferralCode:sgMyReferralCode(),consent:{accepted:true,v:"2026-06-29",lang}}
 const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
               const d=await r.json().catch(()=>({}))
               if(!r.ok||d.error||(!d.paymentId&&!d.subscriptionId)){ses.completePayment(window.ApplePaySession.STATUS_FAILURE);throw new Error(d.error||"payment failed")}
@@ -2694,12 +2568,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               if(!paid){for(let a=0;a<3;a++){await new Promise(r=>setTimeout(r,2000));try{const r2=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:d.paymentId,email:apEmail})});const d2=await r2.json().catch(()=>({}));if(d2.paid===true||d2.status==="paid"){paid=true;break}}catch(_){}}if(!paid){ses.completePayment(window.ApplePaySession.STATUS_FAILURE);throw new Error("not paid")}}
               ses.completePayment(window.ApplePaySession.STATUS_SUCCESS)
               if(apEmail){try{localStorage.setItem("sg_email",apEmail)}catch(_){}}
-              if(_pc){localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000));track("sg_conversion",{session_id:d.paymentId,method:"applepay",plan:_pc.pass,pass_days:_pc.days})}
-              else{localStorage.setItem("sg_premium","1");localStorage.setItem("sg_premium_email",apEmail);track("sg_conversion",{session_id:d.paymentId,method:"applepay",plan:payPlanRef.current})}
+              localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000));track("sg_conversion",{session_id:d.paymentId,method:"applepay",plan:_pc.pass,pass_days:_pc.days})
               setPayBusy(false)
               setPaySuccess(true)
               setTimeout(()=>{onActivated?.();onClose()},900)
-            }catch(e){setPayBusy(false);setPayError(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."));try{setPayStep(true)}catch(_){};track("sg_pay_onsite_error",{provider:"mollie",method:"applepay_native",message:String((e&&e.message)||"").slice(0,90)});track("sg_payment_failed",{plan:payPlanRef.current,source:source||"unknown",provider:"mollie",reason:String((e&&e.message)||"unknown").slice(0,50)})}
+            }catch(e){setPayBusy(false);setPayError(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."));try{setPayStep(true)}catch(_){};track("sg_pay_onsite_error",{provider:"mollie",method:"applepay_native",message:String((e&&e.message)||"").slice(0,90)});track("sg_payment_failed",{plan:_pc.pass,source:source||"unknown",provider:"mollie",reason:String((e&&e.message)||"unknown").slice(0,50)})}
           }
           ses.oncancel=()=>{setPayBusy(false)}
           ses.begin()
@@ -2710,63 +2583,19 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
     // ── Fallback / Google Pay : redirect Mollie hébergé (marche sans domaine validé) ──
     walletRedirect(method)
   },[lang,source,onActivated,onClose,walletRedirect,consentFlag,consentOk])
-  const startCheckout=useCallback(async(plan,via)=>{
-    passCtxRef.current=null // entrée ABONNEMENT : ce n'est pas un pass one-time
-    if(PAY_PROVIDER==="paypal"){payPlanRef.current=plan;track("sg_checkout_redirect",{plan,source:source||"unknown",destination:"paypal",via,provider:PAY_PROVIDER,product:plan});setPayStep(true);return}
-    if(PAY_CAPTURE_ONLY){payPlanRef.current=plan;track("sg_checkout_redirect",{plan,source:source||"unknown",destination:"capture",via,provider:PAY_PROVIDER,product:plan});setPayStep(true);return}
-    // Checkout 100% ON-SITE — plus de redirect off-site buy.stripe.com. En cas
-    // d'échec de montage (réseau lent / Stripe.js bloqué), erreur + « Réessayer »
-    // DANS l'overlay (recharge propre) : on ne quitte jamais le domaine.
-    const onsiteError=(why)=>{
-      track("sg_pay_onsite_fail",{plan,source:source||"unknown",via:via+"_"+why})
-      setPayError(_t(lang,"Le paiement sécurisé n'a pas pu démarrer. Vérifie ta connexion et réessaie.","Secure checkout couldn't start. Check your connection and retry.","El pago seguro no pudo iniciarse. Revisa tu conexión y reinténtalo."))
-    }
-    payPlanRef.current=plan
-    // Arme la récupération de panier abandonné (ex-effet de bord de stripeUrlWith) :
-    // la bannière de relance lit sg_checkout_abandoned.
-    try{const _em=localStorage.getItem("sg_email")||"";localStorage.setItem("sg_checkout_abandoned",JSON.stringify({email:_em,ts:Date.now()}))}catch(_){}
-    setPayError("")
-    track("sg_checkout_redirect",{plan,source:source||"unknown",destination:"onsite",via,provider:PAY_PROVIDER,product:plan})
-    setPayStep(true) // révèle l'étape (le formulaire pré-monté est déjà prêt ou boote)
-    const t0=Date.now()
-    try{
-      // Le prewarm a déjà tout lancé à l'ouverture du modal. Budget large :
-      // l'étape est visible avec spinner ; en cas d'échec → erreur + réessayer.
-      await Promise.race([
-        // Mollie = Hosted Checkout : pas de SDK/Components à préchauffer localement,
-        // payReady est déjà true (effet d'init). Ne pas attendre de prewarm inexistant
-        // sinon Promise.reject("no prewarm") bloque le checkout et sg_pay_onsite_open
-        // n'est jamais émis (bug P0-1, même schéma que l'ancien startCheckout).
-        PAY_PROVIDER==="mollie"?Promise.resolve():(payPrewarmPromiseRef.current||Promise.reject(new Error("no prewarm"))),
-        new Promise((_,rej)=>setTimeout(()=>rej(new Error("prewarm timeout")),20000)),
-      ])
-      track("sg_pay_onsite_open",{plan,via,ms:Date.now()-t0,ready:payReadyRef.current})
-      // L'élément monte (ou est monté) ; si ready n'arrive pas → erreur in-place.
-      setTimeout(()=>{
-        if(payStepRef.current&&!payReadyRef.current&&payPlanRef.current===plan){
-          try{console.error("sg_onsite_slow_element")}catch(_){}
-          onsiteError("slow")
-        }
-      },20000)
-    }catch(e){
-      try{console.error("sg_onsite_mount_fail",e)}catch(_){}
-      onsiteError("fallback")
-    }
-  },[source,lang])
+  // RETIRÉ 2026-12-08 (paiement unique) : `startCheckout` (entrée abonnement,
+  // passCtxRef.current=null). Les seules entrées vers payStep sont désormais
+  // les passes (PassStorefront.onBuy, startTripPass/startTripPassEur,
+  // startHotIntentCheckout, onSeason) + la capture (startCapture).
+  // NOTE MERGE #1634 : cette fonction contenait sa branche Stripe redirect
+  // TEST-only (+19 lignes) — elle devra se rebaser sur ce retrait, son
+  // checkout mode=subscription n'ayant de sens que pour un abonnement.
   // A/B test pw_cta_order KILLED 2026-06-09 (scheduled ab-evaluate run):
   // sg_sample_start fired 0 times across 10,738 sessions over ~7 weeks. The
   // sample_first JSX branches + ctaOrder/sampleAvailable consts were removed
   // 2026-06-10 (dead-code cleanup) — paid-first (control) is the only layout.
-  // Stripe Prelude A/B (pw_prelude): control=direct redirect (v1), prelude=2-step
-  // micro-interstitial inside modal. Design v2 bet #2 — addresses the 50% drop
-  // measured at redirect→payment by showing "exactly what happens" (plan summary,
-  // timeline, trust row) before the tab navigates to buy.stripe.com.
-  // pw_prelude HARVESTED 2026-06-18 → inlined to control "direct". ab-eval 28j :
-  // prelude=0% (n=210) vs direct=0.79% (n=252) — l'interstitiel ajoute une étape
-  // sans bénéfice mesurable (cf. methodo [[reference_ab_tests]] : conversion non
-  // concluable à ce traffic, on RÉCOLTE le bras simple en tête). Défaut = chemin
-  // direct (plus court, en tête). Réversible : restaurer abVariant("pw_prelude",…).
-  const preludeVariant="direct"
+  // RETIRÉ 2026-12-08 (paiement unique) : Stripe Prelude (preludeVariant,
+  // showPrelude, _preludeDates) — l'interstitiel ne servait que l'abonnement.
   // A/B pw_scene : le paywall comme CONTINUATION du monde (en-tête golden-hour + Veilleur +
   // promesse) au lieu d'un mur sombre plat — cible la fuite modal→CTA 2%. N'habille QUE le
   // shell, AUCUN changement à la logique de paiement. Mesurable (modal_open/cta identiques).
@@ -2780,7 +2609,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // Tue « le paywall blanc générique » (cards translucides sur vert sombre) : remplace
   // TOUT le pitch + l'action par une scène golden-hour comic + cases BD paper/ink (mêmes
   // tokens .lc- que ChasseDetail). Asset validé = design/proto-paywall-comic.html. NE TOUCHE
-  // PAS la logique de paiement : le CTA appelle startCheckout(effectivePlan,"comic") inchangé,
+  // PAS la logique de paiement : le CTA ouvre le storefront des passes (showPass),
   // l'overlay payStep on-site (rendu hors panel) reste monté.
   // PROMU EN DÉFAUT 2026-06-19 (rendu WebKit mobile vérifié OK, 0 erreur JS, smoke) : tous
   // les visiteurs ont le paywall comic — un seul monde, fin de la roulette. Override debug
@@ -2788,7 +2617,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   const pwComic=(()=>{try{return !/[?&]pwcomic=0/.test(SG_QS())}catch(_){return true}})()
   // A/B pw_world — skin « CONTINUITÉ DU MONDE SVG » (gagnant jury). Quand actif, REMPLACE
   // ComicPaywall par WorldPaywall (mêmes props, ZÉRO logique de paiement touchée : le CTA
-  // appelle startCheckout(effectivePlan,"world") inchangé). PUBLIÉ 100% (GO fondateur 22/06
+  // appelle le storefront des passes (showPass). PUBLIÉ 100% (GO fondateur 22/06
   // « passe direct à 100% ») : WorldPaywall = LE paywall par défaut, remplace ComicPaywall pour
   // tous. ROLLBACK INSTANTANÉ = ?pwworld=0 (force le contrôle ComicPaywall) ; surveiller le MRR
   // Stripe (daily-metrics). Asset : design/wow-candidates/paywall-world-continuity.html.
@@ -2797,7 +2626,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // que les deux skins (comic + classique) la partagent sans dupliquer la logique.
   const verifyExistingSub=useCallback(()=>{
     track("sg_premium_already_click",{source:source||"unknown"})
-    const em=prompt(_t(lang,"Entre l'email utilisé pour ton abonnement :","Enter the email used for your subscription:","Introduce el email usado para tu suscripción:"))
+    const em=prompt(_t(lang,"Entre l'email utilisé pour ton pass :","Enter the email used for your pass:","Introduce el email usado para tu pase:"))
     if(!em||!em.includes("@"))return
     sgVerifySub(em).then(d=>{
       if(d.active){
@@ -2807,7 +2636,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         else{localStorage.setItem("sg_premium","1");localStorage.setItem("sg_premium_email",em);if(d.trialEnd)localStorage.setItem("sg_premium_trial_end",String(d.trialEnd))}
         track("sg_premium_already_success",{source:source||"unknown"});onActivated?.();onClose()}
       else{track("sg_premium_already_failed",{reason:d.reason||d.error||"inactive"})
-        sgToast({tone:"error",title:_t(lang,"Aucun abonnement trouvé","No subscription found","No se encontró suscripción"),msg:_t(lang,"Vérifie l'adresse, ou écris-moi à "+SUPPORT_EMAIL+".","Check the address, or write to me at "+SUPPORT_EMAIL+".","Verifica la dirección, o escríbeme a "+SUPPORT_EMAIL+".")})}
+        sgToast({tone:"error",title:_t(lang,"Aucun pass trouvé","No pass found","No se encontró ningún pase"),msg:_t(lang,"Vérifie l'adresse, ou écris-moi à "+SUPPORT_EMAIL+".","Check the address, or write to me at "+SUPPORT_EMAIL+".","Verifica la dirección, o escríbeme a "+SUPPORT_EMAIL+".")})}
     }).catch(e=>{track("sg_premium_already_failed",{reason:e?.message||"network"})
       sgToast({tone:"error",title:_t(lang,"Connexion impossible","Connection issue","Sin conexión"),msg:_t(lang,"Réessaie dans un instant.","Try again in a moment.","Inténtalo de nuevo en un momento.")})})
   },[lang,source,onActivated,onClose])
@@ -2827,6 +2656,9 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // abo (WorldPaywall/ComicPaywall + bloc plans). En capture (PAY_CAPTURE_ONLY) on garde
   // l'ancien flux email-offert (passOnly=false → l'UI abo/capture s'affiche normalement).
   const passOnly=pwPass&&!PAY_CAPTURE_ONLY
+  // Storefront des passes : défaut (passOnly) OU révélé par le CTA d'un skin
+  // rollback (?pwpass=0). Jamais en capture (région sans caisse : étape email).
+  const showPassStorefront=(passOnly||showPass)&&!PAY_CAPTURE_ONLY
   // ── RETIRÉ 2026-11-27 : A/B `pw_pass_seq` + écran preuve séquentiel ──
   // DÉFAUT DORMANT, AUCUN IMPACT LIVE. `PassOffer` (src/PassOffer.jsx) n'accepte
   // QUE {lang,currency,community,freshTs,onBuy,passKey,ctaSource} : les props
@@ -2850,7 +2682,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // aligné séjour, sans abonnement) EN PLUS de l'abo — répond au mismatch
   // abo-mensuel/touriste-5-jours (verdict chantier USA). Inerte si pas de
   // LINK_TRIP. Override URL ?pwtrip=1/0 pour QA. Le CTA Trip Pass a son PROPRE
-  // chemin (startTripPass) : ZÉRO contact avec effectivePlan/stripeLinkFor.
+  // chemin (startTripPass) : ZÉRO contact avec l'ancien état plan (supprimé 2026-12-08).
   // 2026-06-17 — Trip Pass RÉACTIVÉ mais 100% ON-SITE : PaymentIntent one-time
   // (create-checkout.php action:pay_once, devise USD par région), JAMAIS de
   // redirect buy.stripe.com. Gaté aux régions USD avec un prix trip parsable :
@@ -2880,7 +2712,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   // EUR uniquement (!IS_NEW_REGION) : les régions USD utilisent tripAB/startTripPass.
   // A/B pw_trippass_eur (override ?pwtripeur=1/0). Chemin de checkout SÉPARÉ de
   // l'abo (passCtxRef + action:pay_once, devise EUR) — ZÉRO contact avec
-  // effectivePlan/stripeLinkFor. 799¢ DOIT être dans l'allowlist serveur pay_once
+  // 799¢ DOIT être dans l'allowlist serveur pay_once
   // EUR. Le pass off-site historique (PassOffer/pwPass, p30 1499¢+) reste intact.
   // A/B pw_trippass_eur_ab (override ?pwtripeur=1/0). 50/50 control vs trip.
   // Rollback QA : ?pwtripeur=0 force control, ?pwtripeur=1 force trip.
@@ -2913,15 +2745,6 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
     try{const _em=localStorage.getItem("sg_email")||"";localStorage.setItem("sg_checkout_abandoned",JSON.stringify({email:_em,ts:Date.now()}))}catch(_){}
     setPayStep(true)
   },[source,setPayStep])
-  const[showPrelude,setShowPrelude]=useState(false)
-  // Compute upcoming dates for the Prelude ledger
-  const _preludeDates=(()=>{
-    const today=new Date()
-    const remindDate=new Date(today.getTime()+5*24*3600*1000)
-    const chargeDate=new Date(today.getTime()+7*24*3600*1000)
-    const fmt=d=>d.toLocaleDateString(lang==="es"?"es-MX":lang==="en"?"en-US":"fr-FR",{day:"numeric",month:"long"})
-    return{remind:fmt(remindDate),charge:fmt(chargeDate)}
-  })()
   // Seasonal urgency — sargassum season is April-September (peak June-August)
   const now=new Date()
   const m=now.getMonth()
@@ -3070,37 +2893,36 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             zIndex:6,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
         {/* ── PASS-ONLY : seul storefront affiché (sombre, design A). onBuy → Mollie on-site :
             wallet (Apple/Google Pay) = paiement direct ; carte = écran de paiement (email+carte). ── */}
-        {passOnly&&<PassStorefront lang={lang} currency={PAY_CUR} source={source||"unknown"} setPayStep={setPayStep} passCtxRef={passCtxRef} highlightedKey={_passFromUrl} sargData={sargData}/>}
-        {!passOnly&&pwComic&&pwWorld&&<WorldPaywall lang={lang} beach={beach} source={source}
+        {showPassStorefront&&<PassStorefront lang={lang} currency={PAY_CUR} source={source||"unknown"} setPayStep={setPayStep} passCtxRef={passCtxRef} highlightedKey={_passFromUrl} sargData={sargData} onAlready={verifyExistingSub}/>}
+        {!showPassStorefront&&pwComic&&pwWorld&&<WorldPaywall lang={lang} beach={beach} source={source}
           topName={_topName} topScore={_topScore} exSwitch={_exSwitch} wkend={_wkend}
           ctxName={_ctxName} ctxStatus={_ctxStatus} cleanCount={_cleanCount} totalCount={_totalCount}
           recordProof={_recordProof} allCalm={_allCalm} pwCalm={pwCalm}
-          seasonMsg={seasonMsg} plan={plan} setPlan={setPlan} effectivePlan={effectivePlan} hasAnnual={hasAnnual}
+          seasonMsg={seasonMsg}
           captureMode={PAY_CAPTURE_ONLY}
-          onStart={()=>{track("sg_premium_modal_cta",{plan:effectivePlan,source:source||"unknown",skin:"world"});startCheckout(effectivePlan,"world")}}
+          onStart={()=>handleSkinStart("world")}
           onAlready={verifyExistingSub}
           onB2B={()=>{try{track("sg_b2b_open",{source:source||"unknown"})}catch(_){}; setShowB2B(true)}}
           onSeason={(!PAY_CAPTURE_ONLY&&pwSeason)?(()=>{try{track("sg_pass_cta",{pass:"season",cents:passBaseCents("season","eur"),source:source||"unknown",onsite:1})}catch(_){}
             passCtxRef.current={pass:"season",cents:passBaseCents("season","eur"),eff:passBaseCents("season","eur"),days:PASS_DAYS.season,cur:"eur"};setPayStep(true)}):undefined}
           onClose={()=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,via:"world_close"});onClose()}}/>}
-        {!passOnly&&pwComic&&!pwWorld&&<ComicPaywall lang={lang} beach={beach} source={source}
+        {!showPassStorefront&&pwComic&&!pwWorld&&<ComicPaywall lang={lang} beach={beach} source={source}
           topName={_topName} topScore={_topScore} exSwitch={_exSwitch} wkend={_wkend}
           ctxName={_ctxName} ctxStatus={_ctxStatus} cleanCount={_cleanCount} totalCount={_totalCount}
           recordProof={_recordProof} allCalm={_allCalm} pwCalm={pwCalm}
-          seasonMsg={seasonMsg} plan={plan} setPlan={setPlan} effectivePlan={effectivePlan} hasAnnual={hasAnnual}
+          seasonMsg={seasonMsg}
           captureMode={PAY_CAPTURE_ONLY}
           headerVariant={(typeof window!=="undefined"&&/[?&]pwheader=constel/.test(SG_QS()))?"constel":(typeof window!=="undefined"&&/[?&]pwheader=beat/.test(SG_QS()))?"beat":"scene"}
-          onStart={()=>{track("sg_premium_modal_cta",{plan:effectivePlan,source:source||"unknown",skin:"comic"});startCheckout(effectivePlan,"comic")}}
+          onStart={()=>handleSkinStart("comic")}
           onAlready={verifyExistingSub}
           onB2B={()=>{try{track("sg_b2b_open",{source:source||"unknown"})}catch(_){}; setShowB2B(true)}}
           onSeason={(!PAY_CAPTURE_ONLY&&pwSeason)?(()=>{try{track("sg_pass_cta",{pass:"season",cents:passBaseCents("season","eur"),source:source||"unknown",onsite:1})}catch(_){}
             passCtxRef.current={pass:"season",cents:passBaseCents("season","eur"),eff:passBaseCents("season","eur"),days:PASS_DAYS.season,cur:"eur"};setPayStep(true)}):undefined}
           onClose={()=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,via:"comic_close"});onClose()}}/>}
         {showB2B&&<B2BModal lang={lang} sargData={sargData} island={island} beach={beach||null} source={source||"paywall"} onClose={()=>setShowB2B(false)}/>}
-        {!passOnly&&!pwComic&&(<>
+        {!showPassStorefront&&!pwComic&&(<>
         {!scenePay&&<div style={{borderTop:`3px solid ${C.gold}`,borderRadius:"3px 3px 0 0",
           margin:"-8px -24px 20px",padding:0}}/>}
-        {!PAY_CAPTURE_ONLY&&pwPass&&<PassStorefront lang={lang} currency={PAY_CUR} source={source||"unknown"} setPayStep={setPayStep} passCtxRef={passCtxRef} highlightedKey={_passFromUrl} sargData={sargData}/>}
         {/* A/B pw_scene : le paywall = CONTINUATION du monde golden-hour (Veilleur + promesse),
             pas un mur sombre plat. Calme (statique). Logique de paiement INCHANGÉE en dessous. */}
         {scenePay&&!pwConstel&&(<>
@@ -3171,141 +2993,6 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               <div style={{fontSize:12,color:"rgba(255,255,255,.55)",marginTop:5}}>{proof}</div>
             </div>
           </>)})()}
-
-        {/* ═══ STRIPE PRELUDE (Design v2 bet #2) ═══
-            A/B variant "prelude": intercepts the paid CTA click and shows
-            this 2nd screen INSIDE the modal — plan summary + dates timeline
-            + 3 trust badges — before redirecting to Stripe. Addresses the
-            50% drop measured at redirect→payment (users abandon when they
-            see an unfamiliar buy.stripe.com URL after leaving the app).
-            Back arrow returns to the paywall. Continue → actual redirect. */}
-        {showPrelude&&(
-        <div style={{position:"absolute",inset:0,zIndex:10,
-          background:"linear-gradient(145deg,#0B2230,#08251F)",
-          borderRadius:"24px 24px 0 0",padding:"28px 24px 20px",overflowX:"hidden",overflowY:"auto",
-          display:"flex",flexDirection:"column"}}>
-          <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
-            <button
-              aria-label={_t(lang,"Retour","Back","Atrás")}
-              onClick={()=>{track("sg_prelude_back",{source:source||"unknown"});setShowPrelude(false)}}
-              style={{width:32,height:32,borderRadius:"50%",background:"rgba(255,255,255,.08)",
-                border:"none",color:"rgba(255,255,255,.85)",fontSize:18,cursor:"pointer",
-                display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontFamily:"inherit"}}>‹</button>
-            <div style={{display:"flex",gap:4,flex:1}}>
-              <span style={{flex:1,height:3,borderRadius:2,background:"rgba(255,199,44,.35)"}}/>
-              <span style={{flex:1,height:3,borderRadius:2,background:"#FFC72C"}}/>
-              <span style={{flex:1,height:3,borderRadius:2,background:"rgba(255,255,255,.12)"}}/>
-            </div>
-            <button
-              aria-label={_t(lang,"Fermer","Close","Cerrar")}
-              onClick={()=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,via:"prelude_close"});onClose()}}
-              style={{width:32,height:32,borderRadius:"50%",background:"rgba(255,255,255,.08)",
-                border:"none",color:"rgba(255,255,255,.85)",fontSize:18,cursor:"pointer",
-                display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontFamily:"inherit"}}>×</button>
-          </div>
-
-          <div style={{fontFamily:"'Anton',sans-serif",fontSize:10.5,color:"#14C4B0",
-            letterSpacing:".18em",textTransform:"uppercase",marginBottom:8}}>
-            {/* USD : paiement on-site — « rediriger » serait faux (audit 2026-06-11).
-                EUR : Payment Link = vraie redirection, copy d'origine (A/B intouchable). */}
-            {NO_TRIAL
-              ?_t(lang,"Avant de payer","Before you pay","Antes de pagar")
-              :_t(lang,"Avant de te rediriger","Before we redirect you","Antes de redirigirte")}
-          </div>
-          <h2 style={{fontFamily:"'Anton',sans-serif",fontSize:26,lineHeight:1.05,letterSpacing:"-.01em",color:"#fff",margin:"0 0 14px"}}>
-            {lang==="es"?<>Esto es exactamente<br/>lo que pasa.</>:lang==="en"?<>Here's exactly<br/>what happens.</>:<>Voilà exactement<br/>ce qui se passe.</>}
-          </h2>
-
-          {/* Plan summary card */}
-          <div style={{background:"rgba(255,255,255,.04)",border:"1px solid rgba(255,255,255,.1)",
-            borderRadius:16,padding:14,marginBottom:12}}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,
-              paddingBottom:12,borderBottom:"1px solid rgba(255,255,255,.08)",marginBottom:12}}>
-              <div>
-                <div style={{fontWeight:800,fontSize:15,color:"#fff"}}>
-                  {NO_TRIAL
-                    ?(effectivePlan==="annual"?_t(lang,"Annuel — accès immédiat","Annual — instant access","Anual — acceso inmediato"):_t(lang,"Mensuel — accès immédiat","Monthly — instant access","Mensual — acceso inmediato"))
-                    :(effectivePlan==="annual"?_t(lang,"Annuel · 7 jours offerts","Annual · 7 days free","Anual · 7 días gratis"):_t(lang,"Mensuel · 7 jours offerts","Monthly · 7 days free","Mensual · 7 días gratis"))}
-                </div>
-                <div style={{fontWeight:500,color:"rgba(255,255,255,.55)",fontSize:11,marginTop:2}}>
-                  {NO_TRIAL
-                    ?(effectivePlan==="annual"?_t(lang,`${PRICE_YR}/an · annule en 2 clics`,`${PRICE_YR}/yr · cancel in 2 clicks`,`${PRICE_YR}/año · cancela en 2 clics`):_t(lang,`${PRICE_MO}/mois · annule en 2 clics`,`${PRICE_MO}/mo · cancel in 2 clicks`,`${PRICE_MO}/mes · cancela en 2 clics`))
-                    :(effectivePlan==="annual"?(REGION_PAY?_t(lang,`Puis ${PRICE_YR}/an · annule en 1 clic`,`Then ${PRICE_YR}/yr · cancel anytime`,`Luego ${PRICE_YR}/año · cancela en 1 clic`):_t(lang,"Puis 49 €/an · annule en 1 clic","Then €49/yr · cancel anytime","Luego 49 €/año · cancela en 1 clic")):(REGION_PAY?_t(lang,`Puis ${PRICE_MO}/mois · annule en 1 clic`,`Then ${PRICE_MO}/mo · cancel anytime`,`Luego ${PRICE_MO}/mes · cancela en 1 clic`):_t(lang,"Puis 4,99 €/mois · annule en 1 clic","Then €4.99/mo · cancel anytime","Luego 4,99 €/mes · cancela en 1 clic")))}
-                </div>
-              </div>
-              <div style={{fontFamily:"'Anton',sans-serif",fontSize:22,color:"#FFC72C",letterSpacing:"-.01em",textAlign:"right"}}>
-                {NO_TRIAL?(effectivePlan==="annual"?PRICE_YR:PRICE_MO):(REGION_PAY?"$0":"0 €")}
-                <div style={{fontFamily:"inherit",fontWeight:500,fontSize:11,color:"rgba(255,199,44,.7)",marginTop:2,letterSpacing:0}}>
-                  {_t(lang,"aujourd'hui","today","hoy")}
-                </div>
-              </div>
-            </div>
-            <div style={{display:"flex",flexDirection:"column",gap:8,fontSize:12.5}}>
-              {(NO_TRIAL?[
-                {k:_t(lang,"Aujourd'hui","Today","Hoy"),v:_t(lang,`${effectivePlan==="annual"?PRICE_YR:PRICE_MO} · accès complet immédiat`,`${effectivePlan==="annual"?PRICE_YR:PRICE_MO} · full access right away`,`${effectivePlan==="annual"?PRICE_YR:PRICE_MO} · acceso completo ya`)},
-                {k:_t(lang,"Chaque matin","Every morning","Cada mañana"),v:_t(lang,"Ta meilleure plage + alertes","Your best beach + alerts","Tu mejor playa + alertas")},
-                {k:_t(lang,"Quand tu veux","Anytime","Cuando quieras"),v:_t(lang,"Annule en 2 clics","Cancel in 2 clicks","Cancela en 2 clics")},
-              ]:[
-                {k:_t(lang,"Aujourd'hui","Today","Hoy"),v:REGION_PAY?_t(lang,"$0 · tu testes 7 jours","$0 · 7-day trial starts","$0 · empieza tu prueba de 7 días"):_t(lang,"0 € · tu testes 7 jours","€0 · 7-day trial starts","0 € · empieza tu prueba de 7 días")},
-                {k:_preludeDates.remind,v:_t(lang,"Rappel · 2 jours avant la 1re charge","Reminder · 2 days before first charge","Recordatorio · 2 días antes del primer cobro")},
-                {k:_preludeDates.charge,v:effectivePlan==="annual"?(REGION_PAY?_t(lang,`${PRICE_YR} · sauf si tu annules`,`${PRICE_YR} · unless you cancel`,`${PRICE_YR} · a menos que canceles`):_t(lang,"49 € · sauf si tu annules","€49 · unless you cancel","49 € · a menos que canceles")):(REGION_PAY?_t(lang,`${PRICE_MO} · sauf si tu annules`,`${PRICE_MO} · unless you cancel`,`${PRICE_MO} · a menos que canceles`):_t(lang,"4,99 € · sauf si tu annules","€4.99 · unless you cancel","4,99 € · a menos que canceles"))},
-              ]).map((r,i)=>(
-                <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-                  <span style={{color:"rgba(255,255,255,.72)"}}>{r.k}</span>
-                  <span style={{color:"#fff",fontWeight:600,textAlign:"right"}}>{r.v}</span>
-                </div>
-              ))}
-              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",
-                paddingTop:8,borderTop:"1px dashed rgba(255,255,255,.12)",marginTop:2}}>
-                <span style={{color:"rgba(255,255,255,.72)"}}>{_t(lang,"À payer aujourd'hui","Due today","A pagar hoy")}</span>
-                <span style={{color:"#22C55E",fontFamily:"'Anton',sans-serif",fontSize:15,letterSpacing:"-.01em"}}>{NO_TRIAL?(effectivePlan==="annual"?PRICE_YR:PRICE_MO):(REGION_PAY?"$0.00":"0,00 €")}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Trust row 3 columns */}
-          <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:6,marginBottom:14}}>
-            {[
-              {icon:"🛡",title:PAY_LABEL,sub:REGION_PAY?_t(lang,"Paiement sécurisé","Secure payment","Pago seguro"):_t(lang,"Paiement sécurisé EU","EU secure payment","Pago seguro UE")},
-              {icon:"⏱",title:_t(lang,"Paiement unique","One-time","Pago único"),sub:_t(lang,"Sans abonnement","No subscription","Sin suscripción")},
-              {icon:"✕",title:NO_TRIAL?_t(lang,"2 clics","2 clicks","2 clics"):_t(lang,"1 clic","1 click","1 clic"),sub:_t(lang,"Annule quand tu veux","Cancel anytime","Cancela cuando quieras")},
-            ].map((t,i)=>(
-              <div key={i} style={{padding:"10px 8px",borderRadius:10,
-                background:"rgba(255,255,255,.04)",border:"1px solid rgba(255,255,255,.08)",
-                display:"flex",flexDirection:"column",alignItems:"center",gap:4,textAlign:"center"}}>
-                <span style={{fontSize:18,color:"#14C4B0"}}>{t.icon}</span>
-                <b style={{fontSize:10.5,color:"#fff",fontWeight:700}}>{t.title}</b>
-                <span style={{fontSize:9.5,color:"rgba(255,255,255,.55)",lineHeight:1.3}}>{t.sub}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Moat au point de décision : « avant de payer, va voir ce qu'on vaut
-              vraiment » → /fiabilite/ (on publie nos erreurs). Nouvel onglet pour ne
-              PAS casser le checkout en cours. Rollback ?pwrel=0. */}
-          {pwRel&&(
-            <a href={_relHref(lang)} target="_blank" rel="noopener noreferrer"
-              onClick={()=>{try{track("sg_reliability_open",{from:"prelude"})}catch(_){}}}
-              style={{display:"block",textAlign:"center",margin:"0 0 12px",padding:"6px 0",
-                fontSize:12,fontWeight:700,color:"#14C4B0",textDecoration:"underline",fontFamily:"inherit"}}>
-              {_t(lang,"Avant de payer, va voir ce qu'on vaut vraiment →","Before you pay, see what we're really worth →","Antes de pagar, mira lo que valemos de verdad →")}
-            </a>
-          )}
-          {/* Continue to Stripe CTA — checkout in-app (fallback Payment Link) */}
-          <button onClick={()=>{
-            startCheckout(effectivePlan,"prelude")
-          }} className="gbtn" style={{width:"100%",padding:14,borderRadius:14,border:"none",
-            cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:15,lineHeight:1.15,
-            display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
-            {NO_TRIAL
-              ?_t(lang,"Continuer — paiement sécurisé","Continue to secure payment","Continuar — pago seguro")
-              :_t(lang,"Continuer — paiement sécurisé","Continue to secure payment","Continuar — pago seguro")} →
-          </button>
-          <div style={{textAlign:"center",fontSize:10.5,color:"rgba(255,255,255,.48)",marginTop:10}}>
-            {_t(lang,"Tu pourras toujours revenir en arrière.","You can always come back.","Siempre puedes volver atrás.")}
-          </div>
-        </div>
-        )}
 
         {/* Seasonal eyebrow — Design v1 spec: gold dot + white text UPPERCASE tracking,
             replaces the old orange-on-dark badge which was unreadable (Design feedback #2).
@@ -3454,39 +3141,6 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         </div>
         )}
 
-        {/* Timeline d'essai (pattern Blinkist, LOT 1 value-prop) — 3 étapes,
-            montants liés au plan sélectionné. Commune aux 2 variantes
-            pw_prelude (ne touche ni au flow ni aux Payment Links).
-            Masquée en NO_TRIAL (USD) : il n'y a pas d'essai à raconter. */}
-        {PAYWALL_READY&&!NO_TRIAL&&(
-        <div style={{margin:"0 0 14px",padding:"12px 14px",borderRadius:14,forcedColorAdjust:"none",
-          background:"#0c1f1c",border:"2.5px solid #0d0b14",boxShadow:"2px 2px 0 #0d0b14"}}>
-          {[
-            {k:_t(lang,"Aujourd'hui","Today","Hoy"),v:_t(lang,"reco du jour + alertes débloquées","daily pick + alerts unlocked","tu playa del día + alertas activadas"),gold:true},
-            {k:_t(lang,"Jour 5","Day 5","Día 5"),v:_t(lang,"on te prévient par email avant la facturation","heads-up email before you're ever charged","te avisamos por email antes del cobro")},
-            {k:_t(lang,"Jour 7","Day 7","Día 7"),v:(()=>{
-              const pr=effectivePlan==="annual"
-                ?(REGION_PAY?`${PRICE_YR}${_t(lang,"/an","/yr","/año")}`:_t(lang,"49 €/an","€49/yr","49 €/año"))
-                :(REGION_PAY?`${PRICE_MO}${_t(lang,"/mois","/mo","/mes")}`:_t(lang,"4,99 €/mois","€4.99/mo","4,99 €/mes"))
-              return _t(lang,`${pr}, annulable en 2 clics`,`${pr}, cancel in 2 clicks`,`${pr}, cancela en 2 clics`)
-            })()},
-          ].map((r,i,arr)=>(
-            <div key={i} style={{display:"flex",alignItems:"flex-start",gap:10,position:"relative",
-              paddingBottom:i<arr.length-1?10:0}}>
-              <span style={{display:"flex",flexDirection:"column",alignItems:"center",alignSelf:"stretch",flexShrink:0,width:8}}>
-                <span style={{width:8,height:8,borderRadius:"50%",marginTop:4,
-                  background:r.gold?"#FFC72C":"rgba(255,255,255,.25)",
-                  boxShadow:r.gold?"0 0 8px rgba(255,199,44,.7)":"none"}}/>
-                {i<arr.length-1&&<span style={{flex:1,width:1.5,background:"rgba(255,255,255,.12)",marginTop:2}}/>}
-              </span>
-              <span style={{fontSize:12,lineHeight:1.35,color:"rgba(255,255,255,.78)"}}>
-                <b style={{color:r.gold?"#FFC72C":"#fff",fontWeight:700}}>{r.k}</b> — {r.v}
-              </span>
-            </div>
-          ))}
-        </div>
-        )}
-
         {/* CTA section — sticky so it's always visible even if user hasn't scrolled.
             Solid #0B2230 bg + fade-in shadow ABOVE so card 03 doesn't bleed through
             (was: transparent→ink gradient that made WEEKEND card visible under the
@@ -3495,160 +3149,34 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           paddingTop:12,paddingBottom:12,marginLeft:-24,marginRight:-24,paddingLeft:24,paddingRight:24,
           boxShadow:"0 -12px 16px -8px rgba(10,23,20,.85)"}}>
 
-        {/* Plan toggle — monthly + annual. Wrapped in a 4px-padded grouped
-            container with 5% white bg (Design v1 spec) — visually says "pick one,
-            they're grouped" instead of loose side-by-side pill look. */}
-        {hasAnnual&&(
-        <div style={{display:"flex",gap:8,marginBottom:14}}>
-          <button onClick={()=>{setPlan("monthly");track("sg_plan_toggle",{plan:"monthly"})}} style={{
-            flex:1,padding:"10px 8px",borderRadius:11,cursor:"pointer",fontFamily:"inherit",forcedColorAdjust:"none",
-            background:plan==="monthly"?"linear-gradient(180deg,#FFE07A,#FFC72C)":"#fdf6e3",
-            border:"2.5px solid #0d0b14",
-            color:"#0d0b14",fontSize:13,fontWeight:700,
-            boxShadow:plan==="monthly"?"0 4px 0 #0d0b14":"2px 2px 0 #0d0b14",
-            transition:"all .15s"}}>
-            <div>{_t(lang,"Mensuel","Monthly","Mensual")}</div>
-            <div style={{fontSize:18,fontWeight:700,marginTop:2}}>{REGION_PAY?PRICE_MO:lang==="en"?"€4.99":"4,99 €"}<span style={{fontSize:11,fontWeight:400}}>/{_t(lang,"mois","mo","mes")}</span></div>
-          </button>
-          <button onClick={()=>{setPlan("annual");track("sg_plan_toggle",{plan:"annual"})}} style={{
-            flex:1,padding:"10px 8px",borderRadius:11,cursor:"pointer",fontFamily:"inherit",position:"relative",forcedColorAdjust:"none",
-            background:plan==="annual"?"linear-gradient(180deg,#FFE07A,#FFC72C)":"#fdf6e3",
-            border:"2.5px solid #0d0b14",
-            color:"#0d0b14",fontSize:13,fontWeight:700,
-            boxShadow:plan==="annual"?"0 4px 0 #0d0b14":"2px 2px 0 #0d0b14",
-            transition:"all .15s"}}>
-            <div style={{position:"absolute",top:-8,right:8,background:C.gold,color:C.ink,
-              fontSize:9,fontWeight:800,padding:"2px 7px",borderRadius:100,letterSpacing:".02em"}}>
-              {(()=>{
-                // Remise annuelle calculée depuis les prix réels (mo×12 vs an) —
-                // plus de "-33%" en dur qui devient faux quand l'annuel change
-                // (EUR 49 € vs 12×4,99 = ~18 %). Fallback "-33%" si non-parsable.
-                try{
-                  const ry=REGION_PAY?PRICE_YR:"49",rm=REGION_PAY?PRICE_MO:"4.99"
-                  const ny=parseFloat(String(ry).replace(/[^0-9.,]/g,"").replace(",","."))
-                  const nm=parseFloat(String(rm).replace(/[^0-9.,]/g,"").replace(",","."))
-                  if(ny>0&&nm>0){const pct=Math.round((1-ny/(nm*12))*100);if(pct>0)return `-${pct}%`}
-                }catch(_){}
-                return "-33%"
-              })()}
-            </div>
-            <div>{_t(lang,"Annuel","Annual","Anual")}</div>
-            <div style={{fontSize:18,fontWeight:700,marginTop:2}}>{REGION_PAY?PRICE_YR:lang==="en"?"€49":"49 €"}<span style={{fontSize:11,fontWeight:400}}>/{_t(lang,"an","yr","año")}</span></div>
-            {(()=>{
-              // Prix /mois équivalent : l'user n'a plus à diviser (ancre l'annuel).
-              const raw=REGION_PAY?PRICE_YR:"49"
-              const sym=(raw.match(/[€$£]/)||["€"])[0]
-              const n=parseFloat(raw.replace(/[^0-9.,]/g,"").replace(",","."))
-              if(!n)return null
-              // Virgule décimale UNIQUEMENT en FR (le Mexique écrit $6.58) ;
-              // FR : nombre PUIS symbole (soit 3,33 €/mois), EN/ES : symbole avant.
-              const eq=(n/12).toFixed(2).replace(".",lang==="fr"?",":".")
-              return <div style={{fontSize:9.5,fontWeight:500,color:"rgba(255,255,255,.55)",marginTop:1}}>
-                {_t(lang,`soit ${eq} ${sym}/mois`,`${sym}${eq}/mo billed yearly`,`${sym}${eq}/mes facturado al año`)}
-              </div>
-            })()}
-          </button>
-          {hasPro&&(
-          <button onClick={()=>{setPlan("pro");track("sg_plan_toggle",{plan:"pro"})}} style={{
-            flex:1,padding:"10px 8px",borderRadius:11,cursor:"pointer",fontFamily:"inherit",position:"relative",forcedColorAdjust:"none",
-            background:plan==="pro"?"linear-gradient(180deg,#ff8a8a,#ff6464)":"#fdf6e3",
-            border:"2.5px solid #0d0b14",
-            color:"#0d0b14",fontSize:13,fontWeight:700,
-            boxShadow:plan==="pro"?"0 4px 0 #0d0b14":"2px 2px 0 #0d0b14",
-            transition:"all .15s"}}>
-            <div style={{position:"absolute",top:-8,right:8,background:"#ff6464",color:"#fff",
-              fontSize:9,fontWeight:800,padding:"2px 7px",borderRadius:100,letterSpacing:".02em"}}>
-              PRO
-            </div>
-            <div>Pro</div>
-            <div style={{fontSize:18,fontWeight:700,marginTop:2}}>{lang==="en"?"€9.99":"9,99 €"}<span style={{fontSize:11,fontWeight:400}}>/{_t(lang,"mois","mo","mes")}</span></div>
-          </button>
-          )}
-        </div>
-        )}
-        {/* Cadrage journalier — toujours dérivé du prix réel parsé (jamais en
-            dur) : mensuel/30, annuel/365. Comparaison soda uniquement sur les
-            marchés USD touristes ; en EUR rester sobre. */}
-        {PAYWALL_READY&&(()=>{
-          const raw=effectivePlan==="annual"?(REGION_PAY?PRICE_YR:"49 €"):(REGION_PAY?PRICE_MO:"4,99 €")
-          const n=parseFloat(String(raw).replace(/[^0-9.,]/g,"").replace(",","."))
-          if(!n)return null
-          const sym=(String(raw).match(/[€$£]/)||["€"])[0]
-          const perDay=effectivePlan==="annual"?n/365:n/30
-          const usd=sym==="$"
-          const amt=usd?`$${perDay.toFixed(2)}`
-            :lang==="en"?`€${perDay.toFixed(2)}`
-            :`${perDay.toFixed(2).replace(".",",")} €`
-          const soda=usd&&effectivePlan!=="annual"
-          return(
-            <div style={{textAlign:"center",fontSize:11,color:"rgba(255,255,255,.5)",marginBottom:12}}>
-              {usd
-                ?_t(lang,`≈ ${amt}/jour${soda?" — moins qu'un soda à la plage":""}`,`about ${amt}/day${soda?" — less than a beach soda":""}`,`unos ${amt} al día${soda?" — menos que un refresco en la playa":""}`)
-                :_t(lang,`soit ~${amt}/jour`,`about ${amt}/day`,`unos ${amt}/día`)}
-            </div>
-          )
-        })()}
-        {/* Pro tier perks — only shown when Pro is selected and configured.
-            Enables: WhatsApp instant alerts, 14-day forecast (vs 7), 90-day
-            history, API access for power users (hoteliers, surfers, fishermen). */}
-        {plan==="pro"&&hasPro&&(
-        <div style={{background:"rgba(255,100,100,.05)",border:"1px solid rgba(255,100,100,.15)",
-          borderRadius:12,padding:"10px 14px",marginBottom:14,fontSize:12,color:"rgba(255,255,255,.75)"}}>
-          <div style={{fontWeight:700,color:"#ff8a8a",marginBottom:4}}>
-            {_t(lang,"Dans Pro","What's in Pro","Qué incluye Pro")}
-          </div>
-          <div>• {_t(lang,"Alertes WhatsApp instantanées dès qu'une plage change","Instant WhatsApp alerts when a beach flips","Alertas instantáneas por WhatsApp cuando una playa cambia")}</div>
-          <div>• {_t(lang,"Prévisions 14 jours (vs 7 standard)","14-day forecast (vs 7-day standard)","Pronóstico a 14 días (vs 7 estándar)")}</div>
-          <div>• {_t(lang,"Historique 90 jours + accès API complet","90-day history + full API access","Historial de 90 días + acceso API completo")}</div>
-        </div>
-        )}
-
-        {/* Paid CTA — seul chemin de conversion (sample retiré, A/B pw_cta_order killed). */}
-        {(() => {
-          // Nouvelle région sans Payment Links → pas de CTA payant (jamais de redirect EUR).
-          if(!PAYWALL_READY)return(
-            <div key="paid" style={{width:"100%",textAlign:"center",fontSize:13,padding:"16px 24px",
-              borderRadius:14,border:"1px dashed rgba(255,255,255,.25)",color:"rgba(255,255,255,.7)"}}>
-              {_t(lang,"Premium arrive bientôt ici — alertes plages & brief matin.","Premium launches here soon — beach alerts & morning brief.","Premium llega pronto aquí — alertas de playas y brief matutino.")}
-            </div>
-          )
-          const paidCTA = (
-            <button key="paid" onClick={()=>{
-              track("sg_premium_modal_cta",{plan:effectivePlan,source:source||"unknown",prelude_variant:preludeVariant})
-              if(preludeVariant==="prelude"){
-                // Stripe Prelude variant — show interstitial summary BEFORE redirect.
-                // User clicks "Continuer vers Stripe" from the prelude = THEN we redirect.
-                track("sg_prelude_opened",{plan:effectivePlan,source:source||"unknown"})
-                setShowPrelude(true)
-                return
-              }
-              // Checkout in-app (Embedded) — fallback Payment Link géré dedans
-              startCheckout(effectivePlan,"direct")
-            }}
+        {/* CTA — paiement unique (2026-12-08) : en capture, l'étape email
+            offerte ; sinon, le CTA révèle le storefront des passes (le skin
+            classique n'est plus qu'un habillage rollback ?pwpass=0&pwcomic=0). */}
+        {PAY_CAPTURE_ONLY
+          ?<button key="paid" onClick={()=>{track("sg_premium_modal_cta",{source:source||"unknown",via:"capture_classic"});startCapture()}}
             className="gbtn" style={{width:"100%",textAlign:"center",fontSize:17,
               padding:"16px 24px",display:"block",cursor:"pointer",fontFamily:"inherit",lineHeight:1.2,
-              /* bouton comic « case BD » : jaune plein, contour encré, ombre dure */
               background:"linear-gradient(180deg,#FFE07A,#FFC72C)",color:"#0d0b14",
               border:"2.5px solid #0d0b14",borderRadius:14,
               boxShadow:"0 4px 0 #0d0b14,0 9px 18px rgba(13,11,20,.32)",transform:"rotate(-.8deg)"}}>
-              <div>{NO_TRIAL
-                ?_t(lang,"Activer ma reco maintenant","Get my daily pick — start now","Mi playa del día — empezar ya")
-                :_t(lang,"Activer ma reco — 7 jours offerts","Start my daily pick — 7 days free","Activar mi playa del día — 7 días gratis")}</div>
-              {/* Sous-ligne dynamique sur effectivePlan dans LES DEUX branches
-                  (le fallback MQ/GP affichait 4,99 €/mois même avec Annuel
-                  sélectionné). L'idée d'annulation vit UNE fois à l'écran,
-                  dans la ligne de réassurance sous le CTA (dédup mobile MQ). */}
+              <div>{_t(lang,"Débloquer 7 jours — offert →","Unlock 7 days — on us →","Desbloquear 7 días — gratis →")}</div>
               <div style={{fontSize:12,opacity:.8,fontWeight:400,marginTop:4}}>
-                {NO_TRIAL
-                  ?_t(lang,`${effectivePlan==="annual"?PRICE_YR+"/an":PRICE_MO+"/mois"} · facturé aujourd'hui`,`${effectivePlan==="annual"?PRICE_YR+"/yr":PRICE_MO+"/mo"} · billed today`,`${effectivePlan==="annual"?PRICE_YR+"/año":PRICE_MO+"/mes"} · se cobra hoy`)
-                  :REGION_PAY?_t(lang,`Puis ${effectivePlan==="annual"?PRICE_YR+"/an":PRICE_MO+"/mois"}`,`Then ${effectivePlan==="annual"?PRICE_YR+"/yr":PRICE_MO+"/mo"}`,`Luego ${effectivePlan==="annual"?PRICE_YR+"/año":PRICE_MO+"/mes"}`):_t(lang,`Puis ${effectivePlan==="annual"?"49 €/an":"4,99 €/mois"}`,`Then ${effectivePlan==="annual"?"€49/yr":"€4.99/mo"}`,`Luego ${effectivePlan==="annual"?"49 €/año":"4,99 €/mes"}`)}
+                {_t(lang,"Juste ton email · sans carte","Just your email · no card","Solo tu email · sin tarjeta")}
               </div>
             </button>
-          )
-          // "Essayer 24h · sans carte" RETIRÉ avant expansion : sg_sample_start = 0
-          // sur 10 738 sessions (~7 sem) — feature morte + clutter. On garde le CTA payant seul.
-          return paidCTA
-        })()}
+          :<button key="paid" onClick={()=>{track("sg_premium_modal_cta",{source:source||"unknown",via:"show_pass_classic"});setShowPass(true)}}
+            className="gbtn" style={{width:"100%",textAlign:"center",fontSize:17,
+              padding:"16px 24px",display:"block",cursor:"pointer",fontFamily:"inherit",lineHeight:1.2,
+              background:"linear-gradient(180deg,#FFE07A,#FFC72C)",color:"#0d0b14",
+              border:"2.5px solid #0d0b14",borderRadius:14,
+              boxShadow:"0 4px 0 #0d0b14,0 9px 18px rgba(13,11,20,.32)",transform:"rotate(-.8deg)"}}>
+              <div>{_t(lang,"Voir les passes →","See the passes →","Ver los pases →")}</div>
+              <div style={{fontSize:12,opacity:.8,fontWeight:400,marginTop:4}}>
+                {PAY_CUR==="usd"
+                  ?_t(lang,"Dès 8,99 $ · paiement unique, sans abonnement","From $8.99 · one-time, no subscription","Desde 8,99 $ · pago único, sin suscripción")
+                  :_t(lang,"Dès 7,99 € · paiement unique, sans abonnement","From €7.99 · one-time, no subscription","Desde 7,99 € · pago único, sin suscripción")}
+              </div>
+            </button>}
 
         {/* Trip Pass (A/B pw_trippass, USD) : alternative one-time sous le CTA
             abo. Chemin de checkout SÉPARÉ (startTripPass). Calme : zéro anim. */}
@@ -3708,9 +3236,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             sous le CTA (remplace l'ancien trust foot dupliqué). */}
         <div style={{textAlign:"center",marginTop:12,fontSize:10.5,
           color:"rgba(255,255,255,.48)",letterSpacing:".01em"}}>
-          {NO_TRIAL
-            ?_t(lang,"Sans engagement · Annulation en 2 clics · Paiement sécurisé "+PAY_LABEL,"No commitment · Cancel in 2 clicks · Secure "+PAY_LABEL+" payment","Sin permanencia · Cancela en 2 clics · Pago seguro "+PAY_LABEL)
-            :_t(lang,"Sans engagement · Annulation en 2 clics · Rappel avant facturation","No commitment · Cancel in 2 clicks · Reminder before you're billed","Sin permanencia · Cancela en 2 clics · Aviso antes del cobro")}
+          {_t(lang,"Paiement unique · Sans abonnement · Paiement sécurisé "+PAY_LABEL,"One-time payment · No subscription · Secure "+PAY_LABEL+" payment","Pago único · Sin suscripción · Pago seguro "+PAY_LABEL)}
         </div>
         {/* 2026-06-29 — Garantie « satisfait ou remboursé » RETIRÉE (pass one-time, accès
             numérique immédiat). Réassurance = paiement unique / sans abonnement / accès direct,
@@ -3750,7 +3276,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             This button lets them re-validate their sub from INSIDE the PWA. */}
         <button onClick={()=>{
           track("sg_premium_already_click",{source:source||"unknown"})
-          const em=prompt(_t(lang,"Entre l'email utilisé pour ton abonnement :","Enter the email used for your subscription:","Introduce el email usado para tu suscripción:"))
+          const em=prompt(_t(lang,"Entre l'email utilisé pour ton pass :","Enter the email used for your pass:","Introduce el email usado para tu pase:"))
           if(!em||!em.includes("@"))return
           sgVerifySub(em).then(d=>{
             if(d.active){
@@ -3771,7 +3297,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             }else{
               track("sg_premium_already_failed",{reason:d.reason||d.error||"inactive"})
               sgToast({tone:"error",
-                title:_t(lang,"Aucun abonnement trouvé","No subscription found","No se encontró suscripción"),
+                title:_t(lang,"Aucun pass trouvé","No pass found","No se encontró ningún pase"),
                 msg:_t(lang,
                   "Vérifie l'adresse, ou écris-moi à "+SUPPORT_EMAIL+".",
                   "Check the address, or write to me at "+SUPPORT_EMAIL+".",
@@ -3809,7 +3335,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             est coincé sous la barre d'état système (taps interceptés) → injoignable. */}
         <div ref={payContentRef} style={{maxWidth:480,width:"100%",margin:"0 auto",padding:"calc(16px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))",flex:1,display:"flex",flexDirection:"column"}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
-            <button onClick={()=>{track("sg_pay_onsite_back",{plan:payPlanRef.current});setPayStep(false)}}
+            <button onClick={()=>{track("sg_pay_onsite_back",{plan:passCtxRef.current?passCtxRef.current.pass:"capture"});setPayStep(false)}}
               className="sg-payplain"
               style={{background:"none",border:"none",color:"rgba(255,255,255,.65)",fontSize:14,cursor:"pointer",
                 fontFamily:"inherit",display:"flex",alignItems:"center",gap:6,padding:"8px 0"}}>
@@ -3824,30 +3350,18 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             </span>
           </div>
           <h3 className="anton" style={{fontSize:22,color:"#fff",margin:"0 0 4px",letterSpacing:"-.01em"}}>
-            {ppSub
-              ?_t(lang,"Active ton Premium","Activate your Premium","Activa tu Premium")
-              :PAY_CAPTURE_ONLY
+            {PAY_CAPTURE_ONLY
               ?_t(lang,"Débloque ta semaine — c'est offert","Unlock your week — on us","Desbloquea tu semana — gratis")
               :passCtxRef.current
               ?_t(lang,`Active ton pass ${passCtxRef.current.days} jours`,`Activate your ${passCtxRef.current.days}-day pass`,`Activa tu pase ${passCtxRef.current.days} días`)
-              :NO_TRIAL
-              ?_t(lang,"Active ta reco du jour","Activate your daily pick","Activa tu playa del día")
-              :_t(lang,"Démarre ton essai gratuit","Start your free trial","Empieza tu prueba gratis")}
+              :_t(lang,"Active ton pass","Activate your pass","Activa tu pase")}
           </h3>
           <div style={{fontSize:13,color:"rgba(255,255,255,.6)",marginBottom:18}}>
-            {ppSub
-              ?_t(lang,"Paie en sécurité avec PayPal · annule quand tu veux","Pay securely with PayPal · cancel anytime","Paga seguro con PayPal · cancela cuando quieras")
-              :PAY_CAPTURE_ONLY
+            {PAY_CAPTURE_ONLY
               ?_t(lang,"Paiements en maintenance quelques jours. En attendant, ton accès premium 7 jours est OFFERT — ton email et tu profites tout de suite.","Payments down for a few days. Meanwhile your 7-day premium access is ON US — your email and you're in.","Pagos en mantenimiento unos días. Mientras, tu acceso premium 7 días es GRATIS — tu email y listo.")
               :passCtxRef.current
               ?_t(lang,`${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"fr")} · ${passCtxRef.current.days} jours d'accès complet · paiement unique`,`${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"en")} · ${passCtxRef.current.days} days full access · one-time`,`${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"es")} · ${passCtxRef.current.days} días · pago único`)
-              :NO_TRIAL
-              ?<>{payPlanRef.current==="annual"
-                  ?_t(lang,`${PRICE_YR}/an · facturé aujourd'hui`,`${PRICE_YR}/yr · billed today`,`${PRICE_YR}/año · se cobra hoy`)
-                  :_t(lang,`${PRICE_MO}/mois · facturé aujourd'hui`,`${PRICE_MO}/mo · billed today`,`${PRICE_MO}/mes · se cobra hoy`)} · {_t(lang,"annule en 2 clics","cancel in 2 clicks","cancela en 2 clics")}</>
-              :<>{_t(lang,"0 € aujourd'hui","$0 today","$0 hoy")} · {payPlanRef.current==="annual"
-                  ?_t(lang,`puis ${REGION_PAY?PRICE_YR:"49 €"}/an dans 7 jours`,`then ${PRICE_YR||"$79"}/yr in 7 days`,`luego ${PRICE_YR||"$79"}/año en 7 días`)
-                  :_t(lang,`puis ${REGION_PAY?PRICE_MO:"4,99 €"}/mois dans 7 jours`,`then ${PRICE_MO||"$9.99"}/mo in 7 days`,`luego ${PRICE_MO||"$9.99"}/mes en 7 días`)} · {_t(lang,"annule en 1 clic","cancel in 1 click","cancela en 1 clic")}</>}
+              :_t(lang,"Paiement unique · sans abonnement","One-time payment · no subscription","Pago único · sin suscripción")}
           </div>
           {/* Preuve sociale au moment d'imaximum d'anxiété (saisie email/carte) — levier
               conversion. Affiche le nombre de leads communautaires (__COMM = plancher). */}
@@ -3888,8 +3402,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           {!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&(()=>{
             const w=wallet||{apple:false,google:false}
             if(!w.apple&&!w.google)return null
-            // Repli = Trip Pass (offre validée 2026-11-09 : 7,99 € / $8.99).
-            const cents = passCtxRef.current?.cents ?? (PAY_CUR==="usd"?899:799)
+            // Paiement unique (2026-12-08) : le wallet ne paie qu'un pass —
+            // sans pass, pas de boutons express (l'ancien repli ?? 799 servait
+            // l'entrée abonnement, supprimée).
+            if(!passCtxRef.current)return null
+            const cents = passCtxRef.current.cents
             const amountStr = (cents/100).toFixed(2) + (PAY_CUR==="usd"?" $":" €")
             // Ordre : device natif en premier
             const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
@@ -4006,7 +3523,6 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                 style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,marginBottom:12,
                   fontSize:16,fontFamily:"inherit",outline:"none",
                   border:"1px solid rgba(255,255,255,.18)",background:"#13261F",color:"#e6edf3"}}/>
-              {ppSub&&<div ref={paypalBtnRef} style={{minHeight:50,marginTop:6}}/>}
               {!PAY_CAPTURE_ONLY&&PAY_PROVIDER!=="paypal"&&<div ref={expressDivRef} style={{marginBottom:10}}/>}
               {!PAY_CAPTURE_ONLY&&PAY_PROVIDER!=="paypal"&&<div ref={payDivRef} style={{minHeight:120}}/>}
             </>
@@ -4059,7 +3575,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               </span>
             </label>
           )}
-          {!ppSub&&<button onClick={()=>doSubscribe()} disabled={payBusy||(consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk)} className="gbtn sg-paygold"
+          <button onClick={()=>doSubscribe()} disabled={payBusy||(consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk)} className="gbtn sg-paygold"
             style={{width:"100%",padding:15,borderRadius:14,border:"none",marginTop:16,
               cursor:payBusy?"wait":((consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk)?"not-allowed":"pointer"),fontFamily:"inherit",fontWeight:800,fontSize:15.5,
               opacity:(payBusy||(consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk))?.7:1,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
@@ -4069,20 +3585,12 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               ?_t(lang,"Débloquer gratuitement →","Unlock free →","Desbloquear gratis →")
               :passCtxRef.current
               ?_t(lang,`Payer ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"fr")}`,`Pay ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"en")}`,`Pagar ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"es")}`)
-              :NO_TRIAL
-              ?(payPlanRef.current==="annual"
-                ?_t(lang,`Payer ${PRICE_YR} — activer maintenant`,`Pay ${PRICE_YR} — activate now`,`Pagar ${PRICE_YR} — activar ya`)
-                :_t(lang,`Payer ${PRICE_MO} — activer maintenant`,`Pay ${PRICE_MO} — activate now`,`Pagar ${PRICE_MO} — activar ya`))
-              :_t(lang,"Démarrer l'essai — 0 € aujourd'hui","Start trial — $0 today","Empezar prueba — $0 hoy")}
-          </button>}
+              :_t(lang,"Payer","Pay","Pagar")}
+          </button>
           <div style={{textAlign:"center",marginTop:12,fontSize:10.5,color:"rgba(255,255,255,.4)"}}>
-            {ppSub
-              ?_t(lang,"Sans engagement · annule en 2 clics · sécurisé par PayPal","No commitment · cancel in 2 clicks · secured by PayPal","Sin compromiso · cancela en 2 clics · seguro con PayPal")
-              :PAY_CAPTURE_ONLY
+            {PAY_CAPTURE_ONLY
               ?_t(lang,"Offert le temps qu'on rouvre · sans carte · juste ton email","On us while we reopen · no card · just your email","Gratis mientras reabrimos · sin tarjeta · solo tu email")
-              :NO_TRIAL
-              ?_t(lang,"Sans engagement · Annule en 2 clics · "+PAY_LABEL+" sécurisé","No commitment · Cancel in 2 clicks · Secured by "+PAY_LABEL,"Sin compromiso · Cancela en 2 clics · "+PAY_LABEL+" seguro")
-              :_t(lang,"Sans engagement · Rappel 2 jours avant la 1re charge","No commitment · Reminder 2 days before first charge","Sin compromiso · Recordatorio 2 días antes del primer cobro")}
+              :_t(lang,"Paiement unique · Sans abonnement · "+PAY_LABEL+" sécurisé","One-time payment · No subscription · Secured by "+PAY_LABEL,"Pago único · Sin suscripción · "+PAY_LABEL+" seguro")}
           </div>
           {/* Consentement contenu numérique (verdict panel 2026-06-29 : disclosure légère
               cadrée « gain », JAMAIS une case bloquante « je renonce »). Porte les 2 volets

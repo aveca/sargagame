@@ -5,7 +5,8 @@
  *  produit — décision fondateur, cf. Sargasses_PROD.jsx « JEU RETIRÉ DU PRODUIT » ;
  *  l'arène est du code dormant ?hero=1, plus une surface utilisateur.)
  * Sort des captures /tmp/j*.png + scan des BOUTONS BLANCS (doit = []) + erreurs JS.
- * Tokens greppables (le Gate greppe la sortie, jamais l'exit code — toujours exit 0) :
+ * Tokens greppables (le Gate greppe les tokens ; un crash du harnais sort
+ *   exit 1 avec `HARNESS CRASH`, jamais un exit 0 silencieux) :
  *   FUNNEL_REACHED=map+fiche+paywall (les 3 surfaces du funnel atteintes ; il en
  *                                     manque une = le scan a tourné sur la mauvaise
  *                                     surface → gate : grep du littéral complet)
@@ -26,7 +27,13 @@ import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 const BASE = process.env.SMOKE_BASE || 'http://localhost:4173';
 await mkdir('/tmp/worldmap-freshness', { recursive: true });
-const b = await chromium.launch();
+// --no-sandbox : le harnais tourne en VM/CI en root ; sans ce flag le
+// lancement Chromium échoue (crash silencieux → exit 0 trompeur avant
+// le correctif 2026-12-07). Tout le parcours est dans le try : un crash
+// du harnais sort exit 1 avec `HARNESS CRASH`, jamais un exit 0.
+let b;
+try {
+b = await chromium.launch({ args: ['--no-sandbox'] });
 const ctx = await b.newContext({
   viewport: { width: 390, height: 844 }, deviceScaleFactor: 2,
   isMobile: true, hasTouch: true,
@@ -353,3 +360,8 @@ console.log('RAW_CSS_TEXT=' + JSON.stringify(rawCssOut, null, 1));
 // Structure de titres de la home : H1=1 attendu (défaut prod mesuré = 0).
 console.log('H1=' + JSON.stringify({ home: homeHeadings, expectedHome: 1 }));
 await b.close();
+} catch (e) {
+  console.error('HARNESS CRASH: ' + String(e && e.message ? e.message : e).slice(0, 300));
+  try { if (b) await b.close(); } catch (_) {}
+  process.exit(1);
+}
