@@ -1,31 +1,31 @@
 {
   "window_hours": 24,
-  "since": "2026-12-07T06:10:53.504Z",
-  "total_events": 6375,
+  "since": "2026-12-07T10:40:26.429Z",
+  "total_events": 6108,
   "funnel": [
     {
       "key": "map_open",
       "label": "Map opened",
       "icon": "🗺️",
-      "count": 60
+      "count": 54
     },
     {
       "key": "beach_open",
       "label": "Beach selected",
       "icon": "🏖️",
-      "count": 292
+      "count": 284
     },
     {
       "key": "verdict_scan_view",
       "label": "Verdict viewed",
       "icon": "📊",
-      "count": 231
+      "count": 216
     },
     {
       "key": "premium_modal_open",
       "label": "Paywall seen",
       "icon": "🔒",
-      "count": 106
+      "count": 94
     },
     {
       "key": "cta",
@@ -50,22 +50,22 @@
     {
       "from": "Map opened",
       "to": "Beach selected",
-      "rate": 486.7
+      "rate": 525.9
     },
     {
       "from": "Beach selected",
       "to": "Verdict viewed",
-      "rate": 79.1
+      "rate": 76.1
     },
     {
       "from": "Verdict viewed",
       "to": "Paywall seen",
-      "rate": 45.9
+      "rate": 43.5
     },
     {
       "from": "Paywall seen",
       "to": "CTA clicked",
-      "rate": 3.8
+      "rate": 4.3
     },
     {
       "from": "CTA clicked",
@@ -80,20 +80,20 @@
   ],
   "global_rate": 0,
   "counts": {
-    "map_open": 60,
-    "beach_open": 292,
-    "verdict_scan_view": 231,
-    "premium_modal_open": 106,
+    "map_open": 54,
+    "beach_open": 284,
+    "verdict_scan_view": 216,
+    "premium_modal_open": 94,
     "premium_modal_cta": 0,
     "pass_cta": 4,
     "checkout_redirect": 0,
     "conversion": 0
   },
   "observed_counts": {
-    "map_open": 60,
-    "beach_open": 292,
-    "verdict_scan_view": 231,
-    "premium_modal_open": 106,
+    "map_open": 54,
+    "beach_open": 284,
+    "verdict_scan_view": 216,
+    "premium_modal_open": 94,
     "premium_modal_cta": 0,
     "pass_cta": 4,
     "checkout_redirect": 0,
@@ -114,7 +114,7 @@
   "engagement": {
     "verdict_expand": 0,
     "forecast_view": 0,
-    "paywall_view": 114,
+    "paywall_view": 102,
     "payment_failed": 0,
     "premium_feature_click": 0,
     "checkout_started": 0,
@@ -125,7 +125,7 @@
   "observed_engagement": {
     "verdict_expand": 0,
     "forecast_view": 0,
-    "paywall_view": 114,
+    "paywall_view": 102,
     "payment_failed": 0,
     "premium_feature_click": 0,
     "checkout_started": 9,
@@ -134,48 +134,48 @@
     "sos_checkout_paid": 0
   },
   "by_island": {
+    "GP": {
+      "beach_open": 113,
+      "verdict_scan_view": 80,
+      "map_open": 38,
+      "premium_modal_open": 13
+    },
+    "FLORIDA": {
+      "beach_open": 31,
+      "verdict_scan_view": 27,
+      "premium_modal_open": 15,
+      "pass_cta": 1
+    },
     "MQ": {
-      "beach_open": 114,
-      "verdict_scan_view": 89,
-      "premium_modal_open": 28,
+      "beach_open": 102,
+      "verdict_scan_view": 77,
+      "premium_modal_open": 26,
       "pass_cta": 3,
       "map_open": 16
     },
-    "FLORIDA": {
-      "premium_modal_open": 18,
-      "verdict_scan_view": 28,
-      "beach_open": 32,
-      "pass_cta": 1
-    },
-    "GP": {
-      "beach_open": 111,
-      "verdict_scan_view": 83,
-      "map_open": 44,
-      "premium_modal_open": 15
-    },
     "RIVIERAMAYA": {
-      "beach_open": 17,
-      "verdict_scan_view": 16,
-      "premium_modal_open": 17
+      "beach_open": 15,
+      "verdict_scan_view": 13,
+      "premium_modal_open": 16
     },
     "PUNTACANA": {
-      "premium_modal_open": 14,
-      "beach_open": 15,
-      "verdict_scan_view": 12
+      "beach_open": 20,
+      "verdict_scan_view": 16,
+      "premium_modal_open": 12
     },
     "TULUM": {
-      "premium_modal_open": 14,
+      "premium_modal_open": 12,
       "beach_open": 3,
       "verdict_scan_view": 3
     }
   },
   "unverified_by_island": {},
   "data_quality": {
-    "total_rows": 6375,
-    "verified_production_rows": 4622,
+    "total_rows": 6108,
+    "verified_production_rows": 4425,
     "local_test_rows": 0,
     "preview_rows": 0,
-    "unknown_host_rows": 1753,
-    "unverified_rows": 1753
+    "unknown_host_rows": 1683,
+    "unverified_rows": 1683
   }
 }
