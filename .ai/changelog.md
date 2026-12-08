@@ -1,3 +1,9 @@
+## 2026-12-08 - coding_agent (OpenCode) · SARG-1117-METADATA (#1616) Double lecture concordante avant publication Pages code-only
+
+`prepare-pages-code-only-payload` lit la réponse normale puis une cache-bustée (`_sg_verify`, `no-store`) ; signatures de données (hors `dataAgeMinutes`/`stale`) exigées identiques, sinon échec sans écriture ; la cache-bustée concordante sert de base au payload metadata-only. Test unitaire isolé (14 assertions, mutation testée) + double lecture live concordante MQ/Florida. Suite 252/252. Détail : PR du cycle.
+
+---
+
 ## 2026-12-08 - coding_agent (OpenCode) · SARG-GATE-DATETIME-20261208 (#1688) Gate predeploy débloqué : jour ISO en attribut datetime, jamais affiché
 
 Le gate exigeait avis + jour ISO dans le HTML préparé ; l'avis ne portait plus que la date formatée → builds bloqués hors SLA. `formatObservationHtml` enveloppe la date dans `<time datetime="ISO">` (visible inchangé, zéro ISO brut à l'écran) ; first-paint et offres basculent dessus, le texte brut reste l'API des tests. Preuve : gate `hasDay` false→true ×3 langues, rejouée bout-en-bout en local (build MQ + prepare-ftp + gate PASS `labeledStale=true`), suite 248/248. Détail : PR du cycle.

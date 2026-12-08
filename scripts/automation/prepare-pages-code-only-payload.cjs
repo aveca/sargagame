@@ -44,6 +44,36 @@ function preparePayload(livePayload, now = Date.now()) {
   return payload;
 }
 
+/**
+ * Double lecture de concordance (issue #1616) : une lecture normale puis une
+ * lecture cache-bustée (_sg_verify + no-store). Les deux réponses doivent
+ * porter la même signature de données (hors dataAgeMinutes/stale) ; toute
+ * divergence scientifique, HTTP non-2xx ou JSON invalide fait échouer la
+ * préparation — aucun fichier n'est écrit. La réponse cache-bustée concordante
+ * sert ensuite de base au payload préparé.
+ */
+async function fetchLivePayload(region, fetchImpl = fetch) {
+  const base = 'https://' + region.domain + '/api/copernicus/sargassum.json';
+  const headers = { accept: 'application/json', 'cache-control': 'no-cache', pragma: 'no-cache', 'user-agent': 'Sargagame-Pages-Code-Only-Release/1.0' };
+  const get = async (url, bust) => {
+    const opts = { headers, signal: AbortSignal.timeout(20000) };
+    if (bust) opts.cache = 'no-store';
+    const res = await fetchImpl(url, opts);
+    if (!res.ok) throw new Error('live payload fetch failed for ' + region.id + ': HTTP ' + res.status + ' (' + (bust ? 'cache-busted' : 'normal') + ')');
+    const payload = await res.json();
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      throw new Error('live payload is not a JSON object for ' + region.id + ' (' + (bust ? 'cache-busted' : 'normal') + ')');
+    }
+    return payload;
+  };
+  const normal = await get(base, false);
+  const busted = await get(base + '?_sg_verify=' + Date.now(), true);
+  if (dataSignature(normal) !== dataSignature(busted)) {
+    throw new Error('live payload divergence between normal and cache-busted reads for ' + region.id);
+  }
+  return busted;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const idx = args.indexOf('--region');
@@ -53,13 +83,7 @@ async function main() {
   const region = getRegion(regionId);
   if (!region.domain || !region.ftpDir) throw new Error('region domain/ftpDir missing: ' + regionId);
 
-  const url = 'https://' + region.domain + '/api/copernicus/sargassum.json';
-  const response = await fetch(url, {
-    headers: { accept: 'application/json', 'cache-control': 'no-cache', pragma: 'no-cache', 'user-agent': 'Sargagame-Pages-Code-Only-Release/1.0' },
-    signal: AbortSignal.timeout(20000),
-  });
-  if (!response.ok) throw new Error('live payload fetch failed for ' + regionId + ': HTTP ' + response.status);
-  const livePayload = await response.json();
+  const livePayload = await fetchLivePayload(region);
   const payload = preparePayload(livePayload);
 
   const output = path.join(ROOT, region.ftpDir, 'api', 'copernicus', 'sargassum.json');
@@ -99,4 +123,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { METADATA_FIELDS, dataSignature, preparePayload };
+module.exports = { METADATA_FIELDS, dataSignature, preparePayload, fetchLivePayload };
