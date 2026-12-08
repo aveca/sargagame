@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-01T00:19:24.447Z",
+  "generatedAt": "2026-12-08T00:42:32.148Z",
   "sites": {
     "mq": {
-      "sitemapSize": 161,
-      "ownDomainCount": 161,
+      "sitemapSize": 162,
+      "ownDomainCount": 162,
       "crossDomainCount": 0,
-      "diskCount": 345,
+      "diskCount": 346,
       "sitemapUrls404Count": 3,
       "diskMissingCount": 187,
       "sitemapUrls404": [
@@ -48,10 +48,10 @@
       "crossDomainSample": []
     },
     "gp": {
-      "sitemapSize": 200,
-      "ownDomainCount": 200,
+      "sitemapSize": 201,
+      "ownDomainCount": 201,
       "crossDomainCount": 0,
-      "diskCount": 375,
+      "diskCount": 376,
       "sitemapUrls404Count": 3,
       "diskMissingCount": 188,
       "sitemapUrls404": [

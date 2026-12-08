@@ -1,87 +1,47 @@
 {
-  "generatedAt": "2026-12-01T00:19:14.589Z",
+  "generatedAt": "2026-12-08T00:42:23.029Z",
   "sites": {
     "mq": {
-      "queryCount": 309,
-      "cannibalizedCount": 9,
+      "queryCount": 319,
+      "cannibalizedCount": 10,
       "cannibalized": [
         {
           "query": "sargasse martinique en temps réel",
-          "totalImpressions": 492,
-          "totalClicks": 75,
+          "totalImpressions": 469,
+          "totalClicks": 63,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargasses-martinique.com/",
-              "impressions": 271,
-              "clicks": 57,
-              "share": 0.5508130081300813
+              "impressions": 246,
+              "clicks": 42,
+              "share": 0.5245202558635395
             },
             {
               "url": "https://sargasses-martinique.com/carte-sargasses/",
-              "impressions": 221,
-              "clicks": 18,
-              "share": 0.4491869918699187
+              "impressions": 223,
+              "clicks": 21,
+              "share": 0.47547974413646055
             }
           ]
         },
         {
           "query": "sargasse martinique aujourd'hui",
-          "totalImpressions": 207,
-          "totalClicks": 29,
+          "totalImpressions": 176,
+          "totalClicks": 24,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargasses-martinique.com/",
-              "impressions": 127,
-              "clicks": 22,
-              "share": 0.6135265700483091
+              "impressions": 105,
+              "clicks": 15,
+              "share": 0.5965909090909091
             },
             {
               "url": "https://sargasses-martinique.com/carte-sargasses/",
-              "impressions": 75,
-              "clicks": 5,
-              "share": 0.36231884057971014
-            }
-          ]
-        },
-        {
-          "query": "carte sargasse martinique",
-          "totalImpressions": 147,
-          "totalClicks": 11,
-          "competitorCount": 2,
-          "competitors": [
-            {
-              "url": "https://sargasses-martinique.com/",
-              "impressions": 74,
-              "clicks": 10,
-              "share": 0.5034013605442177
-            },
-            {
-              "url": "https://sargasses-martinique.com/carte-sargasses/",
-              "impressions": 70,
-              "clicks": 1,
-              "share": 0.47619047619047616
-            }
-          ]
-        },
-        {
-          "query": "meteo sargasse martinique",
-          "totalImpressions": 139,
-          "totalClicks": 8,
-          "competitorCount": 2,
-          "competitors": [
-            {
-              "url": "https://sargasses-martinique.com/",
-              "impressions": 108,
-              "clicks": 8,
-              "share": 0.7769784172661871
-            },
-            {
-              "url": "https://sargasses-martinique.com/meteo-sargasses-martinique/",
-              "impressions": 27,
-              "clicks": 0,
-              "share": 0.19424460431654678
+              "impressions": 66,
+              "clicks": 7,
+              "share": 0.375
             }
           ]
         },
@@ -93,649 +53,617 @@
           "competitors": [
             {
               "url": "https://sargasses-martinique.com/",
-              "impressions": 44,
+              "impressions": 45,
               "clicks": 9,
-              "share": 0.42718446601941745
+              "share": 0.4368932038834951
             },
             {
               "url": "https://sargasses-martinique.com/carte-sargasses/",
-              "impressions": 30,
+              "impressions": 34,
               "clicks": 4,
-              "share": 0.2912621359223301
+              "share": 0.3300970873786408
             }
           ]
         },
         {
-          "query": "carte sargasse martinique 2026",
-          "totalImpressions": 81,
-          "totalClicks": 9,
+          "query": "meteo sargasse martinique",
+          "totalImpressions": 98,
+          "totalClicks": 2,
           "competitorCount": 2,
           "competitors": [
             {
-              "url": "https://sargasses-martinique.com/carte-sargasses/",
-              "impressions": 53,
-              "clicks": 8,
-              "share": 0.654320987654321
+              "url": "https://sargasses-martinique.com/",
+              "impressions": 76,
+              "clicks": 2,
+              "share": 0.7755102040816326
             },
             {
-              "url": "https://sargasses-martinique.com/sargasses-record-2026/",
-              "impressions": 22,
-              "clicks": 1,
-              "share": 0.2716049382716049
+              "url": "https://sargasses-martinique.com/meteo-sargasses-martinique/",
+              "impressions": 11,
+              "clicks": 0,
+              "share": 0.11224489795918367
+            }
+          ]
+        },
+        {
+          "query": "carte sargasse martinique",
+          "totalImpressions": 90,
+          "totalClicks": 2,
+          "competitorCount": 2,
+          "competitors": [
+            {
+              "url": "https://sargasses-martinique.com/",
+              "impressions": 47,
+              "clicks": 2,
+              "share": 0.5222222222222223
+            },
+            {
+              "url": "https://sargasses-martinique.com/carte-sargasses/",
+              "impressions": 40,
+              "clicks": 0,
+              "share": 0.4444444444444444
             }
           ]
         },
         {
           "query": "sargasse martinique 2026",
-          "totalImpressions": 69,
-          "totalClicks": 13,
+          "totalImpressions": 77,
+          "totalClicks": 14,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargasses-martinique.com/carte-sargasses/",
-              "impressions": 54,
-              "clicks": 10,
-              "share": 0.782608695652174
+              "impressions": 67,
+              "clicks": 12,
+              "share": 0.8701298701298701
             },
             {
               "url": "https://sargasses-martinique.com/",
-              "impressions": 15,
-              "clicks": 3,
-              "share": 0.21739130434782608
+              "impressions": 10,
+              "clicks": 2,
+              "share": 0.12987012987012986
             }
           ]
         },
         {
-          "query": "carte des sargasses martinique",
-          "totalImpressions": 58,
-          "totalClicks": 5,
+          "query": "carte sargasse martinique 2026",
+          "totalImpressions": 73,
+          "totalClicks": 8,
+          "competitorCount": 2,
+          "competitors": [
+            {
+              "url": "https://sargasses-martinique.com/carte-sargasses/",
+              "impressions": 42,
+              "clicks": 7,
+              "share": 0.5753424657534246
+            },
+            {
+              "url": "https://sargasses-martinique.com/sargasses-record-2026/",
+              "impressions": 25,
+              "clicks": 1,
+              "share": 0.3424657534246575
+            }
+          ]
+        },
+        {
+          "query": "meteo sargasses martinique",
+          "totalImpressions": 55,
+          "totalClicks": 6,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargasses-martinique.com/",
-              "impressions": 32,
-              "clicks": 4,
-              "share": 0.5517241379310345
+              "impressions": 42,
+              "clicks": 6,
+              "share": 0.7636363636363637
             },
             {
-              "url": "https://sargasses-martinique.com/carte-sargasses/",
-              "impressions": 25,
-              "clicks": 1,
-              "share": 0.43103448275862066
+              "url": "https://sargasses-martinique.com/meteo-sargasses-martinique/",
+              "impressions": 11,
+              "clicks": 0,
+              "share": 0.2
             }
           ]
         },
         {
           "query": "martinique sargasses 2026",
-          "totalImpressions": 57,
-          "totalClicks": 11,
+          "totalImpressions": 53,
+          "totalClicks": 8,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargasses-martinique.com/carte-sargasses/",
-              "impressions": 39,
-              "clicks": 6,
-              "share": 0.6842105263157895
+              "impressions": 36,
+              "clicks": 5,
+              "share": 0.6792452830188679
             },
             {
               "url": "https://sargasses-martinique.com/",
-              "impressions": 12,
-              "clicks": 5,
-              "share": 0.21052631578947367
+              "impressions": 8,
+              "clicks": 2,
+              "share": 0.1509433962264151
+            }
+          ]
+        },
+        {
+          "query": "carte des sargasses",
+          "totalImpressions": 50,
+          "totalClicks": 0,
+          "competitorCount": 2,
+          "competitors": [
+            {
+              "url": "https://sargasses-martinique.com/carte-sargasses/",
+              "impressions": 44,
+              "clicks": 0,
+              "share": 0.88
+            },
+            {
+              "url": "https://sargasses-martinique.com/",
+              "impressions": 5,
+              "clicks": 0,
+              "share": 0.1
             }
           ]
         }
       ]
     },
     "gp": {
-      "queryCount": 269,
-      "cannibalizedCount": 16,
+      "queryCount": 279,
+      "cannibalizedCount": 13,
       "cannibalized": [
         {
           "query": "sargasses guadeloupe",
-          "totalImpressions": 2867,
-          "totalClicks": 181,
+          "totalImpressions": 2637,
+          "totalClicks": 136,
           "competitorCount": 2,
           "competitors": [
             {
-              "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 1612,
-              "clicks": 87,
-              "share": 0.5622602023020579
+              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
+              "impressions": 1401,
+              "clicks": 92,
+              "share": 0.5312855517633674
             },
             {
-              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 1235,
-              "clicks": 83,
-              "share": 0.4307638646668992
+              "url": "https://sargasses-guadeloupe.com/",
+              "impressions": 1212,
+              "clicks": 35,
+              "share": 0.459613196814562
             }
           ]
         },
         {
           "query": "sargasse guadeloupe",
-          "totalImpressions": 1849,
-          "totalClicks": 147,
+          "totalImpressions": 1499,
+          "totalClicks": 85,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 1147,
-              "clicks": 106,
-              "share": 0.6203353163872364
+              "impressions": 967,
+              "clicks": 60,
+              "share": 0.6450967311541027
             },
             {
               "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 693,
-              "clicks": 37,
-              "share": 0.37479718766901027
+              "impressions": 532,
+              "clicks": 25,
+              "share": 0.3549032688458973
             }
           ]
         },
         {
           "query": "sargasse guadeloupe en direct",
-          "totalImpressions": 382,
-          "totalClicks": 53,
+          "totalImpressions": 260,
+          "totalClicks": 31,
           "competitorCount": 2,
           "competitors": [
             {
-              "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 191,
-              "clicks": 26,
-              "share": 0.5
+              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
+              "impressions": 132,
+              "clicks": 18,
+              "share": 0.5076923076923077
             },
             {
-              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 191,
-              "clicks": 27,
-              "share": 0.5
+              "url": "https://sargasses-guadeloupe.com/",
+              "impressions": 128,
+              "clicks": 13,
+              "share": 0.49230769230769234
             }
           ]
         },
         {
           "query": "sargasse guadeloupe 2026",
-          "totalImpressions": 240,
-          "totalClicks": 40,
+          "totalImpressions": 208,
+          "totalClicks": 26,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 151,
-              "clicks": 34,
-              "share": 0.6291666666666667
+              "impressions": 117,
+              "clicks": 21,
+              "share": 0.5625
             },
             {
               "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 89,
-              "clicks": 6,
-              "share": 0.37083333333333335
+              "impressions": 91,
+              "clicks": 5,
+              "share": 0.4375
             }
           ]
         },
         {
           "query": "sargasses en guadeloupe aujourd'hui",
-          "totalImpressions": 231,
-          "totalClicks": 19,
-          "competitorCount": 2,
-          "competitors": [
-            {
-              "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 118,
-              "clicks": 12,
-              "share": 0.5108225108225108
-            },
-            {
-              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 113,
-              "clicks": 7,
-              "share": 0.48917748917748916
-            }
-          ]
-        },
-        {
-          "query": "guadeloupe sargasse",
-          "totalImpressions": 173,
-          "totalClicks": 11,
-          "competitorCount": 2,
-          "competitors": [
-            {
-              "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 79,
-              "clicks": 9,
-              "share": 0.45664739884393063
-            },
-            {
-              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 77,
-              "clicks": 2,
-              "share": 0.44508670520231214
-            }
-          ]
-        },
-        {
-          "query": "les sargasses en guadeloupe",
-          "totalImpressions": 173,
-          "totalClicks": 3,
-          "competitorCount": 2,
-          "competitors": [
-            {
-              "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 147,
-              "clicks": 1,
-              "share": 0.8497109826589595
-            },
-            {
-              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 21,
-              "clicks": 2,
-              "share": 0.12138728323699421
-            }
-          ]
-        },
-        {
-          "query": "guadeloupe sargasses",
-          "totalImpressions": 151,
+          "totalImpressions": 187,
           "totalClicks": 8,
           "competitorCount": 2,
           "competitors": [
             {
-              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 81,
-              "clicks": 5,
-              "share": 0.5364238410596026
+              "url": "https://sargasses-guadeloupe.com/",
+              "impressions": 97,
+              "clicks": 3,
+              "share": 0.5187165775401069
             },
             {
-              "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 67,
-              "clicks": 3,
-              "share": 0.44370860927152317
+              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
+              "impressions": 90,
+              "clicks": 5,
+              "share": 0.48128342245989303
             }
           ]
         },
         {
           "query": "carte sargasse guadeloupe en direct",
-          "totalImpressions": 141,
-          "totalClicks": 23,
+          "totalImpressions": 150,
+          "totalClicks": 22,
+          "competitorCount": 2,
+          "competitors": [
+            {
+              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
+              "impressions": 73,
+              "clicks": 19,
+              "share": 0.4866666666666667
+            },
+            {
+              "url": "https://sargasses-guadeloupe.com/",
+              "impressions": 73,
+              "clicks": 3,
+              "share": 0.4866666666666667
+            }
+          ]
+        },
+        {
+          "query": "guadeloupe sargasse",
+          "totalImpressions": 142,
+          "totalClicks": 5,
+          "competitorCount": 2,
+          "competitors": [
+            {
+              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
+              "impressions": 65,
+              "clicks": 1,
+              "share": 0.45774647887323944
+            },
+            {
+              "url": "https://sargasses-guadeloupe.com/",
+              "impressions": 59,
+              "clicks": 4,
+              "share": 0.4154929577464789
+            }
+          ]
+        },
+        {
+          "query": "les sargasses en guadeloupe",
+          "totalImpressions": 128,
+          "totalClicks": 2,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 68,
+              "impressions": 104,
+              "clicks": 0,
+              "share": 0.8125
+            },
+            {
+              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
+              "impressions": 22,
               "clicks": 2,
-              "share": 0.48226950354609927
-            },
-            {
-              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 67,
-              "clicks": 21,
-              "share": 0.475177304964539
+              "share": 0.171875
             }
           ]
         },
         {
-          "query": "carte sargasse guadeloupe 2026",
-          "totalImpressions": 123,
-          "totalClicks": 24,
-          "competitorCount": 2,
-          "competitors": [
-            {
-              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 61,
-              "clicks": 18,
-              "share": 0.4959349593495935
-            },
-            {
-              "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 60,
-              "clicks": 5,
-              "share": 0.4878048780487805
-            }
-          ]
-        },
-        {
-          "query": "guadeloupe sargasses 2026",
-          "totalImpressions": 108,
+          "query": "guadeloupe sargasses",
+          "totalImpressions": 127,
           "totalClicks": 8,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 60,
-              "clicks": 7,
-              "share": 0.5555555555555556
+              "impressions": 80,
+              "clicks": 6,
+              "share": 0.6299212598425197
             },
             {
               "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 36,
+              "impressions": 44,
+              "clicks": 2,
+              "share": 0.3464566929133858
+            }
+          ]
+        },
+        {
+          "query": "carte sargasse guadeloupe 2026",
+          "totalImpressions": 101,
+          "totalClicks": 20,
+          "competitorCount": 2,
+          "competitors": [
+            {
+              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
+              "impressions": 50,
+              "clicks": 14,
+              "share": 0.49504950495049505
+            },
+            {
+              "url": "https://sargasses-guadeloupe.com/",
+              "impressions": 50,
+              "clicks": 6,
+              "share": 0.49504950495049505
+            }
+          ]
+        },
+        {
+          "query": "guadeloupe sargasses 2026",
+          "totalImpressions": 91,
+          "totalClicks": 9,
+          "competitorCount": 2,
+          "competitors": [
+            {
+              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
+              "impressions": 49,
+              "clicks": 8,
+              "share": 0.5384615384615384
+            },
+            {
+              "url": "https://sargasses-guadeloupe.com/",
+              "impressions": 39,
               "clicks": 0,
-              "share": 0.3333333333333333
+              "share": 0.42857142857142855
             }
           ]
         },
         {
           "query": "carte des sargasses",
-          "totalImpressions": 87,
+          "totalImpressions": 68,
           "totalClicks": 1,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 74,
+              "impressions": 54,
               "clicks": 1,
-              "share": 0.8505747126436781
+              "share": 0.7941176470588235
             },
             {
               "url": "https://sargasses-guadeloupe.com/en/sargassum-map/",
               "impressions": 10,
               "clicks": 0,
-              "share": 0.11494252873563218
-            }
-          ]
-        },
-        {
-          "query": "sargasse en guadeloupe",
-          "totalImpressions": 66,
-          "totalClicks": 7,
-          "competitorCount": 2,
-          "competitors": [
-            {
-              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 43,
-              "clicks": 6,
-              "share": 0.6515151515151515
-            },
-            {
-              "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 23,
-              "clicks": 1,
-              "share": 0.3484848484848485
-            }
-          ]
-        },
-        {
-          "query": "mer des sargasses carte",
-          "totalImpressions": 65,
-          "totalClicks": 0,
-          "competitorCount": 2,
-          "competitors": [
-            {
-              "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 35,
-              "clicks": 0,
-              "share": 0.5384615384615384
-            },
-            {
-              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 26,
-              "clicks": 0,
-              "share": 0.4
-            }
-          ]
-        },
-        {
-          "query": "sargasses guadeloupe aujourd'hui",
-          "totalImpressions": 62,
-          "totalClicks": 6,
-          "competitorCount": 2,
-          "competitors": [
-            {
-              "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 38,
-              "clicks": 5,
-              "share": 0.6129032258064516
-            },
-            {
-              "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 24,
-              "clicks": 1,
-              "share": 0.3870967741935484
+              "share": 0.14705882352941177
             }
           ]
         },
         {
           "query": "carte des sargasses guadeloupe",
-          "totalImpressions": 60,
+          "totalImpressions": 61,
           "totalClicks": 2,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-              "impressions": 31,
+              "impressions": 36,
               "clicks": 2,
-              "share": 0.5166666666666667
+              "share": 0.5901639344262295
             },
             {
               "url": "https://sargasses-guadeloupe.com/",
-              "impressions": 28,
+              "impressions": 24,
               "clicks": 0,
-              "share": 0.4666666666666667
+              "share": 0.39344262295081966
             }
           ]
         }
       ]
     },
     "florida": {
-      "queryCount": 308,
-      "cannibalizedCount": 2,
+      "queryCount": 293,
+      "cannibalizedCount": 3,
       "cannibalized": [
         {
-          "query": "sargazo miami",
-          "totalImpressions": 73,
-          "totalClicks": 1,
+          "query": "sargazo en miami hoy",
+          "totalImpressions": 86,
+          "totalClicks": 5,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargassummiami.com/es/",
-              "impressions": 61,
-              "clicks": 1,
-              "share": 0.8356164383561644
+              "impressions": 71,
+              "clicks": 4,
+              "share": 0.8255813953488372
             },
             {
-              "url": "https://sargassummiami.com/",
-              "impressions": 8,
-              "clicks": 0,
-              "share": 0.1095890410958904
+              "url": "https://sargassummiami.com/es/mapa-sargazo/",
+              "impressions": 9,
+              "clicks": 1,
+              "share": 0.10465116279069768
+            }
+          ]
+        },
+        {
+          "query": "hay sargazo en miami hoy",
+          "totalImpressions": 59,
+          "totalClicks": 3,
+          "competitorCount": 2,
+          "competitors": [
+            {
+              "url": "https://sargassummiami.com/es/",
+              "impressions": 51,
+              "clicks": 2,
+              "share": 0.864406779661017
+            },
+            {
+              "url": "https://sargassummiami.com/es/mapa-sargazo/",
+              "impressions": 6,
+              "clicks": 1,
+              "share": 0.1016949152542373
             }
           ]
         },
         {
           "query": "miami beach seaweed today",
-          "totalImpressions": 61,
-          "totalClicks": 5,
+          "totalImpressions": 58,
+          "totalClicks": 3,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargassummiami.com/",
-              "impressions": 27,
-              "clicks": 1,
-              "share": 0.4426229508196721
+              "impressions": 25,
+              "clicks": 0,
+              "share": 0.43103448275862066
             },
             {
               "url": "https://sargassummiami.com/miami-beach-seaweed-map-today/",
-              "impressions": 22,
-              "clicks": 3,
-              "share": 0.36065573770491804
+              "impressions": 21,
+              "clicks": 2,
+              "share": 0.3620689655172414
             }
           ]
         }
       ]
     },
     "puntacana": {
-      "queryCount": 356,
+      "queryCount": 358,
       "cannibalizedCount": 2,
       "cannibalized": [
         {
-          "query": "bavaro beach sargassum today",
-          "totalImpressions": 65,
-          "totalClicks": 3,
-          "competitorCount": 2,
-          "competitors": [
-            {
-              "url": "https://sargassumpuntacana.com/",
-              "impressions": 55,
-              "clicks": 2,
-              "share": 0.8461538461538461
-            },
-            {
-              "url": "https://sargassumpuntacana.com/does-bavaro-beach-have-sargassum/",
-              "impressions": 10,
-              "clicks": 1,
-              "share": 0.15384615384615385
-            }
-          ]
-        },
-        {
           "query": "hay sargazo en punta cana hoy",
-          "totalImpressions": 53,
+          "totalImpressions": 63,
           "totalClicks": 2,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargassumpuntacana.com/es/como-saber-si-hay-sargazo-en-punta-cana/",
-              "impressions": 32,
+              "impressions": 35,
               "clicks": 1,
-              "share": 0.6037735849056604
+              "share": 0.5555555555555556
             },
             {
               "url": "https://sargassumpuntacana.com/es/",
-              "impressions": 18,
+              "impressions": 24,
               "clicks": 1,
-              "share": 0.33962264150943394
+              "share": 0.38095238095238093
+            }
+          ]
+        },
+        {
+          "query": "bavaro beach sargassum today",
+          "totalImpressions": 56,
+          "totalClicks": 5,
+          "competitorCount": 2,
+          "competitors": [
+            {
+              "url": "https://sargassumpuntacana.com/",
+              "impressions": 46,
+              "clicks": 4,
+              "share": 0.8214285714285714
+            },
+            {
+              "url": "https://sargassumpuntacana.com/does-bavaro-beach-have-sargassum/",
+              "impressions": 10,
+              "clicks": 1,
+              "share": 0.17857142857142858
             }
           ]
         }
       ]
     },
     "rivieramaya": {
-      "queryCount": 356,
-      "cannibalizedCount": 5,
+      "queryCount": 340,
+      "cannibalizedCount": 3,
       "cannibalized": [
         {
           "query": "sargazo cancun",
-          "totalImpressions": 80,
+          "totalImpressions": 101,
           "totalClicks": 1,
           "competitorCount": 2,
           "competitors": [
             {
               "url": "https://sargassumcancun.com/como-saber-si-hay-sargazo/",
-              "impressions": 38,
+              "impressions": 43,
               "clicks": 0,
-              "share": 0.475
+              "share": 0.42574257425742573
             },
             {
               "url": "https://sargassumcancun.com/",
-              "impressions": 35,
+              "impressions": 41,
               "clicks": 1,
-              "share": 0.4375
+              "share": 0.40594059405940597
             }
           ]
         },
         {
           "query": "sargasse mexique en direct",
-          "totalImpressions": 65,
-          "totalClicks": 0,
-          "competitorCount": 4,
-          "competitors": [
-            {
-              "url": "https://sargassumcancun.com/en/",
-              "impressions": 22,
-              "clicks": 0,
-              "share": 0.3384615384615385
-            },
-            {
-              "url": "https://sargassumcancun.com/en/seaweed-map/",
-              "impressions": 17,
-              "clicks": 0,
-              "share": 0.26153846153846155
-            },
-            {
-              "url": "https://sargassumcancun.com/en/cancun-seaweed-today/",
-              "impressions": 15,
-              "clicks": 0,
-              "share": 0.23076923076923078
-            },
-            {
-              "url": "https://sargassumcancun.com/en/sargassum-forecast/",
-              "impressions": 10,
-              "clicks": 0,
-              "share": 0.15384615384615385
-            }
-          ]
-        },
-        {
-          "query": "sargazo en cancún hoy",
-          "totalImpressions": 65,
-          "totalClicks": 0,
-          "competitorCount": 3,
-          "competitors": [
-            {
-              "url": "https://sargassumcancun.com/como-saber-si-hay-sargazo/",
-              "impressions": 23,
-              "clicks": 0,
-              "share": 0.35384615384615387
-            },
-            {
-              "url": "https://sargassumcancun.com/semaforo-del-sargazo/",
-              "impressions": 22,
-              "clicks": 0,
-              "share": 0.3384615384615385
-            },
-            {
-              "url": "https://sargassumcancun.com/",
-              "impressions": 14,
-              "clicks": 0,
-              "share": 0.2153846153846154
-            }
-          ]
-        },
-        {
-          "query": "sargazo en cancun",
-          "totalImpressions": 60,
-          "totalClicks": 0,
-          "competitorCount": 2,
-          "competitors": [
-            {
-              "url": "https://sargassumcancun.com/como-saber-si-hay-sargazo/",
-              "impressions": 33,
-              "clicks": 0,
-              "share": 0.55
-            },
-            {
-              "url": "https://sargassumcancun.com/",
-              "impressions": 25,
-              "clicks": 0,
-              "share": 0.4166666666666667
-            }
-          ]
-        },
-        {
-          "query": "seaweed in cancun right now",
           "totalImpressions": 50,
           "totalClicks": 0,
           "competitorCount": 4,
           "competitors": [
             {
               "url": "https://sargassumcancun.com/en/",
-              "impressions": 25,
+              "impressions": 16,
               "clicks": 0,
-              "share": 0.5
+              "share": 0.32
             },
             {
-              "url": "https://sargassumcancun.com/en/cancun-seaweed-map-2026/",
+              "url": "https://sargassumcancun.com/en/seaweed-map/",
+              "impressions": 13,
+              "clicks": 0,
+              "share": 0.26
+            },
+            {
+              "url": "https://sargassumcancun.com/en/cancun-seaweed-today/",
               "impressions": 11,
               "clicks": 0,
               "share": 0.22
             },
             {
-              "url": "https://sargassumcancun.com/en/seaweed-map/",
-              "impressions": 6,
+              "url": "https://sargassumcancun.com/en/sargassum-forecast/",
+              "impressions": 9,
               "clicks": 0,
-              "share": 0.12
+              "share": 0.18
+            }
+          ]
+        },
+        {
+          "query": "sargazo cancun hoy",
+          "totalImpressions": 50,
+          "totalClicks": 0,
+          "competitorCount": 3,
+          "competitors": [
+            {
+              "url": "https://sargassumcancun.com/",
+              "impressions": 26,
+              "clicks": 0,
+              "share": 0.52
             },
             {
-              "url": "https://sargassumcancun.com/en/sargassum-forecast/",
-              "impressions": 6,
+              "url": "https://sargassumcancun.com/como-saber-si-hay-sargazo/",
+              "impressions": 7,
               "clicks": 0,
-              "share": 0.12
+              "share": 0.14
+            },
+            {
+              "url": "https://sargassumcancun.com/semaforo-del-sargazo/",
+              "impressions": 5,
+              "clicks": 0,
+              "share": 0.1
             }
           ]
         }
