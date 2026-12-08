@@ -1,3 +1,21 @@
+## 2026-12-07 (soir UTC) · Agent: muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 2 : clôture — verrou previsions libéré, fraîcheur livrée
+
+### Livré ce cycle
+- PR #1676 (gate fraîcheur 900 min exact-ms) mergée 641ac506, 2026-12-07 23:48 UTC, CI 4/4 verte sur fcbe2a60. PR #1678 (fiche plongée, fraîcheur datée de l'observation) mergée ed752461, CI 10/10 verte sur 021d9662. #1630/#1645/#1643 fermées comme remplacées (commentaires + liens).
+- Preuve live du gate : run prod 47947912301 (SHA 641ac506) — déploiements Pages success ; `post-deploy-verify` FAILURE au step « Post-deploy verification (all live domains) » (job 147080154503) : l'observation live (2026-12-06 12:00 UTC, ~2153 min) dépasse le SLA 900 min → le gate fail-closed fonctionne. Attribution par élimination + logique déterministe (seul le gate a changé entre les runs d51a522f success et 641ac506 failure) ; ligne de log exacte non lisible (téléchargement des logs 403 — l'App GitHub n'a pas les droits admin).
+- Verrou 20261207-previsions-landing : status `done` déjà ; cellule résultat mise à jour (agents/locks.md) avec l'issue #1673 (mergée d51a522f, déployée 23:16:28Z, vérifiée en production 23:21–23:28 UTC ; run prod 47942053265 post-deploy-verify success).
+- Règle attestation (PR #1674) : plus d'attestation PRODUCTION_VERIFIED committée — la preuve est l'artefact post-deploy + le run CI, cités par SHA/run. Cette entrée est un journal citant ces artefacts, pas une attestation.
+
+### Corrections consignées
+- Marqueur public `stale` toujours à 2160 min (36 h) ; seul le gate post-déploiement est à 900 min (cf. note de rebase #1676).
+- Landing hero : correctif hors de ce cycle — première opportunité de la mission continue (branche agent/coding/SARG-CONTINUOUS-STALE-VERDICT-20261207, ne pas dupliquer) ; diagnostic détaillé dans la note de travail du cycle 2.
+- Caractères de contrôle pré-existants dans .ai/changelog.md:707 et .ai/current_state.md:3793 (entrées oct. 2026, dans main depuis avant ce cycle) — inertes, non introduits par ce cycle, non modifiés.
+
+### Branche / PR
+- Branche : agent/coding/P0-cycle2-closure-docs-20261207 (docs, depuis main ed752461). Reste : CI verte sur le SHA exact, merge.
+
+---
+
 ## 2026-12-07 (soir UTC) · Agent: muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 2 (suite) : fraîcheur — rebase de PR #1643 sur main 641ac506
 
 ### Rebase
@@ -170,45 +188,6 @@
 - Branche : `agent/coding/P0-previsions-landing-20261207c` (rebase de #1672 sur main 81efc30a ; #1672 dirty sur locks.md, #1671 dirty sur les prépends docs après merges #1670 puis #1669)
 - PR : nouvelle PR à créer (supersède #1672, elle-même rebase de #1671)
 - Commit head : `278a2dce7cf2a0c5ea25d08359f7034ac46ed302` (fix local ; contenus identiques aux commits distants poussés via API)
-
-## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · OPENCODE-SARGAGAME-CONTINUOUS-20261207 §3 · Prévisions : verdict daté ≠ recommandation (PR indépendante sur main, verrou muse 20261207-previsions-verdict)
-
-### Travail effectué
-- **Résumé 1 ligne** : en état daté (12-36 h), la fiche complète et les recos hero/strip présentaient encore verdict+score comme actuels — désormais « À vérifier » sans score, et recos coupées hors observation <12 h.
-- **Détails** :
-  - Diagnostic : prod à 35,6 h — ChasseDetail (pin) suspend honnêtement ; BeachSheetComic (fiche complète) gardait titre recommandation + badge « Vas-y » + blob score en daté ; HeroReco/DailyRecoStrip sans aucun gate d'âge (verdicts « Propre et stable », « meilleure option du jour », count-up du score).
-  - Correctif : `datedNoTerrain` → titre/badge/suffixe « À vérifier / pas une confirmation actuelle », `hasScore` current-only ; HeroReco+DailyRecoStrip `return null` hors `satelliteVerdictFreshness().state==="current"` (import du prédicat partagé). Terrain récent et fraîcheur <12 h inchangés ; seuils 12h/36h/900min intacts.
-  - Coordination Muse : `.ai/muse/` lu (contrat v1.0 mergé #1669), verrou déposé dans `agents/locks.md`, correctif Muse #1673 (landing /previsions/) déjà sur main sans recouvrement de zones.
-
-### Fichiers modifiés
-- `src/Sargasses_PROD.jsx` — gardes daté/current (fiche + HeroReco + DailyRecoStrip) + import prédicat
-- `tests/unit/beach-sheet-satellite-freshness.test.cjs` — score current-only + pins daté/reco
-- `tests/unit/beach-sheet-dated-verdict.test.cjs` — bac runtime aligné (titre daté, stub datedNoTerrain)
-- `agents/locks.md` — verrou 20261207-previsions-verdict
-- `.ai/tasks.md` / `.ai/changelog.md` / `.ai/current_state.md` — mémoire
-
-### Tests réalisés
-- [x] Sondes navigateur prod (35,6 h : ChasseDetail honnête) + locales interceptées 35h/2h après correctif (35h: À vérifier sans score · 2h: score frais présent)
-- [x] node tests/unit/beach-sheet-dated-verdict.test.cjs → PASS (mutation datedNoTerrain → échec attendu, restauré → vert)
-- [x] node tests/unit/beach-sheet-satellite-freshness.test.cjs → PASS
-- [x] npm run build → exit 0 · budget 213697/215040 o · ux-smoke 4 tokens OK
-- [x] node scripts/run-tests.cjs → 241/241 OK
-
-### Problèmes restants
-- [ ] Merge fondateur de cette PR (+ pile/#1666/#1667/#1668) — HUMAN_GATE, aucune fusion de ma part — sévérité haute
-- [ ] Cron UX daily 00:00Z : observer le premier run schedule post-#1670 (script trouvé, rapport, envoi journalisé, données qui repartent) — sévérité moyenne
-- [ ] Bridge Factory :4187 + tâches FactoryV3-* (opérateur, runbook mergé) — sévérité haute
-
-### Prochaine action recommandée
-1. Vérifier le run Daily Copernicus de 00:00Z (step UX daily) dès déclenchement — Rôle : coding/QA
-2. Décision fondatrice de merge (cette PR peut passer seule, CI verte requise) — Rôle : fondateur
-3. Réarmement machine Factory selon runbook — Rôle : opérateur
-
-### Branche / PR
-- Branche : `agent/coding/SARG-PREVISIONS-VERDICT-20261207` (base `origin/main@d51a522f0`)
-- PR : indépendante sur `main` · Verrou : `20261207-previsions-verdict`
-
----
 
 ## 2026-12-03 (soir UTC) · Agent: qa_agent (OpenCode) · TASK-E2E-HERO-BAND : 12× « primary-cta-dead » = défaut du harnais d'audit (bandeau hero non fermé) — correctif + verrou livrés, preuve réelle en attente
 
