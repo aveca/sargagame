@@ -82,7 +82,7 @@ export function usePayGateway({
     if (PAY_CAPTURE_ONLY) {
       // GAP FREEMIUM : paiements indispo → on OFFRE 7j de premium contre l'email
       // (liste chaude + accroche au produit). Relance à la réouverture (source
-      // 'gap_freemium') : « garde ton accès pour 4,99 € ». Accès time-boxé = pas de
+      // 'gap_freemium') : « garde ton accès avec un pass ». Accès time-boxé = pas de
       // fuite premium permanente + urgence de conversion.
       setPayBusy(true); setPayError("")
       try { submitLead(email, "gap_freemium") } catch (_) {}
