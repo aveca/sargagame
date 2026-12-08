@@ -48,8 +48,11 @@ jobs:
       - run: npm ci
       - name: Build (preview serves dist/)
         run: npm run build
-      - name: Install Playwright Chromium
-        run: npx playwright install chromium
+      - name: Install Playwright browsers (Chromium + WebKit)
+        # Le projet `mobile-chromium` utilise le profil `devices['iPhone 12']`,
+        # donc le moteur réel est WebKit (defaultBrowserType du device). Les deux
+        # sont installés pour rester fidèle au profil mobile ET robuste.
+        run: npx playwright install --with-deps chromium webkit
       # playwright.config.ts démarre lui-même `vite preview --port 4173` en CI
       # (webServer) : ne pas pré-démarrer un serveur, la porte vérifie le build.
       - name: Run paywall bypass regression (no URL may grant Premium)
