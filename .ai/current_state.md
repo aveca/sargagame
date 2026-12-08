@@ -1,3 +1,10 @@
+## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-UXDAILY-SUPABASE — source UX daily repointée Supabase (PR sur main)
+
+- **Fait** : `stats.php` mort en 404 (cron 00:50Z logged, sonde) → `ux-daily` lit désormais le funnel Supabase (fenêtre 24 h glissante, sessions distinctes production + taux par région) ; métriques heatmap (rage/dead/bored) passent à `null` explicite — jamais inventées ; diff cross-source signalé sans delta fabriqué ; repli legacy conservé sans clé. Détail + preuves dans la PR.
+- **Reste** : merge si CI verte (règle permanente) ; premier digest réel au prochain run schedule (vérifier step + aucune double émission) ; SMTP 535 = rotation secret opérateur (inchangé).
+
+---
+
 ## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-1117-METADATA (#1616) — double lecture concordante avant publication Pages
 
 - **Fait** : `prepare-pages-code-only-payload` lit désormais la normale **puis** la cache-bustée (`_sg_verify`, no-store) ; signatures de données divergentes, HTTP non-2xx ou JSON invalide = échec sans écriture ; la cache-bustée concordante sert de base (seuls `dataAgeMinutes`/`stale` peuvent différer). Prouvé : test unitaire 14 assertions (mutation testée) + double lecture live concordante MQ/Florida (âge réel 1070 min, `stale=false` correct <2160). Suite 252/252. Détail : PR du cycle.
