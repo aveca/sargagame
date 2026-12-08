@@ -227,8 +227,12 @@ test("(c) retour Mollie NON vérifié : aucun droit accordé + redirection payme
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(BASE_URL + "/?mollie_return=1", { waitUntil: "load", timeout: 60000 })
 
-  // 3 tentatives de vérification (2 s d'espace) puis redirection d'échec.
-  await expect.poll(() => page.url(), { timeout: 30000 }).toContain("payment_failed=1")
+  // 3 tentatives de vérification (2 s d'espace) puis redirection d'échec vers
+  // /?payment_failed=1. L'URL est nettoyée aussitôt par l'effet retry : on attend
+  // le marqueur durable (sessionStorage sg_payment_retry), pas l'URL transitoire.
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("sg_payment_retry")), { timeout: 30000 })
+    .not.toBeNull()
   expect(statusCalls, "le retour doit avoir interrogé payment_status").toBeGreaterThan(0)
 
   const st = await page.evaluate(() => ({
