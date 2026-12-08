@@ -64,6 +64,29 @@ Observation de ~35 h : les prévisions se suspendent (gate 12 h) mais la fiche c
 
 Reste : merge (HUMAN_GATE — PR livrée non mergée) ; cron UX daily 00:00Z à observer (activation #1670).
 
+## 2026-12-07 - coding_agent (OpenCode) · SARG-FACTORY-RESUME-20261207 / SARG-FACTORY-SYNERGY-20261207 Superviseur : reprise réparée côté dépôt (parser aveugle + checkpoint --resume + workflow aligné)
+
+### DIAGNOSTIC (mesuré, pas supposé)
+- **Sessions courtes** : les sessions OpenCode sont épisodiques par conception (un prompt = une session) ; la continuité reposait sur trois relanceurs, tous en panne ou muets côté dépôt.
+- **`agent-handoff.cjs` aveugle** : `--status` annonçait « 0 pending, 0 done » alors que tasks.md contient 11 pending / 91 done au format liste actuel (`- [ ] P0 (tag) - …`). Le parser ne connaissait que `- [ ] TASK-P1-001`. Le workflow `agent-handoff.yml` (awk sur en-têtes `### TASK-…` + python) avait la même cécité ; ses runs planifiés échouaient en série (8 derniers runs `failure`, dernier 2026-12-03) avant le retrait du schedule (manuel seulement, exécution déléguée au bridge Factory).
+- **Factory locale** : le superviseur réel est `C:\factory\worktrees\factory-consolidation\autopilot\src\continuous-loop.js` (PID vivant, cycle #5004, intervalle 60 s) — mais ses dispatches OpenCode échouent : bridge HTTP `127.0.0.1:4187` en `ECONNREFUSED` (service arrêté), détection de doublon <7 j qui bloque les re-dispatches sargagame, worktrees verrouillés par des jobs. Les tâches planifiées repo `FactoryV3-*` sont toutes `Désactivé` sauf le watchdog. Ollama répond (qwen2.5-coder:7b présent) ; l'exe `opencode-cli.exe` par défaut existe (un chemin n'avait pas la variable d'env).
+- **Config OpenCode globale** : JSONC (virgule traînante ligne 33) — toléré par OpenCode, pas le JSON strict ; aucun paramètre de session/tour dans le fichier qui expliquerait l'arrêt (pas de preuve d'un timeout configuré).
+
+### CORRECTIF (dépôt sargagame uniquement, réutilisation de l'existant)
+- `scripts/agent-handoff.cjs` : parser double-format (legacy TASK-P + liste actuelle P0–P3 + libre) avec tolérance CRLF ; détection HUMAN_GATE (`BLOQUÉ|autorisation fondateur|HUMAN_GATE|décision requise`) — comptées, jamais auto-claimées ; claim/complete par ligne exacte en préservant le CRLF (le suffixe initial tombait après le `\r`) ; `--resume` checkpoint lecture seule (branche/head exacts, dernier handoff committé, compteurs, en-cours, prochaine indépendante, liste gatées) ; `--next-json` / `--claim-only` pour le workflow ; `--auto` saute les gatées ; exports pour tests.
+- `.github/workflows/agent-handoff.yml` : pick délégué à `--next-json` (jq), claim délégué à `--claim-only` — même parser que le local, fini l'awk/python en tête divergente. Schedule **non** restauré : la propriété d'exécution reste au bridge Factory (commentaire du workflow), ce workflow redevient un dispatcher diagnostic fonctionnel.
+
+### PREUVE
+- Verrou `tests/unit/agent-handoff-parser.test.cjs` (12 assertions, mutation GATED_RE neutralisée → échec attendu, restaurée → vert).
+- Test contrôlé bout-en-bout en bac à sable Git jetable (16/16 PASS) : resume×2 après « restart » = même prochaine tâche, arbre propre (lecture seule) ; claim = 1 commit ; second claim refusé exit 1, zéro commit doublon ; claim d'une tâche HUMAN_GATE refusé ; complete puis resume = tâche soldée, file avancée.
+- Suite complète **240/240** · `node --check` 0 · YAML workflow valide (parse local) · `git diff --check` 0.
+- État réel lu par le nouveau resume sur le dépôt : 11 pending (2 HUMAN_GATE isolées : P0 SLA §2/§3, P3 canonical), prochaine indépendante P0 §4.
+
+### LIMITES (non maquillées)
+- Bridge Factory `C:\factory` :4187 arrêté et tâches `FactoryV3-*` désactivées = côté machine/opérateur, hors dépôt — documentés, non réparés ici (aucun service relancé à l'aveugle contre le superviseur vivant).
+- Le workflow reste manuel : la reprise automatique 24/7 dépend du bridge Factory (à réarmer côté machine) + de ce checkpoint dépôt quand une session OpenCode démarre.
+- Merge = décision fondatrice (HUMAN_GATE). Aucun prix/paiement/donnée touché.
+
 ---
 
 ## 2026-12-03 - qa_agent (OpenCode) · TASK-E2E-HERO-BAND : les 12× « primary-cta-dead » sont un défaut du HARNAIS d'audit (bandeau hero jamais fermé) — correctif + verrou + preuve CI à produire
