@@ -107,6 +107,18 @@ Reste : merge (HUMAN_GATE — PR livrée non mergée) ; cron UX daily 00:00Z à 
 - **Rollback** : `git revert` du commit ; rollback produit du bandeau `?homeherov2=0` (non touché).
 - **PREUVE RÉELLE (2026-12-03 21:42-21:45Z)** : run `47209499057` (`workflow_dispatch` sur la branche, conclusion success) — artefact `user-journey-report.json` = `{"runs":12,"defects":0,"blocking":0,"ux":0}` ; 12/12 `hero-banner ok=true via="closed"` ; 12/12 `stale-offer-entry ok=true via="wm-stale-offer-cta"` (libellés réels « Voir l'offre → » / « See the offer → » / « Ver la oferta → ») ; 12/12 `paywall-open ok=true`. Avant correctif (run `47192603054`) : 12 défauts bloquants `primary-cta-dead`. CI PR #1627 : `test-frontend`/`perf`/`lighthouse-report`/GitGuardian tous SUCCESS. **RESTE** : merge soumis à validation fondatrice (Phase 13) — aucun merge, aucun déploiement.
 
+## 2026-12-06 - coding_agent (OpenCode) · SARG-8H-COMMUNITY-FRESHNESS-20261206 : escalade du verdict sur signalement périmé corrigée — PR #1644 verte (4/4 SHA exact), aucun merge
+
+### SARG-8H-CONTINUOUS-GROWTH-20261206, cycle H1 — « Sargasses modérées » sur une plage propre
+- **Défaut mesuré (pas déduit)** : `/plages/plage-des-salines/` affichait « Sargasses modérées » (orange) alors que la mesure satellite du jour disait `clean` (afai 0,05, confiance 62, score 64, label BON). Contradiction interne sur la même page : `__SG_BEACH__` disait `status:"clean"` et le `<h1>` « Propre · 64/100 ».
+- **Cause racine prouvée** : `public/api/community/app-reports.json` figé au **2026-06-21** (dernier signalement `2026-06-10`, 178 jours). `scripts/automation/aggregate-app-reports.cjs` conserve le fichier existant quand l'endpoint Apps Script échoue → les **poids pondérés survivent éternellement**. Les 4 surfaces de consensus (`src/Sargasses_PROD.jsx`) ne lisaient que `total`, jamais la date de la preuve — alors que `recent24h` et `prev24_48h` valaient 0 partout dans le payload.
+- **Preuve d'isolation** (réseau, sur l'URL prod) : neutraliser les 2 fichiers communautaires fait repasser la pastille au vert → le snapshot gelé est la seule variable.
+- **Correctif** : `src/lib/community-consensus.mjs` — `communityFreshConsensus()` / `communityRecentCount()`. Un consensus n'escalade que sur un signalement daté de **moins de 48 h** (même fenêtre que le terrain). Absent, vide, malformé, poids hostiles → `null` → statut satellite pur (fail-closed). **Seuils historiques inchangés** (≥2 verdict, ≥3 badge et classement) et **aucun adoucissement** introduit : seule une preuve de date est ajoutée, le dispositif communautaire n'est pas désactivé. Câblé aux 4 sites : rendu critique anti-flash, overlay différé 3 s, badge « Consensus » du sheet (`BeachReport`), classement `rankBeaches` (hero + bandeau du jour).
+- **Preuve finale navigateur** (iPhone 12, 390 px, même URL, même bundle) : octets du snapshot gelé en entrée → **« Sargasses faibles », vert `rgb(34,197,94)`** ; contrôle (même payload, `recent24h` peuplé) → **« Sargasses modérées », orange `rgb(184,122,0)`** → escalade intacte sur signal réellement frais.
+- **Gate de ship réel** : `run-tests` 240/240 exit 0 · nouveau verrou 25 assertions · `npm run build` exit 0 · budget **208,3 ≤ 210 Ko gzip** · `ux-smoke` `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`, `RAW_CSS_TEXT=[]` · `git diff --check` exit 0.
+- **Livraison** : branche `agent/coding/SARG-8H-COMMUNITY-FRESHNESS-20261206`, base `origin/main` `04be51fb2`, commit `d7fcad255b8ea53c2ebfcabbeb0bd3b268a93bae` (3 fichiers, +220/−9). **PR #1644** MERGEABLE, CI 4/4 SUCCESS sur le SHA exact. Aucun prix, offre, checkout, paiement, donnée scientifique ni fichier verrouillé PR #1643 touché.
+- **Rollback** : `git revert d7fcad255b8ea53c2ebfcabbeb0bd3b268a93bae` puis push (redeploy auto) ; correctif fail-closed (il retire une escalade, il n'en invente pas).
+- **RESTE** : défaut toujours actif en production jusqu'au merge fondateur ; `stale` booléen figé à l'heure du release sur les 6 domaines (connu, non corrigé) ; beats nearby/prévision 7 j du dive sans garde (attente décision fondatrice) ; PR #1641 toujours en attente d'autorisation.
 ## 2026-12-03 - coding_agent (OpenCode) · 2 missions livrées : bannière premium persistante (P0 fondateur) + images Scene Atlas 404 (cause racine #1602) — 2 PR VERTES, aucun merge
 
 ### Mission 1 — SG-CRO-PREMIUM-BANNER-001 (backlog P0 fondateur : surface d'offre persistante)
@@ -143,6 +155,24 @@ Sondage du **JS réellement servi** par les 6 domaines : le bundle de prod ne co
 - **Exposition résiduelle** : `forecast-archive.json` (1,27 Mo) publie encore les snapshots 7 jours, dont le courant (J+2→J+7) — HTTP 200 sur raw GitHub, 403 en prod. Redesign requis (autorisation humaine).
 - **PR #1324** : laissée ouverte ; containment préservé, uploader FTPS non requis (aucune route PHP premium live).
 - **Rollback** : `git revert` du commit (aucun état serveur modifié).
+
+---
+
+## 2026-12-07 - coding_agent (OpenCode) · SARG-REAL-EXECUTION-20261207 AroundMe : le flag explicite prime sur le bandeau hero (PR indépendante sur main)
+
+### DÉFAUT MESURÉ (prod, navigateur réel, MQ 390×844)
+Avec `?world_around_me=1`, le panneau AroundMe est monté au-dessus de la carte (z1021) mais son bouton « Me localiser » est intercepté par le CTA du bandeau hero (`.hh-go`, z1425) : `elementFromPoint` au centre du bouton = élément du hero, `hitSelf=false`. Le correctif d'origine de BUG-2026-014 (passer le panneau au-dessus de la carte) avait été appliqué ; la promotion du hero en bandeau (BUG-2026-021 voie 2, 2026-12-02) a réintroduit la même interception une couche plus haut. Après fermeture manuelle du hero, le même bouton devient frappable (hitSelf=true) — la fonctionnalité n'était pas cassée, elle était enterrée.
+
+### CORRECTIF
+Une précédence dans la dérivation `homeHeroV2` (`src/Sargasses_PROD.jsx`) : `world_around_me=1` rend `"control"` avant le forçage `homeherov2=1`. Le mode AroundMe est explicite (URL flag) : il remplace le bandeau. Hors flag ou `=0`, le hero reste le premier écran par défaut — aucun changement du parcours nominal. Rollback : `?world_around_me=0` (hero normal) ou `git revert`.
+
+### PREUVE APRÈS (build local + preview + clics réels Playwright)
+- Flag ON : hero absent, panneau présent, frappe du bouton = lui-même, clic → géolocalisation (mock Martinique) → « Localisé ✓ » + 5 plages triées par distance, 0 erreur JS propre au parcours.
+- Sans flag : hero présent, panneau absent (premier écran inchangé). Flag=0 : idem.
+- Verrou `around-me-hero-precedence.test.cjs` (6 assertions, mutation testée). Gate : suite 240/240 · build exit 0 · budget 212994/215040 o (208,0 Ko) · ux-smoke 4 tokens OK.
+- E2E around-me existante : 8/10. Les 2 échecs restants sont préexistants et démasqués par les clics désormais aboutis : test45 compte une variable Node depuis le contexte page (harnais), test86 attend un texte de fallback « hors zone » que l'implémentation n'émet jamais sur refus de géoloc. Ni l'un ni l'autre n'est causé par ce correctif ; aucun n'est gaté en CI PR.
+
+Reste : merge fondateur (HUMAN_GATE). Aucun prix/paiement/donnée/seuil touché.
 
 ---
 
