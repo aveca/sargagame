@@ -1,3 +1,13 @@
+## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · CLÔTURE session — relais Muse
+
+- **Livré et mergé cette session** : #1670 ux-daily chemin (ferme #1143), #1677 verdict daté (déployé, post-deploy fraîcheur fail-closed), #1667 superviseur/parser (script seul, suppression workflow upstream acceptée), #1690 gate datetime (déploiements débloqués, empreinte `7c825beb`).
+- **Ouvert restant** : pile SARG-8H #1644→#1664 (1644/1646 en conflit vs main), #1666/#1668 CONFLICTING, #1663 CONFLICTING, #1665 docs MERGEABLE — décisions/merge fondateur ; #1645/#1643 fermées par Muse comme remplacées.
+- **Bloquants machine/opérateur** : bridge Factory :4187 arrêté (runbook `docs/FACTORY-REARM-RUNBOOK.md` mergé) ; source UX daily `stats.php` 404 (repointage Supabase à décider) ; SMTP 535 sur les watches (rotation secret) ; observation satellite hors SLA tant qu'AOML ne republie pas.
+- **Verrous** : aucun actif (paylink-urls expiré basculé done dans cette PR ; gate-datetime et previsions-verdict libérés dans leurs PR).
+- **Reprise** : `node scripts/agent-handoff.cjs --resume` (parser réparé mergé) ; prochaines indépendantes suggérées : réconcilier #1668 (refus géoloc), puis repointage source UX daily si décidé.
+
+---
+
 ## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-GATE-DATETIME-20261208 (#1688) — gate predeploy débloqué (PR sur main)
 
 - **Fait** : `formatObservationHtml` (`<time datetime>`) sur first-paint + offres ; gate predeploy PASS en local sur site préparé MQ (`labeledStale=true`) ; suite 248/248. Détail + preuves dans la PR.
