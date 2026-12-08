@@ -14103,8 +14103,20 @@ export default function App(){
             `.hh-close`, le CTA secondaire « Voir l'état des plages », ou l'ouverture d'une
             fiche (selectedBeach). Rollback ?homeherov2=0. */}
         {homeHeroV2==="hero"&&view==="map"&&!selectedBeach&&!showPremium&&!showHero&&!showWorld&&!heroDismissed&&(
-          <ErrBound fallback={null}><Suspense fallback={null}>
+          <ErrBound fallback={null}><Suspense fallback={
+            /* Squelette papier pendant le chargement du chunk hero : le premier
+               paint montre le fond papier du hero, pas un écran noir (la carte
+               derrière est bleu nuit + le cache premap est sombre). Statique,
+               sans animation : aucun faux contenu, juste la marque. */
+            <div aria-hidden="true" style={{position:"absolute",top:0,left:0,right:0,zIndex:1425,background:"#FDFCF7",borderBottom:"3px solid #0D0D0D",borderRadius:"0 0 20px 20px",padding:"12px 16px 16px"}}>
+              <div style={{maxWidth:680,margin:"0 auto"}}>
+                <div style={{fontFamily:"'Anton',sans-serif",fontSize:19,letterSpacing:".02em",textTransform:"uppercase",color:"#0D0D0D"}}>Le Veilleur</div>
+                <div style={{marginTop:4,fontSize:9.5,fontWeight:600,letterSpacing:".16em",textTransform:"uppercase",color:"rgba(13,13,13,.62)"}}>Sargasses</div>
+              </div>
+            </div>
+          }>
             <LazyHomeHeroV2 lang={lang} sargData={sargData} island={island}
+              beachCount={(allBeaches||[]).filter(b=>IS_NEW_REGION||b.island===island).length}
               onPremium={(src)=>{try{track("sg_home_hero_cta_click",{source:src})}catch(_){};openPremium(src)}}
               onShowMap={()=>{setHeroDismissed(true);setView("map");try{track("sg_home_hero_map_click",{})}catch(_){}}}
               track={track}/>
