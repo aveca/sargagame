@@ -11681,11 +11681,13 @@ export default function App(){
   const[whatsNew,setWhatsNew]=useState(null)
   const[showFavToast,setShowFavToast]=useState(false)
   const[isPremium,setIsPremium]=useState(()=>{
-    // ?pass= RÉ-ARME TOUJOURS l'accueil onboarding, MÊME pour un premium de retour (sinon les
-    // early-returns ci-dessous — sg_premium / sg_premium_pass_end actifs — sautaient le bloc qui
-    // pose sg_premium_welcome → l'onboarding « ne faisait rien » au 2e chargement du lien). Bug
-    // fondateur. Le flag est consommé par le useState showWelcome plus bas.
-    try{ const pp=new URLSearchParams(window.location.search).get("pass"); if(pp&&(pp==="trip"||/^p\d{1,3}$/.test(pp))) s("sg_premium_welcome",true) }catch(_){}
+    // ?pass= ne prouve RIEN : il ne fait que pré-sélectionner le pass dans le
+    // paywall (PremiumModal, _passFromUrl → highlightedKey). Il ne doit JAMAIS
+    // poser sg_premium_welcome : l'accueil « Paiement validé » n'est posé que
+    // par les chemins VÉRIFIÉS côté serveur (retour Mollie ?mollie_return=1 via
+    // payment_status, ou sgVerifySub via ?premium_email= / ?restore=1). Avant
+    // ce correctif, /?paywall=1&pass=p30 affichait « PREMIUM ACTIVÉ —
+    // Paiement validé » sans aucun paiement (contournement 2026-12-08).
     if(g("sg_premium",false))return true
     // Zero-friction 24h sample: local trial, no card required. Used at most once per device.
     try{
@@ -11706,7 +11708,7 @@ export default function App(){
       if(params.get("paywall")==="1"){
         openPremium("paywall_deeplink");
         {const qs=params.toString().replace(/paywall/,"");window.history.replaceState({},"",window.location.pathname+(qs?"?"+qs:""))}
-        return true
+        return false
       }
     }catch(e){}
     return false
