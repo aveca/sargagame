@@ -216,4 +216,4 @@ if (require.main === module) {
   main().catch((e) => { console.error('[funnel] erreur non fatale:', e && e.message); process.exit(0) })
 }
 
-module.exports = { FUNNEL_KEYS, parseEventParams, normalizeHost, normalizeEvent, normalizeRegion, classifyAnalyticsHost, sessionIdFromParams, computeFunnel }
+module.exports = { FUNNEL_KEYS, parseEventParams, normalizeHost, normalizeEvent, normalizeRegion, classifyAnalyticsHost, sessionIdFromParams, computeFunnel, fetchAll }
