@@ -9,24 +9,27 @@
  *      anti-spam, fallback clients sans HTML, accessibilité).
  *   3. LIST-UNSUBSCRIBE one-click — header RFC 8058 (déjà attendu par Gmail/Outlook).
  *
- * TRANSPORT : SMTP de la boîte réelle alerte@sargasses-martinique.com (cPanel,
- * premium115.web-hosting.com), via nodemailer — PLUS de Resend. Le From est
- * NORMALISÉ sur cette adresse (le display-name passé par l'appelant est conservé)
- * pour garantir SPF/DKIM : un From sur un autre domaine casserait la délivrabilité.
+ * TRANSPORT : SMTP Gmail de la boîte yacovassaraf@gmail.com (smtp.gmail.com:587,
+ * mot de passe d'application), via nodemailer — PLUS de cPanel. Le From est
+ * NORMALISÉ sur cette adresse (le display-name passé par l'appelant est conservé) :
+ * les envois partent de yacovassaraf@gmail.com. L'adresse de contact publiée
+ * (alerte@sargasses-martinique.com) reste inchangée : elle est reçue via le
+ * transfert Cloudflare Email Routing vers cette boîte Gmail.
  * Pas de PII en log.
  */
 
 const nodemailer = require('nodemailer')
 const { logId } = require('./email-hash.cjs')
 
-// SMTP — boîte alerte@ (cPanel). Host/user/port non sensibles (defaults ici) ;
-// seul SMTP_PASS est un secret. Lecture PARESSEUSE de process.env : un script qui
+// SMTP — boîte Gmail yacovassaraf@gmail.com. Host/user/port non sensibles
+// (defaults ici) ; seul SMTP_PASS est un secret (mot de passe d'application
+// Gmail, 16 caractères). Lecture PARESSEUSE de process.env : un script qui
 // charge un .env local avant d'envoyer est ainsi pris en compte.
 function smtpCfg() {
   return {
-    host: process.env.SMTP_HOST || 'premium115.web-hosting.com',
-    port: +(process.env.SMTP_PORT || 465),
-    user: process.env.SMTP_USER || 'alerte@sargasses-martinique.com',
+    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    port: +(process.env.SMTP_PORT || 587),
+    user: process.env.SMTP_USER || 'yacovassaraf@gmail.com',
     pass: process.env.SMTP_PASS || '',
   }
 }
@@ -49,7 +52,7 @@ function getTransport() {
 
 // Force l'adresse From sur la boîte authentifiée (SPF/DKIM), en gardant le
 // display-name voulu par l'appelant. "Sargassum Florida <alerte@sargassummiami.com>"
-// → "Sargassum Florida <alerte@sargasses-martinique.com>".
+// → "Sargassum Florida <yacovassaraf@gmail.com>".
 function normalizeFrom(from) {
   const addr = smtpCfg().user
   const raw = String(from || '').trim()
@@ -147,8 +150,8 @@ function injectTracking(html, trackingId) {
 }
 
 /**
- * Envoie un email "propre" via SMTP (boîte alerte@). Retourne un objet compatible
- * avec l'ancien appelant Resend : { data: { id }, error: null | Error }.
+ * Envoie un email "propre" via SMTP (boîte Gmail yacovassaraf@gmail.com). Retourne
+ * un objet compatible avec l'ancien appelant Resend : { data: { id }, error: null | Error }.
  *
  * Signatures supportées (back-compat) :
  *   sendEmail(opts)                 ← nouveau
