@@ -197,7 +197,7 @@ function copyForState(state, t, selectedIsAvoid = false) {
   return { title: t.notFoundTitle, detail: t.notFound }
 }
 
-export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr', onClose = null }) {
+export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr', onClose = null, onExplore = null }) {
   const t = COPY[lang] || COPY.fr
   const regionId = region && region.id
   const regionalBeaches = useMemo(
@@ -259,6 +259,23 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
     } catch (_) {
       window.location.assign('/')
     }
+  }
+
+  // « Explorer toutes les plages » doit OUVRIR une liste, pas seulement fermer
+  // (audit navigateur 2026-12-07 : le bouton fermait la modale sans rien montrer).
+  // onExplore = destination fournie par l'hôte (liste des plages in-app) ; sans
+  // elle, repli sur close() (comportement historique). Le nettoyage d'URL
+  // (?recommend=1) est partagé avec close() : la liste s'ouvre sur une URL propre.
+  const explore = () => {
+    try {
+      const url = new URL(window.location.href)
+      if (url.searchParams.has('recommend')) {
+        url.searchParams.delete('recommend')
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash)
+      }
+    } catch (_) {}
+    if (typeof onExplore === 'function') { onExplore(); return }
+    close()
   }
 
   const calculate = (manualSelection = '') => {
@@ -446,7 +463,7 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
                   <p>{resultCopy.detail}</p>
                   <div className="sg-tp__actions">
                     <button type="button" className="sg-tp__button sg-tp__button--primary" onClick={() => setStep('manual')}>{t.manual}</button>
-                    <button type="button" className="sg-tp__button sg-tp__button--secondary" onClick={close}>{t.map}</button>
+                    <button type="button" className="sg-tp__button sg-tp__button--secondary" onClick={explore}>{t.map}</button>
                   </div>
                 </div>
               ) : (
@@ -488,7 +505,7 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
                   )}
                   <div className="sg-tp__bottom-links">
                     <button type="button" onClick={() => setStep('manual')}>{t.back}</button>
-                    <button type="button" onClick={close}>{t.map} →</button>
+                    <button type="button" onClick={explore}>{t.map} →</button>
                   </div>
                 </>
               )}

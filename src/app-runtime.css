@@ -565,7 +565,12 @@ button.sg-fab,.sg-fab[role],.theme-comic .sg-fab,.theme-soft .sg-fab,.theme-mang
   height:clamp(190px,27svh,230px);
 }
 .sg-v2-comic-detail .lc-detail-body{
-  padding:14px 18px 52px;
+  /* Réserve BASSE = hauteur du pied collant (boutons 48px + paddings 10+10px) +
+     marge 16px, safe-area incluse. L'ancienne réserve (52px) était annulée par la
+     marge négative -52px du pied collant (audit 2026-12-07 : le bas du texte de la
+     fiche était masqué derrière le pied « Partager / Fiche complète », jusqu'à ~50px
+     sur mobile avec indicateur d'accueil). */
+  padding:14px 18px calc(84px + env(safe-area-inset-bottom));
 }
 .sg-v2-comic-detail .lc-detail-sub{
   margin:8px 0 11px;
@@ -580,7 +585,10 @@ button.sg-fab,.sg-fab[role],.theme-comic .sg-fab,.theme-soft .sg-fab,.theme-mang
   position:sticky;
   bottom:0;
   z-index:4;
-  margin:14px -18px -52px;
+  /* Marge basse 0 (était -52px) : la marge négative tirait le contenu suivant
+     (Plan B / plages voisines) SOUS le pied collant et annulait la réserve basse
+     du corps — le bas de la fiche restait masqué même en fin de scroll. */
+  margin:14px -18px 0;
   padding:10px 18px calc(10px + env(safe-area-inset-bottom));
   background:linear-gradient(180deg,rgba(253,246,227,0),rgba(253,246,227,.97) 24%);
 }
@@ -662,6 +670,8 @@ button.sg-fab,.sg-fab[role],.theme-comic .sg-fab,.theme-soft .sg-fab,.theme-mang
     height:min(400px,42svh) !important;
   }
   .sg-v2-comic-detail .lc-detail-body{
-    padding-bottom:60px;
+    /* Même réserve que le mobile (84px + safe-area) : le pied collant fait 68px
+       de haut, l'ancienne réserve desktop (60px) laissait ~8px de texte masqué. */
+    padding-bottom:calc(84px + env(safe-area-inset-bottom));
   }
 }
