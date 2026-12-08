@@ -1,11 +1,83 @@
-## 2026-12-08 (UTC) · Agent: OpenCode (coding) - Réconciliation PR #1556 « Mon accès »
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · H4 : 44 pages éditoriales SSR rendaient la HOME — article remonté (PR à créer, empilée sur #1647)
 
-- **Fait** : merge de `origin/main` (`f708d7944`) dans `factory/job-cl-e32a672265c259d2-1` ; conflits limités aux fichiers de handoff `.ai/`, résolus en conservant `main` + cette entrée. Le correctif (fallback visible `.sg-al` du dialogue, `role="dialog"`, locales FR/EN/ES en CSS) est conservé.
-- **Défaut réévalué** : encore présent sur `main` avant ce merge (`Suspense fallback={null}`).
-- **Reste** : tests locaux, push sur la branche, CI sur le HEAD exact, décision PR.
+### Travail effectué
+- **Résumé 1 ligne** : toute page éditoriale SSR livrée dans un `<noscript>` HORS `#root` était invisible pour l'utilisateur JavaScript — React remplaçait `#root` et montait la HOME ; le contenu est désormais remonté tel quel (zéro copie inventée), avec kill-switch `?ssrart=0`.
+- **Détails** :
+  - Preuve AVANT (production réelle, 6 domaines, 53 routes, Playwright Chromium 390×844 UA iPhone, réseau réel) : 44/44 routes à noscript éditorial rendaient la coquille carte (`rootTextLen` ≈ 1360–1490, `<h1>` = mot-clé régional type « Sargasses Martinique par satellite — carte et plages aujourd'hui ») alors que `document.title` était correct. Exemple mesuré : `/alertes/` → `renderedH1` = home + Veilleur, `rootTextLen` 1723.
+  - Cause racine : `vite.config.js` (l.331-347, VERROUILLÉ PR #1643) remplace le premier `<noscript>` de l'index built par le `<noscript>` SSR régional. Pour les pages générées par `generateRegionSeoPages()`, ce bloc est écrit HORS `#root` (position variable selon le build : fin de `<body>` en MQ/GP, début de `<body>` avant `#root` en régions EN/ES) → il survit à `createRoot` mais reste du TEXTE brut (jamais monté). Aucun code applicatif ne le lisait : le contenu no-JS n'avait pas d'équivalent JS.
+  - Correctif (shell uniquement, aucun fichier verrouillé touché) : au scope module, à côté de `BEACH_PAGE_H1` — `SSR_EDITORIAL_ARTICLE` itère `document.querySelectorAll("noscript")`, retient le premier bloc HORS `#root` (`!root.contains`) dont le `textContent` matche `/<h1[\s>]/`, le parse via `<template>` hors document (zéro effet de bord) et renvoie l'`<article>` SSR exact. `SSR_ART_ON` = kill-switch `?ssrart=0`. `SSR_ARTICLE_FICHE_RE` exclut les fiches (vraie UX SPA, feuille visible dans `#root`) et les homes `^\/?(?:en|es)?\/?$`. Le `<h1>` sr-only est SAUTÉ quand l'article est monté (un seul `<h1>` ajouté par page). Styles inline scopés `.sg-sr-art` → aucune modification de CSS ni de `vite.config.js`.
+  - BUG PROPRE TROUVÉ AU NAVIGATEUR ET CORRIGÉ : le bouton ✕ du lecteur était intercepté par `HEADER.hh-top` du hero (`elementFromPoint` renvoyait `BUTTON.hh-close`, z-index hero 1425 vs lecteur 1050) → clic Playwright en timeout. Lecteur calé à `zIndex:1460` (au-dessus du hero 1425, sous toasts 1480 et bannière consentement 1500) + verrou de test §7.
+  - Limite connue documentée : `/alertes/` rend 2 `<h1>` (article + panneau Veilleur `Sargasses_PROD.jsx` l.10825). Mesure AVANT = déjà 2 `<h1>` (home + Veilleur) → nombre identique, contenu du premier désormais correct. Non-régression ; capturé comme opportunité O8.
 
----
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — helpers `SSR_ART_ON`, `SSR_ARTICLE_FICHE_RE`, `SSR_EDITORIAL_ARTICLE`, état `ssrArticleClosed`, libellés ✕ FR/EN/ES, panneau `.sg-sr-art` (z-index 1460), saut du `<h1>` sr-only, commentaire de défaut mesuré
+- `tests/unit/rendered-dom-h1.test.cjs` — §7 : verrous helper/kill-switch/parse hors document/exclusion `#root`/garde heading/montage tel quel/z-index calibré 1425–1480 + garde FONCTIONNELLE des exclusions fiche/home exécutée sur routes réelles des 6 domaines
 
+### Tests réalisés
+- [x] node scripts/run-tests.cjs → 239/239 OK
+- [x] npm run build → exit 0 (VITE_REGION mq, florida, tulum) + restauration public/api/b2b-partners.json, public/api/copernicus/sargassum.json, public/data/b2b-partners.json, public/version.json, public/404.html
+- [x] check-bundle-budget.cjs → MQ 209,1 Ko / FL 208,9 Ko / TUL 208,3 Ko gzip ≤ 210 Ko
+- [x] ux-smoke.mjs (preview neuf 4173, build MQ) → FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[], H1 home=1
+- [x] git diff --check → exit 0 (CRLF préservés)
+- [x] Navigateur, builds locaux réels, mobile 390×844 UA iPhone + desktop 1440 : MQ 15/15 mobile + 17/18 desktop (le 18e = `/alertes/`, 2 `<h1>` NON-RÉGRESSION prouvée), FL 23/23 mobile + 11/11 desktop, TUL 20/20 mobile + 13/13 desktop ; fiches/homes/standalone inchangés ; `?ssrart=0` = état d'avant exact ; overflowX=0 ; 0 erreur JS
+- [x] Fermeture ✕ : `hitIsSelfOrDesc:true`, retour carte (`rootLen` 13409–14883)
+- [x] Hygiène HTML injecté (`dangerouslySetInnerHTML`) : 147 articles SSR inspectés, 0 `<script>`, 0 `on*`, 0 `<iframe>/<object>/<embed>`, 0 `javascript:`
+
+### Problèmes restants
+- [ ] O8 : double `<h1>` applicatif sur `/alertes/` (panneau Veilleur) — préexistant production, à traiter séparément — sévérité basse
+- [ ] O3 : cibles tactiles < 44 px (6 domaines) — piste UI, non traitée
+- [ ] O6/O7 : maillage interne homes EN/ES ; pages `/en/*` `/es/*` du domaine MQ sans SSR éditorial — piste SEO, non traitées
+- [ ] Source observation stagnante : `erddapTimestamp` figé à `2026-12-05T12:00:00Z` (âge > SLA 900 min) sur les 6 domaines, `stale:false` faux ; pipeline `daily-copernicus.yml` en succès → cause amont hors code
+- [ ] Aucune fusion/déploiement : HUMAN_GATE actif
+
+### Prochaine action recommandée
+1. Créer la PR H4 (base `agent/coding/SARG-8H-HUB-H1-20261206`, empilée car #1646 non mergée) + preuve CI par `workflow_dispatch` sur le SHA head exact — Rôle : coding
+2. O3 cibles tactiles < 44 px (6 domaines, desktop + mobile) — Rôle : ui
+3. O7 : donner un contenu SSR éditorial aux pages `/en/*` `/es/*` du domaine MQ aujourd'hui sans noscript article — Rôle : growth
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-EDITORIAL-SSR-20261206` (créée depuis `c70990a48` = tête de PR #1647)
+- PR : à créer, base `agent/coding/SARG-8H-HUB-H1-20261206` (empilement volontaire, #1646 non mergée)
+- Rollback : `?ssrart=0` (sans redeploy) / `git revert`
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · H3 : les HUBS rendaient le <h1> de la home — heading SSR réutilisé (PR #1647)
+
+### Travail effectué
+- **Résumé 1 ligne** : 8 hubs SSR (6 /plages/ /beaches/ /playas/ + les 2 /previsions/ publiés) affichaient le mot-clé régional de la home au lieu de leur entité (« Toutes les plages de Martinique », « All beaches in Florida », « Todas las playas de Tulum ») — corrigé par la même mécanique que H2, PR #1647 (empilée sur #1646).
+- **Détails** :
+  - Preuve AVANT (production réelle, 12 URLs mesurées, Playwright Chromium 390×844 UA iPhone, réseau réel) : 8 pages à heading SSR perdaient leur entité ; les homes saines ; /previsions/ = 404 sur MIA/PC/CUN/TUL (hors sujet, mesuré).
+  - Cause racine : identique à H2 — le <noscript> SSR de ces pages vit HORS #root ; JS actif, le parser le conserve en texte (childElementCount=0) → jamais monté comme heading → le sr-only du shell restait le seul <h1>. L'écran divergeait du <title> de la page ET du no-JS.
+  - Correctif (shell uniquement, aucun fichier verrouillé) : ajout de `HUB_ROUTE_RE` (routes EXACTES /plages, /beaches, /playas, /previsions sans slug) dans src/Sargasses_PROD.jsx ; la détection accepte désormais route FICHE ou route HUB, puis relit le heading SSR du <noscript> (décodage entités, normalisation, fail-safe — code H2 réutilisé tel quel). Zéro copie inventée : JS == no-JS.
+  - La home (« / »), /fiabilite/, /pro/, /offres/, les zones côtières et les 404 n'entrent dans AUCUNE des deux regex → fallback régional inchangé (vérifié par une garde fonctionnelle dans le test §6 : les deux regex sont extraites de la source et exécutées).
+  - Piège d'outillage traversé : le mirror GP est écrit dans dist/_gp/ (overlay prepare-ftp vers la racine du domaine) → en local, servir _gp/ tel quel donne un pathname /_gp/plages/ qui ne matche aucune route (fausse alerte). Vérification faite en copiant dist/_gp à la racine d'un dossier servi par vite preview (comportement du domaine).
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — `HUB_ROUTE_RE` + détection fiche-OU-hub (+ commentaire de défaut mesuré)
+- `tests/unit/rendered-dom-h1.test.cjs` — §6 : verrou des hubs, dont garde FONCTIONNELLE des deux regex (hubs captés avec/sans slash, fiches non absorbées, home jamais captée)
+
+### Tests réalisés
+- [x] node scripts/run-tests.cjs → 239/239 OK
+- [x] npm run build → exit 0 (VITE_REGION mq, gp, florida, tulum) + restauration public/api/b2b-partners.json, public/api/copernicus/sargassum.json, public/data/b2b-partners.json, public/version.json, public/404.html
+- [x] check-bundle-budget.cjs → 208,3 Ko gzip ≤ 210 Ko (213 311 / 215 040 o, +193 o bruts vs H2)
+- [x] ux-smoke.mjs (preview neuf 4173) → FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[], H1 home=1
+- [x] playwright local avant/après MQ+GP+FL+TUL → hubs matchés, fiches et homes inchangés
+- [x] git diff --check → exit 0
+- [x] CI via workflow_dispatch sur le SHA head 4441c24db : test-frontend ✓ 2m35s, perf ✓ 21s, lighthouse-report ✓ 3m21s, GitGuardian ✓
+
+### Problèmes restants
+- [ ] /conditions/ (hub SSR, MQ+GP) perd AUSSI son heading (« Conditions des plages — Martinique — sélection suspendue ») — hors périmètre H3, piste H4 — sévérité moyenne (mention de suspension perdue à l'écran)
+- [ ] Cibles tactiles < 44 px sur les 6 domaines (button 44×40 alertes, input 59×19 recherche, div 79×32 backbtn/freshpill) — piste O3, non traitée
+- [ ] Aucune fusion/déploiement : HUMAN_GATE actif (#1644, #1646, #1647 en attente)
+
+### Prochaine action recommandée
+1. Recenser TOUTES les routes SSR dont le heading est perdu à l'écran (audit exhaustif des pages générées, pas seulement les hubs connus) puis corriger l'ensemble restant — Rôle : coding
+2. O3 cibles tactiles < 44 px (6 domaines) — Rôle : ui
+3. O6 maillage interne des homes EN/ES (MIA 24 liens noscript dont 0 plage) — Rôle : growth
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-HUB-H1-20261206` (base `agent/coding/SARG-8H-FICHE-H1-20261206` = PR #1646, empilée volontairement car H2 n'est pas mergé)
+- PR : #1647 (OPEN, MERGEABLE, CI 4/4 sur le SHA head)
+- Commit head : `4441c24db8c5c1e26a1e2c0cb17b6c8d0a1f5c3a9`
+- Remarque outillage : ci-tests.yml et perf-budget.yml ne se déclenchent que pour une PR ciblant `main` → preuve CI obtenue par workflow_dispatch sur la branche (mêmes jobs, même SHA head).
 ## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-1117-CAPTURE-0105 — captage post-dépôt nocturne 01:05Z (PR sur main)
 
 - **Fait** : cron `5 1 * * *` ajouté à `data-refresh.yml` — le grid J-1 12:00Z déposé après 00:00Z est capté à ~785 min (<900) dans sa fenêtre fraîche, sans toucher au gate ; sans nouveau grid, verify-ftp-ready refuse (no-op). Compatible #1651 (union des crons). Détail + preuves dans la PR.
