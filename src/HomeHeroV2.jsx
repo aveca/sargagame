@@ -49,7 +49,10 @@
  *   CORRECTIF : on retire les références cassées. Le hero et les rails gardent
  *   leur cadre encré teal + halftone (déjà dessinés en CSS) — c'est l'état
  *   VOULU par le design system, pas une dégradation : l'image n'a jamais été
- *   visible en production. Aucune vignette inventée, aucun faux visuel (moat =
+ *   visible en production. Depuis 2026-12-08, le cadre du hero n'est plus un
+ *   rectangle vide : il porte l'identité de la destination (nom + pays +
+ *   nombre de plages suivies, données réelles — voir « PANNEAU DESTINATION »
+ *   dans HH_CSS). Aucune vignette inventée, aucun faux visuel (moat =
  *   honnêteté). Les rails gagnent au passage en a11y : l'`alt` de l'image
  *   dupliquait le nom de la plage déjà écrit juste en dessous.
  *   Verrou : `tests/unit/scene-atlas-deployed-assets.test.cjs` — plus AUCUNE
@@ -162,8 +165,18 @@ const HH_CSS = `
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════════
-   HISTOIRE VISUELLE — hero photo + rangées horizontales
-   Contenu ajouté sous hh-inner, AVANT la légende et les cartes valeur.
+   PANNEAU DESTINATION — le cadre teal encré porte désormais l'identité de la
+   destination (nom + pays + nombre de plages suivies), au lieu d'un rectangle
+   vide. Toujours AUCUNE image (cf. #1602 ci-dessus : les médias scene-atlas
+   ne sont pas déployés) : le visuel est le cadre lui-même (teal + halftone +
+   badge île), rempli par du contenu RÉEL — nom de la région (REGION_LABELS,
+   verrouillé contre regions/*.json par tests/unit/home-hero-v2-identity.test.cjs),
+   pays (idem), nombre de plages (prop beachCount du parent = allBeaches de
+   l'île, jamais inventé ; masqué tant que les données ne sont pas chargées).
+   Le cadre reste compact (contenu seul, pas de ratio 16/9) pour que le CTA
+   Premium soit entièrement visible dans le bandeau 58svh — avant correctif,
+   le cadre 16/9 (320 px desktop) poussait le CTA à moitié sous le pli
+   (mesuré : 46/57 px visibles à 1920×1000, six domaines).
    ═════════════════════════════════════════════════════════════════════════════════ */
 .hh-hero-frame{
   position:relative;
@@ -171,10 +184,13 @@ const HH_CSS = `
   background:#1EC8B0;
   box-shadow:6px 6px 0 ${INK};
   overflow:hidden;
-  aspect-ratio:16/9;
   max-width:100%;
   margin:0 auto 14px;
+  padding:20px 18px 16px;
 }
+.hh-dest{position:relative;z-index:1}
+.hh-dest-name{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(30px,8vw,40px);line-height:1;letter-spacing:.01em;text-transform:uppercase;color:${INK}}
+.hh-dest-sub{margin-top:7px;font-size:12px;font-weight:700;letter-spacing:.05em;color:rgba(13,13,13,.78)}
 .hh-hero-halftone{
   position:absolute;inset:0;
   background-image:radial-gradient(circle, rgba(13,13,13,.05) 1px, transparent 1px);
@@ -231,9 +247,8 @@ const HH_CSS = `
 .hh-rail-card .meta{font-size:10px;color:${INK};display:flex;gap:8px;margin-top:6px}
 .hh-rail-card .meta b{color:#1EC8B0}
 
-/* Desktop : hero plus large, rangées en grille */
+/* Desktop : rangées en grille (le panneau destination reste compact, piloté par son contenu). */
 @media (min-width: 768px){
-  .hh-hero-frame{height:320px;max-width:440px}
   .hh-rails{gap:16px;padding-bottom:20px}
   .hh-rail-card{width:180px;height:230px}
   .hh-rail-card .frame{height:118px}
@@ -267,6 +282,7 @@ const T = {
     ],
     close: "Fermer",
     links: ["Notre méthode", "Comment ça marche"],
+    followed: "plages suivies par satellite",
   },
   en: {
     title: "Know where to swim",
@@ -288,6 +304,7 @@ const T = {
     ],
     close: "Close",
     links: ["Our method", "How it works"],
+    followed: "beaches monitored by satellite",
   },
   es: {
     title: "Sabe dónde bañarte",
@@ -309,7 +326,24 @@ const T = {
     ],
     close: "Cerrar",
     links: ["Nuestro método", "Cómo funciona"],
+    followed: "playas monitoreadas por satélite",
   },
+}
+
+/* Identité de destination — source de vérité : regions/*.json (même `name` et
+   `country`). NE PAS écrire « Martinique » en repli : l'ancien ternaire
+   `island === "gp" ? "Guadeloupe" : "Martinique"` affichait MARTINIQUE sur
+   Miami, Punta Cana, Cancún et Tulum (audit navigateur 2026-12-07). Toute
+   île inconnue retombe sur son identifiant brut (jamais sur une autre
+   destination). Verrou : tests/unit/home-hero-v2-identity.test.cjs compare
+   cette table aux regions/*.json à chaque run. */
+const REGION_LABELS = {
+  mq: { name: "Martinique", country: "France (DROM)" },
+  gp: { name: "Guadeloupe", country: "France (DROM)" },
+  florida: { name: "Florida", country: "United States" },
+  puntacana: { name: "Punta Cana", country: "Dominican Republic" },
+  rivieramaya: { name: "Riviera Maya", country: "Mexico" },
+  tulum: { name: "Tulum", country: "Mexico" },
 }
 
 /* Pictos SVG maison : mono-trait, contour encre 2,5 px. Jamais d'emoji OS. */
@@ -329,9 +363,16 @@ function Glyph({ name, size = 20, color = INK, className, style }) {
   )
 }
 
-export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMap, track }) {
+export default function HomeHeroV2({ lang, sargData, island, beachCount, onPremium, onShowMap, track }) {
   const t = T[lang] || T.fr
   const l = lang === "en" ? "en" : lang === "es" ? "es" : "fr"
+  // Nom + pays de la destination RÉELLE (prop `island`), jamais un repli Martinique.
+  const regionLabel = REGION_LABELS[island] || { name: String(island || "").toUpperCase(), country: "" }
+  const regionName = regionLabel.name
+  const regionCountry = regionLabel.country
+  // Nombre de plages suivies (prop parent = allBeaches de l'île) ; 0 = données
+  // pas encore chargées → on masque le compteur plutôt que d'afficher « 0 ».
+  const nBeaches = Number.isFinite(beachCount) && beachCount > 0 ? beachCount : 0
 
   // Track impression (once per mount)
   useEffect(() => {
@@ -415,19 +456,26 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
             <div className="hh-brand-sub">Sargasses</div>
           </div>
           <div className="hh-top-right">
-            {/* Tampon comic : l'île réelle (prop `island`), pas une invention. */}
-            <span className="hh-stamp">{island === "gp" ? "Guadeloupe" : "Martinique"}</span>
+            {/* Tampon comic : l'île réelle (REGION_LABELS), pas une invention. */}
+            <span className="hh-stamp">{regionName}</span>
             <button className="hh-close" onClick={handleDismiss} aria-label={t.close}>
               <Glyph name="close" size={16} />
             </button>
           </div>
         </header>
 
-        {/* Acte 1 — Bandeau hero (scène CSS teal + halftone, pas d'image :
-            les médias scene-atlas ne sont pas déployés — cf. en-tête #1602). */}
-        <div className="hh-hero-frame hh-in" aria-hidden="true">
-          <div className="hh-hero-halftone" />
-          <div className="hh-hero-badge">{island === "gp" ? "Guadeloupe" : "Martinique"}</div>
+        {/* Acte 1 — Panneau destination (cadre teal + halftone, pas d'image :
+            les médias scene-atlas ne sont pas déployés — cf. en-tête #1602).
+            Contenu RÉEL : nom de la destination, pays, nombre de plages
+            suivies. Le cadre n'est plus un rectangle vide et reste compact
+            pour que le CTA Premium soit entièrement visible dans le bandeau. */}
+        <div className="hh-hero-frame hh-in">
+          <div className="hh-hero-halftone" aria-hidden="true" />
+          <div className="hh-hero-badge" aria-hidden="true">{regionName}</div>
+          <div className="hh-dest">
+            <div className="hh-dest-name">{regionName}</div>
+            <div className="hh-dest-sub">{nBeaches > 0 ? `${regionCountry} · ${nBeaches} ${t.followed}` : regionCountry}</div>
+          </div>
         </div>
 
         {/* <h2> et NON <h1> : la home ne rend qu'UN SEUL <h1> (le sr-only SEO de
@@ -463,7 +511,7 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
                   </div>
                   <div className="info">
                     <div className="name">{b.name}</div>
-                    <div className="commune">{b.commune} · {island === "gp" ? "Guadeloupe" : "Martinique"}</div>
+                    <div className="commune">{b.commune} · {regionName}</div>
                     <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
                     <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
                   </div>
@@ -483,7 +531,7 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
                   </div>
                   <div className="info">
                     <div className="name">{b.name}</div>
-                    <div className="commune">{b.commune} · {island === "gp" ? "Guadeloupe" : "Martinique"}</div>
+                    <div className="commune">{b.commune} · {regionName}</div>
                     <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
                     <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
                   </div>
@@ -502,7 +550,7 @@ export default function HomeHeroV2({ lang, sargData, island, onPremium, onShowMa
                   </div>
                   <div className="info">
                     <div className="name">{b.name}</div>
-                    <div className="commune">{b.commune} · {island === "gp" ? "Guadeloupe" : "Martinique"}</div>
+                    <div className="commune">{b.commune} · {regionName}</div>
                     <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
                     <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
                   </div>

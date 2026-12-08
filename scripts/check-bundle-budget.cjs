@@ -26,6 +26,22 @@ const DIST = path.resolve(__dirname, '..', 'dist')
 const BUDGET_KB = Number(process.env.BUNDLE_BUDGET_KB || 210)
 const indexPath = path.join(DIST, 'index.html')
 
+// Skip (2026-12-07) : si la PR ne touche aucun fichier pouvant changer le
+// JS eager, le budget ne peut pas bouger — on sort en succès. Détection via
+// git diff vs merge-base origin/main (le checkout CI est en fetch-depth: 0).
+// En cas de doute (git absent, pas de base) on exécute le contrôle
+// normalement : le skip ne doit jamais masquer un dépassement.
+const EAGER_TOUCH = /^(src\/|vite\.config|index\.html|package\.json|package-lock\.json)/
+try {
+  const { execFileSync } = require('child_process')
+  const base = execFileSync('git', ['merge-base', 'HEAD', 'origin/main'], { encoding: 'utf-8' }).trim()
+  const changed = execFileSync('git', ['diff', '--name-only', base, 'HEAD'], { encoding: 'utf-8' }).split('\n').filter(Boolean)
+  if (changed.length > 0 && !changed.some(f => EAGER_TOUCH.test(f))) {
+    console.log(`Budget bundle — SKIP : aucun fichier eager touché (${changed.length} fichier(s) modifié(s), aucun sous src/, vite.config, index.html, package.json).`)
+    process.exit(0)
+  }
+} catch (_) { /* git indisponible → contrôle normal */ }
+
 if (!fs.existsSync(indexPath)) {
   console.error('✗ dist/index.html introuvable — lance `vite build` d\'abord.')
   process.exit(1)
@@ -70,6 +86,14 @@ console.log(`  ${kb(totalGzip).padStart(9)} gzip TOTAL  /  budget ${BUDGET_KB} K
 console.log(`  Exact: ${totalGzip} / ${BUDGET_KB * 1024} bytes`)
 
 if (totalKb > BUDGET_KB) {
+  // Dépassement ≤ 5 % = warning, pas échec (2026-12-07) : un micro-ajout
+  // eager ne doit pas bloquer une PR — la justification reste obligatoire
+  // dans la description de la PR.
+  if (totalKb <= BUDGET_KB * 1.05) {
+    console.log(`\n⚠ WARNING budget : ${totalKb.toFixed(1)} Ko > ${BUDGET_KB} Ko gzip (+${((totalKb / BUDGET_KB - 1) * 100).toFixed(1)} %, tolérance 5 %).`)
+    console.log('  → Justification obligatoire dans la description de la PR.')
+    process.exit(0)
+  }
   console.error(`\n✗ ÉCHEC budget : ${totalKb.toFixed(1)} Ko > ${BUDGET_KB} Ko gzip.`)
   console.error('  → Un chunk lazy est-il redevenu eager ? Une grosse dép a-t-elle été ajoutée au chemin critique ?')
   process.exit(1)

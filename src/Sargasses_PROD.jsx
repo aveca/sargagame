@@ -10,7 +10,7 @@ import {computeScore as _computeBeachScore} from "./lib/score.js"
 import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { getCanonicalSlug, beachPageUrl } from "./lib/slug-resolver.js"
 import { legalHref, legalLinks } from "./lib/legal-links.js"
-import { isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours, satelliteFreshnessStatus } from "./lib/format-freshness.mjs"
+import { formatObservationTimestamp, isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours, satelliteFreshnessStatus, satelliteVerdictFreshness } from "./lib/format-freshness.mjs"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // ⚠️ NE PAS réimporter PassOffer ici : l'import était MORT (aucun `<PassOffer` dans
@@ -3620,7 +3620,13 @@ function ForecastLanding({beach,lang,island,sargData,isPremium,onPremium,onOpenB
   const weather=useWeather(beach)
   const sargId=IS_NEW_REGION?beach?.id:BEACH_TO_SARG[beach?.id]
   const enriched=sargData?._enrichedWeekly||sargData?.weekly
-  const activeWeekly=sargId&&enriched?enriched[sargId]:null
+  // SARG-CONTINUOUS-STALE-VERDICT-FIX-20261207 (issue #1675) : weekly interpolé —
+  // les plages non-sentinelles (ex : mq023) n'ont pas d'entrée directe ; leur
+  // weekly vit sous `_interp_<beach.id>` dans _enrichedWeekly (même pattern que
+  // BeachSheetComic). Sans ce repli, forecast restait null en permanence.
+  // Garde : le repli interpolé ne doit PAS être conditionné par sargId —
+  // pour une non-sentinelle sargId est undefined et le `||` ne serait jamais atteint.
+  const activeWeekly=enriched?((sargId&&enriched[sargId])||enriched[`_interp_${beach?.id}`]||null):null
   const forecast=activeWeekly?.forecast||null
   const mood=moodFromStatus(beach?.status||"clean")
   const freshLbl=(()=>{
@@ -4506,8 +4512,12 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   const _terrainStatus=terrainDisplayStatus(beach?.status,terrainEvents)
   const h=satelliteAgeHours(sargData),c=h!=null&&h<12,d=h!=null&&h>=12&&h<36
   const status=_terrainStatus||((c||d)?_satStatus:"_loading")
+  // État daté (12-36 h, sans signalement terrain) : le dernier statut observé
+  // reste citable comme HISTORIQUE, jamais comme recommandation actuelle —
+  // même règle que ChasseDetail (score masqué, tête « À vérifier »).
+  const datedNoTerrain=d&&!_terrainStatus
   const sc=comicStatusColor(status)
-  const hasScore=(c||d)&&typeof beach?.score==="number"
+  const hasScore=c&&typeof beach?.score==="number"
   const daypart=(()=>{try{const h=new Date().getHours();return h<12?"matin":h<18?"aprem":"soir"}catch(_){return "matin"}})()
 
   // ── Score count-up « tally » cartoon — anime 0 → score à l'ouverture de la fiche
@@ -4532,11 +4542,9 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
       ? _t(lang,"Dernière observation satellite il y a <1 h","Last satellite observation <1h ago","Última observación satelital hace <1 h")
       : _t(lang,`Dernière observation satellite il y a ${Math.round(satAge)} h`,`Last satellite observation ${Math.round(satAge)}h ago`,`Última observación satelital hace ${Math.round(satAge)} h`)
   const lastObservedStatusLabel = (ST[_satStatus] || ST._loading)[lang === "en" ? "le" : lang === "es" ? "les" : "l"]
-  const V = status === "_loading"
-    ? { big: _t(lang,"À vérifier","Check before deciding","Verificar antes de decidir"), when: satLabel, hl: _t(lang,"À vérifier","Check","Verificar") }
-    : d && !_terrainStatus
-      ? { ...comicVerdict(status, lang, daypart), when: _t(lang,"Dernier statut observé","Last observed status","Último estatus observado") + " · " + satLabel }
-      : _terrainStatus && !c
+  const V = status === "_loading" || datedNoTerrain
+    ? { big: _t(lang,"À vérifier","Check before deciding","Verificar antes de decidir"), when: datedNoTerrain ? _t(lang,"Dernier statut observé","Last observed status","Último estatus observado") + " · " + satLabel : satLabel, hl: _t(lang,"À vérifier","Check","Verificar") }
+    : _terrainStatus && !c
         ? { ...comicVerdict(status, lang, daypart), when: _t(lang,"signalement terrain récent","recent on-site report","reporte reciente en playa") }
         : comicVerdict(status, lang, daypart)
 
@@ -4692,7 +4700,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
             <div style={{fontFamily:"'Anton',sans-serif",fontSize:23,lineHeight:.96,color:COMIC.ink,textTransform:"uppercase",letterSpacing:"-.3px",wordBreak:"break-word"}}>{beach.name}</div>
             {locLine&&<div style={{font:"700 11.5px/1.2 'Bricolage Grotesque'",color:COMIC.sub,marginTop:4,display:"flex",alignItems:"center",gap:5}}><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>{locLine}{!userPos&&beach?.lat&&onRequestGeo&&<GeoSoftAsk lang={lang} onAsk={onRequestGeo} src="beach_dive" style={{padding:"2px 8px",fontSize:11,marginLeft:2}}/>}</div>}
           </div>
-          <span style={{font:"800 11px/1 'Bricolage Grotesque'",padding:"7px 11px",borderRadius:999,border:`2.5px solid ${COMIC.ink}`,boxShadow:`2px 2px 0 ${COMIC.ink}`,background:sc,color:status==="avoid"?"#fff":COMIC.ink,whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",gap:5}}><ComicStatusGlyph status={status} size={13} color={status==="avoid"?"#fff":COMIC.ink}/>{status==="_loading"?_t(lang,"À vérifier","Check first","Verificar"):(ST[status]||ST._loading)[lang==="en"?"le":lang==="es"?"les":"l"]}</span>
+          <span style={{font:"800 11px/1 'Bricolage Grotesque'",padding:"7px 11px",borderRadius:999,border:`2.5px solid ${COMIC.ink}`,boxShadow:`2px 2px 0 ${COMIC.ink}`,background:sc,color:status==="avoid"?"#fff":COMIC.ink,whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",gap:5}}><ComicStatusGlyph status={status} size={13} color={status==="avoid"?"#fff":COMIC.ink}/>{(status==="_loading"||datedNoTerrain)?_t(lang,"À vérifier","Check first","Verificar"):(ST[status]||ST._loading)[lang==="en"?"le":lang==="es"?"les":"l"]}</span>
         </div>
 
         {/* VERDICT — bandeau couleur haute lisibilité (traffic-light + mot, le pattern
@@ -4705,7 +4713,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
           <div style={{minWidth:0}}>
             {/* Verdict-line en Bricolage 800 (BIBLE : un SEUL Anton/écran = le nom de plage). */}
             <div style={{font:"800 26px/.95 'Bricolage Grotesque'",textTransform:"uppercase",letterSpacing:"-.3px",color:status==="avoid"?"#fff":COMIC.ink,textShadow:status==="avoid"?"0 1px 2px rgba(0,0,0,0.3)":"none"}}>{V.big}</div>
-            <div style={{font:"800 12.5px/1 'Bricolage Grotesque'",color:status==="avoid"?"rgba(255,255,255,0.95)":COMIC.ink,opacity:status==="avoid"?1:.8,marginTop:5,textTransform:"uppercase",letterSpacing:".6px",textShadow:status==="avoid"?"0 1px 2px rgba(0,0,0,0.3)":"none"}}>{V.when} · {status==="_loading"
+            <div style={{font:"800 12.5px/1 'Bricolage Grotesque'",color:status==="avoid"?"rgba(255,255,255,0.95)":COMIC.ink,opacity:status==="avoid"?1:.8,marginTop:5,textTransform:"uppercase",letterSpacing:".6px",textShadow:status==="avoid"?"0 1px 2px rgba(0,0,0,0.3)":"none"}}>{V.when} · {(status==="_loading"||datedNoTerrain)
               ? _t(lang,`Dernier statut observé : ${lastObservedStatusLabel} · pas une confirmation actuelle`,`Last observed status: ${lastObservedStatusLabel} · not a current confirmation`,`Último estado observado: ${lastObservedStatusLabel} · no es una confirmación actual`)
               : _terrainStatus
               ? ({clean:0,moderate:1,avoid:2}[_terrainStatus]>{clean:0,moderate:1,avoid:2}[_satStatus]
@@ -6609,6 +6617,10 @@ function HeroReco({allBeaches,sargData,island,lang,userPos,onBeachClick,communit
     setHeroEmailSent(true)
   }
 
+  // Reco chiffrée = décision actuelle : observation <12 h uniquement. En état
+  // daté/périmé/inconnu, aucune reco — jamais un ancien verdict déguisé en
+  // recommandation du jour (même règle que la fiche et les prévisions).
+  if(satelliteVerdictFreshness(sargData).state!=="current")return null
   if(!top)return null
   const topSt=ST[top.status]||ST._loading
   const alts=picks.slice(1,3)
@@ -7261,6 +7273,8 @@ function DailyRecoStrip({allBeaches,sargData,island,lang,isPremium,onBeachClick,
 
   const top=picks[0]
   const weather=useWeather(top)
+  // Même règle que HeroReco : reco du jour seulement sur observation actuelle.
+  if(satelliteVerdictFreshness(sargData).state!=="current")return null
   if(!top)return null
 
   const topSt=ST[top.status]||ST._loading
@@ -9658,9 +9672,12 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
   // la scène — JAMAIS de rAF/var pilotée (un rAF throttlé rendrait la scène
   // invisible). reduced-motion = état final statique (cf. <style>).
   const upd=(()=>{try{
-    // Heure affichee = observation satellite UNIQUEMENT (jamais updatedAt = republication).
+    // Heure affichée = observation satellite UNIQUEMENT (jamais updatedAt = republication).
+    // UTC explicite + suffixe « UTC » (contrat formatObservationTimestamp) : l'heure
+    // locale du visiteur, sans fuseau, faisait diverger « 12:00 UTC » et « 08:00 »
+    // pour la même observation. Vide si pas d'horodatage (comportement inchangé).
     const ts=sargData?.erddapTimestamp
-    return ts?new Date(ts).toLocaleTimeString(lang==="fr"?"fr-FR":lang==="es"?"es-MX":"en-US",{hour:"2-digit",minute:"2-digit"}):""
+    return ts?formatObservationTimestamp(ts,lang):""
   }catch(_){return""}})()
   // Gate 12h anti-fake-LIVE (contrat produit) : seule l'observation satellite prouve la fraîcheur.
   const updFresh=isSatelliteFresh12h(sargData)
@@ -10191,9 +10208,12 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
     return parts.join(" · ")
   })()
   const upd=(()=>{try{
-    // Heure affichee = observation satellite UNIQUEMENT (jamais updatedAt = republication).
+    // Heure affichée = observation satellite UNIQUEMENT (jamais updatedAt = republication).
+    // UTC explicite + suffixe « UTC » (contrat formatObservationTimestamp) : l'heure
+    // locale du visiteur, sans fuseau, faisait diverger « 12:00 UTC » et « 08:00 »
+    // pour la même observation. Vide si pas d'horodatage (comportement inchangé).
     const ts=sargData?.erddapTimestamp
-    return ts?new Date(ts).toLocaleTimeString(lang==="fr"?"fr-FR":lang==="es"?"es-MX":"en-US",{hour:"2-digit",minute:"2-digit"}):""
+    return ts?formatObservationTimestamp(ts,lang):""
   }catch(_){return""}})()
   // Gate 12h anti-fake-LIVE (contrat produit) : seule l'observation satellite prouve la fraîcheur.
   const updFresh=isSatelliteFresh12h(sargData)
@@ -12453,10 +12473,25 @@ export default function App(){
   // interceptait les clics → dock bloqué). La CARTE = le cœur produit (« carte sargasses »)
   // → taper Carte ouvre la carte DIRECT. Opt-in debug ?mapintro=1.
   const[showMapIntro,setShowMapIntro]=useState(()=>{try{return /[?&]mapintro=1/.test(window.location.search)}catch(_){return false}})
-  // A/B `prev_az` : landing golden-hour sur /previsions/ (ForecastChart + meilleur jour)
-  // vs control (carte brute actuelle). 50/50. Override ?prev_az=1/0. Pathname-gated.
-  const isPrevisions=(()=>{try{return /^\/previsions\/?$/.test(window.location.pathname)||/^\/_gp\/previsions\/?$/.test(window.location.pathname)}catch(_){return false}})()
-  const[prevAZ]=useState(()=>{try{const q=window.location.search;if(/[?&]prev_az=1/.test(q))return true;if(/[?&]prev_az=0/.test(q))return false;return false}catch(_){return false}})
+  // /previsions/ : landing golden-hour (ForecastChart + meilleur jour).
+  // Pathname-gated : /previsions/ affiche la landing par défaut ; override ?prev_az=1/0.
+  // (Avant ce correctif, isPrevisions était calculé mais jamais utilisé : /previsions/
+  // retombait sur la carte brute pour tout visiteur sans ?prev_az=1.)
+  // Prévisions des nouvelles régions : chaque domaine a son slug propre (primaire +
+  // secondaire), défini dans regions/seo-content/<id>[.<lang>].json — par ex.
+  // /sargassum-forecast/ (Floride, Punta Cana), /pronostico-sargazo/ (Cancún),
+  // /pronostico-sargazo-tulum/ (Tulum). Sans cette table, ces URL montaient la
+  // carte d'accueil au lieu de la landing prévisions (audit 2026-12-07).
+  // Parité verrouillée par tests/unit/previsions-regional-paths.test.cjs : un
+  // slug renommé côté SEO doit l'être ici.
+  const REGIONAL_FORECAST_PATHS=IS_NEW_REGION?{
+    florida:["/sargassum-forecast/","/es/pronostico-sargazo/"],
+    puntacana:["/sargassum-forecast/","/es/pronostico-sargazo/"],
+    rivieramaya:["/pronostico-sargazo/","/en/sargassum-forecast/"],
+    tulum:["/pronostico-sargazo-tulum/","/en/sargassum-forecast-tulum/"],
+  }[REGION.id]||[]:[]
+  const isPrevisions=(()=>{try{const p=window.location.pathname.replace(/\/$/,"")||"/";return p==="/previsions"||p==="/_gp/previsions"||REGIONAL_FORECAST_PATHS.some(x=>x.replace(/\/$/,"")===p)}catch(_){return false}})()
+  const[prevAZ]=useState(()=>{try{const q=window.location.search;if(/[?&]prev_az=1/.test(q))return true;if(/[?&]prev_az=0/.test(q))return false;return isPrevisions}catch(_){return false}})
   const[showPrevLanding,setShowPrevLanding]=useState(prevAZ)
   const[prevExiting,setPrevExiting]=useState(false)
   const dismissPrevLanding=useCallback(action=>{
@@ -12710,7 +12745,11 @@ export default function App(){
     return pick?{...pick,_heroImg:"/beaches/"+imageMap[pick.id]}:null
   },[showHero,allBeaches,imageMap,imageQ,heroVids,island,userPos])
   // Plage modèle pour /previsions/ (prev_az) : meilleure propre ou meilleur score, sans exiger imageMap.
+  // SARG-CONTINUOUS-STALE-VERDICT-FIX-20261207 (issue #1675) : gate 12 h strict —
+  // observation satellite >12 h (ou absente/invalide) ⇒ null, le repli existant
+  // « À vérifier — aucune prévision publiée pour le moment » se déclenche.
   const prevHeroPick=useMemo(()=>{
+    if(!isSatelliteFresh12h(sargData))return null
     if(!showPrevLanding||!allBeaches?.length||!sargData?.weekly)return null
     const cands=allBeaches.filter(b=>(IS_NEW_REGION||b.island===island)&&b.status&&b.lat&&b.lng)
     if(!cands.length)return null
@@ -12727,7 +12766,12 @@ export default function App(){
   // Capture de sortie (exit-intent) : meilleure plage propre du jour, SANS le gate
   // showPrevLanding (prevHeroPick est toujours null au moment du tir). null = pas de
   // bande (règle « pas de popup sans données »).
+  // SARG-CONTINUOUS-STALE-VERDICT-FIX-20261207 (issue #1675, extension modale
+  // Veilleur) : même gate 12 h strict que prevHeroPick — observation >12 h (ou
+  // absente/invalide) ⇒ null, donc ni la modale ExitVeilleurCard ni le bandeau
+  // ExitEmailBand ne s'affichent (leurs rendus exigent déjà exitcapPick).
   const exitcapPick=useMemo(()=>{
+    if(!isSatelliteFresh12h(sargData))return null
     if(!allBeaches?.length||!sargData?.weekly)return null
     const cands=allBeaches.filter(b=>(IS_NEW_REGION||b.island===island)&&b.status&&b.lat&&b.lng)
     if(!cands.length)return null
@@ -14078,8 +14122,20 @@ export default function App(){
             `.hh-close`, le CTA secondaire « Voir l'état des plages », ou l'ouverture d'une
             fiche (selectedBeach). Rollback ?homeherov2=0. */}
         {homeHeroV2==="hero"&&view==="map"&&!selectedBeach&&!showPremium&&!showHero&&!showWorld&&!heroDismissed&&(
-          <ErrBound fallback={null}><Suspense fallback={null}>
+          <ErrBound fallback={null}><Suspense fallback={
+            /* Squelette papier pendant le chargement du chunk hero : le premier
+               paint montre le fond papier du hero, pas un écran noir (la carte
+               derrière est bleu nuit + le cache premap est sombre). Statique,
+               sans animation : aucun faux contenu, juste la marque. */
+            <div aria-hidden="true" style={{position:"absolute",top:0,left:0,right:0,zIndex:1425,background:"#FDFCF7",borderBottom:"3px solid #0D0D0D",borderRadius:"0 0 20px 20px",padding:"12px 16px 16px"}}>
+              <div style={{maxWidth:680,margin:"0 auto"}}>
+                <div style={{fontFamily:"'Anton',sans-serif",fontSize:19,letterSpacing:".02em",textTransform:"uppercase",color:"#0D0D0D"}}>Le Veilleur</div>
+                <div style={{marginTop:4,fontSize:9.5,fontWeight:600,letterSpacing:".16em",textTransform:"uppercase",color:"rgba(13,13,13,.62)"}}>Sargasses</div>
+              </div>
+            </div>
+          }>
             <LazyHomeHeroV2 lang={lang} sargData={sargData} island={island}
+              beachCount={(allBeaches||[]).filter(b=>IS_NEW_REGION||b.island===island).length}
               onPremium={(src)=>{try{track("sg_home_hero_cta_click",{source:src})}catch(_){};openPremium(src)}}
               onShowMap={()=>{setHeroDismissed(true);setView("map");try{track("sg_home_hero_map_click",{})}catch(_){}}}
               track={track}/>
@@ -14129,6 +14185,7 @@ export default function App(){
               sargData={sargData}
               lang={lang}
               onClose={()=>setShowRecommend(false)}
+              onExplore={()=>{setShowRecommend(false);setShowCleanList(true)}}
             />
           </Suspense></ErrBound>
         )}
@@ -14264,8 +14321,8 @@ export default function App(){
             exiting={heroExiting}/>
         ))}
 
-        {/* PREVISIONS LANDING — /previsions/ A/B `prev_az` (golden-hour + ForecastChart).
-            Control = carte brute inchangée (showPrevLanding false). ?prev_az=1/0. */}
+        {/* PREVISIONS LANDING — /previsions/ (golden-hour + ForecastChart).
+            Pathname-gated : /previsions/ affiche la landing par défaut ; ?prev_az=1/0 force ou désactive. */}
         {showPrevLanding&&prevHeroPick&&sargData?.weekly&&(
           <ForecastLanding beach={prevHeroPick} lang={lang} island={island} sargData={sargData}
             isPremium={isPremium}
@@ -14278,6 +14335,36 @@ export default function App(){
             onShowMap={()=>dismissPrevLanding("map")}
             trackFn={track}
             exiting={prevExiting}/>
+        )}
+
+        {/* PREVISIONS — repli « à vérifier » : landing demandée mais aucune plage modèle
+            (données chargées sans weekly utilisable / aucune plage éligible). On affiche une
+            page explicite au lieu de retomber silencieusement sur la carte brute. */}
+        {showPrevLanding&&!prevHeroPick&&sargData&&(
+          <div style={{position:"fixed",inset:0,zIndex:1050,overflowY:"auto",overflowX:"hidden",background:"var(--sg-bg,#FDFCF7)"}}>
+            <div style={{position:"relative",background:"linear-gradient(180deg,#0B2230 0%,#155A5A 50%,#C97E3A 84%,#F2B05E 100%)",padding:"max(16px,env(safe-area-inset-top)) 20px 28px"}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+                <div style={{fontSize:10,fontWeight:700,letterSpacing:".08em",color:"rgba(255,255,255,.55)",textTransform:"uppercase"}}>
+                  {_t(lang,"Le Veilleur","The Watcher","El Vigía")}
+                </div>
+                <button onClick={()=>dismissPrevLanding("map")} aria-label={_t(lang,"Fermer","Close","Cerrar")} style={{width:44,height:44,borderRadius:"50%",background:"rgba(4,9,11,.45)",border:"1px solid rgba(255,255,255,.22)",color:"#fff",fontSize:16,cursor:"pointer"}}>✕</button>
+              </div>
+              <h1 style={{fontFamily:"'Anton',sans-serif",fontSize:38,lineHeight:.95,textTransform:"uppercase",color:"#fff",letterSpacing:"-.02em",margin:"16px 0 0"}}>
+                {_t(lang,"Prévisions 7 jours","7-day forecast","Pronóstico 7 días")}
+              </h1>
+              <p style={{fontSize:14,color:"rgba(255,255,255,.72)",margin:"10px 0 0",lineHeight:1.45,maxWidth:420}}>
+                {_t(lang,"À vérifier — aucune prévision publiée pour le moment.","Check first — no forecast published right now.","A verificar — ningún pronóstico publicado por el momento.")}
+              </p>
+            </div>
+            <div style={{padding:"20px 16px calc(100px + env(safe-area-inset-bottom))",maxWidth:520,margin:"0 auto"}}>
+              <p style={{fontSize:14,lineHeight:1.55,color:"var(--sg-ink,#0D0D0D)",margin:"0 0 16px"}}>
+                {_t(lang,"La dernière observation satellite est en cours de vérification : les prévisions reprendront dès qu'une mesure récente sera disponible. Aucun verdict n'est inventé en attendant.","The latest satellite observation is being checked: forecasts will resume as soon as a recent measurement is available. No verdict is made up in the meantime.","La última observación satelital está en verificación: los pronósticos se reanudarán cuando haya una medición reciente disponible. Mientras tanto, no se inventa ningún veredicto.")}
+              </p>
+              <button onClick={()=>dismissPrevLanding("map")} style={{display:"inline-block",padding:"12px 20px",borderRadius:999,background:"#0B2230",color:"#fff",fontSize:14,fontWeight:700,border:"none",cursor:"pointer"}}>
+                {_t(lang,"Voir la carte","See the map","Ver el mapa")}
+              </button>
+            </div>
+          </div>
         )}
 
         {/* CLEAN LIST — /plages-sans-sargasses/ A/B `clean_list` (golden-hour + rail clean). */}
@@ -14922,8 +15009,19 @@ export default function App(){
 
         )}
 
+        {/* Pastille « Tape une plage » — position BASSE, au-dessus de la chrome basse.
+            BUG (audit navigateur 2026-12-07, reproduit en Playwright local) : l'ancien
+            bottom en max() avec une somme nue (env + 8px, sans calc) plaçait la pastille
+            EN HAUT de l'écran (top:0, prouvé : bottom calculé 801px au lieu de 20px —
+            une somme nue en argument de max() est mal évaluée par Chromium).
+            La pastille chevauchait alors le champ de recherche et masquait en partie le
+            badge de fraîcheur. Correctif : calc() explicite (somme enveloppée, prouvé :
+            20px), et hauteur 172px = haut de la barre de recherche (110+49=159px) + 13px
+            de marge, remontée de --sg-consent-h tant que la bannière cookies est affichée
+            (même mécanisme que le CTA « Trouve ta plage ») — la pastille ne touche donc
+            ni la recherche, ni le CTA, ni le dock archipel, sur desktop comme à 390px. */}
         {!mapTipDismissed&&(
-          <div style={{position:"absolute",bottom:"max(20px,env(safe-area-inset-bottom,0px)+8px)",left:"50%",transform:"translateX(-50%)",zIndex:1400,pointerEvents:"none",animation:"mapTipFade 4s ease-out 8s both"}}>
+          <div style={{position:"absolute",bottom:"calc(172px + env(safe-area-inset-bottom,0px) + var(--sg-consent-h, 0px))",left:"50%",transform:"translateX(-50%)",zIndex:1400,pointerEvents:"none",animation:"mapTipFade 4s ease-out 8s both"}}>
             <style>{`@keyframes mapTipFade{0%,60%{opacity:1;transform:translateX(-50%) translateY(0)}90%{opacity:0;transform:translateX(-50%) translateY(6px)}100%{opacity:0;transform:translateX(-50%) translateY(6px);pointer-events:none}}`}</style>
             <div style={{display:"inline-flex",alignItems:"center",gap:9,padding:"12px 20px",borderRadius:14,background:"rgba(13,17,23,.92)",border:"1.5px solid rgba(255,199,44,.35)",boxShadow:"0 4px 0 0 rgba(0,0,0,.35),0 8px 32px rgba(0,0,0,.4)"}}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFC72C" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7Z"/></svg>

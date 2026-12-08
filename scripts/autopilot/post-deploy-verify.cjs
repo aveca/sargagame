@@ -34,7 +34,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { compareHtmlFingerprint } = require('./html-integrity.cjs');
-const { SAT_STALE_HOURS, satelliteFreshness } = require('../lib/satellite-freshness.cjs');
+const { SAT_STALE_HOURS, OPERATIONAL_SLA_MINUTES, operationalSatelliteFreshness } = require('../lib/satellite-freshness.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -151,23 +151,28 @@ function checkSatelliteFreshness(payload, now = Date.now()) {
     return { status: 'NOT_VERIFIED', ageMinutes: null, detail: 'source non satellite live ; fraîcheur satellite non prouvée' };
   }
 
-  const freshness = satelliteFreshness(payload.erddapTimestamp, now);
-  if (!Number.isFinite(freshness.dataAgeMinutes)) {
-    return { status: 'FAILED', ageMinutes: null, detail: 'erddapTimestamp satellite absent/invalide/futur' };
-  }
-
-  const limitMinutes = SAT_STALE_HOURS * 60;
-  if (freshness.stale) {
+  // Décision opérationnelle UNIQUE via operationalSatelliteFreshness :
+  // âge EXACT en millisecondes (<= 900 min = frais, > 900 min = FAILED).
+  // Jamais sur dataAgeMinutes arrondi — l'ancien `>= 900` sur valeur
+  // arrondie refusait à tort 899min30s et 900min exact (revue PR #1645).
+  // ageMinutes (plancher) ne sert qu'au diagnostic. Le marqueur public
+  // stale (SAT_STALE_HOURS = 2160 min) reste inchangé et indépendant.
+  const operational = operationalSatelliteFreshness(payload, now);
+  const limitMinutes = OPERATIONAL_SLA_MINUTES;
+  if (!operational.fresh) {
+    if (!Number.isFinite(operational.ageMinutes)) {
+      return { status: 'FAILED', ageMinutes: null, detail: 'erddapTimestamp satellite absent/invalide/futur' };
+    }
     return {
       status: 'FAILED',
-      ageMinutes: freshness.dataAgeMinutes,
-      detail: `observation satellite périmée (${freshness.dataAgeMinutes}min >= ${limitMinutes}min)`,
+      ageMinutes: operational.ageMinutes,
+      detail: `observation satellite périmée hors SLA operationnel (${operational.ageMinutes}min > ${limitMinutes}min)`,
     };
   }
   return {
     status: 'VERIFIED',
-    ageMinutes: freshness.dataAgeMinutes,
-    detail: `âge satellite ${freshness.dataAgeMinutes}min (seuil ${limitMinutes}min)`,
+    ageMinutes: operational.ageMinutes,
+    detail: `âge satellite ${operational.ageMinutes}min (seuil operationnel ${limitMinutes}min)`,
   };
 }
 

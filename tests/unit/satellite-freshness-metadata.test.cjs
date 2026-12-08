@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { SAT_STALE_HOURS, satelliteFreshness, refreshSatellitePayload } = require('../../scripts/lib/satellite-freshness.cjs');
+const { SAT_STALE_HOURS, OPERATIONAL_SLA_MINUTES, satelliteFreshness, refreshSatellitePayload } = require('../../scripts/lib/satellite-freshness.cjs');
 
 const now = Date.parse('2026-10-26T00:00:00.000Z');
 let assertions = 0;
@@ -13,26 +13,27 @@ function check(condition, message) {
 }
 
 check(SAT_STALE_HOURS === 36, 'pipeline threshold remains 36 hours');
-const staleBoundaryMs = SAT_STALE_HOURS * 60 * 60 * 1000;
+check(OPERATIONAL_SLA_MINUTES === 900, 'operational SLA remains exactly 900 minutes');
+const staleBoundaryMs = SAT_STALE_HOURS * 60 * 60 * 1000; // 2160 min = 36h public stale
 check(
   JSON.stringify(satelliteFreshness('2026-10-24T12:00:00.000Z', now)) === JSON.stringify({ dataAgeMinutes: 2160, stale: true }),
-  'exactly 36 hours is stale under the public >=36h contract'
+  '36-hour observation is stale under the >=2160min public stale threshold'
 );
 check(
   satelliteFreshness(now - staleBoundaryMs + 1, now).stale === false,
-  'one millisecond before the 36h boundary is not stale even if displayed minutes round to 2160'
+  'one millisecond before the 2160min public stale boundary is not stale even if displayed minutes round to 2160'
 );
 check(
   satelliteFreshness(now - staleBoundaryMs - 1, now).stale === true,
-  'one millisecond after the 36h boundary is stale even if displayed minutes round to 2160'
+  'one millisecond after the 2160min public stale boundary is stale even if displayed minutes round to 2160'
 );
 check(
   JSON.stringify(satelliteFreshness('2026-10-24T11:59:00.000Z', now)) === JSON.stringify({ dataAgeMinutes: 2161, stale: true }),
-  '36h01 is stale even when a previous static dataAgeMinutes value was lower'
+  '36h01 observation is stale under the 2160min public stale threshold'
 );
 check(
   JSON.stringify(satelliteFreshness('2026-10-25T12:00:00.000Z', now)) === JSON.stringify({ dataAgeMinutes: 720, stale: false }),
-  '12-hour observation is not stale under the 36-hour pipeline threshold'
+  '12-hour observation is not stale under the 2160min public stale threshold'
 );
 check(
   JSON.stringify(satelliteFreshness(null, now)) === JSON.stringify({ dataAgeMinutes: null, stale: true }),

@@ -31,11 +31,15 @@ function formatObservation(iso, lang) {
     dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC',
   }).format(new Date(iso))
   const ageMin = (Date.now() - new Date(iso).getTime()) / 60000
+  // Avis de péremption SANS l'horodatage ISO brut : la date formatée (« when »
+  // + « UTC ») est déjà dans la phrase principale ; l'ISO ne doit jamais être
+  // affiché à l'utilisateur (audit 2026-12-07 : « 2026-12-06T12:00:00.000Z »
+  // sur les /offres/ des six domaines).
   const notice = !(ageMin > 900) ? '' : lang === 'es'
-    ? ` ${iso}. Dato satelital no actualizado.`
+    ? ' Dato satelital no actualizado.'
     : lang === 'en'
-      ? ` ${iso}. Satellite data not updated.`
-      : ` ${iso}. Donnée satellite non actualisée.`
+      ? ' Satellite data not updated.'
+      : ' Donnée satellite non actualisée.'
   return (lang === 'es'
     ? `Última observación satelital: ${when} UTC.`
     : lang === 'en'

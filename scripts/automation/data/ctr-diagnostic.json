@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T00:19:14.531Z",
+  "generatedAt": "2026-12-08T00:42:22.973Z",
   "sites": {
     "mq": {
       "opportunityCount": 0,
@@ -9,255 +9,208 @@
       "wins": [
         {
           "url": "https://sargasses-martinique.com/en/",
-          "impressions": 76,
-          "clicks": 31,
-          "position": 6.4,
-          "actualCtr": 40.79,
-          "expectedCtr": 3.6,
-          "ctrLift": 37.19
+          "impressions": 78,
+          "clicks": 28,
+          "position": 6.1,
+          "actualCtr": 35.9,
+          "expectedCtr": 3.92,
+          "ctrLift": 31.97
         },
         {
           "url": "https://sargasses-martinique.com/plages/anse-michel/",
-          "impressions": 57,
-          "clicks": 16,
-          "position": 15.9,
-          "actualCtr": 28.07,
+          "impressions": 54,
+          "clicks": 15,
+          "position": 14,
+          "actualCtr": 27.78,
           "expectedCtr": 0.5,
-          "ctrLift": 27.57
-        },
-        {
-          "url": "https://sargasses-martinique.com/plages/pointe-faula/",
-          "impressions": 103,
-          "clicks": 9,
-          "position": 13.5,
-          "actualCtr": 8.74,
-          "expectedCtr": 0.5,
-          "ctrLift": 8.24
-        },
-        {
-          "url": "https://sargasses-martinique.com/",
-          "impressions": 3604,
-          "clicks": 402,
-          "position": 5.4,
-          "actualCtr": 11.15,
-          "expectedCtr": 5.24,
-          "ctrLift": 5.92
-        },
-        {
-          "url": "https://sargasses-martinique.com/sargasses-record-2026/",
-          "impressions": 101,
-          "clicks": 8,
-          "position": 7.8,
-          "actualCtr": 7.92,
-          "expectedCtr": 2.58,
-          "ctrLift": 5.34
+          "ctrLift": 27.28
         },
         {
           "url": "https://sargasses-martinique.com/carte-sargasses/",
-          "impressions": 827,
-          "clicks": 74,
-          "position": 6.3,
-          "actualCtr": 8.95,
-          "expectedCtr": 3.75,
-          "ctrLift": 5.2
+          "impressions": 791,
+          "clicks": 82,
+          "position": 7.4,
+          "actualCtr": 10.37,
+          "expectedCtr": 2.82,
+          "ctrLift": 7.55
+        },
+        {
+          "url": "https://sargasses-martinique.com/plages/pointe-faula/",
+          "impressions": 115,
+          "clicks": 9,
+          "position": 13.3,
+          "actualCtr": 7.83,
+          "expectedCtr": 0.5,
+          "ctrLift": 7.33
+        },
+        {
+          "url": "https://sargasses-martinique.com/sargasses-record-2026/",
+          "impressions": 121,
+          "clicks": 9,
+          "position": 9.2,
+          "actualCtr": 7.44,
+          "expectedCtr": 1.9,
+          "ctrLift": 5.54
+        },
+        {
+          "url": "https://sargasses-martinique.com/",
+          "impressions": 2980,
+          "clicks": 286,
+          "position": 5.9,
+          "actualCtr": 9.6,
+          "expectedCtr": 4.12,
+          "ctrLift": 5.47
         },
         {
           "url": "https://sargasses-martinique.com/en/best-beaches-martinique/",
-          "impressions": 88,
-          "clicks": 5,
-          "position": 21.8,
-          "actualCtr": 5.68,
+          "impressions": 70,
+          "clicks": 3,
+          "position": 20.2,
+          "actualCtr": 4.29,
           "expectedCtr": 0.5,
-          "ctrLift": 5.18
+          "ctrLift": 3.79
         }
       ]
     },
     "gp": {
-      "opportunityCount": 0,
-      "winCount": 5,
-      "totalLostClicks": 0,
-      "opportunities": [],
-      "wins": [
-        {
-          "url": "https://sargasses-guadeloupe.com/en/",
-          "impressions": 180,
-          "clicks": 40,
-          "position": 5.3,
-          "actualCtr": 22.22,
-          "expectedCtr": 5.31,
-          "ctrLift": 16.91
-        },
-        {
-          "url": "https://sargasses-guadeloupe.com/sargasses-marie-galante/",
-          "impressions": 69,
-          "clicks": 10,
-          "position": 33.1,
-          "actualCtr": 14.49,
-          "expectedCtr": 0.5,
-          "ctrLift": 13.99
-        },
-        {
-          "url": "https://sargasses-guadeloupe.com/en/sargassum-map/",
-          "impressions": 91,
-          "clicks": 9,
-          "position": 10.7,
-          "actualCtr": 9.89,
-          "expectedCtr": 0.5,
-          "ctrLift": 9.39
-        },
-        {
-          "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-          "impressions": 3383,
-          "clicks": 324,
-          "position": 4.9,
-          "actualCtr": 9.58,
-          "expectedCtr": 6.21,
-          "ctrLift": 3.36
-        },
-        {
-          "url": "https://sargasses-guadeloupe.com/",
-          "impressions": 4412,
-          "clicks": 349,
-          "position": 5.7,
-          "actualCtr": 7.91,
-          "expectedCtr": 4.64,
-          "ctrLift": 3.27
-        }
-      ]
-    },
-    "florida": {
-      "opportunityCount": 3,
-      "winCount": 4,
-      "totalLostClicks": 33,
-      "opportunities": [
-        {
-          "url": "https://sargassummiami.com/es/",
-          "impressions": 587,
-          "clicks": 33,
-          "position": 3.7,
-          "actualCtr": 5.62,
-          "expectedCtr": 9.04,
-          "ctrGap": 3.42,
-          "lostClicks": 20
-        },
-        {
-          "url": "https://sargassummiami.com/es/temporada-sargazo-florida/",
-          "impressions": 152,
-          "clicks": 4,
-          "position": 3.5,
-          "actualCtr": 2.63,
-          "expectedCtr": 9.44,
-          "ctrGap": 6.81,
-          "lostClicks": 10
-        },
-        {
-          "url": "https://sargassummiami.com/sargassum-season-florida/",
-          "impressions": 61,
-          "clicks": 0,
-          "position": 5.7,
-          "actualCtr": 0,
-          "expectedCtr": 4.62,
-          "ctrGap": 4.62,
-          "lostClicks": 3
-        }
-      ],
-      "wins": [
-        {
-          "url": "https://sargassummiami.com/hollywood-beach-sargassum-today/",
-          "impressions": 77,
-          "clicks": 12,
-          "position": 5.3,
-          "actualCtr": 15.58,
-          "expectedCtr": 5.35,
-          "ctrLift": 10.23
-        },
-        {
-          "url": "https://sargassummiami.com/seaweed-map/",
-          "impressions": 55,
-          "clicks": 5,
-          "position": 23,
-          "actualCtr": 9.09,
-          "expectedCtr": 0.5,
-          "ctrLift": 8.59
-        },
-        {
-          "url": "https://sargassummiami.com/miami-beach-seaweed-map-today/",
-          "impressions": 83,
-          "clicks": 7,
-          "position": 14.8,
-          "actualCtr": 8.43,
-          "expectedCtr": 0.5,
-          "ctrLift": 7.93
-        },
-        {
-          "url": "https://sargassummiami.com/",
-          "impressions": 457,
-          "clicks": 17,
-          "position": 13.8,
-          "actualCtr": 3.72,
-          "expectedCtr": 0.5,
-          "ctrLift": 3.22
-        }
-      ]
-    },
-    "puntacana": {
-      "opportunityCount": 0,
-      "winCount": 3,
-      "totalLostClicks": 0,
-      "opportunities": [],
-      "wins": [
-        {
-          "url": "https://sargassumpuntacana.com/es/mapa-sargazo/",
-          "impressions": 57,
-          "clicks": 18,
-          "position": 6.7,
-          "actualCtr": 31.58,
-          "expectedCtr": 3.29,
-          "ctrLift": 28.29
-        },
-        {
-          "url": "https://sargassumpuntacana.com/es/sargazo-bavaro-hoy/",
-          "impressions": 82,
-          "clicks": 14,
-          "position": 5.8,
-          "actualCtr": 17.07,
-          "expectedCtr": 4.44,
-          "ctrLift": 12.64
-        },
-        {
-          "url": "https://sargassumpuntacana.com/es/",
-          "impressions": 191,
-          "clicks": 19,
-          "position": 9.1,
-          "actualCtr": 9.95,
-          "expectedCtr": 1.93,
-          "ctrLift": 8.02
-        }
-      ]
-    },
-    "rivieramaya": {
       "opportunityCount": 0,
       "winCount": 2,
       "totalLostClicks": 0,
       "opportunities": [],
       "wins": [
         {
-          "url": "https://sargassumcancun.com/en/cancun-seaweed-map-2026/",
-          "impressions": 60,
-          "clicks": 3,
-          "position": 31,
-          "actualCtr": 5,
-          "expectedCtr": 0.5,
-          "ctrLift": 4.5
+          "url": "https://sargasses-guadeloupe.com/en/",
+          "impressions": 165,
+          "clicks": 34,
+          "position": 5.1,
+          "actualCtr": 20.61,
+          "expectedCtr": 5.79,
+          "ctrLift": 14.81
         },
         {
-          "url": "https://sargassumcancun.com/en/sargassum-season-cancun/",
-          "impressions": 56,
-          "clicks": 2,
-          "position": 23.3,
-          "actualCtr": 3.57,
+          "url": "https://sargasses-guadeloupe.com/en/sargassum-map/",
+          "impressions": 73,
+          "clicks": 5,
+          "position": 13.6,
+          "actualCtr": 6.85,
           "expectedCtr": 0.5,
-          "ctrLift": 3.07
+          "ctrLift": 6.35
+        }
+      ]
+    },
+    "florida": {
+      "opportunityCount": 1,
+      "winCount": 3,
+      "totalLostClicks": 9,
+      "opportunities": [
+        {
+          "url": "https://sargassummiami.com/es/temporada-sargazo-florida/",
+          "impressions": 131,
+          "clicks": 3,
+          "position": 3.5,
+          "actualCtr": 2.29,
+          "expectedCtr": 9.54,
+          "ctrGap": 7.25,
+          "lostClicks": 9
+        }
+      ],
+      "wins": [
+        {
+          "url": "https://sargassummiami.com/hollywood-beach-sargassum-today/",
+          "impressions": 75,
+          "clicks": 11,
+          "position": 5.9,
+          "actualCtr": 14.67,
+          "expectedCtr": 4.17,
+          "ctrLift": 10.5
+        },
+        {
+          "url": "https://sargassummiami.com/seaweed-map/",
+          "impressions": 61,
+          "clicks": 4,
+          "position": 29.2,
+          "actualCtr": 6.56,
+          "expectedCtr": 0.5,
+          "ctrLift": 6.06
+        },
+        {
+          "url": "https://sargassummiami.com/miami-beach-seaweed-map-today/",
+          "impressions": 95,
+          "clicks": 6,
+          "position": 17,
+          "actualCtr": 6.32,
+          "expectedCtr": 0.5,
+          "ctrLift": 5.82
+        }
+      ]
+    },
+    "puntacana": {
+      "opportunityCount": 0,
+      "winCount": 5,
+      "totalLostClicks": 0,
+      "opportunities": [],
+      "wins": [
+        {
+          "url": "https://sargassumpuntacana.com/es/mapa-sargazo/",
+          "impressions": 52,
+          "clicks": 16,
+          "position": 6.5,
+          "actualCtr": 30.77,
+          "expectedCtr": 3.51,
+          "ctrLift": 27.26
+        },
+        {
+          "url": "https://sargassumpuntacana.com/es/sargazo-bavaro-hoy/",
+          "impressions": 55,
+          "clicks": 13,
+          "position": 4.5,
+          "actualCtr": 23.64,
+          "expectedCtr": 7.03,
+          "ctrLift": 16.61
+        },
+        {
+          "url": "https://sargassumpuntacana.com/sargassum-forecast/",
+          "impressions": 56,
+          "clicks": 8,
+          "position": 8.1,
+          "actualCtr": 14.29,
+          "expectedCtr": 2.43,
+          "ctrLift": 11.86
+        },
+        {
+          "url": "https://sargassumpuntacana.com/es/",
+          "impressions": 188,
+          "clicks": 14,
+          "position": 9.6,
+          "actualCtr": 7.45,
+          "expectedCtr": 1.71,
+          "ctrLift": 5.74
+        },
+        {
+          "url": "https://sargassumpuntacana.com/",
+          "impressions": 2012,
+          "clicks": 133,
+          "position": 6.5,
+          "actualCtr": 6.61,
+          "expectedCtr": 3.52,
+          "ctrLift": 3.09
+        }
+      ]
+    },
+    "rivieramaya": {
+      "opportunityCount": 0,
+      "winCount": 1,
+      "totalLostClicks": 0,
+      "opportunities": [],
+      "wins": [
+        {
+          "url": "https://sargassumcancun.com/en/cancun-seaweed-map-2026/",
+          "impressions": 53,
+          "clicks": 5,
+          "position": 32,
+          "actualCtr": 9.43,
+          "expectedCtr": 0.5,
+          "ctrLift": 8.93
         }
       ]
     },
