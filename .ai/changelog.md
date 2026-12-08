@@ -1,3 +1,9 @@
+## 2026-12-08 - coding_agent (OpenCode) · SARG-GATE-DATETIME-20261208 (#1688) Gate predeploy débloqué : jour ISO en attribut datetime, jamais affiché
+
+Le gate exigeait avis + jour ISO dans le HTML préparé ; l'avis ne portait plus que la date formatée → builds bloqués hors SLA. `formatObservationHtml` enveloppe la date dans `<time datetime="ISO">` (visible inchangé, zéro ISO brut à l'écran) ; first-paint et offres basculent dessus, le texte brut reste l'API des tests. Preuve : gate `hasDay` false→true ×3 langues, rejouée bout-en-bout en local (build MQ + prepare-ftp + gate PASS `labeledStale=true`), suite 248/248. Détail : PR du cycle.
+
+---
+
 ## 2026-12-06 - coding_agent (OpenCode) - SG-P1-DIVE-OBS-FRESHNESS-20261206 : la fiche en plongée datait sa fraîcheur de l'horloge du publish, pas de l'observation satellite - correctif + verrou + preuve navigateur MQ/GP
 
 ### SG-P1-DIVE-OBS-FRESHNESS-20261206 (cycle d'amélioration continue, hors issue existante)

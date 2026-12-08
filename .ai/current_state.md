@@ -1,3 +1,10 @@
+## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-GATE-DATETIME-20261208 (#1688) — gate predeploy débloqué (PR sur main)
+
+- **Fait** : `formatObservationHtml` (`<time datetime>`) sur first-paint + offres ; gate predeploy PASS en local sur site préparé MQ (`labeledStale=true`) ; suite 248/248. Détail + preuves dans la PR.
+- **Reste** : merge (règle permanente, CI verte SHA exact) puis observer un déploiement Cloudflare vert ; cron UX daily toujours sans source (`stats.php` 404, repointage Supabase = décision produit séparée) ; SMTP 535 = rotation secret opérateur.
+
+---
+
 ## 2026-12-07 (soir UTC) · Agent: muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 2 : clôture — verrou previsions libéré, fraîcheur livrée
 
 ### Livré ce cycle
