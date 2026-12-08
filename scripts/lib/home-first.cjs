@@ -47,6 +47,32 @@ function formatObservation(iso, lang) {
       : `Dernière observation satellite : ${when} UTC.`) + notice
 }
 
+// Variante HTML de formatObservation : même texte visible (jamais d'ISO brut
+// affiché), mais la date formatée est enveloppée dans <time datetime="ISO">.
+// Le gate predeploy (scripts/autopilot/check-predeploy-satellite-freshness.cjs)
+// exige le jour ISO dans le site préparé pour autoriser le stale étiqueté ;
+// l'attribut machine-readable satisfait le gate sans réafficher l'horodatage
+// brut aux utilisateurs. À utiliser aux points d'injection HTML (first-paint,
+// offres) — NE PAS passer le résultat dans escapeHtml().
+function formatObservationHtml(iso, lang) {
+  if (!iso) return escapeHtml(formatObservation(iso, lang))
+  const when = new Intl.DateTimeFormat(lang === 'es' ? 'es' : lang === 'en' ? 'en-GB' : 'fr-FR', {
+    dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC',
+  }).format(new Date(iso))
+  const ageMin = (Date.now() - new Date(iso).getTime()) / 60000
+  const notice = !(ageMin > 900) ? '' : lang === 'es'
+    ? ' Dato satelital no actualizado.'
+    : lang === 'en'
+      ? ' Satellite data not updated.'
+      : ' Donnée satellite non actualisée.'
+  const timeHtml = `<time datetime="${escapeHtml(iso)}">${escapeHtml(when)}</time>`
+  return (lang === 'es'
+    ? `Última observación satelital: ${timeHtml} UTC.`
+    : lang === 'en'
+      ? `Latest satellite observation: ${timeHtml} UTC.`
+      : `Dernière observation satellite : ${timeHtml} UTC.`) + escapeHtml(notice)
+}
+
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
@@ -57,7 +83,7 @@ function firstPaintInner(region, iso) {
   const name = (region && region.name) || 'Martinique'
   const pro = PRO[cur]
   const stay = B2C[cur].find((o) => o.pass === 'p30')
-  const obs = escapeHtml(formatObservation(iso, lang))
+  const obs = formatObservationHtml(iso, lang)
   const place = escapeHtml(name)
   // ── CONTRAT DE PLAN DU DOCUMENT (SG-P1-002) ───────────────────────────────
   // Ce premier peint (#sg-first) est un écran de chargement : React le retire
@@ -105,4 +131,4 @@ function injectFirstPaint(html, region, iso) {
   return out
 }
 
-module.exports = { readObservationIso, formatObservation, firstPaintInner, injectFirstPaint }
+module.exports = { readObservationIso, formatObservation, formatObservationHtml, firstPaintInner, injectFirstPaint }
