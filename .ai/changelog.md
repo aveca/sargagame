@@ -1,3 +1,15 @@
+## 2026-12-08 - seo_agent (OpenCode) · branche agent/seo/sitemap-legal-html-20261208 · fix SEO sitemap 404 pages légales MQ/GP
+
+**Fix SEO sitemap 404 : pages légales MQ/GP en .html (canonicals alignés).**
+
+- Sitemap : 4 URLs légales passent de /slug à /slug.html dans vite.config.js pour matcher les fichiers réels sur disque (cgv et remboursement étaient 404 en prod — aucune règle .htaccess sur ces formes ; mentions-legales/confidentialite 301).
+- Canonicals : 4 pages statiques publiques passent de /slug à /slug.html (cohérence sitemap ↔ canonical, plus de hop inutile).
+- Test régression : tests/legal-canonical-sitemap.test.cjs mis à jour pour attendre .html.
+- Gate de ship : build exit 0, bundle 208.1/210 Ko gzip, seo-sitemap-check 404s=0 (était 6 sur MQ+GP).
+- Prix, paiement, checkout, emails : non touchés. Zone libre, non money-path, non réservée.
+
+---
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O12 : même rail mort en mode contrôle — contrôles migrés (lazy), pill z710 masquée, stub mort supprimé (PR #1650, empilée sur #1649)
 
 ### MÊME CAUSE RACINE QUE H6, SURFACE CONTRÔLE

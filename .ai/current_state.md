@@ -1,3 +1,46 @@
+## 2026-12-08 (UTC) · Agent: seo_agent (OpenCode) · Fix sitemap 404 pages légales MQ/GP (branche agent/seo/sitemap-legal-html-20261208, PR #1702)
+
+### Travail effectué
+- **Résumé 1 ligne** : fix SEO sitemap 404 — pages légales MQ/GP passent en .html avec canonicals alignés.
+- **Détails** :
+  - vite.config.js : 4 entrées sitemap passent de /slug à /slug.html (mentions-legales, confidentialite, cgv, remboursement).
+  - public/mentions-legales.html, public/confidentialite.html, public/cgv.html, public/remboursement.html : canonicals alignés sur .html.
+  - tests/legal-canonical-sitemap.test.cjs : attendu mis à jour .html.
+  - Gate de ship : build exit 0, bundle 208.1/210 Ko, seo-sitemap-check 404s=0 (était 6 sur MQ+GP), test régression 24/24 OK.
+
+### Fichiers modifiés
+- `vite.config.js` — sitemap entrées .html (lignes ~1192-1195)
+- `public/mentions-legales.html` — canonical .html
+- `public/confidentialite.html` — canonical .html
+- `public/cgv.html` — canonical .html
+- `public/remboursement.html` — canonical .html
+- `tests/legal-canonical-sitemap.test.cjs` — attendu .html
+- `.ai/current_state.md`, `.ai/changelog.md` — mise à jour du handoff
+
+### Tests réalisés
+- [x] npm run build → exit 0
+- [x] check-bundle-budget → 208.1 Ko ≤ 210 Ko gzip
+- [x] seo-sitemap-check.cjs → sitemapUrls404Count = 0 (était 6)
+- [x] tests/legal-canonical-sitemap.test.cjs → 24/24 OK
+- [x] npx esbuild vite.config.js + test.cjs → syntax OK
+- [ ] php -l → n/a (aucun .php touché)
+- [ ] ux-smoke → n/a (modification SEO uniquement, pas d'impact funnel UI)
+- [ ] Preuve en production (post-deploy) : curl sitemap XML après merge
+
+### Problèmes restants
+- [ ] Preuve en direct sur sitemap-martinique.xml / sitemap-guadeloupe.xml après déploiement
+
+### Prochaine action recommandée
+1. Créer PR sur main, merge si CI vert, déployer — Rôle : release_agent
+2. Vérifier sitemap XML en production
+
+### Branche / PR
+- Branche : `agent/seo/sitemap-legal-html-20261208`
+- PR : #1702 (base main)
+- Commit head : e966c8d43
+
+---
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O12 : même rail mort en mode CONTRÔLE — contrôles migrés en lazy, pill z710 masquée, stub mort supprimé (PR #1650, empilée sur #1649)
 
 ### Travail effectué
