@@ -22,7 +22,7 @@ const payload = {
   stale: false,
 };
 const stale = PDV.checkSatelliteFreshness(payload, now);
-check(stale.status === 'NOT_VERIFIED', 'âge hors SLA en cadence structurelle (PENDING, aucun libellé échu) → NOT_VERIFIED, pas FAILED');
+check(stale.status === 'FAILED', 'âge hors SLA en cadence structurelle (PENDING, aucun libellé échu) → FAILED (SLA réel reporté, jamais masqué), non bloquant au stade domaine car cause STRUCTURAL_CADENCE');
 check(stale.ageMinutes === 2193, 'satellite age is recomputed in exact ms from erddapTimestamp (floor diagnostic), not the frozen rounded dataAgeMinutes field');
 check(stale.cadenceCause === 'STRUCTURAL_CADENCE', 'cause de dépassement nommée : STRUCTURAL_CADENCE');
 check(/périmée/.test(stale.detail), 'stale observation reports an explicit reason');
@@ -38,7 +38,7 @@ const boundary = PDV.checkSatelliteFreshness({
   ...payload,
   erddapTimestamp: '2026-10-25T12:33:49.000Z',
 }, now);
-check(boundary.status === 'NOT_VERIFIED', '36h observation hors SLA en PENDING (libellé non encore échu) → NOT_VERIFIED');
+check(boundary.status === 'FAILED', '36h observation hors SLA en PENDING (libellé non encore échu) → FAILED (SLA réel reporté, jamais masqué), non bloquant au stade domaine car cause STRUCTURAL_CADENCE');
 check(boundary.ageMinutes === 2160, 'satellite age recomputed at 36h floor');
 check(boundary.cadenceCause === 'STRUCTURAL_CADENCE', 'cause nommée STRUCTURAL_CADENCE pour âge structurel');
 check(boundary.detail.includes('> 900min') && !boundary.detail.includes('>= 900min'), 'post-deploy freshness reports the exact-ms boundary (900min exact is fresh, strictly greater fails)');
@@ -62,7 +62,7 @@ check(PDV.checkSatelliteFreshness(atAgeMs(899 * 60000 + 59999), boundaryNow).sta
 const exact900 = PDV.checkSatelliteFreshness(atAgeMs(900 * 60000), boundaryNow);
 check(exact900.status === 'VERIFIED' && exact900.ageMinutes === 900, 'exactly 900min is within the operational SLA (exact-ms decision, not rounded >=)');
 const over900 = PDV.checkSatelliteFreshness(atAgeMs(900 * 60000 + 1), boundaryNow);
-check(over900.status === 'NOT_VERIFIED' && over900.ageMinutes === 900, '900min + 1ms hors SLA mais cadence ON_CADENCE → NOT_VERIFIED (pas FAILED)');
+check(over900.status === 'FAILED' && over900.ageMinutes === 900, '900min + 1ms hors SLA mais cadence ON_CADENCE → FAILED (SLA réel reporté, jamais masqué), non bloquant car cause STRUCTURAL_CADENCE');
 check(over900.cadenceCause === 'STRUCTURAL_CADENCE', 'cause nommée STRUCTURAL_CADENCE pour 900min+1ms en cadence');
 // Marqueur public stale (2160 min) : indépendant, inchangé.
 check(satelliteFreshness(new Date(boundaryNow - 2159 * 60000).toISOString(), boundaryNow).stale === false, '2159min is not publicly stale');

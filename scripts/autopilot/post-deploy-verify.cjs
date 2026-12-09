@@ -34,7 +34,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { compareHtmlFingerprint } = require('./html-integrity.cjs');
-const { SAT_STALE_HOURS, OPERATIONAL_SLA_MINUTES, operationalSatelliteFreshness } = require('../lib/satellite-freshness.cjs');
+const { SAT_STALE_HOURS, OPERATIONAL_SLA_MINUTES, satelliteFreshness, operationalSatelliteFreshness } = require('../lib/satellite-freshness.cjs');
 const { evaluatePublicationCadence, isStructuralCadence, PUBLICATION_DEADLINE_MINUTES } = require('../lib/publication-cadence.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -176,9 +176,12 @@ function checkSatelliteFreshness(payload, now = Date.now()) {
   const cadence = evaluatePublicationCadence(payload.erddapTimestamp, now);
   if (cadence.ok && isStructuralCadence(cadence.status)) {
     // Âge structurel (source 1×/jour, dernière publication prouvée en ligne) :
-    // pas un échec de déploiement, juste une fraîcheur non prouvée à cet instant.
+    // le SLA 900 min est VRAIMENT dépassé → statut FAILED conservé dans le rapport
+    // (jamais relevé ni masqué). Ce n'est PAS un incident de déploiement :
+    // classifyDomainStage exclut satellite_freshness du blocage quand
+    // satelliteCause === STRUCTURAL_CADENCE.
     return {
-      status: 'NOT_VERIFIED',
+      status: 'FAILED',
       ageMinutes: operational.ageMinutes,
       detail: `observation satellite périmée hors SLA operationnel (${operational.ageMinutes}min > ${limitMinutes}min) — cause STRUCTURAL_CADENCE (dernière publication attendue ${cadence.latestDueLabel || 'n/a'}, deadline +${cadence.deadlineMinutes || PUBLICATION_DEADLINE_MINUTES}min)`,
       cadence: cadence.status,
