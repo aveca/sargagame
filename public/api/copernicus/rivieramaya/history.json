@@ -2850,8 +2850,8 @@
         },
         {
           "id": "rm003",
-          "afai": 0.17,
-          "status": "moderate"
+          "afai": 0.09,
+          "status": "clean"
         },
         {
           "id": "rm004",
@@ -2860,7 +2860,7 @@
         },
         {
           "id": "rm005",
-          "afai": 0.11,
+          "afai": 0.1,
           "status": "clean"
         },
         {
@@ -2890,13 +2890,13 @@
         },
         {
           "id": "rm011",
-          "afai": 0.15,
-          "status": "moderate"
+          "afai": 0.14,
+          "status": "clean"
         },
         {
           "id": "rm012",
-          "afai": 0.17,
-          "status": "moderate"
+          "afai": 0.09,
+          "status": "clean"
         },
         {
           "id": "rm013",
@@ -2930,8 +2930,8 @@
         },
         {
           "id": "rm019",
-          "afai": 0.15,
-          "status": "moderate"
+          "afai": 0.07,
+          "status": "clean"
         },
         {
           "id": "rm020",
@@ -3431,6 +3431,13 @@
       "from": "clean",
       "to": "moderate",
       "afai": 0.15
+    },
+    {
+      "date": "2026-12-09",
+      "beach": "rm011",
+      "from": "moderate",
+      "to": "clean",
+      "afai": 0.14
     }
   ]
 }
