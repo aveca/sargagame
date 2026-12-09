@@ -336,7 +336,8 @@ async function main() {
     eq(out.status, 200, 'A11 redirect hors flotte : création acceptée')
     t(String(out.json.checkoutUrl).startsWith('https://www.mollie.com/'), 'A11 redirect hors flotte : le client part chez Mollie')
     t(!String(out.json.checkoutUrl).includes('evil.example.com'), 'A11 redirect hors flotte : aucune redirection vers evil.example.com')
-    t(![...kv.store.keys()].some((k) => k.startsWith('mol_return_')), 'A11 redirect hors flotte : aucun retour Mollie enregistré')
+    t([...kv.store.keys()].some((k) => k.startsWith('mol_return_')), 'A11 redirect hors flotte : le retour serveur est enregistre sous SA reference')
+    t(![...kv.store.entries()].some(([k, v]) => k.startsWith('mol_return_') && String(v).includes('evil')), 'A11 redirect hors flotte : la reference stockee ne contient rien du client')
   }
 
   // A12 � métadonnées client forgées : la classification reste serveur.

@@ -37,4 +37,16 @@ for (const [name, blk] of [['create_payment', createPayment], ['create_subscript
 check(/metadata\?\.email/.test(src) && /metadata\?\.pass/.test(src), 'webhook Mollie lit metadata.email/pass');
 check(/fulfillPaidPayment\(env, payment/.test(src), 'webhook Mollie appelle fulfillPaidPayment');
 
+// 4. Unite monetaire : jamais de facteur 100.
+check(createPayment.includes('value: Number(offer.amount).toFixed(2)'), 'create_payment : montant en euros formate');
+check(!createPayment.includes('offer.amount / 100'), 'create_payment : aucun /100 sur un montant deja en euros');
+check(createSub.includes('value: Number(plan.amount).toFixed(2)'), 'create_subscription : B2B_PLANS en euros');
+check(!createSub.includes('plan.amount) / 100'), 'create_subscription : aucun /100 (0,79 EUR impossible)');
+
+// 5. Contrat de retour : reference serveur associee au paiement en KV, URL avec ref.
+check(createPayment.includes('const returnRef = crypto.randomUUID()'), 'create_payment : reference de retour cote serveur');
+check(createPayment.includes('redirectUrl: `https://${host}/api/mollie-return?ref=${returnRef}`'), 'create_payment : URL de retour porte ref');
+check(createPayment.includes('mol_return_${returnRef}') && createPayment.includes('expirationTtl'), 'create_payment : KV mol_return_<ref> ecrit avec expiration');
+check(src.includes('kv(env).get(`mol_return_${ref}`)'), 'le handler de retour relit la reference depuis KV');
+
 console.log(`MOLLIE_CHECKOUT_ROUTING_TESTS PASS (${n} assertions)`);

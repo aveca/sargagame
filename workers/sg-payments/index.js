@@ -1779,15 +1779,20 @@ async function handleMollie(request, env) {
       if (!apiKey) {
         return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_mollie_key" }), { status: 503, headers: h });
       }
+      // Contrat de retour : /api/mollie-return lit ?ref= puis KV mol_return_<ref>.
+      // La reference est generee et associee au paiement cote SERVEUR (jamais au
+      // seul parametre d'URL) ; l'entree expire avec la duree de vie du paiement.
+      const returnRef = crypto.randomUUID();
       const molliePayload = {
         amount: { value: Number(offer.amount).toFixed(2), currency: String(offer.currency || "EUR").toUpperCase() },
         description: `Sargasses ${pass}`,
-        redirectUrl: `https://${host}/api/mollie-return`,
+        redirectUrl: `https://${host}/api/mollie-return?ref=${returnRef}`,
         webhookUrl: `https://${host}/api/mollie-webhook`,
         metadata: { email: normalizedEmail, pass, days: offer.days },
         locale: "fr_FR"
       };
       const payment = await mollieReq("POST", "v2/payments", apiKey, molliePayload);
+      try { await kv(env).put(`mol_return_${returnRef}`, JSON.stringify({ paymentId: payment.id }), { expirationTtl: 86400 }) } catch (_) {}
       const mollieCheckoutUrl = payment && payment._links && payment._links.checkout ? payment._links.checkout.href : null;
       if (!mollieCheckoutUrl) {
         return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_checkout_url" }), { status: 503, headers: h });
@@ -1814,7 +1819,9 @@ async function handleMollie(request, env) {
         return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_mollie_key" }), { status: 503, headers: h });
       }
       const subPayload = {
-        amount: { value: (Number(plan.amount) / 100).toFixed(2), currency: String(plan.currency || "EUR").toUpperCase() },
+        // B2B_PLANS.amount est en EUROS (ex. 79 = 79 €) : Mollie attend une
+        // chaine decimale en euros, jamais des centimes. Un /100 donnerait 0,79 €.
+        amount: { value: Number(plan.amount).toFixed(2), currency: String(plan.currency || "EUR").toUpperCase() },
         description: `Sargasses ${planKey}`,
         redirectUrl: `https://${host}/api/mollie-return`,
         webhookUrl: `https://${host}/api/mollie-webhook`,
