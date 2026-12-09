@@ -1,0 +1,137 @@
+/**
+ * PremiumBanner — bannière premium PERSISTANTE (visiteurs non-premium, toutes
+ * les surfaces de l'app).
+ *
+ * POURQUOI (preuve funnel LIVE, relevé 2026-12-02 — cf. tests/unit/
+ * paywall-stale-answer.test.cjs) :
+ *   1 907 ouvertures du paywall → 27 clics CTA (1,42 %). Les entrées sont
+ *   CONTEXTUELLES (bandeau carte en retard, fiches, whisper…) : un visiteur qui
+ *   erre sur l'app sans rencontrer de garde n'a AUCUNE offre visible. Le seul
+ *   patron déjà prouvé dans le produit — une offre toujours présente sur une
+ *   surface — est la bannière carte `map_stale_offer` : 640 des 1 907 ouvertures
+ *   (33 %) depuis UN point d'entrée. Cette bannière generalise ce patron à
+ *   toutes les surfaces, pour les non-premium.
+ *
+ * CE QU'ELLE NE FAIT PAS (interdictions produit) :
+ *   • ZÉRO prix, ZÉRO montant, ZÉRO durée facturable : les prix vivent UNIQUEMENT
+ *     dans PremiumModal/PassOffer (miroir src/lib/pricing.js ↔ serveur). Une
+ *     bannière qui annonce « à partir de X » mentirait sur au moins une région
+ *     (MQ/GP : mensuel 4,99 € < pass 7 j 7,99 €) → verrouillé par le test unitaire.
+ *   • ZÉRO logique paiement/checkout : la SEULE porte est onPremium(src), la
+ *     porte canonique de l'app (openPremium dans Sargasses_PROD.jsx) — même
+ *     tracking, même funnel que les autres entrées.
+ *   • ZÉRO import : composant autonome (0 octet de dépendance ajoutée, pas même
+ *     pricing.js — le chemin critique eager reste sous le budget 210 Ko).
+ *
+ * MESURE : chaque impression/CTA/dismiss est tracké avec src="banner_persistent"
+ * → l'entrée est lisible dans les MÊmes logs funnel que `map_stale_offer`.
+ *
+ * ROLLBACK : ?pbanner=0 (render null immédiat, aucun effet). Dismiss utilisateur :
+ * clé localStorage `sg_premium_banner_until` (TTL 7 jours) — persistant, jamais
+ * collant : un non-premium qui ferme la bannière ne la subit pas pendant 7 jours.
+ *
+ * Géométrie : bandeau fixe bas-gauche, colonne de FAB droits laissée libre
+ * (right:70). bottom:118px dégage le dock (18px), l'indice de tap éphémère
+ * (84→115px, 2,4 s une fois par session) et les barres transitoires. Le parent
+ * passe `blocked` (paywall, surfaces plein écran, fiche, referral) car la
+ * bannière doit CÉDER la place, jamais empiler.
+ */
+import React,{useState,useEffect}from"react"
+
+// Rollback immédiat, sans état : ?pbanner=0.
+const BANNER_OFF=(()=>{try{return /[?&]pbanner=0/.test(window.location.search)}catch(_){return false}})()
+// Dismiss persistant — TTL 7 jours (ms).
+const LS_UNTIL="sg_premium_banner_until"
+const TTL_MS=7*24*3600*1000
+const SRC="banner_persistent"
+const INK="#0d0b14"
+const PAPER="#FDF6E3"
+const GOLD="#ffd23f"
+const FONT="'Bricolage Grotesque',system-ui,sans-serif"
+
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(_){return null}}
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}}
+function _t(lang,fr,en,es){return lang==="es"?es:lang==="en"?en:fr}
+
+export default function PremiumBanner({lang,isPremium=false,blocked=false,onPremium,track}){
+  const[visible,setVisible]=useState(()=>{
+    if(BANNER_OFF||isPremium)return false
+    const until=parseInt(lsGet(LS_UNTIL)||"0",10)
+    return !(until>Date.now())
+  })
+  // Impression = la bannière RÉELLEMENT visible (jamais pendant un `blocked`).
+  useEffect(()=>{
+    if(!visible||blocked)return
+    try{track&&track("sg_premium_banner_view",{src:SRC})}catch(_){}
+  },[visible,blocked])
+
+  if(BANNER_OFF||isPremium||blocked||!visible)return null
+
+  const dismiss=()=>{
+    lsSet(LS_UNTIL,String(Date.now()+TTL_MS))
+    setVisible(false)
+    try{track&&track("sg_premium_banner_dismiss",{src:SRC})}catch(_){}
+  }
+  const cta=()=>{
+    try{track&&track("sg_premium_banner_cta",{src:SRC})}catch(_){}
+    onPremium&&onPremium(SRC) // porte canonique → openPremium(src) (tracking funnel inchangé)
+  }
+
+  return(
+    <div data-testid="premium-banner" role="status" aria-live="polite"
+      aria-label={_t(lang,"Offre premium","Premium offer","Oferta premium")}
+      style={{
+        position:"fixed",left:10,right:70,
+        bottom:"calc(118px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))",
+        marginLeft:"auto",marginRight:"auto",maxWidth:460,boxSizing:"border-box",
+        zIndex:1040, // sous les fiches (1050) et modales, au-dessus du monde (1005) et du FAB chat (1030)
+        background:PAPER,color:INK,
+        border:`2.5px solid ${INK}`,borderRadius:14,boxShadow:`3px 3px 0 ${INK}`,
+        padding:"11px 54px 11px 12px", // droite : place pour le ✕ (44px à right:5)
+        display:"flex",alignItems:"center",gap:10,
+        animation:"slideUp .4s ease",
+      }}>
+      {/* Badge Veilleur (étoile — même glyphe que le dock « ✦ Veilleur ») */}
+      <span aria-hidden="true" style={{
+        flex:"0 0 auto",width:28,height:28,borderRadius:"50%",
+        background:"linear-gradient(180deg,#FFE47A,#FFC72C)",border:`2px solid ${INK}`,
+        display:"flex",alignItems:"center",justifyContent:"center",
+        fontSize:13,fontWeight:800,color:INK,
+      }}>✦</span>
+      <div style={{flex:1,minWidth:0}}>
+        <div style={{
+          font:`800 12.5px/1.25 ${FONT}`,color:INK,
+          overflow:"hidden",textOverflow:"ellipsis",display:"-webkit-box",
+          WebkitLineClamp:2,WebkitBoxOrient:"vertical",
+        }}>
+          {_t(lang,"Le Veilleur voit 7 jours d'avance","The Watcher sees 7 days ahead","El Vigía ve 7 días por delante")}
+        </div>
+        <div style={{
+          marginTop:2,font:`700 10.5px/1.3 ${FONT}`,color:"#5b5566",
+          overflow:"hidden",textOverflow:"ellipsis",display:"-webkit-box",
+          WebkitLineClamp:2,WebkitBoxOrient:"vertical",
+        }}>
+          {_t(lang,"Prévisions 7 jours et alertes personnalisées.","7-day forecasts and personal alerts.","Pronósticos de 7 días y alertas personalizadas.")}
+        </div>
+      </div>
+      <button type="button" data-testid="premium-banner-cta" onClick={cta}
+        style={{
+          flex:"0 0 auto",display:"inline-flex",alignItems:"center",gap:6,
+          minHeight:44,padding:"10px 13px",boxSizing:"border-box",
+          background:GOLD,color:INK,border:`2.5px solid ${INK}`,borderRadius:10,
+          boxShadow:`2px 2px 0 ${INK}`,cursor:"pointer",touchAction:"manipulation",
+          font:`800 12px/1 ${FONT}`,
+        }}>
+        {_t(lang,"Voir l'offre","See the offer","Ver la oferta")} <span aria-hidden="true">→</span>
+      </button>
+      <button type="button" data-testid="premium-banner-dismiss" onClick={dismiss}
+        aria-label={_t(lang,"Fermer la bannière premium","Close the premium banner","Cerrar el banner premium")}
+        style={{
+          position:"absolute",top:5,right:5,width:44,height:44,borderRadius:10,
+          background:"rgba(13,11,20,.06)",border:"1.5px solid rgba(13,11,20,.18)",
+          color:INK,fontSize:15,lineHeight:1,cursor:"pointer",touchAction:"manipulation",
+          display:"flex",alignItems:"center",justifyContent:"center",padding:0,
+        }}>✕</button>
+    </div>
+  )
+}

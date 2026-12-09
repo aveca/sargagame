@@ -229,6 +229,14 @@ const POSTE_OFF=(()=>{try{return /[?&]poste=0/.test(window.location.search)}catc
 // (fin du re-prompt à chaque clic) + gère les notifications (fin de la cloche Header inerte).
 // Rollback ?account=0 → retombe sur le toast/prompt d'avant + cloche toujours visible.
 const LazyAccountSheet=lazyWithRetry(()=>import("./AccountSheet"))
+// BANNIÈRE PREMIUM PERSISTANTE — offre toujours visible pour les non-premium, sur
+// TOUTES les surfaces (backlog P0 fondateur). Patron déjà prouvé dans le produit :
+// `map_stale_offer` = 640 des 1 907 ouvertures de paywall depuis UNE entrée
+// (funnel LIVE 2026-12-02). Lazy = ZÉRO octet sur le chemin critique eager ;
+// seule porte = openPremium("banner_persistent") (même tracking funnel que les
+// autres entrées) ; ZÉRO prix inventé (les prix restent dans PremiumModal).
+// Rollback : ?pbanner=0 (géré dans le composant).
+const LazyPremiumBanner=lazyWithRetry(()=>import("./PremiumBanner.jsx"))
 const ACCOUNT_OFF=(()=>{try{return /[?&]account=0/.test(window.location.search)}catch(_){return false}})()
 // CleanList — /plages-sans-sargasses/ A/B `clean_list` (port proto-planb-clean-nearby)
 const LazyCleanList=lazyWithRetry(()=>import("./CleanList"))
@@ -15313,6 +15321,18 @@ export default function App(){
               cursor:"pointer",fontSize:16,marginLeft:8}}>✕</button>
           </div>
         )}
+
+        {/* BANNIÈRE PREMIUM PERSISTANTE — offre always-on pour les non-premium
+            (mission backlog P0). `blocked` = elle CÈDE la place, jamais elle
+            n'empile : paywall/capture-gate (modales), surfaces plein écran
+            (hero/landing/onboarding/welcome/journal), fiche ouverte (sheet /
+            monde comic / plongée / WorldFeed) et la bannière referral
+            (transitoire, 8 s — priorité au contexte). */}
+        <ErrBound fallback={null}><Suspense fallback={null}>
+          <LazyPremiumBanner lang={lang} isPremium={isPremium}
+            blocked={showPremium||showCaptureGate||showOnboarding||showHero||showPrevLanding||showWelcome||showWorld||showStation||!!diveBeach||!!comicBeach||!!selectedBeach||!!whatsNew||showReferralBanner}
+            onPremium={openPremium} track={track}/>
+        </Suspense></ErrBound>
 
         {/* PREMIUM WELCOME TOAST */}
         {/* Onboarding payant guidé (A/B pw_onboard) — remplace le toast. Lazy sous Suspense+ErrBound,
