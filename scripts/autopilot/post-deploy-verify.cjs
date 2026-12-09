@@ -35,6 +35,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { compareHtmlFingerprint } = require('./html-integrity.cjs');
 const { SAT_STALE_HOURS, OPERATIONAL_SLA_MINUTES, operationalSatelliteFreshness } = require('../lib/satellite-freshness.cjs');
+const { evaluatePublicationCadence, isStructuralCadence, PUBLICATION_DEADLINE_MINUTES } = require('../lib/publication-cadence.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -159,20 +160,39 @@ function checkSatelliteFreshness(payload, now = Date.now()) {
   // stale (SAT_STALE_HOURS = 2160 min) reste inchangé et indépendant.
   const operational = operationalSatelliteFreshness(payload, now);
   const limitMinutes = OPERATIONAL_SLA_MINUTES;
-  if (!operational.fresh) {
-    if (!Number.isFinite(operational.ageMinutes)) {
-      return { status: 'FAILED', ageMinutes: null, detail: 'erddapTimestamp satellite absent/invalide/futur' };
-    }
+  if (operational.fresh) {
     return {
-      status: 'FAILED',
+      status: 'VERIFIED',
       ageMinutes: operational.ageMinutes,
-      detail: `observation satellite périmée hors SLA operationnel (${operational.ageMinutes}min > ${limitMinutes}min)`,
+      detail: `âge satellite ${operational.ageMinutes}min (seuil operationnel ${limitMinutes}min)`,
     };
   }
+
+  // Observation hors SLA : nommer la cause avant de décider.
+  if (!Number.isFinite(operational.ageMinutes)) {
+    return { status: 'FAILED', ageMinutes: null, detail: 'erddapTimestamp satellite absent/invalide/futur' };
+  }
+
+  const cadence = evaluatePublicationCadence(payload.erddapTimestamp, now);
+  if (cadence.ok && isStructuralCadence(cadence.status)) {
+    // Âge structurel (source 1×/jour, dernière publication prouvée en ligne) :
+    // pas un échec de déploiement, juste une fraîcheur non prouvée à cet instant.
+    return {
+      status: 'NOT_VERIFIED',
+      ageMinutes: operational.ageMinutes,
+      detail: `observation satellite périmée hors SLA operationnel (${operational.ageMinutes}min > ${limitMinutes}min) — cause STRUCTURAL_CADENCE (dernière publication attendue ${cadence.latestDueLabel || 'n/a'}, deadline +${cadence.deadlineMinutes || PUBLICATION_DEADLINE_MINUTES}min)`,
+      cadence: cadence.status,
+      cadenceCause: 'STRUCTURAL_CADENCE',
+    };
+  }
+
+  // Publication réellement manquée après la deadline 08:00Z ou cause indéterminable : fail-closed.
   return {
-    status: 'VERIFIED',
+    status: 'FAILED',
     ageMinutes: operational.ageMinutes,
-    detail: `âge satellite ${operational.ageMinutes}min (seuil operationnel ${limitMinutes}min)`,
+    detail: `observation satellite périmée hors SLA operationnel (${operational.ageMinutes}min > ${limitMinutes}min) — cause ${cadence.ok ? cadence.status : cadence.reason}`,
+    cadence: cadence.ok ? cadence.status : null,
+    cadenceCause: cadence.ok ? cadence.status : 'UNVERIFIED_CAUSE',
   };
 }
 
