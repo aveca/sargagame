@@ -2362,7 +2362,9 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
              }
            }catch(_){}
          }
-         if(!r.ok||d.error||(!d.paymentId&&!d.subscriptionId)){
+         // Une redirection de caisse (checkoutUrl) est une reponse VALIDE meme
+         // sans paymentId : Mollie heberge le paiement et gere 3DS de son cote.
+         if(!r.ok||d.error||(!d.paymentId&&!d.subscriptionId&&!d.checkoutUrl)){
            const errMsg=d.error||""
            let userMsg
            if(/Unauthorized|Invalid Authorization|api_key/i.test(errMsg)){
