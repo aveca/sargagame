@@ -169,6 +169,13 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // des deep-links (?paywall=1 → URL nue), sinon le rollback ?passui=0 serait
   // lu APRÈS nettoyage et donc ignoré sans trace.
   const passUIV2=(()=>{try{const q=SG_QS();return !/[?&]passui=0(?:&|$)/.test(q)}catch(_){return true}})()
+  // SARG-PAYWALL-SIMPLIFY-20261209 : une seule offre en avant ; les autres
+  // durées sont REPLIÉES par défaut (moins de choix paralysant au moment
+  // d'acheter). Aucun prix, CTA, tracking ni checkout modifié : les cartes
+  // repliées se rendent à l'identique quand on les ouvre.
+  // Rollback : ?passmore=1 rouvre tout (ancien affichage) ; ?passui=0 = V1.
+  const otherPassKeys=PASS_KEYS.filter(k=>k!==featuredKey)
+  const [showOtherPasses,setShowOtherPasses]=useState(()=>{try{return /[?&]passmore=1(?:&|$)/.test(SG_QS())}catch(_){return false}})
   // ── Réponse honnête « observation en retard » (SG-CRO-PAYWALL-003) ─────────
   // Le modal s'ouvre AUSSI depuis la carte monde quand l'observation satellite
   // est en retard (source `map_stale_offer` — mesure live 2026-12-02 : 640
@@ -451,6 +458,9 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               <div style={{ marginTop: 10 }}>{React.cloneElement(cta, { style: { ...cta.props.style, width: "100%" } })}</div>
             </div>
           )
+          // Simplification : les durées secondaires restent repliées tant que
+          // l'utilisateur ne demande pas à les voir (mêmes cartes, mêmes prix).
+          if (!showOtherPasses) return null
           return (
             <div key={key} data-pass={key} style={{
               display: "flex", alignItems: "center", gap: 11, borderRadius: 15, padding: "11px 12px",
@@ -476,6 +486,15 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
             </div>
           )
         })}
+        {otherPassKeys.length>0&&(
+          <button type="button" onClick={()=>setShowOtherPasses(v=>!v)}
+            aria-expanded={showOtherPasses}
+            style={{cursor:"pointer",fontFamily:"inherit",minHeight:44,background:"transparent",border:"1px dashed rgba(255,255,255,.22)",borderRadius:12,padding:"11px 14px",color:"rgba(234,247,244,.82)",font:"800 13px/1.2 'Bricolage Grotesque',system-ui,sans-serif"}}>
+            {showOtherPasses
+              ? _t(lang,"Réduire les autres durées","Hide the other durations","Ocultar las otras duraciones")
+              : _t(lang,`Autres durées (${otherPassKeys.length})`,`Other durations (${otherPassKeys.length})`,`Otras duraciones (${otherPassKeys.length})`)}
+          </button>
+        )}
       </div>
       {/* Preuve tiers AU-DESSUS de la bande de réassurance : le lien porte le
           moat (honnêteté) et doit être lu au point de doute, pas en footer. */}
