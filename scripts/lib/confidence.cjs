@@ -55,6 +55,10 @@ function satelliteConfidence(method, nearbyPts, offshorePts, dataAgeHours) {
     base = nearbyPts >= 10 ? 80 : nearbyPts >= 5 ? 72 : 62
   } else if (method.startsWith('offshore-only')) {
     base = offshorePts >= 10 ? 55 : offshorePts >= 5 ? 48 : 40
+  } else if (method.startsWith('shore')) {
+    // Les pixels shore (0-10km, échouage réel) comptent comme du nearby :
+    // plus proches du rivage = plus fiables que l'offshore lointain.
+    base = nearbyPts >= 10 ? 80 : nearbyPts >= 5 ? 72 : 62
   } else {
     base = 8
   }
