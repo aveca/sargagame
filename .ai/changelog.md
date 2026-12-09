@@ -1,5 +1,15 @@
 ﻿
-## 2026-10-27 - coding_agent (OpenCode) · branche agent/coding/p0-first-screen-chat · commit abc721593
+## 2026-12-08 - seo_agent (OpenCode) · branche agent/seo/sitemap-legal-html-20261208
+
+**Fix SEO sitemap 404 : pages légales MQ/GP en .html (canonicals alignés).**
+
+- Sitemap : 4 URLs légales passent de /slug à /slug.html dans vite.config.js pour matcher les fichiers réels sur disque (cgv et remboursement étaient 404 en prod — aucune règle .htaccess sur ces formes ; mentions-legales/confidentialite 301).
+- Canonicals : 4 pages statiques publiques passent de /slug à /slug.html (cohérence sitemap ↔ canonical, plus de hop inutile).
+- Test régression : tests/legal-canonical-sitemap.test.cjs mis à jour pour attendre .html (24 assertions OK).
+- Gate de ship : build exit 0, bundle 208.1/210 Ko gzip, seo-sitemap-check 404s=0 (était 6 sur MQ+GP).
+- Prix, paiement, checkout, emails : non touchés. Zone libre, non money-path, non réservée.
+
+---
 
 **Mission P0 UI/UX premier écran : le chat d'hésitation ne s'occlut plus le premier écran.**
 
