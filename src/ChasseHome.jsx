@@ -8,7 +8,7 @@
  * Trois piliers fun, branchés sur les VRAIES portes de conversion (mêmes
  * hooks que HomeAZ : onOpen / onOpenBeach / onPremium / onShowMap / track) :
  *   1. CARTE DU JOUR — duel « devine le verdict » → flip reveal holographique
- *      → le Veilleur réagit (iris calm/scan/alert) → série 🔥 (streak).
+ *      → le Veilleur réagit (iris calm/scan/alert) → série (streak).
  *   2. MA COLLECTION — chaque plage = une carte TCG (rareté = score), à
  *      collectionner ; taper une carte ouvre la fiche plage (= conversion).
  *   3. PRÉVISIONS 7 JOURS — carte verrouillée → premium (onPremium).
@@ -21,10 +21,14 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback} from "react"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { beachPageUrl } from "./lib/slug-resolver.js"
-import { isSatelliteStale36h, lcDetailFreshnessLabel } from "./lib/format-freshness.mjs"
+import { chasseMapCtaSummary, isSatelliteFresh12h, isSatelliteStale36h, lcDetailFreshnessLabel, lcLastObservationLabel, lcOfferCtaCopy, satelliteAgeHours } from "./lib/format-freshness.mjs"
 import { resolveBeachPhoto } from "./lib/beach-photo.js"
 
 /* ---- persistance locale (série + collection) ---- */
+
+/* ---- helper: rend un picto SVG depuis une chaîne (évite les <svg> JSX inline) ---- */
+const Svg = ({html, cls, ...rest}) => React.createElement('span', {className: cls, dangerouslySetInnerHTML: {__html: html}, ...rest});
+
 const LS_KEY="sg_chasse"
 function todayKey(){ const d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate() }
 function yesterdayKey(){ const d=new Date(Date.now()-864e5); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate() }
@@ -43,16 +47,67 @@ const VERDICT={
   avoid:   {fr:"À ÉVITER",en:"AVOID",es:"EVITAR", st:"bad", mood:"alert", no:{fr:"BERK!",en:"YUCK!",es:"PUAJ!"}}
 }
 function vof(status){ return VERDICT[status]||VERDICT.clean }
+
+/* Pictos SVG inline (strings → dangerouslySetInnerHTML, pas de <svg> JSX dans {}) */
+const SVG_WARN='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+const SVG_MOD='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M11 4h2a4 4 0 0 1 4 4v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a4 4 0 0 1 4-4z"/></svg>';
+const SVG_BABY='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M15 13V6a3 3 0 1 0-6 0v7a2 2 0 0 1 2 2h2a2 2 0 0 1 2-2z"/><circle cx="12" cy="8" r="2"/></svg>';
+const SVG_COMMUNE='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;marginRight:4"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0"/><circle cx="12" cy="10" r="3"/></svg>';
+const SVG_DOT='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3"/></svg>';
+const SVG_FAV='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;marginRight:4"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
+const SVG_FAV_DIM='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;marginRight:4"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" stroke="currentColor" stroke-opacity=".4"/></svg>';
+const SVG_ALERT='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M6 16.5v-5a6 6 0 0 1 12 0v5l1.6 2.2H4.4z"/><path d="M10 21a2.2 2.2 0 0 0 4 0" stroke="#FFC72C"/></svg>';
+const SVG_ALERT_DEFAULT='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9"/><path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m9 9H3m9 9h12"/></svg>';
+const SVG_BADGE='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 3l7 2.6v5.7c0 4.6-3 7.7-7 9.7-4-2-7-5.1-7-9.7V5.6z"/><path d="M8.8 11.8l2.3 2.3 4.1-4.4" stroke="#FFC72C"/></svg>';
+const SVG_LADDER='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="2.6" y="13.2" width="18.8" height="6" rx="1.3" transform="rotate(-24 12 16.2)"/><path d="M8.2 14.6l1.1 1.9M11.8 13l1.1 1.9M15.4 11.4l1.1 1.9" stroke="#FFC72C"/></svg>';
+const SVG_STAR='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;marginLeft:2"><path d="M13 3L6 13.5h5L10.5 21 18 10.5h-5z"/></svg>';
+const SVG_STAR_SM='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;marginRight:4"><path d="M13 3L6 13.5h5L10.5 21 18 10.5h-5z"/></svg>';
+const SVG_CHECK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+const SVG_WIND='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
+const SVG_CHECK_SM='<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const SVG_GOMAP='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M9 4.5L4 6.5v13l5-2 6 2 5-2v-13l-5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg>';
+
+/* — glyphes UI restants (remplacement des emoji/symboles OS, même style ink) — */
+const SVG_CLOSE='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const SVG_HOTEL='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M4 20V9l8-5 8 5v11"/><path d="M2 20h20"/><path d="M9.5 20v-5.5h5V20"/><path d="M9.5 11h1M13.5 11h1"/></svg>';
+const SVG_SHARE='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M4 11v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9"/><path d="M12 15V3"/><path d="M7.5 7.5L12 3l4.5 4.5"/></svg>';
+const SVG_GIFT='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="3" y="8.5" width="18" height="12" rx="1.5"/><path d="M3 13h18M12 8.5V20.5"/><path d="M12 8.5S10.5 3.5 8 4.2C5.8 4.8 6.2 8.5 8.6 8.5z"/><path d="M12 8.5s1.5-5 4-4.3c2.2.6 1.8 4.6-.6 4.6z"/></svg>';
+const SVG_NOSE='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M14.5 3.5c-2.6 0-4.5 2-4.5 4.5 0 1.3.4 2.4 1 3.6.8 1.6.3 3.5-1.2 4.6"/><path d="M14.5 3.5c3.6.4 6 3.3 6 6.7 0 2.4-.9 4.4-2.4 6"/><path d="M7.5 15.5c-1.4 1.2-1.8 3-1.2 4.5"/><path d="M13.8 15.8c.6 1.4.4 2.9-.6 4.2"/></svg>';
+const SVG_USER='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="7.5" r="3.8"/><path d="M4.5 21c0-4.1 3.4-7 7.5-7s7.5 2.9 7.5 7"/></svg>';
+/* mêmes pictos, taille du bouton rond 44px (parité cloche SVG_ALERT 18px) */
+const SVG_STAR_BTN='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M13 3L6 13.5h5L10.5 21 18 10.5h-5z"/></svg>';
+const SVG_USER_BTN='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="7.5" r="3.8"/><path d="M4.5 21c0-4.1 3.4-7 7.5-7s7.5 2.9 7.5 7"/></svg>';
+const SVG_CARD='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="4" y="3" width="12" height="16" rx="2" transform="rotate(-8 10 11)"/><path d="M17 8.2l3 1.1v10.4l-3-1.1z"/></svg>';
+const SVG_UNLOCK='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 7.3-2.2"/><path d="M12 14.5v2.5"/></svg>';
+const SVG_MICRO='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M8.5 3.5h5l1.6 4.2-1.6 1.6h-5l-1.6-1.6z"/><path d="M10 9.3h2"/><path d="M11 9.3 9.6 16h4.8L12.7 9.3"/><path d="M9.6 16h4.8"/></svg>';
+const SVG_MAIL='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="2.8" y="5.5" width="18.4" height="13" rx="2"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>';
+const SVG_STAR5='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+const SVG_PLUS='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 5v14M5 12h14"/></svg>';
+const SVG_MINUS='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12h14"/></svg>';
+const SVG_STAR_FULL='<svg width="100%" height="100%" viewBox="0 0 24 24" fill="currentColor" style="flex:none;display:block"><path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>';
+const SVG_STAR_EMPTY='<svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="flex:none;display:block"><path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>';
+/* étoiles de rareté : 5 cases (pleines puis vides) rendues en span SVG de taille `sz` */
+function starsHtml(n,sz){
+  n=Math.max(0,Math.min(5,+n||0))
+  if(n<1) return ''
+  let out=''
+  for(let i=0;i<5;i++){ out+='<span aria-hidden="true" style="display:inline-flex;flex:none;width:'+sz+'px;height:'+sz+'px;margin-right:1px;vertical-align:-1px">'+(i<n?SVG_STAR_FULL:SVG_STAR_EMPTY)+'</span>' }
+  return out
+}
+/* glyphe ♥ resté dans une string i18n → picto SVG ink (même position dans le texte) */
+const heartHtml=(s)=>String(s||"").split("♥").join(SVG_FAV)
+
 const MOOD_COL={calm:"#27c46b",scan:"#ffd23f",alert:"#e8322a"}
 
 /* paliers de complétion du Pokédex → titre + skin d'iris du Veilleur */
 const TIERS=[
-  {n:0,  iris:"#7a6cff", fr:"Promeneur",        en:"Stroller",        es:"Paseante"},
+  {n:0,  iris:"#2a9d8f", fr:"Promeneur",        en:"Stroller",        es:"Paseante"},
   {n:5,  iris:"#27c46b", fr:"Apprenti Veilleur",en:"Veilleur Trainee",es:"Aprendiz"},
   {n:12, iris:"#19b3e6", fr:"Éclaireur",        en:"Scout",           es:"Explorador"},
   {n:25, iris:"#ffd23f", fr:"Cartographe",      en:"Cartographer",    es:"Cartógrafo"},
   {n:45, iris:"#ff8a1e", fr:"Maître Veilleur",  en:"Veilleur Master", es:"Maestro"},
-  {n:70, iris:"#ff3da6", fr:"Légende du Lagon", en:"Lagoon Legend",   es:"Leyenda"}
+  {n:70, iris:"#E8A317", fr:"Légende du Lagon", en:"Lagoon Legend",   es:"Leyenda"}
 ]
 function tierOf(count){
   let cur=TIERS[0],nx=null
@@ -65,19 +120,24 @@ function tierOf(count){
 /* rareté dérivée du score (0-100) */
 function rarity(score){
   const s=+score||0
-  if(s>=90) return {cls:"r-leg", lbl:{fr:"LÉGENDAIRE",en:"LEGENDARY",es:"LEGENDARIA"}, stars:"★★★★★"}
-  if(s>=80) return {cls:"r-epic",lbl:{fr:"ÉPIQUE",en:"EPIC",es:"ÉPICA"},           stars:"★★★★☆"}
-  if(s>=65) return {cls:"r-rare",lbl:{fr:"RARE",en:"RARE",es:"RARA"},               stars:"★★★☆☆"}
-  return            {cls:"r-com", lbl:{fr:"COMMUNE",en:"COMMON",es:"COMÚN"},         stars:"★★☆☆☆"}
+  if(s>=90) return {cls:"r-leg", lbl:{fr:"LÉGENDAIRE",en:"LEGENDARY",es:"LEGENDARIA"}, stars:5}
+  if(s>=80) return {cls:"r-epic",lbl:{fr:"ÉPIQUE",en:"EPIC",es:"ÉPICA"},           stars:4}
+  if(s>=65) return {cls:"r-rare",lbl:{fr:"RARE",en:"RARE",es:"RARA"},               stars:3}
+  return            {cls:"r-com", lbl:{fr:"COMMUNE",en:"COMMON",es:"COMÚN"},         stars:2}
 }
 
 /* emoji-type : varie le visuel même entre plages « propres » */
 function typeEmoji(b){
-  if(b.status==="avoid") return "⚠️"
-  if(b.snorkel) return "🐠"
-  if(b.status==="moderate") return "🌬️"
-  if((b.score||0)>=88) return "🌴"
-  return "🌊"
+  const warn="<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><path d=\"M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z\"/><line x1=\"12\" y1=\"9\" x2=\"12\" y2=\"13\"/><line x1=\"12\" y1=\"17\" x2=\"12.01\" y2=\"17\"/></svg>"
+  const wind="<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><path d=\"M5 12h14M12 5l7 7-7 7\"/></svg>"
+  const palm="<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><path d=\"M12 2L3 7l2 6 6-2 6 2 2-6z\"/><path d=\"M3 7l6 6M9 7l6-6M15 7l6 6\"/></svg>"
+  const wave="<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><path d=\"M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9\"/><path d=\"M3 12a9 9 0 0 1 9-9m9 9a9 9 0 0 0 9-9\"/></svg>"
+  const fish="<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><path d=\"M18 12h3l-2 3-2-3h-3a8 8 0 1 0 4 0Z\"/><circle cx=\"16\" cy=\"12\" r=\"1\" fill=\"currentColor\"/></svg>"
+  if(b.status==="avoid") return warn
+  if(b.snorkel) return fish
+  if(b.status==="moderate") return wind
+  if((b.score||0)>=88) return palm
+  return wave
 }
 
 /* n° de carte (depuis l'id : mq016 → 016) */
@@ -87,26 +147,33 @@ function cardNum(b){ const m=b&&b.id&&String(b.id).match(/(\d+)/); return m?m[1]
 function powers(b,lang){
   const _t=(o)=>o[lang]||o.fr
   const out=[]
-  if(b.status==="avoid") out.push(["☠",_t({fr:"Sargasses +++",en:"Sargassum +++",es:"Sargazo +++"})])
-  else if(b.status==="moderate") out.push(["👁",_t({fr:"À surveiller",en:"Watch it",es:"Vigilar"})])
-  if(b.snorkel) out.push(["🤿",_t({fr:"Snorkeling",en:"Snorkeling",es:"Snorkel"})])
-  if(b.kids) out.push(["👶",_t({fr:"Familles",en:"Families",es:"Familias"})])
-  if(b.parking) out.push(["🅿️",_t({fr:"Parking",en:"Parking",es:"Parking"})])
-  if(b.drive!=null&&isFinite(b.drive)) out.push(["🚗",_t({fr:"à "+b.drive+" min",en:b.drive+" min away",es:"a "+b.drive+" min"})])
-  if(!out.length) out.push(["≈",_t({fr:"Eau calme",en:"Calm water",es:"Agua tranquila"})])
+  const skull="<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><circle cx=\"12\" cy=\"9\" r=\"4\"/><path d=\"M6 15a6 6 0 0 1 6 6h0a6 6 0 0 1 6-6h0\"/><line x1=\"10\" y1=\"15\" x2=\"14\" y2=\"15\"/><line x1=\"10\" y1=\"19\" x2=\"14\" y2=\"19\"/></svg>"
+  const eye="<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><path d=\"M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>"
+  const mask="<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><path d=\"M10 20v-6l4-4 4 4v6\"/><circle cx=\"12\" cy=\"16\" r=\"2\"/></svg>"
+  const baby="<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><path d=\"M15 13V6a3 3 0 1 0-6 0v7a2 2 0 0 1 2 2h2a2 2 0 0 1 2-2z\"/><circle cx=\"12\" cy=\"8\" r=\"2\"/></svg>"
+  const parking="<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/></svg>"
+  const car="<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><path d=\"M17 20h-1a2 2 0 0 1-2-2V8a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6a2 2 0 0 1-2 2H3m18 0h-1\"/><circle cx=\"7\" cy=\"20\" r=\"2\"/><circle cx=\"17\" cy=\"20\" r=\"2\"/></svg>"
+  const calm="<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><path d=\"M3 12a9 9 0 0 1 9-9m9 9a9 9 0 0 0 9-9\"/><path d=\"M3 12a5 5 0 0 1 5-5m5 5a5 5 0 0 0 5-5\"/></svg>"
+  if(b.status==="avoid") out.push([skull,_t({fr:"Sargasses +++",en:"Sargassum +++",es:"Sargazo +++"})])
+  else if(b.status==="moderate") out.push([eye,_t({fr:"À surveiller",en:"Watch it",es:"Vigilar"})])
+  if(b.snorkel) out.push([mask,_t({fr:"Snorkeling",en:"Snorkeling",es:"Snorkel"})])
+  if(b.kids) out.push([baby,_t({fr:"Familles",en:"Families",es:"Familias"})])
+  if(b.parking) out.push([parking,_t({fr:"Parking",en:"Parking",es:"Parking"})])
+  if(b.drive!=null&&isFinite(b.drive)) out.push([car,_t({fr:"à "+b.drive+" min",en:b.drive+" min away",es:"a "+b.drive+" min"})])
+  if(!out.length) out.push([calm,_t({fr:"Eau calme",en:"Calm water",es:"Agua tranquila"})])
   return out.slice(0,2)
 }
 
 /* ---- illustration golden-hour (portée de comic-cartes.html, en JSX) ---- */
 function Illu({st,uid,score=0}){
-  const sea = st==="bad" ? "#7a8a4a" : st==="mod" ? "#3a8f86" : "#3e2470"
+  const sea = st==="bad" ? "#8A6D2A" : st==="mod" ? "#1EC8B0" : "#009E8E"
   const gid = "lcg"+uid
   const top = score>=85   /* plages d'exception → oiseaux + soleil franc */
   return (
     <svg viewBox="0 0 200 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#2e1a5e"/><stop offset=".55" stopColor="#6a2f9e"/>
-        <stop offset=".8" stopColor="#ffb267"/><stop offset="1" stopColor="#ff8a3d"/>
+        <stop offset="0" stopColor="#FFC72C"/><stop offset=".55" stopColor="#FFE47A"/>
+        <stop offset=".8" stopColor="#1EC8B0"/><stop offset="1" stopColor="#009E8E"/>
       </linearGradient></defs>
       <rect width="200" height="96" fill={`url(#${gid})`}/>
       <circle cx="150" cy="60" r="26" fill="#ffe08a" opacity=".5"/>
@@ -115,10 +182,10 @@ function Illu({st,uid,score=0}){
         <line x1="10" y1="20" x2="70" y2="17"/><line x1="6" y1="32" x2="56" y2="30"/>
       </g>
       <path d="M0 64 H200 V96 H0 Z" fill={sea}/>
-      <path d="M0 64 q50 -6 100 0 t100 0 V76 H0 Z" fill="#3e2470" opacity=".6"/>
+      <path d="M0 64 q50 -6 100 0 t100 0 V76 H0 Z" fill="#1EC8B0" opacity=".6"/>
       <path d="M0 84 Q100 78 200 86 V96 H0 Z" fill="#f3d9a3"/>
-      <path d="M0 84 Q100 78 200 86" fill="none" stroke="#0d0b14" strokeWidth="1.5"/>
-      <g stroke="#0d0b14" strokeWidth="2.5" fill="none" strokeLinecap="round"><path d="M34 92 Q30 70 38 56"/></g>
+      <path d="M0 84 Q100 78 200 86" fill="none" stroke="#0D0D0D" strokeWidth="1.5"/>
+      <g stroke="#0D0D0D" strokeWidth="2.5" fill="none" strokeLinecap="round"><path d="M34 92 Q30 70 38 56"/></g>
       <g fill="#1c7a3a" stroke="#0d0b14" strokeWidth="1.4">
         <path d="M38 56 Q22 49 16 53 Q29 51 38 58Z"/><path d="M38 56 Q56 48 62 52 Q47 51 38 58Z"/>
         <path d="M38 56 Q31 42 25 41 Q36 48 39 57Z"/><path d="M38 56 Q47 43 55 43 Q41 48 39 57Z"/>
@@ -212,18 +279,18 @@ function TCard({beach,lang,onTap,rot=0,collected=true}){
         <span className={`lc-bn s-${v.st}`}>
           <span className="lc-nm">{beach.name}</span>
           <span className="lc-sc">{sc!=null?sc:"—"}</span>
-          <span className="lc-ty">{typeEmoji(beach)}</span>
+          <span className="lc-ty" dangerouslySetInnerHTML={{__html:typeEmoji(beach)}}/>
         </span>
         <span className="lc-hp" aria-hidden="true"><span className={`lc-hpfill s-${v.st}`} style={{width:(sc||0)+"%"}}/></span>
         <span className={"lc-illu"+(hasPhoto?" lc-illu-photo":"")}>
           {hasPhoto
             ? <img className="lc-photo" src={photoSrc} alt="" loading="lazy" decoding="async" onError={()=>setFailedPhotoSrc(photoSrc)}/>
             : <Illu st={v.st} score={sc||0} uid={uid}/>}
-          <span className="lc-rar">{r.stars} {_t(r.lbl)}</span>
+          <span className="lc-rar"><span aria-hidden="true" dangerouslySetInnerHTML={{__html:starsHtml(r.stars,7)}}/> {_t(r.lbl)}</span>
         </span>
         <span className="lc-bd">
           {pw.map(([e,t],i)=>(
-            <span className="lc-atk" key={i}><span className="lc-atke">{e}</span>
+            <span className="lc-atk" key={i}><span className="lc-atke" dangerouslySetInnerHTML={{__html:e}}/>
               <span className="lc-atkt">{t}</span></span>
           ))}
           <span className="lc-ft"><span>N° {cardNum(beach)}</span><span>{beach.commune||"Copernicus"}</span></span>
@@ -270,9 +337,9 @@ function H2sNote({status,lang}){
   const _t=(o)=>(o&&(o[lang]||o.fr))||""
   return (
     <div className={"lc-h2s "+(bad?"bad":"mod")} role="note">
-      <div className="lc-h2s-h"><span className="lc-h2s-ic" aria-hidden="true">{bad?"⚠️":"👃"}</span>{_t(H2S_TXT[k].h)}</div>
+      <div className="lc-h2s-h"><span className="lc-h2s-ic" aria-hidden="true">{bad?(<Svg html={SVG_WARN} cls="lc-h2s-ic" />):(<Svg html={SVG_MOD} cls="lc-h2s-ic" />)}</span>{_t(H2S_TXT[k].h)}</div>
       <p className="lc-h2s-txt">{_t(H2S_TXT[k].t)}</p>
-      {bad&&<div className="lc-h2s-sens"><b aria-hidden="true">👶</b><span>{_t(H2S_TXT.bad.s)}</span></div>}
+      {bad&&<div className="lc-h2s-sens"><b aria-hidden="true"><Svg html={SVG_BABY} /></b><span>{_t(H2S_TXT.bad.s)}</span></div>}
       <div className="lc-h2s-src">{_t(H2S_TXT.src)}</div>
     </div>
   )
@@ -362,7 +429,7 @@ function fcTrend(fc){
      1) label « Partenaire » explicite (jamais déguisé en reco éditoriale) ;
      2) le VERDICT sargasses reste 100% data ERDDAP — l'argent ne le touche JAMAIS ;
         un partenaire sur une plage envahie reste affiché « à éviter », point ;
-     3) source = public/api/b2b-partners.json, tableau `partners` généré UNIQUEMENT
+     3) source = public/data/b2b-partners.json, tableau `partners` généré UNIQUEMENT
         depuis les hôtels paid:true du funnel (aucune auto-insertion possible).
    Outil de vente : ?preview_partner=<slug> force l'affichage d'UNE fiche (tableau
    `preview`, étiquetée « aperçu ») sans qu'elle soit publique — pour montrer à un
@@ -372,7 +439,7 @@ let _partnersCache=null
 function loadPartners(){
   if(_partnersCache) return _partnersCache
   _partnersCache=(typeof fetch!=="undefined"
-    ? fetch("/api/b2b-partners.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>({partners:(d&&d.partners)||[],preview:(d&&d.preview)||[]})).catch(()=>({partners:[],preview:[]}))
+    ? fetch("/data/b2b-partners.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>({partners:(d&&d.partners)||[],preview:(d&&d.preview)||[]})).catch(()=>({partners:[],preview:[]}))
     : Promise.resolve({partners:[],preview:[]}))
   return _partnersCache
 }
@@ -429,7 +496,7 @@ function PartnerCard({beach,lang,track}){
     <div style={{margin:"16px 0 0",padding:"11px 13px",borderRadius:14,border:"2px solid rgba(13,11,20,.16)",background:"#fff",boxShadow:"2px 2px 0 rgba(13,11,20,.07)",display:"flex",alignItems:"center",gap:12,fontFamily:"'Bricolage Grotesque',system-ui,sans-serif"}}>
       {p.logo
         ? <img src={p.logo} alt="" width={42} height={42} style={{flex:"0 0 auto",borderRadius:10,objectFit:"cover",border:"1.5px solid rgba(13,11,20,.12)"}}/>
-        : <span style={{flex:"0 0 auto",width:42,height:42,borderRadius:10,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21,background:"#f1ede2",border:"1.5px solid rgba(13,11,20,.12)"}}>🏨</span>}
+        : <span style={{flex:"0 0 auto",width:42,height:42,borderRadius:10,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21,background:"#f1ede2",border:"1.5px solid rgba(13,11,20,.12)"}}><Svg html={SVG_HOTEL} /></span>}
       <div style={{flex:"1 1 auto",minWidth:0}}>
         <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:3}}>
           <span style={{font:"800 8.5px/1 'Bricolage Grotesque'",letterSpacing:".09em",textTransform:"uppercase",color:"#7a7320",background:"#fbf2c4",border:"1px solid rgba(13,11,20,.18)",borderRadius:4,padding:"2px 5px"}}>{_t({fr:"Partenaire",en:"Partner",es:"Socio"})}</span>
@@ -484,7 +551,7 @@ const SEASON_I18N={
   },
   disclaimer:{fr:"Repère saisonnier régional — le verdict du jour reste votre seule donnée datée.",en:"Regional seasonal marker — the daily verdict stays your only dated data.",es:"Referencia estacional regional — el veredicto del día sigue siendo tu único dato fechado."},
   follow:{fr:"Suivre cette plage (gratuit)",en:"Follow this beach (free)",es:"Seguir esta playa (gratis)"},
-  followed:{fr:"Plage suivie ✓",en:"Beach followed ✓",es:"Playa seguida ✓"},
+  followed:{fr:"Plage suivie",en:"Beach followed",es:"Playa seguida"},
 }
 function SeasonRepere({beach,sargData,lang,followed,onFollow,track}){
   const [open,setOpen]=useState(false)
@@ -508,7 +575,7 @@ function SeasonRepere({beach,sargData,lang,followed,onFollow,track}){
           <p>{_t(SEASON_I18N.phase[phase])}</p>
           <p>{SEASON_I18N.measured(beach.name,SEASON_I18N.statusWord[status],lang)} {_t(SEASON_I18N.close[tone])}</p>
           {onFollow&&<button type="button" className="lc-season-follow" onClick={()=>{ if(!followed){ onFollow(beach.id); if(track)try{track("sg_season_repere_follow",{beach_id:beach.id})}catch(_){} } }} disabled={followed}>
-            {followed?_t(SEASON_I18N.followed):_t(SEASON_I18N.follow)}
+            {followed?(<span><Svg html={SVG_CHECK_SM} style={{marginRight:4}} />{_t(SEASON_I18N.followed)}</span>):_t(SEASON_I18N.follow)}
           </button>}
           <p className="lc-season-disc">{_t(SEASON_I18N.disclaimer)}</p>
         </div>
@@ -519,10 +586,15 @@ function SeasonRepere({beach,sargData,lang,followed,onFollow,track}){
 
 export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool=[],track,sargData,isPremium=false,favorites=[],onToggleFav,ReportComp,HeroVideoComp,communityReports={}}){
   const v2Enabled=(()=>{try{return !/[?&]sguxv2=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()
-  const rel=(pool||[]).filter(b=>b&&b.id&&b.id!==beach.id&&b.status&&b.score!=null).slice(0,3)
-  const planB=useMemo(()=>planbOn()?cleanNearby(beach,pool):[],[beach,pool])
-  /* prévision 7 j RÉELLE (item 09) — null si plage non couverte ou kill-switch */
-  const fc7=useMemo(()=>fc7On()?resolveForecast(beach,sargData):null,[beach,sargData])
+  const satelliteDecisionCurrent=sargData?.source==="erddap-live"&&sargData?.stale===false&&isSatelliteFresh12h(sargData)&&["clean","moderate","avoid"].includes(beach?.status)
+  /* BUG-2026-015 — l'OFFRE commerciale est découplée de la FRAÎCHEUR satellite :
+     le CTA d'achat reste disponible même quand le verdict est suspendu, avec un
+     libellé honnête (pas de promesse de prévision quand la prévision est en pause). */
+  const offer=lcOfferCtaCopy(sargData,lang,Date.now(),satelliteDecisionCurrent)
+  const rel=satelliteDecisionCurrent?(pool||[]).filter(b=>b&&b.id&&b.id!==beach.id&&b.status&&b.score!=null).slice(0,3):[]
+  const planB=useMemo(()=>satelliteDecisionCurrent&&planbOn()?cleanNearby(beach,pool):[],[satelliteDecisionCurrent,beach,pool])
+  /* A stale/unknown source cannot authorize a current forecast or recommendation. */
+  const fc7=useMemo(()=>satelliteDecisionCurrent&&fc7On()?resolveForecast(beach,sargData):null,[satelliteDecisionCurrent,beach,sargData])
   const fcTrendKey=useMemo(()=>fc7?fcTrend(fc7):"alert",[fc7])
   const fcConfJ1=fc7&&fc7[1]&&fc7[1].confidence!=null?Math.round(fc7[1].confidence):null
   const _t=(o)=>(o&&(o[lang]||o.fr))||""
@@ -551,11 +623,13 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
   },[whyOn,sargData,beach,fcConfJ1,lang])
   const toggleWhy=()=>{const n=!whyOpen;setWhyOpen(n)
     if(n&&track)try{track("sg_detail_verdict_why",{beach_id:beach.id,stale:why&&why.stale?1:0,interp:why&&why.interp?1:0})}catch(_){}}
-  const v=vof(beach.status), r=rarity(beach.score)
-  const sc=beach.score!=null?Math.round(beach.score):null
-  const openFc=()=>{ if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id,from:"fcstrip",fc:fc7?1:0})}catch(_){}; onPremium&&onPremium("chasse_detail_fc") }
-  const pw=powers(beach,lang)
-  const head = beach.status==="avoid" ? {fr:"ÉVITE CE MATIN",en:"AVOID THIS MORNING",es:"EVITA HOY"}
+  const v=satelliteDecisionCurrent?vof(beach.status):{st:"mod",mood:"scan"}
+  const r=satelliteDecisionCurrent?rarity(beach.score):{lbl:{fr:"HISTORIQUE",en:"HISTORICAL",es:"HISTÓRICO"},stars:""}
+  const sc=satelliteDecisionCurrent&&beach.score!=null?Math.round(beach.score):null
+  const openFc=()=>{ if(!satelliteDecisionCurrent)return; if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id,from:"fcstrip",fc:fc7?1:0})}catch(_){}; onPremium&&onPremium("chasse_detail_fc") }
+  const pw=satelliteDecisionCurrent?powers(beach,lang):[]
+  const head = !satelliteDecisionCurrent ? {fr:"À VÉRIFIER",en:"CHECK REQUIRED",es:"POR VERIFICAR"}
+    : beach.status==="avoid" ? {fr:"ÉVITE CE MATIN",en:"AVOID THIS MORNING",es:"EVITA HOY"}
     : beach.status==="moderate" ? {fr:"À SURVEILLER",en:"KEEP AN EYE",es:"A VIGILAR"}
     : {fr:"BAIGNADE OK",en:"SWIM OK",es:"BAÑO OK"}
   useEffect(()=>{ try{ document.body.style.overflow="hidden" }catch(_){}; return ()=>{ try{ document.body.style.overflow="" }catch(_){} } },[])
@@ -577,20 +651,24 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
     // domaine partenaire si plage de l'autre île), jamais l'accueil. Rollback : ?sharelink=0.
     let url=origin
     try{if(!/[?&]sharelink=0/.test(window.location.search)){const link=beachPageUrl(beach);if(link)url=link}}catch(_){}
-    const txt=_t({fr:`${beach.name} — ${_t(head)} ce matin. Vérifié au satellite par Le Veilleur 🛰️`,
-                  en:`${beach.name} — ${_t(head)} this morning. Satellite-checked by Le Veilleur 🛰️`,
-                  es:`${beach.name} — ${_t(head)} esta mañana. Verificado por satélite 🛰️`})
+    const txt=satelliteDecisionCurrent
+      ? _t({fr:beach.name+" — "+_t(head)+" ce matin. Vérifié au satellite par Le Veilleur",
+            en:beach.name+" — "+_t(head)+" this morning. Satellite-checked by Le Veilleur",
+            es:beach.name+" — "+_t(head)+" esta mañana. Verificado por satélite"})
+      : _t({fr:beach.name+" — état historique. "+lcDetailFreshnessLabel(sargData,lang)+".",
+            en:beach.name+" — historical state. "+lcDetailFreshnessLabel(sargData,lang)+".",
+            es:beach.name+" — estado histórico. "+lcDetailFreshnessLabel(sargData,lang)+"."})
     try{
       if(navigator.share){ navigator.share({title:"Le Veilleur",text:txt,url}).catch(()=>{}) }
       else if(navigator.clipboard){ navigator.clipboard.writeText(txt+" "+url); setShared(true); setTimeout(()=>setShared(false),1800) }
     }catch(_){}
     if(track)try{track("sg_chasse_share",{beach_id:beach.id})}catch(_){}
-  },[beach,head,track]) // eslint-disable-line
+  },[beach,head,track,satelliteDecisionCurrent,sargData,lang]) // eslint-disable-line
   return (
     <div className="lc-detail" role="dialog" aria-modal="true" aria-label={beach.name}
       ref={lcSwipe.ref} onTouchStart={lcSwipe.onTouchStart} onTouchMove={lcSwipe.onTouchMove} onTouchEnd={lcSwipe.onTouchEnd}
       onClick={e=>{ if(e.target===e.currentTarget){ onClose() } }}>
-      <button type="button" ref={closeRef} className="lc-detail-x" onClick={onClose} aria-label={_t({fr:"Fermer",en:"Close",es:"Cerrar"})}>✕</button>
+      <button type="button" ref={closeRef} className="lc-detail-x" onClick={onClose} aria-label={_t({fr:"Fermer",en:"Close",es:"Cerrar"})}><Svg html={SVG_CLOSE} /></button>
       <div className={`lc-detail-illu s-${v.st}`}>
         <Illu st={v.st} score={sc||0} uid={(beach.id||"d")+"-dt"}/>
         {/* Étage 2 — clip d'ambiance hero-loop SUPERPOSÉ à l'illustration comic (le poster
@@ -602,7 +680,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
           {Array.from({length:20}).map((_,i)=>{const a=(i/20)*Math.PI*2,x1=100+Math.cos(a)*28,y1=100+Math.sin(a)*28,x2=100+Math.cos(a)*180,y2=100+Math.sin(a)*180;return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2}/>})}
         </svg>
         <span className="lc-detail-veil"><Veilleur mood={v.mood} size={62}/></span>
-        <span className={`lc-detail-tag s-${v.st}`}>{r.stars} {_t(r.lbl)} · N° {cardNum(beach)}</span>
+        <span className={`lc-detail-tag s-${v.st}`}><span aria-hidden="true" dangerouslySetInnerHTML={{__html:starsHtml(r.stars,9)}}/> {_t(r.lbl)} · N° {cardNum(beach)}</span>
       </div>
       <div className="lc-detail-body">
         <h2 className="lc-detail-name">{beach.name}</h2>
@@ -615,13 +693,17 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
             inventée. */}
         <div className="lc-detail-sub">{lcDetailFreshnessLabel(sargData,lang)}
           {why&&<button type="button" className="lc-why-btn" aria-expanded={whyOpen} onClick={toggleWhy}>
-            {_t({fr:"Pourquoi ce verdict ?",en:"Why this verdict?",es:"¿Por qué este veredicto?"})} <span aria-hidden="true">{whyOpen?"−":"+"}</span>
+            {_t({fr:"Pourquoi ce verdict ?",en:"Why this verdict?",es:"¿Por qué este veredicto?"})} <span aria-hidden="true">{whyOpen?<Svg html={SVG_MINUS}/>:<Svg html={SVG_PLUS}/>}</span>
           </button>}
         </div>
+        {!satelliteDecisionCurrent&&<p className="lc-detail-stale" data-testid="lc-detail-stale" role="status" style={{margin:"8px 0 12px",padding:"10px 12px",border:"1px solid #d97706",borderRadius:12,background:"#fff7ed",fontSize:13,lineHeight:1.4}}>
+          {_t({fr:"Observation ancienne ou non validée : aucun verdict, score ou prévision actuelle.",en:"Old or unvalidated observation: no current verdict, score or forecast.",es:"Observación antigua o no validada: sin veredicto, puntuación ni pronóstico actual."})}
+
+        </p>}
         {why&&whyOpen&&(
           <section className="lc-why" aria-label={_t({fr:"Pourquoi ce verdict",en:"Why this verdict",es:"Por qué este veredicto"})}>
             <div className="lc-season-body">
-              {why.ageH!=null&&<p>🛰️ {(()=>{
+              {why.ageH!=null&&<p>{(()=>{
                 const lbl=why.ageSat
                   ? {fr:"Dernière mesure satellite",en:"Last satellite reading",es:"Última medición satelital"}
                   : {fr:"Dernière mise à jour des données",en:"Last data update",es:"Última actualización de datos"}
@@ -629,28 +711,34 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
                   ? _t({fr:`${lbl.fr} : il y a ${why.ageH} h.`,en:`${lbl.en}: ${why.ageH}h ago.`,es:`${lbl.es}: hace ${why.ageH} h.`})
                   : _t({fr:`${lbl.fr} : il y a ${Math.round(why.ageH/24)} j.`,en:`${lbl.en}: ${Math.round(why.ageH/24)}d ago.`,es:`${lbl.es}: hace ${Math.round(why.ageH/24)} días.`})
               })()}</p>}
-              {why.stale&&<p>⏳ {_t({fr:"Le satellite a du retard — on préfère te le dire : verdict à lire avec réserve.",en:"The satellite feed is running late — we'd rather tell you: read this verdict with caution.",es:"El satélite va con retraso — preferimos decírtelo: lee este veredicto con reserva."})}</p>}
-              {why.interp&&<p>🧭 {_t({fr:"Trop près du rivage pour une lecture directe : estimée depuis les pixels marins voisins.",en:"Too close to shore for a direct reading: estimated from neighboring sea pixels.",es:"Demasiado cerca de la costa para una lectura directa: estimada desde los píxeles marinos vecinos."})}</p>}
-              {why.conf!=null&&<p>🎯 {_t({fr:`Confiance dans la prévision de demain : ${why.conf} %.`,en:`Confidence in tomorrow's forecast: ${why.conf}%.`,es:`Confianza en el pronóstico de mañana: ${why.conf} %.`})}</p>}
-              {why.global&&<p>📊 {_t({fr:`${why.global.pct} % de nos verdicts vérifiés a posteriori (${why.global.n} comparaisons, tous régimes confondus).`,en:`${why.global.pct}% of our verdicts verified after the fact (${why.global.n} comparisons, all regimes).`,es:`${why.global.pct} % de nuestros veredictos verificados a posteriori (${why.global.n} comparaciones, todos los regímenes).`})}</p>}
+              {why.stale&&<p>{_t({fr:"Le satellite a du retard — on préfère te le dire : verdict à lire avec réserve.",en:"The satellite feed is running late — we'd rather tell you: read this verdict with caution.",es:"El satélite va con retraso — preferimos decírtelo: lee este veredicto con reserva."})}</p>}
+              {why.interp&&<p>{_t({fr:"Trop près du rivage pour une lecture directe : estimée depuis les pixels marins voisins.",en:"Too close to shore for a direct reading: estimated from neighboring sea pixels.",es:"Demasiado cerca de la costa para una lectura directa: estimada desde los píxeles marinos vecinos."})}</p>}
+              {why.conf!=null&&<p>{_t({fr:`Confiance dans la prévision de demain : ${why.conf} %.`,en:`Confidence in tomorrow's forecast: ${why.conf}%.`,es:`Confianza en el pronóstico de mañana: ${why.conf} %.`})}</p>}
+              {why.global&&<p>{_t({fr:`${why.global.pct} % de nos verdicts vérifiés a posteriori (${why.global.n} comparaisons, tous régimes confondus).`,en:`${why.global.pct}% of our verdicts verified after the fact (${why.global.n} comparisons, all regimes).`,es:`${why.global.pct} % de nuestros veredictos verificados a posteriori (${why.global.n} comparaciones, todos los regímenes).`})}</p>}
               <p><a href={why.relHref} target="_blank" rel="noopener">{_t({fr:"On publie nos erreurs — va voir ce qu'on vaut vraiment →",en:"We publish our misses — see for yourself what we're worth →",es:"Publicamos nuestros errores — comprueba lo que valemos →"})}</a></p>
             </div>
           </section>
         )}
-        <div className="lc-detail-score">
-          <span className="lc-detail-scnum">{sc!=null?sc:"—"}<small>/100</small></span>
-          <span className="lc-hp"><span className={`lc-hpfill s-${v.st}`} style={{width:(sc||0)+"%"}}/></span>
-        </div>
+        {satelliteDecisionCurrent ? (
+          <div className="lc-detail-score" data-testid="lc-detail-score">
+            <span className="lc-detail-scnum">{sc!=null?sc:"—"}<small>/100</small></span>
+            <span className="lc-hp"><span className={`lc-hpfill s-${v.st}`} style={{width:(sc||0)+"%"}}/></span>
+          </div>
+        ) : (
+          <div className="lc-detail-score-paused" data-testid="lc-detail-score-paused" role="status" style={{margin:"8px 0 14px",padding:"10px 12px",borderRadius:12,background:"#f3f1f7",fontSize:13,fontWeight:700}}>
+            {_t({fr:"Score masqué : observation non validée.",en:"Score hidden: observation not validated.",es:"Puntuación oculta: observación no validada."})}
+          </div>
+        )}
         <div className="lc-detail-facts">
-          {pw.map(([e,t],i)=><span className="lc-detail-fact" key={i}><b>{e}</b> {t}</span>)}
-          {beach.commune&&<span className="lc-detail-fact">📍 {beach.commune}</span>}
+          {pw.map(([e,t],i)=><span className="lc-detail-fact" key={i}><b dangerouslySetInnerHTML={{__html:e}}/> {t}</span>)}
+          {beach.commune&&<span className="lc-detail-fact"><Svg html={SVG_COMMUNE} />{beach.commune}</span>}
         </div>
 
         {/* REPÈRE SANTÉ H₂S — n'apparaît que sur les plages à éviter / à surveiller */}
         {v2Enabled&&!isPremium&&<button type="button" className="lc-cta yel lc-v2-early-cta" onClick={()=>{ if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id,from:"early_cta"})}catch(_){}; onPremium&&onPremium("chasse_detail") }}>
-          {_t({fr:"VOIR LES 7 PROCHAINS JOURS →",en:"SEE THE NEXT 7 DAYS →",es:"VER LOS 7 DÍAS →"})}
+          {offer.label}
         </button>}
-        <H2sNote status={beach.status} lang={lang}/>
+        {satelliteDecisionCurrent&&<H2sNote status={beach.status} lang={lang}/>}
 
         {/* 7 PROCHAINS JOURS — J0 réel ; le reste = aperçu honnête de la prévision RÉELLE
             (teinte du statut + cadenas + confiance), calqué sur la frontière de ForecastChart.
@@ -672,7 +760,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
                 )
                 if(!d) return (
                   <div key={i} className="lc-fc-cell lock">
-                    <span className="lc-fc-day">·</span><span className="lc-fc-dot">🔒</span>
+                    <span className="lc-fc-day">·</span><span className="lc-fc-dot" aria-hidden="true"><Svg html={SVG_DOT} /></span>
                   </div>
                 )
                 const dv=vof(d.status), far=d.type==="horizon"
@@ -687,7 +775,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
                 return (
                   <div key={i} className={`lc-fc-cell teaser s-${dv.st}${far?" far":""}`}>
                     <span className="lc-fc-day">{fcLetter(d,lang)}</span>
-                    <span className="lc-fc-dot">🔒</span>
+                    <span className="lc-fc-dot" aria-hidden="true"><Svg html={SVG_DOT} /></span>
                     {conf!=null&&<span className="lc-fc-conf">{conf}%</span>}
                   </div>
                 )
@@ -707,7 +795,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
               : fcTrendKey==="improve" ? _t({fr:"Ça devrait se dégager — débloque le jour où la mer revient propre.",en:"It should clear up — unlock the day the water comes back clean.",es:"Debería despejarse — desbloquea el día en que el agua vuelve limpia."})
               : _t({fr:"Le Veilleur t'alerte le jour exact où ça bascule.",en:"The Watcher alerts you the exact day it flips.",es:"El Vigía te avisa el día exacto en que cambia."})}</div>
           </div>
-        ) : (
+        ) : satelliteDecisionCurrent ? (
           <div className="lc-detail-fc">
             <div className="lc-detail-fc-h">{_t({fr:"7 PROCHAINS JOURS",en:"NEXT 7 DAYS",es:"PRÓXIMOS 7 DÍAS"})}</div>
             <div className="lc-detail-fc-row" onClick={isPremium?undefined:openFc}>
@@ -729,22 +817,38 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
                 return (
                   <div key={i} className={"lc-fc-cell"+(i===0?` s-${v.st} now`:" lock")}>
                     <span className="lc-fc-day">{i===0?_t({fr:"Auj",en:"Now",es:"Hoy"}):dl}</span>
-                    <span className="lc-fc-dot">{i===0?(sc!=null?sc:"•"):(isPremium?"·":"🔒")}</span>
+                    <span className="lc-fc-dot">{i===0?(sc!=null?sc:"•"):(isPremium?"·":(<Svg html={SVG_DOT} />))}</span>
                   </div>
                 )
               })}
             </div>
             {isPremium&&<div className="lc-fc-line ok">{_t({fr:"Estimation jour par jour — confiance basse, jamais de trou. On affine chaque matin.",en:"Day-by-day estimate — low confidence, never blank. We sharpen it each morning.",es:"Estimación día a día — confianza baja, nunca en blanco. La afinamos cada mañana."})}</div>}
           </div>
+        ) : (
+          <div className="lc-detail-fc" data-testid="lc-detail-forecast-paused" role="status">
+            <div className="lc-detail-fc-h">{_t({fr:"PRÉVISION SUSPENDUE",en:"FORECAST PAUSED",es:"PRONÓSTICO EN PAUSA"})}</div>
+            <p>{_t({fr:"Prévision suspendue jusqu'à une nouvelle observation validée.",en:"Forecast paused until a new validated observation.",es:"Pronóstico en pausa hasta una nueva observación validada."})}</p>
+          </div>
         )}
 
-        {!isPremium&&<button type="button" className="lc-cta yel" onClick={()=>{ if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id})}catch(_){}; onPremium&&onPremium("chasse_detail") }}>
-          {_t({fr:"VOIR LES 7 PROCHAINS JOURS →",en:"SEE THE NEXT 7 DAYS →",es:"VER LOS 7 DÍAS →"})}
+        {/* BUG-2026-015 — PORTE D'OFFRE : l'offre commerciale reste achetable même
+            quand le verdict satellite est suspendu. La copie reste honnête (aucune
+            promesse de prévision quand la prévision est en pause) et la date de la
+            dernière observation satellite est affichée explicitement. */}
+        {!satelliteDecisionCurrent&&(
+          <div className="lc-offer-note" data-testid="lc-detail-offer-note" role="note"
+            style={{margin:"12px 0",padding:"12px 14px",borderRadius:12,background:"#fff8e1",border:"2px solid #1b2522",fontSize:13,fontWeight:700,lineHeight:1.45}}>
+            <p style={{margin:"0 0 6px"}}>{offer.note}</p>
+            <p data-testid="lc-detail-last-observation" style={{margin:0,fontSize:12.5,fontWeight:700}}>{lcLastObservationLabel(sargData,lang)}</p>
+          </div>
+        )}
+        {!isPremium&&<button type="button" className="lc-cta yel" data-testid="lc-detail-offer-cta" onClick={()=>{ if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id})}catch(_){}; onPremium&&onPremium("chasse_detail") }}>
+          {offer.label}
         </button>}
         {/* Premium : CTA détail jour-par-jour proéminent (retour julien neveu). onFull
             ouvre la fiche data complète. Flag ?fulldetail=0 → retombe sur l'ancien
             bouton discret de la rangée d'actions ci-dessous. */}
-        {isPremium&&fullDetailOn()&&onFull&&<button type="button" className="lc-cta yel lc-detail-detailcta" onClick={()=>{ if(track)try{track("sg_chasse_full_detail",{beach_id:beach.id})}catch(_){}; onFull() }}>
+        {satelliteDecisionCurrent&&isPremium&&fullDetailOn()&&onFull&&<button type="button" className="lc-cta yel lc-detail-detailcta" onClick={()=>{ if(track)try{track("sg_chasse_full_detail",{beach_id:beach.id})}catch(_){}; onFull() }}>
           {_t({fr:"VOIR LE DÉTAIL JOUR PAR JOUR →",en:"SEE THE DAY-BY-DAY DETAIL →",es:"VER EL DETALLE DÍA A DÍA →"})}
         </button>}
         {/* Signalement citoyen « note le niveau de sargasses » DIRECTEMENT sur la preview
@@ -761,14 +865,20 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
         <div className="lc-detail-actions">
           {onToggleFav&&<button type="button" className={"lc-detail-full lc-detail-fav"+(favorites.includes(beach.id)?" on":"")} aria-pressed={favorites.includes(beach.id)}
             onClick={()=>{ if(track)try{track(favorites.includes(beach.id)?"sg_chasse_unfav":"sg_chasse_fav",{beach_id:beach.id})}catch(_){}; onToggleFav(beach.id) }}>
-            {favorites.includes(beach.id)?"❤️ "+_t({fr:"Suivie",en:"Saved",es:"Guardada"}):"🤍 "+_t({fr:"Suivre",en:"Save",es:"Seguir"})}
+            {favorites.includes(beach.id)?(<span><Svg html={SVG_FAV} />{_t({fr:"Suivie",en:"Saved",es:"Guardada"})}</span>):(<span><Svg html={SVG_FAV_DIM} />{_t({fr:"Suivre",en:"Save",es:"Seguir"})}</span>)}
           </button>}
           <button type="button" className="lc-detail-full" onClick={share}>
-            📣 {shared?_t({fr:"Copié !",en:"Copied!",es:"¡Copiado!"}):_t({fr:"Partager",en:"Share",es:"Compartir"})}
+            <Svg html={SVG_SHARE} />{shared?_t({fr:"Copié !",en:"Copied!",es:"¡Copiado!"}):_t({fr:"Partager",en:"Share",es:"Compartir"})}
           </button>
-          <button type="button" className="lc-detail-full lc-detail-go" onClick={onFull}>
+          {/* « Fiche complète » ne se rend QUE si onFull est fourni (garde onFull&&,
+              miroir du CTA premium ci-dessus) : sans handler, onClick={onFull} avec
+              onFull undefined = clic silencieux, bouton mort sans erreur — l'audit
+              navigateur 2026-12-07 l'a observé en conditions réelles, cause runtime
+              non départageable en Playwright (le câblage des 2 chemins connus est
+              prouvé ; cette garde protège tout appelant futur). */}
+          {onFull&&<button type="button" className="lc-detail-full lc-detail-go" onClick={onFull}>
             {_t({fr:"Fiche complète →",en:"Full sheet →",es:"Ficha completa →"})}
-          </button>
+          </button>}
         </div>
 
         {planB.length>0 ? (
@@ -800,8 +910,8 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
 
         {/* REPÈRE DE SAISON — DERNIER bloc, sous le verdict + la prévision : orientation
             réservation 2-3 sem, muette, repliée. Jamais sur la preview/le verdict. */}
-        <SeasonRepere beach={beach} sargData={sargData} lang={lang} track={track}
-          followed={favorites.includes(beach.id)} onFollow={onToggleFav}/>
+        {satelliteDecisionCurrent&&<SeasonRepere beach={beach} sargData={sargData} lang={lang} track={track}
+          followed={favorites.includes(beach.id)} onFollow={onToggleFav}/>}
       </div>
     </div>
   )
@@ -922,8 +1032,8 @@ function AlertsModal({alerts,lang,onClose,onOpenBeach,track,preview}){
       aria-label={_t(ALERTS_I18N.bell)} onClick={onClose}>
       <div className="lc-alerts-modal" onClick={e=>e.stopPropagation()}>
         <button type="button" ref={closeRef} className="lc-alerts-x" onClick={onClose}
-          aria-label={_t({fr:"Fermer",en:"Close",es:"Cerrar"})}>✕</button>
-        <div className="lc-alerts-title"><span aria-hidden="true">🔔</span>{_t(ALERTS_I18N.title)}</div>
+          aria-label={_t({fr:"Fermer",en:"Close",es:"Cerrar"})}><Svg html={SVG_CLOSE} /></button>
+        <div className="lc-alerts-title"><span aria-hidden="true"><Svg html={SVG_ALERT} /></span>{_t(ALERTS_I18N.title)}</div>
         {preview&&<div className="lc-alerts-pv">{_t(ALERTS_I18N.preview)}</div>}
         <p className="lc-alerts-sub">{_t(ALERTS_I18N.sub)}</p>
         {alerts.length ? (
@@ -934,7 +1044,7 @@ function AlertsModal({alerts,lang,onClose,onOpenBeach,track,preview}){
                 const dv=vof("avoid")
                 return (
                   <div key={a.key} className={`lc-alert-card s-${dv.st}`}>
-                    <span className={`lc-alert-pill s-${dv.st}`} aria-hidden="true">👃</span>
+                    <span className={`lc-alert-pill s-${dv.st}`} aria-hidden="true"><Svg html={SVG_NOSE} cls="lc-alert-pill-ic" /></span>
                     <span className="lc-alert-body">
                       <span className="lc-alert-when">{alertWhen(0,lang)}</span>
                       <span className="lc-alert-name">{b.name}</span>
@@ -953,7 +1063,7 @@ function AlertsModal({alerts,lang,onClose,onOpenBeach,track,preview}){
               const nv=vof(a.to), ov=vof(a.from)
               return (
                 <div key={a.key} className={`lc-alert-card s-${nv.st}`}>
-                  <span className={`lc-alert-pill s-${nv.st}`} aria-hidden="true">{a.to==="avoid"?"⚠️":a.to==="moderate"?"🌬️":"🌊"}</span>
+                  <span className={`lc-alert-pill s-${nv.st}`} aria-hidden="true">{a.to==="avoid"?(<Svg html={SVG_WARN} cls="lc-alert-pill-ic" />):a.to==="moderate"?(<Svg html={SVG_WIND} cls="lc-alert-pill-ic" />):(<Svg html={SVG_ALERT_DEFAULT} cls="lc-alert-pill-ic" />)}</span>
                   <span className="lc-alert-body">
                     <span className="lc-alert-when">{alertWhen(a.day,lang)}{a.conf!=null?" · "+a.conf+"%":""}</span>
                     <span className="lc-alert-name">{b.name}</span>
@@ -1027,13 +1137,13 @@ function SpaceSheet({favorites=[],beaches=[],isPremium,alertCount=0,lang,track,o
     <div className="lc-alerts" role="dialog" aria-modal="true" aria-label={_t(SPACE_I18N.title)} onClick={onClose}>
       <div className="lc-alerts-modal lc-space-modal" onClick={e=>e.stopPropagation()}>
         <button type="button" ref={closeRef} className="lc-alerts-x" onClick={onClose}
-          aria-label={_t({fr:"Fermer",en:"Close",es:"Cerrar"})}>✕</button>
-        <div className="lc-alerts-title"><span aria-hidden="true">{isPremium?"⭐":"👤"}</span>{_t(SPACE_I18N.title)}</div>
+          aria-label={_t({fr:"Fermer",en:"Close",es:"Cerrar"})}><Svg html={SVG_CLOSE} /></button>
+        <div className="lc-alerts-title"><span aria-hidden="true">{isPremium?<Svg html={SVG_STAR_SM}/>:<Svg html={SVG_USER}/>}</span>{_t(SPACE_I18N.title)}</div>
 
         {isPremium ? (
           <>
           <div className="lc-space-pro on">
-            <div className="lc-space-pro-badge">✓ {_t(SPACE_I18N.proOn)}</div>
+            <div className="lc-space-pro-badge"><Svg html={SVG_CHECK} style={{verticalAlign:"-2px",marginRight:6}} />{_t(SPACE_I18N.proOn)}</div>
             <div className="lc-space-pro-sub">{_t(SPACE_I18N.proOnSub)}</div>
             {!captureMode&&(()=>{
               // Entrée de gestion AUDIENCE-AWARE (le moat = honnêteté ; loi anti-cul-de-sac).
@@ -1088,26 +1198,26 @@ function SpaceSheet({favorites=[],beaches=[],isPremium,alertCount=0,lang,track,o
           if(referral0||!/^REF-[A-Z0-9]{6}$/.test(code))return null
           const url=(typeof window!=="undefined"?window.location.origin:"")+"/?ref="+code
           const onShare=()=>{
-            const txt=_t({fr:"Chaque matin, Le Veilleur regarde la mer pour moi et me dit quelle plage est sans sargasses — mesuré au satellite, pas deviné. Avec mon lien, on gagne tous les deux un Pass 30 jours offert 👇",en:"Every morning, The Watcher looks at the sea for me and tells me which beach is sargassum-free — measured by satellite, not guessed. With my link, we both get a free 30-day Pass 👇",es:"Cada mañana, El Vigía mira el mar por mí y me dice qué playa está sin sargazo — medido por satélite, no adivinado. Con mi enlace, los dos ganamos un Pase de 30 días gratis 👇"})
+            const txt=_t({fr:"Chaque matin, Le Veilleur regarde la mer pour moi et me dit quelle plage est sans sargasses — mesuré au satellite, pas deviné. Avec mon lien, on gagne tous les deux un Pass 30 jours offert :",en:"Every morning, The Watcher looks at the sea for me and tells me which beach is sargassum-free — measured by satellite, not guessed. With my link, we both get a free 30-day Pass:",es:"Cada mañana, El Vigía mira el mar por mí y me dice qué playa está sin sargazo — medido por satélite, no adivinado. Con mi enlace, los dos ganamos un Pase de 30 días gratis:"})
             try{track&&track("sg_referral_share",{method:(navigator.share?"native":"clipboard"),code})}catch(_){}
             if(navigator.share){navigator.share({title:"Sargasses",text:txt,url}).catch(()=>{})}
             else{try{navigator.clipboard&&navigator.clipboard.writeText(txt+" "+url);setRefCopied(true);setTimeout(()=>setRefCopied(false),2000)}catch(_){}}
           }
           return (
             <div style={{marginTop:12,padding:"14px 16px",borderRadius:14,background:"linear-gradient(135deg,rgba(124,58,237,.10),rgba(168,85,247,.10))",border:"1px solid rgba(168,85,247,.25)"}}>
-              <div style={{fontWeight:700,fontSize:14,marginBottom:2}}>{_t({fr:"Invite un proche, offre-lui la mer claire 🎁",en:"Gift a friend a clear sea 🎁",es:"Regala a alguien el mar tranquilo 🎁"})}</div>
+              <div style={{fontWeight:700,fontSize:14,marginBottom:2}}><Svg html={SVG_GIFT} style={{verticalAlign:"-2px",marginRight:6}} />{_t({fr:"Invite un proche, offre-lui la mer claire",en:"Gift a friend a clear sea",es:"Regala a alguien el mar tranquilo"})}</div>
               <div style={{fontSize:12.5,opacity:.8,marginBottom:10}}>{_t({fr:"Invite un proche : vous gagnez tous les deux un Pass 30 jours offert.",en:"Invite a friend: you both get a free 30-day Pass.",es:"Invita a alguien: los dos ganáis un Pase de 30 días gratis."})}</div>
               <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
                 <code style={{flex:"1 1 170px",fontSize:11.5,background:"rgba(0,0,0,.18)",padding:"8px 10px",borderRadius:8,wordBreak:"break-all"}}>{url}</code>
                 <button type="button" onClick={onShare} className="lc-cta yel" style={{whiteSpace:"nowrap"}}>
-                  {refCopied?_t({fr:"Lien copié ✓",en:"Link copied ✓",es:"Enlace copiado ✓"}):_t({fr:"Partager mon invitation",en:"Share my invite",es:"Compartir mi invitación"})}
+                  {refCopied?(<span><Svg html={SVG_CHECK} style={{verticalAlign:"-3px",marginRight:6}} />{_t({fr:"Lien copié",en:"Link copied",es:"Enlace copiado"})}</span>):_t({fr:"Partager mon invitation",en:"Share my invite",es:"Compartir mi invitación"})}
                 </button>
               </div>
             </div>
           )
         })()}
 
-        <div className="lc-space-sec-h">{_t(SPACE_I18N.favH)}</div>
+        <div className="lc-space-sec-h" dangerouslySetInnerHTML={{__html:heartHtml(_t(SPACE_I18N.favH))}}/>
         {favBeaches.length ? (
           <div className="lc-space-fav-list">
             {favBeaches.map(b=>{ const v=vof(b.status); return (
@@ -1121,7 +1231,7 @@ function SpaceSheet({favorites=[],beaches=[],isPremium,alertCount=0,lang,track,o
             )})}
           </div>
         ) : (
-          <p className="lc-space-empty">{_t(SPACE_I18N.favEmpty)}</p>
+          <p className="lc-space-empty" dangerouslySetInnerHTML={{__html:heartHtml(_t(SPACE_I18N.favEmpty))}}/>
         )}
 
         <div className="lc-space-sec-h">{_t(SPACE_I18N.alH)}</div>
@@ -1139,7 +1249,7 @@ function SpaceSheet({favorites=[],beaches=[],isPremium,alertCount=0,lang,track,o
         {onOpenPro&&(
           <button type="button" className="lc-space-pro-link"
             onClick={()=>{ if(track)try{track("sg_space_pro_click")}catch(_){}; onOpenPro() }}>
-            <span aria-hidden="true">🏨</span> {_t(SPACE_I18N.proLink)}
+            <span aria-hidden="true"><Svg html={SVG_HOTEL} style={{verticalAlign:"-3px",marginRight:5}} /></span> {_t(SPACE_I18N.proLink)}
           </button>
         )}
       </div>
@@ -1183,7 +1293,7 @@ const STREAK7_I18N={
        en:"Guess the verdict every morning. Seven days in a row = one week sealed.",
        es:"Adivina el veredicto cada mañana. Siete días seguidos = una semana sellada."},
   dayShort:{fr:["J1","J2","J3","J4","J5","J6","J7"],en:["D1","D2","D3","D4","D5","D6","D7"],es:["D1","D2","D3","D4","D5","D6","D7"]},
-  live:{fr:"série en cours 🔥",en:"streak live 🔥",es:"racha activa 🔥"},
+  live:{fr:"série en cours",en:"streak live",es:"racha activa"},
   cold:{fr:"série en pause — reviens demain pour la relancer",en:"streak paused — come back tomorrow to revive it",es:"racha en pausa — vuelve mañana para reactivarla"},
   none:{fr:"Joue la carte du jour pour démarrer ta série.",en:"Play today's card to start your streak.",es:"Juega la carta del día para empezar tu racha."},
   best:{fr:"record",en:"best",es:"récord"},
@@ -1201,7 +1311,7 @@ const STREAK7_I18N={
 }
 
 const I18N={
-  eyebrow:{fr:"LA CHASSE · EN DIRECT",en:"THE HUNT · LIVE",es:"LA CAZA · EN DIRECTO"},
+  eyebrow:{fr:"LA CHASSE · DONNÉE DU JOUR",en:"THE HUNT · TODAY'S OBSERVATION",es:"LA CAZA · OBSERVACIÓN DEL DÍA"},
   guessTitle:{fr:"DEVINE LE VERDICT",en:"GUESS THE VERDICT",es:"ADIVINA EL VEREDICTO"},
   guessSub:{fr:"La carte du jour. Mesurée au satellite, pas devinée — à toi de jouer.",
             en:"Today's card. Measured by satellite, not guessed — your turn.",
@@ -1222,7 +1332,7 @@ const I18N={
            en:"Unlock the forecast beach by beach, and the alert the day it flips.",
            es:"Desbloquea el pronóstico playa por playa, y la alerta el día que cambia."},
   lockCta:{fr:"Activer mon Veilleur",en:"Turn on my Watcher",es:"Activar mi Vigía"},
-  mapLink:{fr:"Ouvrir la carte en direct",en:"Open the live map",es:"Abrir el mapa en directo"},
+  mapLink:{fr:"Ouvrir la carte satellite",en:"Open the satellite map",es:"Abrir el mapa satelital"},
   guessBtn:{clean:{fr:"PROPRE",en:"CLEAN",es:"LIMPIA"},moderate:{fr:"MODÉRÉ",en:"MODERATE",es:"MODERADA"},avoid:{fr:"À ÉVITER",en:"AVOID",es:"EVITAR"}}
 }
 
@@ -1242,35 +1352,35 @@ function sgUnlockCnt(){ try{ return (typeof window!=="undefined"&&typeof window.
 /* ctx = { collected[], collSet:Set, streak, best, unlocks } ; chaque condition lit du RÉEL */
 const CHASSE_BADGES=[
   /* — Pokédex (plages collectées) : miroir des paliers TIERS — */
-  {id:"first_collect", icon:"🎴", rar:"com",  fr:"Première Carte",   en:"First Card",       es:"Primera Carta",
+  {id:"first_collect", icon:SVG_CARD, rar:"com",  fr:"Première Carte",   en:"First Card",       es:"Primera Carta",
    cond:(c)=>c.collSet.size>=1},
-  {id:"dex_5",         icon:"⭐", rar:"com",  fr:"Apprenti Veilleur", en:"Veilleur Trainee", es:"Aprendiz",
+  {id:"dex_5",         icon:SVG_STAR5, rar:"com",  fr:"Apprenti Veilleur", en:"Veilleur Trainee", es:"Aprendiz",
    cond:(c)=>c.collSet.size>=5},
-  {id:"dex_12",        icon:"🧭", rar:"rare", fr:"Éclaireur",         en:"Scout",            es:"Explorador",
+  {id:"dex_12",        icon:"<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"flex:none\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M12 4v4M12 16v4M4 12h4M16 12h4\"/></svg>", rar:"rare", fr:"Éclaireur",         en:"Scout",            es:"Explorador",
    cond:(c)=>c.collSet.size>=12},
-  {id:"dex_25",        icon:"🗺️", rar:"epic", fr:"Cartographe",       en:"Cartographer",     es:"Cartógrafo",
+  {id:"dex_25",        icon:"<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"flex:none\"><path d=\"M9 4.5L4 6.5v13l5-2 6 2 5-2v-13l-5 2z\"/><path d=\"M9 4.5v13M15 6.5v13\"/></svg>", rar:"epic", fr:"Cartographe",       en:"Cartographer",     es:"Cartógrafo",
    cond:(c)=>c.collSet.size>=25},
-  {id:"dex_45",        icon:"🏆", rar:"leg",  fr:"Maître Veilleur",   en:"Veilleur Master",  es:"Maestro",
+  {id:"dex_45",        icon:"<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"flex:none\"><path d=\"M12 3l7 2.6v5.7c0 4.6-3 7.7-7 9.7-4-2-7-5.1-7-9.7V5.6z\"/><path d=\"M8.8 11.8l2.3 2.3 4.1-4.4\" stroke=\"#FFC72C\"/></svg>", rar:"leg",  fr:"Maître Veilleur",   en:"Veilleur Master",  es:"Maestro",
    cond:(c)=>c.collSet.size>=45},
-  {id:"dex_70",        icon:"👑", rar:"leg",  fr:"Légende du Lagon",  en:"Lagoon Legend",    es:"Leyenda del Lagón",
+  {id:"dex_70",        icon:"<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"flex:none\"><path d=\"M3 21c1.5-3 4-5 7-5s5.5 2 7 5M12 15l-2-3 2-3 2 3z\"/></svg>", rar:"leg",  fr:"Légende du Lagon",  en:"Lagoon Legend",    es:"Leyenda del Lagón",
    cond:(c)=>c.collSet.size>=70},
   /* — Série (devine le verdict) : streak réel + record réel — */
-  {id:"streak_5",      icon:"🔥", rar:"rare", fr:"Série de 5",        en:"Streak of 5",      es:"Racha de 5",
+  {id:"streak_5",      icon:"<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"flex:none\"><path d=\"M13 3L6 13.5h5L10.5 21 18 10.5h-5z\" fill=\"currentColor\" stroke-linejoin=\"round\"/></svg>", rar:"rare", fr:"Série de 5",        en:"Streak of 5",      es:"Racha de 5",
    cond:(c)=>(c.streak>=5||c.best>=5)},
-  {id:"streak_10",     icon:"💥", rar:"epic", fr:"Série de 10",       en:"Streak of 10",     es:"Racha de 10",
+  {id:"streak_10",     icon:"<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"flex:none\"><circle cx=\"12\" cy=\"12\" r=\"7\"/><path d=\"M9 9l6 6M15 9l-6 6\" stroke=\"#FFC72C\"/></svg>", rar:"epic", fr:"Série de 10",       en:"Streak of 10",     es:"Racha de 10",
    cond:(c)=>(c.streak>=10||c.best>=10)},
-  {id:"streak_20",     icon:"⚡", rar:"leg",  fr:"Série de 20",       en:"Streak of 20",     es:"Racha de 20",
+  {id:"streak_20",     icon:"<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"flex:none\"><path d=\"M13 3L6 13.5h5L10.5 21 18 10.5h-5z\" fill=\"currentColor\" stroke-linejoin=\"round\"/></svg>", rar:"leg",  fr:"Série de 20",       en:"Streak of 20",     es:"Racha de 20",
    cond:(c)=>(c.streak>=20||c.best>=20)},
   /* — Tous les verdicts collectés (clean + moderate + avoid présents dans la collection) — */
-  {id:"verdict_all",   icon:"🌈", rar:"epic", fr:"Tous les Verdicts", en:"Every Verdict",    es:"Todos los Veredictos",
+  {id:"verdict_all",   icon:"<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"flex:none\"><path d=\"M4 12a8 8 0 0 1 8-8 8 8 0 0 1 8 8\"/><path d=\"M4 12a5 5 0 0 1 5-5 5 5 0 0 1 5 5\" stroke=\"#FFC72C\"/></svg>", rar:"epic", fr:"Tous les Verdicts", en:"Every Verdict",    es:"Todos los Veredictos",
    cond:(c)=>c.statusSet&&c.statusSet.has("clean")&&c.statusSet.has("moderate")&&c.statusSet.has("avoid")},
   /* — Système jeu : déblocages (solutions / pistes) — */
-  {id:"unlock_1",      icon:"🔓", rar:"com",  fr:"Premier Déblocage", en:"First Unlock",     es:"Primer Desbloqueo",
+  {id:"unlock_1",      icon:SVG_UNLOCK, rar:"com",  fr:"Premier Déblocage", en:"First Unlock",     es:"Primer Desbloqueo",
    cond:(c)=>c.unlocks>=1},
-  {id:"unlock_8",      icon:"🔬", rar:"rare", fr:"Données Déverrouillées", en:"Data Unlocked", es:"Datos Desbloqueados",
+  {id:"unlock_8",      icon:SVG_MICRO, rar:"rare", fr:"Données Déverrouillées", en:"Data Unlocked", es:"Datos Desbloqueados",
    cond:(c)=>c.unlocks>=8},
   /* — Engagement (email capté — vraie valeur funnel) — */
-  {id:"watcher",       icon:"📬", rar:"rare", fr:"Le Veilleur Veille", en:"Watcher On",      es:"El Vigía Vela",
+  {id:"watcher",       icon:SVG_MAIL, rar:"rare", fr:"Le Veilleur Veille", en:"Watcher On",      es:"El Vigía Vela",
    cond:(c)=>!!c.email}
 ]
 const BADGE_RAR={
@@ -1300,8 +1410,8 @@ function BadgesSheet({badges,unlockedSet,onClose,lang}){
       onClick={onClose}>
       <div className="lc-badge-modal" onClick={e=>e.stopPropagation()}>
         <button type="button" ref={closeRef} className="lc-badge-x" onClick={onClose}
-          aria-label={_t({fr:"Fermer",en:"Close",es:"Cerrar"})}>✕</button>
-        <div className="lc-badge-title"><span aria-hidden="true">🏅</span>{_t({fr:"BADGES DÉBLOQUÉS",en:"BADGES UNLOCKED",es:"INSIGNIAS"})}</div>
+          aria-label={_t({fr:"Fermer",en:"Close",es:"Cerrar"})}><Svg html={SVG_CLOSE} /></button>
+        <div className="lc-badge-title"><span aria-hidden="true"><Svg html={SVG_BADGE} /></span>{_t({fr:"BADGES DÉBLOQUÉS",en:"BADGES UNLOCKED",es:"INSIGNIAS"})}</div>
         <div className="lc-badge-cnt">{unlocked.length}/{badges.length}</div>
         {unlocked.length ? (
           <div className="lc-badge-grid">
@@ -1309,7 +1419,7 @@ function BadgesSheet({badges,unlockedSet,onClose,lang}){
               const r=BADGE_RAR[b.rar]||BADGE_RAR.com
               return (
                 <div key={b.id} className={"lc-badge-card lc-badge-pop "+r.cls} style={{"--delay":(i*0.05)+"s"}}>
-                  <span className="lc-badge-ic" aria-hidden="true">{b.icon}</span>
+                  <span className="lc-badge-ic" aria-hidden="true" dangerouslySetInnerHTML={{__html:b.icon}}/>
                   <span className="lc-badge-nm">{b[lang]||b.fr}</span>
                   <span className="lc-badge-rar">{_t(r.lbl)}</span>
                 </div>
@@ -1325,9 +1435,9 @@ function BadgesSheet({badges,unlockedSet,onClose,lang}){
             <div className="lc-badge-grid">
               {locked.map(b=>(
                 <div key={b.id} className="lc-badge-card lc-badge-locked">
-                  <span className="lc-badge-ic" aria-hidden="true">{b.icon}</span>
+                  <span className="lc-badge-ic" aria-hidden="true" dangerouslySetInnerHTML={{__html:b.icon}}/>
                   <span className="lc-badge-nm">{b[lang]||b.fr}</span>
-                  <span className="lc-badge-rar">🔒</span>
+                  <span className="lc-badge-rar"><Svg html={SVG_DOT} /></span>
                 </div>
               ))}
             </div>
@@ -1363,7 +1473,7 @@ const LADDER_I18N={
   toNext:{fr:(n)=>n===1?"plus qu'1 plage pour le rang suivant":"encore "+n+" plages pour le rang suivant",
           en:(n)=>n===1?"1 more beach to the next rank":n+" more beaches to the next rank",
           es:(n)=>n===1?"1 playa más para el siguiente rango":n+" playas más para el siguiente rango"},
-  maxed:{fr:"Rang maximum atteint — Légende du Lagon 👑",en:"Top rank reached — Lagoon Legend 👑",es:"Rango máximo alcanzado — Leyenda del Lagón 👑"},
+  maxed:{fr:"Rang maximum atteint — Légende du Lagon",en:"Top rank reached — Lagoon Legend",es:"Rango máximo alcanzado — Leyenda del Lagón"},
   statColl:{fr:"plages collectées",en:"beaches collected",es:"playas coleccionadas"},
   statBest:{fr:"record de série",en:"best streak",es:"mejor racha"},
   empty:{fr:"Commence ta collection : tape une carte pour la débloquer.",en:"Start your collection: tap a card to unlock it.",es:"Empieza tu colección: toca una carta para desbloquearla."}
@@ -1387,22 +1497,22 @@ function LadderSheet({tiers,count,best,onClose,lang}){
       aria-label={_t(LADDER_I18N.title)} onClick={onClose}>
       <div className="lc-ladder-modal" onClick={e=>e.stopPropagation()}>
         <button type="button" ref={closeRef} className="lc-badge-x" onClick={onClose}
-          aria-label={_t({fr:"Fermer",en:"Close",es:"Cerrar"})}>✕</button>
-        <div className="lc-badge-title"><span aria-hidden="true">🪜</span>{_t(LADDER_I18N.title)}</div>
+          aria-label={_t({fr:"Fermer",en:"Close",es:"Cerrar"})}><Svg html={SVG_CLOSE} /></button>
+        <div className="lc-badge-title"><span aria-hidden="true"><Svg html={SVG_LADDER} /></span>{_t(LADDER_I18N.title)}</div>
         <p className="lc-sub lc-center lc-ladder-sub">{_t(LADDER_I18N.sub)}</p>
         <div className="lc-ladder-list">
           {rows.map(({t,i})=>{
             const reached=i<=curIdx, isYou=i===curIdx
             return (
               <div key={t.n} className={"lc-ladder-row"+(isYou?" lc-ladder-you":"")+(reached?"":" lc-ladder-lock")}>
-                <span className="lc-ladder-iris" style={{background:reached?t.iris:"#cdc6b8"}} aria-hidden="true">{reached?"":"🔒"}</span>
+                <span className="lc-ladder-iris" style={{background:reached?t.iris:"#cdc6b8"}} aria-hidden="true">{reached?"":(<Svg html={SVG_DOT} />)}</span>
                 <div className="lc-ladder-mid">
                   <span className="lc-ladder-nm">{_t(t)}</span>
                   <span className="lc-ladder-th">{(LADDER_I18N.beaches[lang]||LADDER_I18N.beaches.fr)(t.n)}</span>
                 </div>
                 {isYou
                   ? <span className="lc-ladder-tag">{_t(LADDER_I18N.you)}</span>
-                  : reached ? <span className="lc-ladder-ok" aria-label={_t(LADDER_I18N.reached)}>✓</span> : null}
+                  : reached ? <span className="lc-ladder-ok" aria-label={_t(LADDER_I18N.reached)}><Svg html={SVG_CHECK_SM} /></span> : null}
               </div>
             )
           })}
@@ -1412,7 +1522,7 @@ function LadderSheet({tiers,count,best,onClose,lang}){
           : (nx ? (LADDER_I18N.toNext[lang]||LADDER_I18N.toNext.fr)(toNext) : _t(LADDER_I18N.maxed))}</p>
         <div className="lc-ladder-stats">
           <div className="lc-ladder-stat"><b>{count}</b><span>{_t(LADDER_I18N.statColl)}</span></div>
-          <div className="lc-ladder-stat"><b>{Math.max(0,+best||0)}🔥</b><span>{_t(LADDER_I18N.statBest)}</span></div>
+          <div className="lc-ladder-stat"><b>{Math.max(0,+best||0)}<Svg html={SVG_STAR} /></b><span>{_t(LADDER_I18N.statBest)}</span></div>
         </div>
       </div>
     </div>
@@ -1420,6 +1530,74 @@ function LadderSheet({tiers,count,best,onClose,lang}){
 }
 
 export default function ChasseHome(props){
+  // The alternate Chasse experience must gate EVERY card, score, challenge and
+  // email promise at its boundary. ChasseDetail has its own guard, but the home
+  // collection/duel previously consumed pickBeaches before opening a detail.
+  const sargData = props && props.sargData;
+  const lang = props && props.lang || "fr";
+  const onPremium = props && props.onPremium;
+  const track = props && props.track;
+  const current = sargData?.source === "erddap-live"
+    && sargData?.stale === false
+    && isSatelliteFresh12h(sargData);
+  /* BUG-2026-015 — l'offre commerciale ne dépend PAS de la fraîcheur satellite :
+     seule la surface de JEU est suspendue, le tunnel d'achat reste ouvert. */
+  const offer = lcOfferCtaCopy(sargData, lang);
+
+  if (!current) {
+    const title = lang === "en" ? "CHECK REQUIRED"
+      : lang === "es" ? "POR VERIFICAR" : "À VÉRIFIER";
+    const message = lang === "en"
+      ? "Satellite observations do not support a current beach verdict. The Chasse experience is paused until a sufficiently recent observation is available."
+      : lang === "es"
+        ? "Las observaciones satelitales no permiten publicar un veredicto actual de playa. La Chasse queda pausada hasta disponer de una medición suficientemente reciente."
+        : "Les observations satellite ne permettent pas de publier un verdict actuel pour les plages. La Chasse est suspendue jusqu'à une mesure suffisamment récente.";
+
+    return (
+      <div className="lc-root" role="status" aria-live="polite" data-testid="chasse-home-stale"
+        style={{position:"fixed",inset:0,zIndex:1050,overflowY:"auto",display:"grid",placeItems:"center",
+          padding:24,background:"#fdf6e3",color:"#0d0b14",textAlign:"center"}}>
+        <div style={{width:"100%",maxWidth:520,padding:24,border:"3px solid #0d0b14",borderRadius:18,
+          background:"#fff",boxShadow:"6px 6px 0 #0d0b14"}}>
+          <h1 style={{margin:"0 0 12px",fontSize:28,fontWeight:900}}>{title}</h1>
+          <p style={{margin:"0 0 12px",fontSize:16,lineHeight:1.5}}>{message}</p>
+          <p data-testid="chasse-home-stale-age" style={{margin:0,fontSize:13,fontWeight:700}}>
+            {lcDetailFreshnessLabel(sargData, lang)}
+          </p>
+          {/* BUG-2026-015 — PORTE D'OFFRE : la Chasse est en pause de JEU, mais le
+              tunnel commercial reste ouvert. Copy honnête (aucune promesse de
+              prévision) + date de la dernière observation satellite. Styles inline :
+              le CSS .lc- n'est injecté que dans la branche fraîche, le bouton doit
+              rester peint et lisible ici. */}
+          {onPremium&&(
+            <div className="lc-offer-door" data-testid="chasse-home-offer-door"
+              style={{marginTop:18,padding:"16px 14px",border:"3px solid #0d0b14",borderRadius:14,background:"#fff8e1",textAlign:"left"}}>
+              <p style={{margin:"0 0 4px",fontSize:13,fontWeight:900,letterSpacing:".4px"}}>
+                {lang==="en"?"THE OFFER STAYS OPEN":lang==="es"?"LA OFERTA SIGUE ABIERTA":"L'OFFRE RESTE OUVERTE"}
+              </p>
+              <p style={{margin:"0 0 10px",fontSize:13.5,lineHeight:1.45,fontWeight:600}}>{offer.note}</p>
+              <p data-testid="chasse-home-last-observation" style={{margin:"0 0 14px",fontSize:12.5,fontWeight:700}}>
+                {lcLastObservationLabel(sargData, lang)}
+              </p>
+              <button type="button" data-testid="chasse-home-offer-cta"
+                onClick={()=>{ if(track)try{track("sg_chasse_stale_offer",{source:"chasse_home_stale",forecast_current:0})}catch(_){}; onPremium("chasse_stale_offer") }}
+                style={{width:"100%",display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8,
+                  font:"800 16px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".5px",textTransform:"uppercase",
+                  padding:"16px 18px",borderRadius:14,border:"3px solid #0d0b14",boxShadow:"4px 4px 0 #0d0b14",
+                  background:"linear-gradient(180deg,#ffe06a,#ffd23f)",color:"#0d0b14",cursor:"pointer"}}>
+                {offer.label}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return <ChasseHomeFresh {...props}/>;
+}
+
+function ChasseHomeFresh(props){
   const {beach,lang="fr",sargData,pickBeaches=[],onOpen,onOpenBeach,onPremium,onShowMap,onCaptureEmail,track,exiting,isPremium=false,favorites=[],onToggleFav,onOpenPro,captureMode=false}=props
   const _t=useCallback((o)=>{ const v=o&&(o[lang]!=null?o[lang]:o.fr); return v },[lang])
 
@@ -1679,7 +1857,7 @@ export default function ChasseHome(props){
           <span className="lc-date">{dateLbl}{fresh?" · maj "+fresh:""}</span>
         </div>
         <div className="lc-streak" title={_t(I18N.streak)} {...(spaceEnabled&&streakTapOn?{role:"button",tabIndex:0,"aria-label":_t(I18N.streak),onClick:()=>_openSpaceTap("sg_streak_tap"),onKeyDown:_kd(()=>_openSpaceTap("sg_streak_tap"))}:{})}>
-          <span className="lc-fire">🔥</span><b>{st.streak}</b>
+          <span className="lc-fire" aria-hidden="true"><Svg html={SVG_STAR} /></span><b>{st.streak}</b>
           <small>{_t(I18N.best)} {st.best}</small>
         </div>
         {/* CLOCHE — centre d'alertes (#19), data réelle, flag ?alerts=0 */}
@@ -1687,7 +1865,7 @@ export default function ChasseHome(props){
           <button type="button" className="lc-bells"
             onClick={()=>{ if(track)try{track("sg_alerts_open",{count:alerts.length})}catch(_){}; setAlertsOpen(true) }}
             aria-label={_t(ALERTS_I18N.bell)} title={_t(ALERTS_I18N.bell)}>
-            <span className="lc-bell-ic" aria-hidden="true">🔔</span>
+            <span className="lc-bell-ic" aria-hidden="true"><Svg html={SVG_ALERT} /></span>
             {alerts.length>0&&<span className="lc-bell-count" aria-hidden="true">{alerts.length}</span>}
           </button>
         )}
@@ -1695,17 +1873,17 @@ export default function ChasseHome(props){
           <button type="button" className="lc-spacebtn"
             onClick={()=>{ if(track)try{track("sg_space_open")}catch(_){}; setSpaceOpen(true) }}
             aria-label={_t(SPACE_I18N.btn)} title={_t(SPACE_I18N.btn)}>
-            <span aria-hidden="true">{isPremium?"⭐":"👤"}</span>
+            <span aria-hidden="true">{isPremium?<Svg html={SVG_STAR_BTN}/>:<Svg html={SVG_USER_BTN}/>}</span>
           </button>
         )}
       </div>
 
       {/* ---- CARTE = cœur produit (« carte sargasses ») : accès direct proéminent ---- */}
       <button type="button" className="lc-gomap" onClick={()=>{ if(track)try{track("sg_chasse_mapcta")}catch(_){}; onShowMap&&onShowMap() }}>
-        <span className="lc-gomap-ic">🗺️</span>
+        <span className="lc-gomap-ic" aria-hidden="true"><Svg html={SVG_GOMAP} /></span>
         <span className="lc-gomap-tx">
           <b>{_t({fr:"VOIR LA CARTE SARGASSES",en:"SEE THE SARGASSUM MAP",es:"VER EL MAPA DE SARGAZO"})}</b>
-          <small>{(()=>{const ok=(pickBeaches||[]).filter(b=>b&&b.status==="clean").length,tot=(pickBeaches||[]).filter(b=>b&&b.status&&b.score!=null).length;return _t({fr:ok+"/"+tot+" plages propres aujourd'hui · en direct",en:ok+"/"+tot+" clean beaches today · live",es:ok+"/"+tot+" playas limpias hoy · en directo"})})()}</small>
+          <small>{(()=>{const ok=(pickBeaches||[]).filter(b=>b&&b.status==="clean").length,tot=(pickBeaches||[]).filter(b=>b&&b.status&&b.score!=null).length;return chasseMapCtaSummary(ok,tot,satelliteAgeHours(sargData),lang)})()}</small>
         </span>
         <span className="lc-gomap-go">›</span>
       </button>
@@ -1763,7 +1941,7 @@ export default function ChasseHome(props){
             <div className="lc-result">
               <div className={"lc-streakup"+(outcome==="win"?" win":"")}>
                 {outcome==="win"
-                  ? _t({fr:"+1 · série "+st.streak+" 🔥",en:"+1 · streak "+st.streak+" 🔥",es:"+1 · racha "+st.streak+" 🔥"})
+                  ? _t({fr:"+1 · série "+st.streak,en:"+1 · streak "+st.streak,es:"+1 · racha "+st.streak})
                   : _t({fr:"série à 0 — la vedette était "+_t(dayV),en:"streak reset — the star was "+_t(dayV),es:"racha a 0 — la estrella era "+_t(dayV)})}
               </div>
               <button type="button" className="lc-cta yel"
@@ -1779,7 +1957,7 @@ export default function ChasseHome(props){
       {/* ---- CAPTURE EMAIL (funnel — gratuit, distinct du premium) ---- */}
       <section className="lc-capture">
         {capDone ? (
-          <div className="lc-cap-done"><span>✅</span> {_t({fr:"C'est lancé — le verdict t'attendra chaque matin.",en:"You're set — the verdict waits each morning.",es:"¡Listo! El veredicto te espera cada mañana."})}</div>
+          <div className="lc-cap-done"><span aria-hidden="true"><Svg html={SVG_CHECK} /></span> {_t({fr:"C'est lancé — le verdict t'attendra chaque matin.",en:"You're set — the verdict waits each morning.",es:"¡Listo! El veredicto te espera cada mañana."})}</div>
         ) : (
           <div className="lc-cap-card">
             <div className="lc-eyebrow">{_t({fr:"LE VERDICT, CHAQUE MATIN",en:"THE VERDICT, EVERY MORNING",es:"EL VEREDICTO, CADA MAÑANA"})}</div>
@@ -1805,7 +1983,7 @@ export default function ChasseHome(props){
             <div className="lc-rank-bar"><div className="lc-rank-fill" style={{width:Math.round(tier.prog*100)+"%",background:tier.cur.iris}}/></div>
             <span className="lc-rank-next">{tier.nx
               ? _t({fr:(tier.nx.n-collSet.size)+" → "+tier.nx.fr,en:(tier.nx.n-collSet.size)+" → "+tier.nx.en,es:(tier.nx.n-collSet.size)+" → "+tier.nx.es})
-              : _t({fr:"rang max 👑",en:"max rank 👑",es:"rango máx 👑"})}</span>
+              : _t({fr:"rang max",en:"max rank",es:"rango máx"})}</span>
           </div>
           {/* BADGES + CLASSEMENT — boutons discrets ouvrant leur modale (data RÉELLE) */}
           {(badgesEnabled||ladderEnabled)&&(
@@ -1814,7 +1992,7 @@ export default function ChasseHome(props){
                 <button type="button" className="lc-badge-btn"
                   onClick={()=>{ if(track)try{track("sg_badge_open",{count:unlockedBadges.size})}catch(_){}; setBadgesOpen(true) }}
                   aria-label={_t({fr:"Voir mes badges",en:"See my badges",es:"Ver mis insignias"})}>
-                  <span aria-hidden="true">🏅</span> {_t({fr:"Badges",en:"Badges",es:"Insignias"})}
+                  <span aria-hidden="true"><Svg html={SVG_BADGE} /></span> {_t({fr:"Badges",en:"Badges",es:"Insignias"})}
                   <b className="lc-badge-bcnt">{unlockedBadges.size}/{CHASSE_BADGES.length}</b>
                 </button>
               )}
@@ -1822,7 +2000,7 @@ export default function ChasseHome(props){
                 <button type="button" className="lc-badge-btn"
                   onClick={()=>{ if(track)try{track("sg_ladder_open",{collected:collSet.size,rank:tier.cur.fr})}catch(_){}; setLadderOpen(true) }}
                   aria-label={_t({fr:"Voir le classement des Veilleurs",en:"See the Veilleur ranks",es:"Ver la clasificación de Vigías"})}>
-                  <span aria-hidden="true">🪜</span> {_t({fr:"Classement",en:"Ranks",es:"Clasificación"})}
+                  <span aria-hidden="true"><Svg html={SVG_LADDER} /></span> {_t({fr:"Classement",en:"Ranks",es:"Clasificación"})}
                   <b className="lc-badge-bcnt">{_t(tier.cur)}</b>
                 </button>
               )}
@@ -1854,7 +2032,7 @@ export default function ChasseHome(props){
       {/* ---- DÉFI DU JOUR : plus chaud / plus froid (mini-jeu) ---- */}
       {defiPair&&(
         <section className="lc-defi">
-          <div className="lc-eyebrow lc-center">{_t({fr:"🎯 DÉFI DU JOUR",en:"🎯 DAILY CHALLENGE",es:"🎯 DESAFÍO DEL DÍA"})}</div>
+          <div className="lc-eyebrow lc-center"><span aria-hidden="true"><Svg html={SVG_STAR_SM} /></span>{_t({fr:"DÉFI DU JOUR",en:"DAILY CHALLENGE",es:"DESAFÍO DEL DÍA"})}</div>
           <div className="lc-defi-card">
             {(!defiRes&&!defiDone) ? (
               <>
@@ -1864,8 +2042,8 @@ export default function ChasseHome(props){
                   en:"Is “"+defiPair[1].name+"” cleaner, or less?",
                   es:"¿“"+defiPair[1].name+"” está más limpia, o menos?"})}</p>
                 <div className="lc-guesses">
-                  <button type="button" className="lc-gbtn s-ok" onClick={()=>guessDefi("up")}>⬆️ {_t({fr:"PLUS PROPRE",en:"CLEANER",es:"MÁS LIMPIA"})}</button>
-                  <button type="button" className="lc-gbtn s-bad" onClick={()=>guessDefi("down")}>⬇️ {_t({fr:"MOINS",en:"LESS",es:"MENOS"})}</button>
+                  <button type="button" className="lc-gbtn s-ok" onClick={()=>guessDefi("up")}>▲ {_t({fr:"PLUS PROPRE",en:"CLEANER",es:"MÁS LIMPIA"})}</button>
+                  <button type="button" className="lc-gbtn s-bad" onClick={()=>guessDefi("down")}>▼ {_t({fr:"MOINS",en:"LESS",es:"MENOS"})}</button>
                 </div>
               </>
             ) : (
@@ -1885,7 +2063,7 @@ export default function ChasseHome(props){
       {/* ---- SÉRIE 7 JOURS (#28) : ruban de la septaine, dérivé du streak RÉEL ---- */}
       {streak7Enabled&&(
         <section className="lc-week" aria-label={_t(STREAK7_I18N.title)}>
-          <div className="lc-eyebrow lc-center">🔥 {_t(STREAK7_I18N.title)}</div>
+          <div className="lc-eyebrow lc-center"><Svg html={SVG_STAR_SM} />{_t(STREAK7_I18N.title)}</div>
           <div className={"lc-week-card"+(weekSeal?" sealed":"")}>
             {weekSeal&&<span className="lc-pow s-ok lc-verdictpow lc-week-pow"><b>{_t(STREAK7_I18N.sealed)}</b></span>}
             <p className="lc-sub">{sweek.s===0?_t(STREAK7_I18N.none):_t(STREAK7_I18N.sub)}</p>
@@ -1898,7 +2076,7 @@ export default function ChasseHome(props){
                 return (
                   <div key={i} className={"lc-week-pip"+(filled?(sweek.live?" on":" cold"):"")+(isNext?" next":"")}>
                     <span className="lc-week-pip-d">{(STREAK7_I18N.dayShort[lang]||STREAK7_I18N.dayShort.fr)[i]}</span>
-                    <span className="lc-week-pip-ic" aria-hidden="true">{filled?"🔥":(isNext?"·":"🔒")}</span>
+                    <span className="lc-week-pip-ic" aria-hidden="true">{filled?(<Svg html={SVG_CHECK_SM} />):(isNext?"·":(<Svg html={SVG_DOT} />))}</span>
                   </div>
                 )
               })}
@@ -1908,7 +2086,7 @@ export default function ChasseHome(props){
               <span className={"lc-week-state"+(sweek.live?" live":sweek.s>0?" cold":"")}>
                 {sweek.s===0?"—":sweek.live?_t(STREAK7_I18N.live):_t(STREAK7_I18N.cold)}
               </span>
-              <span className="lc-week-best">{_t(STREAK7_I18N.best)} <b>{st.best}</b> 🔥</span>
+              <span className="lc-week-best">{_t(STREAK7_I18N.best)} <b>{st.best}</b> <Svg html={SVG_STAR} /></span>
             </div>
             {weekSeal ? (
               <p className="lc-sub lc-center lc-week-sealsub">{_t(STREAK7_I18N.sealedSub)}</p>
@@ -1947,7 +2125,7 @@ export default function ChasseHome(props){
       {/* ---- PRÉVISION 7J = premium ---- */}
       <section className="lc-lock">
         <div className="lc-lock-card">
-          <div className="lc-lock-badge">🔒 7J</div>
+          <div className="lc-lock-badge"><Svg html={SVG_DOT} />7J</div>
           <div className="lc-eyebrow">{_t(I18N.lockTitle)}</div>
           <p className="lc-sub lc-center">{_t(I18N.lockSub)}</p>
           <button type="button" className="lc-cta" onClick={()=>onPremium&&onPremium("chasse_lock")}>{_t(I18N.lockCta)}</button>
@@ -2010,13 +2188,13 @@ export default function ChasseHome(props){
    ==================================================================== */
 export const CSS=`
 @font-face{font-family:"AntonLC";src:url("/fonts/anton-1Ptgg87LROyAm3Kz-C8.woff2") format("woff2");font-weight:400;font-display:swap}
-.lc-root{--ink:#0d0b14;--paper:#fdf6e3;--red:#e8322a;--yel:#ffd23f;--blu:#1c7fb0;--org:#ff8a3d;--grn:#27c46b;--pur:#7b46d6;
-  font-family:"Comic Neue","Comic Sans MS",system-ui,sans-serif;color:var(--ink);
+.lc-root{--ink:#0D0D0D;--paper:#FDFCF7;--red:#e8322a;--yel:#ffd23f;--blu:#1c7fb0;--org:#ff8a3d;--grn:#27c46b;--epc:#0f7d72;
+  font-family:"Bricolage Grotesque","Comic Neue",system-ui,sans-serif;color:var(--ink);
   background:
-    radial-gradient(rgba(13,11,20,.14) 1.4px,transparent 1.5px) 0 0/9px 9px,
-    radial-gradient(rgba(13,11,20,.14) 1.4px,transparent 1.5px) 4.5px 4.5px/9px 9px,
-    radial-gradient(rgba(214,0,92,.06) 1.3px,transparent 1.4px) 2px 1px/7px 7px,
-    linear-gradient(170deg,#2e1a5e,#6a2f9e 30%,#ffb36b 66%,#ff8a3d);
+    radial-gradient(rgba(13,13,13,.12) 1.4px,transparent 1.5px) 0 0/10px 10px,
+    radial-gradient(rgba(13,13,13,.12) 1.4px,transparent 1.5px) 5px 5px/10px 10px,
+    radial-gradient(rgba(232,168,0,.05) 1.3px,transparent 1.4px) 2.5px 2px/8px 8px,
+    #FDFCF7;
   padding:14px 12px 60px;-webkit-tap-highlight-color:transparent}
 .lc-root *{box-sizing:border-box}
 .lc-eyebrow{font-family:"AntonLC",system-ui,sans-serif;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--ink);
@@ -2032,7 +2210,7 @@ export const CSS=`
 .lc-live{flex:1;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .lc-date{font-weight:700;font-size:11px;color:#fff;text-shadow:1px 1px 0 rgba(13,11,20,.6)}
 .lc-gomap{display:flex;align-items:center;gap:11px;width:100%;margin:12px 0 2px;cursor:pointer;text-align:left;
-  background:linear-gradient(135deg,#2e1a5e,#156a96);border:3px solid var(--ink);border-radius:15px;padding:11px 13px;
+  background:linear-gradient(135deg,#FFC72C,#FFE47A);border:3px solid var(--ink);border-radius:15px;padding:11px 13px;
   box-shadow:0 5px 0 var(--ink),0 11px 20px rgba(13,11,20,.3);font-family:inherit;forced-color-adjust:none}
 .lc-gomap:active{transform:translateY(2px);box-shadow:0 3px 0 var(--ink)}
 .lc-gomap-ic{flex:0 0 auto;font-size:26px;filter:drop-shadow(1px 2px 0 rgba(13,11,20,.5))}
@@ -2056,7 +2234,7 @@ export const CSS=`
 .lc-face{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;display:flex}
 .lc-front{align-items:center;justify-content:center;flex-direction:column;gap:10px;
   border-radius:16px;border:3px solid var(--ink);box-shadow:0 8px 0 rgba(13,11,20,.4);
-  background:repeating-linear-gradient(135deg,#7b46d6 0 14px,#6a3bc0 14px 28px)}
+  background:repeating-linear-gradient(135deg,#FFC72C 0 14px,#FFE47A 14px 28px)}
 .lc-back-art{position:relative;display:grid;place-items:center}
 .lc-back-q{position:absolute;font-family:"AntonLC",system-ui,sans-serif;font-size:54px;color:#fff;text-shadow:3px 3px 0 var(--ink)}
 .lc-back-lbl{font-family:"AntonLC",system-ui,sans-serif;font-size:15px;color:#fff;text-shadow:2px 2px 0 var(--ink);
@@ -2121,10 +2299,12 @@ export const CSS=`
 
 /* ---- DÉTAIL PLAGE « monde comic » (plein écran, même univers) ---- */
 .lc-detail{position:fixed;inset:0;z-index:1200;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
-  font-family:"Comic Neue","Comic Sans MS",system-ui,sans-serif;color:var(--ink);
+  font-family:"Bricolage Grotesque","Comic Neue",system-ui,sans-serif;color:var(--ink);
   background:
-    radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 0 0/9px 9px,
-    linear-gradient(170deg,#2e1a5e,#6a2f9e 28%,#ffb36b 70%,#ff8a3d);
+    radial-gradient(rgba(13,13,13,.12) 1.4px,transparent 1.5px) 0 0/10px 10px,
+    radial-gradient(rgba(13,13,13,.12) 1.4px,transparent 1.5px) 5px 5px/10px 10px,
+    radial-gradient(rgba(232,168,0,.05) 1.3px,transparent 1.4px) 2.5px 2px/8px 8px,
+    #FDFCF7;
   animation:lc-detail-in .28s cubic-bezier(.22,1,.36,1) both}
 @keyframes lc-detail-in{0%{opacity:0;transform:scale(.88) rotate(-1.2deg)}55%{opacity:1}100%{opacity:1;transform:none}}
 .lc-reduce .lc-detail{animation:none}
@@ -2352,8 +2532,8 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-card.r-com{background:linear-gradient(135deg,#dfe6ea,#bfcad2 60%,#eef2f4)}
 .lc-card.r-rare{background:linear-gradient(135deg,#bfe3ff,#5fb6e8 55%,#dff2ff);
   box-shadow:0 0 0 2px #2f9fe0 inset,0 6px 0 rgba(13,11,20,.35),0 10px 20px rgba(47,159,224,.4)}
-.lc-card.r-epic{background:linear-gradient(135deg,#e9d3ff,#a86fe0 55%,#f3e8ff);
-  box-shadow:0 0 0 2px #8a4fd0 inset,0 6px 0 rgba(13,11,20,.35),0 10px 22px rgba(138,79,208,.5)}
+.lc-card.r-epic{background:linear-gradient(135deg,#d8f3ee,#5fc9b8 55%,#eafff9);
+  box-shadow:0 0 0 2px #2a9d8f inset,0 6px 0 rgba(13,11,20,.35),0 10px 22px rgba(42,157,143,.5)}
 .lc-card.r-leg{background:linear-gradient(135deg,#ffe79a,#f6b73c 28%,#fff3c4 52%,#e0962a 74%,#ffe79a);
   box-shadow:0 0 0 2px #e0962a inset,0 6px 0 rgba(13,11,20,.35),0 10px 26px rgba(246,183,60,.65)}
 .lc-card::after{content:"";position:absolute;inset:0;border-radius:14px;pointer-events:none;
@@ -2378,7 +2558,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-atke{flex:0 0 auto;width:18px;text-align:center;font-size:12px}
 .lc-in{position:relative;z-index:2;display:block;border:2px solid var(--ink);border-radius:9px;overflow:hidden;background:var(--paper)}
 .lc-bn{display:flex;align-items:center;gap:5px;padding:5px 7px;border-bottom:2.5px solid var(--ink)}
-.lc-bn.s-ok{background:linear-gradient(90deg,#3e2470,#0f7d72)}
+.lc-bn.s-ok{background:linear-gradient(90deg,#1A5852,#0f7d72)}
 .lc-bn.s-mod{background:linear-gradient(90deg,#f0b73a,#d4912a)}
 .lc-bn.s-bad{background:linear-gradient(90deg,#ff6a4a,#d8351f)}
 .lc-nm{font-family:"AntonLC",system-ui,sans-serif;font-size:13px;color:#fff;line-height:1.05;text-shadow:1.5px 1.5px 0 var(--ink);
@@ -2401,7 +2581,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-rar{position:absolute;left:5px;bottom:4px;font-family:"AntonLC",system-ui,sans-serif;font-size:8px;color:#fff;
   background:var(--ink);padding:1.5px 6px;border-radius:12px;letter-spacing:.4px;border:1.5px solid rgba(255,255,255,.5)}
 .lc-card.r-rare .lc-rar{background:#1f7fc0}
-.lc-card.r-epic .lc-rar{background:#7a3fc0}
+.lc-card.r-epic .lc-rar{background:#0f7d72}
 .lc-card.r-leg .lc-rar{background:#c47a12;color:#fff8e0}
 .lc-card.r-leg .lc-ty{background:radial-gradient(circle at 35% 30%,#fff,#ffe08a);box-shadow:0 0 8px rgba(246,183,60,.9)}
 .lc-pow{position:absolute;z-index:3;top:-9px;right:-5px;font-family:"AntonLC",system-ui,sans-serif;font-size:13px;transform:rotate(9deg)}
@@ -2415,10 +2595,10 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 
 /* premium / lock */
 .lc-lock{max-width:520px;margin:30px auto 0;text-align:center}
-.lc-lock-card{position:relative;background:linear-gradient(135deg,#e9d3ff,#b88be8 60%,#f3e8ff);border:3px solid var(--ink);
+.lc-lock-card{position:relative;background:linear-gradient(135deg,#fff3d6,#ffd77a 60%,#fffbf0);border:3px solid var(--ink);
   border-radius:16px;box-shadow:0 6px 0 rgba(13,11,20,.35);padding:18px 14px 16px}
 .lc-lock-badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-family:"AntonLC",system-ui,sans-serif;
-  font-size:13px;background:var(--pur);color:#fff;border:2.5px solid var(--ink);border-radius:20px;padding:3px 12px;
+  font-size:13px;background:var(--epc);color:#fff;border:2.5px solid var(--ink);border-radius:20px;padding:3px 12px;
   text-shadow:1.5px 1.5px 0 var(--ink);box-shadow:2px 2px 0 var(--ink)}
 .lc-lock .lc-cta{margin-top:12px}
 .lc-maplink{display:inline-block;margin-top:16px;font-weight:800;font-size:13px;color:#fff;background:none;border:none;
@@ -2432,7 +2612,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-pack{position:relative;width:210px;aspect-ratio:5/7;margin:16px auto 0;border-radius:18px;border:3px solid var(--ink);
   box-shadow:0 8px 0 rgba(13,11,20,.4),0 14px 26px rgba(13,11,20,.45);overflow:hidden;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
-  background:linear-gradient(160deg,#8a55e8,#6a3bc0 45%,#4f2a99);cursor:default}
+  background:linear-gradient(160deg,#FFD77A,#FFC72C 45%,#E8A317);cursor:default}
 .lc-pack-top{filter:drop-shadow(2px 3px 0 rgba(13,11,20,.5))}
 .lc-pack-lbl{font-family:"AntonLC",system-ui,sans-serif;font-size:24px;line-height:.95;color:#fff;
   text-shadow:3px 3px 0 var(--ink);text-align:center;letter-spacing:.5px;transform:rotate(-2deg)}
@@ -2495,10 +2675,10 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
   box-shadow:0 6px 0 rgba(13,11,20,.35),0 10px 20px rgba(13,11,20,.4)!important}
 .lc-root .lc-card.r-com{background:linear-gradient(135deg,#dfe6ea,#bfcad2 60%,#eef2f4)!important}
 .lc-root .lc-card.r-rare{background:linear-gradient(135deg,#bfe3ff,#5fb6e8 55%,#dff2ff)!important}
-.lc-root .lc-card.r-epic{background:linear-gradient(135deg,#e9d3ff,#a86fe0 55%,#f3e8ff)!important}
+.lc-root .lc-card.r-epic{background:linear-gradient(135deg,#d8f3ee,#5fc9b8 55%,#eafff9)!important}
 .lc-root .lc-card.r-leg{background:linear-gradient(135deg,#ffe79a,#f6b73c 28%,#fff3c4 52%,#e0962a 74%,#ffe79a)!important}
 .lc-root .lc-cta{border-radius:12px!important;box-shadow:4px 4px 0 var(--ink)!important}
-.lc-root .lc-gomap{background:linear-gradient(135deg,#2e1a5e,#156a96)!important;border:3px solid var(--ink)!important;border-radius:15px!important;box-shadow:0 5px 0 var(--ink),0 11px 20px rgba(13,11,20,.3)!important}
+.lc-root .lc-gomap{background:linear-gradient(135deg,#0B2230,#156a96)!important;border:3px solid var(--ink)!important;border-radius:15px!important;box-shadow:0 5px 0 var(--ink),0 11px 20px rgba(13,11,20,.3)!important}
 .lc-root .lc-maplink{background:none!important;border:none!important;box-shadow:none!important;
   font-family:inherit!important;border-radius:0!important}
 
@@ -2533,7 +2713,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-badge-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;
   background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:12px 8px 9px;box-shadow:0 5px 0 var(--ink)}
 .lc-badge-card.b-rare{background:#dff1ff;box-shadow:0 0 0 2px var(--blu) inset,0 5px 0 var(--ink)}
-.lc-badge-card.b-epic{background:#efe2ff;box-shadow:0 0 0 2px var(--pur) inset,0 5px 0 var(--ink)}
+.lc-badge-card.b-epic{background:#d8f3ee;box-shadow:0 0 0 2px var(--epc) inset,0 5px 0 var(--ink)}
 .lc-badge-card.b-leg{background:linear-gradient(135deg,#ffe79a,#fff3c4 52%,#ffe79a);
   box-shadow:0 0 0 2px #e0962a inset,0 5px 0 var(--ink),0 8px 18px rgba(246,183,60,.6)}
 .lc-badge-card.lc-badge-locked{background:repeating-linear-gradient(45deg,#eceaf0 0 7px,#f6f4f8 7px 14px);opacity:.55}
@@ -2544,7 +2724,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-badge-rar{font:800 8.5px/1 "Comic Neue",system-ui,sans-serif;letter-spacing:.4px;color:#fff;background:var(--ink);
   border-radius:10px;padding:2px 7px}
 .lc-badge-card.b-rare .lc-badge-rar{background:var(--blu)}
-.lc-badge-card.b-epic .lc-badge-rar{background:var(--pur)}
+.lc-badge-card.b-epic .lc-badge-rar{background:var(--epc)}
 .lc-badge-card.b-leg .lc-badge-rar{background:#c47a12;color:#fff8e0}
 .lc-badge-card.lc-badge-locked .lc-badge-rar{background:transparent;color:var(--ink)}
 .lc-badge-pop{animation:lc-badge-pop .4s cubic-bezier(.2,1.2,.3,1) both;animation-delay:var(--delay,0s)}
@@ -2648,7 +2828,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-alerts-title{display:inline-flex;align-items:center;gap:8px;font-family:"AntonLC",system-ui,sans-serif;font-size:18px;
   letter-spacing:.5px;color:var(--ink);text-shadow:1.5px 1.5px 0 #fff}
 .lc-alerts-pv{display:inline-block;margin:8px 0 0;font:800 9px/1 "Comic Neue",system-ui,sans-serif;letter-spacing:.5px;
-  text-transform:uppercase;color:#fff;background:var(--pur);border:2px solid var(--ink);border-radius:10px;padding:3px 9px;box-shadow:1.5px 1.5px 0 var(--ink)}
+  text-transform:uppercase;color:#fff;background:var(--epc);border:2px solid var(--ink);border-radius:10px;padding:3px 9px;box-shadow:1.5px 1.5px 0 var(--ink)}
 .lc-alerts-sub{font-size:12px;line-height:1.35;color:#2a2536;font-weight:700;margin:9px 0 14px}
 .lc-alerts-list{display:flex;flex-direction:column;gap:11px}
 .lc-alert-card{position:relative;display:flex;gap:11px;align-items:flex-start;text-align:left;

@@ -371,8 +371,256 @@
     "hotel-le-rotabas.com": {
       "date": "2026-10-27T15:55:16.078Z",
       "status": "no-email"
+    },
+    "kawann-beach-hotel.com": {
+      "date": "2026-11-03T17:43:59.959Z",
+      "status": "no-email"
+    },
+    "bahia-principe.com": {
+      "date": "2026-11-03T17:44:04.312Z",
+      "status": "no-email"
+    },
+    "iberostar.com": {
+      "date": "2026-11-03T17:44:14.686Z",
+      "status": "no-email"
+    },
+    "barcelo.com": {
+      "date": "2026-11-03T17:44:24.135Z",
+      "emailHash": "f2b777c4ad2d90afa09bb5ed9fc62122",
+      "emailDomain": "domain.com",
+      "island": "rivieramaya",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "grandvelas.com": {
+      "date": "2026-11-03T17:44:28.219Z",
+      "emailHash": "2c5592f4bb624c4ccf2877a5f21d2d5e",
+      "emailDomain": "velasresorts.com",
+      "island": "rivieramaya",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "rosewoodhotels.com": {
+      "date": "2026-11-03T17:44:30.328Z",
+      "emailHash": "9205a70bf4dee9fd5aab7530c57d2141",
+      "emailDomain": "rosewoodhotelgroup.com",
+      "island": "rivieramaya",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "banyantree.com": {
+      "date": "2026-11-03T17:44:37.940Z",
+      "status": "no-email"
+    },
+    "hotelxcaret.com": {
+      "date": "2026-11-03T17:44:38.586Z",
+      "status": "no-email"
+    },
+    "mahekalbeachresort.com": {
+      "date": "2026-11-10T17:41:00.213Z",
+      "emailHash": "e04df6c89a337b084d7d1d3a41558c4f",
+      "emailDomain": "mahekalbeachresort.com",
+      "island": "rivieramaya",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "eldoradoresorts.com": {
+      "date": "2026-11-10T17:41:01.412Z",
+      "status": "no-email"
+    },
+    "thefives.com": {
+      "date": "2026-11-10T17:41:04.498Z",
+      "emailHash": "23e89331792caa4f503996af1540961b",
+      "emailDomain": "thefives.com",
+      "island": "rivieramaya",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "unico2087.com": {
+      "date": "2026-11-10T17:41:05.417Z",
+      "status": "no-email"
+    },
+    "belmond.com": {
+      "date": "2026-11-10T17:41:09.481Z",
+      "emailHash": "c933497ecff1b4be82ccad93653731e3",
+      "emailDomain": "belmond.com",
+      "island": "rivieramaya",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "playadelcarmen.com": {
+      "date": "2026-11-10T17:41:15.329Z",
+      "status": "no-email"
+    },
+    "tulum.com": {
+      "date": "2026-11-10T17:41:18.531Z",
+      "status": "no-email"
+    },
+    "rivieramaya.com": {
+      "date": "2026-11-10T17:41:19.948Z",
+      "status": "no-email"
+    },
+    "mahekal.com": {
+      "date": "2026-11-17T19:07:55.778Z",
+      "status": "no-email"
+    },
+    "lasalandra.com.mx": {
+      "date": "2026-11-17T19:07:56.266Z",
+      "status": "no-email"
+    },
+    "bemextourism.com": {
+      "date": "2026-11-17T19:07:56.521Z",
+      "status": "no-email"
+    },
+    "cancun.travel": {
+      "date": "2026-11-17T19:07:57.072Z",
+      "status": "no-email"
+    },
+    "solbeachhouse.com": {
+      "date": "2026-11-17T19:07:57.453Z",
+      "status": "no-email"
+    },
+    "puntacana.com": {
+      "date": "2026-11-17T19:08:03.759Z",
+      "status": "no-email"
+    },
+    "hardrockhotelpuntacana.com": {
+      "date": "2026-11-17T19:08:05.430Z",
+      "status": "no-email"
+    },
+    "bahiaprincipe.com": {
+      "date": "2026-11-17T19:08:10.002Z",
+      "status": "no-email"
+    },
+    "melia.com": {
+      "date": "2026-11-24T20:40:29.876Z",
+      "status": "no-email"
+    },
+    "barcelobavaro.com": {
+      "date": "2026-11-24T20:40:32.484Z",
+      "emailHash": "f2b777c4ad2d90afa09bb5ed9fc62122",
+      "emailDomain": "domain.com",
+      "island": "puntacana",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "dreamspuntacana.com": {
+      "date": "2026-11-24T20:40:34.872Z",
+      "status": "no-email"
+    },
+    "lopesan.com": {
+      "date": "2026-11-24T20:40:41.480Z",
+      "emailHash": "25202112fbc84b90dff800d18c039efe",
+      "emailDomain": "lopesan.com",
+      "island": "puntacana",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "rius.com": {
+      "date": "2026-11-24T20:40:42.245Z",
+      "status": "no-email"
+    },
+    "excellenceresorts.com": {
+      "date": "2026-11-24T20:40:48.280Z",
+      "emailHash": "598d715dbcad930ac40781fb3cecaf79",
+      "emailDomain": "excellenceresorts.com",
+      "island": "puntacana",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "eden-roc.com": {
+      "date": "2026-11-24T20:41:44.281Z",
+      "status": "no-email"
+    },
+    "tortugabayhotel.com": {
+      "date": "2026-11-24T20:41:46.260Z",
+      "status": "no-email"
+    },
+    "thereserveatpuntacana.com": {
+      "date": "2026-12-02T07:44:36.454Z",
+      "status": "no-email"
+    },
+    "zoetrypuntacana.com": {
+      "date": "2026-12-02T07:44:36.490Z",
+      "status": "no-email"
+    },
+    "cataloniahotels.com": {
+      "date": "2026-12-02T07:45:09.853Z",
+      "status": "no-email"
+    },
+    "bavarobeachresort.com": {
+      "date": "2026-12-02T07:46:05.852Z",
+      "status": "no-email"
+    },
+    "godominicanrepublic.com": {
+      "date": "2026-12-02T07:46:08.327Z",
+      "emailHash": "b07acb382512acdfa70522fe93e57140",
+      "emailDomain": "otrepubliquedominicaine.com",
+      "island": "puntacana",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "asonahores.com": {
+      "date": "2026-12-02T07:46:19.139Z",
+      "emailHash": "c86531b66d8d46719ff0c65e8326f3b7",
+      "emailDomain": "asonahores.com",
+      "island": "puntacana",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "puntacanavillage.com": {
+      "date": "2026-12-02T07:46:20.590Z",
+      "status": "no-email"
+    },
+    "bavaroprincess.com": {
+      "date": "2026-12-02T07:46:20.879Z",
+      "status": "no-email"
+    },
+    "serenade-punta-cana.com": {
+      "date": "2026-12-08T21:56:55.421Z",
+      "status": "no-email"
+    },
+    "fontainebleau.com": {
+      "date": "2026-12-08T21:56:55.646Z",
+      "status": "no-email"
+    },
+    "eden-roc-miami.com": {
+      "date": "2026-12-08T21:56:55.666Z",
+      "status": "no-email"
+    },
+    "thesetaihotels.com": {
+      "date": "2026-12-08T21:56:59.174Z",
+      "status": "no-email"
+    },
+    "loewshotels.com": {
+      "date": "2026-12-08T21:57:09.425Z",
+      "emailHash": "a7974b719dfb4e0b22c91844836553ed",
+      "emailDomain": "loewshotels.com",
+      "island": "florida",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "1hotels.com": {
+      "date": "2026-12-08T21:57:14.226Z",
+      "emailHash": "ce41d3bc53f8a13d8fbd3772259b48e8",
+      "emailDomain": "1hotels.com",
+      "island": "florida",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "fourseasons.com": {
+      "date": "2026-12-08T21:57:14.381Z",
+      "status": "no-email"
+    },
+    "thebetsyhotel.com": {
+      "date": "2026-12-08T21:57:18.367Z",
+      "emailHash": "0730ff761f548d0b025814d20e870e88",
+      "emailDomain": "thebetsyhotel.com",
+      "island": "florida",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
     }
   },
-  "lastRun": "2026-10-27T15:55:16.078Z",
+  "lastRun": "2026-12-08T21:57:18.368Z",
   "totalSent": 11
 }

@@ -1,35 +1,29 @@
 {
-  "generatedAt": "2026-10-26T17:32:33.329Z",
+  "generatedAt": "2026-12-08T00:42:22.904Z",
   "sites": {
     "mq": {
       "sitemapSize": 15,
       "orphanCount": 7,
       "orphansByKind": {
-        "editorial": 2,
+        "editorial": 3,
         "beach": 0,
-        "other": 5
+        "other": 4
       },
       "linkDonors": [
         {
           "url": "https://sargasses-martinique.com/",
-          "impressions": 4054,
-          "clicks": 386
-        },
-        {
-          "url": "https://sargasses-martinique.com/carte-sargasses/",
-          "impressions": 1097,
-          "clicks": 92
+          "impressions": 2980,
+          "clicks": 286
         }
       ],
       "orphans": [
         {
           "url": "https://sargasses-martinique.com/alertes/",
-          "impressions": 0,
+          "impressions": 2,
           "clicks": 0,
           "kind": "editorial",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/",
-            "https://sargasses-martinique.com/carte-sargasses/"
+            "https://sargasses-martinique.com/"
           ]
         },
         {
@@ -38,8 +32,16 @@
           "clicks": 0,
           "kind": "editorial",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/",
-            "https://sargasses-martinique.com/carte-sargasses/"
+            "https://sargasses-martinique.com/"
+          ]
+        },
+        {
+          "url": "https://sargasses-martinique.com/saison-sargasses-guadeloupe/",
+          "impressions": 0,
+          "clicks": 0,
+          "kind": "editorial",
+          "recommendedLinkSources": [
+            "https://sargasses-martinique.com/"
           ]
         },
         {
@@ -48,70 +50,56 @@
           "clicks": 0,
           "kind": "other",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/",
-            "https://sargasses-martinique.com/carte-sargasses/"
+            "https://sargasses-martinique.com/"
           ]
         },
         {
           "url": "https://sargasses-martinique.com/en/best-beaches-no-sargassum/",
-          "impressions": 0,
+          "impressions": 1,
           "clicks": 0,
           "kind": "other",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/",
-            "https://sargasses-martinique.com/carte-sargasses/"
-          ]
-        },
-        {
-          "url": "https://sargasses-martinique.com/en/sargassum-alerts/",
-          "impressions": 0,
-          "clicks": 0,
-          "kind": "other",
-          "recommendedLinkSources": [
-            "https://sargasses-martinique.com/",
-            "https://sargasses-martinique.com/carte-sargasses/"
+            "https://sargasses-martinique.com/"
           ]
         },
         {
           "url": "https://sargasses-martinique.com/en/sargassum-season/",
-          "impressions": 1,
+          "impressions": 0,
           "clicks": 0,
           "kind": "other",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/",
-            "https://sargasses-martinique.com/carte-sargasses/"
+            "https://sargasses-martinique.com/"
           ]
         },
         {
           "url": "https://sargasses-martinique.com/mentions-legales.html",
-          "impressions": 1,
+          "impressions": 0,
           "clicks": 0,
           "kind": "other",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/",
-            "https://sargasses-martinique.com/carte-sargasses/"
+            "https://sargasses-martinique.com/"
           ]
         }
       ]
     },
     "gp": {
       "sitemapSize": 15,
-      "orphanCount": 8,
+      "orphanCount": 10,
       "orphansByKind": {
-        "editorial": 3,
+        "editorial": 5,
         "beach": 0,
         "other": 5
       },
       "linkDonors": [
         {
           "url": "https://sargasses-guadeloupe.com/",
-          "impressions": 4780,
-          "clicks": 444
+          "impressions": 3464,
+          "clicks": 183
         },
         {
           "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-          "impressions": 1293,
-          "clicks": 126
+          "impressions": 3288,
+          "clicks": 292
         }
       ],
       "orphans": [
@@ -128,6 +116,26 @@
         {
           "url": "https://sargasses-guadeloupe.com/danger-sargasses-h2s/",
           "impressions": 0,
+          "clicks": 0,
+          "kind": "editorial",
+          "recommendedLinkSources": [
+            "https://sargasses-guadeloupe.com/",
+            "https://sargasses-guadeloupe.com/carte-sargasses/"
+          ]
+        },
+        {
+          "url": "https://sargasses-guadeloupe.com/plages-sans-sargasses/",
+          "impressions": 5,
+          "clicks": 1,
+          "kind": "editorial",
+          "recommendedLinkSources": [
+            "https://sargasses-guadeloupe.com/",
+            "https://sargasses-guadeloupe.com/carte-sargasses/"
+          ]
+        },
+        {
+          "url": "https://sargasses-guadeloupe.com/previsions/",
+          "impressions": 5,
           "clicks": 0,
           "kind": "editorial",
           "recommendedLinkSources": [
@@ -187,7 +195,7 @@
         },
         {
           "url": "https://sargasses-guadeloupe.com/mentions-legales.html",
-          "impressions": 2,
+          "impressions": 0,
           "clicks": 0,
           "kind": "other",
           "recommendedLinkSources": [

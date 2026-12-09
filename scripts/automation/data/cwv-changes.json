@@ -1,46 +1,26 @@
 {
-  "generatedAt": "2026-10-26T17:32:33.525Z",
+  "generatedAt": "2026-12-08T00:42:23.094Z",
   "kind": "delta",
   "changes": [
     {
-      "site": "puntacana",
-      "formFactor": "combined",
-      "metric": "LCP",
-      "from": 2117,
-      "to": 1624,
-      "delta": -493,
-      "kind": "improvement",
-      "crossesThreshold": false
-    },
-    {
       "site": "mq",
       "formFactor": "combined",
-      "metric": "CLS",
-      "from": 0.57,
-      "to": 0.08,
-      "delta": -0.48999999999999994,
+      "metric": "INP",
+      "from": 267,
+      "to": 194,
+      "delta": -73,
       "kind": "improvement",
       "crossesThreshold": true
     },
     {
-      "site": "puntacana",
+      "site": "gp",
       "formFactor": "combined",
-      "metric": "CLS",
-      "from": 0.14,
-      "to": 0.05,
-      "delta": -0.09000000000000001,
+      "metric": "INP",
+      "from": 262,
+      "to": 197,
+      "delta": -65,
       "kind": "improvement",
       "crossesThreshold": true
-    },
-    {
-      "site": "florida",
-      "formFactor": "combined",
-      "metric": "CLS",
-      "from": 0.26,
-      "to": 0.19,
-      "delta": -0.07,
-      "kind": "improvement",
-      "crossesThreshold": false
     }
   ]
 }

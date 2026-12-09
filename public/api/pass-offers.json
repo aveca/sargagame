@@ -1,0 +1,52 @@
+{
+  "mode": "test",
+  "paywall_enabled": false,
+  "currency": "EUR",
+  "locale": "fr",
+  "offers": [
+    {
+      "key": "pass_voyageur_7d",
+      "title": "Pass Voyageur",
+      "tagline": "Votre séjour, vu du satellite",
+      "days": 7,
+      "amount": 1490,
+      "price_label": "14,90 €",
+      "per_day_label": "2,13 € / jour",
+      "best": false,
+      "badge": null,
+      "stripe_price_id": "price_TEST_VOYAGEUR_7D",
+      "features": [
+        "Prévisions J+1 à J+7 pour les 16 plages suivies",
+        "État du jour vérifié par satellite (Copernicus)",
+        "Alerte email quand une plage bascule",
+        "Sans publicité"
+      ]
+    },
+    {
+      "key": "pass_sejour_30d",
+      "title": "Pass Séjour",
+      "tagline": "Un mois de vacances sans mauvaise surprise",
+      "days": 30,
+      "amount": 1990,
+      "price_label": "19,90 €",
+      "per_day_label": "0,66 € / jour",
+      "best": true,
+      "badge": "Le plus choisi",
+      "stripe_price_id": "price_TEST_SEJOUR_30D",
+      "features": [
+        "Tout le Pass Voyageur",
+        "30 jours : la saison des sargasses couverte d'avril à septembre",
+        "Historique et tendances par plage",
+        "Sans publicité"
+      ]
+    }
+  ],
+  "meta": {
+    "stripe_mode": "test",
+    "subscription": false,
+    "renewal": false,
+    "created": "2026-11-27",
+    "note": "MODE TEST uniquement. Prix de demonstration, aucun paiement reel, aucun prix live, aucun secret. Passer paywall_enabled a true uniquement apres GO explicite.",
+    "checkout_flow": "paiement avant email : aucun email demande avant le checkout (l'email est collecte par le checkout lui-meme)"
+  }
+}

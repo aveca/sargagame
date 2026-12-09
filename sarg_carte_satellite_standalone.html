@@ -27,7 +27,7 @@
   --b:rgba(255,255,255,.1); --bD:rgba(255,255,255,.06);
   --w:#EEF4FA; --mid:#7AAFC8; --mute:#3D6480;
   --cyan:#00D4C8; --cyanL:#00F0E4; --cyanD:#007A74;
-  --safe:#26D97A; --warn:#F08C14; --danger:#E83030; --h2s:#CC28FF;
+  --safe:#26D97A; --warn:#F08C14; --danger:#E83030; --h2s:#2a9d8f;
   --topbar-grad:rgba(6,13,20,.92);
   --item-hover:rgba(255,255,255,.04);
   --item-active:rgba(0,212,200,.07);
@@ -331,7 +331,7 @@ html.light #theme-btn{filter:none}
   <div class="leg-r"><div class="leg-d" style="background:#26D97A;box-shadow:0 0 5px #26D97A88"></div><span id="leg-low">Faible</span></div>
   <div class="leg-r"><div class="leg-d" style="background:#F08C14;box-shadow:0 0 5px #F08C1488"></div><span id="leg-moderate">Modéré</span></div>
   <div class="leg-r"><div class="leg-d" style="background:#E83030;box-shadow:0 0 5px #E8303088"></div><span id="leg-high">Élevé</span></div>
-  <div class="leg-r"><div class="leg-d" style="background:#CC28FF;box-shadow:0 0 5px #CC28FF88"></div>H2S</div>
+  <div class="leg-r"><div class="leg-d" style="background:#2a9d8f;box-shadow:0 0 5px #2a9d8f88"></div>H2S</div>
   <div class="leg-r" id="leg-sarg" style="display:none"><div class="leg-d" style="background:rgba(139,105,20,.85);border:1px solid #8B6914"></div><span id="leg-sarg-label">Bancs (satellite)</span></div>
   <div class="leg-r" id="leg-blobs" style="display:none">
     <div class="leg-d leg-blob-j2"></div><span>Prévision J+1 / J+2</span>
@@ -715,7 +715,7 @@ const FALLBACK = {
 
 const RISK_C = {safe:'#26D97A',warn:'#F08C14',danger:'#E83030'};
 const RISK_BG= {safe:'rgba(38,217,122,.14)',warn:'rgba(240,140,20,.14)',danger:'rgba(232,48,48,.14)'};
-const col = b => b.h2s ? '#CC28FF' : (RISK_C[b.risk]||'#00D4C8');
+const col = b => b.h2s ? '#2a9d8f' : (RISK_C[b.risk]||'#00D4C8');
 
 // ── i18n FR / EN ──
 const I18N = {

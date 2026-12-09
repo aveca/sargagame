@@ -276,9 +276,9 @@ h1.head,h2.head{font-size:clamp(31px,8.4vw,50px);line-height:.98;color:#fff;marg
 
 <!-- ============================ CHROME persistant ============================ -->
 <div class="chrome">
-  <div class="live" id="livePill" role="button" tabindex="0" aria-label="Données en direct">
+  <div class="live" id="livePill" role="button" tabindex="0" aria-label="Données satellite">
     <span class="pulse"></span>
-    <span class="t" id="liveTxt">EN DIRECT</span>
+    <span class="t" id="liveTxt">OBSERVATION RÉCENTE</span>
     <span class="h" id="livePass"></span>
   </div>
   <div class="langs" role="group" aria-label="Langue">
@@ -821,7 +821,7 @@ h1.head,h2.head{font-size:clamp(31px,8.4vw,50px);line-height:.98;color:#fff;marg
   };
 
   var T = {
-    live:        {fr:"EN DIRECT", en:"LIVE", es:"EN DIRECTO"},
+    live:        {fr:"OBSERVATION RÉCENTE", en:"RECENT OBSERVATION", es:"OBSERVACIÓN RECIENTE"},
     /* eb0 : préfixe + DATE dorée + suffixe (temps réel) */
     eb0:         {fr:["EN DIRECT · "," · SATELLITE COPERNICUS"], en:["LIVE · "," · COPERNICUS SATELLITE"], es:["EN DIRECTO · "," · SATÉLITE COPERNICUS"]},
     /* H1 PERSONNALISÉ daté : "SARGASSES À <Plage> AUJOURD'HUI" + "EN DIRECT" doré */

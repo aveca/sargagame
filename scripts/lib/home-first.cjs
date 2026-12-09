@@ -1,0 +1,134 @@
+'use strict'
+
+const fs = require('fs')
+const path = require('path')
+const { B2C, PRO, offerLang, currencyOf } = require('./commercial-catalog.cjs')
+
+function readObservationIso(root, regionId) {
+  const files = []
+  if (regionId) files.push(path.join(root, 'public/api/copernicus', regionId, 'sargassum.json'))
+  files.push(path.join(root, 'public/api/copernicus/sargassum.json'))
+  for (const file of files) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(file, 'utf8'))
+      const iso = raw && raw.erddapTimestamp
+      const t = Date.parse(String(iso || ''))
+      if (Number.isFinite(t)) return new Date(t).toISOString()
+    } catch (_) {}
+  }
+  return null
+}
+
+function formatObservation(iso, lang) {
+  if (!iso) {
+    return lang === 'es'
+      ? 'Hora de la última observación satelital: no disponible en este build (ninguna fecha inventada).'
+      : lang === 'en'
+        ? 'Latest satellite observation time: unavailable in this build (no date invented).'
+        : 'Heure de la dernière observation satellite : indisponible dans ce build (aucune date inventée).'
+  }
+  const when = new Intl.DateTimeFormat(lang === 'es' ? 'es' : lang === 'en' ? 'en-GB' : 'fr-FR', {
+    dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC',
+  }).format(new Date(iso))
+  const ageMin = (Date.now() - new Date(iso).getTime()) / 60000
+  // Avis de péremption SANS l'horodatage ISO brut : la date formatée (« when »
+  // + « UTC ») est déjà dans la phrase principale ; l'ISO ne doit jamais être
+  // affiché à l'utilisateur (audit 2026-12-07 : « 2026-12-06T12:00:00.000Z »
+  // sur les /offres/ des six domaines).
+  const notice = !(ageMin > 900) ? '' : lang === 'es'
+    ? ' Dato satelital no actualizado.'
+    : lang === 'en'
+      ? ' Satellite data not updated.'
+      : ' Donnée satellite non actualisée.'
+  return (lang === 'es'
+    ? `Última observación satelital: ${when} UTC.`
+    : lang === 'en'
+      ? `Latest satellite observation: ${when} UTC.`
+      : `Dernière observation satellite : ${when} UTC.`) + notice
+}
+
+// Variante HTML de formatObservation : même texte visible (jamais d'ISO brut
+// affiché), mais la date formatée est enveloppée dans <time datetime="ISO">.
+// Le gate predeploy (scripts/autopilot/check-predeploy-satellite-freshness.cjs)
+// exige le jour ISO dans le site préparé pour autoriser le stale étiqueté ;
+// l'attribut machine-readable satisfait le gate sans réafficher l'horodatage
+// brut aux utilisateurs. À utiliser aux points d'injection HTML (first-paint,
+// offres) — NE PAS passer le résultat dans escapeHtml().
+function formatObservationHtml(iso, lang) {
+  if (!iso) return escapeHtml(formatObservation(iso, lang))
+  const when = new Intl.DateTimeFormat(lang === 'es' ? 'es' : lang === 'en' ? 'en-GB' : 'fr-FR', {
+    dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC',
+  }).format(new Date(iso))
+  const ageMin = (Date.now() - new Date(iso).getTime()) / 60000
+  const notice = !(ageMin > 900) ? '' : lang === 'es'
+    ? ' Dato satelital no actualizado.'
+    : lang === 'en'
+      ? ' Satellite data not updated.'
+      : ' Donnée satellite non actualisée.'
+  const timeHtml = `<time datetime="${escapeHtml(iso)}">${escapeHtml(when)}</time>`
+  return (lang === 'es'
+    ? `Última observación satelital: ${timeHtml} UTC.`
+    : lang === 'en'
+      ? `Latest satellite observation: ${timeHtml} UTC.`
+      : `Dernière observation satellite : ${timeHtml} UTC.`) + escapeHtml(notice)
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+function firstPaintInner(region, iso) {
+  const lang = offerLang(region || { id: 'mq' })
+  const cur = currencyOf(region || { currency: 'EUR' })
+  const name = (region && region.name) || 'Martinique'
+  const pro = PRO[cur]
+  const stay = B2C[cur].find((o) => o.pass === 'p30')
+  const obs = formatObservationHtml(iso, lang)
+  const place = escapeHtml(name)
+  // ── CONTRAT DE PLAN DU DOCUMENT (SG-P1-002) ───────────────────────────────
+  // Ce premier peint (#sg-first) est un écran de chargement : React le retire
+  // au montage et l'app rend alors son propre <h1>. Il ne doit donc JAMAIS
+  // contenir de <h1>, sinon le document servi en compte deux (mesuré sur les
+  // 6 accueils : #sg-first + le <noscript> SEO). Le titre d'écran de chargement
+  // reste un <p> strictement identique à l'œil — aucune perte d'information.
+  // Test verrou : tests/unit/first-paint-document-outline.test.cjs
+  if (lang === 'es') {
+    return `<p style="margin:0 0 8px;font:800 13px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#FFC72C">Hoteles y clubs de playa</p>
+<p style="margin:0 0 8px;font:800 26px/1.05 system-ui,sans-serif;color:#f4efe4">El estado de cada playa de ${place}, con la hora del satélite.</p>
+<p style="margin:0 0 12px;font:600 15px/1.45 system-ui,sans-serif;color:#f4efe4">${obs} El veredicto del día es gratis cuando la observación es válida. El pronóstico de los días siguientes es un pase de pago único (${escapeHtml(stay.price)} / 30 días).</p>
+<p style="margin:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+<a href="/offres/#pro" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;background:#FFC72C;color:#1a1408;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pro ${escapeHtml(pro.month)}/mes o ${escapeHtml(pro.year)}/año</a>
+<a href="/?paywall=1&amp;pass=p30&amp;utm_source=landing_pass" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;border:2px solid #FFC72C;color:#FFC72C;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pase viajero ${escapeHtml(stay.price)}</a>
+</p>`
+  }
+  if (lang === 'en') {
+    return `<p style="margin:0 0 8px;font:800 13px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#FFC72C">Hotels and beach clubs</p>
+<p style="margin:0 0 8px;font:800 26px/1.05 system-ui,sans-serif;color:#f4efe4">Every ${place} beach, with the satellite time on it.</p>
+<p style="margin:0 0 12px;font:600 15px/1.45 system-ui,sans-serif;color:#f4efe4">${obs} Today's verdict is free when the observation is valid. Later days are a one-time pass (${escapeHtml(stay.price)} / 30 days).</p>
+<p style="margin:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+<a href="/offres/#pro" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;background:#FFC72C;color:#1a1408;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pro ${escapeHtml(pro.month)}/mo or ${escapeHtml(pro.year)}/yr</a>
+<a href="/?paywall=1&amp;pass=p30&amp;utm_source=landing_pass" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;border:2px solid #FFC72C;color:#FFC72C;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Traveler pass ${escapeHtml(stay.price)}</a>
+</p>`
+  }
+  return `<p style="margin:0 0 8px;font:800 13px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#FFC72C">Hôtels et clubs de plage</p>
+<p style="margin:0 0 8px;font:800 26px/1.05 system-ui,sans-serif;color:#f4efe4">L'état de chaque plage de ${place}, avec l'heure du satellite.</p>
+<p style="margin:0 0 12px;font:600 15px/1.45 system-ui,sans-serif;color:#f4efe4">${obs} Le verdict du jour est gratuit quand l'observation est valide. Les jours suivants sont un pass à paiement unique (${escapeHtml(stay.price)} / 30 jours).</p>
+<p style="margin:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+<a href="/offres/#pro" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;background:#FFC72C;color:#1a1408;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pro ${escapeHtml(pro.month)}/mois ou ${escapeHtml(pro.year)}/an</a>
+<a href="/?paywall=1&amp;pass=p30&amp;utm_source=landing_pass" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;border:2px solid #FFC72C;color:#FFC72C;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pass voyageur ${escapeHtml(stay.price)}</a>
+</p>`
+}
+
+function injectFirstPaint(html, region, iso) {
+  const inner = firstPaintInner(region, iso)
+  const boot = `<div id="sg-first" style="position:fixed;inset:0;z-index:2;overflow:auto;background:#14110e;padding:28px 16px 24px;text-align:center">${inner}</div>`
+  let out = String(html)
+  if (out.includes('id="sg-first"')) {
+    out = out.replace(/<div id="sg-first"[\s\S]*?<\/div>\s*(?=<div id="sg-boot")/, boot + '\n      ')
+  } else {
+    out = out.replace('<div id="sg-boot"', boot + '\n      <div id="sg-boot"')
+  }
+  return out
+}
+
+module.exports = { readObservationIso, formatObservation, formatObservationHtml, firstPaintInner, injectFirstPaint }

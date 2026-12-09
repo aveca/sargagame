@@ -1,0 +1,37 @@
+name: ERDDAP Capture Window Monitor (read-only)
+
+on:
+  # Proven NOAA cadence: the composite labeled (N-1)T12:00:00Z becomes
+  # ERDDAP-readable shortly after 00:00Z on day N (label+12h to label+19h30m).
+  # 08:00Z is the operational deadline (label+20h): from then on, a missing
+  # daily publication is distinguishable from the structural overnight age,
+  # and the alert fires within 15 minutes of the deadline. The former dawn
+  # window (00:00–05:45 UTC) sampled only the hours when a healthy source is
+  # briefly inside the 900-minute SLA, so it could never detect a missing
+  # publication — and GitHub queue delays made it fire ~once a day.
+  schedule:
+    - cron: '*/15 8-10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Probe AFAI observation timestamps (no publication)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Read ERDDAP timestamps only
+        run: node scripts/probe-erddap-capture-window.cjs

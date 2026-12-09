@@ -188,3 +188,33 @@ scripts/veilleurs/_artifacts/
 # Autonomous factory runtime state/logs — local only
 scripts/local-factory/state/
 scripts/local-factory/logs/
+
+# Private financial/contact reports: pseudonymous identifiers and transaction metadata must never enter the public repository.
+scripts/automation/data/reconcile-sales.json
+scripts/automation/data/b2c-segmentation.json
+scripts/automation/data/fulfillment-diagnosis.json
+
+# Pass B2C (Stripe test) runtime state � ephemeral, never commit
+tests/pass-stripe/state/
+
+# Autonomous factory V3 runtime state - local only (MEME regle que local-factory).
+# Le verrou versionne `scripts/factory-v3/state/factory.lock` valait
+# {"pid":19504,...} : sur une machine ou ce PID est recycle, le runner refuse de
+# demarrer en fail-closed, sans message actionnable. Les preuves JSON contiennent
+# depots, branches, shas et messages d erreur internes. Cet etat est regenerable,
+# il n a rien a faire dans Git.
+scripts/factory-v3/state/
+
+# Prévision premium J+2→J+7 (_private/forecast-full.json) — donnée PAYANTE.
+# Le dépôt GitHub est PUBLIC : un fichier commité reste lisible en clair via
+# raw.githubusercontent.com même si le serveur le protège (.htaccess / Worker).
+# Les payloads sont GÉNÉRÉS localement par fetch-sargassum-live.cjs et livrés par
+# un canal privé (FTP/FTPS), jamais par git. Seul le .htaccess Deny reste suivi.
+# NE JAMAIS réintroduire un git add sur ces chemins (garde CI :
+# scripts/check-private-data-exposure.cjs).
+public/api/copernicus/_private/*.json
+public/api/copernicus/*/_private/*.json
+public/api/copernicus/_private/*.json.pending.*
+public/api/copernicus/_private/*.json.previous.*
+public/api/copernicus/*/_private/*.json.pending.*
+public/api/copernicus/*/_private/*.json.previous.*

@@ -239,7 +239,7 @@ html.sg-standalone .sheet{bottom:calc(100dvh - var(--sg-vh,100dvh));padding-bott
    → `.theme-comic .sg-onink-scope button{background:unset!important}` (0,2,1) battait le
    doublé-classe (0,2,0) et strippait les pastilles en texte nu (régression vue au smoke
    funnel 2026-07-01 — même leçon que le cluster perso plus bas, resté triple-classe). */
-.sg-mapchip.sg-mapchip.sg-mapchip{background:#190c2c !important;color:#fdfcf7 !important;
+.sg-mapchip.sg-mapchip.sg-mapchip{background:#0B2230 !important;color:#fdfcf7 !important;
   /* Plancher lisibilite 11px (audit UI 2026-10-26) : l inline JSX des chips
      porte fontSize:10.5px, ecrit trop petit sur mobile comme sur desktop.
      Meme plancher que le fix labels carte (PR #1019, 9px -> clamp(11px,2.9vw,12px)).
@@ -248,29 +248,32 @@ html.sg-standalone .sheet{bottom:calc(100dvh - var(--sg-vh,100dvh));padding-bott
   border:2.5px solid #0d0b14 !important;box-shadow:3px 3px 0 #0d0b14 !important;
   text-shadow:0 1px 2px rgba(0,0,0,.55) !important;-webkit-text-fill-color:#fdfcf7 !important;border-radius:999px !important}
 .sg-mapchip.sg-mapchip svg{stroke:#fdfcf7 !important}
-/* CTA primaire « Trouve ta plage » (mission P0 refonte UX 2026-10-14) : gradient teal =
-   action libre, distinct du mapchip encre (utilitaires) et du SOS or (payant). Texte ink
-   foncé sur teal = contraste garanti. Triple-classe (0,3,0) obligatoire : cf. note
-   sg-mapchip — le skin .theme-comic/.sg-onink-scope strippe sinon fond/bordure/ombre. */
-.sg-mapfind.sg-mapfind.sg-mapfind{background:linear-gradient(135deg,#FFE47A 0%,#FFC72C 50%,#E8A317 100%) !important;color:#190c2c !important;
+/* CTA primaire « Trouve ta plage » (mission P0 refonte UX 2026-10-14) : gradient or =
+   action libre. Texte ink foncé sur or = contraste garanti. Triple-classe (0,3,0)
+   obligatoire : cf. note sg-mapchip — le skin .theme-comic/.sg-onink-scope strippe
+   sinon fond/bordure/ombre. */
+.sg-mapfind.sg-mapfind.sg-mapfind{background:linear-gradient(135deg,#FFE47A 0%,#FFC72C 50%,#E8A317 100%) !important;color:#0B2230 !important;
   border:2.5px solid #0d0b14 !important;box-shadow:3px 3px 0 #0d0b14 !important;
   text-shadow:none !important;-webkit-text-fill-color:#0B2230 !important;border-radius:999px !important}
 .sg-mapfind.sg-mapfind svg{stroke:#0B2230 !important;fill:none !important}
 /* CTA PRINCIPAL — REFONTE 2026-10-23 (critique design « La case de couverture »).
-   Avant : gradient teal (#2BD9C8→#009E8E) pour « se distinguer du SOS doré ».
-   Mesure : deux CTA PLEINE LARGEUR de couleurs différentes à 44px l un de
-   l autre (or payant + teal libre) = aucune hiérarchie, message « paye d abord ».
-   Décision : l OR est le token d action primaire de la maison (PRODUCT.md §4
-   --yel) → le CTA libre le prend ; le SOS descend en ligne compacte sous la
-   frise. La distinction se fait par position + taille, plus par deux
-   couleurs primaires. Rollback : rétablir le teal dans cette règle. */
+   L OR est le token d action primaire de la maison (PRODUCT.md §4 --yel).
+   Rollback : rétablir le teal dans cette règle. */
 /* CTA « Voir la plage » (carte) — même cause : le skin de thème strippait le gradient
    or → texte noir illisible. Pastille encre + bordure OR + texte BLANC (CTA primaire
    distinct des chips utilitaires). Triple-classe (0,3,0) : bat .theme-comic button (0,1,1)
    ET le reset onink (0,2,1), cf. note sg-mapchip. */
-.sg-mapcta.sg-mapcta.sg-mapcta{background:#190c2c !important;color:#fdfcf7 !important;
+.sg-mapcta.sg-mapcta.sg-mapcta{background:#0B2230 !important;color:#fdfcf7 !important;
   border:2.5px solid #FFC72C !important;box-shadow:4px 4px 0 #0d0b14 !important;
   text-shadow:0 1px 2px rgba(0,0,0,.55) !important;-webkit-text-fill-color:#fdfcf7 !important;border-radius:999px !important}
+/* Porte d'offre quand le verdict satellite est suspendu (mission
+   SARG-STALE-OFFER-CTA-6DOMAINS-20261124) : CTA OR primaire sur fond clair,
+   texte ink (contraste garanti). Triple-classe (0,3,0) + !important : bat
+   .theme-comic button (0,1,1) ET le reset .sg-onink-scope button (0,2,1) qui
+   strippaient sinon le fond en texte nu (même piège que .sg-mapcta/.sg-mapfind). */
+.sg-mapstale-cta.sg-mapstale-cta.sg-mapstale-cta{background:#ffd23f !important;color:#0d0b14 !important;
+  border:2.5px solid #0d0b14 !important;box-shadow:3px 3px 0 #0d0b14 !important;
+  text-shadow:none !important;-webkit-text-fill-color:#0d0b14 !important;border-radius:10px !important}
 /* Contrôles perso VISIBLES sur l'accueil-carte (cluster top-right) : notifications +
    compte (gérer/résilier). Sticker CRÈME/ink (cohérent avec la pill EN DIRECT), cibles
    44px. Doublé-classe (0,2,0) + !important + valeurs codées en dur (JAMAIS var(--sg-*),
@@ -280,30 +283,45 @@ html.sg-standalone .sheet{bottom:calc(100dvh - var(--sg-vh,100dvh));padding-bott
    (0,2,1) — le cluster est monté dans un .sg-onink-scope qui strippe la chrome des boutons
    sur le fond carte sombre. On re-force le sticker crème + les svg ink. */
 .sg-mapnav.sg-mapnav.sg-mapnav{width:44px;height:44px;display:flex;align-items:center;justify-content:center;
-  padding:0;cursor:pointer;background:#fdf6e3 !important;color:#190c2c !important;
-  border:2.5px solid #190c2c !important;border-radius:12px !important;box-shadow:3px 3px 0 #190c2c !important}
-.sg-mapnav.sg-mapnav.sg-mapnav svg{stroke:#190c2c !important}
-.sg-mapnav.sg-mapnav.sg-mapnav:active{box-shadow:0 0 0 #190c2c !important;transform:translate(3px,3px)}
+  padding:0;cursor:pointer;background:#fdf6e3 !important;color:#0B2230 !important;
+  border:2.5px solid #0B2230 !important;border-radius:12px !important;box-shadow:3px 3px 0 #0B2230 !important}
+.sg-mapnav.sg-mapnav.sg-mapnav svg{stroke:#0B2230 !important}
+.sg-mapnav.sg-mapnav.sg-mapnav:active{box-shadow:0 0 0 #0B2230 !important;transform:translate(3px,3px)}
+/* SARG-8H-H6 : état actif du segment îles carte — le skin .sg-onink-scope
+   strippe le fond inline des <button> (background:unset!important) ⇒ l'or de
+   l'île active doit être re-forcé en triple-classe (même recette que
+   .sg-mapnav), sinon aucun retour visuel pour l'utilisateur voyant. */
+.sg-mapisl.sg-mapisl.sg-mapisl[aria-pressed="true"]{background:#FFC72C!important}
+/* SARG-8H-H6 : à ≤360px, le sticker THÈME du cluster carte s'efface — à 320px,
+   segment îles (~93px à gauche) + 4 stickers (203px à droite) se chevauchaient
+   de ~8px. La langue et les îles (fonctionnels) restent ; le thème (cosmétique)
+   reste accessible ≥390px. Rollback : supprimer ce bloc. */
+@media(max-width:360px){.sg-mapnav-theme{display:none!important}}
+/* SARG-8H-O12 : stickers VERRE de la chrome contrôle (ArchipelView interne,
+   fond sombre #04090B) — triple-classe !important comme .sg-mapnav pour
+   battre .theme-comic button{...!important} qui forcerait le fond crème. */
+.sg-arch-btn.sg-arch-btn.sg-arch-btn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;background:rgba(4,9,11,.55)!important;color:#fff!important;border:1px solid rgba(255,255,255,.25)!important;border-radius:12px!important;box-shadow:none!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sg-arch-btn.sg-arch-btn.sg-arch-btn svg{stroke:#fff;width:21px;height:21px}
+.sg-arch-lang{font:800 13px/1 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:.03em}
+/* Conteneurs de la rangée contrôle (CSS plutôt qu'inline : hors budget JS). */
+.sg-arch-seg{position:absolute;left:14px;top:calc(79px + env(safe-area-inset-top));z-index:6;display:inline-flex;align-items:center;background:rgba(4,9,11,.55);border:1px solid rgba(255,255,255,.25);border-radius:999px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sg-arch-cluster{position:absolute;right:14px;top:calc(79px + env(safe-area-inset-top));z-index:6;display:flex;align-items:center;gap:9px}
+/* Segment îles contrôle : boutons plats dans le conteneur verre ; l'or actif
+   est re-forcé ici (le skin strippe aussi le fond inline, cf. .sg-mapisl). */
+.sg-arch-seg-btn.sg-arch-seg-btn.sg-arch-seg-btn{min-width:44px;min-height:44px;padding:0 10px;font:800 12px/1 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:.04em;cursor:pointer;background:transparent!important;color:#fff!important;border:none!important;border-radius:999px!important;box-shadow:none!important}
+.sg-arch-seg-btn.sg-arch-seg-btn.sg-arch-seg-btn[aria-pressed="true"]{background:#FFC72C!important;color:#0d0b14!important}
+/* Même arbitrage qu'en mode world : à ≤360px le thème (cosmétique) s'efface
+   pour laisser la place au segment îles + cloche/compte/langue. */
+@media(max-width:360px){.sg-arch-theme{display:none!important}}
 /* FAB stack — pictos SVG ink, recette comic */
-/* SOS PLAGE 24H (payant) — régression confirmée en prod (2026-10-14) : le bloc
-   button.sg-fab ci-dessous verrouille TOUS les sg-fab sur fond encre #190c2c
-   !important, ce qui écrasait le gradient or inline du bouton « SOS PLAGE 24H
-   — 1 € » (className sg-fab) → le portail payant rendait une pastille sombre
-   quasi invisible sur la carte nuit. Classe dédiée, triple-classe (0,3,0) +
-   !important : restaure le gradient or prévu, texte ink lisible, distinct du
-   CTA teal « Trouve ta plage ». */
-.sg-soscta.sg-soscta.sg-soscta{background:linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317) !important;color:#190c2c !important;
-  border:none !important;box-shadow:0 4px 0 0 rgba(0,0,0,.30),0 8px 24px rgba(232,168,0,.28) !important;
-  text-shadow:none !important;-webkit-text-fill-color:#190c2c !important;border-radius:14px !important}
-.sg-soscta.sg-soscta svg{stroke:#190c2c !important}
 .sg-fab svg{width:24px;height:24px;display:block}
 /* Le picto Veilleur des FABs a des strokes clairs (teal/or/papier) qui n'ont de
-   sens que sur le fond SOMBRE #190c2c. Le skin de thème (.theme-X button{bg !important})
+   sens que sur le fond SOMBRE #0B2230. Le skin de thème (.theme-X button{bg !important})
    écrase l'inline → strokes papier sur blanc/crème/rose = invisibles. On VERROUILLE
    le fond sombre + bord/ombre comic dans tous les arms (pattern .sg-seg/.sg-util). */
 button.sg-fab,.sg-fab[role],.theme-comic .sg-fab,.theme-soft .sg-fab,.theme-manga .sg-fab,
 .theme-arcade .sg-fab,.theme-sticker .sg-fab{
-  background:#190c2c!important;border:2.5px solid #0d0b14!important;
+  background:#0B2230!important;border:2.5px solid #0d0b14!important;
   box-shadow:2px 2px 0 #0d0b14!important;color:#fdfcf7!important;text-shadow:none!important}
 /* @360px : re-serrer encore (paddings + masquer label âge si besoin) */
 @media(max-width:380px){
@@ -318,7 +336,47 @@ button.sg-fab,.sg-fab[role],.theme-comic .sg-fab,.theme-soft .sg-fab,.theme-mang
   .sg-seg.sg-seg-home{width:44px}
   .sg-iso button{padding:0 8px!important}
   .sg-live .sg-live-age{display:none}
+  /* SARG-8H-H5 (b) : doublon compte retiré du rail. Le rail débordait déjà de 20px
+     SANS la pill (home 44 + iso 76 + util 180 + gaps = 308 > 288 utiles à 320px) → le
+     dernier bouton de .sg-util (langue, mesuré right=348 sur viewport 320) sortait de
+     l'écran. On retire donc le bouton COMPTE, DOUBLON EXACT du cluster .sg-mapnav rendu
+     6px plus bas (même prop `onAccess`, même destination openAccount/openAccessCheck) :
+     le contrôle reste atteignable, rien n'est perdu. La cloche reste au rail (le cluster
+     peut la masquer quand `onEnableNotif` est absent). Rollback : supprimer cette ligne. */
+  .sg-util .sg-util-acct{display:none}
 }
+
+/* ═══ SARG-8H-H5 (2026-12-07) — PILL FRAÎCHEUR ROGNÉE, TOUTES LARGEURS (P0 confiance) ═══
+   DÉFAUT (prod, 6 domaines) : `.sg-live` était le SEUL enfant du rail sans
+   `flex-shrink:0` (`.sg-seg{flex-shrink:0}` l.189 pour tous les autres) ET portait
+   `min-width:0` → il absorbait À LUI SEUL tout le débordement du rail et son label
+   `white-space:nowrap` (130px) était rogné par son propre `overflow:hidden`.
+   Le signal de fraîcheur PRIMAIRE (« Observation du jour » / « vérification en cours »,
+   teal, lien vers la source Copernicus) se réduisait donc à un point + un mot :
+   le seul repère qui dit à l'utilisateur si la carte est à jour devenait muet.
+     · mobile 320/360 : pill écrasée à 22px, rail scrollWidth 334 > clientWidth 288,
+       `.sg-util` peignait jusqu'à x=350 hors d'un viewport 320 (preuve prod : 6 domaines).
+     · desktop ≥1024 : chrome plafonnée à 460px (Sargasses_PROD.jsx l.14563) →
+       home 44 + iso 99 + util 180 + gaps = 335, reste 119px pour une pill qui en
+       demande 170 → scrollWidth 170 vs clientWidth 115, label coupé aux 4 largeurs
+       testées (1024/1280/1440/1920).
+
+   CORRECTION : la pill quitte le flux du rail et occupe la moitié GAUCHE VIDE de la
+   rangée du cluster `.sg-mapnav` (notif + compte, collés à droite : x=207..304 à 320px,
+   x=1327..1424 à 1440px). Cette zone est libre par construction : `<Header>` n'est monté
+   qu'à UN endroit (Sargasses_PROD.jsx l.14565) et cohabite TOUJOURS avec le cluster
+   (WorldMapView l.1854), dont `top:inset+62` le place juste sous le rail (y=12..56) sans
+   jamais le chevaucher ; le bloc titre carte, lui, démarre à y=112 (`58+54`, l.1887).
+   La pill sortant du flux, la hauteur du rail est inchangée → `--sg-header-offset:108px`
+   (index.html l.113/178) reste juste, la carte ne bouge pas, le cluster ne bouge pas.
+   Rollback : supprimer la règle (a) ci-dessous (la pill revient dans le rail, telle
+   qu'avant, rognage inclus — c'est l'état d'origine). */
+  /* (a) pill hors flux, à gauche de la rangée cluster. top:50px relatif au rail
+         (position:relative l.186) → y=12+50=62 = rangée du cluster ; left:0 → bord
+         gauche du chrome. flex:0 0 auto + max-width:none : plus AUCUNE raison de
+         rétrécir, dot + label (130px) + âge satellitaire s'affichent en entier. */
+  .sg-rail .sg-live{position:absolute;left:0;top:50px;height:44px;flex:0 0 auto;
+    min-width:0;max-width:none;z-index:101}
 
 /* ═══ MODALS SECONDAIRES « SUR FOND SOMBRE » (bible 22/06) ═══
    Surfaces dark plein-écran (Assistant / Comprendre / Solutions / Journal) :
@@ -573,7 +631,12 @@ button.sg-fab,.sg-fab[role],.theme-comic .sg-fab,.theme-soft .sg-fab,.theme-mang
   height:clamp(190px,27svh,230px);
 }
 .sg-v2-comic-detail .lc-detail-body{
-  padding:14px 18px 52px;
+  /* Réserve BASSE = hauteur du pied collant (boutons 48px + paddings 10+10px) +
+     marge 16px, safe-area incluse. L'ancienne réserve (52px) était annulée par la
+     marge négative -52px du pied collant (audit 2026-12-07 : le bas du texte de la
+     fiche était masqué derrière le pied « Partager / Fiche complète », jusqu'à ~50px
+     sur mobile avec indicateur d'accueil). */
+  padding:14px 18px calc(84px + env(safe-area-inset-bottom));
 }
 .sg-v2-comic-detail .lc-detail-sub{
   margin:8px 0 11px;
@@ -588,7 +651,10 @@ button.sg-fab,.sg-fab[role],.theme-comic .sg-fab,.theme-soft .sg-fab,.theme-mang
   position:sticky;
   bottom:0;
   z-index:4;
-  margin:14px -18px -52px;
+  /* Marge basse 0 (était -52px) : la marge négative tirait le contenu suivant
+     (Plan B / plages voisines) SOUS le pied collant et annulait la réserve basse
+     du corps — le bas de la fiche restait masqué même en fin de scroll. */
+  margin:14px -18px 0;
   padding:10px 18px calc(10px + env(safe-area-inset-bottom));
   background:linear-gradient(180deg,rgba(253,246,227,0),rgba(253,246,227,.97) 24%);
 }
@@ -670,6 +736,8 @@ button.sg-fab,.sg-fab[role],.theme-comic .sg-fab,.theme-soft .sg-fab,.theme-mang
     height:min(400px,42svh) !important;
   }
   .sg-v2-comic-detail .lc-detail-body{
-    padding-bottom:60px;
+    /* Même réserve que le mobile (84px + safe-area) : le pied collant fait 68px
+       de haut, l'ancienne réserve desktop (60px) laissait ~8px de texte masqué. */
+    padding-bottom:calc(84px + env(safe-area-inset-bottom));
   }
 }

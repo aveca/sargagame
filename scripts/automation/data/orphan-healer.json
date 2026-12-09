@@ -1,43 +1,7 @@
 {
-  "generatedAt": "2026-10-26T17:32:42.881Z",
+  "generatedAt": "2026-12-08T00:42:32.600Z",
   "sites": {
     "mq": {
-      "donorCount": 5,
-      "targetCount": 49,
-      "injections": [
-        {
-          "donor": "/",
-          "targetCount": 8
-        },
-        {
-          "donor": "/plages/",
-          "targetCount": 8
-        },
-        {
-          "donor": "/carte-sargasses/",
-          "targetCount": 8
-        },
-        {
-          "donor": "/previsions/",
-          "targetCount": 8
-        },
-        {
-          "donor": "/conditions/",
-          "targetCount": 8
-        }
-      ],
-      "targets": [
-        "/alertes/",
-        "/danger-sargasses-h2s/",
-        "/agir/",
-        "/bulletin-sargasses-martinique/",
-        "/comic-cartes.html",
-        "/conditions/",
-        "/confidentialite/",
-        "/confirme/"
-      ]
-    },
-    "gp": {
       "donorCount": 5,
       "targetCount": 50,
       "injections": [
@@ -65,12 +29,48 @@
       "targets": [
         "/alertes/",
         "/danger-sargasses-h2s/",
+        "/saison-sargasses-guadeloupe/",
+        "/agir/",
+        "/bulletin-sargasses-martinique/",
+        "/comic-cartes.html",
+        "/conditions/",
+        "/confidentialite/"
+      ]
+    },
+    "gp": {
+      "donorCount": 5,
+      "targetCount": 52,
+      "injections": [
+        {
+          "donor": "/",
+          "targetCount": 8
+        },
+        {
+          "donor": "/plages/",
+          "targetCount": 8
+        },
+        {
+          "donor": "/carte-sargasses/",
+          "targetCount": 8
+        },
+        {
+          "donor": "/previsions/",
+          "targetCount": 8
+        },
+        {
+          "donor": "/conditions/",
+          "targetCount": 8
+        }
+      ],
+      "targets": [
+        "/alertes/",
+        "/danger-sargasses-h2s/",
+        "/plages-sans-sargasses/",
+        "/previsions/",
         "/saison-sargasses-martinique/",
         "/agir/",
         "/algues-guadeloupe/",
-        "/bulletin-sargasses-guadeloupe/",
-        "/comic-cartes.html",
-        "/conditions/"
+        "/bulletin-sargasses-guadeloupe/"
       ]
     }
   }

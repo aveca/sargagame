@@ -1,7 +1,1632 @@
 {
   "history": [
     {
-      "date": "2026-10-08",
+      "date": "2026-11-10",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.06,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-13",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.06,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-14",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.06,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-15",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.06,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-16",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.06,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-17",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.06,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-18",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.06,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-19",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.06,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-20",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.06,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-21",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.06,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-22",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.06,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-23",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.06,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-24",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.06,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-25",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.05,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-26",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.05,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-27",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.05,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-28",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.1,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.1,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.07,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-29",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.09,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.07,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.07,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-01",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.07,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-02",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.07,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-03",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.07,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.07,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.06,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.05,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "levels": [
+        {
+          "id": "bb001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb002",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb003",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "bb004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb005",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb006",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb007",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb008",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb009",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb010",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb011",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "bb012",
+          "afai": 0.05,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
       "levels": [
         {
           "id": "bb001",
@@ -66,1177 +1691,7 @@
       ]
     },
     {
-      "date": "2026-10-09",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.06,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-10",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.09,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.09,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.09,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-11",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.09,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.09,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.09,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-12",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.09,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.09,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.09,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-13",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.09,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.09,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.09,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-14",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.09,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.09,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.09,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-15",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.09,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.09,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.09,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-16",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.09,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.09,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.09,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-17",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.06,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-18",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.06,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-19",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.07,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-20",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.07,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-21",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.07,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-22",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.07,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-23",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.07,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.07,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-24",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.06,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-25",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.06,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-26",
-      "levels": [
-        {
-          "id": "bb001",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb002",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb003",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb004",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb005",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb006",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb007",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb008",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb009",
-          "afai": 0.05,
-          "status": "clean"
-        },
-        {
-          "id": "bb010",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb011",
-          "afai": 0.06,
-          "status": "clean"
-        },
-        {
-          "id": "bb012",
-          "afai": 0.06,
-          "status": "clean"
-        }
-      ]
-    },
-    {
-      "date": "2026-10-27",
+      "date": "2026-12-08",
       "levels": [
         {
           "id": "bb001",
@@ -1285,17 +1740,17 @@
         },
         {
           "id": "bb010",
-          "afai": 0.06,
+          "afai": 0.05,
           "status": "clean"
         },
         {
           "id": "bb011",
-          "afai": 0.06,
+          "afai": 0.05,
           "status": "clean"
         },
         {
           "id": "bb012",
-          "afai": 0.06,
+          "afai": 0.05,
           "status": "clean"
         }
       ]

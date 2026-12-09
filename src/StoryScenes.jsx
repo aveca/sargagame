@@ -53,9 +53,9 @@ function StoryEngine({beats,lang,accent="#FFC72C",ev="sg_engine_beat",onCTA,onBe
   for(let i=0;i<N;i++){baseVars[`--e${i}`]=(beat===i?1:0);baseVars[`--p${i}`]=(i<beat?1:i===beat?.5:0)}
   const last=beats[N-1]
   return(
-    <section ref={boxRef} aria-label={beats[0]&&beats[0].heading} style={{position:"relative",height:rm?"auto":`${Math.max(2,N)*100}vh`,background:"#120821",...baseVars}}>
+    <section ref={boxRef} aria-label={beats[0]&&beats[0].heading} style={{position:"relative",height:rm?"auto":`${Math.max(2,N)*100}vh`,background:"#0B2230",...baseVars}}>
       <style>{`.se-vp{height:100vh}@supports(height:100svh){.se-vp{height:100svh}}`}</style>
-      <div className="se-vp" style={{position:rm?"relative":"sticky",top:0,overflow:"hidden",background:"#120821",height:rm?"min(82vh,640px)":undefined}}>
+      <div className="se-vp" style={{position:rm?"relative":"sticky",top:0,overflow:"hidden",background:"#0B2230",height:rm?"min(82vh,640px)":undefined}}>
         <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" style={{position:"absolute",inset:0,width:"100%",height:"100%",display:"block"}}>
           {beats.map((bt,i)=>(<g key={i} style={{opacity:`var(--e${i})`,"--p":`var(--p${i})`}}>{bt.scene}</g>))}
         </svg>
@@ -66,7 +66,7 @@ function StoryEngine({beats,lang,accent="#FFC72C",ev="sg_engine_beat",onCTA,onBe
                 {bt.eyebrow&&<div style={{fontSize:11,fontWeight:700,letterSpacing:".16em",color:accent,textTransform:"uppercase",marginBottom:8}}>{bt.eyebrow}</div>}
                 <h2 className="anton" style={{fontWeight:400,fontSize:"clamp(26px,6.6vw,42px)",lineHeight:1.02,textTransform:"uppercase",margin:0,color:"#fff"}}>{bt.heading}</h2>
                 {bt.sub&&<p style={{fontSize:14,color:"rgba(255,255,255,.74)",marginTop:10,lineHeight:1.5,maxWidth:440}}>{bt.sub}</p>}
-                {i===N-1&&onCTA&&last&&last.cta&&<button onClick={onCTA} style={{pointerEvents:"auto",marginTop:18,cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,color:"#120821",border:"none",borderRadius:16,padding:"15px 26px",background:"linear-gradient(135deg,#FFE08A,#FFC72C)",boxShadow:"0 8px 24px rgba(255,199,44,.32)"}}>{last.cta}</button>}
+                {i===N-1&&onCTA&&last&&last.cta&&<button onClick={onCTA} style={{pointerEvents:"auto",marginTop:18,cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,color:"#0B2230",border:"none",borderRadius:16,padding:"15px 26px",background:"linear-gradient(135deg,#FFE08A,#FFC72C)",boxShadow:"0 8px 24px rgba(255,199,44,.32)"}}>{last.cta}</button>}
               </div>
             </div>
           ))}
@@ -93,7 +93,7 @@ function discoveryBeats(lang){
 }
 export function DiscoveryStory({lang,onClose,onShowMap}){
   return(
-    <div role="dialog" aria-modal="true" className="sg-onink-scope" aria-label={_t(lang,"Comprendre les sargasses","Understand sargassum","Entender el sargazo")} style={{position:"fixed",inset:0,zIndex:1060,background:"#120821",overflowY:"auto",overflowX:"hidden",overscrollBehavior:"contain",WebkitOverflowScrolling:"touch"}}>
+    <div role="dialog" aria-modal="true" className="sg-onink-scope" aria-label={_t(lang,"Comprendre les sargasses","Understand sargassum","Entender el sargazo")} style={{position:"fixed",inset:0,zIndex:1060,background:"#0B2230",overflowY:"auto",overflowX:"hidden",overscrollBehavior:"contain",WebkitOverflowScrolling:"touch"}}>
       <button onClick={onClose} aria-label={_t(lang,"Fermer","Close","Cerrar")} style={{position:"fixed",top:"calc(12px + env(safe-area-inset-top))",right:12,zIndex:30,width:42,height:42,borderRadius:21,background:"rgba(10,23,20,.55)",backdropFilter:"blur(8px)",border:"1px solid rgba(255,255,255,.18)",color:"#fff",fontSize:16,cursor:"pointer"}}>✕</button>
       <StoryEngine beats={discoveryBeats(lang)} lang={lang} ev="sg_discovery_beat" onCTA={onShowMap}/>
     </div>
@@ -122,7 +122,7 @@ function satelliteBeats(lang){
           {[120,90,300,70,520,110,680,80,420,150,600,180].map((s,i)=>(<circle key={i} cx={s[0]} cy={s[1]} r="1.3" fill="#fff" opacity=".5"/>))}
           <circle cx="400" cy="380" r="160" fill="#155A5A" opacity=".3"/>
           <path d="M400 150 L240 380 L560 380 Z" fill="#3fd07f" opacity="0.12"/>
-          {miVeil(400, 150, "#5b3a8e", "#3fd07f")}
+          {miVeil(400, 150, "#1A5852", "#3fd07f")}
         </g>
       )
     },
@@ -133,7 +133,7 @@ function satelliteBeats(lang){
       scene: (
         <g>
           <rect width="800" height="600" fill="#0A2E2A"/>
-          {[160,260,360].map((y,i)=>(<path key={i} d={`M-40 ${y} q60 -16 120 0 t120 0 t120 0`} fill="none" stroke="#5b3a8e" strokeWidth="2" opacity=".4"/>))}
+          {[160,260,360].map((y,i)=>(<path key={i} d={`M-40 ${y} q60 -16 120 0 t120 0 t120 0`} fill="none" stroke="#1A5852" strokeWidth="2" opacity=".4"/>))}
           <path d="M400 50 L100 550 L700 550 Z" fill="#3fd07f" opacity="0.08"/>
           <g transform="translate(320,380)"><ellipse rx="60" ry="14" fill="#7a5c14" opacity=".85"/><ellipse cx="-30" cy="-6" rx="35" ry="9" fill="#8a6c1c" opacity=".85"/></g>
           <g transform="translate(480,420)"><ellipse rx="80" ry="18" fill="#5d400e" opacity=".85"/><ellipse cx="20" cy="-4" rx="40" ry="10" fill="#7a5c14" opacity=".85"/></g>
@@ -153,21 +153,21 @@ function satelliteBeats(lang){
           {Array.from({length:6}).map((_,i)=>(<line key={`h${i}`} x1="80" y1={100+i*80} x2="720" y2={100+i*80} stroke="#1A5852" strokeWidth="1" opacity=".5"/>))}
           <rect x="320" y="260" width="80" height="80" fill="#FFE08A" opacity="0.25" stroke="#FFC72C" strokeWidth="2"/>
           <text x="360" y="305" fontFamily="ui-monospace,monospace" fontSize="16" fill="#FFC72C" textAnchor="middle">300m</text>
-          {miVeil(600, 180, "#5b3a8e", "#3fd07f")}
+          {miVeil(600, 180, "#1A5852", "#3fd07f")}
         </g>
       )
     },
     {
-      eyebrow: T("TEMPS RÉEL", "REAL TIME", "TIEMPO REAL"),
+      eyebrow: T("SATELLITE DU JOUR", "TODAY'S SATELLITE", "SATÉLITE DEL DÍA"),
       heading: T("Ce que voit ta plage", "What your beach sees", "Lo que ve tu playa"),
-      sub: T("Grâce aux données satellite croisées en direct, tu sais si l'eau devant ta plage préférée est propre maintenant.", "Thanks to cross-referenced live satellite data, you know if the water in front of your favorite beach is clean right now.", "Gracias a los datos satelitales cruzados en vivo, sabes si el agua de tu playa favorita está limpia ahora."),
-      cta: T("Voir la carte en direct →", "See the live map →", "Ver el mapa en vivo →"),
+      sub: T("Grâce aux données satellite croisées, tu sais si l'eau devant ta plage préférée est propre maintenant.", "Thanks to cross-referenced satellite data, you know if the water in front of your favorite beach is clean right now.", "Gracias a los datos satelitales cruzados, sabes si el agua de tu playa favorita está limpia ahora."),
+      cta: T("Voir la carte satellite →", "See the satellite map →", "Ver el mapa satelital →"),
       scene: (
         <g>
           <rect width="800" height="600" fill="#0B2230"/>
           <path d="M0 380 Q400 350 800 380 L800 600 L0 600 Z" fill="#1C1712"/>
           <path d="M0 380 Q400 370 800 380" fill="none" stroke="#FFE47A" strokeWidth="2" opacity=".4"/>
-          {miVeil(400, 200, "#5b3a8e", "#3fd07f")}
+          {miVeil(400, 200, "#1A5852", "#3fd07f")}
           <g transform="translate(400,430)">
             <ellipse rx="120" ry="24" fill="#22C55E" opacity=".8"/>
             <text y="8" fontFamily="system-ui,sans-serif" fontSize="18" fontWeight="800" fill="#fff" textAnchor="middle">PROPRE / CLEAN</text>
@@ -194,13 +194,13 @@ function h2sBeats(lang){
             <ellipse cx="-90" cy="-12" rx="60" ry="20" fill="#7a5c14"/>
             <ellipse cx="80" cy="-10" rx="70" ry="22" fill="#6b4a12"/>
           </g>
-          <g fill="#CC28FF" opacity=".6">
+          <g fill="#2a9d8f" opacity=".6">
             <circle cx="330" cy="270" r="5"/>
             <circle cx="360" cy="230" r="3.5"/>
             <circle cx="430" cy="242" r="4"/>
             <circle cx="470" cy="218" r="3"/>
           </g>
-          <text x="400" y="220" textAnchor="middle" fontFamily="'Anton',sans-serif" fontSize="26" fill="#CC28FF">H₂S</text>
+          <text x="400" y="220" textAnchor="middle" fontFamily="'Anton',sans-serif" fontSize="26" fill="#2a9d8f">H₂S</text>
         </g>
       )
     },
@@ -243,7 +243,7 @@ function h2sBeats(lang){
       cta: T("Activer Le Veilleur →", "Activate the Watcher →", "Activar el Vigía →"),
       scene: (
         <g>
-          <rect width="800" height="600" fill="#120821"/>
+          <rect width="800" height="600" fill="#0B2230"/>
           {miVeil(400, 200, "#E8522A", "#F4845F")}
           <circle cx="400" cy="200" r="140" fill="none" stroke="#E8522A" strokeWidth="2" strokeDasharray="6 8" opacity="0.4"/>
           <text x="400" y="380" fontFamily="system-ui,sans-serif" fontSize="18" fontWeight="800" fill="#E8522A" textAnchor="middle">ALERT H₂S ENABLED</text>
@@ -262,7 +262,7 @@ function nettoyerBeats(lang){
       sub: T("La récolte des algues en mer est 10 fois plus écologique car elle préserve le sable et évite la dégradation en gaz toxique.", "Collecting seaweed at sea is 10 times more ecological because it preserves sand and avoids degradation into toxic gas.", "Recoger el alga en el mar es 10 veces más ecológico porque conserva la arena y evita los gases tóxicos."),
       scene: (
         <g>
-          <rect width="800" height="360" fill="#120821"/>
+          <rect width="800" height="360" fill="#0B2230"/>
           <rect y="360" width="800" height="240" fill="#08251F"/>
           <g transform="translate(400,430)">
             <ellipse rx="150" ry="12" fill="#7a5c14"/>
@@ -316,7 +316,7 @@ function methodeBeats(lang){
           <path d="M150 180 Q400 240 650 180" fill="none" stroke="#22C55E" strokeWidth="48" strokeLinecap="round" opacity="0.45"/>
           <path d="M150 280 Q400 340 650 280" fill="none" stroke="#E8A800" strokeWidth="48" strokeLinecap="round" opacity="0.45"/>
           <path d="M150 380 Q400 440 650 380" fill="none" stroke="#E8522A" strokeWidth="48" strokeLinecap="round" opacity="0.45"/>
-          {miVeil(400, 150, "#5b3a8e", "#3fd07f")}
+          {miVeil(400, 150, "#1A5852", "#3fd07f")}
         </g>
       )
     },
@@ -334,7 +334,7 @@ function methodeBeats(lang){
               <path d="M-6 0 L-2 4 L6 -4" fill="none" stroke="#fff" strokeWidth="2.5"/>
             </g>
           ))}
-          {miVeil(400, 140, "#5b3a8e", "#3fd07f")}
+          {miVeil(400, 140, "#1A5852", "#3fd07f")}
         </g>
       )
     },
@@ -384,9 +384,9 @@ const STATION_BEATS = {
 
 export function StationStory({slug,lang,onExit,onCTA}){
   const beatsFn = STATION_BEATS[slug] || discoveryBeats
-  const accent = slug.includes("h2s") ? "#CC28FF" : slug.includes("nettoyer") ? "#3fd07f" : "#FFC72C"
+  const accent = slug.includes("h2s") ? "#2a9d8f" : slug.includes("nettoyer") ? "#3fd07f" : "#FFC72C"
   return(
-    <div role="dialog" aria-modal="true" className="sg-onink-scope" aria-label={slug} style={{position:"fixed",inset:0,zIndex:1060,background:"#120821",overflowY:"auto",overflowX:"hidden",overscrollBehavior:"contain",WebkitOverflowScrolling:"touch"}}>
+    <div role="dialog" aria-modal="true" className="sg-onink-scope" aria-label={slug} style={{position:"fixed",inset:0,zIndex:1060,background:"#0B2230",overflowY:"auto",overflowX:"hidden",overscrollBehavior:"contain",WebkitOverflowScrolling:"touch"}}>
       <button onClick={onExit} aria-label={_t(lang,"Fermer","Close","Cerrar")} style={{position:"fixed",top:"calc(12px + env(safe-area-inset-top))",right:12,zIndex:30,width:42,height:42,borderRadius:21,background:"rgba(10,23,20,.55)",backdropFilter:"blur(8px)",border:"1px solid rgba(255,255,255,.18)",color:"#fff",fontSize:16,cursor:"pointer"}}>✕</button>
       <StoryEngine beats={beatsFn(lang)} lang={lang} accent={accent}
         ev="sg_station_beat" onCTA={onCTA}
@@ -411,7 +411,7 @@ function SolTransformScene({lang}){
     {e:"📄",x:312,y:392,l:T("Papier","Paper","Papel"),f:T("Ses fibres font papier et carton.","Its fibres make paper and card.","Sus fibras hacen papel y cartón.")},
     {e:"🧴",x:488,y:392,l:T("Bioplastique","Bioplastic","Bioplástico"),f:T("Des emballages compostables.","Compostable packaging.","Envases compostables.")},
   ]
-  return(<g><defs><linearGradient id="sol4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#120821"/><stop offset=".5" stopColor="#155A5A"/><stop offset=".84" stopColor="#C97E3A"/><stop offset="1" stopColor="#F2B05E"/></linearGradient></defs>
+  return(<g><defs><linearGradient id="sol4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0B2230"/><stop offset=".5" stopColor="#155A5A"/><stop offset=".84" stopColor="#C97E3A"/><stop offset="1" stopColor="#F2B05E"/></linearGradient></defs>
     <rect width="800" height="600" fill="url(#sol4)"/>
     <g transform="translate(400,300)"><ellipse rx="46" ry="16" fill="#6b7a1c" style={{opacity:"calc(1 - var(--p5)*.7)"}}/></g>
     {items.map((o,i)=>(
@@ -433,7 +433,7 @@ function SolSortScene({lang}){
     {e:"🌊",x:400,c:"#3E9BC4",l:T("Eau & sel","Water & salt","Agua y sal"),f:T("Pressée, l'eau salée repart à la mer.","Pressed out, the brine returns to the sea.","Prensada, el agua vuelve al mar.")},
     {e:"🪨",x:500,c:"#9AA08A",l:T("Sable & résidus","Sand & residue","Arena y residuo"),f:T("Le sable rendu à la plage, les déchets écartés.","Sand returned to the beach, waste removed.","La arena vuelve a la playa.")},
   ]
-  return(<g><defs><linearGradient id="solSort" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#120821"/><stop offset=".5" stopColor="#155A5A"/><stop offset=".84" stopColor="#C97E3A"/><stop offset="1" stopColor="#F2B05E"/></linearGradient>
+  return(<g><defs><linearGradient id="solSort" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0B2230"/><stop offset=".5" stopColor="#155A5A"/><stop offset=".84" stopColor="#C97E3A"/><stop offset="1" stopColor="#F2B05E"/></linearGradient>
     <style>{`@keyframes solBelt{to{stroke-dashoffset:-40}}.sol-belt{animation:solBelt 1.5s linear 1 both}@media(prefers-reduced-motion:reduce){.sol-belt{animation:none}}`}</style></defs>
     <rect width="800" height="600" fill="url(#solSort)"/>
     {/* convoyeur incliné */}
@@ -505,7 +505,7 @@ function SolDebateScene({lang}){
 }
 function solutionsBeats(lang){
   const T=(fr,en,es)=>_t(lang,fr,en,es)
-  const SKY=id=>(<linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#120821"/><stop offset=".5" stopColor="#155A5A"/><stop offset=".84" stopColor="#C97E3A"/><stop offset="1" stopColor="#F2B05E"/></linearGradient>)
+  const SKY=id=>(<linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0B2230"/><stop offset=".5" stopColor="#155A5A"/><stop offset=".84" stopColor="#C97E3A"/><stop offset="1" stopColor="#F2B05E"/></linearGradient>)
   const SEA=id=>(<linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1A5852"/><stop offset="1" stopColor="#08251F"/></linearGradient>)
   return[
     // 0 — LE PROBLÈME : la ceinture atlantique qui dérive
@@ -549,7 +549,7 @@ function solutionsBeats(lang){
         <rect y="360" width="800" height="240" fill="#C9A86A"/>
         {/* tas d'algues fraiches -> machine qui ramasse avec --p3 */}
         <g style={{opacity:"calc(1 - var(--p3)*.85)"}}>{[300,360,420,480].map((x,i)=>(<ellipse key={i} cx={x} cy="430" rx="40" ry="14" fill="#6b7a1c"/>))}</g>
-        <g style={{transform:"translateX(calc(var(--p3)*260px - 120px))"}}><rect x="120" y="396" width="60" height="36" rx="6" fill="#155A5A"/><circle cx="138" cy="436" r="12" fill="#120821"/><circle cx="168" cy="436" r="12" fill="#120821"/><path d="M180 412 l40 -10 l0 22 l-40 6 Z" fill="#FFC72C"/></g>
+        <g style={{transform:"translateX(calc(var(--p3)*260px - 120px))"}}><rect x="120" y="396" width="60" height="36" rx="6" fill="#155A5A"/><circle cx="138" cy="436" r="12" fill="#0B2230"/><circle cx="168" cy="436" r="12" fill="#0B2230"/><path d="M180 412 l40 -10 l0 22 l-40 6 Z" fill="#FFC72C"/></g>
         {/* horloge / compte a rebours */}
         <g transform="translate(620,150)" style={{opacity:"calc(.5 + var(--p3)*.5)"}}><circle r="40" fill="none" stroke="#FFD884" strokeWidth="4"/><line x1="0" y1="0" x2="0" y2="-26" stroke="#FFD884" strokeWidth="4" strokeLinecap="round" style={{transformBox:"fill-box",transformOrigin:"0px 0px",transform:"rotate(calc(var(--p3)*300deg))"}}/><text x="0" y="64" fontFamily="ui-monospace,monospace" fontSize="13" fill="#FFD884" textAnchor="middle">48h</text></g>
       </g>},
@@ -588,7 +588,7 @@ export function SolutionsStory({lang,onClose,onExit}){
   const onBeat=(b)=>{const lvl=Math.min(N,b+1);if(lvl>unlocked){setUnlocked(lvl);try{s("sg_sol_lvl",lvl)}catch(_){}try{sgUnlock("sol_p"+lvl)}catch(_){}}}
   const pct=Math.round(100*Math.min(unlocked,N)/N)
   return(
-    <div role="dialog" aria-modal="true" className="sg-onink-scope" aria-label={_t(lang,"Les solutions sargasses","Sargassum solutions","Soluciones al sargazo")} style={{position:"fixed",inset:0,zIndex:1065,background:"#120821",overflowY:"auto",overflowX:"hidden",overscrollBehavior:"contain",WebkitOverflowScrolling:"touch"}}>
+    <div role="dialog" aria-modal="true" className="sg-onink-scope" aria-label={_t(lang,"Les solutions sargasses","Sargassum solutions","Soluciones al sargazo")} style={{position:"fixed",inset:0,zIndex:1065,background:"#0B2230",overflowY:"auto",overflowX:"hidden",overscrollBehavior:"contain",WebkitOverflowScrolling:"touch"}}>
       <button onClick={onClose} aria-label={_t(lang,"Fermer","Close","Cerrar")} style={{position:"fixed",top:"calc(12px + env(safe-area-inset-top))",right:12,zIndex:31,width:42,height:42,borderRadius:21,background:"rgba(10,23,20,.55)",backdropFilter:"blur(8px)",border:"1px solid rgba(255,255,255,.18)",color:"#fff",fontSize:16,cursor:"pointer"}}>✕</button>
       {/* HUD : barre de déblocage de NOS données (jamais décroît). Pas un popup — fin bandeau chrome. */}
       <div aria-hidden style={{position:"fixed",top:"calc(15px + env(safe-area-inset-top))",left:14,right:66,zIndex:30,pointerEvents:"none"}}>
@@ -614,21 +614,21 @@ function mapIntroBeats(lang,counts){
     {eyebrow:T("LE VEILLEUR SCANNE","THE WATCHER SCANS","EL VIGÍA ESCANEA"),heading:T("Ta côte, vue du ciel","Your coast, from above","Tu costa, desde el cielo"),
       sub:T("Chaque jour, le satellite balaie le littoral. Le Veilleur lit l'eau pour toi.","Every day the satellite sweeps the coast. The Watcher reads the water for you.","Cada día el satélite barre la costa."),
       scene:<g>
-        <defs><linearGradient id="mi0sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#120821"/><stop offset=".5" stopColor="#155A5A"/><stop offset=".84" stopColor="#C97E3A"/><stop offset="1" stopColor="#F2B05E"/></linearGradient><linearGradient id="mi0sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1A5852"/><stop offset="1" stopColor="#08251F"/></linearGradient></defs>
+        <defs><linearGradient id="mi0sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0B2230"/><stop offset=".5" stopColor="#155A5A"/><stop offset=".84" stopColor="#C97E3A"/><stop offset="1" stopColor="#F2B05E"/></linearGradient><linearGradient id="mi0sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1A5852"/><stop offset="1" stopColor="#08251F"/></linearGradient></defs>
         <rect width="800" height="600" fill="url(#mi0sky)"/>
         <path d="M348 300 a57 57 0 0 1 114 0 Z" fill="#FFD884" opacity=".85"/>
         <rect y="360" width="800" height="240" fill="url(#mi0sea)"/>
         <line x1="-40" y1="388" x2="840" y2="388" stroke="#FFD884" strokeWidth="2.2" strokeDasharray="3 13" opacity=".5"/><line x1="-40" y1="420" x2="840" y2="420" stroke="#3fd07f" strokeWidth="1.6" strokeDasharray="2 17" opacity=".3"/>
         <path d="M250 472 Q390 444 530 468 Q630 484 820 460 L820 620 L250 620 Z" fill="#13302A"/>
-        <g style={{transform:"translateX(calc(var(--p0)*170px - 30px))"}}>{miVeil(330,250,"#5b3a8e","#3fd07f")}</g>
+        <g style={{transform:"translateX(calc(var(--p0)*170px - 30px))"}}>{miVeil(330,250,"#1A5852","#3fd07f")}</g>
       </g>},
     {eyebrow:T("TON LITTORAL AUJOURD'HUI","YOUR COAST TODAY","TU COSTA HOY"),heading:`${c.clean} ${T("propres","clean","limpias")} · ${c.avoid} ${T("à éviter","to avoid","a evitar")}`,
       sub:T("L'état du jour, plage par plage. Le vert respire, le corail prévient.","Today's status, beach by beach. Green breathes, coral warns.","El estado de hoy, playa por playa."),
       scene:<g>
-        <rect width="800" height="600" fill="#120821"/><rect width="800" height="600" fill="#241246" opacity=".55"/>
+        <rect width="800" height="600" fill="#0B2230"/><rect width="800" height="600" fill="#0F241F" opacity=".55"/>
         <g style={{opacity:"calc(.3 + var(--p1)*.7)",transformBox:"fill-box",transformOrigin:"center",transform:"scale(calc(.92 + var(--p1)*.08))"}}>
-          <g transform="translate(300,296)"><rect x="-60" y="-42" width="120" height="84" rx="16" fill="#241246" stroke="#22C55E" strokeWidth="1.6"/><circle cx="-32" cy="-9" r="9" fill="#22C55E"/><text x="6" y="3" fontFamily="'Anton',sans-serif" fontSize="36" fill="#fff" textAnchor="middle">{c.clean}</text><text x="0" y="27" fontFamily="ui-monospace,monospace" fontSize="12" fill="#9FE1CB" textAnchor="middle">{T("PROPRES","CLEAN","LIMPIAS")}</text></g>
-          <g transform="translate(500,296)"><rect x="-60" y="-42" width="120" height="84" rx="16" fill="#241246" stroke="#E8522A" strokeWidth="1.6"/><circle cx="-32" cy="-9" r="9" fill="#E8522A"/><text x="6" y="3" fontFamily="'Anton',sans-serif" fontSize="36" fill="#fff" textAnchor="middle">{c.avoid}</text><text x="0" y="27" fontFamily="ui-monospace,monospace" fontSize="12" fill="#F4845F" textAnchor="middle">{T("À ÉVITER","AVOID","EVITAR")}</text></g>
+          <g transform="translate(300,296)"><rect x="-60" y="-42" width="120" height="84" rx="16" fill="#0F241F" stroke="#22C55E" strokeWidth="1.6"/><circle cx="-32" cy="-9" r="9" fill="#22C55E"/><text x="6" y="3" fontFamily="'Anton',sans-serif" fontSize="36" fill="#fff" textAnchor="middle">{c.clean}</text><text x="0" y="27" fontFamily="ui-monospace,monospace" fontSize="12" fill="#9FE1CB" textAnchor="middle">{T("PROPRES","CLEAN","LIMPIAS")}</text></g>
+          <g transform="translate(500,296)"><rect x="-60" y="-42" width="120" height="84" rx="16" fill="#0F241F" stroke="#E8522A" strokeWidth="1.6"/><circle cx="-32" cy="-9" r="9" fill="#E8522A"/><text x="6" y="3" fontFamily="'Anton',sans-serif" fontSize="36" fill="#fff" textAnchor="middle">{c.avoid}</text><text x="0" y="27" fontFamily="ui-monospace,monospace" fontSize="12" fill="#F4845F" textAnchor="middle">{T("À ÉVITER","AVOID","EVITAR")}</text></g>
         </g>
         <text x="400" y="420" fontFamily="ui-monospace,monospace" fontSize="13" fill="#7AADC4" textAnchor="middle" opacity=".8">{c.watch} {T("à surveiller","to watch","a vigilar")}</text>
       </g>},
@@ -639,17 +639,17 @@ function mapIntroBeats(lang,counts){
         <g opacity=".2" stroke="#1E4640" strokeWidth="1"><path d="M250 170 L560 170 M250 290 L560 290 M250 410 L560 410 M320 110 L320 470 M405 110 L405 470 M490 110 L490 470"/></g>
         <circle cx="344" cy="220" r="11" fill="#22C55E"/><circle cx="476" cy="180" r="11" fill="#F59E0B"/><circle cx="510" cy="320" r="11" fill="#E8522A"/><circle cx="386" cy="372" r="11" fill="#22C55E"/>
         <g style={{transformBox:"fill-box",transformOrigin:"405px 250px",transform:"scale(calc(1 + var(--p2)*.9))",opacity:"calc(1 - var(--p2)*.6)"}}><circle cx="405" cy="250" r="16" fill="none" stroke="#FFE08A" strokeWidth="2"/></g>
-        <circle cx="405" cy="250" r="13" fill="#22C55E"/><circle cx="405" cy="250" r="13" fill="none" stroke="#120821" strokeWidth="2"/>
-        <g style={{opacity:"var(--p2)"}}><g transform="translate(430,232)"><rect width="150" height="56" rx="12" fill="#241246" stroke="#22C55E" strokeWidth="1.5"/><circle cx="24" cy="20" r="8" fill="#22C55E"/><text x="42" y="26" fontFamily="'Anton',sans-serif" fontSize="17" fill="#fff">{T("VAS-Y","GO","¡VE!")}</text><text x="16" y="44" fontFamily="ui-monospace,monospace" fontSize="11" fill="#9FE1CB">{T("verdict du jour →","today's verdict →","veredicto →")}</text></g></g>
+        <circle cx="405" cy="250" r="13" fill="#22C55E"/><circle cx="405" cy="250" r="13" fill="none" stroke="#0B2230" strokeWidth="2"/>
+        <g style={{opacity:"var(--p2)"}}><g transform="translate(430,232)"><rect width="150" height="56" rx="12" fill="#0F241F" stroke="#22C55E" strokeWidth="1.5"/><circle cx="24" cy="20" r="8" fill="#22C55E"/><text x="42" y="26" fontFamily="'Anton',sans-serif" fontSize="17" fill="#fff">{T("VAS-Y","GO","¡VE!")}</text><text x="16" y="44" fontFamily="ui-monospace,monospace" fontSize="11" fill="#9FE1CB">{T("verdict du jour →","today's verdict →","veredicto →")}</text></g></g>
         <g transform="translate(414,300)" style={{transform:"translate(414px,300px) translateY(calc(var(--p2)*-12px))"}}><path d="M0 0 q-7 -22 6 -30 q14 -8 13 8 l-2 26 Z" fill="#FFE08A"/><circle cx="2" cy="2" r="4" fill="#FFC72C"/></g>
       </g>},
-    {eyebrow:T("LA CARTE EST PRÊTE","THE MAP IS READY","EL MAPA ESTÁ LISTO"),heading:T("Ouvre ta carte live","Open your live map","Abre tu mapa en vivo"),
+    {eyebrow:T("LA CARTE EST PRÊTE","THE MAP IS READY","EL MAPA ESTÁ LISTO"),heading:T("Ouvre ta carte satellite","Open your satellite map","Abre tu mapa satelital"),
       sub:T("Touche, zoome, compare. Le Veilleur reste serein tant que ton eau l'est.","Tap, zoom, compare. The Watcher stays calm while your water is.","Toca, acerca, compara."),
-      cta:T("Ouvrir la carte live →","Open the live map →","Abrir el mapa →"),
+      cta:T("Ouvrir la carte satellite →","Open the satellite map →","Abrir el mapa satelital →"),
       scene:<g>
-        <defs><linearGradient id="mi3sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#120821"/><stop offset=".55" stopColor="#11463E"/><stop offset="1" stopColor="#FFC72C"/></linearGradient></defs>
+        <defs><linearGradient id="mi3sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0B2230"/><stop offset=".55" stopColor="#11463E"/><stop offset="1" stopColor="#FFC72C"/></linearGradient></defs>
         <rect width="800" height="600" fill="url(#mi3sky)"/>
-        <g style={{opacity:"calc(.25 + var(--p3)*.55)"}} stroke="#5b3a8e" strokeWidth="1"><path d="M250 160 L560 160 M250 260 L560 260 M250 360 L560 360 M320 110 L320 420 M405 110 L405 420 M490 110 L490 420"/></g>
+        <g style={{opacity:"calc(.25 + var(--p3)*.55)"}} stroke="#1A5852" strokeWidth="1"><path d="M250 160 L560 160 M250 260 L560 260 M250 360 L560 360 M320 110 L320 420 M405 110 L405 420 M490 110 L490 420"/></g>
         <g style={{opacity:"var(--p3)"}}><circle cx="340" cy="220" r="8" fill="#22C55E"/><circle cx="470" cy="300" r="8" fill="#22C55E"/><circle cx="420" cy="380" r="8" fill={serene?"#22C55E":"#F59E0B"}/></g>
         {miVeil(405,260,serene?"#3fd07f":"#F59E0B",serene?"#3fd07f":"#FFD27A")}
       </g>},
@@ -657,7 +657,7 @@ function mapIntroBeats(lang,counts){
 }
 export function MapIntroStory({lang,counts,onEnterMap}){
   return(
-    <div role="dialog" aria-modal="true" aria-label={_t(lang,"Présentation de la carte","Map intro","Intro del mapa")} style={{position:"fixed",inset:0,zIndex:1050,background:"#120821",overflowY:"auto",overflowX:"hidden",overscrollBehavior:"contain",WebkitOverflowScrolling:"touch"}}>
+    <div role="dialog" aria-modal="true" aria-label={_t(lang,"Présentation de la carte","Map intro","Intro del mapa")} style={{position:"fixed",inset:0,zIndex:1050,background:"#0B2230",overflowY:"auto",overflowX:"hidden",overscrollBehavior:"contain",WebkitOverflowScrolling:"touch"}}>
       <button onClick={()=>{track("sg_map_intro_skip",{});onEnterMap()}} style={{position:"fixed",top:"calc(12px + env(safe-area-inset-top))",right:12,zIndex:30,padding:"8px 14px",borderRadius:20,background:"rgba(10,23,20,.6)",backdropFilter:"blur(8px)",border:"1px solid rgba(255,255,255,.18)",color:"rgba(255,255,255,.85)",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{_t(lang,"Passer","Skip","Saltar")} →</button>
       <StoryEngine beats={mapIntroBeats(lang,counts)} lang={lang} ev="sg_map_beat" onCTA={()=>{track("sg_map_intro_enter",{});onEnterMap()}}/>
     </div>

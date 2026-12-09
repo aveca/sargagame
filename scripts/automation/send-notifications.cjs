@@ -12,6 +12,7 @@
 const fs = require('fs')
 const path = require('path')
 const https = require('https')
+const { operationalSatelliteFreshness, OPERATIONAL_SLA_MINUTES } = require('../lib/satellite-freshness.cjs')
 
 // ── Paths ────────────────────────────────────────────────────
 const ROOT = path.resolve(__dirname, '..', '..')
@@ -336,6 +337,92 @@ function detectChanges(currentLevels, history) {
   }
 
   return { alerts, goodNews }
+}
+
+// ── Dédup inter-runs (partagé favoris + broadcast) ─────────────
+// Le workflow tourne plusieurs fois par jour (cron + push main + dispatch
+// manuel) et la baseline de `detectChanges` = « hier » toute la journée → SANS
+// cette dédup, le même changement clean→moderate était rebroadcasté 4-6×/jour
+// (fix 2026-06-10, l.1050-1055 de l'ancien code inline). Le fichier est commité
+// par les workflows appelants ; sans persistance la dédup ne survit pas aux
+// runs (d'où le step de commit ajouté à morning-brief.yml).
+const NOTIF_SENT_PATH = path.join(__dirname, 'data', 'notifications-sent.json')
+
+function loadSentDedup() {
+  const sentLog = readJSON(NOTIF_SENT_PATH) || {}
+  const todayKey = new Date().toISOString().slice(0, 10)
+  const sentToday = new Set(sentLog[todayKey] || [])
+  const changeKey = c => `${c.island}:${c.id}:${c.from}>${c.to}`
+  return { sentLog, todayKey, sentToday, changeKey }
+}
+
+/** Écrit les changements envoyés aujourd'hui + purge > 7j. Jamais fatal. */
+function persistSentDedup(dedup, changes) {
+  for (const c of changes) dedup.sentToday.add(dedup.changeKey(c))
+  dedup.sentLog[dedup.todayKey] = [...dedup.sentToday]
+  for (const k of Object.keys(dedup.sentLog)) {
+    if ((Date.parse(dedup.todayKey) - Date.parse(k)) / 864e5 > 7) delete dedup.sentLog[k]
+  }
+  try {
+    fs.mkdirSync(path.dirname(NOTIF_SENT_PATH), { recursive: true })
+    fs.writeFileSync(NOTIF_SENT_PATH, JSON.stringify(dedup.sentLog, null, 2))
+  } catch (e) {
+    console.error('[WARN] notifications-sent.json non écrit:', e.message)
+  }
+}
+
+/**
+ * Favorite change alerts — push ciblé par plage (F2), pipeline BUG-2026-019.
+ *
+ * AVANT ce câblage : le SEUL déclenchement automatique en production est
+ * `--morning-brief` (workflow morning-brief.yml, cron 11h57 UTC), et ce mode
+ * faisait `return` AVANT `detectChanges` → `sendAllFavoriteAlerts` n'était
+ * jamais appelé → **l'alerte « ta plage bascule » vendue comme bénéfice
+ * PREMIUM dans le paywall n'était envoyée à PERSONNE** (le tag `sg_premium`
+ * était pourtant déjà posé par le front, `Sargasses_PROD.jsx:12205`).
+ *
+ * Cette fonction referme le trou sans toucher au brief :
+ *   - même garde-fou de fraîcheur opérationnelle que le brief (900 min,
+ *     moat = honnêteté : pas d'alerte calculée sur une observation périmée) ;
+ *   - même ciblage OneSignal que le mode nominal (fav_<id> ET/OU sg_premium) ;
+ *   - même dédup inter-runs anti-spam que le mode nominal ;
+ *   - un échec réseau n'interrompt JAMAIS le reste (try par région).
+ */
+async function sendFavoriteChangeAlerts(sargassum) {
+  const results = []
+  const dedup = loadSentDedup()
+  for (const island of getNotifiableRegions()) {
+    try {
+      const data = readRegionSargassum(island, sargassum)
+      if (!data || !data.levels) {
+        console.log(`[FAV-CHANGE] ${island}: pas de données — skip.`)
+        continue
+      }
+      // MÊME garde-fou que le brief : données périmées => aucune alerte.
+      const freshness = operationalSatelliteFreshness(data)
+      if (!freshness.fresh) {
+        console.warn(
+          `[FAV-CHANGE] ${island.toUpperCase()}: skipped — ${freshness.reason}; age=${freshness.ageMinutes ?? 'unknown'} min, SLA=${OPERATIONAL_SLA_MINUTES} min.`
+        )
+        results.push({ island, sent: false, reason: 'observation-not-operationally-fresh' })
+        continue
+      }
+      const history = (island === 'mq' || island === 'gp') ? readJSON(HISTORY_PATH) : readRegionHistory(island)
+      const detected = detectChanges(data.levels, history)
+      // MÊME dédup anti-spam que le mode nominal (double dispatch manuel = 0 doublon).
+      const alerts = detected.alerts.filter(c => !dedup.sentToday.has(dedup.changeKey(c)))
+      const goodNews = detected.goodNews.filter(c => !dedup.sentToday.has(dedup.changeKey(c)))
+      for (const c of [...alerts, ...goodNews]) results.push({ island, ...c })
+      if (alerts.length || goodNews.length) await sendAllFavoriteAlerts(alerts, goodNews)
+    } catch (e) {
+      // Une région en erreur ne doit jamais couper les autres (ni le brief).
+      console.error(`[ERROR] Favorite change alerts failed for ${island}: ${e.message}`)
+      results.push({ island, sent: false, reason: 'error', error: e.message })
+    }
+  }
+  // Persistance de la dédup (fichier commité par morning-brief.yml depuis le fix).
+  persistSentDedup(dedup, results.filter(r => r.id))
+  return results
 }
 
 /**
@@ -815,6 +902,21 @@ async function sendMorningBriefPush(sargassum) {
       console.log(`[MORNING-BRIEF] No data for ${island} — skipping.`)
       continue
     }
+    const freshness = operationalSatelliteFreshness(data)
+    if (!freshness.fresh) {
+      console.warn(
+        `[MORNING-BRIEF] ${island.toUpperCase()}: skipped — ${freshness.reason}; age=${freshness.ageMinutes ?? 'unknown'} min, SLA=${OPERATIONAL_SLA_MINUTES} min.`
+      )
+      results.push({
+        type: 'morning-brief',
+        island,
+        sent: false,
+        reason: 'observation-not-operationally-fresh',
+        ageMinutes: freshness.ageMinutes,
+      })
+      continue
+    }
+
     const pick = pickTopForBrief(data, island)
     if (!pick || !pick.top) {
       console.log(`[MORNING-BRIEF] No pick for ${island} — skipping.`)
@@ -911,7 +1013,10 @@ async function main() {
 
   console.log('=== send-notifications.cjs ===')
   console.log(`Date: ${new Date().toISOString()}`)
-  if (MODE_MORNING_BRIEF) console.log('Mode: --morning-brief (skip change detection + digest)')
+  // BUG-2026-019 : ce mode ne « skip » PLUS la détection des changements — il
+  // envoie le brief PUIS les alertes ciblées par plage. Seul le digest email
+  // hebdo reste exclu (il a son propre workflow).
+  if (MODE_MORNING_BRIEF) console.log('Mode: --morning-brief (brief broadcast + alertes ciblées par plage; digest email skippé)')
   if (MODE_TEST_FAV) console.log(`Mode: --test-fav-alert ${MODE_TEST_FAV}`)
   if (MODE_COUNT_SUBS) console.log('Mode: --count-subscribers')
 
@@ -989,7 +1094,11 @@ async function main() {
     return
   }
 
-  // Morning brief mode: send only the daily brief, nothing else
+  // Morning brief mode: brief broadcast, PUIS les alertes ciblées par plage.
+  // BUG-2026-019 : ce mode faisait `return` AVANT la détection des changements,
+  // donc l'alerte « ta plage bascule » vendue au Premium n'était JAMAIS
+  // envoyée. Le brief garde son comportement exact ; l'alerte par plage est
+  // câblée APRÈS, avec le même garde-fou de fraîcheur et la même dédup.
   if (MODE_MORNING_BRIEF) {
     try {
       const briefResults = await sendMorningBriefPush(sargassum)
@@ -1005,6 +1114,23 @@ async function main() {
     } catch (e) {
       console.error(`[ERROR] Morning brief failed: ${e.message}`)
       appendLog({ script: 'send-notifications', action: 'morning-brief-error', error: e.message })
+    }
+    // F2 (fix BUG-2026-019) : alertes ciblées par plage — la promesse Premium.
+    try {
+      const favResults = await sendFavoriteChangeAlerts(sargassum)
+      const eligible = favResults.filter(r => r.reason !== 'observation-not-operationally-fresh')
+      console.log(
+        `[FAV-CHANGE] Done. ${eligible.length} changement(s) évalué(s) sur ${favResults.length} région(s).`
+      )
+      appendLog({
+        script: 'send-notifications',
+        action: 'favorite-change-alerts',
+        changes: eligible.map(r => ({ island: r.island, beach: r.id, from: r.from, to: r.to })),
+        staleRegions: favResults.filter(r => r.reason === 'observation-not-operationally-fresh').map(r => r.island),
+      })
+    } catch (e) {
+      console.error(`[ERROR] Favorite change alerts failed: ${e.message}`)
+      appendLog({ script: 'send-notifications', action: 'favorite-change-alerts-error', error: e.message })
     }
     return
   }
@@ -1036,27 +1162,17 @@ async function main() {
   // journée → la MÊME alerte clean→moderate était rebroadcastée 4-6×/jour
   // (spam = désabonnements). On garde une trace par jour UTC et on skippe ce
   // qui a déjà été envoyé. notifications-sent.json est commité par le workflow.
-  const SENT_PATH = path.join(__dirname, 'data', 'notifications-sent.json')
-  const sentLog = readJSON(SENT_PATH) || {}
-  const todayKey = new Date().toISOString().slice(0, 10)
-  const sentToday = new Set(sentLog[todayKey] || [])
-  const changeKey = c => `${c.island}:${c.id}:${c.from}>${c.to}`
-  const dedupedAlerts = alerts.filter(a => !sentToday.has(changeKey(a)))
-  const dedupedGood = goodNews.filter(g => !sentToday.has(changeKey(g)))
+  // Helpers partagés avec le mode --morning-brief (bug BUG-2026-019) : une seule
+  // implémentation de la dédup, sinon les deux chemins dérivent.
+  const dedup = loadSentDedup()
+  const dedupedAlerts = alerts.filter(a => !dedup.sentToday.has(dedup.changeKey(a)))
+  const dedupedGood = goodNews.filter(g => !dedup.sentToday.has(dedup.changeKey(g)))
   const skipped = (alerts.length - dedupedAlerts.length) + (goodNews.length - dedupedGood.length)
   if (skipped) console.log(`[INFO] Dédup : ${skipped} notification(s) déjà envoyée(s) aujourd'hui, skippées.`)
   // Réassignation pour la suite (broadcast + favoris consomment ces listes).
   alerts.length = 0; alerts.push(...dedupedAlerts)
   goodNews.length = 0; goodNews.push(...dedupedGood)
-  const persistSent = () => {
-    for (const c of [...alerts, ...goodNews]) sentToday.add(changeKey(c))
-    sentLog[todayKey] = [...sentToday]
-    // Purge des jours > 7j pour borner le fichier.
-    for (const k of Object.keys(sentLog)) {
-      if ((Date.parse(todayKey) - Date.parse(k)) / 864e5 > 7) delete sentLog[k]
-    }
-    try { fs.mkdirSync(path.dirname(SENT_PATH), { recursive: true }); fs.writeFileSync(SENT_PATH, JSON.stringify(sentLog, null, 2)) } catch (e) { console.error('[WARN] notifications-sent.json non écrit:', e.message) }
-  }
+  const persistSent = () => persistSentDedup(dedup, [...alerts, ...goodNews])
 
   console.log(`[INFO] À envoyer après dédup: ${alerts.length} alerts, ${goodNews.length} good news`)
 

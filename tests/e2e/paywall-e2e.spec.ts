@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
+import { stubFreshSatellite } from "./helpers/satellite-freshness"
 
 /**
  * E2E REEL du paywall (r�gression P0 2026-10-23).
@@ -9,6 +10,9 @@ import { test, expect, type Page } from "@playwright/test"
  * referencait un identifiant qui n existait que dans PremiumModal.jsx.
  * Consequence : le paywall ne s ouvrait PAS, sur les 6 domaines, sur le chemin
  * de conversion (l opportunité d'achat etait perdue a chaque clic).
+ * (2026-12-08, paiement unique : `hasAnnual` est SUPPRIMÉ des deux côtés avec
+ * l'abonnement 4,99 €/49 € — openPremium ne le référence plus ; ce test verrouille
+ * désormais que le paywall s'ouvre sans ReferenceError du tout.)
  *
  * Ce test verifie l ouverture REELLE du paywall apres interaction utilisateur
  * (carte -> fiche -> CTA verrouille), son contenu rendu, le focus, la fermeture,
@@ -63,6 +67,11 @@ for (const vp of [
     })
 
     await page.setViewportSize({ width: vp.width, height: vp.height })
+    // Précondition déterministe : le CTA « voir les 7 jours » de la fiche
+    // n'existe que si la plage a un VERDICT satellite (< 12 h). Sans cette
+    // précondition, le test ne pouvait passer que pendant la fenêtre de
+    // publication NOAA (1×/jour). Voir `tests/e2e/helpers/satellite-freshness.ts`.
+    await stubFreshSatellite(page)
     await page.goto(BASE_URL + "/", { waitUntil: "load", timeout: 60000 })
     await page.waitForTimeout(4000)
     await dismissCookieBanner(page)
@@ -101,7 +110,7 @@ for (const vp of [
 
     // 6) AUCUNE exception JS non gérée sur le parcours.
     //    C'est le garde-fou du défaut d'origine : `ReferenceError: hasAnnual`
-    //    était une PAGEERROR. Les 404 HTTP de données régionales non publiées
+    //    était une PAGEERROR (identifiant supprimé 2026-12-08 avec l'abonnement). Les 404 HTTP de données régionales non publiées
     //    (ex. /api/copernicus/track-record.json sur tulum) et les beacons
     //    analytics sont des conditions gérées par l'app : elles ne sont PAS des
     //    régressions de ce parcours et sont vérifiées ailleurs.

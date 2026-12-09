@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-10-26T17:32:42.080Z",
+  "generatedAt": "2026-12-08T00:42:31.774Z",
   "sites": {
     "mq": {
-      "pageCount": 364,
+      "pageCount": 369,
       "medianWords": 44,
-      "thinCount": 215,
-      "richCount": 79,
+      "thinCount": 224,
+      "richCount": 78,
       "thinPages": [
         {
           "url": "/en/best-beaches-martinique/",
@@ -147,35 +147,35 @@
         },
         {
           "url": "/plages/grande-anse-d-arlet/",
-          "words": 1846
+          "words": 1862
         },
         {
           "url": "/plages/plage-du-marin/",
-          "words": 1838
+          "words": 1852
         },
         {
           "url": "/plages/plage-du-bourg-sainte-anne/",
-          "words": 1833
-        },
-        {
-          "url": "/plages/anse-corps-de-garde/",
-          "words": 1822
+          "words": 1845
         },
         {
           "url": "/plages/anse-mitan/",
-          "words": 1821
+          "words": 1839
+        },
+        {
+          "url": "/plages/anse-corps-de-garde/",
+          "words": 1835
         },
         {
           "url": "/plages/bourg-de-tartane/",
-          "words": 1818
+          "words": 1832
         }
       ]
     },
     "gp": {
-      "pageCount": 403,
-      "medianWords": 199,
-      "thinCount": 214,
-      "richCount": 110,
+      "pageCount": 408,
+      "medianWords": 191,
+      "thinCount": 222,
+      "richCount": 109,
       "thinPages": [
         {
           "url": "/en/best-beaches-guadeloupe/",
@@ -312,32 +312,32 @@
           "words": 1900
         },
         {
+          "url": "/plages/plage-de-grande-anse/",
+          "words": 1897
+        },
+        {
           "url": "/themes-lab/arena-app.html",
           "words": 1894
         },
         {
-          "url": "/plages/plage-de-grande-anse/",
-          "words": 1885
-        },
-        {
           "url": "/plages/plage-de-la-caravelle/",
-          "words": 1877
+          "words": 1887
         },
         {
           "url": "/plages/plage-de-deshaies/",
-          "words": 1852
+          "words": 1866
         },
         {
           "url": "/plages/plage-de-malendure/",
-          "words": 1844
-        },
-        {
-          "url": "/plages/plage-de-la-desirade-sud/",
-          "words": 1843
+          "words": 1858
         },
         {
           "url": "/plages/plage-du-gosier/",
-          "words": 1840
+          "words": 1852
+        },
+        {
+          "url": "/plages/plage-de-la-desirade-sud/",
+          "words": 1852
         }
       ]
     }
