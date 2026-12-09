@@ -238,7 +238,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   const proHref=lang==="en"?"/pro/en/pricing/":lang==="es"?"/pro/es/pricing/":"/pro/pricing/"
   const proLink=(
     <a href={proHref} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_b2b_open",{source:source||"unknown",from:"pass_storefront_pro"})}catch(_){}}}
-      style={{display:"block",textAlign:"center",margin:"10px 0 0",fontSize:12,fontWeight:700,color:"rgba(234,247,244,.6)",textDecoration:"underline",textUnderlineOffset:2}}>
+      style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:44,margin:"4px 0 0",padding:"10px 6px",fontSize:12.5,fontWeight:700,color:"rgba(234,247,244,.75)",textDecoration:"underline",textUnderlineOffset:3,lineHeight:1.35}}>
       {cur==="usd"
         ?_t(lang,"Hôtel ou pro ? Pro : 89 $/mois ou 790 $/an →","Hotel or pro? Pro: $89/mo or $790/yr →","¿Hotel o pro? Pro: 89 $/mes o 790 $/año →")
         :_t(lang,"Hôtel ou pro ? Pro : 79 €/mois ou 690 €/an →","Hotel or pro? Pro: €79/mo or €690/yr →","¿Hotel o pro? Pro: 79 €/mes o 690 €/año →")}
@@ -249,7 +249,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // moyen de retrouver son accès depuis l'écran principal.
   const alreadyLink=onAlready&&(
     <button type="button" onClick={onAlready}
-      style={{display:"block",margin:"10px auto 0",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:12,fontWeight:700,color:"rgba(234,247,244,.6)",textDecoration:"underline",textUnderlineOffset:2}}>
+      style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:44,margin:"0 auto",padding:"10px 6px",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:12.5,fontWeight:700,color:"rgba(234,247,244,.75)",textDecoration:"underline",textUnderlineOffset:3,lineHeight:1.35}}>
       {_t(lang,"J'ai déjà un pass","I already have a pass","Ya tengo un pase")}
     </button>
   )
@@ -281,14 +281,14 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               display: "flex", flexDirection: "column", gap: 7, minHeight: 300
             }}>
               {featured && (
-                <span style={{ position: "absolute", top: 10, left: 12, zIndex: 2, font: "700 9px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".08em", textTransform: "uppercase", color: "#FFC72C", background: "rgba(13,11,20,.72)", padding: "2px 8px", borderRadius: 999, border: "1px solid rgba(255,199,44,.35)" }}>
+                <span style={{ position: "absolute", top: 10, left: 12, zIndex: 2, font: "700 11px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".08em", textTransform: "uppercase", color: "#FFC72C", background: "rgba(13,11,20,.72)", padding: "3px 8px", borderRadius: 999, border: "1px solid rgba(255,199,44,.35)" }}>
                   {_t(lang, "Le plus populaire", "Most popular", "Más popular")}
                 </span>
               )}
               <h3 style={{ margin: "0 0 5px", font: "800 16px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff", letterSpacing: "-.005em" }}>{copy.title}</h3>
               <p style={{ margin: "0 0 9px", fontSize: 12.5, lineHeight: 1.4, color: "rgba(234,247,244,.62)" }}>{copy.sub}</p>
               <div className="anton" style={{ fontSize: 30, lineHeight: 1, color: "#FFC72C", marginBottom: 3, letterSpacing: "-.01em" }}>{price}</div>
-              <div style={{ fontSize: 11.5, fontWeight: 800, color: "rgba(234,247,244,.5)", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 10 }}>{copy.days}</div>
+              <div style={{ fontSize: 12, fontWeight: 800, color: "rgba(234,247,244,.6)", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 10 }}>{copy.days}</div>
               <button onClick={() => onBuy(key)} style={{
                 width: "100%", cursor: "pointer", fontFamily: "inherit",
                 font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", borderRadius: 12, padding: "12px",
@@ -298,7 +298,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               }}>
                 {_t(lang, "Débloquer →", "Unlock →", "Desbloquear →")}
               </button>
-              <div style={{ marginTop: "auto", fontSize: 10.5, color: "rgba(234,247,244,.4)", lineHeight: 1.4 }}>
+              <div style={{ marginTop: "auto", fontSize: 12, color: "rgba(234,247,244,.6)", lineHeight: 1.4 }}>
                 {_t(lang, "Paiement unique · sans engagement", "One-time · no commitment", "Pago único · sin compromiso")}
               </div>
             </div>
@@ -330,7 +330,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   //    tiennent dans le premier écran (390×844), la Saison n'est plus sous
   //    le pli.
   const trustRow = (
-    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "4px 10px", margin: "12px 0 0", fontSize: 11, fontWeight: 700, lineHeight: 1.5, color: "rgba(234,247,244,.6)" }}>
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "4px 10px", margin: "12px 0 0", fontSize: 12, fontWeight: 700, lineHeight: 1.5, color: "rgba(234,247,244,.72)" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
           <rect x="4" y="10" width="16" height="10" rx="2" stroke="rgba(124,224,176,.9)" strokeWidth="2" />
@@ -369,7 +369,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           display: "flex", flexDirection: "column", gap: 5,
         }}>
           <span data-testid="pass-stale-answer-status" style={{
-            font: "800 11.5px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "#FFD27A",
+            font: "800 12.5px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "#FFD27A",
           }}>
             {"⏳ "}{_t(lang,
               "Observation satellite en retard ou en cours de vérification — verdicts et prévisions suspendus. Aucune date de retour n'est annoncée : la prochaine mesure satellite fait foi.",
@@ -378,11 +378,11 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           </span>
           {lastObsLine && (
             <span data-testid="pass-stale-answer-last" style={{
-              font: "700 10.5px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.55)",
+              font: "700 12px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.68)",
             }}>{lastObsLine}</span>
           )}
           <span data-testid="pass-stale-answer-offer" style={{
-            font: "700 11px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.72)",
+            font: "700 12px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.78)",
           }}>
             {_t(lang,
               "Le pass n'accélère pas le satellite : il débloque la prévision 7 jours de toutes les plages, à chaque mesure publiée pendant sa durée.",
@@ -426,7 +426,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
             }}>
               <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
                 <div style={{ minWidth: 0 }}>
-                  <span style={{ display: "inline-block", font: "800 9px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".1em", textTransform: "uppercase", color: "#0D0D0D", background: "linear-gradient(135deg,#FFE47A,#FFC72C)", padding: "4px 9px", borderRadius: 999 }}>
+                  <span style={{ display: "inline-block", font: "800 11px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".08em", textTransform: "uppercase", color: "#0D0D0D", background: "linear-gradient(135deg,#FFE47A,#FFC72C)", padding: "5px 10px", borderRadius: 999 }}>
                     {_t(lang, "Notre recommandation", "Our recommendation", "Nuestra recomendación")}
                   </span>
                   <h3 style={{ margin: "7px 0 2px", font: "800 17px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff", letterSpacing: "-.005em" }}>{copy.title}</h3>
@@ -434,14 +434,14 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
                       règle (sous-titre → « €/jour · durée », prix à droite).
                       La durée de la carte recommandée manquait avant ce polish. */}
                   <p style={{ margin: 0, fontSize: 12, lineHeight: 1.4, color: "rgba(234,247,244,.66)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
-                  <div style={{ marginTop: 4, fontSize: 11, fontWeight: 800, color: "rgba(234,247,244,.72)" }}>{perDay} · {nbUnit(copy.days)}</div>
+                  <div style={{ marginTop: 4, fontSize: 12, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay} · {nbUnit(copy.days)}</div>
                 </div>
                 <div style={{ flexShrink: 0, textAlign: "right" }}>
                   <div className="anton" style={{ fontSize: 32, lineHeight: .95, color: "#FFC72C", letterSpacing: "-.01em" }}>{price}</div>
                 </div>
               </div>
               {save != null && (
-                <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 800, color: "#7CE0A0" }}>
+                <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 800, color: "#7CE0A0" }}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M20 6 9 17l-5-5" stroke="#7CE0A0" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   {_t(lang, `${money(Math.round(save * 100))} de moins qu'au tarif ${refDays} jours`, `${money(Math.round(save * 100))} less than the ${refDays}-day rate`, `${money(Math.round(save * 100))} menos que la tarifa de ${refDays} días`)}
                 </div>
@@ -461,13 +461,13 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
                 <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
                   <h3 style={{ margin: 0, font: "800 14px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff" }}>{copy.title}</h3>
                   {bestRate && (
-                    <span style={{ font: "800 8.5px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".08em", textTransform: "uppercase", color: "#7CE0A0", border: "1px solid rgba(124,224,160,.4)", padding: "3px 7px", borderRadius: 999 }}>
+                    <span style={{ font: "800 11px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".06em", textTransform: "uppercase", color: "#7CE0A0", border: "1px solid rgba(124,224,160,.4)", padding: "4px 8px", borderRadius: 999 }}>
                       {_t(lang, "Le moins cher par jour", "Lowest cost per day", "El más barato por día")}
                     </span>
                   )}
                 </div>
-                <p style={{ margin: "3px 0 0", fontSize: 11.5, lineHeight: 1.35, color: "rgba(234,247,244,.62)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
-                <div style={{ marginTop: 4, fontSize: 11, fontWeight: 800, color: "rgba(234,247,244,.72)" }}>{perDay} · {nbUnit(copy.days)}</div>
+                <p style={{ margin: "3px 0 0", fontSize: 12.5, lineHeight: 1.35, color: "rgba(234,247,244,.68)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
+                <div style={{ marginTop: 4, fontSize: 12, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay} · {nbUnit(copy.days)}</div>
               </div>
               <div style={{ flexShrink: 0, textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 7 }}>
                 <div className="anton" style={{ fontSize: 21, lineHeight: 1, color: "#FFC72C" }}>{price}</div>
@@ -480,7 +480,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       {/* Preuve tiers AU-DESSUS de la bande de réassurance : le lien porte le
           moat (honnêteté) et doit être lu au point de doute, pas en footer. */}
       <a href={lang === "en" ? "/reliability/" : lang === "es" ? "/fiabilidad/" : "/fiabilite/"} rel="noopener"
-        style={{ display: "block", textAlign: "center", margin: "12px 0 0", fontSize: 12, fontWeight: 800, color: "#FFC72C", textDecoration: "underline", textUnderlineOffset: 2 }}>
+        style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, margin: "8px 0 0", padding: "10px 6px", fontSize: 12.5, fontWeight: 800, color: "#FFC72C", textDecoration: "underline", textUnderlineOffset: 3, lineHeight: 1.35 }}>
         {_t(lang, "Méthode, précision mesurée et limites →", "Method, measured accuracy & limitations →", "Método, precisión medida y límites →")}
       </a>
       {trustRow}
