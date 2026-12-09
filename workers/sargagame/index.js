@@ -483,14 +483,24 @@ export default {
           // rattaché à personne => argent payé sans accès livré.
           const email=String(d.email||"").trim().toLowerCase();
           if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return out({error:"invalid_email"},400);
-          const stripePassKey=(pass==="trip7"||pass==="p30"||pass==="season")?pass+"_"+(currency==="USD"?"usd":"eur"):"";
-          const stripeHref=STRIPE_LIVE_LINKS[stripePassKey];
-          if(!stripeHref) return out({error:"payment_unavailable",reason:"no_mollie_fallback"},503);
-          const orderId=crypto.randomUUID();
-          const payUrl=new URL(stripeHref);
-          payUrl.searchParams.set("client_reference_id", orderId);
-          payUrl.searchParams.set("prefilled_email", email);
-          return out({checkoutUrl:payUrl.toString(),provider:"stripe_link",orderId,amount:{value:(expected/100).toFixed(2),currency},pass},200);
+          // P0 MONEY PATH : caisse MOLLIE (MOLLIE_MIGRATION.md). Le compte
+          // Stripe est bloque depuis le 24/06 et partage avec BOT-WOW : aucun
+          // paiement Sargagame ne doit partir vers Stripe (avant : Payment Link).
+          if(!env.MOLLIE_API_KEY) return out({error:"payment_unavailable",reason:"no_mollie_key"},503);
+          const baseUrl=allowed.includes(u.origin)?u.origin:"https://sargasses-martinique.com";
+          const mr=await fetch("https://api.mollie.com/v2/payments",{method:"POST",headers:{Authorization:"Bearer "+env.MOLLIE_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({
+            amount:{currency,value:(expected/100).toFixed(2)},
+            description:"Sargasses "+pass,
+            redirectUrl:baseUrl+"/api/mollie-return",
+            webhookUrl:baseUrl+"/api/mollie-webhook",
+            metadata:{email,pass,days:DAYS_TABLE[pass]||0},
+            locale:"fr_FR"
+          })});
+          const mp=await mr.json().catch(()=>({}));
+          if(!mr.ok) return out({error:mp.detail||mp.title||"mollie_error"},502);
+          const checkoutUrl=mp._links&&mp._links.checkout?mp._links.checkout.href:null;
+          if(!checkoutUrl) return out({error:"payment_unavailable",reason:"no_checkout_url"},503);
+          return out({checkoutUrl,paymentId:mp.id,provider:"mollie",orderId:mp.id,amount:{value:(expected/100).toFixed(2),currency},pass},200);
         }
         return out({error:"Unknown action"},400);
       }catch(e){return out({error:e.message||"backend_error"},400)}

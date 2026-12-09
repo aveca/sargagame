@@ -250,10 +250,10 @@ async function main() {
     })
     b.backend.restore()
     eq(out.status, 200, 'A6 p30 EUR : création acceptée')
-    eq(state.created.length, 0, 'A6 p30 EUR : aucun paiement Mollie (caisse Stripe)')
-    eq(out.json.provider, 'stripe_link', 'A6 p30 EUR : provider stripe_link')
-    t(String(out.json.checkoutUrl).startsWith('https://buy.stripe.com/'), 'A6 p30 EUR : URL Payment Link')
-    t(String(out.json.checkoutUrl).includes('prefilled_email=voyageur%40example.com'), 'A6 p30 EUR : email normalisé dans le lien')
+    eq(state.created.length, 1, 'A6 p30 EUR : UN paiement Mollie créé (caisse Mollie)')
+    eq(out.json.provider, 'mollie', 'A6 p30 EUR : provider mollie')
+    t(String(out.json.checkoutUrl).startsWith('https://www.mollie.com/'), 'A6 p30 EUR : URL de caisse Mollie')
+    eq(state.created[0].metadata.email, 'voyageur@example.com', 'A6 p30 EUR : email normalisé dans metadata Mollie')
     eq(out.json.amount, { value: '14.99', currency: 'EUR' }, 'A6 p30 EUR : montant renvoyé au front')
     eq(out.json.pass, 'p30', 'A6 p30 EUR : pass renvoyé au front')
     eq(out.json.days, 30, 'A6 p30 EUR : durée renvoyée au front')
@@ -274,9 +274,9 @@ async function main() {
     })
     b.backend.restore()
     eq(out.status, 200, `A7 ${pass} ${cur} : création acceptée`)
-    eq(state.created.length, 0, `A7 ${pass} ${cur} : aucun paiement Mollie`)
+    eq(state.created.length, 1, `A7 ${pass} ${cur} : UN paiement Mollie cree`)
     eq(out.json.amount, { value, currency: cur }, `A7 ${pass} ${cur} : montant catalogue ${value} ${cur}`)
-    t(String(out.json.checkoutUrl).startsWith('https://buy.stripe.com/'), `A7 ${pass} ${cur} : Payment Link`)
+    t(String(out.json.checkoutUrl).startsWith('https://www.mollie.com/'), `A7 ${pass} ${cur} : caisse Mollie`)
     t(LIVE_PRICES[pass][cur] === cents, `A7 ${pass} ${cur} : la grille du test equals bien la grille live`)
   }
 
@@ -304,8 +304,8 @@ async function main() {
     }, { url: 'https://evil.example.com/api/mollie', hostHeader: 'evil.example.com' })
     b.backend.restore()
     eq(out.status, 200, 'A9 Host hors flotte : création acceptée')
-    eq(state.created.length, 0, 'A9 Host hors flotte : aucun appel Mollie')
-    t(String(out.json.checkoutUrl).startsWith('https://buy.stripe.com/'), 'A9 Host hors flotte : lien Stripe')
+    eq(state.created.length, 1, 'A9 Host hors flotte : UN appel Mollie')
+    t(String(out.json.checkoutUrl).startsWith('https://www.mollie.com/'), 'A9 Host hors flotte : caisse Mollie officielle')
     t(!String(out.json.checkoutUrl).includes('evil.example.com'), 'A9 Host hors flotte : aucune fuite vers evil.example.com')
   }
 
@@ -319,8 +319,8 @@ async function main() {
     }, { hostHeader: 'evil.example.com' })
     b.backend.restore()
     eq(out.status, 200, 'A10 Host menteur : création acceptée')
-    eq(state.created.length, 0, 'A10 Host menteur : aucun appel Mollie')
-    t(String(out.json.checkoutUrl).startsWith('https://buy.stripe.com/'), 'A10 Host menteur : lien Stripe')
+    eq(state.created.length, 1, 'A10 Host menteur : UN appel Mollie')
+    t(String(out.json.checkoutUrl).startsWith('https://www.mollie.com/'), 'A10 Host menteur : caisse Mollie officielle')
   }
 
   // A11 � redirectUrl hors flotte : l'URL de retour stockée reste sur la flotte.
@@ -334,9 +334,10 @@ async function main() {
     })
     b.backend.restore()
     eq(out.status, 200, 'A11 redirect hors flotte : création acceptée')
-    t(String(out.json.checkoutUrl).startsWith('https://buy.stripe.com/'), 'A11 redirect hors flotte : le client part chez Stripe')
+    t(String(out.json.checkoutUrl).startsWith('https://www.mollie.com/'), 'A11 redirect hors flotte : le client part chez Mollie')
     t(!String(out.json.checkoutUrl).includes('evil.example.com'), 'A11 redirect hors flotte : aucune redirection vers evil.example.com')
-    t(![...kv.store.keys()].some((k) => k.startsWith('mol_return_')), 'A11 redirect hors flotte : aucun retour Mollie enregistré')
+    t([...kv.store.keys()].some((k) => k.startsWith('mol_return_')), 'A11 redirect hors flotte : le retour serveur est enregistre sous SA reference')
+    t(![...kv.store.entries()].some(([k, v]) => k.startsWith('mol_return_') && String(v).includes('evil')), 'A11 redirect hors flotte : la reference stockee ne contient rien du client')
   }
 
   // A12 � métadonnées client forgées : la classification reste serveur.
@@ -354,10 +355,10 @@ async function main() {
     })
     b.backend.restore()
     eq(out.status, 200, 'A12 métadonnées forgées : création acceptée')
-    eq(state.created.length, 0, 'A12 métadonnées forgées : aucun appel Mollie')
+    eq(state.created.length, 1, 'A12 métadonnées forgées : UN appel Mollie')
     eq(out.json.pass, 'p30', 'A12 pass forgé : le serveur garde p30')
-    t(String(out.json.checkoutUrl).includes('prefilled_email=a%40b.co'), 'A12 email forgé : le lien porte l\'email du corps')
-    t(!String(out.json.checkoutUrl).includes('pirate'), 'A12 email forgé : le lien n\'emporte pas l\'email pirate')
+    eq(state.created[0].metadata.email, 'a@b.co', 'A12 email forgé : la metadata porte l\'email du corps')
+    t(!JSON.stringify(state.created[0]).includes('pirate'), 'A12 email forgé : la metadata n\'emporte pas l\'email pirate')
   }
 
   // A13 � profil marchand : uniquement depuis le binding, jamais codé en dur.
@@ -369,7 +370,7 @@ async function main() {
       action: 'create_payment', pass: 'p30', cents: 1499, cur: 'EUR', email: 'a@b.co'
     })
     b.backend.restore()
-    eq(state.created.length, 0, 'A13 sans binding : aucun appel Mollie')
+    eq(state.created.length, 1, 'A13 sans binding : le paiement Mollie est cree sans profileId code en dur')
 
     const state2 = {}
     const b2 = buildBackend(state2)
@@ -378,7 +379,8 @@ async function main() {
       action: 'create_payment', pass: 'p30', cents: 1499, cur: 'EUR', email: 'c@d.co'
     })
     b2.backend.restore()
-    eq(state2.created.length, 0, 'A13 avec binding : le Payment Link n\'envoie pas le profileId Mollie')
+    eq(state2.created.length, 1, 'A13 avec binding : un seul paiement Mollie')
+    t(!JSON.stringify(state2.created[0]).includes('pfl_ABC123'), 'A13 avec binding : le profileId n\'est pas envoye dans le paiement')
   }
 
   // �"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"��"�

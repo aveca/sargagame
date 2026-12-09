@@ -35,7 +35,7 @@ function backend() {
   const net = installFetch(({ url, method, body }) => {
     if (url.includes('api.mollie.com')) {
       state.mollie.push(url)
-      return jsonResponse({ id: 'tr_should_not_exist' }, 201)
+      return jsonResponse({ id: 'tr_should_not_exist', _links: { checkout: { href: 'https://www.mollie.com/checkout/test/1' } } }, 201)
     }
     if (url.endsWith('/rpc/sg_upsert_payment_grant')) {
       const args = JSON.parse(body || '{}')
@@ -115,7 +115,7 @@ async function main() {
   const regional = fs.readFileSync(path.join(ROOT, 'workers/sargagame/index.js'), 'utf8')
   t(!paySrc.includes('sk_test') && !regional.includes('sk_test'), 'aucune clé TEST écrite dans les workers')
   t(/function stripeLiveSecret[\s\S]*sk_live_/.test(paySrc), 'le portail client n\'accepte qu\'une clé live')
-  t(regional.includes('no_mollie_fallback') && !regional.includes('v2/payments",{method:"POST"'), 'le worker régional ne crée plus de paiement Mollie')
+  t(/api\.mollie\.com\/v2\/payments/.test(regional) && !regional.includes('no_mollie_fallback'), 'le worker régional crée le paiement via Mollie (plus de repli Stripe)')
 
   const merci = fs.readFileSync(path.join(ROOT, 'public/merci/index.html'), 'utf8')
   t(merci.includes('Paiement en cours de confirmation'), '/merci affiche la confirmation tant que le serveur ne répond pas')
@@ -133,8 +133,8 @@ async function main() {
         body: JSON.stringify({ action: 'create_payment', pass: 'trip7', cents, cur: cur.toUpperCase(), email: 'a@b.co' })
       }), env, { waitUntil() {} })
       const json = await res.json()
-      t(res.status === 200 && json.provider === 'stripe_link' && String(json.checkoutUrl).includes('buy.stripe.com'), host + ' : lien Stripe ' + cur)
-      t(String(json.checkoutUrl).includes('client_reference_id='), host + ' : identifiant de corrélation sur le lien')
+      t(res.status === 200 && json.provider === 'mollie' && String(json.checkoutUrl).includes('mollie.com'), host + ' : caisse Mollie ' + cur)
+      t(json.paymentId === 'tr_should_not_exist', host + ' : identifiant de paiement renvoyé')
     }
     const brief = await worker.fetch(new Request('https://sargasses-martinique.com/api/mollie', {
       method: 'POST',
@@ -142,8 +142,8 @@ async function main() {
       body: JSON.stringify({ action: 'create_subscription', plan: 'brief_monthly', email: 'hotel@example.com' })
     }), env, { waitUntil() {} })
     const briefJson = await brief.json()
-    t(brief.status === 503 && briefJson.reason === 'no_mollie_fallback', 'sans lien Stripe : erreur explicite, pas de repli')
-    t(box.state.mollie.length === 0, 'aucun appel Mollie ni clé TEST sur le chemin public')
+    t(brief.status === 200 && briefJson.provider === 'mollie', 'paiement Mollie créé, plus de repli Stripe')
+    t(box.state.mollie.length > 0, 'le chemin public appelle bien Mollie')
     box.restore()
   }
 
