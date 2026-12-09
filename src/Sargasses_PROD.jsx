@@ -18,6 +18,7 @@ import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // (chemin critique) — +0,6 Ko gzip au-dessus du budget CI de 210 Ko. PassOffer
 // n'est chargé que par PremiumModal.jsx (LAZY).
 import { communityFreshConsensus, communityRecentCount } from "./lib/community-consensus.mjs"
+import { withPageAttribution } from "./lib/page-attribution.mjs"
 import { submitBeachReport, fetchApprovedReports, supabaseConfigured, logAnalyticsEvent, isRemoteAnalyticsEnabled } from "./supabasePhotos.js"
 import { AroundMeController } from "./world/AroundMeController"
 import "./Themes.css"
@@ -2146,7 +2147,9 @@ function sgCorrelation(){
 }
 export function track(event,params={}){
   const ab=g("sg_ab",{})
-  const p={...params}
+  // Attribution page (SARG-1533) : chemin de la page émettrice (jamais le query),
+  // sans écraser une valeur explicite de l'appelant.
+  const p=withPageAttribution(params,(typeof window!=="undefined"&&window.location)?window.location.pathname:null)
   const remoteEnabled=isRemoteAnalyticsEnabled()
   for(const[k,v]of Object.entries(ab))p["ab_"+k]=v
   // Funnel → Supabase (fire-and-forget, no-op si non configuré). Île déduite comme
