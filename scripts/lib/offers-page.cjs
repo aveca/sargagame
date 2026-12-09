@@ -9,6 +9,22 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
+// Prix par jour : arithmétique sur le prix affiché (aucun prix inventé, aucun
+// changement de montant). Aide à comparer 7 j / 30 j / saison d'un coup d'œil.
+function perDayLabel(o, lang) {
+  const m = String(o.price || '').match(/([0-9]+(?:[.,][0-9]+)?)/)
+  if (!m || !o.days) return ''
+  const amount = parseFloat(m[1].replace(',', '.'))
+  if (!Number.isFinite(amount) || amount <= 0) return ''
+  const isUsd = String(o.price).indexOf('$') >= 0
+  const day = amount / o.days
+  const num = lang === 'en' ? day.toFixed(2) : day.toFixed(2).replace('.', ',')
+  const unit = isUsd ? `$${num}` : `${num} €`
+  if (lang === 'es') return `es decir ${unit} al día`
+  if (lang === 'en') return `that is ${unit}/day`
+  return `soit ${unit}/jour`
+}
+
 function affiliateHtml(lang) {
   if (process.env.AFFILIATE_ENABLED !== '1') return ''
   let slots = []
@@ -114,10 +130,12 @@ function buildOffersPage(region, iso) {
   // legal-links-table.cjs) ; repli /cgv.html pour MQ/GP (page FR historique).
   const termsHref = lang === 'fr' ? '/cgv.html' : (buildLegalLinks(region)?.pages?.[lang]?.terms || '/cgv.html')
   const choose = lang === 'es' ? 'Elegir este pase' : lang === 'en' ? 'Choose this pass' : 'Choisir ce pass'
+  const reassure = lang === 'es' ? 'Pago único · sin suscripción · nada que cancelar.' : lang === 'en' ? 'One-time payment · no subscription · nothing to cancel.' : 'Paiement unique · sans abonnement · rien à annuler.'
   const cards = passes.map((o) => {
     const days = lang === 'es' ? `${o.days} días` : lang === 'en' ? `${o.days} days` : `${o.days} jours`
     const href = STRIPE_LIVE_LINKS[`${o.pass}_${cur}`].url
-    return `<article><h3>${escapeHtml(o.price)}</h3><p>${days}</p><a href="${escapeHtml(href)}">${escapeHtml(choose)}</a></article>`
+    const perDay = perDayLabel(o, lang)
+    return `<article><h3>${escapeHtml(o.price)}</h3><p>${days}</p>${perDay ? `<p class="perday">${escapeHtml(perDay)}</p>` : ''}<a href="${escapeHtml(href)}">${escapeHtml(choose)}</a></article>`
   }).join('')
   return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -140,6 +158,7 @@ input{width:100%;box-sizing:border-box;min-height:44px;padding:8px 10px;border:2
 button{min-height:48px;margin-top:12px;width:100%;border:0;border-radius:12px;background:#FFC72C;font-weight:800;cursor:pointer}
 .obs{font-weight:700}
 .note{font-size:14px;margin:12px 2px 0;color:#1a1408}
+.perday{font-size:13px;margin:4px 0 0;opacity:.75}
 article a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:10px;background:#FFC72C;color:#1a1408;font-weight:800;text-decoration:none}
 #how{margin:18px 0 0;padding:16px;background:#fff;border:2px solid #1a1408;border-radius:14px}
 #how h3{margin:0 0 10px;font-size:16px}
@@ -159,6 +178,7 @@ article a{display:inline-flex;align-items:center;justify-content:center;min-heig
 <!-- anchor cible des liens de récupération de panier : la grille des passes B2C -->
 <div class="grid" id="pass">${cards}</div>
 <p class="note">${escapeHtml(copy.same)}</p>
+<p class="note">${escapeHtml(reassure)}</p>
 <section id="how">
 <h3>${escapeHtml(copy.howH)}</h3>
 <ol>
