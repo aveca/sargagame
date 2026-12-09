@@ -1771,11 +1771,36 @@ async function handleMollie(request, env) {
       if (!EMAIL_RE.test(normalizedEmail)) {
         return new Response(JSON.stringify({ error: "Email invalide", reason: "invalid_email" }), { status: 400, headers: h });
       }
-      const stripeCheckout = await stripeLinkCheckout(env, { pass, currency: offer.currency, email: normalizedEmail, days: offer.days, amount: offer.amount });
-      if (!stripeCheckout) {
-        return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_mollie_fallback" }), { status: 503, headers: h });
+      // P0 MONEY PATH : la caisse Sargagame est MOLLIE (MOLLIE_MIGRATION.md).
+      // Le compte Stripe est bloque depuis le 24/06 et partage avec BOT-WOW :
+      // AUCUN paiement Sargagame ne doit partir vers Stripe. Avant ce correctif,
+      // ce handler renvoyait un Payment Link Stripe (et #1715, en debloquant la
+      // redirection cliente, l'a rendu atteignable).
+      if (!apiKey) {
+        return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_mollie_key" }), { status: 503, headers: h });
       }
-      return new Response(JSON.stringify(stripeCheckout), { headers: h });
+      const molliePayload = {
+        amount: { value: Number(offer.amount).toFixed(2), currency: String(offer.currency || "EUR").toUpperCase() },
+        description: `Sargasses ${pass}`,
+        redirectUrl: `https://${host}/api/mollie-return`,
+        webhookUrl: `https://${host}/api/mollie-webhook`,
+        metadata: { email: normalizedEmail, pass, days: offer.days },
+        locale: "fr_FR"
+      };
+      const payment = await mollieReq("POST", "v2/payments", apiKey, molliePayload);
+      const mollieCheckoutUrl = payment && payment._links && payment._links.checkout ? payment._links.checkout.href : null;
+      if (!mollieCheckoutUrl) {
+        return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_checkout_url" }), { status: 503, headers: h });
+      }
+      return new Response(JSON.stringify({
+        checkoutUrl: mollieCheckoutUrl,
+        paymentId: payment.id || null,
+        provider: "mollie",
+        orderId: payment.id || null,
+        amount: molliePayload.amount,
+        pass,
+        days: offer.days
+      }), { headers: h });
     }
     if (action === "create_subscription") {
       const { plan: rawPlan, email } = body;
@@ -1784,9 +1809,25 @@ async function handleMollie(request, env) {
       const b2b = B2B_PLANS[planKey];
       if (!b2c && !b2b) throw new Error(`Plan inconnu: ${rawPlan || ""}`);
       const plan = b2c || b2b;
-      const stripePlan = await stripeLinkCheckout(env, { pass: planKey, currency: plan.currency, email: String(email || "").trim().toLowerCase(), days: plan.interval ? 30 : 365, amount: Number(plan.amount) });
-      if (!stripePlan) return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_mollie_fallback" }), { status: 503, headers: h });
-      return new Response(JSON.stringify(stripePlan), { headers: h });
+      // Meme regle money-path : jamais de Payment Link Stripe pour Sargagame.
+      if (!apiKey) {
+        return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_mollie_key" }), { status: 503, headers: h });
+      }
+      const subPayload = {
+        amount: { value: (Number(plan.amount) / 100).toFixed(2), currency: String(plan.currency || "EUR").toUpperCase() },
+        description: `Sargasses ${planKey}`,
+        redirectUrl: `https://${host}/api/mollie-return`,
+        webhookUrl: `https://${host}/api/mollie-webhook`,
+        metadata: { email: String(email || "").trim().toLowerCase(), plan: planKey, pass: planKey },
+        locale: "fr_FR"
+      };
+      const subPayment = await mollieReq("POST", "v2/payments", apiKey, subPayload);
+      const subCheckoutUrl = subPayment && subPayment._links && subPayment._links.checkout ? subPayment._links.checkout.href : null;
+      if (!subCheckoutUrl) return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_checkout_url" }), { status: 503, headers: h });
+      return new Response(JSON.stringify({
+        checkoutUrl: subCheckoutUrl, paymentId: subPayment.id || null, provider: "mollie",
+        orderId: subPayment.id || null, amount: subPayload.amount, plan: planKey
+      }), { headers: h });
     }
     if (action === "payment_status") {
       const paymentId = String(body.paymentId || "").trim();
