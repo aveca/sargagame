@@ -80,4 +80,27 @@ assert.ok(gate < sendFunction.indexOf('buildBriefMessage(pick, islandName, lang)
 assert.ok(gate < sendFunction.indexOf('sendPushNotification(island, msg, heading)'), 'freshness gate must run before any OneSignal request');
 assert.ok(sendFunction.includes("reason: 'observation-not-operationally-fresh'"), 'skips must be explicitly recorded');
 
-console.log('MORNING_BRIEF_FRESHNESS_TESTS PASS (21 assertions; no network calls)');
+// Champ cadence : disponible sur toute voie à timestamp valide, null sur voies d'erreur.
+const freshWithCadence = operationalSatelliteFreshness({
+  source: 'erddap-live',
+  erddapTimestamp: new Date(now - 900 * minute).toISOString(),
+}, now);
+assert.equal(freshWithCadence.cadence, 'ON_CADENCE', 'observation fraiche => cadence ON_CADENCE');
+
+const staleStructural = operationalSatelliteFreshness({
+  source: 'erddap-live',
+  erddapTimestamp: new Date(now - 1702 * minute).toISOString(),
+}, now);
+assert.equal(staleStructural.cadence, 'ON_CADENCE', 'hors SLA mais recent par rapport au label => ON_CADENCE (structurel)');
+
+const staleOverdue = operationalSatelliteFreshness({
+  source: 'erddap-live',
+  erddapTimestamp: new Date(now - 4000 * minute).toISOString(),
+}, now);
+assert.equal(staleOverdue.cadence, 'PUBLICATION_OVERDUE', 'observation tres ancienne => PUBLICATION_OVERDUE');
+
+assert.equal(operationalSatelliteFreshness({ source: 'erddap-live' }, now).cadence, null, 'pas de timestamp => cadence null');
+assert.equal(operationalSatelliteFreshness({ source: 'cached', erddapTimestamp: new Date(now - minute).toISOString() }, now).cadence, null, 'source non-live => cadence null');
+assert.equal(operationalSatelliteFreshness({ source: 'erddap-live', erddapTimestamp: 'not-a-date' }, now).cadence, null, 'timestamp invalide => cadence null');
+
+console.log('MORNING_BRIEF_FRESHNESS_TESTS PASS (27 assertions; no network calls)');

@@ -5,6 +5,8 @@
 const SAT_STALE_HOURS = 36;
 const OPERATIONAL_SLA_MINUTES = 900;
 
+const { evaluatePublicationCadence } = require('./publication-cadence.cjs');
+
 function satelliteFreshness(erddapTimestamp, now = Date.now()) {
   const timestamp = typeof erddapTimestamp === 'number'
     ? erddapTimestamp
@@ -50,7 +52,7 @@ function refreshSatellitePayload(payload, now = Date.now()) {
  */
 function operationalSatelliteFreshness(payload, now = Date.now()) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload) || payload.source !== 'erddap-live') {
-    return { fresh: false, ageMinutes: null, reason: 'non-live-source' };
+    return { fresh: false, ageMinutes: null, reason: 'non-live-source', cadence: null };
   }
 
   const timestamp = typeof payload.erddapTimestamp === 'number'
@@ -64,6 +66,7 @@ function operationalSatelliteFreshness(payload, now = Date.now()) {
       reason: payload.erddapTimestamp == null
         ? 'missing-observation-timestamp'
         : 'invalid-or-future-observation-timestamp',
+      cadence: null,
     };
   }
 
@@ -74,11 +77,19 @@ function operationalSatelliteFreshness(payload, now = Date.now()) {
   // partagee par checkSatelliteFreshness (post-deploy) ; jamais sur un âge
   // arrondi en minutes (899min30s et 900min exact sont frais).
   const fresh = ageMs <= OPERATIONAL_SLA_MINUTES * 60_000;
+  // Cadence de la source : ON_CADENCE / PENDING (structurel, fenêtre d'attente
+  // ou dernière publication prouvée) / PUBLICATION_OVERDUE (au moins une
+  // publication quotidienne manquante) / UNKNOWN (jamais ici : timestamp déjà
+  // validé ci-dessus). Permet aux appelants de distinguer un âge hors SLA dû au
+  // rythme 1x/jour de la source d'un véritable retard de publication — sans
+  // modifier le booleen `fresh` ni le SLA 900 min.
+  const cadence = evaluatePublicationCadence(timestamp, now).status;
 
   return {
     fresh,
     ageMinutes,
     reason: fresh ? 'within-operational-sla' : 'observation-outside-operational-sla',
+    cadence,
   };
 }
 
