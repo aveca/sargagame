@@ -1,26 +1,26 @@
 {
   "_note": "Palmarès PUBLIC et auditable des prévisions sargasses. Source : forecast-archive.json (snapshots figés à la date d'émission, append-only) comparés aux observations satellite (history.json). Aucun chiffre n'est rétro-ajustable.",
-  "generatedAt": "2026-12-08T22:40:46.167Z",
+  "generatedAt": "2026-12-09T03:32:33.041Z",
   "window": {
     "from": "2026-11-10",
-    "to": "2026-12-08",
-    "days": 29,
+    "to": "2026-12-09",
+    "days": 30,
     "rollingDays": 30
   },
   "lifetime": {
     "from": "2026-07-27",
-    "to": "2026-12-08",
-    "days": 61,
-    "sampleSize": 2940,
+    "to": "2026-12-09",
+    "days": 62,
+    "sampleSize": 3066,
     "statusHitRatePct": 99
   },
   "freshness": {
-    "computedAt": "2026-12-08T22:40:46.117Z",
+    "computedAt": "2026-12-09T03:32:33.000Z",
     "backtestAgeHours": 0,
-    "observationLagDays": 0,
+    "observationLagDays": -1,
     "stale": false
   },
-  "sampleSize": 2919,
+  "sampleSize": 3045,
   "regions": [
     "mq",
     "gp"
@@ -28,39 +28,39 @@
   "method": "Chaque jour, la prévision J+1→J+6 émise est figée. On la compare ensuite à l'observation satellite réelle à l'échéance. Le « taux de justesse » = % de jours où le statut prévu (mer propre / modéré / éviter) correspond à l'observé.",
   "overall": {
     "statusHitRatePct": 99,
-    "afaiMAE": 0.008,
+    "afaiMAE": 0.007,
     "caveat": "Chiffre global, tous régimes confondus — fourni pour transparence, mais un global masque que les ALERTES de saison calme sont moins fiables que les prévisions « mer propre ». Voir byRegime."
   },
   "byHorizon": [
     {
       "day": 1,
       "hitRatePct": 99,
-      "pairs": 525
+      "pairs": 546
     },
     {
       "day": 2,
       "hitRatePct": 99,
-      "pairs": 504
+      "pairs": 525
     },
     {
       "day": 3,
       "hitRatePct": 99,
-      "pairs": 504
+      "pairs": 525
     },
     {
       "day": 4,
-      "hitRatePct": 100,
-      "pairs": 483
+      "hitRatePct": 99,
+      "pairs": 504
     },
     {
       "day": 5,
       "hitRatePct": 100,
-      "pairs": 462
+      "pairs": 483
     },
     {
       "day": 6,
       "hitRatePct": 100,
-      "pairs": 441
+      "pairs": 462
     }
   ],
   "byRegime": {
@@ -73,25 +73,25 @@
       "falseAlarmRatePct": 0
     },
     "calm": {
-      "samples": 2709,
+      "samples": 2835,
       "cleanReliabilityPct": 100,
-      "cleanSamples": 2691,
+      "cleanSamples": 2816,
       "alertReliabilityPct": 0,
-      "alertSamples": 18,
+      "alertSamples": 19,
       "falseAlarmRatePct": 1
     }
   },
   "headline": {
-    "fr": "100% de nos prévisions « mer propre » (saison calme, 2026-11-10 → 2026-12-08) se sont vérifiées (sur 2691) ; les rares alertes restent signalées à faible confiance tant que la donnée ne les confirme pas.",
-    "en": "100% of our \"clean water\" forecasts (calm season, 2026-11-10 → 2026-12-08) proved correct (over 2691); the rare alerts stay flagged low-confidence until the data confirms them.",
-    "es": "El 100% de nuestros pronósticos de \"agua limpia\" (temporada tranquila, 2026-11-10 → 2026-12-08) resultaron correctos (sobre 2691); las raras alertas se marcan con baja confianza hasta que el dato las confirma."
+    "fr": "100% de nos prévisions « mer propre » (saison calme, 2026-11-10 → 2026-12-09) se sont vérifiées (sur 2816) ; les rares alertes restent signalées à faible confiance tant que la donnée ne les confirme pas.",
+    "en": "100% of our \"clean water\" forecasts (calm season, 2026-11-10 → 2026-12-09) proved correct (over 2816); the rare alerts stay flagged low-confidence until the data confirms them.",
+    "es": "El 100% de nuestros pronósticos de \"agua limpia\" (temporada tranquila, 2026-11-10 → 2026-12-09) resultaron correctos (sobre 2816); las raras alertas se marcan con baja confianza hasta que el dato las confirma."
   },
   "byBeach": [
     {
       "id": "precheur",
       "name": "precheur",
       "island": null,
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
       "afaiMAE": 0.005
     },
@@ -99,7 +99,7 @@
       "id": "gp-bas-du-fort",
       "name": "Bas du Fort",
       "island": "gp",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
       "afaiMAE": 0.012
     },
@@ -107,15 +107,15 @@
       "id": "gp-deshaies",
       "name": "Deshaies",
       "island": "gp",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
-      "afaiMAE": 0.014
+      "afaiMAE": 0.013
     },
     {
       "id": "gp-grande-anse",
       "name": "Grande Anse (Trois-Rivières)",
       "island": "gp",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
       "afaiMAE": 0.013
     },
@@ -123,7 +123,7 @@
       "id": "gp-gosier",
       "name": "Le Gosier",
       "island": "gp",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
       "afaiMAE": 0.008
     },
@@ -131,15 +131,15 @@
       "id": "gp-moule",
       "name": "Le Moule",
       "island": "gp",
-      "samples": 139,
-      "hitRatePct": 94,
+      "samples": 145,
+      "hitRatePct": 93,
       "afaiMAE": 0.019
     },
     {
       "id": "gp-malendure",
       "name": "Malendure (Bouillante)",
       "island": "gp",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
       "afaiMAE": 0.013
     },
@@ -147,23 +147,23 @@
       "id": "gp-caravelle",
       "name": "Plage de la Caravelle",
       "island": "gp",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
-      "afaiMAE": 0.008
+      "afaiMAE": 0.007
     },
     {
       "id": "gp-pt-chateaux",
       "name": "Pointe des Châteaux",
       "island": "gp",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 98,
-      "afaiMAE": 0.011
+      "afaiMAE": 0.01
     },
     {
       "id": "gp-sainte-anne",
       "name": "Sainte-Anne",
       "island": "gp",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
       "afaiMAE": 0.008
     },
@@ -171,15 +171,15 @@
       "id": "gp-vieux-fort",
       "name": "Vieux-Fort",
       "island": "gp",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
-      "afaiMAE": 0.007
+      "afaiMAE": 0.006
     },
     {
       "id": "anse-madame",
       "name": "Anse Madame",
       "island": "mq",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
       "afaiMAE": 0.007
     },
@@ -187,7 +187,7 @@
       "id": "anse-mitan",
       "name": "Anse Mitan",
       "island": "mq",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
       "afaiMAE": 0.005
     },
@@ -195,7 +195,7 @@
       "id": "anse-noire",
       "name": "Anse Noire",
       "island": "mq",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
       "afaiMAE": 0.005
     },
@@ -203,7 +203,7 @@
       "id": "grande-anse",
       "name": "Grande Anse d'Arlet",
       "island": "mq",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
       "afaiMAE": 0.003
     },
@@ -211,23 +211,23 @@
       "id": "diamant",
       "name": "Le Diamant",
       "island": "mq",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
-      "afaiMAE": 0.005
+      "afaiMAE": 0.004
     },
     {
       "id": "vauclin",
       "name": "Le Vauclin",
       "island": "mq",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
-      "afaiMAE": 0.003
+      "afaiMAE": 0.002
     },
     {
       "id": "les-salines",
       "name": "Les Salines",
       "island": "mq",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
       "afaiMAE": 0.002
     },
@@ -235,7 +235,7 @@
       "id": "pt-marin",
       "name": "Pointe Marin (Sainte-Anne)",
       "island": "mq",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
       "afaiMAE": 0.003
     },
@@ -243,7 +243,7 @@
       "id": "sainte-anne",
       "name": "Sainte-Anne",
       "island": "mq",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 96,
       "afaiMAE": 0.007
     },
@@ -251,7 +251,7 @@
       "id": "tartane",
       "name": "Tartane (Caravelle)",
       "island": "mq",
-      "samples": 139,
+      "samples": 145,
       "hitRatePct": 100,
       "afaiMAE": 0.002
     }
