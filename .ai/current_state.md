@@ -1,3 +1,26 @@
+## 2026-12-09 (UTC) · Agent: coding_agent (OpenCode) · SG-P1-001 cycle 6 : champ cadence dans operationalSatelliteFreshness (PR #1706, merge sur main)
+
+### Travail effectué
+- **Résumé 1 ligne** : cohérence satellite_freshness/cadence — `checkSatelliteFreshness` garde `FAILED` pour le cadence structurelle (SLA 900 min réel, jamais masqué) ; `classifyDomainStage` exclut `satellite_freshness` du blocage quand `satelliteCause === 'STRUCTURAL_CADENCE'` → `PRODUCTION_VERIFIED` (pas d'incident de déploiement, vrai dépassement SLA reporté).
+- **Détails** :
+  - `scripts/autopilot/post-deploy-verify.cjs` : `status: 'FAILED'` (remplace `NOT_VERIFIED`) dans la branche structurelle de `checkSatelliteFreshness` (ligne 184) ; `satelliteCause` (ligne 257) exige `status !== 'FAILED'` — maintenant cohérent ; `classifyDomainStage` (ligne 273) inchangé, exclut `satellite_freshness` du blocage sous `STRUCTURAL_CADENCE`.
+  - `tests/unit/post-deploy-satellite-freshness.test.cjs` : 3 assertions `NOT_VERIFIED` → `FAILED` (lignes 25, 41, 65).
+  - `tests/unit/post-deploy-publication-cadence.test.cjs` : assertion ligne 34 rétablie à `FAILED` (était `NOT_VERIFIED` de l'ancien contrat).
+- **Fichiers modifiés** : `scripts/autopilot/post-deploy-verify.cjs`, `tests/unit/post-deploy-satellite-freshness.test.cjs` (commit `bcbf2a2e7` sur branche `agent/coding/sg-p1-001-cycle6-cadence-lib`, pushé, PR #1706 merge sur main).
+- **Tests réalisés** :
+  - [x] `node scripts/run-tests.cjs` → 32 fichiers PASS / 0 fail
+  - [x] `npm run build` → exit 0
+  - [x] `node scripts/check-bundle-budget.cjs` → SKIP (aucun fichier eager touché, changements dans scripts/ et tests/)
+  - [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+  - [x] CI GitHub PR #1706 : test-frontend ✓, perf ✓, lighthouse-report ✓, GitGuardian ✓ — tous verts sur le SHA exact
+- **Problèmes restants** : aucun pour cette mission
+- **Prochaine action recommandée** : aucune — mission close, issue #1701 fermée
+
+### Branche / PR
+- Branche : `agent/coding/sg-p1-001-cycle6-cadence-lib`
+- PR : #1706 (merge sur main, commit `bcbf2a2e7`)
+- Issue #1701 : fermée
+
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O9 (tranche captage) : le grid ERDDAP du jour n'existe pas à 15:55Z — cron de captage du soir 21:05Z ajouté à data-refresh (PR #1651, empilée sur #1650)
 
 ### Travail effectué

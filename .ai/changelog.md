@@ -1,3 +1,15 @@
+## 2026-12-09 - coding_agent (OpenCode) · SG-P1-001 cycle 6 : champ cadence dans operationalSatelliteFreshness (PR #1706, merge sur main)
+
+**Cohérence satellite_freshness / cadence-aware : `FAILED` conservé pour cadence structurelle.**
+
+- `checkSatelliteFreshness` retourne `status: 'FAILED'` (pas `NOT_VERIFIED`) quand le SLA 900 min est dépassé en cadence structurelle (source 1×/jour, dernier libellé en ligne) — le vrai dépassement est reporté, jamais masqué.
+- `satelliteCause` exige `satelliteCheck.status !== 'FAILED'` — maintenant cohérent avec le retour `FAILED` ; retourne `STRUCTURAL_CADENCE` quand cadence VERIFIED + public_stale VERIFIED.
+- `classifyDomainStage` exclut `satellite_freshness` du blocage quand `cause === 'STRUCTURAL_CADENCE'` → `PRODUCTION_VERIFIED` (pas d'incident de déploiement).
+- Tests de regression mis à jour : `post-deploy-satellite-freshness.test.cjs` (3 cas `NOT_VERIFIED` → `FAILED`), `post-deploy-publication-cadence.test.cjs` (ligne 34 rétablie `FAILED`).
+- Gate de ship local : build exit 0, 32 fichiers de tests PASS / 0 fail, bundle SKIP (aucun fichier eager), ux-smoke 4 tokens OK.
+- CI PR #1706 : test-frontend, perf, lighthouse-report, GitGuardian — tous verts sur le SHA exact. Merge sur main effectué.
+- Issue #1701 fermée.
+
 ## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O9 (captage) : le grid ERDDAP du jour n'existe pas à 15:55Z — cron 21:05Z ajouté (PR #1651, empilée sur #1650)
 
 ### DIAGNOSTIC MESURÉ (2026-12-07T15:55Z, 6 domaines)
