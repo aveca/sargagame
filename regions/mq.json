@@ -26,7 +26,7 @@
   "onesignalAppId": "d628363e-efc7-4d27-8d1b-fa25fe3bacc9",
   "emails": {
     "alerts": "alerte@sargasses-martinique.com",
-    "support": "support@sargasses-martinique.com"
+    "support": "alerte@sargasses-martinique.com"
   },
   "beachFilter": { "island": "mq" },
   "routes": {

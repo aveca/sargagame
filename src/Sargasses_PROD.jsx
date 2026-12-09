@@ -301,7 +301,11 @@ export const IS_NEW_REGION = typeof __IS_NEW_REGION__ !== "undefined"
   : !!(__R && __R.id !== "mq" && __R.id !== "gp")
 export const REGION = IS_NEW_REGION ? __R : null
 // Email support région-aware (MQ/GP : littéral historique inchangé)
-export const SUPPORT_EMAIL = IS_NEW_REGION ? (REGION.emails?.support || ("support@" + REGION.domain)) : "alerte@sargasses-martinique.com"
+// SARG-SINGLE-EMAIL-20261209 : UNE seule adresse publique sur tout le site.
+// alerte@sargasses-martinique.com = la boîte réellement existante et relevée
+// (SMTP d'envoi, inbox support IMAP, reply-to). Créer une nouvelle boîte
+// dédiée exigerait un accès hébergeur + identifiants SMTP/DNS (human gate).
+export const SUPPORT_EMAIL = "alerte@sargasses-martinique.com"
 // Unités impériales pour les régions US (Floride) — MQ/GP et régions métriques inchangées
 const US_UNITS = !!(IS_NEW_REGION && REGION.countryCode === "US")
 const fmtTemp=c=>US_UNITS?`${Math.round(c*9/5+32)}°F`:`${c}°C`
