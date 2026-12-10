@@ -1818,22 +1818,63 @@ async function handleMollie(request, env) {
       if (!apiKey) {
         return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_mollie_key" }), { status: 503, headers: h });
       }
+      const normalizedEmail = String(email || "").trim().toLowerCase();
+      if (!EMAIL_RE.test(normalizedEmail)) {
+        return new Response(JSON.stringify({ error: "Email invalide", reason: "invalid_email" }), { status: 400, headers: h });
+      }
+      // Contrat de retour : /api/mollie-return lit ?ref= puis KV mol_return_<ref>.
+      // Sans cette reference, la page de retour ne connait PAS le paiement et ne
+      // peut ni confirmer l'acces ni afficher « activation en cours ».
+      const returnRef = crypto.randomUUID();
+      // Metadata ECRITES PAR LE SERVEUR a partir du catalogue :
+      //  - B2C : contrat historique STRICTEMENT inchange (`pass` = plan) ;
+      //  - B2B : `offer_kind` decrit la classe de livraison, JAMAIS `pass`
+      //    (un plan Pro n'est pas un SKU de livraison B2C). Mensuel = premier
+      //    paiement recurrent (mandat) ; annuel = acces 365 j prepaye.
+      const metadata = b2b
+        ? { email: normalizedEmail, plan: planKey, offer_kind: plan.interval ? "b2b_first" : "b2b_annual" }
+        : { email: normalizedEmail, plan: planKey, pass: planKey };
+      let customerId = "";
+      if (b2b && plan.interval) {
+        // VRAIE recurrence mensuelle : le client Mollie porte le mandat, le
+        // premier paiement est `sequenceType:"first"`, et le webhook cree
+        // l'abonnement (maybeCreateFollowupSubscription) apres encaissement.
+        // Un echec de creation du client ne bloque pas la vente : le paiement
+        // reste un one-off livrable (30 j), sans abonnement silencieux.
+        try {
+          const customer = await mollieCustomerForEmail(env, apiKey, normalizedEmail);
+          if (customer && customer.id) customerId = customer.id;
+        } catch (e) {
+          console.log("[sg] customer create failed:", String(e?.message || e).slice(0, 120));
+        }
+        if (customerId) {
+          metadata.customerId = customerId;
+          metadata.interval = plan.interval;
+        }
+      }
       const subPayload = {
         // B2B_PLANS.amount est en EUROS (ex. 79 = 79 €) : Mollie attend une
         // chaine decimale en euros, jamais des centimes. Un /100 donnerait 0,79 €.
         amount: { value: Number(plan.amount).toFixed(2), currency: String(plan.currency || "EUR").toUpperCase() },
         description: `Sargasses ${planKey}`,
-        redirectUrl: `https://${host}/api/mollie-return`,
+        redirectUrl: `https://${host}/api/mollie-return?ref=${returnRef}`,
         webhookUrl: `https://${host}/api/mollie-webhook`,
-        metadata: { email: String(email || "").trim().toLowerCase(), plan: planKey, pass: planKey },
+        metadata,
         locale: "fr_FR"
       };
+      if (customerId) {
+        subPayload.customerId = customerId;
+        subPayload.sequenceType = "first";
+      }
       const subPayment = await mollieReq("POST", "v2/payments", apiKey, subPayload);
+      if (!subPayment || !subPayment.id) return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_payment_id" }), { status: 503, headers: h });
+      try { await kv(env).put(`mol_return_${returnRef}`, JSON.stringify({ paymentId: subPayment.id, plan: planKey }), { expirationTtl: 86400 }) } catch (_) {}
       const subCheckoutUrl = subPayment && subPayment._links && subPayment._links.checkout ? subPayment._links.checkout.href : null;
       if (!subCheckoutUrl) return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_checkout_url" }), { status: 503, headers: h });
       return new Response(JSON.stringify({
         checkoutUrl: subCheckoutUrl, paymentId: subPayment.id || null, provider: "mollie",
-        orderId: subPayment.id || null, amount: subPayload.amount, plan: planKey
+        orderId: subPayment.id || null, amount: subPayload.amount, plan: planKey,
+        offer_kind: metadata.offer_kind || null, recurring: !!customerId
       }), { headers: h });
     }
     if (action === "payment_status") {
@@ -1874,12 +1915,13 @@ async function handleMollie(request, env) {
       const out = { paid, status, paymentId, mode: p.mode || null, terminal: ["canceled", "expired", "failed"].includes(status), granted, grant };
       // Fin d'accès servie au client : la durée vient de la grille serveur.
       const passKey = String(metadata.pass || "");
-      if (granted && passKey && PASS_DURATIONS[passKey]) {
-        out.pass = passKey;
+      if (granted) {
+        if (passKey && PASS_DURATIONS[passKey]) out.pass = passKey;
+        if (metadata.plan) out.plan = String(metadata.plan);
         // Expiration DURABLE du grant, jamais now + days (un rejeu ne doit pas
         // repousser la fin du pass affichee au client).
         const grantExpMs = Date.parse(String(grant && grant.expiresAt || ""));
-        out.passEnd = Number.isFinite(grantExpMs) ? grantExpMs : (Math.floor(Date.now() / 1e3) + PASS_DURATIONS[passKey] * 86400) * 1000;
+        if (Number.isFinite(grantExpMs)) out.passEnd = grantExpMs;
       }
       return new Response(JSON.stringify(out), { headers: h });
     }
@@ -1900,11 +1942,31 @@ async function handleMollie(request, env) {
       // retente l'adresse EXACTE telle que saisie (jamais une seconde famille
       // de droits, seulement la meme ligne autrement cassee).
       if ((!rows || !rows.length) && rawEmail && rawEmail !== email) rows = await lookup(rawEmail);
-      if (!rows?.length) return new Response(JSON.stringify({ active: false, reason: "no_pass_grant" }), { headers: h });
-      const passEnd = new Date(rows[0].expires_at).getTime();
-      if (!passEnd || passEnd <= Date.now()) return new Response(JSON.stringify({ active: false, reason: "no_pass_grant" }), { headers: h });
-      const grantUserId = rows[0].metadata?.user_id || null;
-      return new Response(JSON.stringify({ active: true, kind: "pass", pass: rows[0].pass, passEnd, status: "paid", user_id: grantUserId }), { headers: h });
+      const b2cEnd = rows?.length ? new Date(rows[0].expires_at).getTime() : 0;
+      if (rows?.length && b2cEnd && b2cEnd > Date.now()) {
+        const grantUserId = rows[0].metadata?.user_id || null;
+        return new Response(JSON.stringify({ active: true, kind: "pass", pass: rows[0].pass, passEnd: b2cEnd, status: "paid", user_id: grantUserId }), { headers: h });
+      }
+      // ── Source de verite SERVEUR pour les acces Pro/B2B ──────────────────
+      // grant durable `b2b_pro` NON expire rattache a CET email :
+      //   - customer_id = email pour les paiements (grantB2B) ;
+      //   - metadata.email = email pour les abonnements (heritee de Mollie).
+      // La ligne retournee est REVALIDEE en code (type, email reellement le
+      // sien, expiration future) : la reponse ne fabrique jamais un droit.
+      const proLookup = (col, addr) => supa(env, "payment_grants", "GET", null, `?select=type,plan,customer_id,expires_at,payment_id,metadata&type=eq.b2b_pro&${col}=eq.${encodeURIComponent(addr)}&expires_at=gt.now()&order=expires_at.desc&limit=5`);
+      const proRows = [];
+      for (const addr of (rawEmail && rawEmail !== email ? [email, rawEmail] : [email])) {
+        proRows.push(...(await proLookup("customer_id", addr) || []));
+        proRows.push(...(await proLookup("metadata->>email", addr) || []));
+      }
+      const proRow = proRows.find((r) => String(r.type || "") === "b2b_pro"
+        && Date.parse(String(r.expires_at || "")) > Date.now()
+        && (String(r.customer_id || "").trim().toLowerCase() === email
+          || String((r.metadata && r.metadata.email) || "").trim().toLowerCase() === email));
+      if (proRow) {
+        return new Response(JSON.stringify({ active: true, kind: "b2b_pro", plan: proRow.plan || null, passEnd: Date.parse(proRow.expires_at), status: "paid" }), { headers: h });
+      }
+      return new Response(JSON.stringify({ active: false, reason: "no_pass_grant" }), { headers: h });
     }
     if (action === "auth_google") {
       if (!env.GOOGLE_CLIENT_ID) return new Response(JSON.stringify({ error: "google_not_configured" }), { status: 501, headers: h });
@@ -2098,6 +2160,16 @@ function classifyPayment(metadata) {
   if (source === "b2b_first" || source === "b2b_espace_monthly") return "b2b_first";
   if (source === "b2b_subscription") return "b2b_onboarding";
   if (source === "b2b_monthly" || source === "b2b_concierge") return "b2b_subscription_only";
+  // Compatibilité des paiements Pro DÉJÀ encaissés : create_subscription écrivait
+  // `plan` ET `pass` = planKey (pro_monthly…), sans `source`. `plan` vient du
+  // CATALOGUE serveur et le montant est revalidé contre ce même plan dans la
+  // branche B2B. Placé APRÈS les sources historiques : un paiement d'onboarding
+  // (`source: b2b_subscription`) garde sa classe. Un pass B2C légitime a déjà
+  // été retourné ci-dessus : il reste B2C.
+  const planKey = String(metadata?.plan || "");
+  if (Object.prototype.hasOwnProperty.call(B2B_PLANS, planKey)) {
+    return B2B_PLANS[planKey].interval ? "b2b_first" : "b2b_annual";
+  }
   return "b2c";
 }
 __name(classifyPayment, "classifyPayment");
@@ -2535,9 +2607,15 @@ function validatePaymentForFulfillment(payment, metadata) {
     // 365 jours pour 29 €.
     const planKey = String(metadata?.plan || "");
     const plan = B2B_PLANS[planKey];
-    // Un paiement B2B ne porte JAMAIS de pass B2C : la contradiction est un
-    // signe de métadonnées forgées => refus explicite.
-    if (String(metadata?.pass || "")) problems.push("b2b_offer_with_pass");
+    // Un paiement B2B ne porte JAMAIS un SKU de livraison B2C : la
+    // contradiction est un signe de metadonnees forgees => refus explicite.
+    // Le `pass` historique ecrit par create_subscription valait le PLAN
+    // lui-meme (pro_monthly) : ce n'est pas un SKU B2C, et le refuser laissait
+    // un paiement encaisse sans droit ni email. Tolerance STRICTE : pass vide,
+    // ou pass === plan (forme legacy exacte). Tout autre pass (SKU B2C ou plan
+    // different) reste refuse : le contrat B2C n'est jamais affaibli.
+    const b2bPass = String(metadata?.pass || "");
+    if (b2bPass && (Object.prototype.hasOwnProperty.call(FULFILL_PRICES, b2bPass) || b2bPass !== planKey)) problems.push("b2b_offer_with_pass");
     if (!plan) {
       problems.push("unknown_plan");
     } else {
@@ -2724,6 +2802,46 @@ async function callPaymentGrantRpc(env, args) {
   }
 }
 __name(callPaymentGrantRpc, "callPaymentGrantRpc");
+// ── Récurrence Mollie (Pro mensuel) ─────────────────────────────────────────
+// Un abonnement Mollie se crée sur un CLIENT (mandat) : le premier paiement
+// doit porter `customerId` + `sequenceType:"first"`, et l'abonnement lui-même
+// est créé APRÈS encaissement par maybeCreateFollowupSubscription. Le client
+// Mollie est RÉUTILISÉ par email (KV puis liste de l'API) : deux paiements du
+// même email ne doivent pas produire deux abonnements (double débit).
+async function mollieCustomerForEmail(env, apiKey, email) {
+  const normalized = String(email || "").trim().toLowerCase();
+  if (!normalized) return null;
+  const cacheKey = `mol_cust_${normalized}`;
+  const cached = await kv(env).get(cacheKey);
+  if (cached) return { id: String(cached), cached: true };
+  try {
+    const list = await mollieReq("GET", "v2/customers?limit=250", apiKey);
+    const found = (list && list._embedded && Array.isArray(list._embedded.customers) ? list._embedded.customers : [])
+      .find((c) => String(c && c.email || "").trim().toLowerCase() === normalized);
+    if (found && found.id) {
+      await kv(env).put(cacheKey, found.id, { expirationTtl: 400 * 86400 });
+      return { id: found.id, cached: false };
+    }
+  } catch (e) {
+    console.log("[sg] customer lookup failed:", String(e?.message || e).slice(0, 120));
+  }
+  const created = await mollieReq("POST", "v2/customers", apiKey, { email: normalized });
+  if (!created || !created.id) throw new Error("customer_create_failed");
+  await kv(env).put(cacheKey, created.id, { expirationTtl: 400 * 86400 });
+  return { id: created.id, cached: false };
+}
+__name(mollieCustomerForEmail, "mollieCustomerForEmail");
+// Expiration DURABLE portée par un jeton d'accès signé (jamais recalculée).
+function accessTokenExpiresAt(token) {
+  try {
+    const payload = JSON.parse(atob(String(token || "").split(".")[0]));
+    const exp = Number(payload && payload.exp);
+    return Number.isFinite(exp) && exp > 0 ? exp * 1000 : 0;
+  } catch (_) {
+    return 0;
+  }
+}
+__name(accessTokenExpiresAt, "accessTokenExpiresAt");
 async function maybeCreateFollowupSubscription(env, apiKey, payment, metadata, host) {
   const interval = String(metadata?.interval || "");
   const customerId = String(metadata?.customerId || "");
@@ -2794,7 +2912,7 @@ async function fulfillPaidPayment(env, payment, ctx, host) {
     if (check.kind === "b2b_first") {
       ctx?.waitUntil?.(maybeCreateFollowupSubscription(env, env.MOLLIE_API_KEY, payment, metadata, host));
     }
-    return { granted: true, kind: check.kind, plan: planKey, email: check.email, token: grant.token, delivery };
+    return { granted: true, kind: check.kind, plan: planKey, email: check.email, token: grant.token, expiresAt: grant.expiresAt || "", delivery };
   }
   const email = check.email;
   const grant = await grantB2C(env, payment.id, check.pass, email, metadata, check.currency);
@@ -2860,11 +2978,10 @@ async function handleMollieReturn(request, env, ctx) {
     }
   }
   const paid = status === "paid" || status === "settled";
-  const days = PASS_DURATIONS[pass] || (plan === "pro_annual" || plan === "pro_annual_usd" ? 365 : plan && B2B_PLANS[plan] ? 30 : 0);
   // Expiration AFFICHEE = expiration DURABLE du grant quand elle existe
   // (jamais now + days : recharger cette page repoussait la fin du pass).
   const accessExpiresMs = Date.parse(accessExpiresAt);
-  const passEndMs = Number.isFinite(accessExpiresMs) ? accessExpiresMs : Date.now() + days * 864e5;
+  const passEndMs = Number.isFinite(accessExpiresMs) ? accessExpiresMs : 0;
   // Un pass est TIME-BOXE : il ne pose JAMAIS le flag permanent `sg_premium`
   // (avant ce correctif, revenir par cette page donnait un Premium a vie pour
   // un pass de 7 jours). Les abonnements recurrents gardent le flag.
@@ -2875,7 +2992,11 @@ async function handleMollieReturn(request, env, ctx) {
   // livraison, en plus de l'email). AVANT, le bouton « Espace Pro » menait a
   // une page SANS jeton → le client payait et ne pouvait pas ouvrir son espace.
   const espaceUrl = accessToken ? `${espace}?k=${encodeURIComponent(accessToken)}` : espace;
-  const title = paid ? granted ? "Paiement confirmé" : "Paiement reçu" : status === "canceled" || status === "expired" || status === "failed" ? "Paiement non finalisé" : "Vérification du paiement";
+  // Paiement ENCAISSE mais droit non confirme : on ne pose RIEN en local et on
+  // offre le chemin de recuperation (meme mecanisme que l'email d'acces).
+  const pendingActivation = paid && !granted;
+  const verifyUrl = email ? `https://${host}/?premium_email=${encodeURIComponent(email)}` : "";
+  const title = paid ? granted ? "Paiement confirmé" : "Paiement reçu, activation en cours" : status === "canceled" || status === "expired" || status === "failed" ? "Paiement non finalisé" : "Vérification du paiement";
   const lead = paid && granted ? "Votre accès est activé. Merci !" : paid ? "Votre paiement a bien été reçu. L'activation peut prendre quelques instants." : status === "canceled" || status === "expired" || status === "failed" ? "Le paiement n'a pas abouti. Vous pouvez réessayer depuis le site." : "Si vous venez de payer, cette page se met à jour automatiquement.";
   const deliveryNote = paid && granted
     ? (accessToken
@@ -2893,13 +3014,13 @@ async function handleMollieReturn(request, env, ctx) {
 <style>body{font-family:system-ui,sans-serif;background:#FDFCF7;color:#0D0D0D;margin:0;padding:40px 20px;text-align:center}.card{max-width:520px;margin:0 auto;background:#fff;border:1px solid rgba(13,13,13,.12);border-radius:20px;padding:32px 24px;box-shadow:0 10px 30px rgba(13,13,13,.08)}h1{margin:0 0 12px;font-size:28px}p{line-height:1.5;color:#5A5A5A}.cta{display:inline-block;margin:10px 6px 0;background:linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317);color:#0D0D0D;font-weight:800;text-decoration:none;padding:14px 22px;border-radius:999px}.sec{background:#fff;border:2px solid #0D0D0D}</style></head>
 <body><div class="card"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(lead)}</p>
 ${deliveryNote ? `<p>${escapeHtml(deliveryNote)}</p>` : ""}
-<p><a class="cta" href="${home}">Retour au site</a>${showPro ? `<a class="cta sec" href="${escapeHtml(espaceUrl)}">${granted ? "Mon Espace Pro" : "Espace Pro"}</a>` : ""}</p></div>
-<script>(function(){try{var e=${JSON.stringify(email)};var d=${Number(days) || 0};var isPaid=${paid ? "true" : "false"};var oneOff=${oneOffPass ? "true" : "false"};var end=${Number(passEndMs) || 0};
+<p><a class="cta" href="${home}">Retour au site</a>${pendingActivation && verifyUrl ? `<a class="cta sec" href="${escapeHtml(verifyUrl)}">Vérifier mon accès</a>` : ""}${showPro && granted ? `<a class="cta sec" href="${escapeHtml(espaceUrl)}">Mon Espace Pro</a>` : ""}</p></div>
+<script>(function(){try{var e=${JSON.stringify(email)};var isPaid=${paid ? "true" : "false"};var isGranted=${granted ? "true" : "false"};var oneOff=${oneOffPass ? "true" : "false"};var end=${Number(passEndMs) || 0};
 if(e) localStorage.setItem("sg_email", e);
-if(isPaid && d){ if(oneOff){ localStorage.setItem("sg_premium_pass_end", String(end)); } else { localStorage.setItem("sg_premium","1"); localStorage.setItem("sg_premium_pass_end", String(end)); } if(e) localStorage.setItem("sg_premium_email", e); }
+if(isPaid && isGranted){ if(oneOff){ if(end) localStorage.setItem("sg_premium_pass_end", String(end)); } else { localStorage.setItem("sg_premium","1"); if(end) localStorage.setItem("sg_premium_pass_end", String(end)); } if(e) localStorage.setItem("sg_premium_email", e); }
 }catch(x){}
 var pid=${JSON.stringify(paymentId)};
-if(!${paid ? "true" : "false"} && pid){var n=0;var t=setInterval(function(){n++;fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:pid})}).then(function(r){return r.json()}).then(function(j){if(j&&(j.paid||j.terminal)) location.reload();}).catch(function(){});if(n>=8)clearInterval(t);},2500);}
+if(!${paid ? "true" : "false"} && pid){var n=0;var t=setInterval(function(){n++;fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:pid})}).then(function(r){return r.json()}).then(function(j){if(j&&(j.granted||j.terminal)) location.reload();}).catch(function(){});if(n>=8)clearInterval(t);},2500);}
 })();</script></body></html>`;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
@@ -3160,9 +3281,9 @@ async function grantB2B(env, customerId, planKey, subId, days = 30, options = {}
   // Le jeton d'acces est rendu a l'appelant : c'est lui qui doit pouvoir
   // LIVRER l'acces au client (email + lien sur la page de retour).
   const existingToken = await kv(env).get(k);
-  if (existingToken) return { ok: true, already: true, token: existingToken };
+  if (existingToken) return { ok: true, already: true, token: existingToken, expiresAt: accessTokenExpiresAt(existingToken) ? new Date(accessTokenExpiresAt(existingToken)).toISOString() : "" };
   const exp = Math.floor(Date.now() / 1e3) + days * 86400;
-  const expiresAt = new Date(exp * 1e3).toISOString();
+  let expiresAt = new Date(exp * 1e3).toISOString();
   const grantedAt = (/* @__PURE__ */ new Date()).toISOString();
 
   // P0.118 §7 — colonnes REELLES de public.payment_grants (cf.
@@ -3179,7 +3300,17 @@ async function grantB2B(env, customerId, planKey, subId, days = 30, options = {}
     granted_at: grantedAt,
     metadata: options.metadata || {}
   });
-  if (!write.ok) throw new Error(`b2b_grant_write_failed:${write.error}`);
+  if (!write.ok) {
+    // REPRISE : une tentative precedente a pu ecrire le grant durable puis
+    // echouer AVANT le jeton KV (unique(subscription_id)). Sans relecture, le
+    // rejeu du webhook echouait definitivement (500) alors que le droit
+    // existait. On re-sign un jeton sur la ligne existante, meme plan only.
+    const existing = await supaGetChecked(env, "payment_grants", `?subscription_id=eq.${encodeURIComponent(subId)}&type=eq.b2b_pro&select=subscription_id,type,plan,customer_id,expires_at&limit=1`);
+    const existingRow = existing.ok ? existing.rows[0] : null;
+    if (!existingRow || String(existingRow.plan || "") !== String(planKey)) throw new Error(`b2b_grant_write_failed:${write.error}`);
+    expiresAt = String(existingRow.expires_at || expiresAt);
+  }
+  const expFromGrant = Math.floor(Date.parse(expiresAt) / 1e3);
 
   // Verification du grant durable AVANT le marqueur KV.
   const read = await supaGetChecked(env, "payment_grants", `?subscription_id=eq.${encodeURIComponent(subId)}&type=eq.b2b_pro&select=subscription_id,type,plan,customer_id,expires_at&limit=1`);
@@ -3189,9 +3320,9 @@ async function grantB2B(env, customerId, planKey, subId, days = 30, options = {}
   if (String(row.plan || "") !== String(planKey)) throw new Error("b2b_grant_verify_plan_mismatch");
 
   // SEULEMENT maintenant : jeton KV d'acces.
-  const token = await widgetSign(env, { plan: planKey, customer_id: customerId, subscription_id: subId, exp, type: "b2b_pro" });
+  const token = await widgetSign(env, { plan: planKey, customer_id: customerId, subscription_id: subId, exp: expFromGrant || exp, type: "b2b_pro" });
   await kv(env).put(k, token, { expirationTtl: (days + 1) * 86400 });
-  return { ok: true, token };
+  return { ok: true, token, expiresAt };
 }
 __name(grantB2B, "grantB2B");
 /**

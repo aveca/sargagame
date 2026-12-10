@@ -2393,8 +2393,10 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
           throw new Error(statusMsg[cd.status]||_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
         }
         if(!cd.paid)throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
+        // `paid` seul ne prouve pas le DROIT : exiger le grant serveur.
+        if(cd.granted!==true)throw new Error(_t(lang,"Paiement reçu. Activation en cours : reviens dans un instant.","Payment received. Activation in progress: come back in a moment.","Pago recibido. Activación en curso: vuelve en un momento."))
         localStorage.setItem("sg_email",email)
-        localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000));track("sg_conversion",{session_id:d.paymentId,method:"mollie_pass",plan:_pc.pass,pass_days:_pc.days})
+        if(cd.passEnd)localStorage.setItem("sg_premium_pass_end",String(cd.passEnd));track("sg_conversion",{session_id:d.paymentId,method:"mollie_pass",plan:_pc.pass,pass_days:_pc.days})
         setPayBusy(false)
         setPaySuccess(true)
         setTimeout(()=>{onActivated?.();onClose()},900);return
@@ -2519,7 +2521,9 @@ const walletRedirect=useCallback(async(method)=>{
           throw new Error(statusMsg[cd.status]||_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
         }
         if(!cd.paid)throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
-        localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000))
+        // `paid` seul ne prouve pas le DROIT : exiger le grant serveur.
+        if(cd.granted!==true)throw new Error(_t(lang,"Paiement reçu. Activation en cours : reviens dans un instant.","Payment received. Activation in progress: come back in a moment.","Pago recibido. Activación en curso: vuelve en un momento."))
+        if(cd.passEnd)localStorage.setItem("sg_premium_pass_end",String(cd.passEnd))
         setPayBusy(false)
         setPaySuccess(true)
         setTimeout(()=>{onActivated?.();onClose()},900)
@@ -2586,10 +2590,15 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                 throw new Error(statusMsg[cd.status]||_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
               }
               let paid=cd.paid===true
-              if(!paid){for(let a=0;a<3;a++){await new Promise(r=>setTimeout(r,2000));try{const r2=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:d.paymentId,email:apEmail})});const d2=await r2.json().catch(()=>({}));if(d2.paid===true||d2.status==="paid"){paid=true;break}}catch(_){}}if(!paid){ses.completePayment(window.ApplePaySession.STATUS_FAILURE);throw new Error("not paid")}}
+              let granted=cd.granted===true
+              let passEnd=Number(cd.passEnd)||0
+              if(!paid){for(let a=0;a<3;a++){await new Promise(r=>setTimeout(r,2000));try{const r2=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:d.paymentId,email:apEmail})});const d2=await r2.json().catch(()=>({}));if(d2.paid===true||d2.status==="paid"){paid=true;granted=d2.granted===true;passEnd=Number(d2.passEnd)||0;break}}catch(_){}}if(!paid){ses.completePayment(window.ApplePaySession.STATUS_FAILURE);throw new Error("not paid")}}
+              // `paid` seul ne prouve pas le DROIT : sans grant serveur confirmé,
+              // aucun déblocage (état « activation en cours » côté erreur).
+              if(!granted){ses.completePayment(window.ApplePaySession.STATUS_FAILURE);throw new Error("activation_pending")}
               ses.completePayment(window.ApplePaySession.STATUS_SUCCESS)
               if(apEmail){try{localStorage.setItem("sg_email",apEmail)}catch(_){}}
-              localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000));track("sg_conversion",{session_id:d.paymentId,method:"applepay",plan:_pc.pass,pass_days:_pc.days})
+              if(passEnd)localStorage.setItem("sg_premium_pass_end",String(passEnd));track("sg_conversion",{session_id:d.paymentId,method:"applepay",plan:_pc.pass,pass_days:_pc.days})
               setPayBusy(false)
               setPaySuccess(true)
               setTimeout(()=>{onActivated?.();onClose()},900)
