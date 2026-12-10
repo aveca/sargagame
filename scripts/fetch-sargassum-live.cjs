@@ -30,6 +30,7 @@ const path = require('path')
 const { satelliteConfidence, memoryConfidence } = require('./lib/confidence.cjs')
 const { satelliteFreshness, OPERATIONAL_SLA_MINUTES, SAT_STALE_HOURS } = require('./lib/satellite-freshness.cjs')
 const { extractFirstErddapTimestamp, getErddapGridAge, get1DGridFreshness } = require('./lib/erddap-grid-freshness.cjs')
+const { buildAfaiGridPayload } = require('./lib/afai-grid-payload.cjs')
 const { buildHonestForecast, statusFromAfai: statusFromAfaiForecast, DAYS: FDAYS } = require('./lib/forecast.cjs')
 const { gateWeekly, assertPrivateComplete } = require('./lib/forecast-gate.cjs')
 
@@ -1596,9 +1597,12 @@ async function runRegionPipeline(region, shared) {
         Math.round(norm * 100) / 100,
       ])
     }
+    // erddapTimestamp = horodatage de l'OBSERVATION (jamais updatedAt, qui n'est
+    // que l'heure de republication) : la carte peut afficher la couche en état
+    // daté 12–36 h sans jamais la présenter comme actuelle (SARG-AFAI-DATED-LAYER).
     fs.writeFileSync(
       path.join(regionDir, 'sargassum-grid.json'),
-      JSON.stringify({ updatedAt, count: gridPoints.length, points: gridPoints }),
+      JSON.stringify(buildAfaiGridPayload(gridPoints, { updatedAt, erddapTimestamp })),
       'utf-8'
     )
     console.log(`  [${region.id}] grid: ${gridPoints.length} points (AFAI > 0)`)
@@ -1877,7 +1881,9 @@ async function main() {
       ])
     }
   }
-  const gridPayload = { updatedAt, count: gridPoints.length, points: gridPoints }
+  // erddapTimestamp = horodatage de l'OBSERVATION (pas updatedAt) : la carte
+  // peut afficher la couche en état daté 12–36 h sans jamais la dire actuelle.
+  const gridPayload = buildAfaiGridPayload(gridPoints, { updatedAt, erddapTimestamp })
   const gridPath = path.join(dir, 'sargassum-grid.json')
   fs.writeFileSync(gridPath, JSON.stringify(gridPayload), 'utf-8')
   console.log(`Grid: ${gridPath} | ${gridPoints.length} points (AFAI > 0)`)
