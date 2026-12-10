@@ -14388,15 +14388,6 @@ export default function App(){
               (WorldMapView/ArchipelView) est montée plus bas via showArchipel. Plus de
               fallback ?nav=map, plus de chunk leaflet. */}
         </div>
-        <div className="sg-screen-2-map" style={{position:"absolute",inset:0,opacity:view==="list"?1:0,
-          transform:view==="list"?"translateY(0)":"translateY(14px)",
-          pointerEvents:view==="list"?"auto":"none",transition:"opacity .28s ease, transform .42s cubic-bezier(.34,1.56,.64,1)"}}>
-          {view==="list"&&<BeachListView beaches={filtered} onBeachClick={onBeachClick}
-            favorites={favorites} lang={lang} imageMap={imageMap}
-            sargData={sargData} onPremiumClick={openPremium} isPremium={isPremium} userPos={userPos}
-            onRequestGeo={requestGeo}/>}
-        </div>
-
         {/* HERO VERDICT — premier écran au-dessus de la carte (z 1050 : couvre
             header z700 + contrôles MapView z1000 ["Toute l'île"/Caraïbe],
             sous paywall z1100+). La carte charge derrière pendant la
@@ -14902,9 +14893,6 @@ export default function App(){
             </button>
           </div>
         )}
-
-        {/* LEARN VIEW — educational tunnel */}
-        {view==="learn"&&<LearnView lang={lang} onBack={()=>setView("map")} onGoMap={()=>setView("map")}/>}
 
         {/* BOTTOM NAV RETIRÉE (décision fondateur) — la barre Carte/Liste/Premium
             faisait doublon avec le dock carte (Près de moi/Toutes/Veilleur) et alourdissait
