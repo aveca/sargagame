@@ -1,7 +1,6 @@
 'use strict'
 
 const { B2C, PRO, offerLang, currencyOf } = require('./commercial-catalog.cjs')
-const { STRIPE_LIVE_LINKS } = require('./stripe-live-links.cjs')
 const { formatObservationHtml } = require('./home-first.cjs')
 const { buildLegalLinks } = require('./legal-links-table.cjs')
 
@@ -133,7 +132,7 @@ function buildOffersPage(region, iso) {
   const reassure = lang === 'es' ? 'Pago único · sin suscripción · nada que cancelar.' : lang === 'en' ? 'One-time payment · no subscription · nothing to cancel.' : 'Paiement unique · sans abonnement · rien à annuler.'
   const cards = passes.map((o) => {
     const days = lang === 'es' ? `${o.days} días` : lang === 'en' ? `${o.days} days` : `${o.days} jours`
-    const href = STRIPE_LIVE_LINKS[`${o.pass}_${cur}`].url
+    const href = `/api/mollie-pay?plan=${o.pass}&cur=${cur}`
     const perDay = perDayLabel(o, lang)
     return `<article><h3>${escapeHtml(o.price)}</h3><p>${days}</p>${perDay ? `<p class="perday">${escapeHtml(perDay)}</p>` : ''}<a href="${escapeHtml(href)}">${escapeHtml(choose)}</a></article>`
   }).join('')
@@ -190,8 +189,8 @@ article a{display:inline-flex;align-items:center;justify-content:center;min-heig
 <section id="pro">
 <h2>${escapeHtml(copy.proH)}</h2>
 <p>${escapeHtml(copy.proP)}</p>
-<p><a class="btn" href="${escapeHtml(STRIPE_LIVE_LINKS[cur === 'usd' ? 'pro_monthly_usd' : 'pro_monthly_eur'].url)}">${escapeHtml(copy.ctaMonth)} · ${escapeHtml(pro.month)}${lang === 'en' ? '/month' : lang === 'es' ? '/mes' : '/mois'}</a></p>
-<p><a class="btn" href="${escapeHtml(STRIPE_LIVE_LINKS[cur === 'usd' ? 'pro_annual_usd' : 'pro_annual_eur'].url)}">${escapeHtml(copy.ctaYear)} · ${escapeHtml(pro.year)}${lang === 'en' ? '/year' : lang === 'es' ? '/año' : '/an'}</a></p>
+<p><a class="btn" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_monthly_usd' : 'pro_monthly'}">${escapeHtml(copy.ctaMonth)} · ${escapeHtml(pro.month)}${lang === 'en' ? '/month' : lang === 'es' ? '/mes' : '/mois'}</a></p>
+<p><a class="btn" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_annual_usd' : 'pro_annual'}">${escapeHtml(copy.ctaYear)} · ${escapeHtml(pro.year)}${lang === 'en' ? '/year' : lang === 'es' ? '/año' : '/an'}</a></p>
 <h3>${escapeHtml(copy.formH)}</h3>
 <form data-sg-lead data-region="${escapeHtml(region.id || 'mq')}" data-lang="${lang}">
 <label>${escapeHtml(copy.hotel)}<input name="organization" required maxlength="120"></label>
@@ -219,7 +218,7 @@ ${affiliateHtml(lang)}
     var a=ev.target&&ev.target.closest?ev.target.closest("a"):null;
     if(!a)return;
     var href=a.getAttribute("href")||"";
-    if(href.indexOf("buy.stripe.com")>=0){send("CTA_click");send("checkout_started")}
+    if(href.indexOf("/api/mollie-pay")>=0){send("CTA_click");send("checkout_started")}
   });
 })();
 </script>

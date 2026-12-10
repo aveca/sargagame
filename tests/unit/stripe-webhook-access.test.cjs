@@ -8,7 +8,6 @@ const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { createEnv, jsonResponse, installFetch } = require('./mollie-worker-harness.cjs')
 const { buildOffersPage } = require('../../scripts/lib/offers-page.cjs')
-const { STRIPE_LIVE_LINKS } = require('../../scripts/lib/stripe-live-links.cjs')
 
 const ROOT = path.resolve(__dirname, '..', '..')
 const SECRET = 'whsec_test_signature_only'
@@ -152,12 +151,20 @@ async function main() {
     const html = buildOffersPage(region, '2026-11-09T12:00:00Z')
     t(html.includes('https://' + domain + '/offres/'), domain + ' : page offres canonique')
     for (const price of prices) t(html.includes(price), domain + ' : prix ' + price)
-    const links = Object.values(STRIPE_LIVE_LINKS).filter((row) => row.currency === cur)
-    for (const row of links) t(html.includes(row.url) || html.includes(row.url.split('/').pop()), domain + ' : lien ' + row.currency)
+    // La caisse Sargagame est Mollie : les CTA commerciaux pointent la page de
+    // paiement self-serve, JAMAIS un Payment Link Stripe (compte bloqué depuis
+    // le 24/06, partagé avec BOT-WOW).
+    for (const pass of ['trip7', 'p30', 'season']) {
+      t(html.includes('/api/mollie-pay?plan=' + pass + '&amp;cur=' + cur), domain + ' : pass ' + pass + ' via Mollie')
+    }
+    for (const plan of ['pro_monthly', 'pro_annual']) {
+      const key = cur === 'usd' ? plan + '_usd' : plan
+      t(html.includes('/api/mollie-pay?plan=' + key), domain + ' : ' + key + ' via Mollie')
+    }
+    t(!html.includes('buy.stripe.com'), domain + ' : aucun Payment Link Stripe en CTA commercial')
     t(html.includes('pricing_view') && html.includes('checkout_started') && html.includes('livemode:true'), domain + ' : événements pricing sans service tiers')
     t(!html.includes('api.mollie.com') && !html.includes('sk_test'), domain + ' : pas de repli Mollie ou TEST')
   }
-  t(Object.keys(STRIPE_LIVE_LINKS).length === 10, 'dix liens et dix prix publics')
 
   const { env, kv } = createEnv({ env: { STRIPE_WEBHOOK_SECRET: SECRET } })
   const box = backend()
