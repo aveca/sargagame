@@ -108,6 +108,7 @@ export function usePayGateway({
     // sécurisé et gère elle-même le 3DS/les wallets.
     if (PAY_PROVIDER === "mollie") {
       setPayBusy(true); setPayError("")
+      let _httpStatus = 0
       try {
         const _pc = passCtxRef.current
         const _pcCur = _pc ? _pc.cur : undefined
@@ -119,6 +120,7 @@ export function usePayGateway({
           ? { action: "create_payment", pass: _pc.pass, cents: _pc.cents, cur: _pc.cur, email, source: source || "unknown", lang, referredBy: _refBy, myReferralCode: _myRef, consent: { accepted: true, v: "2026-06-29", lang } }
           : { action: "create_subscription", plan, email, cur: _pcCur, source: source || "unknown", lang, referredBy: _refBy, myReferralCode: _myRef }
         const r = await fetch("/api/mollie.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        _httpStatus = r.status
         const d = await r.json().catch(() => ({}))
         // ── CONTRÔLE affichage = débit ────────────────────────────────────────
         // Le serveur renvoie le montant EFFECTIF qu'il va débiter (champ
@@ -180,8 +182,8 @@ export function usePayGateway({
         setPayError(/not yet loaded|not loaded/i.test(msg)
           ? _t(lang, "Le paiement sécurisé se charge… patiente un instant.", "Secure checkout is loading… one moment.", "El pago seguro está cargando… un momento.")
           : (msg || _t(lang, "Paiement impossible. Réessaie.", "Payment failed. Retry.", "Pago imposible. Reintenta.")))
-        track("sg_pay_onsite_error", { plan, provider: "mollie", message: msg.slice(0, 90) })
-        track("sg_payment_failed", { plan, source: source || "unknown", provider: "mollie", reason: msg.slice(0, 50) })
+        track("sg_pay_onsite_error", { plan, provider: "mollie", http_status: _httpStatus, message: msg.slice(0, 90) })
+        track("sg_payment_failed", { plan, source: source || "unknown", provider: "mollie", http_status: _httpStatus, reason: msg.slice(0, 50) })
         return
       }
     }
