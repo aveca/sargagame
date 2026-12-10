@@ -593,6 +593,12 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
   const offer=lcOfferCtaCopy(sargData,lang,Date.now(),satelliteDecisionCurrent)
   const rel=satelliteDecisionCurrent?(pool||[]).filter(b=>b&&b.id&&b.id!==beach.id&&b.status&&b.score!=null).slice(0,3):[]
   const planB=useMemo(()=>satelliteDecisionCurrent&&planbOn()?cleanNearby(beach,pool):[],[satelliteDecisionCurrent,beach,pool])
+  /* SARG-GROWTH-AHA-20261210-01 — rangée comparateur sous le score. Les alternatives
+     existaient déjà mais en BAS de fiche (mesuré : y≈1402 px sur un viewport de 844,
+     sous les actions Partager/Fiche complète) → le choix se faisait sans comparatif.
+     Mêmes données réelles que les sections du bas (planB sinon voisines), mêmes
+     handlers onRelated, zéro logique d'offre. Rollback : ?nearbyrow=0. */
+  const nearbyRowOn=useMemo(()=>{try{return !/[?&]nearbyrow=0/.test(window.location.search)}catch(_){return true}},[])
   /* A stale/unknown source cannot authorize a current forecast or recommendation. */
   const fc7=useMemo(()=>satelliteDecisionCurrent&&fc7On()?resolveForecast(beach,sargData):null,[satelliteDecisionCurrent,beach,sargData])
   const fcTrendKey=useMemo(()=>fc7?fcTrend(fc7):"alert",[fc7])
@@ -733,6 +739,30 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
           {pw.map(([e,t],i)=><span className="lc-detail-fact" key={i}><b dangerouslySetInnerHTML={{__html:e}}/> {t}</span>)}
           {beach.commune&&<span className="lc-detail-fact"><Svg html={SVG_COMMUNE} />{beach.commune}</span>}
         </div>
+
+        {/* COMPARER AU MOMENT DE DÉCIDER (SARG-GROWTH-AHA-20261210-01) : rangée compacte
+            sous le score, avant tout le reste. planB (plages propres les plus proches)
+            prime sur les voisines. Purement additive : les sections détaillées du bas
+            restent inchangées. Aucune donnée fabriquée, aucun changement d'offre. */}
+        {satelliteDecisionCurrent&&nearbyRowOn&&(planB.length>0||rel.length>0)&&(
+          <div className="lc-nearby-row" data-testid="lc-nearby-row">
+            <span className="lc-nr-cap">{planB.length>0
+              ? _t({fr:"Mieux à côté",en:"Better nearby",es:"Mejor cerca"})
+              : _t({fr:"À côté",en:"Nearby",es:"Cerca"})}</span>
+            <div className="lc-nr-chips">
+              {(planB.length>0?planB:rel).map((b,i)=>{const bv=vof(b.status)
+                return(
+                  <button type="button" key={b.id} className={"lc-nr-chip s-"+bv.st}
+                    aria-label={b.name+" · "+_t(bv)+(b.score!=null?" · "+Math.round(b.score)+"/100":"")}
+                    onClick={()=>{ if(track)try{track("sg_chasse_nearby_pick",{from:beach.id,to:b.id,rank:i,kind:planB.length>0?"planb":"nearby"})}catch(_){}; onRelated&&onRelated(b) }}>
+                    <span className="lc-nr-dot" aria-hidden="true"/>
+                    <span className="lc-nr-name">{b.name}</span>
+                    {b.score!=null&&<b className="lc-nr-score">{Math.round(b.score)}</b>}
+                  </button>
+              )})}
+            </div>
+          </div>
+        )}
 
         {/* REPÈRE SANTÉ H₂S — n'apparaît que sur les plages à éviter / à surveiller */}
         {v2Enabled&&!isPremium&&<button type="button" className="lc-cta yel lc-v2-early-cta" onClick={()=>{ if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id,from:"early_cta"})}catch(_){}; onPremium&&onPremium("chasse_detail") }}>
@@ -2353,6 +2383,23 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
    collision d'affordance mesurée en dead-clicks). pointer-events:none pour tuer les
    dead-clicks sans changer le layout. */
 .lc-detail-fact{font-size:13px;font-weight:800;background:#f3f1f7;border:1.5px solid #c9c3d2;border-radius:20px;padding:6px 12px;pointer-events:none}
+/* Comparateur sous le score (SARG-GROWTH-AHA-20261210-01) : chips tappables,
+   cible ≥36 px (WCAG 2.5.8 AA en exige 24), couleur de statut jamais seule
+   (point + libellé aria complet). */
+.lc-nearby-row{margin:-6px 0 16px}
+.lc-nr-cap{display:block;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;opacity:.6;margin-bottom:6px}
+.lc-nr-chips{display:flex;flex-wrap:wrap;gap:7px}
+.lc-nr-chip{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;gap:6px;
+  min-height:36px;padding:6px 11px;background:#fff;color:var(--ink);border:2px solid var(--ink);
+  border-radius:20px;box-shadow:2px 2px 0 var(--ink);font-family:inherit;font-size:11.5px;
+  font-weight:800;cursor:pointer;max-width:100%}
+.lc-nr-chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.lc-nr-dot{flex:none;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink)}
+.lc-nr-chip.s-ok .lc-nr-dot{background:var(--grn)}
+.lc-nr-chip.s-mod .lc-nr-dot{background:var(--org)}
+.lc-nr-chip.s-bad .lc-nr-dot{background:var(--red)}
+.lc-nr-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lc-nr-score{flex:none;font-family:"AntonLC",system-ui,sans-serif;font-size:13px;line-height:1}
 .lc-why{margin:0 0 16px}
 .lc-why .lc-season-body a{color:inherit;font-weight:800}
 .lc-why-btn{-webkit-appearance:none;appearance:none;box-sizing:border-box;display:flex;width:fit-content;align-items:center;
