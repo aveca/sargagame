@@ -11937,7 +11937,11 @@ export default function App(){
         const clean=()=>{try{sessionStorage.removeItem("sg_mollie_pending")}catch(_){}try{localStorage.removeItem("sg_mollie_pending")}catch(_){}try{window.location.replace(window.location.pathname)}catch(_){}}
         if(ctx&&ctx.paymentId){try{if(localStorage.getItem("sg_mollie_done_"+ctx.paymentId)==="1"){clean();return}}catch(_){}}
         if(!ctx||!ctx.paymentId){
-          if(ctx&&ctx.email){try{const v=await sgVerifySub(ctx.email);if(v&&v.active){localStorage.setItem("sg_premium","1");localStorage.setItem("sg_premium_email",ctx.email);localStorage.setItem("sg_premium_welcome","1");track("sg_conversion",{session_id:ctx.email,method:"email_fallback"})}}catch(_){}clean();return}
+          if(ctx&&ctx.email){try{const v=await sgVerifySub(ctx.email);if(v&&v.active){
+            // Pass one-time : accès TIME-BOXÉ (passEnd) → jamais le flag permanent.
+            if(v.kind==="pass"&&v.passEnd)localStorage.setItem("sg_premium_pass_end",String(v.passEnd));
+            else localStorage.setItem("sg_premium","1");
+            localStorage.setItem("sg_premium_email",ctx.email);localStorage.setItem("sg_premium_welcome","1");track("sg_conversion",{session_id:ctx.email,method:"email_fallback"})}}catch(_){}clean();return}
           clean();return
         }
         let paid=null
