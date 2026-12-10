@@ -72,6 +72,11 @@ const T = {
     meta: (n, cur) => `Prévisions sargasses complètes, plage par plage, à ${n}. J+1 à J+7, alertes. À partir de ${cur === 'usd' ? '8,99 $' : '7,99 €'}.`,
     h1: (n) => `Voyez l'état de chaque plage de ${n} avant d'y aller`,
     sub: 'Prévisions 7 jours · alertes push · carte satellite · sans publicité',
+    inclH: 'Ce que votre pass ouvre',
+    incl1: 'Prévision 7 jours, plage par plage',
+    incl2: 'Alerte si ta plage bascule',
+    inclSame: 'Les trois passes ouvrent exactement les mêmes fonctions — seule la durée change.',
+    inclLimit: "Si l'observation satellite est ancienne, le verdict est suspendu : aucun état n'est inventé.",
     cta: (p, d) => `Accéder — ${p} (${d} j)`,
     buy: (p, d) => `Obtenir l'accès ${d} jours — ${p}`,
     best: '30 jours',
@@ -88,6 +93,11 @@ const T = {
     meta: (n, cur) => `Full sargassum forecasts, beach by beach, in ${n}. Day +1 to +7 and alerts. From ${cur === 'usd' ? '$8.99' : '€7.99'}.`,
     h1: (n) => `See the state of every ${n} beach before you go`,
     sub: '7-day forecasts · push alerts · satellite map · no ads',
+    inclH: 'What your pass unlocks',
+    incl1: '7-day forecast, beach by beach',
+    incl2: 'Alert when your beach flips',
+    inclSame: 'All three passes unlock exactly the same features — only the duration changes.',
+    inclLimit: 'If the satellite observation is old, the verdict is paused: no status is invented.',
     cta: (p, d) => `Access — ${p} (${d} days)`,
     buy: (p, d) => `Get ${d} days access — ${p}`,
     best: '30 days',
@@ -104,6 +114,11 @@ const T = {
     meta: (n, cur) => `Pronósticos de sargazo completos, playa por playa, en ${n}. De J+1 a J+7 y alertas. Desde ${cur === 'usd' ? '$8.99' : '7,99 €'}.`,
     h1: (n) => `Ve el estado de cada playa de ${n} antes de ir`,
     sub: 'Pronóstico 7 días · alertas push · mapa satelital · sin publicidad',
+    inclH: 'Lo que abre tu pase',
+    incl1: 'Pronóstico de 7 días, playa por playa',
+    incl2: 'Alerta si tu playa cambia',
+    inclSame: 'Los tres pases abren exactamente las mismas funciones — solo cambia la duración.',
+    inclLimit: 'Si la observación satelital es antigua, el veredicto se suspende: no se inventa ningún estado.',
     cta: (p, d) => `Acceder — ${p} (${d} días)`,
     buy: (p, d) => `Obtener acceso ${d} días — ${p}`,
     best: '30 días',
@@ -209,6 +224,11 @@ h1{font-size:2rem;margin:0 0 8px;line-height:1.2;}
 .offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:24px 0;}
 .offer{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:20px;position:relative;}
 .offer.best{border-color:var(--accent);background:rgba(0,120,108,.06);}
+.incl{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px 18px;}
+.incl h2{font-size:1rem;margin:0 0 8px;letter-spacing:.02em;}
+.incl ul{margin:0 0 10px;padding-left:20px;}
+.incl li{margin:3px 0;}
+.incl .note{color:var(--muted);font-size:.82rem;margin:6px 0 0;}
 .badge{position:absolute;top:-10px;right:-8px;background:var(--accent);color:#fff;font-size:.75rem;padding:2px 8px;border-radius:10px;}
 .price{font-size:2rem;font-weight:700;margin:8px 0 4px;}
 .days{color:var(--muted);font-size:.9rem;margin-bottom:12px;}
@@ -232,6 +252,15 @@ footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.85rem;border-t
 <main>
   <h1>${escapeHtml(Tl.h1(region.name))}</h1>
   <p class="sub">${escapeHtml(Tl.sub)}</p>
+  <section class="incl" aria-labelledby="incl-h">
+    <h2 id="incl-h">${escapeHtml(Tl.inclH)}</h2>
+    <ul>
+      <li>${escapeHtml(Tl.incl1)}</li>
+      <li>${escapeHtml(Tl.incl2)}</li>
+    </ul>
+    <p class="note">${escapeHtml(Tl.inclSame)}</p>
+    <p class="note">${escapeHtml(Tl.inclLimit)}</p>
+  </section>
   <div class="offers" id="offers"></div>
   <div id="msg" class="msg"></div>
   <form id="payForm" style="margin-top:24px;">
