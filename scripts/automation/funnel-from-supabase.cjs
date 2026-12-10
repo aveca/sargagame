@@ -10,6 +10,12 @@
  *
  * Revenu = Stripe/Mollie, JAMAIS ce funnel (engagement only) — cf. CLAUDE.md.
  *
+ * /premium/ (instrumenté #1732) envoie ses beacons à /collect.php : chaque ligne
+ * Supabase a event='sg_session' et le vrai event imbriqué dans params.d
+ * ({type:'premium_page', ev, p, t}). Elles sont agrégées ici (section
+ * `premium_page` : offre vue → choisie → clic acheter) EN PLUS du comptage
+ * existant de la ligne externe, qui n'est pas modifié (comparabilité historique).
+ *
  * Usage : node scripts/automation/funnel-from-supabase.cjs [--days=28]
  * Env   : SUPABASE_SERVICE_KEY (GH secret), SUPABASE_URL (optionnel).
  */
@@ -30,7 +36,8 @@ function svcHeaders(extra) {
 // Étapes comptées (clé = nom event sans le préfixe sg_, comme Code.js).
 const FUNNEL_KEYS = [
   'session_start', 'forecast_lock_click', 'premium_modal_open', 'premium_modal_cta',
-  'pass_cta', 'conversion', 'email_submit', 'checkout_started', 'checkout_redirect',
+  // pass_offer_view n'est émis que par /premium/ (cf. premium-page.cjs #1732).
+  'pass_offer_view', 'pass_cta', 'conversion', 'email_submit', 'checkout_started', 'checkout_redirect',
   'payment_failed', 'sos_checkout_start', 'sos_checkout_error',
   // Funnel B2B séquentiel (2026-07-02) — miroir de SG_FUNNEL_EVENTS.
   'b2b_offer_view', 'b2b_step', 'b2b_intent', 'b2b_trial_activated',
@@ -93,6 +100,12 @@ function computeFunnel(rows) {
   const observedSessionsByRegion = {}
   const sessionsByHost = {}
   const hostClassCounts = { production: 0, local_test: 0, preview: 0, unknown_host: 0 }
+  // /premium/ (collect.php) : une ligne sg_session par beacon, le VRAI event est
+  // imbriqué dans params.d = {type:'premium_page', ev, p, t} (cf. handleCollect
+  // workers/sg-payments + scripts/lib/premium-page.cjs). Compté à part pour
+  // mesurer « offre vue → offre choisie → clic acheter » sans mélanger avec les
+  // mêmes noms d'events émis par l'app.
+  const premiumPageCounts = { pass_offer_view: 0, pass_cta: 0, checkout_started: 0 }
 
   for (const r of rows) {
     const params = parseEventParams(r.params)
@@ -115,23 +128,43 @@ function computeFunnel(rows) {
       }
     }
 
-    const evt = normalizeEvent(r.event)
-    if (!Object.prototype.hasOwnProperty.call(counts, evt)) continue
-    observedCounts[evt]++
-
-    if (attribution.hostClass !== 'production') {
-      unverifiedCounts[evt]++
-      unverifiedByRegion[region] = unverifiedByRegion[region] || {}
-      unverifiedByRegion[region][evt] = (unverifiedByRegion[region][evt] || 0) + 1
-      continue
+    // Compte un event (nom normalisé sans sg_) dans le funnel global. Les lignes
+    // hors production restent visibles en diagnostic, jamais dans les comptes.
+    const recordEvent = (name, attr = attribution) => {
+      if (!Object.prototype.hasOwnProperty.call(counts, name)) return
+      observedCounts[name]++
+      if (attr.hostClass !== 'production') {
+        unverifiedCounts[name]++
+        unverifiedByRegion[attr.region] = unverifiedByRegion[attr.region] || {}
+        unverifiedByRegion[attr.region][name] = (unverifiedByRegion[attr.region][name] || 0) + 1
+        return
+      }
+      counts[name]++
+      byRegion[attr.region] = byRegion[attr.region] || {}
+      byRegion[attr.region][name] = (byRegion[attr.region][name] || 0) + 1
+      if (attr.host) {
+        byHost[attr.host] = byHost[attr.host] || {}
+        byHost[attr.host][name] = (byHost[attr.host][name] || 0) + 1
+      }
     }
 
-    counts[evt]++
-    byRegion[region] = byRegion[region] || {}
-    byRegion[region][evt] = (byRegion[region][evt] || 0) + 1
-    if (host) {
-      byHost[host] = byHost[host] || {}
-      byHost[host][evt] = (byHost[host][evt] || 0) + 1
+    recordEvent(normalizeEvent(r.event))
+    const premiumEvt = params.type === 'premium_page' && typeof params.ev === 'string'
+      ? normalizeEvent(params.ev)
+      : null
+    if (premiumEvt) {
+      // Le payload /premium/ ne porte pas d'hôte, mais collect.php stocke
+      // island = hostname de la requête (attestation serveur, cf. handleCollect
+      // workers/sg-payments). On l'utilise UNIQUEMENT pour cette mesure : la
+      // classification stricte des autres lignes reste inchangée.
+      const premiumAttr = classifyAnalyticsHost(
+        { ...params, hostname: params.hostname || params.host || params.domain || String(r.island || '') },
+        r.island
+      )
+      recordEvent(premiumEvt, premiumAttr)
+      if (premiumAttr.hostClass === 'production' && Object.prototype.hasOwnProperty.call(premiumPageCounts, premiumEvt)) {
+        premiumPageCounts[premiumEvt]++
+      }
     }
   }
 
@@ -170,6 +203,15 @@ function computeFunnel(rows) {
     Object.entries(unverifiedByRegion).map(([region, regionCounts]) => [region.toUpperCase(), regionCounts])
   )
   const verifiedRows = hostClassCounts.production
+  // Mesure dédiée /premium/ : offre vue → choisie → clic acheter (events imbriqués
+  // dans les beacons collect.php, cf. premiumPageCounts ci-dessus).
+  const premiumPage = {
+    counts: premiumPageCounts,
+    rates: {
+      offer_view_to_cta: pct(premiumPageCounts.pass_cta, premiumPageCounts.pass_offer_view),
+      cta_to_checkout_started: pct(premiumPageCounts.checkout_started, premiumPageCounts.pass_cta),
+    },
+  }
 
   return {
     counts,
@@ -177,6 +219,7 @@ function computeFunnel(rows) {
     unverified_counts: unverifiedCounts,
     cta_total: ctaTotal,
     rates,
+    premium_page: premiumPage,
     by_region: byRegion,
     by_island: byIsland,
     by_host: byHost,
