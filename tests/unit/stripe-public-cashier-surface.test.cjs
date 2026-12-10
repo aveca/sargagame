@@ -22,8 +22,8 @@ function t(cond, label) {
 
 async function main() {
   const src = fs.readFileSync(path.join(ROOT, 'workers/sg-payments/index.js'), 'utf8')
-  t(!src.includes('Paiement sécurisé via Mollie'), 'la page de paiement ne dit plus via Mollie')
-  t(src.includes('Paiement sécurisé via Stripe'), 'la page de paiement dit Stripe')
+  t(src.includes('Paiement sécurisé via Mollie'), 'la page de paiement dit Mollie')
+  t(!src.includes('Paiement sécurisé via Stripe'), 'la page de paiement ne dit plus Stripe')
   t(!src.includes('b2b_concierge_checkout'), 'le checkout B2B ne crée plus de client Mollie')
 
   const prep = fs.readFileSync(path.join(ROOT, 'scripts/prepare-ftp.cjs'), 'utf8')
@@ -49,7 +49,23 @@ async function main() {
   t(state.mollie.length === 0, 'ce 410 ne contacte pas Mollie')
   const page = await worker.fetch(new Request('https://sargasses-martinique.com/api/mollie-pay?plan=pro_annual'), env, { waitUntil() {} })
   const html = await page.text()
-  t(page.status === 200 && html.includes('via Stripe') && !html.includes('via Mollie'), 'la page /api/mollie-pay parle de Stripe')
+  t(page.status === 200 && html.includes('via Mollie') && !html.includes('via Stripe'), 'la page /api/mollie-pay parle de Mollie')
+  t(html.includes('create_subscription') && !html.includes('create_payment'), 'plan Pro : le formulaire reste un abonnement (create_subscription)')
+
+  // Passes B2C : le prix affiché vient du catalogue SERVEUR (PASS_PRICES), la
+  // seule entrée client acceptée est le nom du pass et la devise.
+  const eurPage = await worker.fetch(new Request('https://sargasses-martinique.com/api/mollie-pay?plan=trip7&cur=EUR'), env, { waitUntil() {} })
+  const eurHtml = await eurPage.text()
+  t(eurPage.status === 200 && eurHtml.includes('7.99 EUR'), 'pass trip7 EUR : 7,99 € du catalogue serveur')
+  const usdPage = await worker.fetch(new Request('https://sargassummiami.com/api/mollie-pay?plan=trip7&cur=USD'), env, { waitUntil() {} })
+  const usdHtml = await usdPage.text()
+  t(usdPage.status === 200 && usdHtml.includes('8.99 USD'), 'pass trip7 USD : $8.99 du catalogue serveur')
+  t(usdHtml.includes('create_payment') && !usdHtml.includes('create_subscription'), 'pass : formulaire en paiement unique (create_payment)')
+  t(!/cents|amount/.test(usdHtml.replace(/<style>[\s\S]*?<\/style>/, '')), 'pass : aucun montant dicté par le client')
+  const unknown = await worker.fetch(new Request('https://sargasses-martinique.com/api/mollie-pay?plan=inconnu'), env, { waitUntil() {} })
+  t(unknown.status === 404, 'plan inconnu : 404, pas de page de paiement')
+  const sos = await worker.fetch(new Request('https://sargasses-martinique.com/api/mollie-pay?pass=sos'), env, { waitUntil() {} })
+  t(sos.status === 410, 'pass sos retiré : 410')
   net.restore()
 
   for (const id of USD) {
@@ -57,7 +73,7 @@ async function main() {
     const out = fs.mkdtempSync(path.join(os.tmpdir(), 'sg-usd-'))
     writeCommercialPages(out, region, ROOT)
     const offers = fs.readFileSync(path.join(out, 'offres', 'index.html'), 'utf8')
-    t(offers.includes('buy.stripe.com') && (offers.includes('Monthly') || offers.includes('Mensual')), id + ' : /offres a les boutons Pro')
+    t(offers.includes('/api/mollie-pay') && !offers.includes('buy.stripe.com') && (offers.includes('Monthly') || offers.includes('Mensual')), id + ' : /offres mène aux boutons Pro Mollie')
     const pricing = localizeProPricing(out, region, ROOT)
     const pricingHtml = fs.readFileSync(path.join(out, 'pro', 'pricing', 'index.html'), 'utf8')
     t(pricing.copied && pricingHtml.includes('https://' + region.domain + '/pro/pricing/'), id + ' : /pro/pricing localisé')

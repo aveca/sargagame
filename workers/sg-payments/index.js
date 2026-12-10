@@ -2867,15 +2867,27 @@ async function handleMolliePayPage(request, env) {
     return new Response(JSON.stringify({ error: "offre_indisponible" }), { status: 410, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
   }
   const planKey = normalizePlanKey(url.searchParams.get("plan") || "pro_annual");
-  const plan = B2B_PLANS[planKey] || B2C_SUB_PLANS[planKey];
+  // Passes B2C : MEME catalogue serveur que create_payment. Le client peut nommer
+  // la devise (EUR/USD) mais JAMAIS le montant : resolvePassOffer lit PASS_PRICES.
+  const requestedCur = String(url.searchParams.get("cur") || "EUR").toUpperCase();
+  const passOffer = Object.prototype.hasOwnProperty.call(PASS_PRICES, planKey) ? resolvePassOffer(planKey, requestedCur) : null;
+  const plan = passOffer ? { description: `Sargasses ${planKey} - ${passOffer.days} jours (${passOffer.amount.toFixed(2)} ${passOffer.currency})` } : (B2B_PLANS[planKey] || B2C_SUB_PLANS[planKey]);
   if (!plan) return new Response("Plan inconnu", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  // Corps posté par le formulaire : un pass est un PAIEMENT UNIQUE
+  // (create_payment, prix et devise résolus par le catalogue serveur via
+  // resolvePassOffer) ; un plan Pro reste un abonnement (create_subscription).
+  // Poster un pass en create_subscription => 400 « Plan inconnu » : c'est le
+  // défaut corrigé ici. Le montant n'est jamais transmis par le client.
+  const checkoutBody = passOffer
+    ? { action: "create_payment", pass: planKey, cur: passOffer.currency }
+    : { action: "create_subscription", plan: planKey, hosted: true, source: "b2b_espace_annual" };
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paiement — ${escapeHtml(plan.description)}</title>
 <style>body{font-family:system-ui,sans-serif;background:#FDFCF7;color:#0D0D0D;margin:0;padding:40px 20px}.card{max-width:480px;margin:0 auto;background:#fff;border:1px solid rgba(13,13,13,.12);border-radius:20px;padding:28px 22px}h1{font-size:24px;margin:0 0 8px}p{color:#5A5A5A;line-height:1.45}label{display:block;font-weight:700;margin:16px 0 8px}input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(13,13,13,.2);font:inherit}button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:14px;background:linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317);color:#0D0D0D;font-weight:800;font:inherit;cursor:pointer}.err{color:#E8522A;font-weight:700;margin-top:12px}</style></head>
-<body><div class="card"><h1>${escapeHtml(plan.description)}</h1><p>Paiement sécurisé via Stripe. Entrez votre email pour recevoir l'accès.</p>
+<body><div class="card"><h1>${escapeHtml(plan.description)}</h1><p>Paiement sécurisé via Mollie. Entrez votre email pour recevoir l'accès.</p>
 <label for="em">Email</label><input id="em" type="email" autocomplete="email" required placeholder="vous@etablissement.com">
 <button id="go" type="button">Payer maintenant →</button><div class="err" id="err" hidden></div></div>
 <script>document.getElementById("go").onclick=async function(){var em=document.getElementById("em").value.trim();var err=document.getElementById("err");err.hidden=true;if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(em)){err.hidden=false;err.textContent="Email requis.";return;}this.disabled=true;this.textContent="Ouverture du paiement…";
-try{var r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create_subscription",plan:${JSON.stringify(planKey)},email:em,hosted:true,source:"b2b_espace_annual",lang:"fr"})});
+try{var r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign(${JSON.stringify(checkoutBody)},{email:em,lang:"fr"}))});
 var d=await r.json();if(d&&d.checkoutUrl){location.href=d.checkoutUrl;return;}err.hidden=false;err.textContent=d&&d.error?d.error:"Paiement indisponible.";this.disabled=false;this.textContent="Payer maintenant →";}
 catch(e){err.hidden=false;err.textContent="Réseau indisponible.";this.disabled=false;this.textContent="Payer maintenant →";}};
 </script></body></html>`;

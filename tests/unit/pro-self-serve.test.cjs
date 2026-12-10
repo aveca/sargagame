@@ -118,7 +118,7 @@ async function main() {
 
   const offers = buildOffersPage(JSON.parse(fs.readFileSync(path.join(ROOT, 'regions/mq.json'), 'utf8')), '2026-11-09T12:00:00Z')
   t(offers.indexOf('Mensuel') < offers.indexOf('data-sg-lead'), 'le formulaire B2B reste après les deux boutons')
-  t(offers.includes(LINKS.pro_monthly_eur) && offers.includes(LINKS.pro_annual_eur), 'la page offres EUR mène aux deux liens Pro')
+  t(offers.includes('/api/mollie-pay?plan=pro_monthly') && offers.includes('/api/mollie-pay?plan=pro_annual'), 'la page offres EUR mène aux deux plans Pro Mollie')
   t(!/essai|trial|prueba gratis|widget gratuit|widget gratuito|free widget/i.test(offers), 'la page offres ne promet pas un essai ni un widget offert')
 
   const { default: worker } = await import(pathToFileURL(path.join(ROOT, 'workers/sg-payments/index.js')).href)
