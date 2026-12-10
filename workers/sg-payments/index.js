@@ -419,7 +419,7 @@ async function supa(env, table, method, body, query = "") {
   const r = await fetch(url, opts);
   if (!r.ok) return method === "GET" ? [] : null;
   if (r.status === 204) return [];
-  return await r.json();
+  try { return await r.json(); } catch { return method === "GET" ? [] : null; }
 }
 __name(supa, "supa");
 async function widgetSign(env, payload) {
@@ -1734,11 +1734,12 @@ __name(handleCollect, "handleCollect");
 async function handleMollie(request, env) {
   const h = cors(request);
   let body;
+  let raw = "";
   try {
-    const raw2 = await request.text();
-    body = raw2 ? JSON.parse(raw2) : {};
+    raw = await request.text();
+    body = raw ? JSON.parse(raw) : {};
   } catch {
-    return new Response(JSON.stringify({ error: "invalid_json", raw_preview: raw?.slice(0, 100) || "empty" }), { status: 400, headers: { ...h, "X-Diag-Source": "worker" } });
+    return new Response(JSON.stringify({ error: "invalid_json", raw_preview: raw.slice(0, 100) || "empty" }), { status: 400, headers: { ...h, "X-Diag-Source": "worker" } });
   }
   const action = body.action || "";
   if (!await rateLimit(env, `mol_${action}`, 100)) return new Response(JSON.stringify({ error: "rate_limited" }), { status: 429, headers: h });
