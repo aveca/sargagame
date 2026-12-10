@@ -11945,6 +11945,8 @@ export default function App(){
           clean();return
         }
         let paid=null
+        let granted=false
+        let passEnd=0
         for(let attempt=0;attempt<3;attempt++){
           if(signal.aborted)break
           try{const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:ctx.paymentId,email:ctx.email||""}),signal});const d=await r.json()
@@ -11954,19 +11956,32 @@ export default function App(){
               const failUrl="/?payment_failed=1"+(ctx.email?"&email="+encodeURIComponent(ctx.email):"")+(ctx.plan?"&plan="+encodeURIComponent(ctx.plan):"")+(d.status?"&status="+encodeURIComponent(d.status):"")+(terminalMsg[d.status]||"")
               try{window.location.replace(failUrl);return}catch(_){}
             }
-            if(d&&d.paid){paid=true;break}
-            if(d&&d.status==="paid"){paid=true;break}
+            if(d&&d.paid){
+              // `paid` seul ne prouve PAS le droit : la source de vérité est le
+              // grant serveur (`granted`). Un paiement encaissé sans activation
+              // confirmée ne débloque RIEN (l'ancien code posait Premium quand
+              // même = faux succès). On retente : le webhook peut arriver.
+              paid=true;granted=d.granted===true;passEnd=Number(d.passEnd)||0
+              if(granted)break
+              if(attempt<2){await new Promise(r=>setTimeout(r,2000));continue}
+              break
+            }
             paid=false;if(attempt<2)await new Promise(r=>setTimeout(r,2000))
           }catch(_){paid=false}
         }
         if(signal.aborted)return
-        if(paid===true){
+        if(paid===true&&granted===true){
           try{localStorage.setItem("sg_email",ctx.email||"")
-            if(ctx.pass){localStorage.setItem("sg_premium_pass_end",String(Date.now()+((ctx.days||7)*86400000)))}
-            else{localStorage.setItem("sg_premium","1");if(ctx.email)localStorage.setItem("sg_premium_email",ctx.email)}
+            if(ctx.pass){if(passEnd)localStorage.setItem("sg_premium_pass_end",String(passEnd))}
+            else{localStorage.setItem("sg_premium","1");if(passEnd)localStorage.setItem("sg_premium_pass_end",String(passEnd));if(ctx.email)localStorage.setItem("sg_premium_email",ctx.email)}
             localStorage.setItem("sg_premium_welcome","1")
             localStorage.setItem("sg_mollie_done_"+ctx.paymentId,"1")}catch(_){}
           track("sg_conversion",{session_id:ctx.paymentId,method:ctx.pass?"mollie_pass":"mollie_plan",plan:ctx.pass||ctx.plan})
+        } else if(paid===true){
+          // Paiement reçu, activation serveur NON confirmée : aucun droit local.
+          try{localStorage.setItem("sg_email",ctx.email||"")}catch(_){}
+          try{sgToast({tone:"info",title:_t("Paiement reçu","Payment received","Pago recibido"),msg:_t("Activation en cours. Vérifie ton accès dans un instant.","Activation in progress. Check your access in a moment.","Activación en curso. Verifica tu acceso en un momento.")})}catch(_){}
+          track("sg_payment_received_activation_pending",{session_id:ctx.paymentId,plan:ctx.pass||ctx.plan})
         } else {
           try{sessionStorage.removeItem("sg_mollie_pending");const failUrl="/?payment_failed=1"+(ctx.email?"&email="+encodeURIComponent(ctx.email):"")+(ctx.plan?"&plan="+encodeURIComponent(ctx.plan):"");window.location.replace(failUrl);return}catch(_){}
         }
@@ -12079,7 +12094,7 @@ export default function App(){
         if(d.active){
           // Pass one-time : accès TIME-BOXÉ (passEnd en ms) → sg_premium_pass_end, pas
           // le flag permanent sg_premium. isPremium dérive du pass_end → setIsPremium(true) OK.
-          if(d.passEnd&&d.kind==="pass"){
+          if(d.passEnd&&(d.kind==="pass"||d.kind==="b2b_pro")){
             localStorage.setItem("sg_premium_pass_end",String(d.passEnd))
             localStorage.setItem("sg_premium_email",pEmail)
             localStorage.setItem("sg_email",pEmail)
@@ -12128,7 +12143,7 @@ export default function App(){
         const addr=em.trim()
         sgVerifySub(addr).then(d=>{
           if(d.active){
-            if(d.passEnd&&d.kind==="pass"){
+            if(d.passEnd&&(d.kind==="pass"||d.kind==="b2b_pro")){
               localStorage.setItem("sg_premium_pass_end",String(d.passEnd))
               localStorage.setItem("sg_premium_email",addr);localStorage.setItem("sg_email",addr)
             }else{

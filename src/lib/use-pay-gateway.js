@@ -163,9 +163,12 @@ export function usePayGateway({
           throw new Error(statusMsg[cd.status] || _t(lang, "Paiement non confirmé. Réessaie.", "Payment not confirmed. Retry.", "Pago no confirmado. Reintenta."))
         }
         if (!cd.paid) throw new Error(_t(lang, "Paiement non confirmé. Réessaie.", "Payment not confirmed. Retry.", "Pago no confirmado. Reintenta."))
+        // `paid` seul ne prouve pas le DROIT : la source de vérité est le grant
+        // serveur (`granted`). Sans lui, on n'active rien (jamais de faux succès).
+        if (cd.granted !== true) throw new Error(_t(lang, "Paiement reçu. Activation en cours : reviens dans un instant.", "Payment received. Activation in progress: come back in a moment.", "Pago recibido. Activación en curso: vuelve en un momento."))
         localStorage.setItem("sg_email", email)
-        if (_pc) { localStorage.setItem("sg_premium_pass_end", String(Date.now() + (_pc.days || 7) * 86400000)); track("sg_conversion", { session_id: d.paymentId, method: "mollie_pass", plan: _pc.pass, pass_days: _pc.days }) }
-        else { localStorage.setItem("sg_premium", "1"); localStorage.setItem("sg_premium_email", email); track("sg_conversion", { session_id: d.paymentId, method: "mollie", plan }); if (_refBy) track("sg_referral_convert", { ref_code: _refBy, plan, provider: "mollie" }) }
+        if (_pc) { if (cd.passEnd) localStorage.setItem("sg_premium_pass_end", String(cd.passEnd)); track("sg_conversion", { session_id: d.paymentId, method: "mollie_pass", plan: _pc.pass, pass_days: _pc.days }) }
+        else { localStorage.setItem("sg_premium", "1"); if (cd.passEnd) localStorage.setItem("sg_premium_pass_end", String(cd.passEnd)); localStorage.setItem("sg_premium_email", email); track("sg_conversion", { session_id: d.paymentId, method: "mollie", plan }); if (_refBy) track("sg_referral_convert", { ref_code: _refBy, plan, provider: "mollie" }) }
         setPayBusy(false)
         setPaySuccess(true)
         setTimeout(() => { onActivated?.(); onClose() }, 900); return

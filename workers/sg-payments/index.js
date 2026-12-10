@@ -207,14 +207,30 @@ var COLLECT_HOSTS = [
   "sargazotulum.com"
 ];
 var PIXEL_GIF = Uint8Array.from(atob("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), (c) => c.charCodeAt(0));
-async function mollieReq(method, path, apiKey, body) {
+async function mollieReq(method, path, apiKey, body, options = {}) {
+  const headers = { "Authorization": `Bearer ${apiKey}`, "Accept": "application/json", "Content-Type": "application/json" };
+  // Idempotency-Key (API Mollie, POST uniquement) : un timeout ambigu suivi
+  // d'un rejeu avec la MEME cle ne cree pas un second objet cote Mollie.
+  if (options.idempotencyKey) headers["Idempotency-Key"] = String(options.idempotencyKey);
   const resp = await fetch(`https://api.mollie.com/${path}`, {
     method,
-    headers: { "Authorization": `Bearer ${apiKey}`, "Accept": "application/json", "Content-Type": "application/json" },
+    headers,
     body: body ? JSON.stringify(body) : void 0
   });
-  const data = await resp.json();
-  if (!resp.ok) throw new Error(`Mollie: ${data?.detail || data?.title || resp.status}`);
+  let data = null;
+  try {
+    data = await resp.json();
+  } catch (_) {
+    data = null;
+  }
+  if (!resp.ok) {
+    const err = new Error(`Mollie: ${data?.detail || data?.title || resp.status}`);
+    // Le statut est conserve : un 4xx definitif ne doit pas etre rejoue en
+    // boucle, un 5xx/429/timeout si.
+    err.status = resp.status;
+    err.mollieCode = data?.code || null;
+    throw err;
+  }
   return data;
 }
 __name(mollieReq, "mollieReq");
@@ -1231,6 +1247,8 @@ var index_default = {
     console.log(`Cron triggered: ${event.cron}`);
     cleanupRateLimitCache();
     ctx.waitUntil(runDripEmails(env));
+    // Reprise des recurrences dont l'abonnement de suivi n'a pas ete confirme.
+    ctx.waitUntil(runRecurrenceRetryTasks(env));
     if (event.cron === "0 6,18 * * *") {
       ctx.waitUntil(runB2CAlerts(env));
     }
@@ -1818,22 +1836,68 @@ async function handleMollie(request, env) {
       if (!apiKey) {
         return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_mollie_key" }), { status: 503, headers: h });
       }
+      const normalizedEmail = String(email || "").trim().toLowerCase();
+      if (!EMAIL_RE.test(normalizedEmail)) {
+        return new Response(JSON.stringify({ error: "Email invalide", reason: "invalid_email" }), { status: 400, headers: h });
+      }
+      // Contrat de retour : /api/mollie-return lit ?ref= puis KV mol_return_<ref>.
+      // Sans cette reference, la page de retour ne connait PAS le paiement et ne
+      // peut ni confirmer l'acces ni afficher « activation en cours ».
+      const returnRef = crypto.randomUUID();
+      // Metadata ECRITES PAR LE SERVEUR a partir du catalogue :
+      //  - B2C : contrat historique STRICTEMENT inchange (`pass` = plan) ;
+      //  - B2B : `offer_kind` decrit la classe de livraison, JAMAIS `pass`
+      //    (un plan Pro n'est pas un SKU de livraison B2C). Mensuel = premier
+      //    paiement recurrent (mandat) ; annuel = acces 365 j prepaye.
+      const metadata = b2b
+        ? { email: normalizedEmail, plan: planKey, offer_kind: plan.interval ? "b2b_first" : "b2b_annual" }
+        : { email: normalizedEmail, plan: planKey, pass: planKey };
+      let customerId = "";
+      const recurring = !!(b2b && plan.interval);
+      if (recurring) {
+        // FAIL-CLOSED (revue #1723) : une offre MENSUELLE est TOUJOURS le
+        // premier paiement d'un mandat Mollie. Si le client ne peut pas etre
+        // prepare, on REFUSE la vente : jamais de conversion silencieuse en
+        // paiement unique (30 j au tarif mensuel, sans abonnement futur).
+        let customer = null;
+        try {
+          customer = await mollieCustomerForEmail(env, apiKey, normalizedEmail);
+        } catch (e) {
+          console.log("[sg] customer prepare failed:", String(e?.message || e).slice(0, 120));
+          return new Response(JSON.stringify({ error: "payment_unavailable", reason: "recurring_customer_unavailable" }), { status: 503, headers: h });
+        }
+        if (!customer || !customer.id) {
+          return new Response(JSON.stringify({ error: "payment_unavailable", reason: "recurring_customer_unavailable" }), { status: 503, headers: h });
+        }
+        customerId = customer.id;
+        metadata.customerId = customerId;
+        metadata.interval = plan.interval;
+      }
       const subPayload = {
         // B2B_PLANS.amount est en EUROS (ex. 79 = 79 €) : Mollie attend une
         // chaine decimale en euros, jamais des centimes. Un /100 donnerait 0,79 €.
         amount: { value: Number(plan.amount).toFixed(2), currency: String(plan.currency || "EUR").toUpperCase() },
         description: `Sargasses ${planKey}`,
-        redirectUrl: `https://${host}/api/mollie-return`,
+        redirectUrl: `https://${host}/api/mollie-return?ref=${returnRef}`,
         webhookUrl: `https://${host}/api/mollie-webhook`,
-        metadata: { email: String(email || "").trim().toLowerCase(), plan: planKey, pass: planKey },
+        metadata,
         locale: "fr_FR"
       };
+      if (recurring) {
+        // Mandat obligatoire : premier paiement sur le client Mollie. Le
+        // webhook installe l'abonnement de suivi APRES encaissement.
+        subPayload.customerId = customerId;
+        subPayload.sequenceType = "first";
+      }
       const subPayment = await mollieReq("POST", "v2/payments", apiKey, subPayload);
+      if (!subPayment || !subPayment.id) return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_payment_id" }), { status: 503, headers: h });
+      try { await kv(env).put(`mol_return_${returnRef}`, JSON.stringify({ paymentId: subPayment.id, plan: planKey }), { expirationTtl: 86400 }) } catch (_) {}
       const subCheckoutUrl = subPayment && subPayment._links && subPayment._links.checkout ? subPayment._links.checkout.href : null;
       if (!subCheckoutUrl) return new Response(JSON.stringify({ error: "payment_unavailable", reason: "no_checkout_url" }), { status: 503, headers: h });
       return new Response(JSON.stringify({
         checkoutUrl: subCheckoutUrl, paymentId: subPayment.id || null, provider: "mollie",
-        orderId: subPayment.id || null, amount: subPayload.amount, plan: planKey
+        orderId: subPayment.id || null, amount: subPayload.amount, plan: planKey,
+        offer_kind: metadata.offer_kind || null, recurring
       }), { headers: h });
     }
     if (action === "payment_status") {
@@ -1874,12 +1938,13 @@ async function handleMollie(request, env) {
       const out = { paid, status, paymentId, mode: p.mode || null, terminal: ["canceled", "expired", "failed"].includes(status), granted, grant };
       // Fin d'accès servie au client : la durée vient de la grille serveur.
       const passKey = String(metadata.pass || "");
-      if (granted && passKey && PASS_DURATIONS[passKey]) {
-        out.pass = passKey;
+      if (granted) {
+        if (passKey && PASS_DURATIONS[passKey]) out.pass = passKey;
+        if (metadata.plan) out.plan = String(metadata.plan);
         // Expiration DURABLE du grant, jamais now + days (un rejeu ne doit pas
         // repousser la fin du pass affichee au client).
         const grantExpMs = Date.parse(String(grant && grant.expiresAt || ""));
-        out.passEnd = Number.isFinite(grantExpMs) ? grantExpMs : (Math.floor(Date.now() / 1e3) + PASS_DURATIONS[passKey] * 86400) * 1000;
+        if (Number.isFinite(grantExpMs)) out.passEnd = grantExpMs;
       }
       return new Response(JSON.stringify(out), { headers: h });
     }
@@ -1900,11 +1965,31 @@ async function handleMollie(request, env) {
       // retente l'adresse EXACTE telle que saisie (jamais une seconde famille
       // de droits, seulement la meme ligne autrement cassee).
       if ((!rows || !rows.length) && rawEmail && rawEmail !== email) rows = await lookup(rawEmail);
-      if (!rows?.length) return new Response(JSON.stringify({ active: false, reason: "no_pass_grant" }), { headers: h });
-      const passEnd = new Date(rows[0].expires_at).getTime();
-      if (!passEnd || passEnd <= Date.now()) return new Response(JSON.stringify({ active: false, reason: "no_pass_grant" }), { headers: h });
-      const grantUserId = rows[0].metadata?.user_id || null;
-      return new Response(JSON.stringify({ active: true, kind: "pass", pass: rows[0].pass, passEnd, status: "paid", user_id: grantUserId }), { headers: h });
+      const b2cEnd = rows?.length ? new Date(rows[0].expires_at).getTime() : 0;
+      if (rows?.length && b2cEnd && b2cEnd > Date.now()) {
+        const grantUserId = rows[0].metadata?.user_id || null;
+        return new Response(JSON.stringify({ active: true, kind: "pass", pass: rows[0].pass, passEnd: b2cEnd, status: "paid", user_id: grantUserId }), { headers: h });
+      }
+      // ── Source de verite SERVEUR pour les acces Pro/B2B ──────────────────
+      // grant durable `b2b_pro` NON expire rattache a CET email :
+      //   - customer_id = email pour les paiements (grantB2B) ;
+      //   - metadata.email = email pour les abonnements (heritee de Mollie).
+      // La ligne retournee est REVALIDEE en code (type, email reellement le
+      // sien, expiration future) : la reponse ne fabrique jamais un droit.
+      const proLookup = (col, addr) => supa(env, "payment_grants", "GET", null, `?select=type,plan,customer_id,expires_at,payment_id,metadata&type=eq.b2b_pro&${col}=eq.${encodeURIComponent(addr)}&expires_at=gt.now()&order=expires_at.desc&limit=5`);
+      const proRows = [];
+      for (const addr of (rawEmail && rawEmail !== email ? [email, rawEmail] : [email])) {
+        proRows.push(...(await proLookup("customer_id", addr) || []));
+        proRows.push(...(await proLookup("metadata->>email", addr) || []));
+      }
+      const proRow = proRows.find((r) => String(r.type || "") === "b2b_pro"
+        && Date.parse(String(r.expires_at || "")) > Date.now()
+        && (String(r.customer_id || "").trim().toLowerCase() === email
+          || String((r.metadata && r.metadata.email) || "").trim().toLowerCase() === email));
+      if (proRow) {
+        return new Response(JSON.stringify({ active: true, kind: "b2b_pro", plan: proRow.plan || null, passEnd: Date.parse(proRow.expires_at), status: "paid" }), { headers: h });
+      }
+      return new Response(JSON.stringify({ active: false, reason: "no_pass_grant" }), { headers: h });
     }
     if (action === "auth_google") {
       if (!env.GOOGLE_CLIENT_ID) return new Response(JSON.stringify({ error: "google_not_configured" }), { status: 501, headers: h });
@@ -2098,6 +2183,16 @@ function classifyPayment(metadata) {
   if (source === "b2b_first" || source === "b2b_espace_monthly") return "b2b_first";
   if (source === "b2b_subscription") return "b2b_onboarding";
   if (source === "b2b_monthly" || source === "b2b_concierge") return "b2b_subscription_only";
+  // Compatibilité des paiements Pro DÉJÀ encaissés : create_subscription écrivait
+  // `plan` ET `pass` = planKey (pro_monthly…), sans `source`. `plan` vient du
+  // CATALOGUE serveur et le montant est revalidé contre ce même plan dans la
+  // branche B2B. Placé APRÈS les sources historiques : un paiement d'onboarding
+  // (`source: b2b_subscription`) garde sa classe. Un pass B2C légitime a déjà
+  // été retourné ci-dessus : il reste B2C.
+  const planKey = String(metadata?.plan || "");
+  if (Object.prototype.hasOwnProperty.call(B2B_PLANS, planKey)) {
+    return B2B_PLANS[planKey].interval ? "b2b_first" : "b2b_annual";
+  }
   return "b2c";
 }
 __name(classifyPayment, "classifyPayment");
@@ -2535,9 +2630,15 @@ function validatePaymentForFulfillment(payment, metadata) {
     // 365 jours pour 29 €.
     const planKey = String(metadata?.plan || "");
     const plan = B2B_PLANS[planKey];
-    // Un paiement B2B ne porte JAMAIS de pass B2C : la contradiction est un
-    // signe de métadonnées forgées => refus explicite.
-    if (String(metadata?.pass || "")) problems.push("b2b_offer_with_pass");
+    // Un paiement B2B ne porte JAMAIS un SKU de livraison B2C : la
+    // contradiction est un signe de metadonnees forgees => refus explicite.
+    // Le `pass` historique ecrit par create_subscription valait le PLAN
+    // lui-meme (pro_monthly) : ce n'est pas un SKU B2C, et le refuser laissait
+    // un paiement encaisse sans droit ni email. Tolerance STRICTE : pass vide,
+    // ou pass === plan (forme legacy exacte). Tout autre pass (SKU B2C ou plan
+    // different) reste refuse : le contrat B2C n'est jamais affaibli.
+    const b2bPass = String(metadata?.pass || "");
+    if (b2bPass && (Object.prototype.hasOwnProperty.call(FULFILL_PRICES, b2bPass) || b2bPass !== planKey)) problems.push("b2b_offer_with_pass");
     if (!plan) {
       problems.push("unknown_plan");
     } else {
@@ -2724,44 +2825,337 @@ async function callPaymentGrantRpc(env, args) {
   }
 }
 __name(callPaymentGrantRpc, "callPaymentGrantRpc");
-async function maybeCreateFollowupSubscription(env, apiKey, payment, metadata, host) {
+// ── Récurrence Mollie (Pro mensuel) ─────────────────────────────────────────
+// Un abonnement Mollie se crée sur un CLIENT (mandat) : le premier paiement
+// doit porter `customerId` + `sequenceType:"first"`, et l'abonnement lui-même
+// est créé APRÈS encaissement par maybeCreateFollowupSubscription. Le client
+// Mollie est RÉUTILISÉ par email (KV puis liste de l'API) : deux paiements du
+// même email ne doivent pas produire deux abonnements (double débit).
+// Hash non reversible : les cles d'idempotence ne contiennent JAMAIS l'email.
+// SHA-256 tronque a 128 bits : une collision associerait un mauvais client ou
+// un mauvais abonnement, donc pas de hash 32 bits.
+async function idempotencyHash(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(value || "")));
+  return Array.from(new Uint8Array(digest)).slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+__name(idempotencyHash, "idempotencyHash");
+const MOLLIE_MAX_LIST_PAGES = 40;
+function mollieRelativePath(href) {
+  const raw = String(href || "").trim();
+  if (!raw) return "";
+  const u = new URL(raw, "https://api.mollie.com/");
+  // Le jeton Bearer ne doit JAMAIS partir vers un autre hote qu'un lien de
+  // pagination fourni par Mollie.
+  if (u.hostname.toLowerCase() !== "api.mollie.com") throw new Error("mollie_pagination_host_rejected");
+  return u.pathname.replace(/^\/+/, "") + u.search;
+}
+__name(mollieRelativePath, "mollieRelativePath");
+// Parcourt TOUTES les pages (boucle sur _links.next) : une limite isolee
+// `limit=250` rendait les clients au-dela de la premiere page invisibles, donc
+// duplicables. Une pagination incomplete est une ERREUR (jamais un faux vide).
+async function mollieListAll(apiKey, firstPath, collection) {
+  const items = [];
+  const seen = new Set();
+  let next = String(firstPath || "");
+  let pages = 0;
+  while (next) {
+    if (seen.has(next)) throw new Error("mollie_pagination_loop");
+    seen.add(next);
+    if (++pages > MOLLIE_MAX_LIST_PAGES) throw new Error("mollie_pagination_incomplete");
+    const page = await mollieReq("GET", next, apiKey);
+    const embedded = page && page._embedded && page._embedded[collection];
+    if (Array.isArray(embedded)) items.push(...embedded);
+    const href = page && page._links && page._links.next ? page._links.next.href : null;
+    next = href ? mollieRelativePath(href) : "";
+  }
+  return items;
+}
+__name(mollieListAll, "mollieListAll");
+// Un POST sans reponse (timeout reseau) est AMBIGU : il a pu aboutir cote
+// Mollie. On ne conclut jamais « echec » sur un timeout, on reconcilie.
+async function withMollieTimeout(promise, ms) {
+  const timeoutMs = Number(ms) > 0 ? Number(ms) : 10000;
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error("mollie_timeout");
+      err.ambiguous = true;
+      reject(err);
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+__name(withMollieTimeout, "withMollieTimeout");
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, Math.max(0, Number(ms) || 0)));
+}
+__name(sleepMs, "sleepMs");
+async function mollieCustomerForEmail(env, apiKey, email) {
+  const normalized = String(email || "").trim().toLowerCase();
+  if (!normalized) throw new Error("customer_email_required");
+  const cacheKey = `mol_cust_${normalized}`;
+  const cached = await kv(env).get(cacheKey);
+  if (cached) return { id: String(cached), cached: true };
+  // Lecture COMPLETE et paginee. Si elle echoue, on NE cree PAS de client :
+  // une indisponibilite temporaire ne doit pas produire un doublon.
+  const customers = await mollieListAll(apiKey, "v2/customers?limit=250", "customers");
+  const matches = customers.filter((c) => c && c.id && String(c.email || "").trim().toLowerCase() === normalized);
+  let chosen = matches.length ? matches[0] : null;
+  if (matches.length > 1) {
+    // Plusieurs clients portent le meme email : preferer celui qui a un
+    // mandat valide, sinon on repartirait sur un mandat supplementaire.
+    for (const candidate of matches.slice(0, 5)) {
+      try {
+        const mandates = await mollieListAll(apiKey, `v2/customers/${encodeURIComponent(candidate.id)}/mandates?limit=250`, "mandates");
+        if (mandates.some((m) => String(m && m.status || "") === "valid")) { chosen = candidate; break; }
+      } catch (_) { /* mandats illisibles : premier client conserve */ }
+    }
+  }
+  if (chosen) {
+    await kv(env).put(cacheKey, String(chosen.id), { expirationTtl: 400 * 86400 });
+    return { id: String(chosen.id), cached: false };
+  }
+  // Creation idempotente (1 h) : deux requetes concurrentes du meme email
+  // n'ouvrent qu'UN client. La cle est un hash, jamais l'email.
+  const created = await mollieReq("POST", "v2/customers", apiKey, { email: normalized }, { idempotencyKey: `sg-cust-${await idempotencyHash(normalized)}` });
+  if (!created || !created.id) throw new Error("customer_create_failed");
+  await kv(env).put(cacheKey, String(created.id), { expirationTtl: 400 * 86400 });
+  return { id: String(created.id), cached: false };
+}
+__name(mollieCustomerForEmail, "mollieCustomerForEmail");
+// Expiration DURABLE portée par un jeton d'accès signé (jamais recalculée).
+function accessTokenExpiresAt(token) {
+  try {
+    const payload = JSON.parse(atob(String(token || "").split(".")[0]));
+    const exp = Number(payload && payload.exp);
+    return Number.isFinite(exp) && exp > 0 ? exp * 1000 : 0;
+  } catch (_) {
+    return 0;
+  }
+}
+__name(accessTokenExpiresAt, "accessTokenExpiresAt");
+function findFollowupSubscription(subs, payment, planKey, plan) {
+  const planAmount = Number(plan.amount).toFixed(2);
+  const planCurrency = String(plan.currency || "EUR").toUpperCase();
+  const deadStatuses = ["canceled", "expired", "suspended", "completed"];
+  for (const sub of Array.isArray(subs) ? subs : []) {
+    if (!sub || !sub.id || deadStatuses.includes(String(sub.status || ""))) continue;
+    const meta = sub.metadata && typeof sub.metadata === "object" && !Array.isArray(sub.metadata) ? sub.metadata : {};
+    if (String(meta.firstPaymentId || "") === String(payment.id || "")) return sub;
+    const amount = sub.amount && sub.amount.value != null ? Number(sub.amount.value).toFixed(2) : "";
+    const currency = String((sub.amount && sub.amount.currency) || "").toUpperCase();
+    if (String(meta.plan || "") === planKey && amount === planAmount && currency === planCurrency
+      && String(sub.interval || meta.interval || "") === String(plan.interval || "")) return sub;
+  }
+  return null;
+}
+__name(findFollowupSubscription, "findFollowupSubscription");
+// Champs INDISPENSABLES des metadata recopiees sur l'abonnement Mollie.
+// Mollie herite ces metadata sur CHAQUE paiement de renouvellement : un
+// abonnement sans `email` valide produit des renouvellements refuses en boucle
+// (`invalid_email`) ALORS QUE le client est debite. On valide donc AVANT de
+// creer l'abonnement, jamais apres.
+function followupMetadataProblems(metadata, planKey) {
+  const problems = [];
+  if (!EMAIL_RE.test(String(metadata?.email || "").trim())) problems.push("invalid_email");
+  if (!String(metadata?.customerId || "")) problems.push("missing_customer_id");
+  if (!String(metadata?.interval || "")) problems.push("missing_interval");
+  const key = String(planKey || metadata?.plan || "");
+  if (!B2B_PLANS[key] && !B2C_SUB_PLANS[key]) problems.push("unknown_plan");
+  return problems;
+}
+__name(followupMetadataProblems, "followupMetadataProblems");
+async function maybeCreateFollowupSubscription(env, apiKey, payment, metadata, host, options = {}) {
   const interval = String(metadata?.interval || "");
   const customerId = String(metadata?.customerId || "");
   const planKey = String(metadata?.plan || "");
-  if (!interval || !customerId || !apiKey) return { created: false, reason: "not_recurring" };
+  if (!interval || !customerId || !apiKey) return { created: false, reason: "not_recurring", required: false, installed: false };
   // GARDE-FOU « PAS DE DOUBLON D'ABONNEMENT » (P0 argent).
   // Le paiement de RENOUVELLEMENT herite des metadata de l'abonnement, dont
   // `firstPaymentId` : sans ce garde-fou, chaque renouvellement recraitait un
   // NOUVEL abonnement pour le meme client → debit 2x, 3x… par mois.
   if (metadata?.firstPaymentId) return { created: false, reason: "renewal_payment" };
   const sequenceType = String(payment?.sequenceType || "");
-  if (sequenceType && sequenceType !== "first") return { created: false, reason: "not_first_sequence" };
+  if (sequenceType && sequenceType !== "first") return { created: false, reason: "not_first_sequence", required: false, installed: false };
+  const plan = B2B_PLANS[planKey] || B2C_SUB_PLANS[planKey];
+  if (!plan || !plan.interval) return { created: false, reason: "no_plan_interval", required: false, installed: false };
   // Marqueur par CLIENT + OFFRE (et non par paiement) : deux premiers
   // paiements du meme client ne doivent creer qu'UN abonnement. L'ancienne
   // cle par paiement est conservee en lecture (migration sans risque).
   const k = `mol_sub_cust_${customerId}_${planKey}`;
   const legacyKey = `mol_sub_from_${payment.id}`;
-  if (await kv(env).get(k) || await kv(env).get(legacyKey)) return { created: false, reason: "already" };
-  const plan = B2B_PLANS[planKey] || B2C_SUB_PLANS[planKey];
-  if (!plan || !plan.interval) return { created: false, reason: "no_plan_interval" };
-  try {
-    const sub = await mollieReq("POST", `v2/customers/${customerId}/subscriptions`, apiKey, {
-      amount: { value: Number(plan.amount).toFixed(2), currency: plan.currency },
-      description: plan.description,
-      webhookUrl: `https://${host}/api/mollie-webhook`,
-      metadata: { ...metadata, firstPaymentId: payment.id, plan: planKey },
-      interval: plan.interval
-    });
-    await kv(env).put(k, sub.id, { expirationTtl: 400 * 86400 });
-    await kv(env).put(legacyKey, sub.id, { expirationTtl: 400 * 86400 });
-    return { created: true, subscriptionId: sub.id };
-  } catch (e) {
-    console.log("[sg] followup subscription failed:", String(e?.message || e).slice(0, 160));
-    return { created: false, reason: String(e?.message || e).slice(0, 80) };
+  const marked = String(await kv(env).get(k) || await kv(env).get(legacyKey) || "");
+  if (marked) return { created: false, reason: "already", required: true, installed: true, existing: true, subscriptionId: marked };
+  // FAIL-CLOSED : jamais d'abonnement (ni de « remplacement ») avec des
+  // metadata incompletes. La validation couvre TOUS les appelants, y compris
+  // la reprise cron qui reconstruisait auparavant un objet sans `email`.
+  const metadataProblems = followupMetadataProblems(metadata, planKey);
+  if (metadataProblems.length) {
+    return { created: false, reason: `invalid_metadata_${metadataProblems.join("_")}`, required: true, installed: false, retryable: false, metadataProblems };
   }
+  // Cle d'idempotence DETERMINISTE : le meme premier paiement rejoue (timeout,
+  // double webhook) ne cree jamais deux abonnements. Hash seulement.
+  const idemKey = `sg-followup-${await idempotencyHash(`${customerId}|${planKey}|${payment.id}`)}`;
+  const maxAttempts = Math.max(1, Math.min(5, Number(options.maxAttempts) || 3));
+  const configuredTimeout = Number(options.timeoutMs || (env && env.SG_MOLLIE_TIMEOUT_MS));
+  const timeoutMs = Number.isFinite(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : 10000;
+  let lastReason = "";
+  let lastRetryable = true;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (attempt > 1) {
+      // Tentative precedente AMBIGUE (timeout / 5xx) : elle a pu aboutir.
+      // On VERIFIE la liste paginee AVANT de rejouer.
+      try {
+        const subs = await mollieListAll(apiKey, `v2/customers/${encodeURIComponent(customerId)}/subscriptions?limit=250`, "subscriptions");
+        const existing = findFollowupSubscription(subs, payment, planKey, plan);
+        if (existing) {
+          await kv(env).put(k, String(existing.id), { expirationTtl: 400 * 86400 });
+          await kv(env).put(legacyKey, String(existing.id), { expirationTtl: 400 * 86400 });
+          return { created: false, reason: "already_confirmed", required: true, installed: true, existing: true, subscriptionId: String(existing.id), attempts: attempt };
+        }
+      } catch (e) {
+        lastReason = "subscription_lookup_failed";
+        await sleepMs(Math.min(200, 40 * attempt));
+        continue;
+      }
+    }
+    try {
+      const sub = await withMollieTimeout(
+        mollieReq("POST", `v2/customers/${encodeURIComponent(customerId)}/subscriptions`, apiKey, {
+          amount: { value: Number(plan.amount).toFixed(2), currency: plan.currency },
+          description: plan.description,
+          webhookUrl: `https://${host}/api/mollie-webhook`,
+          metadata: { ...metadata, firstPaymentId: payment.id, plan: planKey },
+          interval: plan.interval
+        }, { idempotencyKey: idemKey }),
+        timeoutMs
+      );
+      const status = String(sub && sub.status || "");
+      if (!sub || !sub.id) throw new Error("subscription_create_no_id");
+      if (["canceled", "expired", "suspended"].includes(status)) throw new Error("subscription_create_bad_status");
+      // CONFIRMATION Mollie obtenue (id + statut exploitable) : c'est
+      // seulement maintenant que la recurrence est declaree installee.
+      await kv(env).put(k, String(sub.id), { expirationTtl: 400 * 86400 });
+      await kv(env).put(legacyKey, String(sub.id), { expirationTtl: 400 * 86400 });
+      return { created: true, required: true, installed: true, subscriptionId: String(sub.id), attempts: attempt };
+    } catch (e) {
+      const status = Number(e && e.status || 0);
+      lastReason = String(e && e.message || e).slice(0, 80);
+      lastRetryable = !(status >= 400 && status < 500 && status !== 409 && status !== 429);
+      if (!lastRetryable) return { created: false, reason: `mollie_${status}`, required: true, installed: false, retryable: false, attempts: attempt };
+      await sleepMs(Math.min(200, 40 * attempt));
+    }
+  }
+  return { created: false, reason: lastReason || "subscription_create_failed", required: true, installed: false, retryable: lastRetryable, attempts: maxAttempts };
 }
 __name(maybeCreateFollowupSubscription, "maybeCreateFollowupSubscription");
+// Tache DURABLE de reprise : enregistree seulement si le KV confirme l'ecriture.
+// Aucune adresse email n'y est stockee (reprise = relire le paiement par id).
+async function scheduleRecurrenceRetry(env, payment, metadata, host) {
+  const customerId = String(metadata?.customerId || "");
+  const planKey = String(metadata?.plan || "");
+  if (!customerId || !planKey || !payment?.id) return { scheduled: false, reason: "missing_identity" };
+  const key = `mol_sub_retry_${customerId}_${planKey}`;
+  const task = {
+    paymentId: String(payment.id),
+    customerId,
+    plan: planKey,
+    interval: String(metadata.interval || ""),
+    host: String(host || ""),
+    attempts: 0,
+    createdAt: Date.now(),
+    nextAt: Date.now() + 15 * 60 * 1000
+  };
+  const put = await kvPutChecked(env, key, JSON.stringify(task), { expirationTtl: 30 * 86400 });
+  return put.ok ? { scheduled: true, key, nextAt: task.nextAt } : { scheduled: false, reason: put.error || "kv_put_failed" };
+}
+__name(scheduleRecurrenceRetry, "scheduleRecurrenceRetry");
+async function runRecurrenceRetryTasks(env) {
+  const binding = env && env.TRANSIENTS;
+  if (!binding || typeof binding.list !== "function" || !env.MOLLIE_API_KEY) return { processed: 0 };
+  let names = [];
+  try {
+    const listed = await binding.list({ prefix: "mol_sub_retry_", limit: 50 });
+    names = Array.isArray(listed && listed.keys) ? listed.keys.map((entry) => entry.name) : [];
+  } catch (e) {
+    console.log("[sg] recurrence retry list failed:", String(e?.message || e).slice(0, 120));
+    return { processed: 0 };
+  }
+  let processed = 0;
+  for (const key of names.slice(0, 10)) {
+    const raw = await kv(env).get(key);
+    let task = null;
+    try {
+      task = raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      task = null;
+    }
+    if (!task) { await kv(env).delete(key); continue; }
+    if (Number(task.nextAt || 0) > Date.now()) continue;
+    processed++;
+    let installed = false;
+    try {
+      const payment = await mollieReq("GET", "v2/payments/" + encodeURIComponent(String(task.paymentId || "")), env.MOLLIE_API_KEY);
+      // REUTILISER les metadata COMPLETES du paiement source : l'abonnement
+      // Mollie en herite a chaque renouvellement. Les RECONSTRUIRE depuis la
+      // tache (sans `email`) produisait des renouvellements refuses
+      // (`invalid_email`) en boucle, alors que le client continuait d'etre
+      // debite. Aucune adresse email n'est stockee dans la tache.
+      const sourceMetadata = payment && payment.metadata && typeof payment.metadata === "object" && !Array.isArray(payment.metadata) ? payment.metadata : null;
+      const metadataProblems = sourceMetadata
+        ? followupMetadataProblems(sourceMetadata, String(sourceMetadata.plan || task.plan || ""))
+        : ["missing_source_metadata"];
+      if (metadataProblems.length) {
+        // JAMAIS d'abonnement de remplacement silencieux avec des metadata
+        // incompletes : la tache reste durable et porte une erreur observable.
+        task.lastError = `source_metadata_invalid:${metadataProblems.join(",")}`;
+        console.log("[sg] recurrence retry blocked: " + task.lastError + " payment=" + String(task.paymentId || ""));
+      } else {
+        const result = await maybeCreateFollowupSubscription(env, env.MOLLIE_API_KEY, payment, { ...sourceMetadata }, task.host, { maxAttempts: 2 });
+        installed = !!result.installed;
+        if (!installed) task.lastError = String(result.reason || "install_failed");
+      }
+    } catch (e) {
+      console.log("[sg] recurrence retry failed:", String(e?.message || e).slice(0, 120));
+    }
+    if (installed) { await kv(env).delete(key); continue; }
+    task.attempts = Number(task.attempts || 0) + 1;
+    task.nextAt = Date.now() + Math.min(6 * 36e5, 15 * 60 * 1000 * Math.pow(2, task.attempts));
+    if (task.attempts >= 8) {
+      console.log("[sg] recurrence retry abandoned: " + String(task.lastError || "unknown") + " payment=" + String(task.paymentId || ""));
+      await kv(env).delete(key);
+    }
+    else await kv(env).put(key, JSON.stringify(task), { expirationTtl: 30 * 86400 });
+  }
+  return { processed };
+}
+__name(runRecurrenceRetryTasks, "runRecurrenceRetryTasks");
+// Serialisation par paiement DANS l'isolate : deux webhooks concurrents du
+// meme paiement ne doivent ni doubler l'email ni l'abonnement. La garantie
+// durable reste KV/Supabase/Idempotency-Key ; ce verrou reduit la course.
+const fulfillmentLocks = new Map();
 async function fulfillPaidPayment(env, payment, ctx, host) {
+  const key = String(payment?.id || "");
+  if (!key) return fulfillPaidPaymentLocked(env, payment, ctx, host);
+  const previous = fulfillmentLocks.get(key) || Promise.resolve();
+  let release = null;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const tail = previous.then(() => gate);
+  fulfillmentLocks.set(key, tail);
+  await previous;
+  try {
+    return await fulfillPaidPaymentLocked(env, payment, ctx, host);
+  } finally {
+    if (release) release();
+    if (fulfillmentLocks.get(key) === tail) fulfillmentLocks.delete(key);
+  }
+}
+__name(fulfillPaidPayment, "fulfillPaidPayment");
+async function fulfillPaidPaymentLocked(env, payment, ctx, host) {
   const metadata = payment?.metadata && typeof payment.metadata === "object" && !Array.isArray(payment.metadata) ? payment.metadata : {};
   const check = validatePaymentForFulfillment(payment, metadata);
   if (!check.ok) return { granted: false, reasons: check.problems, kind: check.kind };
@@ -2791,10 +3185,17 @@ async function fulfillPaidPayment(env, payment, ctx, host) {
       subId: payment.id,
       days,
     });
+    let recurrence = null;
     if (check.kind === "b2b_first") {
-      ctx?.waitUntil?.(maybeCreateFollowupSubscription(env, env.MOLLIE_API_KEY, payment, metadata, host));
+      // Plus de waitUntil aveugle : la recurrence doit etre CONFIRMEE par
+      // Mollie avant que le webhook ne se declare traite.
+      recurrence = await maybeCreateFollowupSubscription(env, env.MOLLIE_API_KEY, payment, metadata, host);
+      if (recurrence.required && !recurrence.installed) {
+        // Second filet seulement si la tache durable est reellement ecrite.
+        recurrence = { ...recurrence, retryTask: await scheduleRecurrenceRetry(env, payment, metadata, host) };
+      }
     }
-    return { granted: true, kind: check.kind, plan: planKey, email: check.email, token: grant.token, delivery };
+    return { granted: true, kind: check.kind, plan: planKey, email: check.email, token: grant.token, expiresAt: grant.expiresAt || "", delivery, recurrence };
   }
   const email = check.email;
   const grant = await grantB2C(env, payment.id, check.pass, email, metadata, check.currency);
@@ -2809,12 +3210,14 @@ async function fulfillPaidPayment(env, payment, ctx, host) {
     days: PASS_DURATIONS[check.pass] || 30,
     expiresAt: grant.expiresAt
   });
+  let recurrence = null;
   if (metadata.interval && metadata.customerId) {
-    ctx?.waitUntil?.(maybeCreateFollowupSubscription(env, env.MOLLIE_API_KEY, payment, metadata, host));
+    recurrence = await maybeCreateFollowupSubscription(env, env.MOLLIE_API_KEY, payment, metadata, host);
+    if (recurrence.required && !recurrence.installed) recurrence = { ...recurrence, retryTask: await scheduleRecurrenceRetry(env, payment, metadata, host) };
   }
-  return { granted: true, kind: "b2c_pass", pass: check.pass, email, expiresAt: grant.expiresAt, delivery };
+  return { granted: true, kind: "b2c_pass", pass: check.pass, email, expiresAt: grant.expiresAt, delivery, recurrence };
 }
-__name(fulfillPaidPayment, "fulfillPaidPayment");
+__name(fulfillPaidPaymentLocked, "fulfillPaidPaymentLocked");
 function escapeHtml(s) {
   return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -2860,11 +3263,10 @@ async function handleMollieReturn(request, env, ctx) {
     }
   }
   const paid = status === "paid" || status === "settled";
-  const days = PASS_DURATIONS[pass] || (plan === "pro_annual" || plan === "pro_annual_usd" ? 365 : plan && B2B_PLANS[plan] ? 30 : 0);
   // Expiration AFFICHEE = expiration DURABLE du grant quand elle existe
   // (jamais now + days : recharger cette page repoussait la fin du pass).
   const accessExpiresMs = Date.parse(accessExpiresAt);
-  const passEndMs = Number.isFinite(accessExpiresMs) ? accessExpiresMs : Date.now() + days * 864e5;
+  const passEndMs = Number.isFinite(accessExpiresMs) ? accessExpiresMs : 0;
   // Un pass est TIME-BOXE : il ne pose JAMAIS le flag permanent `sg_premium`
   // (avant ce correctif, revenir par cette page donnait un Premium a vie pour
   // un pass de 7 jours). Les abonnements recurrents gardent le flag.
@@ -2875,7 +3277,11 @@ async function handleMollieReturn(request, env, ctx) {
   // livraison, en plus de l'email). AVANT, le bouton « Espace Pro » menait a
   // une page SANS jeton → le client payait et ne pouvait pas ouvrir son espace.
   const espaceUrl = accessToken ? `${espace}?k=${encodeURIComponent(accessToken)}` : espace;
-  const title = paid ? granted ? "Paiement confirmé" : "Paiement reçu" : status === "canceled" || status === "expired" || status === "failed" ? "Paiement non finalisé" : "Vérification du paiement";
+  // Paiement ENCAISSE mais droit non confirme : on ne pose RIEN en local et on
+  // offre le chemin de recuperation (meme mecanisme que l'email d'acces).
+  const pendingActivation = paid && !granted;
+  const verifyUrl = email ? `https://${host}/?premium_email=${encodeURIComponent(email)}` : "";
+  const title = paid ? granted ? "Paiement confirmé" : "Paiement reçu, activation en cours" : status === "canceled" || status === "expired" || status === "failed" ? "Paiement non finalisé" : "Vérification du paiement";
   const lead = paid && granted ? "Votre accès est activé. Merci !" : paid ? "Votre paiement a bien été reçu. L'activation peut prendre quelques instants." : status === "canceled" || status === "expired" || status === "failed" ? "Le paiement n'a pas abouti. Vous pouvez réessayer depuis le site." : "Si vous venez de payer, cette page se met à jour automatiquement.";
   const deliveryNote = paid && granted
     ? (accessToken
@@ -2893,13 +3299,13 @@ async function handleMollieReturn(request, env, ctx) {
 <style>body{font-family:system-ui,sans-serif;background:#FDFCF7;color:#0D0D0D;margin:0;padding:40px 20px;text-align:center}.card{max-width:520px;margin:0 auto;background:#fff;border:1px solid rgba(13,13,13,.12);border-radius:20px;padding:32px 24px;box-shadow:0 10px 30px rgba(13,13,13,.08)}h1{margin:0 0 12px;font-size:28px}p{line-height:1.5;color:#5A5A5A}.cta{display:inline-block;margin:10px 6px 0;background:linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317);color:#0D0D0D;font-weight:800;text-decoration:none;padding:14px 22px;border-radius:999px}.sec{background:#fff;border:2px solid #0D0D0D}</style></head>
 <body><div class="card"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(lead)}</p>
 ${deliveryNote ? `<p>${escapeHtml(deliveryNote)}</p>` : ""}
-<p><a class="cta" href="${home}">Retour au site</a>${showPro ? `<a class="cta sec" href="${escapeHtml(espaceUrl)}">${granted ? "Mon Espace Pro" : "Espace Pro"}</a>` : ""}</p></div>
-<script>(function(){try{var e=${JSON.stringify(email)};var d=${Number(days) || 0};var isPaid=${paid ? "true" : "false"};var oneOff=${oneOffPass ? "true" : "false"};var end=${Number(passEndMs) || 0};
+<p><a class="cta" href="${home}">Retour au site</a>${pendingActivation && verifyUrl ? `<a class="cta sec" href="${escapeHtml(verifyUrl)}">Vérifier mon accès</a>` : ""}${showPro && granted ? `<a class="cta sec" href="${escapeHtml(espaceUrl)}">Mon Espace Pro</a>` : ""}</p></div>
+<script>(function(){try{var e=${JSON.stringify(email)};var isPaid=${paid ? "true" : "false"};var isGranted=${granted ? "true" : "false"};var oneOff=${oneOffPass ? "true" : "false"};var end=${Number(passEndMs) || 0};
 if(e) localStorage.setItem("sg_email", e);
-if(isPaid && d){ if(oneOff){ localStorage.setItem("sg_premium_pass_end", String(end)); } else { localStorage.setItem("sg_premium","1"); localStorage.setItem("sg_premium_pass_end", String(end)); } if(e) localStorage.setItem("sg_premium_email", e); }
+if(isPaid && isGranted){ if(oneOff){ if(end) localStorage.setItem("sg_premium_pass_end", String(end)); } else { localStorage.setItem("sg_premium","1"); if(end) localStorage.setItem("sg_premium_pass_end", String(end)); } if(e) localStorage.setItem("sg_premium_email", e); }
 }catch(x){}
 var pid=${JSON.stringify(paymentId)};
-if(!${paid ? "true" : "false"} && pid){var n=0;var t=setInterval(function(){n++;fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:pid})}).then(function(r){return r.json()}).then(function(j){if(j&&(j.paid||j.terminal)) location.reload();}).catch(function(){});if(n>=8)clearInterval(t);},2500);}
+if(!${paid ? "true" : "false"} && pid){var n=0;var t=setInterval(function(){n++;fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:pid})}).then(function(r){return r.json()}).then(function(j){if(j&&(j.granted||j.terminal)) location.reload();}).catch(function(){});if(n>=8)clearInterval(t);},2500);}
 })();</script></body></html>`;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
@@ -3089,6 +3495,17 @@ async function handleWebhook(request, env, ctx) {
       if (!fulfilled.granted) {
         return new Response(JSON.stringify({ received: true, type: "payment", status, event, processed: false, granted: false, reasons: fulfilled.reasons || ["fulfillment_failed"] }), { status: fulfilled.retry ? 409 : 200 });
       }
+      // La recurrence n'est declaree installee qu'APRES confirmation Mollie.
+      // Un echec ne doit pas etre enterre par le marqueur d'idempotence :
+      // 409 (Mollie rejoue), et la tache durable de reprise sert de second
+      // filet si le rejeu n'arrive pas.
+      const recurrence = fulfilled.recurrence;
+      if (recurrence && recurrence.required && !recurrence.installed) {
+        return new Response(JSON.stringify({
+          received: true, type: "payment", status, event, processed: false, granted: true,
+          recurrence: { installed: false, retryable: !!recurrence.retryable, reason: recurrence.reason || null, retryTask: recurrence.retryTask || null }
+        }), { status: 409 });
+      }
       await kvPutChecked(env, markerKey, "1", { expirationTtl: 86400 });
       return new Response(JSON.stringify({ received: true, type: "payment", status, processed: true, granted: true, kind: fulfilled.kind }));
     }
@@ -3160,9 +3577,9 @@ async function grantB2B(env, customerId, planKey, subId, days = 30, options = {}
   // Le jeton d'acces est rendu a l'appelant : c'est lui qui doit pouvoir
   // LIVRER l'acces au client (email + lien sur la page de retour).
   const existingToken = await kv(env).get(k);
-  if (existingToken) return { ok: true, already: true, token: existingToken };
+  if (existingToken) return { ok: true, already: true, token: existingToken, expiresAt: accessTokenExpiresAt(existingToken) ? new Date(accessTokenExpiresAt(existingToken)).toISOString() : "" };
   const exp = Math.floor(Date.now() / 1e3) + days * 86400;
-  const expiresAt = new Date(exp * 1e3).toISOString();
+  let expiresAt = new Date(exp * 1e3).toISOString();
   const grantedAt = (/* @__PURE__ */ new Date()).toISOString();
 
   // P0.118 §7 — colonnes REELLES de public.payment_grants (cf.
@@ -3179,7 +3596,17 @@ async function grantB2B(env, customerId, planKey, subId, days = 30, options = {}
     granted_at: grantedAt,
     metadata: options.metadata || {}
   });
-  if (!write.ok) throw new Error(`b2b_grant_write_failed:${write.error}`);
+  if (!write.ok) {
+    // REPRISE : une tentative precedente a pu ecrire le grant durable puis
+    // echouer AVANT le jeton KV (unique(subscription_id)). Sans relecture, le
+    // rejeu du webhook echouait definitivement (500) alors que le droit
+    // existait. On re-sign un jeton sur la ligne existante, meme plan only.
+    const existing = await supaGetChecked(env, "payment_grants", `?subscription_id=eq.${encodeURIComponent(subId)}&type=eq.b2b_pro&select=subscription_id,type,plan,customer_id,expires_at&limit=1`);
+    const existingRow = existing.ok ? existing.rows[0] : null;
+    if (!existingRow || String(existingRow.plan || "") !== String(planKey)) throw new Error(`b2b_grant_write_failed:${write.error}`);
+    expiresAt = String(existingRow.expires_at || expiresAt);
+  }
+  const expFromGrant = Math.floor(Date.parse(expiresAt) / 1e3);
 
   // Verification du grant durable AVANT le marqueur KV.
   const read = await supaGetChecked(env, "payment_grants", `?subscription_id=eq.${encodeURIComponent(subId)}&type=eq.b2b_pro&select=subscription_id,type,plan,customer_id,expires_at&limit=1`);
@@ -3189,9 +3616,9 @@ async function grantB2B(env, customerId, planKey, subId, days = 30, options = {}
   if (String(row.plan || "") !== String(planKey)) throw new Error("b2b_grant_verify_plan_mismatch");
 
   // SEULEMENT maintenant : jeton KV d'acces.
-  const token = await widgetSign(env, { plan: planKey, customer_id: customerId, subscription_id: subId, exp, type: "b2b_pro" });
+  const token = await widgetSign(env, { plan: planKey, customer_id: customerId, subscription_id: subId, exp: expFromGrant || exp, type: "b2b_pro" });
   await kv(env).put(k, token, { expirationTtl: (days + 1) * 86400 });
-  return { ok: true, token };
+  return { ok: true, token, expiresAt };
 }
 __name(grantB2B, "grantB2B");
 /**
