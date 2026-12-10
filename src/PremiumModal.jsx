@@ -3621,7 +3621,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               propre), jamais de redirect off-site. */}
           {payError&&(
           <button onClick={()=>{location.reload()}} style={{background:"none",border:"1px solid rgba(255,255,255,.25)",
-            borderRadius:12,color:"rgba(255,255,255,.8)",fontSize:12.5,fontWeight:600,padding:"11px 14px",width:"100%",
+            borderRadius:12,color:"rgba(255,255,255,.8)",fontSize:12.5,fontWeight:600,padding:"11px 14px",minHeight:44,width:"100%",
             cursor:"pointer",fontFamily:"inherit",marginTop:14}}>
             {_t(lang,"↻ Réessayer le paiement sécurisé","↻ Retry secure checkout","↻ Reintentar el pago seguro")}
           </button>
@@ -3662,11 +3662,11 @@ function PremiumRenderError({lang,source,retries,maxRetries,onRetry}){
           {_t(lang,"L'affichage du paywall a échoué. Vous pouvez réessayer une fois, ou rafraîchir la page.","The paywall failed to display. You can retry once, or refresh the page.","La visualización del muro de pago ha fallado. Puedes reintentar una vez, o refrescar la página.")}
         </div>
         {canRetry?(
-          <button onClick={onRetry} style={{marginTop:9,background:"none",border:"1px solid rgba(255,255,255,.25)",borderRadius:10,color:"rgba(255,255,255,.8)",fontSize:12.5,fontWeight:600,padding:"9px 13px",cursor:"pointer",fontFamily:"inherit"}}>
+          <button onClick={onRetry} style={{marginTop:9,background:"none",border:"1px solid rgba(255,255,255,.25)",borderRadius:10,color:"rgba(255,255,255,.8)",fontSize:12.5,fontWeight:600,padding:"9px 13px",minHeight:44,cursor:"pointer",fontFamily:"inherit"}}>
             {_t(lang,"Réessayer","Retry","Reintentar")}
           </button>
         ):null}
-        <button onClick={()=>{location.reload()}} style={{marginTop:canRetry?7:0,background:"none",border:"1px solid rgba(255,255,255,.2)",borderRadius:10,color:"rgba(255,255,255,.5)",fontSize:11.5,fontWeight:500,padding:"7px 11px",cursor:"pointer",fontFamily:"inherit"}}>
+        <button onClick={()=>{location.reload()}} style={{marginTop:canRetry?7:0,background:"none",border:"1px solid rgba(255,255,255,.2)",borderRadius:10,color:"rgba(255,255,255,.5)",fontSize:11.5,fontWeight:500,padding:"7px 11px",minHeight:44,cursor:"pointer",fontFamily:"inherit"}}>
           {_t(lang,"Rafraîchir la page","Refresh page","Actualizar página")}
         </button>
       </div>
