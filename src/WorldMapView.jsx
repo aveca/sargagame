@@ -13,6 +13,7 @@ import { createPortal } from "react-dom"
 import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { worldMapFreshness } from "./lib/world-map-freshness.mjs"
 import { datedObservationView, formatObservationTimestamp } from "./lib/format-freshness.mjs"
+import { afaiGridDisplayState } from "./lib/afai-grid-dated.mjs"
 import { summarizeBeachStatuses } from "./lib/map-day-summary.mjs"
 import "./WorldMapView.css"
 
@@ -493,6 +494,21 @@ export default function WorldMapView({
     fetch("/api/copernicus/sargassum-grid.json").then(r=>r.json())
       .then(d=>{if(d&&d.points&&d.points.length)setAfaiGrid(d)}).catch(()=>{})
   },[])
+  // Couche AFAI DATÉE (12–36 h) : la grille porte désormais l'horodatage de
+  // l'observation (erddapTimestamp). En 12–36 h on garde la couche VISIBLE mais
+  // estompée avec une horloge « il y a X h » ; sans horodatage valide elle reste
+  // masquée comme avant (fail-safe). Aucun seuil modifié (12 h/36 h partagés).
+  // Rollback : ?afaigrid=0.
+  const afaiGridOff = (()=>{try{return /[?&]afaigrid=0/.test(window.location.search)}catch(_){return false}})()
+  const afaiGridState = afaiGridDisplayState(afaiGrid, { now: Date.now(), decisionAvailable: wmDecisionAvailable, flagOff: afaiGridOff, lang })
+  const afaiGridVisible = afaiGridState.mode !== "hidden"
+  const [, setAfaiGridTick] = useState(false)
+  useEffect(()=>{
+    if(afaiGridState.nextChangeAt==null) return
+    const delay=Math.max(0, afaiGridState.nextChangeAt - Date.now() + 50)
+    const timer=setTimeout(()=>setAfaiGridTick(tick=>!tick), delay)
+    return ()=>clearTimeout(timer)
+  },[afaiGridState.nextChangeAt])
 
   // toVB(lat,lng) → [vx,vy] dans l'espace viewBox 800×600
   const toVB = useMemo(()=>{
@@ -566,7 +582,7 @@ export default function WorldMapView({
   // Seuil 0.10. Cull SERRÉ-ÎLE : on ne montre QUE le sargasse PROCHE de la côte/île — pas les bancs
   // au large « inutiles » (fondateur 22/06 soir). `near` = LOD détaillé. Cap = anti-clutter.
   const sargCells = useMemo(()=>{
-    if(!wmDecisionAvailable||!toVB||!afaiGrid||!afaiGrid.points) return []
+    if(!afaiGridVisible||!toVB||!afaiGrid||!afaiGrid.points) return []
     const isMQGP=island==="mq"||island==="gp"
     const pts=isMQGP?afaiGrid.points.filter(p=>island==="gp"?p[0]>=15.5:p[0]<15.5):afaiGrid.points
     const out=[]
@@ -578,7 +594,7 @@ export default function WorldMapView({
     }
     out.sort((a,b)=>b.afai-a.afai)
     return out.slice(0,48)
-  },[afaiGrid,island,toVB,wmDecisionAvailable])
+  },[afaiGrid,island,toVB,afaiGridVisible])
 
   // P7 — recherche : plages dont le nom matche la requête (max 6).
   const matches = useMemo(()=>{
@@ -1562,7 +1578,7 @@ export default function WorldMapView({
           {/* Champ de sargasses au large — couche LIVE qui dérive LENTEMENT (peuplée impérativement).
               Clippée à la mer (jamais sur l'île). Sous les effets d'échouage + pins. Reste visible
               pendant le pan/zoom (les masquer au geste = sargasses qui « disparaissent » = raté UX). */}
-          <g ref={fieldRef} clipPath="url(#wmSeaClip)" aria-hidden="true" style={{pointerEvents:"none"}}/>
+          <g ref={fieldRef} clipPath="url(#wmSeaClip)" aria-hidden="true" data-afai-grid-state={afaiGridState.mode} opacity={afaiGridState.opacity} style={{pointerEvents:"none"}}/>
 
           {/* Couche LIVE des effets d'échouage (peuplée impérativement par l'effet beaching).
               Sous les pins → le pin rouge `avoid` de la plage coiffe son dépôt = le verdict.
@@ -2171,6 +2187,20 @@ export default function WorldMapView({
           position:"absolute",left:16,bottom:`calc(${mapPremium&&!mapDecideOff?210:164}px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))`,
           display:"flex",flexDirection:"column",gap:5,pointerEvents:"none",
         }}>
+          {/* Couche AFAI en état DATÉ (12–36 h) : la couche est visible mais
+              estompée, et cette horloge dit SON âge — jamais « actuel ».
+              Masquée hors de la fenêtre (le helper partagé décide, pas ce rendu). */}
+          {afaiGridState.mode==="dated"&&(
+            <div data-testid="wm-afai-dated" style={{display:"flex",alignItems:"center",gap:6,
+              font:"700 10.5px/1 'Bricolage Grotesque',system-ui,sans-serif",
+              color:"#fff",textShadow:`0 1px 0 ${INK},0 0 4px ${INK}`}}>
+              <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" style={{flexShrink:0}}>
+                <circle cx="12" cy="12" r="9.4" fill="#fdf6e3" stroke={INK} strokeWidth="2.4"/>
+                <path d="M12 6.8V12l3.4 2.2" fill="none" stroke={INK} strokeWidth="2.4" strokeLinecap="round"/>
+              </svg>
+              <span>{afaiGridState.layerLabel}</span>
+            </div>
+          )}
           {wmDecisionAvailable && [["#22C55E",_t(lang,"Propre","Clean","Limpia")],
             ["#B87A00",_t(lang,"Modéré","Moderate","Moderado")],
             ["#E8522A",_t(lang,"À éviter","Avoid","Evitar")]].map(([c,l])=>(

@@ -107,7 +107,7 @@ async function main() {
   t(wm.includes('if(!wmDecisionAvailable)setSelected(null)'), 'tooltip sélectionné fermé lorsque les décisions deviennent stale')
   t(wm.includes('{wmDecisionAvailable&&(<div style={{'), 'scrubber de prévisions masqué lorsque la source ne permet pas de décision')
   t(/const friseOn = mapPremium && !mapFriseOff/.test(wm), 'frise et claims de prévision masqués si la source ne permet pas de décision')
-  t(/if\(!wmDecisionAvailable\|\|!toVB\|\|!afaiGrid/.test(wm), 'couche AFAI masquée lorsque la source est stale/inconnue')
+  t(/if\(!afaiGridVisible\|\|!toVB\|\|!afaiGrid/.test(wm) && wm.includes('afaiGridDisplayState(afaiGrid'), 'couche AFAI : masquée hors fenêtre prouvée, datée 12–36h seulement avec horodatage valide')
   t(wm.includes('const mapPremium = !!isPremium && !mapForecastOff && wmDecisionAvailable') && wm.includes('if(mapDecideOff||!selected) return null'), 'prévisions et plan B bloqués lorsque la source ne permet pas de décision')
   // Continuité DATÉE (décision fondateur 2026-12-10) : en 12–36 h le dernier
   // état observé reste affiché (daté), mais le score et l'AFAI ne le sont
