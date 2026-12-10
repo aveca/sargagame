@@ -139,12 +139,54 @@ const CATALOGUE = {
   usd: USD_OFFERS.map((o) => ({ pass: o.pass, cents: o.cents, cur: o.cur, price: o.price, days: o.days, best: !!o.best })),
 };
 
+// ── INSTRUMENTATION CLIENT (2026-12-10) ─────────────────────────────────────
+// Défaut mesuré : /premium/ n'émettait AUCUN événement client → « offre vue →
+// offre choisie → clic acheter » était inmesurable (seul le côté serveur,
+// metadata.source=web_premium sur les paiements Mollie, existait).
+// Noms RÉUTILISÉS de l'écosystème (SG_FUNNEL_EVENTS, src/Sargasses_PROD.jsx) :
+//   offre vue       → sg_pass_offer_view   (émis aussi par PassOffer/PremiumModal)
+//   offre choisie   → sg_pass_cta          (clic sur un pass, comme dans l'app)
+//   clic acheter    → sg_checkout_started  (début réel du paiement, tous providers)
+// Deux puits EXISTANTS, jamais un troisième :
+//   • GA4 de la région (regions/<id>.json ga4Id) UNIQUEMENT si le visiteur a
+//     accepté la mesure (sg_cookie_consent === 'accepted', même clé que tout le
+//     site ; cette page n'a pas de bandeau → pas d'acceptation = pas de GA4) ;
+//   • capture first-party /collect.php (anonyme, zéro PII, cf. public/collect.php)
+//     dans tous les cas.
+// Zéro email, zéro donnée de carte, zéro identifiant de paiement dans les events.
+function trackingScript(region, lang) {
+  const ga4Raw = String((region && region.ga4Id) || '');
+  const ga4Id = /^G-[A-Z0-9]{6,}$/.test(ga4Raw) ? ga4Raw : '';
+  const regionId = JSON.stringify(String((region && region.id) || 'mq'));
+  const ga4Stub = ga4Id
+    ? `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',functionality_storage:'granted',security_storage:'granted',wait_for_update:500});
+gtag('js',new Date());gtag('config',${JSON.stringify(ga4Id)},{transport_url:'https://www.google-analytics.com'});
+if(sgConsent()){(function(){gtag('consent','update',{analytics_storage:'granted'});var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+${JSON.stringify(ga4Id)};document.head.appendChild(s);})();}
+`
+    : '';
+  return `/* SG-ANALYTICS-START */
+var SG_REGION=${regionId},SG_LANG=${JSON.stringify(lang)},SG_GA4=${JSON.stringify(ga4Id)};
+function sgConsent(){try{return localStorage.getItem('sg_cookie_consent')==='accepted'}catch(_){return false}}
+${ga4Stub}function sgTrack(ev,params){
+  var p=params||{};p.lang=SG_LANG;p.region=SG_REGION;p.page='/premium/';
+  try{if(SG_GA4&&sgConsent()&&typeof gtag==='function')gtag('event',ev,p)}catch(_){}
+  try{
+    var body=JSON.stringify({type:'premium_page',ev:ev,p:p,t:Date.now()});
+    if(navigator.sendBeacon)navigator.sendBeacon('/collect.php',new Blob([body],{type:'application/json'}));
+    else fetch('/collect.php',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true}).catch(function(){});
+  }catch(_){}
+}
+/* SG-ANALYTICS-END */`;
+}
+
 function buildPage(region) {
   const Tl = T[region.primaryLang] || T.fr;
   const lang = Tl.lang;
   const cur = region.currency === 'USD' ? 'usd' : 'eur';
   const catalogueJson = JSON.stringify(CATALOGUE);
   const usdDomainsJson = JSON.stringify(USD_DOMAINS);
+  const analyticsJs = trackingScript(region, lang);
 
   return `<!DOCTYPE html>
 <html lang="${Tl.lang}">
@@ -202,6 +244,7 @@ footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.85rem;border-t
 </main>
 <footer>Sargasses ${escapeHtml(region.name)} · ${lang === 'fr' ? 'Météo marine Copernicus' : lang === 'en' ? 'Copernicus Marine weather' : 'Meteorología marina Copernicus'} · <a href="/" style="color:var(--accent);text-decoration:none;">${lang === 'fr' ? 'Retour à la carte' : lang === 'en' ? 'Back to map' : 'Volver al mapa'}</a></footer>
 <script>
+${analyticsJs}
 const CATALOGUE = ${catalogueJson};
 const USD_DOMAINS = ${usdDomainsJson};
 const IS_USD = USD_DOMAINS.indexOf(String(location.hostname).toLowerCase()) !== -1;
@@ -219,6 +262,9 @@ host.innerHTML = OFFERS.map(function(o){
     (o.best ? '<span class="badge">' + ${JSON.stringify(Tl.best)} + '</span>' : '') +
     '</div>';
 }).join('');
+// Offre vue : une fois, quand le storefront est rendu (même nom que PassOffer).
+var _featured = OFFERS.filter(function(o){ return o.best; })[0] || OFFERS[0];
+sgTrack('sg_pass_offer_view', { segment: 'premium_page', model: 'oneprice', pass: _featured.pass, cents: _featured.cents, cur: _featured.cur });
 const btn = document.getElementById('payBtn');
 const email = document.getElementById('email');
 const msg = document.getElementById('msg');
@@ -233,6 +279,8 @@ document.querySelectorAll('.buy').forEach(function(b) { b.addEventListener('clic
   b.classList.add('active');
   b.setAttribute('aria-pressed','true');
   selected = { pass: b.dataset.pass, cents: b.dataset.cents, cur: b.dataset.cur };
+  // Offre choisie : même événement que le CTA pass de l'app (intent + valeur).
+  sgTrack('sg_pass_cta', { pass: b.dataset.pass, cents: Number(b.dataset.cents), segment: 'premium_page', source: 'premium_page', onsite: 1, method: 'card' });
 }); });
 function showMsg(text, type) {
   msg.textContent = text; msg.className = 'msg ' + type; msg.style.display = 'block';
@@ -243,6 +291,8 @@ btn.addEventListener('click', async function() {
   if (!email.value || !email.value.includes('@')) { showMsg(${JSON.stringify(Tl.bad)}, 'err'); return; }
   // Mémorise l'email validé pour les prochaines visites (même clé que l'app).
   try{localStorage.setItem('sg_email', email.value.trim().toLowerCase())}catch(_){}
+  // Clic acheter = début réel du paiement (même nom que PremiumModal/use-pay-gateway).
+  sgTrack('sg_checkout_started', { plan: selected.pass, source: 'premium_page', provider: 'mollie' });
   btn.disabled = true; btn.textContent = ${JSON.stringify(lang === 'fr' ? 'Paiement...' : lang === 'en' ? 'Paying...' : 'Pagando...')};
   try {
     const r = await fetch('/api/mollie.php', {
@@ -269,4 +319,4 @@ btn.addEventListener('click', async function() {
 </html>`;
 }
 
-module.exports = { buildPage, OFFERS, USD_OFFERS, USD_DOMAINS, effectiveCents, money };
+module.exports = { buildPage, trackingScript, OFFERS, USD_OFFERS, USD_DOMAINS, effectiveCents, money };
