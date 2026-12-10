@@ -298,11 +298,12 @@ async function main() {
     backend.restore()
   }
 
-  // ── T6 : paiement annule / de test -> ni grant ni email ──────────────────
+  // ── T6 : paiement annule / de test / email invalide -> ni grant ni email ──
   {
     const canceled = trip7Payment({ id: 'tr_Canceled1', status: 'canceled' })
     const testMode = trip7Payment({ id: 'tr_TestMode1', mode: 'test' })
-    const state = { payments: { [canceled.id]: canceled, [testMode.id]: testMode } }
+    const badEmail = trip7Payment({ id: 'tr_BadEmail1', metadata: { email: 'pas-un-email', pass: 'trip7' } })
+    const state = { payments: { [canceled.id]: canceled, [testMode.id]: testMode, [badEmail.id]: badEmail } }
     const { backend, rpcCalls, emails } = buildBackend(state)
     const { env } = createEnv()
 
@@ -310,8 +311,32 @@ async function main() {
     eq(r1.json && r1.json.granted, false, 'T6 paiement annule : aucun droit')
     const r2 = await runWebhook(worker, mkWebhookRequest({ body: webhookBody('evt_testmode_1', testMode.id) }), env)
     eq(r2.json && r2.json.granted, false, 'T6 paiement de TEST : aucun droit')
+    const r3 = await runWebhook(worker, mkWebhookRequest({ body: webhookBody('evt_bademail_1', badEmail.id) }), env)
+    eq(r3.status, 409, 'T6 email invalide : le webhook demande un rejeu (409), aucun faux succes')
     eq(rpcCalls.length, 0, 'T6 aucun grant ecrit')
     eq(emails.length, 0, 'T6 aucun email envoye')
+
+    backend.restore()
+  }
+
+  // ── T8 : webhook RETARDE -> la page de retour livre d'abord, le webhook ───
+  // ── ensuite ne double ni le grant ni l'email ─────────────────────────────
+  {
+    const payment = trip7Payment({ id: 'tr_Delayed1' })
+    const state = { payments: { [payment.id]: payment } }
+    const { backend, rpcCalls, emails } = buildBackend(state)
+    const { env, kv } = createEnv()
+    await kv.namespace.put('mol_return_ref_delayed', JSON.stringify({ paymentId: payment.id }))
+
+    const ret = await worker.fetch(new Request(`https://${HOST}/api/mollie-return?ref=ref_delayed`), env, ctxStub())
+    eq(ret.status, 200, 'T8 page de retour avant webhook : 200')
+    eq(rpcCalls.length, 1, 'T8 page de retour : le grant est cree')
+    eq(emails.length, 1, 'T8 page de retour : l email est envoye')
+
+    const res = await runWebhook(worker, mkWebhookRequest({ body: webhookBody('evt_delayed_1', payment.id) }), env)
+    eq(res.json && res.json.granted, true, 'T8 webhook retarde : le droit est honore')
+    eq(rpcCalls.length, 1, 'T8 webhook retarde : aucun second grant')
+    eq(emails.length, 1, 'T8 webhook retarde : aucun second email')
 
     backend.restore()
   }
