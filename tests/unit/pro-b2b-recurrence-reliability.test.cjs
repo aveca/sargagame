@@ -457,6 +457,127 @@ async function main() {
     eq([...kv.store.keys()].some((k) => k.startsWith('mol_sub_retry_')), false, 'T12 renouvellement : AUCUNE tache de reprise inutile')
   }
 
+  // ═══════════════════════════════════════════════════════════════════════
+  // 13. RENOUVELLEMENT APRES REPRISE CRON
+  //     L abonnement installe par le cron DOIT porter les metadata du
+  //     paiement source (email compris) : le renouvellement Mollie en herite.
+  //     Avant le correctif, le cron reconstruisait des metadata SANS email :
+  //     le renouvellement etait refuse `invalid_email` en boucle alors que le
+  //     client continuait d etre debite.
+  // ═══════════════════════════════════════════════════════════════════════
+  {
+    const payment = proPayment({ id: 'tr_cron_renewal_src' })
+    const state = { payments: { [payment.id]: payment }, subscriptionPostFail: 99 }
+    const b = buildBackend(state)
+    const { env, kv } = createEnv()
+    const first = await postWebhook(worker, env, 'evt_cron_renewal_first', payment.id)
+    eq(first.status, 409, 'T13 initial : webhook 409 (installation temporairement refusee)')
+    const taskKey = 'mol_sub_retry_cst_1_pro_monthly'
+    t(kv.has(taskKey), 'T13 initial : tache durable mol_sub_retry_* creee')
+    const task = JSON.parse(kv.store.get(taskKey) || '{}')
+    task.nextAt = 0
+    await kv.namespace.put(taskKey, JSON.stringify(task))
+    state.subscriptionPostFail = 0
+    kv.namespace.list = async ({ prefix, limit } = {}) => ({
+      keys: [...kv.store.keys()]
+        .filter((k) => k.startsWith(prefix || ''))
+        .slice(0, limit || 1000)
+        .map((name) => ({ name })),
+    })
+    const pending = []
+    await worker.scheduled({ cron: '0 * * * *' }, env, { waitUntil: (p) => pending.push(Promise.resolve(p)) })
+    await Promise.allSettled(pending)
+    eq(state.createdSubscriptions.length, 1, 'T13 cron : UN abonnement installe')
+    const installedMeta = (state.createdSubscriptions[0] || {}).metadata || {}
+    eq(installedMeta.email, CUSTOMER_EMAIL, 'T13 cron : email du paiement source REUTILISE')
+    eq(installedMeta.plan, 'pro_monthly', 'T13 cron : plan du paiement source')
+    eq(installedMeta.offer_kind, 'b2b_first', 'T13 cron : offer_kind du paiement source')
+    eq(installedMeta.customerId, 'cst_1', 'T13 cron : customerId du paiement source')
+    eq(installedMeta.interval, '1 month', 'T13 cron : interval du paiement source')
+    eq(installedMeta.firstPaymentId, payment.id, 'T13 cron : firstPaymentId ancre sur le paiement source')
+    eq(kv.has(taskKey), false, 'T13 cron : tache supprimee apres installation confirmee')
+
+    // Webhook initial rejoue APRES l installation : aucun doublon.
+    const writesAfterInstall = state.writes.length
+    const replayFirst = await postWebhook(worker, env, 'evt_cron_renewal_first_replay', payment.id)
+    eq(replayFirst.status, 200, 'T13 rejeu initial : webhook 200 apres installation')
+    eq(state.createdSubscriptions.length, 1, 'T13 rejeu initial : AUCUN second abonnement')
+    eq(state.writes.length, writesAfterInstall, 'T13 rejeu initial : AUCUN double grant')
+
+    // Renouvellement Mollie : le paiement herite EXACTEMENT des metadata de
+    // l abonnement reellement installe (aucun email ajoute a la main).
+    const renewal = {
+      id: 'tr_cron_renewal_pay',
+      mode: 'live',
+      status: 'paid',
+      paidAt: '2027-01-10T10:00:00.000Z',
+      amount: { value: '79.00', currency: 'EUR' },
+      sequenceType: 'recurring',
+      metadata: { ...installedMeta },
+    }
+    state.payments[renewal.id] = renewal
+    const writesBeforeRenewal = state.writes.length
+    const ren = await postWebhook(worker, env, 'evt_cron_renewal_pay', renewal.id)
+    eq(ren.status, 200, 'T13 renouvellement : webhook accepte')
+    eq(ren.json && ren.json.granted, true, 'T13 renouvellement : droit accorde')
+    eq(state.writes.length, writesBeforeRenewal + 1, 'T13 renouvellement : UN nouveau grant cree')
+    const replayRenewal = await postWebhook(worker, env, 'evt_cron_renewal_pay_replay', renewal.id)
+    eq(replayRenewal.status, 200, 'T13 rejeu renouvellement : webhook 200')
+    eq(state.writes.length, writesBeforeRenewal + 1, 'T13 rejeu renouvellement : AUCUN double grant')
+    eq(state.createdSubscriptions.length, 1, 'T13 : AUCUN second abonnement au total')
+    b.backend.restore()
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // 14. TACHE ANCIENNE + METADATA SOURCE ABSENTES
+  //     Aucune creation d abonnement « de remplacement » silencieuse :
+  //     la tache restauree reste durable et porte une erreur observable.
+  // ═══════════════════════════════════════════════════════════════════════
+  {
+    const payment = { id: 'tr_cron_no_meta', mode: 'live', status: 'paid', paidAt: '2026-12-10T10:00:00.000Z', amount: { value: '79.00', currency: 'EUR' }, sequenceType: 'first' }
+    const state = { payments: { [payment.id]: payment } }
+    const b = buildBackend(state)
+    const { env, kv } = createEnv()
+    const taskKey = 'mol_sub_retry_cst_1_pro_monthly'
+    await kv.namespace.put(taskKey, JSON.stringify({ paymentId: payment.id, customerId: 'cst_1', plan: 'pro_monthly', interval: '1 month', host: HOST, attempts: 0, createdAt: Date.now(), nextAt: 0 }))
+    kv.namespace.list = async ({ prefix, limit } = {}) => ({
+      keys: [...kv.store.keys()].filter((k) => k.startsWith(prefix || '')).slice(0, limit || 1000).map((name) => ({ name })),
+    })
+    const pending = []
+    await worker.scheduled({ cron: '0 * * * *' }, env, { waitUntil: (p) => pending.push(Promise.resolve(p)) })
+    await Promise.allSettled(pending)
+    b.backend.restore()
+    eq(state.createdSubscriptions.length, 0, 'T14 metadata absentes : AUCUN abonnement cree')
+    eq(state.subscriptionPosts.length, 0, 'T14 metadata absentes : AUCUN POST abonnement')
+    t(kv.has(taskKey), 'T14 metadata absentes : tache durable conservee (retryable)')
+    const kept = JSON.parse(kv.store.get(taskKey) || '{}')
+    t(String(kept.lastError || '').includes('source_metadata_invalid'), 'T14 metadata absentes : erreur observable enregistree')
+    t(String(kept.lastError || '').includes('missing_source_metadata'), 'T14 metadata absentes : raison missing_source_metadata')
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // 15. TACHE ANCIENNE + EMAIL SOURCE INVALIDE
+  // ═══════════════════════════════════════════════════════════════════════
+  {
+    const payment = proPayment({ id: 'tr_cron_bad_email', metadata: { email: 'pas-un-email', plan: 'pro_monthly', offer_kind: 'b2b_first', customerId: 'cst_1', interval: '1 month' } })
+    const state = { payments: { [payment.id]: payment } }
+    const b = buildBackend(state)
+    const { env, kv } = createEnv()
+    const taskKey = 'mol_sub_retry_cst_1_pro_monthly'
+    await kv.namespace.put(taskKey, JSON.stringify({ paymentId: payment.id, customerId: 'cst_1', plan: 'pro_monthly', interval: '1 month', host: HOST, attempts: 0, createdAt: Date.now(), nextAt: 0 }))
+    kv.namespace.list = async ({ prefix, limit } = {}) => ({
+      keys: [...kv.store.keys()].filter((k) => k.startsWith(prefix || '')).slice(0, limit || 1000).map((name) => ({ name })),
+    })
+    const pending = []
+    await worker.scheduled({ cron: '0 * * * *' }, env, { waitUntil: (p) => pending.push(Promise.resolve(p)) })
+    await Promise.allSettled(pending)
+    b.backend.restore()
+    eq(state.createdSubscriptions.length, 0, 'T15 email invalide : AUCUN abonnement cree')
+    t(kv.has(taskKey), 'T15 email invalide : tache durable conservee')
+    const kept = JSON.parse(kv.store.get(taskKey) || '{}')
+    t(String(kept.lastError || '').includes('invalid_email'), 'T15 email invalide : raison invalid_email observable')
+  }
+
   console.log(`\nPRO_B2B_RECURRENCE_RELIABILITY_TESTS PASS (${n} assertions)`)
 }
 

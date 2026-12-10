@@ -2954,6 +2954,21 @@ function findFollowupSubscription(subs, payment, planKey, plan) {
   return null;
 }
 __name(findFollowupSubscription, "findFollowupSubscription");
+// Champs INDISPENSABLES des metadata recopiees sur l'abonnement Mollie.
+// Mollie herite ces metadata sur CHAQUE paiement de renouvellement : un
+// abonnement sans `email` valide produit des renouvellements refuses en boucle
+// (`invalid_email`) ALORS QUE le client est debite. On valide donc AVANT de
+// creer l'abonnement, jamais apres.
+function followupMetadataProblems(metadata, planKey) {
+  const problems = [];
+  if (!EMAIL_RE.test(String(metadata?.email || "").trim())) problems.push("invalid_email");
+  if (!String(metadata?.customerId || "")) problems.push("missing_customer_id");
+  if (!String(metadata?.interval || "")) problems.push("missing_interval");
+  const key = String(planKey || metadata?.plan || "");
+  if (!B2B_PLANS[key] && !B2C_SUB_PLANS[key]) problems.push("unknown_plan");
+  return problems;
+}
+__name(followupMetadataProblems, "followupMetadataProblems");
 async function maybeCreateFollowupSubscription(env, apiKey, payment, metadata, host, options = {}) {
   const interval = String(metadata?.interval || "");
   const customerId = String(metadata?.customerId || "");
@@ -2975,6 +2990,13 @@ async function maybeCreateFollowupSubscription(env, apiKey, payment, metadata, h
   const legacyKey = `mol_sub_from_${payment.id}`;
   const marked = String(await kv(env).get(k) || await kv(env).get(legacyKey) || "");
   if (marked) return { created: false, reason: "already", required: true, installed: true, existing: true, subscriptionId: marked };
+  // FAIL-CLOSED : jamais d'abonnement (ni de « remplacement ») avec des
+  // metadata incompletes. La validation couvre TOUS les appelants, y compris
+  // la reprise cron qui reconstruisait auparavant un objet sans `email`.
+  const metadataProblems = followupMetadataProblems(metadata, planKey);
+  if (metadataProblems.length) {
+    return { created: false, reason: `invalid_metadata_${metadataProblems.join("_")}`, required: true, installed: false, retryable: false, metadataProblems };
+  }
   // Cle d'idempotence DETERMINISTE : le meme premier paiement rejoue (timeout,
   // double webhook) ne cree jamais deux abonnements. Hash seulement.
   const idemKey = `sg-followup-${await idempotencyHash(`${customerId}|${planKey}|${payment.id}`)}`;
@@ -3078,16 +3100,35 @@ async function runRecurrenceRetryTasks(env) {
     let installed = false;
     try {
       const payment = await mollieReq("GET", "v2/payments/" + encodeURIComponent(String(task.paymentId || "")), env.MOLLIE_API_KEY);
-      const metadata = { customerId: String(task.customerId || ""), plan: String(task.plan || ""), interval: String(task.interval || "") };
-      const result = await maybeCreateFollowupSubscription(env, env.MOLLIE_API_KEY, payment, metadata, task.host, { maxAttempts: 2 });
-      installed = !!result.installed;
+      // REUTILISER les metadata COMPLETES du paiement source : l'abonnement
+      // Mollie en herite a chaque renouvellement. Les RECONSTRUIRE depuis la
+      // tache (sans `email`) produisait des renouvellements refuses
+      // (`invalid_email`) en boucle, alors que le client continuait d'etre
+      // debite. Aucune adresse email n'est stockee dans la tache.
+      const sourceMetadata = payment && payment.metadata && typeof payment.metadata === "object" && !Array.isArray(payment.metadata) ? payment.metadata : null;
+      const metadataProblems = sourceMetadata
+        ? followupMetadataProblems(sourceMetadata, String(sourceMetadata.plan || task.plan || ""))
+        : ["missing_source_metadata"];
+      if (metadataProblems.length) {
+        // JAMAIS d'abonnement de remplacement silencieux avec des metadata
+        // incompletes : la tache reste durable et porte une erreur observable.
+        task.lastError = `source_metadata_invalid:${metadataProblems.join(",")}`;
+        console.log("[sg] recurrence retry blocked: " + task.lastError + " payment=" + String(task.paymentId || ""));
+      } else {
+        const result = await maybeCreateFollowupSubscription(env, env.MOLLIE_API_KEY, payment, { ...sourceMetadata }, task.host, { maxAttempts: 2 });
+        installed = !!result.installed;
+        if (!installed) task.lastError = String(result.reason || "install_failed");
+      }
     } catch (e) {
       console.log("[sg] recurrence retry failed:", String(e?.message || e).slice(0, 120));
     }
     if (installed) { await kv(env).delete(key); continue; }
     task.attempts = Number(task.attempts || 0) + 1;
     task.nextAt = Date.now() + Math.min(6 * 36e5, 15 * 60 * 1000 * Math.pow(2, task.attempts));
-    if (task.attempts >= 8) await kv(env).delete(key);
+    if (task.attempts >= 8) {
+      console.log("[sg] recurrence retry abandoned: " + String(task.lastError || "unknown") + " payment=" + String(task.paymentId || ""));
+      await kv(env).delete(key);
+    }
     else await kv(env).put(key, JSON.stringify(task), { expirationTtl: 30 * 86400 });
   }
   return { processed };
