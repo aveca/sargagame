@@ -29,6 +29,7 @@ const fs = require('fs')
 const path = require('path')
 const { satelliteConfidence, memoryConfidence } = require('./lib/confidence.cjs')
 const { satelliteFreshness, OPERATIONAL_SLA_MINUTES, SAT_STALE_HOURS } = require('./lib/satellite-freshness.cjs')
+const { banksFreshnessFields, banksUsableForArrival } = require('./lib/banks-freshness.cjs')
 const { extractFirstErddapTimestamp, getErddapGridAge, get1DGridFreshness } = require('./lib/erddap-grid-freshness.cjs')
 const { buildAfaiGridPayload } = require('./lib/afai-grid-payload.cjs')
 const { buildHonestForecast, statusFromAfai: statusFromAfaiForecast, DAYS: FDAYS } = require('./lib/forecast.cjs')
@@ -1209,7 +1210,7 @@ function clipHullToWater(hull, refPoint, isWater) {
 // island/vent/plages menacées résolus par région au lieu du split lat MQ/GP.
 // regionCtx absent → comportement MQ/GP historique strictement inchangé.
 // grids (optionnel) = grilles ERDDAP complètes pour le masque eau/terre.
-async function buildSargassumBanks(gridPoints, dir, wind, marineData, regionCtx = null, grids = null) {
+async function buildSargassumBanks(gridPoints, dir, wind, marineData, regionCtx = null, grids = null, erddapTimestamp = null) {
   if (!gridPoints || gridPoints.length < 3) {
     console.log('  Skipping banks: not enough grid points')
     return
@@ -1312,7 +1313,10 @@ async function buildSargassumBanks(gridPoints, dir, wind, marineData, regionCtx 
   banks2.forEach((b, i) => { b.id = i + 1 }) // re-index
 
   console.log(`  Filtered: ${banks.length} raw → ${banks2.length} significant banks`)
+  // Même contrat d'horodatage que sargassum.json : l'observation satellite est
+  // la référence, updatedAt n'est que l'heure de génération.
   const payload = {
+    ...banksFreshnessFields(erddapTimestamp),
     updatedAt: new Date().toISOString(),
     wind,
     bankCount: banks2.length,
@@ -1452,9 +1456,11 @@ async function runRegionPipeline(region, shared) {
     windForecast = shared.windForecast
     marineData = shared.marineData
     // Bancs fraichement recalcules par la racine (signal d'arrivee du forecast)
+    // — réutilisés seulement si leur âge est vérifiable et frais.
     try {
       const banksData = JSON.parse(fs.readFileSync(path.join(OUT_PUBLIC, 'api', 'copernicus', 'sargassum-banks.json'), 'utf-8'))
-      banks = Array.isArray(banksData.banks) ? banksData.banks : []
+      const usable = banksUsableForArrival(banksData)
+      banks = usable.usable && Array.isArray(banksData.banks) ? banksData.banks : []
     } catch (_) { banks = [] }
   } else {
     const bbox = dataBboxFor(region)
@@ -1466,12 +1472,16 @@ async function runRegionPipeline(region, shared) {
       fetchRegionalWind(center, region.timezone || 'America/Martinique'),
       fetchMarineData(center),
     ])
-    // Bancs du run précédent (max ~3-6h) pour le signal d'arrivée du forecast —
-    // même approche que la racine MQ/GP; recalculés en fin de pipeline région.
+    // Bancs du run précédent pour le signal d'arrivée du forecast — même
+    // approche que la racine MQ/GP, mais réutilisés UNIQUEMENT si leur âge est
+    // vérifiable et frais (un fichier de plusieurs jours annoncerait une
+    // « arrivée » depuis des positions périmées). Recalculés en fin de pipeline.
     try {
       const banksData = JSON.parse(fs.readFileSync(path.join(regionDir, 'sargassum-banks.json'), 'utf-8'))
-      banks = Array.isArray(banksData.banks) ? banksData.banks : []
+      const usable = banksUsableForArrival(banksData)
+      banks = usable.usable && Array.isArray(banksData.banks) ? banksData.banks : []
       if (banks.length) console.log(`  [${region.id}] ${banks.length} bancs du run précédent (signal d'arrivée)`)
+      else if (Array.isArray(banksData.banks) && banksData.banks.length) console.log(`  [${region.id}] bancs précédents ignorés (${usable.reason})`)
     } catch (_) { banks = [] }
   }
 
@@ -1606,7 +1616,7 @@ async function runRegionPipeline(region, shared) {
       'utf-8'
     )
     console.log(`  [${region.id}] grid: ${gridPoints.length} points (AFAI > 0)`)
-    await buildSargassumBanks(gridPoints, regionDir, windForecast, marineData, { id: region.id, beaches }, [grid])
+    await buildSargassumBanks(gridPoints, regionDir, windForecast, marineData, { id: region.id, beaches }, [grid], erddapTimestamp)
   }
 
   const clean = levels.filter(l => l.status === 'clean').length
@@ -1703,13 +1713,17 @@ async function main() {
   ])
 
   // v3: Load previous run's banks for arrival signal (forecast needs them)
-  // Banks are recomputed later in step [5]; previous run's data is max 3h old.
+  // Bancs recalculés plus tard à l'étape [5] ; on ne réutilise ceux du run
+  // précédent QUE si leur âge est vérifiable et frais (contrat d'horodatage).
   let previousBanks = []
   try {
     const banksPath = path.join(dir, 'sargassum-banks.json')
     const banksData = JSON.parse(fs.readFileSync(banksPath, 'utf-8'))
-    if (Array.isArray(banksData.banks)) previousBanks = banksData.banks
-    console.log(`  Loaded ${previousBanks.length} banks from previous run for arrival signal`)
+    const usable = banksUsableForArrival(banksData)
+    if (usable.usable && Array.isArray(banksData.banks)) previousBanks = banksData.banks
+    console.log(usable.usable
+      ? `  Loaded ${previousBanks.length} banks from previous run for arrival signal`
+      : `  Previous banks not used (${usable.reason}) — forecast without arrival signal`)
   } catch (_) {
     console.log(`  No previous banks file (first run or missing) — forecast without arrival signal`)
   }
@@ -1891,7 +1905,7 @@ async function main() {
   // 5. Cluster AFAI grid points into sargassum BANKS + drift predictions
   console.log('')
   console.log('[5/6] Clustering sargassum banks + drift predictions...')
-  await buildSargassumBanks(gridPoints, dir, windForecast, marineData, null, [mqGrid, gpGrid])
+  await buildSargassumBanks(gridPoints, dir, windForecast, marineData, null, [mqGrid, gpGrid], erddapTimestamp)
 
   // History — store RAW satellite values (not accumulated) to prevent compounding
   const changes = updateHistory(dir, rawLevels)
