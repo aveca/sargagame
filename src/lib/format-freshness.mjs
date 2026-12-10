@@ -102,6 +102,38 @@ export function lcDetailFreshnessLabel(sargData, lang = 'fr', now = Date.now()) 
 }
 
 /**
+ * État DATÉ explicite (12 h ≤ âge < 36 h) — continuité d'information plage.
+ *
+ * L'observation n'est plus courante, mais elle reste une mesure RÉELLE : ce
+ * helper expose de quoi l'afficher SANS jamais la présenter comme actuelle
+ * (date UTC de la mesure, âge, libellé de statut neutre). Il ne renvoie
+ * JAMAIS un état courant : les fenêtres existantes restent la seule autorité
+ * (<12 h = décision courante ; >=36 h = stale public ; 12 h/36 h/900 min/
+ * 2160 min inchangés). Source non live, payload stale ou horodatage
+ * absent/invalide/futur → null (fail closed, aucun état daté inventé).
+ */
+export function datedObservationView(sargData, lang = 'fr', now = Date.now()) {
+  if (!sargData || typeof sargData !== 'object') return null;
+  if (sargData.source !== 'erddap-live' || sargData.stale === true) return null;
+  const raw = sargData.erddapTimestamp;
+  const timestamp = typeof raw === 'number' ? raw : Date.parse(String(raw ?? ''));
+  if (!Number.isFinite(timestamp) || timestamp <= 0 || !Number.isFinite(now)) return null;
+  const ageHours = (now - timestamp) / 3_600_000;
+  if (!(ageHours >= 12 && ageHours < 36)) return null;
+  // Heures pleines dans la fenêtre 12–36 h : plus précis que le formatage
+  // jours partagé (« il y a 1 j » à 30 h), sans toucher aux autres surfaces.
+  const hours = Math.floor(ageHours);
+  const ageLabel = lang === 'en' ? `${hours}h ago` : lang === 'es' ? `hace ${hours} h` : `il y a ${hours} h`;
+  return {
+    timestamp,
+    ageHours,
+    dateLabel: formatObservationTimestamp(timestamp, lang),
+    ageLabel,
+    statusLabel: satelliteFreshnessStatus({ erddapTimestamp: timestamp }, lang, now),
+  };
+}
+
+/**
  * Format the age of the last verified data update for the map header.
  * It deliberately returns complete localized copy; it never invents a timestamp.
  */
