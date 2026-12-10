@@ -11,6 +11,7 @@ import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { getCanonicalSlug, beachPageUrl } from "./lib/slug-resolver.js"
 import { legalHref, legalLinks } from "./lib/legal-links.js"
 import { formatObservationTimestamp, isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours, satelliteFreshnessStatus, satelliteVerdictFreshness } from "./lib/format-freshness.mjs"
+import { VALUE_MOMENT_DELAY_MS, VALUE_MOMENT_SHOWN_KEY, VALUE_MOMENT_SOURCE, VALUE_MOMENT_TEST, VALUE_MOMENT_VARIANTS, VALUE_MOMENT_WEIGHTS, decideValueMomentTrigger, shouldSuppressStaleOffer, valueMomentOverride } from "./lib/paywall-value-moment.mjs"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // ⚠️ NE PAS réimporter PassOffer ici : l'import était MORT (aucun `<PassOffer` dans
@@ -2021,6 +2022,13 @@ const AB_FREEZE_MAP = {
   // sans que personne ne le sache. Sans entrée, un futur tirage retombe sur
   // variants[0] (control) = défaut SÛR. Verrouillé par le test dormant.
   "pass_copy": null,          // PassOffer CTA/transparency copy — 85% benefit / 15% control
+  // SARG-CRO-PAYWALL-TRIGGER-20261210-01 : déclencheur de l'offre. `null` = test
+  // ACTIF ; les poids [.9,.1] du tirage donnent 10 % de variante « value » (offre
+  // au moment de valeur de la fiche) et 90 % de control (bandeau stale carte,
+  // comportement actuel). Rollback : ?pwmoment=0. Toute mesure = événements
+  // EXISTANTS (sg_pass_offer_view → sg_pass_cta) + attribution ab_pw_value_moment
+  // ajoutée par track().
+  "pw_value_moment": null,
 
   // TOUT LE RESTE → gelé sur control (index 0) sauf si promu (variante dominante)
   "dataviz": "control",
@@ -11823,6 +11831,21 @@ export default function App(){
   // Ancien coachmark désactivé : remplacé par ArenaOnboarding (flow 3 étapes plein cadre).
   const[showOnboarding,setShowOnboarding]=useState(false)
   const[showPremium,setShowPremium]=useState(false)
+  // SARG-CRO-PAYWALL-TRIGGER-20261210-01 : A/B du DÉCLENCHEUR de l'offre.
+  // control = comportement actuel (bandeau stale de la carte) ; value = l'offre
+  // est proposée 2 s après l'ouverture d'une fiche (verdict affiché : courant,
+  // daté ou « à vérifier »), une fois par session, puis le bandeau stale est
+  // supprimé. ?pwmoment=0/1 force le bras.
+  const valueMomentVariant=useMemo(()=>{
+    try{
+      const forced=valueMomentOverride(window.location.search)
+      if(forced)return forced
+      return abVariant(VALUE_MOMENT_TEST,VALUE_MOMENT_VARIANTS,VALUE_MOMENT_WEIGHTS)
+    }catch(_){return "control"}
+  },[])
+  const[valueMomentShown,setValueMomentShown]=useState(false)
+  const valueMomentAlreadyShown=useMemo(()=>{try{return sessionStorage.getItem(VALUE_MOMENT_SHOWN_KEY)==="1"}catch(_){return false}},[])
+  const valueMomentPaywallSeen=useRef(false)
   // Parcours « Trouve ta plage » (TrouvePlage) ouvert IN-APP depuis le CTA primaire de la carte —
   // plus besoin du deep-link ?recommend=1 (conservé pour rétro-compatibilité des liens sortants).
   const[showRecommend,setShowRecommend]=useState(RECOMMEND_MODE)
@@ -13919,6 +13942,40 @@ export default function App(){
     return()=>{document.removeEventListener("sg_open_paywall",handler)}
   },[openPremium])
 
+  // ── SARG-CRO-PAYWALL-TRIGGER-20261210-01 : offre au MOMENT DE VALEUR ──────
+  // Mesure 2026-12-10 : 98,5 % des expositions paywall = bandeau stale carte
+  // (978/993), pas une intention ; une session paywall pèse ~9-11× plus qu'une
+  // session fiche en checkout. Variante `value` : fiche ouverte (verdict affiché)
+  // → l'offre EXISTANTE s'ouvre après VALUE_MOMENT_DELAY_MS, une fois par session.
+  // Control : rien ne change. Porte de secours : si la variante ne peut pas
+  // s'afficher (pas de fiche, paywall déjà vu, déjà montrée), le bandeau stale
+  // reste. Aucun prix/offre/checkout/paiement touché, fermeture du paywall
+  // inchangée, aucun événement nouveau.
+  useEffect(()=>{
+    const beach=comicBeach||selectedBeach
+    // Aperçu partenaire B2B (/pro/espace/) : jamais d'offre B2C par-dessus la démo.
+    if(previewBeachObj)return
+    if(showPremium){ if(beach)valueMomentPaywallSeen.current=true; return }
+    const decision=decideValueMomentTrigger({
+      variant:valueMomentVariant,
+      isPremium,
+      ficheOpen:!!(beach&&beach.id),
+      alreadyShown:valueMomentShown||valueMomentAlreadyShown||valueMomentPaywallSeen.current,
+      paywallOpen:showPremium,
+    })
+    if(!decision.arm)return
+    const timer=setTimeout(()=>{
+      // Le détail comic est z1200, AU-DESSUS du paywall (z1100) : on le ferme
+      // AVANT d'ouvrir l'offre, comme son CTA onPremium existant. La fiche data
+      // (z1050) reste dessous, le paywall s'y superpose.
+      if(comicBeach)setComicBeach(null)
+      setValueMomentShown(true)
+      try{sessionStorage.setItem(VALUE_MOMENT_SHOWN_KEY,"1")}catch(_){}
+      openPremium(VALUE_MOMENT_SOURCE)
+    },VALUE_MOMENT_DELAY_MS)
+    return()=>clearTimeout(timer)
+  },[valueMomentVariant,valueMomentShown,valueMomentAlreadyShown,comicBeach,selectedBeach,showPremium,isPremium,openPremium,previewBeachObj])
+
   // ════════ MENU CLIC-DROIT « LE VEILLEUR » (desktop souris) ════════════════════
   // Le clic droit sur la SCÈNE/CARTE montrait le menu navigateur = cul-de-sac hors-
   // univers. On le remplace par une bulle comic qui route l'INTENTION vers notre contenu
@@ -15244,6 +15301,7 @@ export default function App(){
                 <LazyWorldMapView {...mapChromeProps}
                   beaches={allBeaches} island={island} updatedAt={sargData?.updatedAt}
                   erddapTimestamp={sargData?.erddapTimestamp} source={sargData?.source}
+                  staleOfferSuppressed={shouldSuppressStaleOffer({variant:valueMomentVariant,valueMomentShown})}
                   lang={lang} onOpenBeach={onMapBeach} onPremium={openPremium}
                   rootMode={navWorld} track={track} initialZone={initialZone} warm={mapWarm==="warm"} dataReady={dataReady}
                   arrivals={mapArrivals}

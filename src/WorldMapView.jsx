@@ -216,6 +216,7 @@ const MQ_RELIEF = [[14.79,-61.10,24],[14.74,-61.10,18],[14.70,-61.07,20],[14.52,
 
 export default function WorldMapView({
   beaches, island, updatedAt, erddapTimestamp, source, lang, onOpenBeach, onPremium, onClose, rootMode, track, initialZone, warm, onCaptureEmail, arrivals, topInset=0, onOpenPro, isPremium=false, forecastByBeach=null, onShare=null, seasonOutlook=null,
+  staleOfferSuppressed=false,
   onAccess=null, onEnableNotif=null, alertsOn=null, dataReady=true, previewBeach=null,
   onFind=null,
   // SARG-8H-H6 : contrôles migrés du Header (invisible sous cette racine z1020).
@@ -304,7 +305,10 @@ export default function WorldMapView({
   // rendent ce même composant partagé. Quand wmDecisionAvailable=false (observation
   // stale ou inconnue), aucun verdict/prévision n'est publié et un non-Premium voit
   // une entrée vers l'offre EXISTANTE via onPremium. Rollback : ?wmstaleoffer=0.
-  const staleOfferOff = (()=>{try{return /[?&]wmstaleoffer=0/.test(window.location.search)}catch(_){return false}})()
+  // SARG-CRO-PAYWALL-TRIGGER-20261210-01 : en variante value, le bandeau stale
+  // est supprimé APRÈS que l'offre du moment de valeur a réellement été montrée
+  // (sinon il reste la porte de secours). ?wmstaleoffer=0 le coupe toujours.
+  const staleOfferOff = staleOfferSuppressed===true || (()=>{try{return /[?&]wmstaleoffer=0/.test(window.location.search)}catch(_){return false}})()
   // Lisibilité labels carte (grief fondateur 2026-07-02) : le nom blanc + le statut sont posés
   // sur le fond carte (vert/violet/orange) avec un simple glow d'ombre → lavés sur les zones
   // claires. Scrim sombre translucide DERRIÈRE le texte = contraste garanti quelle que soit la
