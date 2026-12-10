@@ -1889,11 +1889,17 @@ async function handleMollie(request, env) {
       // « John+Pass@Example.com » ne retrouvait pas son acces. L'email doit
       // aussi etre ENCODE dans le filtre PostgREST (un `+` brut devient un
       // espace cote serveur).
-      const email = String(body.email || "").trim().toLowerCase();
+      const rawEmail = String(body.email || "").trim();
+      const email = rawEmail.toLowerCase();
       if (!email || !email.includes("@")) return new Response(JSON.stringify({ error: "Missing email" }), { status: 400, headers: h });
       // P0.118 §7 — `user_id` n'est pas une colonne de public.payment_grants :
       // il est lu dans metadata (jsonb), ou create_payment l'a depose.
-      const rows = await supa(env, "payment_grants", "GET", null, `?select=pass,expires_at,payment_id,metadata&type=eq.b2c_pass&email=eq.${encodeURIComponent(email)}&expires_at=gt.now()&order=expires_at.desc&limit=1`);
+      const lookup = (addr) => supa(env, "payment_grants", "GET", null, `?select=pass,expires_at,payment_id,metadata&type=eq.b2c_pass&email=eq.${encodeURIComponent(addr)}&expires_at=gt.now()&order=expires_at.desc&limit=1`);
+      let rows = await lookup(email);
+      // Grants historiques eventuellement ecrits avec une casse mixte : on
+      // retente l'adresse EXACTE telle que saisie (jamais une seconde famille
+      // de droits, seulement la meme ligne autrement cassee).
+      if ((!rows || !rows.length) && rawEmail && rawEmail !== email) rows = await lookup(rawEmail);
       if (!rows?.length) return new Response(JSON.stringify({ active: false, reason: "no_pass_grant" }), { headers: h });
       const passEnd = new Date(rows[0].expires_at).getTime();
       if (!passEnd || passEnd <= Date.now()) return new Response(JSON.stringify({ active: false, reason: "no_pass_grant" }), { headers: h });

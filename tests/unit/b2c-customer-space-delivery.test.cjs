@@ -325,6 +325,14 @@ async function main() {
       email: 'john+pass@example.com',
       expires_at: '2099-01-01T00:00:00.000Z',
       metadata: {},
+    }, {
+      // Grant historique a casse mixte (ecrit avant la normalisation).
+      payment_id: 'tr_seed_lookup_2',
+      type: 'b2c_pass',
+      pass: 'p30',
+      email: 'Legacy.User@Example.com',
+      expires_at: '2099-01-01T00:00:00.000Z',
+      metadata: {},
     }]
     const state = { grants: seeded }
     const { backend } = buildBackend(state)
@@ -337,6 +345,10 @@ async function main() {
 
     const miss = await callMollie(worker, env, { action: 'verify_subscription', email: 'inconnu@example.com' })
     eq(miss.json && miss.json.active, false, 'T7 email inconnu : pas d acces invente')
+
+    const legacy = await callMollie(worker, env, { action: 'verify_subscription', email: 'Legacy.User@Example.com' })
+    eq(legacy.json && legacy.json.active, true, 'T7 grant historique a casse mixte : retrouve a l identique')
+    eq(legacy.json && legacy.json.pass, 'p30', 'T7 le pass historique retourne est le bon')
 
     backend.restore()
   }
