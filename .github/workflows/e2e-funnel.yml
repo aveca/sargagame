@@ -27,7 +27,10 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npm run build
-      - name: Install Playwright Chromium
-        run: npx playwright install chromium
+      - name: Install Playwright WebKit
+        # playwright.config.ts projette devices['iPhone 12'] → defaultBrowserType
+        # 'webkit' (le nom de projet « mobile-chromium » n'est qu'un libellé).
+        # Installer Chromium seul faisait échouer le lancement en CI.
+        run: npx playwright install --with-deps webkit
       - name: Run critical funnel E2E specs (no real payment)
         run: npx playwright test tests/e2e/funnel-payment.spec.ts tests/e2e/fiche-nearby-row.spec.ts --reporter=line
