@@ -1292,7 +1292,11 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
           } catch (e) { console.warn('   ⚠ landing B2B FR:', e.message) }
 
           const sitemapMQ = buildSitemap('sargasses-martinique.com', false)
-          const sitemapGP = buildSitemap('sargasses-guadeloupe.com', true)
+          // Sitemap == canonical : sur GP, les pages EN/ES génériques sont
+          // consolidées vers MQ par prepare-ftp (GENERIC_INTL) → ne pas les
+          // annoncer dans le sitemap GP (source unique du Set : scripts/lib/generic-intl-pages.cjs).
+          const sitemapGP = _require('./scripts/lib/generic-intl-pages.cjs')
+            .filterForeignCanonicalEntries(buildSitemap('sargasses-guadeloupe.com', true), 'gp')
           writeFileSync(resolve(outDir, 'sitemap-martinique.xml'), sitemapMQ)
           writeFileSync(resolve(outDir, 'sitemap-guadeloupe.xml'), sitemapGP)
           console.log('   → Sitemaps générés avec lastmod:', today)
