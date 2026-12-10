@@ -255,8 +255,19 @@ try {
       const label = svg?.getAttribute("aria-label") || "";
       return /aucun verdict actuel disponible|no current verdict is available|no hay veredicto actual disponible/i.test(label);
     }, null, { timeout: 15000 });
-    assert.equal(await map.page.locator(".sg-maplabel").count(), 0,
+    assert.equal(await map.page.locator('.sg-maplabel:not([data-dated="1"])').count(), 0,
       "a 16h observation must not render beach labels carrying current decisions");
+    // Depuis la décision fondateur 2026-12-10, un état DATÉ (12–36 h) est affiché
+    // en continu : il ne doit jamais porter un mot de verdict courant, seulement
+    // l'âge de la mesure (le pin daté est estompé/pointillé, cf. WorldMapView).
+    const datedLabels = await map.page.locator('.sg-maplabel[data-dated="1"]').evaluateAll(
+      (nodes) => nodes.map((node) => (node.textContent || "").replace(/\s+/g, " ").trim()));
+    for (const text of datedLabels) {
+      assert.match(text, /il y a \d+ h|hace \d+ h|\d+h ago/i,
+        "a dated beach label must show the age of the last reading");
+      assert.doesNotMatch(text, /\bGO\b|ATTENTION|ÉVITER|AVOID|EVITAR/i,
+        "a dated beach label must never carry a current verdict word");
+    }
     assert.match(await map.page.locator('svg[data-sg-live="1"]').getAttribute("aria-label"),
       /aucun verdict actuel disponible|no current verdict is available|no hay veredicto actual disponible/i,
       "the map must explicitly announce that current beach verdicts are unavailable");

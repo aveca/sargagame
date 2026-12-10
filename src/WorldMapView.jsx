@@ -12,7 +12,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallba
 import { createPortal } from "react-dom"
 import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { worldMapFreshness } from "./lib/world-map-freshness.mjs"
-import { formatObservationTimestamp } from "./lib/format-freshness.mjs"
+import { datedObservationView, formatObservationTimestamp } from "./lib/format-freshness.mjs"
 import { summarizeBeachStatuses } from "./lib/map-day-summary.mjs"
 import "./WorldMapView.css"
 
@@ -224,6 +224,14 @@ export default function WorldMapView({
   // Fraîcheur satellite (mission #39) : prédicats partagés 12h/36h sur l'observation erddap —
   // plus de prédicat local divergent ; âge affiché = observation satellite uniquement.
   const [wmDecisionAvailable, wmSatColor, wmSatLbl, wmSatAge, wmFreshDelay] = worldMapFreshness(source, erddapTimestamp, lang);
+  // État DATÉ (12–36 h) : la mesure n'est plus courante mais reste réelle. On
+  // garde l'information plage (nom + DERNIER état observé + âge), toujours datée
+  // et jamais présentée comme actuelle. >=36 h / inconnu → null (masquage
+  // historique inchangé : aucun état daté n'est inventé). Rollback : ?datedobs=0.
+  const datedObsOff = (()=>{try{return /[?&]datedobs=0/.test(window.location.search)}catch(_){return false}})();
+  const wmDated = datedObsOff ? null : datedObservationView({ source, erddapTimestamp }, lang);
+  // Scalaire pour les deps de useMemo : wmDated est un objet recréé à chaque rendu.
+  const wmDatedActive = wmDated != null;
   const [, setMapFreshnessTick] = useState(false);
   useEffect(()=>{if(wmFreshDelay!=null){const timer=setTimeout(()=>setMapFreshnessTick(tick=>!tick),wmFreshDelay);return()=>clearTimeout(timer)}},[wmFreshDelay]);
   // V2 est reversible sans redeploy: le holdout conserve la surface historique.
@@ -511,7 +519,10 @@ export default function WorldMapView({
         const[vx,vy]=toVB(b.lat,b.lng)
         const entry=wmDecisionAvailable&&forecastByBeach&&forecastByBeach[b.id]
         const fc=entry&&entry.d // série jour-par-jour [{st,c,date}]
-        const currentStatus=wmDecisionAvailable&&b.status||null
+        // Décision courante (<12 h) OU dernier état DATÉ (12–36 h, wmDated) : le
+        // second n'est jamais un verdict actuel (label = âge, pin daté).
+        const datedStatus=!wmDecisionAvailable&&wmDatedActive
+        const currentStatus=(wmDecisionAvailable||datedStatus)&&b.status||null
         const days=[currentStatus]
         const conf=[null]
         // PERSISTANCE (décision fondateur 2026-06-30) : un jour sans prévision NE reste
@@ -541,7 +552,7 @@ export default function WorldMapView({
           firstHit,
         }
       })
-  },[beaches,island,toVB,forecastByBeach,wmDecisionAvailable])
+  },[beaches,island,toVB,forecastByBeach,wmDecisionAvailable,wmDatedActive])
 
   // Retire le tooltip si le modèle cesse de pouvoir justifier une décision.
   useLayoutEffect(()=>{if(!wmDecisionAvailable)setSelected(null)},[wmDecisionAvailable])
@@ -1570,16 +1581,23 @@ export default function WorldMapView({
             // hit-zone élargie, pas de label. Tap → ouvre la fiche (funnel préservé).
             if(pinTier[b.id]==="dot"&&!isSel){
               const dotCol=st==="clean"?"#22C55E":st==="moderate"?"#B87A00":st==="avoid"?"#E8522A":"#9aa0a8"
+              // Daté (12–36 h) : anneau pointillé autour du point = dernier état observé,
+              // jamais confondu avec un verdict courant.
+              const datedDot=!wmDecisionAvailable&&st!=null
               return(
                 <g key={b.id} transform={`translate(${b.vx.toFixed(1)} ${b.vy.toFixed(1)})`} style={{cursor:"pointer"}}
                   onClick={e=>{ e.stopPropagation(); selectBeach(b); if(onOpenBeach){ try{track&&track("sg_beach_open",{from:"map_dot"})}catch(_){}; onOpenBeach(b) } }}>
                   <circle r={mapPinHitOff?"8":"12"} fill="transparent"/>
                   <circle r="3.2" fill={dotCol} stroke={INK} strokeWidth="1"/>
+                  {datedDot&&<circle r="5.6" fill="none" stroke={dotCol} strokeWidth="1.2" strokeDasharray="1.8 1.6"/>}
                 </g>
               )
             }
             const fill=st==="clean"?"url(#wmPinClean)":st==="moderate"?"url(#wmPinMod)":st==="avoid"?"url(#wmPinAvoid)":"#9aa0a8"
             const s=isSel?1.18:1
+            // Daté (12–36 h) : le pin garde la teinte du DERNIER état observé mais
+            // se lit comme historique (estompé + contour pointillé + horloge).
+            const dated=!wmDecisionAvailable&&st!=null
             return(
               <g key={b.id}
                 transform={`translate(${b.vx.toFixed(1)} ${b.vy.toFixed(1)})`}
@@ -1600,7 +1618,7 @@ export default function WorldMapView({
                     Groupe SANS attribut transform (le CSS transform écraserait le placement) :
                     le pin sort de dessous le faisceau, léger overshoot comic puis se pose.
                     Quand mapScan est faux : ni classe ni style → rendu historique identique. */}
-                <g className={mapScan?"wmPinPop":undefined}
+                <g className={mapScan?"wmPinPop":undefined} opacity={dated?.62:1}
                    style={mapScan?{animation:`wmPinPop .52s cubic-bezier(.34,1.56,.64,1) ${pinPopDelay(b.id)}s both`}:undefined}>
                 {/* Soft pulsing glow behind alert/moderate markers */}
                 {(st==="avoid"||st==="moderate")&&<circle r="18" cy="-9" fill={st==="avoid"?"#E8522A":"#B87A00"} opacity=".12" className="pulseAnim" style={{transformBox:"fill-box",transformOrigin:"center"}}/>}
@@ -1642,12 +1660,21 @@ export default function WorldMapView({
                   // la semaine propre complète. On ne marque QUE ce qui mérite l'attention (bascule).
                   return null
                 })()}
+                {/* Horloge datée : ce pin est le DERNIER état observé (12–36 h),
+                    pas un verdict actuel — jamais de mot « aujourd'hui ». */}
+                {dated&&(
+                  <g transform="translate(0 -31)" aria-hidden="true">
+                    <circle r="6" fill="#fdf6e3" stroke={INK} strokeWidth="1.4"/>
+                    <path d="M0 -3.2 V0 L2.1 1.5" fill="none" stroke={INK} strokeWidth="1.2" strokeLinecap="round"/>
+                  </g>
+                )}
                 {/* ombre au sol */}
                 <ellipse cx="0" cy="1" rx={5*s} ry={2*s} fill="#062033" opacity=".4"/>
                 {/* corps teardrop : pointe en bas (cy=0), bulbe au-dessus */}
                 <g transform={`scale(${s})`} style={{transition:"transform .16s cubic-bezier(.34,1.56,.64,1)"}}>
                   <path d="M0 0 C-5.4 -7 -8 -10.4 -8 -14.4 A8 8 0 1 1 8 -14.4 C8 -10.4 5.4 -7 0 0 Z"
-                    fill={fill} stroke={INK} strokeWidth="1.6" strokeLinejoin="round"/>
+                    fill={fill} stroke={INK} strokeWidth="1.6" strokeLinejoin="round"
+                    strokeDasharray={dated?"2.6 1.8":undefined}/>
                   {/* reflet lumineux (volume comic) */}
                   <ellipse cx="-2.6" cy="-17" rx="2.4" ry="3.2" fill="#fff" opacity=".5"/>
                   {/* score visible quand sélectionné, sinon trou blanc */}
@@ -1736,6 +1763,9 @@ export default function WorldMapView({
           const st=b.days[day]
           const col=STATUS_C[st]||"#888"
           const li=lang==="en"?1:lang==="es"?2:0
+          // Daté (12–36 h) : le libellé porte l'ÂGE de la mesure, jamais le mot de
+          // verdict (« GO »/« ÉVITER ») qui se lirait comme une recommandation actuelle.
+          const dated=!wmDecisionAvailable&&st!=null
           const openB=e=>{ e.stopPropagation(); selectBeach(b); if(onOpenBeach){ try{track&&track("sg_beach_open",{from:"map_label"})}catch(_){}; onOpenBeach(b) } }
           return(
             <div key={b.id}
@@ -1743,9 +1773,10 @@ export default function WorldMapView({
               data-vx={b.vx}
               data-vy={b.vy}
               data-status={st}
+              data-dated={dated?"1":"0"}
               data-sel={selected?.id===b.id?"1":"0"}
               data-vmui="1"
-              {...(!mapLabelTapOff?{role:"button",tabIndex:0,"aria-label":b.name,onClick:openB,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openB(e)}}}:{})}
+              {...(!mapLabelTapOff?{role:"button",tabIndex:0,"aria-label":dated?`${b.name} · ${wmDated.ageLabel}`:b.name,onClick:openB,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openB(e)}}}:{})}
               style={{
                 position:"absolute",left:0,top:0,
                 // Naît MASQUÉ : declutter() révèle (visibility='visible') le seul
@@ -1773,10 +1804,10 @@ export default function WorldMapView({
                 font:"800 clamp(11px,2.9vw,12px)/1 'Bricolage Grotesque',system-ui,sans-serif",
                 letterSpacing:".05em",
                 textTransform:"uppercase",
-                color:col,
+                color:dated?"#fdf6e3":col,
                 marginTop:2,
                 textShadow:`1px 1px 0 ${INK},0 0 4px ${INK}`,
-              }}>{STATUS_LBL[st]?.[li]}</div>
+              }}>{dated?wmDated.ageLabel:STATUS_LBL[st]?.[li]}</div>
               </div>
             </div>
           )

@@ -21,7 +21,7 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback} from "react"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { beachPageUrl } from "./lib/slug-resolver.js"
-import { chasseMapCtaSummary, isSatelliteFresh12h, isSatelliteStale36h, lcDetailFreshnessLabel, lcLastObservationLabel, lcOfferCtaCopy, satelliteAgeHours } from "./lib/format-freshness.mjs"
+import { chasseMapCtaSummary, datedObservationView, isSatelliteFresh12h, isSatelliteStale36h, lcDetailFreshnessLabel, lcLastObservationLabel, lcOfferCtaCopy, satelliteAgeHours } from "./lib/format-freshness.mjs"
 import { resolveBeachPhoto } from "./lib/beach-photo.js"
 
 /* ---- persistance locale (série + collection) ---- */
@@ -587,6 +587,30 @@ function SeasonRepere({beach,sargData,lang,followed,onFollow,track}){
 export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool=[],track,sargData,isPremium=false,favorites=[],onToggleFav,ReportComp,HeroVideoComp,communityReports={}}){
   const v2Enabled=(()=>{try{return !/[?&]sguxv2=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()
   const satelliteDecisionCurrent=sargData?.source==="erddap-live"&&sargData?.stale===false&&isSatelliteFresh12h(sargData)&&["clean","moderate","avoid"].includes(beach?.status)
+  /* Continuité d'information plage (décision fondateur 2026-12-10) : entre 12 et
+     36 h, l'observation n'est plus courante mais reste une mesure réelle. On
+     affiche un état DATÉ explicite (date UTC, âge, confiance, dernier état
+     observé, indice) au lieu de tout masquer — jamais un verdict actuel, jamais
+     un score non daté. >=36 h / inconnu → null : le contrat stale existant
+     (seuil 2160 min) reste inchangé, aucun seuil modifié ici. */
+  const datedObsOff=useMemo(()=>{try{return /[?&]datedobs=0/.test(window.location.search)}catch(_){return false}},[])
+  const dated=useMemo(()=>datedObsOff?null:datedObservationView(sargData,lang),[datedObsOff,sargData,lang])
+  const datedLevel=useMemo(()=>{
+    if(!dated||!sargData)return null
+    const levels=Array.isArray(sargData.levels)?sargData.levels:[]
+    const sid=SARG_BY_BEACH[beach?.id]
+    return levels.find(l=>l&&(l.id===beach?.id||(sid&&l.id===sid)))||null
+  },[dated,sargData,beach?.id])
+  /* Alternatives en état daté : mêmes plages voisines, mêmes chiffres réels,
+     chapeau daté (aucune recommandation « où aller plutôt » tant que la mesure
+     n'est pas courante). Navigation identique onRelated. */
+  const datedRel=useMemo(()=>{
+    if(!dated)return []
+    return (pool||[]).filter(b=>b&&b.id&&b.id!==beach?.id&&["clean","moderate","avoid"].includes(b.status)&&b.score!=null)
+      .sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,3)
+  },[dated,pool,beach?.id])
+  // Fail closed : un statut hors contrat n'est jamais maquillé en « Propre ».
+  const datedStatusObj=["clean","moderate","avoid"].includes(beach?.status)?vof(beach.status):null
   /* BUG-2026-015 — l'OFFRE commerciale est découplée de la FRAÎCHEUR satellite :
      le CTA d'achat reste disponible même quand le verdict est suspendu, avec un
      libellé honnête (pas de promesse de prévision quand la prévision est en pause). */
@@ -731,8 +755,52 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
             <span className="lc-hp"><span className={`lc-hpfill s-${v.st}`} style={{width:(sc||0)+"%"}}/></span>
           </div>
         ) : (
-          <div className="lc-detail-score-paused" data-testid="lc-detail-score-paused" role="status" style={{margin:"8px 0 14px",padding:"10px 12px",borderRadius:12,background:"#f3f1f7",fontSize:13,fontWeight:700}}>
-            {_t({fr:"Score masqué : observation non validée.",en:"Score hidden: observation not validated.",es:"Puntuación oculta: observación no validada."})}
+          <div className="lc-detail-score-paused" data-testid="lc-detail-score-paused" role="status" style={{margin:"8px 0 14px",padding:"12px 13px",borderRadius:12,background:"#f3f1f7",fontSize:13,fontWeight:700,lineHeight:1.45}}>
+            {dated ? (
+              /* État DATÉ : la dernière mesure reste citée avec sa date, son âge,
+                 sa confiance et le dernier état observé. Aucun mot « actuel /
+                 aujourd'hui / en direct » : c'est un historique explicite. */
+              <div data-testid="lc-detail-dated" style={{display:"flex",flexDirection:"column",gap:5}}>
+                <span style={{fontSize:11,fontWeight:800,letterSpacing:".04em",textTransform:"uppercase",color:"#5b5566"}}>
+                  {_t({fr:"Dernière mesure satellite",en:"Last satellite reading",es:"Última medición satelital"})} · {dated.dateLabel}
+                </span>
+                <span>
+                  {dated.ageLabel}
+                  {datedLevel&&typeof datedLevel.confidence==="number" ? ` · ${_t({fr:"confiance",en:"confidence",es:"confianza"})} ${datedLevel.confidence} %` : ""}
+                </span>
+                <span>
+                  {beach?._communityOverride
+                    ? _t({fr:`Signalement terrain récent : ${datedStatusObj?_t(datedStatusObj):"non validé"} (il prime sur la mesure satellite)`,en:`Recent on-site report: ${datedStatusObj?_t(datedStatusObj):"not validated"} (it overrides the satellite reading)`,es:`Reporte reciente en playa: ${datedStatusObj?_t(datedStatusObj):"no validado"} (prevalece sobre la medición satelital)`})
+                    : datedStatusObj
+                    ? _t({fr:`Dernier état observé : ${_t(datedStatusObj)}`,en:`Last observed state: ${_t(datedStatusObj)}`,es:`Último estado observado: ${_t(datedStatusObj)}`})
+                    : _t({fr:"Dernier état observé : non validé",en:"Last observed state: not validated",es:"Último estado observado: no validado"})}
+                  {beach?.score!=null ? ` · ${_t({fr:"indice observé",en:"observed score",es:"índice observado"})} ${Math.round(beach.score)}/100` : ""}
+                </span>
+                {(beach?._satBlind||beach?._src==="interpolated")&&(
+                  <span style={{fontWeight:600,fontSize:12}}>{_t({fr:"Estimé depuis les pixels marins voisins : pas une lecture directe du rivage.",en:"Estimated from neighbouring sea pixels: not a direct shoreline reading.",es:"Estimado desde píxeles marinos vecinos: no es una lectura directa de la orilla."})}</span>
+                )}
+                <span style={{fontWeight:800,fontSize:11.5,textTransform:"uppercase",letterSpacing:".03em",color:"#5b5566"}}>
+                  {_t({fr:"Information historique · pas une recommandation",en:"Historical information · not a recommendation",es:"Información histórica · no es una recomendación"})}
+                </span>
+              </div>
+            ) : _t({fr:"Score masqué : observation non validée.",en:"Score hidden: observation not validated.",es:"Puntuación oculta: observación no validada."})}
+          </div>
+        )}
+        {dated&&datedRel.length>0&&(
+          <div className="lc-nearby-row" data-testid="lc-nearby-row-dated">
+            <span className="lc-nr-cap">{_t({fr:"À côté · même mesure",en:"Nearby · same reading",es:"Cerca · misma medición"})} · {dated.dateLabel}</span>
+            <div className="lc-nr-chips">
+              {datedRel.map((b,i)=>{const bv=vof(b.status)
+                return(
+                  <button type="button" key={b.id} className={"lc-nr-chip s-"+bv.st}
+                    aria-label={b.name+" · "+_t(bv)+(b.score!=null?" · "+Math.round(b.score)+"/100":"")+" · "+_t({fr:"mesure datée",en:"dated reading",es:"medición fechada"})}
+                    onClick={()=>{ if(track)try{track("sg_chasse_nearby_pick",{from:beach.id,to:b.id,rank:i,kind:"dated"})}catch(_){}; onRelated&&onRelated(b) }}>
+                    <span className="lc-nr-dot" aria-hidden="true"/>
+                    <span className="lc-nr-name">{b.name}</span>
+                    {b.score!=null&&<b className="lc-nr-score">{Math.round(b.score)}</b>}
+                  </button>
+              )})}
+            </div>
           </div>
         )}
         <div className="lc-detail-facts">

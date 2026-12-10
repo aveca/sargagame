@@ -109,7 +109,13 @@ async function main() {
   t(/const friseOn = mapPremium && !mapFriseOff/.test(wm), 'frise et claims de prévision masqués si la source ne permet pas de décision')
   t(/if\(!wmDecisionAvailable\|\|!toVB\|\|!afaiGrid/.test(wm), 'couche AFAI masquée lorsque la source est stale/inconnue')
   t(wm.includes('const mapPremium = !!isPremium && !mapForecastOff && wmDecisionAvailable') && wm.includes('if(mapDecideOff||!selected) return null'), 'prévisions et plan B bloqués lorsque la source ne permet pas de décision')
-  t(wm.includes('const currentStatus=wmDecisionAvailable&&b.status||null') && wm.includes('status:currentStatus') && wm.includes('...(!wmDecisionAvailable?{score:null,afai:null}:{})'), 'objet plage transmis à la fiche est assaini en mode stale')
+  // Continuité DATÉE (décision fondateur 2026-12-10) : en 12–36 h le dernier
+  // état observé reste affiché (daté), mais le score et l'AFAI ne le sont
+  // jamais ; >=36 h / inconnu, le masquage historique reste entier.
+  t(wm.includes('const datedStatus=!wmDecisionAvailable&&wmDatedActive') && wm.includes('const currentStatus=(wmDecisionAvailable||datedStatus)&&b.status||null') && wm.includes('status:currentStatus') && wm.includes('...(!wmDecisionAvailable?{score:null,afai:null}:{})'), 'objet plage : décision <12h, sinon dernier état DATÉ 12–36h uniquement (score/AFAI jamais datés)')
+  t(wm.includes('datedObservationView({ source, erddapTimestamp }, lang)') && wm.includes('const wmDated = datedObsOff ? null :'), 'la carte dérive l état daté du helper partagé (rollback ?datedobs=0)')
+  t(wm.includes('data-dated={dated?"1":"0"}') && wm.includes('{dated?wmDated.ageLabel:STATUS_LBL[st]?.[li]}'), 'libellé daté = âge de la mesure, jamais le mot de verdict GO/ÉVITER')
+  t(wm.includes('strokeDasharray={dated?"2.6 1.8":undefined}') && wm.includes('opacity={dated?.62:1}'), 'pin daté distinct (estompé + contour pointillé), jamais confondu avec un verdict courant')
   t(wm.includes('erddapTimestamp') && !/updatedAt&&isStale\(updatedAt\)/.test(wm), 'ancien câblage updatedAt&&isStale supprimé')
 
   // 9. Traductions FR/EN/ES de la pill conservées.
