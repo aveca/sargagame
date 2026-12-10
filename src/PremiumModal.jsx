@@ -173,9 +173,20 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // durées sont REPLIÉES par défaut (moins de choix paralysant au moment
   // d'acheter). Aucun prix, CTA, tracking ni checkout modifié : les cartes
   // repliées se rendent à l'identique quand on les ouvre.
-  // Rollback : ?passmore=1 rouvre tout (ancien affichage) ; ?passui=0 = V1.
+  // SARG-PREMIUM-ACTIVATION-UX-AUDIT-20261210 : une durée DEMANDÉE par l'URL
+  // (?paywall=1&pass=trip7|season, les CTA réels de /offres/) n'est jamais
+  // repliée. Mesuré avant ce correctif : pass=trip7 et pass=season affichaient
+  // UNIQUEMENT la carte p30 (trip7=false, season=false) → le visiteur venu
+  // chercher le Pass 7 jours voyait un autre prix sans explication.
+  // Rollback : ?passmore=0 replie tout (ancien affichage) ; ?passmore=1 rouvre
+  // tout ; ?passui=0 = V1.
   const otherPassKeys=PASS_KEYS.filter(k=>k!==featuredKey)
-  const [showOtherPasses,setShowOtherPasses]=useState(()=>{try{return /[?&]passmore=1(?:&|$)/.test(SG_QS())}catch(_){return false}})
+  const [showOtherPasses,setShowOtherPasses]=useState(()=>{try{
+    const q=SG_QS()
+    if(/[?&]passmore=0(?:&|$)/.test(q))return false
+    if(/[?&]passmore=1(?:&|$)/.test(q))return true
+    return !!highlightedKey&&highlightedKey!==featuredKey
+  }catch(_){return false}})
   // ── Réponse honnête « observation en retard » (SG-CRO-PAYWALL-003) ─────────
   // Le modal s'ouvre AUSSI depuis la carte monde quand l'observation satellite
   // est en retard (source `map_stale_offer` — mesure live 2026-12-02 : 640
