@@ -1,0 +1,33 @@
+name: E2E Funnel
+
+# Intègre les specs E2E critiques du funnel dans la CI (SARG-GROWTH-AHA-20261210-01).
+# Aucun paiement réel : funnel-payment s'arrête à l'ouverture du paywall
+# (deep-link ?paywall=1) et fiche-nearby-row vérifie la fiche plage sur le build local.
+# Workflow dédié pour ne pas toucher ci-tests.yml (périmètre d'autres PR).
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  e2e-funnel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+      - name: Run critical funnel E2E specs (no real payment)
+        run: npx playwright test tests/e2e/funnel-payment.spec.ts tests/e2e/fiche-nearby-row.spec.ts --reporter=line
