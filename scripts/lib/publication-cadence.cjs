@@ -23,7 +23,7 @@ const PUBLICATION_DEADLINE_MINUTES = 20 * 60; // (N-1)T12:00:00Z must be live by
 
 /**
  * Cadence statuses that prove the freshest EXPECTED publication is present.
- * PENDING = inside the landing window (no label deadline has passed yet).
+ * PENDING = inside the landing window and nothing is provably missing yet.
  * ON_CADENCE = the latest due label is live.
  * Anything else (PUBLICATION_OVERDUE, UNKNOWN) is not structural.
  */
@@ -35,10 +35,11 @@ function isStructuralCadence(status) {
 
 /**
  * Judge the observation against the source's own daily cadence.
- * Returns ON_CADENCE when the freshest observation is the latest label whose
- * publication deadline (label + PUBLICATION_DEADLINE_MINUTES) has passed,
- * PUBLICATION_OVERDUE when at least one expected daily publication is missing,
- * PENDING inside the landing window (no label is due yet), UNKNOWN on invalid input.
+ * Returns ON_CADENCE when the freshest observation is at most one label behind
+ * the latest label whose publication deadline (label + deadline) has passed,
+ * PUBLICATION_OVERDUE when at least one expected daily publication is missing
+ * (even inside the landing window), PENDING inside the landing window when
+ * nothing is provably missing yet, UNKNOWN on invalid input.
  */
 function evaluatePublicationCadence(timestamp, nowMs = Date.now(), options = {}) {
   const deadlineMinutes = Number.isFinite(options.deadlineMinutes)
@@ -67,9 +68,21 @@ function evaluatePublicationCadence(timestamp, nowMs = Date.now(), options = {})
     0,
     0,
   );
+  // Fin de la fenêtre d'atterrissage = deadline du libellé de la veille. Avant
+  // elle, une observation au pire à un libellé de retard reste structurelle (la
+  // source peut encore poser le composite de la veille) ; un trou de plusieurs
+  // jours, lui, est déjà prouvable.
+  const landingWindowEndsAt = boundaryToday - 86400000 + deadlineMinutes * 60000;
 
+  // Dernier libellé dont la deadline est passée. On remonte d'autant de jours
+  // que la deadline l'exige (une deadline de 20 h atteint avant-hier dès
+  // 03:00Z) au lieu de s'arrêter à deux candidats : avec une observation de
+  // plusieurs jours, l'ancienne boucle retournait PENDING pendant toute la
+  // fenêtre 00:00–08:00Z, et le Sentinel excusait une vraie panne en
+  // STRUCTURAL_CADENCE.
+  const lookbackDays = Math.ceil(deadlineMinutes / 1440) + 2;
   let latestDueLabel = null;
-  for (let step = 0; step < 2; step += 1) {
+  for (let step = 0; step <= lookbackDays; step += 1) {
     const candidate = boundaryToday - step * 86400000;
     if (candidate + deadlineMinutes * 60000 <= nowMs) {
       latestDueLabel = candidate;
@@ -78,6 +91,8 @@ function evaluatePublicationCadence(timestamp, nowMs = Date.now(), options = {})
   }
 
   if (latestDueLabel === null) {
+    // Aucun libellé dû dans la fenêtre couverte : seulement possible pour une
+    // horloge proche de l'epoch avec une deadline démesurée. Ne rien affirmer.
     return { ok: true, status: 'PENDING', missedPublications: 0, minutesPastDeadline: null, latestDueLabel: null };
   }
 
@@ -91,6 +106,10 @@ function evaluatePublicationCadence(timestamp, nowMs = Date.now(), options = {})
       minutesPastDeadline: Math.floor((nowMs - (timestampMs + deadlineMinutes * 60000)) / 60000),
       latestDueLabel: latestDueLabelIso,
     };
+  }
+
+  if (nowMs < landingWindowEndsAt) {
+    return { ok: true, status: 'PENDING', missedPublications: 0, minutesPastDeadline: null, latestDueLabel: latestDueLabelIso };
   }
 
   return {
