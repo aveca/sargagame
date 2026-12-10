@@ -829,6 +829,10 @@ function emitLangPages(ctx) {
     if (routes.weekly) items.push(['weekly', `${prefix}/${routes.weekly}/`, lang === 'es' ? 'Sargazo esta semana' : 'Sargassum this week'])
     items.push(['method', `${prefix}/${lang === 'es' ? 'metodologia' : 'methodology'}/`, lang === 'es' ? 'Metodología y alcance de validación' : 'Methodology & validation scope'])
     // hotels : landing B2B intention d'achat (RÉCIF/live) — maillée depuis chaque hub.
+    // /premium/ (achat des passes) n'existe qu'à la racine et est rédigée dans la
+    // langue commerciale de la région : lien depuis les pages de la langue
+    // primaire seulement, jamais /<lang>/premium/ (route inexistante = 404).
+    if (lang === primary) items.push(['premium', '/premium/', lang === 'es' ? 'Pases y acceso premium' : 'Premium passes & access'])
     if (resorts.length) items.push(['hotels', `${prefix}/${hotelsSlug}/`, lang === 'es' ? 'Para hoteles' : 'For hotels'])
     // press (kit média / E-E-A-T) : sinon orpheline = liée seulement par le sitemap.
     if (content.press && content.press.slug) items.push(['press', `${prefix}/${content.press.slug}/`, lang === 'es' ? 'Prensa y medios' : 'Press & media'])

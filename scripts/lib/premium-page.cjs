@@ -86,6 +86,7 @@ const T = {
     pick: 'Choisissez d’abord une offre.',
     err: 'Paiement impossible. Réessayez.',
     legal: 'Accès à durée fixe — sans reconduction automatique.',
+    offers: 'Offres et tarifs',
   },
   en: {
     lang: 'en',
@@ -107,6 +108,7 @@ const T = {
     pick: 'Choose an offer first.',
     err: 'Payment failed. Try again.',
     legal: 'Fixed-term access — no automatic renewal.',
+    offers: 'Offers and pricing',
   },
   es: {
     lang: 'es',
@@ -128,6 +130,7 @@ const T = {
     pick: 'Elige primero una oferta.',
     err: 'Pago imposible. Vuelve a intentarlo.',
     legal: 'Acceso por tiempo fijo — sin renovación automática.',
+    offers: 'Ofertas y precios',
   },
 };
 
@@ -247,7 +250,7 @@ footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.85rem;border-t
 <body>
 <header>
   <div class="logo">Sargasses ${escapeHtml(region.name)}</div>
-  <nav><a href="/">${lang === 'fr' ? 'Retour à la carte' : lang === 'en' ? 'Back to map' : 'Volver al mapa'}</a></nav>
+  <nav><a href="/offres/">${escapeHtml(Tl.offers)}</a><a href="/">${lang === 'fr' ? 'Retour à la carte' : lang === 'en' ? 'Back to map' : 'Volver al mapa'}</a></nav>
 </header>
 <main>
   <h1>${escapeHtml(Tl.h1(region.name))}</h1>
@@ -271,7 +274,7 @@ footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.85rem;border-t
   <div id="status" style="margin-top:12px;font-size:.95rem;color:var(--muted);"></div>
   <p style="margin-top:18px;color:var(--muted);font-size:.85rem;">${escapeHtml(Tl.legal)}</p>
 </main>
-<footer>Sargasses ${escapeHtml(region.name)} · ${lang === 'fr' ? 'Météo marine Copernicus' : lang === 'en' ? 'Copernicus Marine weather' : 'Meteorología marina Copernicus'} · <a href="/" style="color:var(--accent);text-decoration:none;">${lang === 'fr' ? 'Retour à la carte' : lang === 'en' ? 'Back to map' : 'Volver al mapa'}</a></footer>
+<footer>Sargasses ${escapeHtml(region.name)} · ${lang === 'fr' ? 'Météo marine Copernicus' : lang === 'en' ? 'Copernicus Marine weather' : 'Meteorología marina Copernicus'} · <a href="/offres/" style="color:var(--accent);text-decoration:none;">${escapeHtml(Tl.offers)}</a> · <a href="/" style="color:var(--accent);text-decoration:none;">${lang === 'fr' ? 'Retour à la carte' : lang === 'en' ? 'Back to map' : 'Volver al mapa'}</a></footer>
 <script>
 ${analyticsJs}
 const CATALOGUE = ${catalogueJson};

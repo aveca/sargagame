@@ -67,6 +67,7 @@ function buildOffersPage(region, iso) {
     send: 'Enviar la solicitud',
     legal: 'La solicitud solo se confirma si el servidor la registra. Sin llamada.',
     same: 'Los tres pases abren exactamente las mismas funciones — solo cambia la duración.',
+    ctaPremium: 'Ver los 3 pases y pagar en línea',
     howH: 'Cómo funciona, en la práctica',
     how1: 'Elige tu pase: 7 días, 30 días o la temporada (210 días).',
     how2: 'Pagas una sola vez con tarjeta. Sin suscripción, sin renovación automática.',
@@ -92,6 +93,7 @@ function buildOffersPage(region, iso) {
     send: 'Send the request',
     legal: 'The request is confirmed only after the server stores it. No call.',
     same: 'All three passes unlock exactly the same features — only the duration changes.',
+    ctaPremium: 'See all 3 passes and pay online',
     howH: 'How it works, in practice',
     how1: 'Pick your pass: 7 days, 30 days, or the season (210 days).',
     how2: 'Pay once by card. No subscription, no automatic renewal.',
@@ -117,6 +119,7 @@ function buildOffersPage(region, iso) {
     send: 'Envoyer la demande',
     legal: 'La demande n\'est confirmée que si le serveur l\'enregistre. Aucun appel.',
     same: 'Les trois passes ouvrent exactement les mêmes fonctions — seule la durée change.',
+    ctaPremium: 'Voir les 3 passes et payer en ligne',
     howH: 'Comment ça marche, concrètement',
     how1: 'Tu choisis ton pass : 7 jours, 30 jours ou la saison (210 jours).',
     how2: 'Tu pays une seule fois par carte. Aucun abonnement, aucun renouvellement automatique.',
@@ -176,6 +179,10 @@ article a{display:inline-flex;align-items:center;justify-content:center;min-heig
 <p>${escapeHtml(copy.paidP)}</p>
 <!-- anchor cible des liens de récupération de panier : la grille des passes B2C -->
 <div class="grid" id="pass">${cards}</div>
+<!-- Entrée /premium/ : page d'achat des passes (sélection + email + Mollie),
+     instrumentée (sg_pass_offer_view → sg_pass_cta → sg_checkout_started).
+     Sans ce lien, /premium/ n'avait AUCUN lien entrant (link-graph in=0). -->
+<p><a class="btn" href="/premium/">${escapeHtml(copy.ctaPremium)}</a></p>
 <p class="note">${escapeHtml(copy.same)}</p>
 <p class="note">${escapeHtml(reassure)}</p>
 <section id="how">
