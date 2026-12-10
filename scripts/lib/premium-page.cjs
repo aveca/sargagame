@@ -78,6 +78,7 @@ const T = {
     secure: 'Paiement sécurisé Mollie',
     email: 'Votre email (pour recevoir l’accès)',
     bad: 'Entrez un email valide.',
+    pick: 'Choisissez d’abord une offre.',
     err: 'Paiement impossible. Réessayez.',
     legal: 'Accès à durée fixe — sans reconduction automatique.',
   },
@@ -93,6 +94,7 @@ const T = {
     secure: 'Secure Mollie payment',
     email: 'Your email (to receive access)',
     bad: 'Enter a valid email.',
+    pick: 'Choose an offer first.',
     err: 'Payment failed. Try again.',
     legal: 'Fixed-term access — no automatic renewal.',
   },
@@ -108,6 +110,7 @@ const T = {
     secure: 'Pago seguro Mollie',
     email: 'Tu email (para recibir el acceso)',
     bad: 'Ingresa un email válido.',
+    pick: 'Elige primero una oferta.',
     err: 'Pago imposible. Vuelve a intentarlo.',
     legal: 'Acceso por tiempo fijo — sin renovación automática.',
   },
@@ -171,6 +174,7 @@ h1{font-size:2rem;margin:0 0 8px;line-height:1.2;}
 .hi.on{display:block;}
 button.buy{width:100%;padding:14px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:1rem;cursor:pointer;}
 button.buy:hover{background:var(--accent2);}
+button.buy.active{background:var(--accent2);outline:3px solid #FFC72C;outline-offset:2px;}
 button.buy:disabled{opacity:.6;cursor:not-allowed;}
 .msg{margin-top:16px;padding:12px;border-radius:8px;display:none;}
 .msg.ok{background:#0b2a22;color:#a7f3d0;border:1px solid var(--accent);}
@@ -211,7 +215,7 @@ host.innerHTML = OFFERS.map(function(o){
   return '<div class="offer ' + (o.best ? 'best' : '') + '">' +
     '<div class="price">' + money(o.cents) + '</div>' +
     '<div class="days">' + label(o) + '</div>' +
-    '<button class="buy" data-pass="' + o.pass + '" data-cents="' + o.cents + '" data-cur="' + o.cur + '">' + buyLabel(o) + '</button>' +
+    '<button class="buy" aria-pressed="false" data-pass="' + o.pass + '" data-cents="' + o.cents + '" data-cur="' + o.cur + '">' + buyLabel(o) + '</button>' +
     (o.best ? '<span class="badge">' + ${JSON.stringify(Tl.best)} + '</span>' : '') +
     '</div>';
 }).join('');
@@ -225,8 +229,9 @@ let selected = null;
 // nouvelle, aucun envoi, aucune analytics : on relit une saisie du visiteur.
 try{const _k=localStorage.getItem('sg_email')||'';if(_k)email.value=_k}catch(_){}
 document.querySelectorAll('.buy').forEach(function(b) { b.addEventListener('click', function() {
-  document.querySelectorAll('.buy').forEach(function(b2){ b2.classList.remove('active'); });
+  document.querySelectorAll('.buy').forEach(function(b2){ b2.classList.remove('active'); b2.setAttribute('aria-pressed','false'); });
   b.classList.add('active');
+  b.setAttribute('aria-pressed','true');
   selected = { pass: b.dataset.pass, cents: b.dataset.cents, cur: b.dataset.cur };
 }); });
 function showMsg(text, type) {
@@ -234,7 +239,7 @@ function showMsg(text, type) {
   setTimeout(function(){ msg.style.display = 'none'; }, 5000);
 }
 btn.addEventListener('click', async function() {
-  if (!selected) { showMsg(${JSON.stringify(Tl.bad)}, 'err'); return; }
+  if (!selected) { showMsg(${JSON.stringify(Tl.pick)}, 'err'); return; }
   if (!email.value || !email.value.includes('@')) { showMsg(${JSON.stringify(Tl.bad)}, 'err'); return; }
   // Mémorise l'email validé pour les prochaines visites (même clé que l'app).
   try{localStorage.setItem('sg_email', email.value.trim().toLowerCase())}catch(_){}
