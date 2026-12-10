@@ -1876,16 +1876,30 @@ async function handleMollie(request, env) {
       const passKey = String(metadata.pass || "");
       if (granted && passKey && PASS_DURATIONS[passKey]) {
         out.pass = passKey;
-        out.passEnd = (Math.floor(Date.now() / 1e3) + PASS_DURATIONS[passKey] * 86400) * 1000;
+        // Expiration DURABLE du grant, jamais now + days (un rejeu ne doit pas
+        // repousser la fin du pass affichee au client).
+        const grantExpMs = Date.parse(String(grant && grant.expiresAt || ""));
+        out.passEnd = Number.isFinite(grantExpMs) ? grantExpMs : (Math.floor(Date.now() / 1e3) + PASS_DURATIONS[passKey] * 86400) * 1000;
       }
       return new Response(JSON.stringify(out), { headers: h });
     }
     if (action === "verify_subscription") {
-      const email = (body.email || "").trim();
+      // Le grant est stocke avec l'email NORMALISE (minuscules) par
+      // create_payment : sans normalisation ici, un client qui retape
+      // « John+Pass@Example.com » ne retrouvait pas son acces. L'email doit
+      // aussi etre ENCODE dans le filtre PostgREST (un `+` brut devient un
+      // espace cote serveur).
+      const rawEmail = String(body.email || "").trim();
+      const email = rawEmail.toLowerCase();
       if (!email || !email.includes("@")) return new Response(JSON.stringify({ error: "Missing email" }), { status: 400, headers: h });
       // P0.118 §7 — `user_id` n'est pas une colonne de public.payment_grants :
       // il est lu dans metadata (jsonb), ou create_payment l'a depose.
-      const rows = await supa(env, "payment_grants", "GET", null, `?select=pass,expires_at,payment_id,metadata&type=eq.b2c_pass&email=eq.${email}&expires_at=gt.now()&order=expires_at.desc&limit=1`);
+      const lookup = (addr) => supa(env, "payment_grants", "GET", null, `?select=pass,expires_at,payment_id,metadata&type=eq.b2c_pass&email=eq.${encodeURIComponent(addr)}&expires_at=gt.now()&order=expires_at.desc&limit=1`);
+      let rows = await lookup(email);
+      // Grants historiques eventuellement ecrits avec une casse mixte : on
+      // retente l'adresse EXACTE telle que saisie (jamais une seconde famille
+      // de droits, seulement la meme ligne autrement cassee).
+      if ((!rows || !rows.length) && rawEmail && rawEmail !== email) rows = await lookup(rawEmail);
       if (!rows?.length) return new Response(JSON.stringify({ active: false, reason: "no_pass_grant" }), { headers: h });
       const passEnd = new Date(rows[0].expires_at).getTime();
       if (!passEnd || passEnd <= Date.now()) return new Response(JSON.stringify({ active: false, reason: "no_pass_grant" }), { headers: h });
@@ -2783,11 +2797,22 @@ async function fulfillPaidPayment(env, payment, ctx, host) {
     return { granted: true, kind: check.kind, plan: planKey, email: check.email, token: grant.token, delivery };
   }
   const email = check.email;
-  await grantB2C(env, payment.id, check.pass, email, metadata, check.currency);
+  const grant = await grantB2C(env, payment.id, check.pass, email, metadata, check.currency);
+  // LIVRAISON B2C : l'email qui porte le lien d'acces, MEME exigence que le
+  // chemin Pro ci-dessus. Sans lui, un client qui ferme la page de retour
+  // perd son acces jusqu'a ce qu'il devine « Mon acces → Retrouver mon acces ».
+  const delivery = await deliverPassAccessEmail(env, {
+    email,
+    pass: check.pass,
+    host,
+    paymentId: payment.id,
+    days: PASS_DURATIONS[check.pass] || 30,
+    expiresAt: grant.expiresAt
+  });
   if (metadata.interval && metadata.customerId) {
     ctx?.waitUntil?.(maybeCreateFollowupSubscription(env, env.MOLLIE_API_KEY, payment, metadata, host));
   }
-  return { granted: true, kind: "b2c_pass", pass: check.pass, email };
+  return { granted: true, kind: "b2c_pass", pass: check.pass, email, expiresAt: grant.expiresAt, delivery };
 }
 __name(fulfillPaidPayment, "fulfillPaidPayment");
 function escapeHtml(s) {
@@ -2812,6 +2837,8 @@ async function handleMollieReturn(request, env, ctx) {
   let email = "";
   let plan = "";
   let accessToken = "";
+  let accessExpiresAt = "";
+  let delivery = null;
   let reasons = [];
   if (paymentId && env.MOLLIE_API_KEY) {
     try {
@@ -2825,6 +2852,8 @@ async function handleMollieReturn(request, env, ctx) {
         granted = !!result.granted;
         reasons = result.reasons || [];
         accessToken = String(result.token || "");
+        accessExpiresAt = String(result.expiresAt || "");
+        delivery = result.delivery || null;
       }
     } catch (e) {
       reasons = [String(e?.message || e).slice(0, 80)];
@@ -2832,6 +2861,14 @@ async function handleMollieReturn(request, env, ctx) {
   }
   const paid = status === "paid" || status === "settled";
   const days = PASS_DURATIONS[pass] || (plan === "pro_annual" || plan === "pro_annual_usd" ? 365 : plan && B2B_PLANS[plan] ? 30 : 0);
+  // Expiration AFFICHEE = expiration DURABLE du grant quand elle existe
+  // (jamais now + days : recharger cette page repoussait la fin du pass).
+  const accessExpiresMs = Date.parse(accessExpiresAt);
+  const passEndMs = Number.isFinite(accessExpiresMs) ? accessExpiresMs : Date.now() + days * 864e5;
+  // Un pass est TIME-BOXE : il ne pose JAMAIS le flag permanent `sg_premium`
+  // (avant ce correctif, revenir par cette page donnait un Premium a vie pour
+  // un pass de 7 jours). Les abonnements recurrents gardent le flag.
+  const oneOffPass = !!PASS_DURATIONS[pass] && !(B2C_SUB_PLANS[pass] && B2C_SUB_PLANS[pass].interval);
   const home = `https://${host}/`;
   const espace = `https://${host}/pro/espace/`;
   // LIVRAISON : le lien jeton est porte par la page de retour (2e canal de
@@ -2843,7 +2880,13 @@ async function handleMollieReturn(request, env, ctx) {
   const deliveryNote = paid && granted
     ? (accessToken
       ? "Votre accès Pro est actif. Le bouton ci-dessous ouvre votre Espace Pro avec votre accès — vous l'avez aussi reçu par email."
-      : "Votre accès Pro est actif. Vous l'avez reçu par email.")
+      : oneOffPass
+        ? (delivery && delivery.sent
+          ? "Ton accès est actif. Un email avec ton lien d'accès vient d'être envoyé à l'adresse de ton paiement."
+          : delivery && delivery.reason === "already_delivered"
+            ? "Ton accès est actif. L'email d'accès t'a déjà été envoyé."
+            : "Ton accès est actif sur cet appareil. Garde l'adresse email de ton paiement : elle suffit pour le retrouver via « Mon accès ».")
+        : "Votre accès Pro est actif. Vous l'avez reçu par email.")
     : "";
   const showPro = !!(plan && String(plan).startsWith("pro"));
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} — Sargasses</title>
@@ -2851,9 +2894,9 @@ async function handleMollieReturn(request, env, ctx) {
 <body><div class="card"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(lead)}</p>
 ${deliveryNote ? `<p>${escapeHtml(deliveryNote)}</p>` : ""}
 <p><a class="cta" href="${home}">Retour au site</a>${showPro ? `<a class="cta sec" href="${escapeHtml(espaceUrl)}">${granted ? "Mon Espace Pro" : "Espace Pro"}</a>` : ""}</p></div>
-<script>(function(){try{var e=${JSON.stringify(email)};var d=${Number(days) || 0};var isPaid=${paid ? "true" : "false"};
+<script>(function(){try{var e=${JSON.stringify(email)};var d=${Number(days) || 0};var isPaid=${paid ? "true" : "false"};var oneOff=${oneOffPass ? "true" : "false"};var end=${Number(passEndMs) || 0};
 if(e) localStorage.setItem("sg_email", e);
-if(isPaid && d){ localStorage.setItem("sg_premium","1"); localStorage.setItem("sg_premium_pass_end", String(Date.now()+d*864e5)); if(e) localStorage.setItem("sg_premium_email", e); }
+if(isPaid && d){ if(oneOff){ localStorage.setItem("sg_premium_pass_end", String(end)); } else { localStorage.setItem("sg_premium","1"); localStorage.setItem("sg_premium_pass_end", String(end)); } if(e) localStorage.setItem("sg_premium_email", e); }
 }catch(x){}
 var pid=${JSON.stringify(paymentId)};
 if(!${paid ? "true" : "false"} && pid){var n=0;var t=setInterval(function(){n++;fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:pid})}).then(function(r){return r.json()}).then(function(j){if(j&&(j.paid||j.terminal)) location.reload();}).catch(function(){});if(n>=8)clearInterval(t);},2500);}
@@ -3244,9 +3287,106 @@ async function deliverProAccessEmail(env, options) {
   return { sent: false, reason: "provider_delivery_unconfirmed", provider: result?.provider || null };
 }
 __name(deliverProAccessEmail, "deliverProAccessEmail");
+/**
+ * LIVRAISON de l'acces B2C (pass / abonnement) apres paiement.
+ *
+ * DEFAUT CORRIGE : le webhook creait le droit B2C mais N'ENVOYAIT AUCUN email.
+ * Le seul canal etait la page de retour (localStorage du navigateur) : un
+ * client qui fermait l'onglet, changeait d'appareil ou vidait son stockage
+ * n'avait plus aucun chemin vers son acces.
+ *
+ * MEMES REGLES que deliverProAccessEmail :
+ *   - IDEMPOTENT : marqueur KV `mollie_b2c_access_<paymentId>` ;
+ *   - HONNETE : la duree vient de PASS_DURATIONS / du grant durable, jamais
+ *     d'un montant ou d'une date inventee ;
+ *   - BEST-EFFORT : un echec d'envoi ne bloque NI le grant NI le webhook, mais
+ *     il est REMONTE et le marqueur est libere pour qu'un rejeu reessaie.
+ */
+async function deliverPassAccessEmail(env, options) {
+  const opts = options || {};
+  const email = String(opts.email || "").trim().toLowerCase();
+  const pass = String(opts.pass || "");
+  const paymentId = String(opts.paymentId || "").trim();
+  const days = Number(opts.days) > 0 ? Number(opts.days) : PASS_DURATIONS[pass] || 30;
+  if (!email || !paymentId) return { sent: false, reason: "missing_email_or_payment" };
+
+  const domain = String(opts.host || ALLOWED_HOSTS[0]).toLowerCase().replace(/^www\./, "");
+  const markerKey = `mollie_b2c_access_${paymentId}`;
+  const previous = await kv(env).get(markerKey);
+  if (previous) return { sent: false, reason: "already_delivered", marker: previous };
+  await kv(env).put(markerKey, "pending", { expirationTtl: 400 * 86400 });
+
+  // Langue : MEME regle que la page /pro/espace/ et la page de retour.
+  const lang = domain.includes("miami") || domain.includes("puntacana") ? "en" : domain.includes("cancun") ? "es" : "fr";
+  // Lien UN-CLIC : mecanisme existant `?premium_email=` (verifie cote serveur
+  // par verify_subscription). `?restore=1` reste la voie manuelle.
+  const accessUrl = `https://${domain}/?premium_email=${encodeURIComponent(email)}`;
+  const restoreUrl = `https://${domain}/?restore=1`;
+  const expMs = Date.parse(String(opts.expiresAt || ""));
+  const expLabel = Number.isFinite(expMs)
+    ? new Date(expMs).toLocaleDateString(lang === "en" ? "en-GB" : lang === "es" ? "es-ES" : "fr-FR", { day: "numeric", month: "long", year: "numeric" })
+    : "";
+  const title = lang === "en" ? "Your Sargasses access is active" : lang === "es" ? "Tu acceso Sargasses esta activo" : "Ton accès Sargasses est actif";
+  const subject = lang === "en" ? "Sargassum - your access is active" : lang === "es" ? "Sargazo - tu acceso esta activo" : "Sargasses - ton accès est actif";
+  const lead = lang === "en" ? `Hello, your <b>${days}-day pass</b> is active and paid.`
+    : lang === "es" ? `Hola, tu <b>pase de ${days} días</b> está activo y pagado.`
+    : `Bonjour, ton <b>pass de ${days} jours</b> est actif et payé.`;
+  const expiry = expLabel
+    ? (lang === "en" ? `Access valid until <b>${expLabel}</b>.` : lang === "es" ? `Acceso válido hasta el <b>${expLabel}</b>.` : `Accès valable jusqu'au <b>${expLabel}</b>.`)
+    : (lang === "en" ? `Access valid for ${days} days.` : lang === "es" ? `Acceso válido ${days} días.` : `Accès valable ${days} jours.`);
+  const cta = lang === "en" ? "Open my access" : lang === "es" ? "Abrir mi acceso" : "Ouvrir mon accès";
+  const cta2 = lang === "en" ? "Restore on this device" : lang === "es" ? "Recuperar en este dispositivo" : "Retrouver sur cet appareil";
+  const help = lang === "en" ? "Keep this email: it is your access key on any device."
+    : lang === "es" ? "Guarda este correo: es tu llave de acceso en cualquier dispositivo."
+    : "Garde cet email : c'est ta clé d'accès sur n'importe quel appareil.";
+  const html = `<div style="font-family:system-ui;max-width:540px;margin:0 auto;padding:20px;font-size:15px;color:#1a1a1a;line-height:1.5"><h2 style="margin:0 0 12px;color:#0D1E1C">${title}</h2><p>${lead}</p><p>${expiry}</p><p><a href="${accessUrl}" style="display:inline-block;background:linear-gradient(135deg,#FFC72C,#E8A800);color:#0D1E1C;font-weight:700;padding:14px 30px;border-radius:999px;text-decoration:none;font-size:16px">${cta} &rarr;</a></p><p><a href="${restoreUrl}" style="color:#0d7f63;font-weight:700">${cta2}</a></p><p style="font-size:13px;color:#555">${help}</p></div>`;
+
+  let result = null;
+  let timer = null;
+  try {
+    result = await Promise.race([
+      sendEmail(email, subject, html, domain, env),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve({ success: false, ambiguous: true, error: "provider_timeout" }), 8000);
+      })
+    ]);
+  } catch (e) {
+    await kv(env).delete(markerKey);
+    console.log("[sg] pass access email error:", String(e?.message || e).slice(0, 140));
+    return { sent: false, reason: "provider_exception" };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  if (result && result.success) {
+    await kv(env).put(markerKey, "sent", { expirationTtl: 400 * 86400 });
+    return { sent: true, provider: result.provider || null };
+  }
+  if (result && result.ambiguous) {
+    // Le fournisseur a PU accepter le message : on ne reessaie pas (doublon).
+    await kv(env).put(markerKey, "sent", { expirationTtl: 400 * 86400 });
+    return { sent: false, reason: "provider_delivery_unconfirmed", ambiguous: true, provider: result.provider || null };
+  }
+  await kv(env).delete(markerKey);
+  console.log("[sg] pass access email NOT confirmed:", String(result?.error || result?.provider || "unknown").slice(0, 120));
+  return { sent: false, reason: "provider_delivery_unconfirmed", provider: result?.provider || null };
+}
+__name(deliverPassAccessEmail, "deliverPassAccessEmail");
 async function grantB2C(env, paymentId, pass, email, meta, currency) {
   const k = `mol_b2c_pass_${paymentId}`;
-  if (await kv(env).get(k)) return { ok: true, already: true };
+  const existingRaw = await kv(env).get(k);
+  if (existingRaw) {
+    // Deja attribue : on rend l'expiration DURABLE deja posee (jamais une
+    // nouvelle date calculee depuis maintenant, sinon chaque rejeu repousse
+    // la fin du pass affichee au client).
+    let existingExpiresAt = "";
+    try {
+      const prev = JSON.parse(existingRaw);
+      if (prev && prev.expires_at_iso) existingExpiresAt = String(prev.expires_at_iso);
+      else if (prev && prev.expires_at) existingExpiresAt = new Date(Number(prev.expires_at) * 1e3).toISOString();
+    } catch (_) {
+    }
+    return { ok: true, already: true, expiresAt: existingExpiresAt };
+  }
   const days = PASS_DURATIONS[pass] || 30;
   const exp = Math.floor(Date.now() / 1e3) + days * 86400;
   const expiresAt = new Date(exp * 1e3).toISOString();
@@ -3281,9 +3421,14 @@ async function grantB2C(env, paymentId, pass, email, meta, currency) {
   if (String(row.email || "") !== String(email || "")) throw new Error("b2c_grant_verify_email_mismatch");
   if (String(row.currency || "").toUpperCase() !== cur) throw new Error("b2c_grant_verify_currency_mismatch");
 
-  // SEULEMENT maintenant : marqueur KV (deduplication cote Worker).
-  await kv(env).put(k, JSON.stringify({ pass, email, expires_at: exp }), { expirationTtl: (days + 1) * 86400 });
-  return { ok: true };
+  // SEULEMENT maintenant : marqueur KV (deduplication cote Worker). L'ISO est
+  // conserve en plus des secondes historiques pour que l'expiration affichee
+  // garde la precision du grant durable.
+  const durableExpiresAt = String(row.expires_at || expiresAt);
+  await kv(env).put(k, JSON.stringify({ pass, email, expires_at: exp, expires_at_iso: durableExpiresAt }), { expirationTtl: (days + 1) * 86400 });
+  // L'expiration DURABLE (lue ci-dessus) est rendue a l'appelant : c'est elle
+  // qui doit etre affichee au client, jamais une date recalculee.
+  return { ok: true, expiresAt: durableExpiresAt };
 }
 __name(grantB2C, "grantB2C");
 async function grantOnboardingAuto(env, email, meta = {}) {

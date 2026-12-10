@@ -44,6 +44,7 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
   const email = (lsGet("sg_premium_email") || lsGet("sg_email") || "").trim()
   const passEndRaw = parseInt(lsGet("sg_premium_pass_end")||"0",10)
   const passActive = !!(passEndRaw && passEndRaw > Date.now())
+  const passExpired = !!(passEndRaw && passEndRaw <= Date.now())
   const isRecurring = lsGet("sg_premium")==="1" && !passEndRaw
   const trialEndRaw = parseInt(lsGet("sg_premium_trial_end")||"0",10)
   const onTrial = !!(isRecurring && trialEndRaw && trialEndRaw > Date.now())
@@ -100,7 +101,9 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
       ? _t(lang,"Abonnement actif","Subscription active","Suscripción activa")
       : passActive
         ? _t(lang,"Pass actif","Pass active","Pase activo")
-        : _t(lang,"Premium actif","Premium active","Premium activo")
+        : passExpired
+          ? _t(lang,"Pass expiré","Pass expired","Pase expirado")
+          : _t(lang,"Premium actif","Premium active","Premium activo")
 
   return (
     <div role="dialog" aria-modal="true" className="sg-onink-scope" data-sg-live="1" aria-label={_t(lang,"Mon accès","My access","Mi acceso")}>
@@ -150,6 +153,7 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
                 )}
                 {onTrial && trialEndRaw>Date.now() && <div style={{...subTxt, marginTop:6, color:INK}}>{_t(lang,"Essai gratuit jusqu'au ","Free trial until ","Prueba gratis hasta el ")+fmtDate(trialEndRaw)}</div>}
                 {!onTrial && passActive && <div style={{...subTxt, marginTop:6, color:INK}}>{_t(lang,"Actif jusqu'au ","Active until ","Activo hasta el ")+fmtDate(passEndRaw)}</div>}
+                {!onTrial && passExpired && <div style={{...subTxt, marginTop:6, color:"#a3320f"}}>{_t(lang,"Ton Pass a expiré le ","Your Pass expired on ","Tu Pase expiró el ")+fmtDate(passEndRaw)+"."}</div>}
 
                 <div style={{display:"flex", flexWrap:"wrap", gap:8, marginTop:12}}>
                   {isRecurring && onManage && (
@@ -164,6 +168,7 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
               <div style={card}>
                 <div style={h2}>{_t(lang,"Déjà payé ?","Already paid?","¿Ya pagaste?")}</div>
                 <div style={{...subTxt, margin:"6px 0 11px"}}>{_t(lang,"Retrouve ton Pass sur cet appareil avec l'email de ton paiement.","Restore your Pass on this device with your payment email.","Recupera tu Pase en este dispositivo con el email de tu pago.")}</div>
+                {passExpired && <div style={{...subTxt, color:"#a3320f", marginBottom:11}}>{_t(lang,"Ton dernier Pass a expiré le ","Your last Pass expired on ","Tu último Pase expiró el ")+fmtDate(passEndRaw)+". "}{_t(lang,"Un accès plus récent ? Retrouve-le avec ton email.","Newer access? Restore it with your email.","¿Acceso más reciente? Recupéralo con tu email.")}</div>}
                 {onRestore && <button onClick={()=>{ tk("sg_account_restore",{ctx:"free"}); onRestore() }} style={goldBtn}>{_t(lang,"Retrouver mon accès","Restore my access","Recuperar mi acceso")}</button>}
                 {onUpgrade && (
                   <button onClick={()=>{ tk("sg_account_upgrade",{}); onUpgrade() }} style={{background:"none", border:"none", padding:"12px 4px 2px", minHeight:44, font:"700 12.5px/1.2 'Bricolage Grotesque',system-ui,sans-serif", color:INK, textDecoration:"underline", cursor:"pointer"}}>{_t(lang,"Pas encore de Pass ? Le découvrir →","No Pass yet? Discover it →","¿Sin Pase aún? Descúbrelo →")}</button>
