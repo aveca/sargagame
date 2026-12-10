@@ -50,6 +50,26 @@ assert.equal(result.distinct_sessions_by_region.rivieramaya, 2)
 assert.equal(result.distinct_sessions_by_region.tulum, 1)
 assert.equal(result.distinct_sessions_by_host['sargassumcancun.com'], 2)
 
+// /premium/ : beacons collect.php stockés en sg_session avec le vrai event dans
+// params.d ({type:'premium_page', ev, p, t}) → agrégés dans la section dédiée.
+const premiumRows = [
+  { event: 'sg_session', island: 'sargasses-guadeloupe.com', params: { vh: 'aa', d: { type: 'premium_page', ev: 'sg_pass_offer_view', p: { region: 'gp', page: '/premium/' }, t: 1 } } },
+  { event: 'sg_session', island: 'sargasses-guadeloupe.com', params: { vh: 'aa', d: { type: 'premium_page', ev: 'sg_pass_offer_view', p: { region: 'gp', page: '/premium/' }, t: 2 } } },
+  { event: 'sg_session', island: 'sargasses-guadeloupe.com', params: { vh: 'aa', d: { type: 'premium_page', ev: 'sg_pass_cta', p: { region: 'gp', pass: 'p30' }, t: 3 } } },
+  { event: 'sg_session', island: 'sargasses-guadeloupe.com', params: { vh: 'aa', d: { type: 'premium_page', ev: 'sg_checkout_started', p: { region: 'gp', plan: 'p30' }, t: 4 } } },
+  // preview : visible en diagnostic, jamais dans les comptes vérifiés
+  { event: 'sg_session', island: 'gp', params: { hostname: 'branch--sargagame-gp.pages.dev', d: { type: 'premium_page', ev: 'sg_checkout_started', p: {}, t: 5 } } },
+  // mauvais type : le champ ev d'une autre page n'est pas agrégé comme premium_page
+  { event: 'sg_session', island: 'gp', params: { hostname: 'sargasses-guadeloupe.com', d: { type: 'app', ev: 'sg_pass_cta', p: {}, t: 6 } } },
+]
+const pp = computeFunnel(premiumRows)
+assert.deepEqual(pp.premium_page.counts, { pass_offer_view: 2, pass_cta: 1, checkout_started: 1 })
+assert.equal(pp.premium_page.rates.offer_view_to_cta, 50)
+assert.equal(pp.premium_page.rates.cta_to_checkout_started, 100)
+assert.equal(pp.by_region.gp.pass_offer_view, 2)
+assert.equal(pp.counts.checkout_started, 1)
+assert.equal(pp.unverified_counts.checkout_started, 1)
+
 console.log('PASS: checkout_started is counted as the cross-provider on-site funnel entry')
 console.log('PASS: domain aliases, region casing and embedded session payloads normalize correctly')
 console.log('PASS: funnel output exposes region, hostname and distinct-session dimensions')
