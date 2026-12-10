@@ -278,13 +278,10 @@ for (const region of legacyRegions) {
   // l'identique sur les DEUX domaines. Sans traitement, le swap GP plus bas les
   // re-canonise en self-GP → 2 copies self-canonical se cannibalisent (Google en
   // drop une). On les consolide vers MQ (canonical/hreflang/og → martinique.com,
-  // GA4 GP intact). Exclut les EN/ES île-spécifiques (best-beaches-*, what-to-do-*)
-  // déjà routées par MQ_ONLY/GP_ONLY. Clés = chemins sans /index.html.
-  const GENERIC_INTL = new Set([
-    'en/best-beaches-no-sargassum', 'en/sargassum-season', 'en/sargassum-alerts', 'en/understanding-sargassum', 'en/satellite-sargassum-detection', 'en/sargassum-health',
-    'es/mapa-sargazo', 'es/mejores-playas-sin-sargazo', 'es/temporada-sargazo', 'es/alertas-sargazo',
-  ])
-  // P0.7 (2026-10-22) : 'en/sargassum-map' SORT de GENERIC_INTL -> self-canonical GP.
+  // GA4 GP intact). Set partagé avec la génération des sitemaps (même source) :
+  // le sitemap GP n'annonce pas une URL dont le canonical est MQ.
+  const GENERIC_INTL = require('./lib/generic-intl-pages.cjs').GENERIC_INTL_PATHS
+  // P0.7 (2026-10-22) : 'en/sargassum-map' n'est PAS dans le Set -> self-canonical GP.
   // Preuve GSC (28j vs 28j précédents) : la consolidation MQ faisait perdre -21 clics
   // (-67,7 %) sur la page GP, exclue de l'index GP ; "sargassum map today" = 235 impr,
   // pos 9.6, +20 clics potentiels non captés. Titres déjà différenciés GP-first via le
