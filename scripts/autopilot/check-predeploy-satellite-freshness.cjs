@@ -6,10 +6,14 @@
 // deployment eligibility uses the strict 900-minute operational SLA.
 const fs = require('node:fs');
 const path = require('node:path');
+const { OPERATIONAL_SLA_MINUTES, SAT_STALE_HOURS } = require('../lib/satellite-freshness.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const MAX_AGE_MINUTES = 900;
-const PUBLIC_STALE_MINUTES = 2160;
+// Single source of truth: scripts/lib/satellite-freshness.cjs. Never recopy
+// 900/2160 as literals here: a divergent copy would silently split this
+// deployment gate from the Sentinel, post-deploy checks and the pipeline.
+const MAX_AGE_MINUTES = OPERATIONAL_SLA_MINUTES;
+const PUBLIC_STALE_MINUTES = SAT_STALE_HOURS * 60;
 // Backward-compatible export: the operational SLA stays 900 minutes.
 const MAX_PUBLISHABLE_MINUTES = MAX_AGE_MINUTES;
 // A newer legitimate observation can be deployed for 7 days when the site
