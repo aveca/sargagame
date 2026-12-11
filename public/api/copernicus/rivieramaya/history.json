@@ -2945,7 +2945,7 @@
       "levels": [
         {
           "id": "rm001",
-          "afai": 0.14,
+          "afai": 0.13,
           "status": "clean"
         },
         {
@@ -2955,8 +2955,8 @@
         },
         {
           "id": "rm003",
-          "afai": 0.16,
-          "status": "moderate"
+          "afai": 0.08,
+          "status": "clean"
         },
         {
           "id": "rm004",
@@ -2975,7 +2975,7 @@
         },
         {
           "id": "rm007",
-          "afai": 0.06,
+          "afai": 0.05,
           "status": "clean"
         },
         {
@@ -2985,7 +2985,7 @@
         },
         {
           "id": "rm009",
-          "afai": 0.05,
+          "afai": 0.06,
           "status": "clean"
         },
         {
@@ -3000,8 +3000,8 @@
         },
         {
           "id": "rm012",
-          "afai": 0.17,
-          "status": "moderate"
+          "afai": 0.1,
+          "status": "clean"
         },
         {
           "id": "rm013",
@@ -3020,7 +3020,7 @@
         },
         {
           "id": "rm016",
-          "afai": 0.09,
+          "afai": 0.08,
           "status": "clean"
         },
         {
@@ -3035,8 +3035,8 @@
         },
         {
           "id": "rm019",
-          "afai": 0.15,
-          "status": "moderate"
+          "afai": 0.07,
+          "status": "clean"
         },
         {
           "id": "rm020",
@@ -3564,6 +3564,13 @@
       "from": "clean",
       "to": "moderate",
       "afai": 0.15
+    },
+    {
+      "date": "2026-12-11",
+      "beach": "rm012",
+      "from": "moderate",
+      "to": "clean",
+      "afai": 0.1
     }
   ]
 }
