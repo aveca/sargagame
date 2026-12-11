@@ -92,6 +92,16 @@ function beachSlugsFor(region) {
   return new Set(list.map(b => slugify(b.name)))
 }
 
+// Domaine propriétaire de chaque fiche plage MQ/GP : une fiche plage n'est
+// livrée que sur son île, donc un lien absolu /plages/<slug>/ ne doit jamais
+// pointer l'autre domaine.
+const { repointBeachLinksToOwner } = require('./lib/cross-island-links.cjs')
+const BEACH_DOMAIN_BY_SLUG = new Map()
+for (const b of BEACHES_LIST) {
+  if (b.island === 'mq') BEACH_DOMAIN_BY_SLUG.set(slugify(b.name), 'sargasses-martinique.com')
+  else if (b.island === 'gp') BEACH_DOMAIN_BY_SLUG.set(slugify(b.name), 'sargasses-guadeloupe.com')
+}
+
 // Régions historiques produites ensemble par le build partagé (défaut) — leur
 // sortie doit rester byte-identique à l'ancien script mono-MQ/GP.
 const SHARED_LEGACY_IDS = ['mq', 'gp']
@@ -382,6 +392,10 @@ Sitemap: https://${domain}/sitemap.xml
       // 1. Domain: sargasses-martinique.com → sargasses-guadeloupe.com (canonicals, OG urls, hreflang, JSON-LD, breadcrumbs, sitemaps)
       //    Les énumérations des deux sites (pages légales) sont préservées telles quelles.
       content = require('./lib/gp-domain-swap.cjs').swapMqDomainToGp(content)
+      // Le swap a aussi réécrit les liens vers des fiches plage MQ (ex.
+      // /veilleur-mvp/anse-mitan/) en URL GP → 404, la fiche n'est livrée qu'en
+      // Martinique. On repointe chaque fiche vers son domaine propriétaire.
+      content = repointBeachLinksToOwner(content, 'sargasses-guadeloupe.com', BEACH_DOMAIN_BY_SLUG)
 
       // 2. GA4 + Clarity IDs
       content = content.replace(/G-V8JGMDZZ2Y/g, 'G-Q31VV3LLM9')

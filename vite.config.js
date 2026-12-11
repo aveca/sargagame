@@ -814,25 +814,19 @@ export default defineConfig({
               { q: "Comment être prévenu quand ma plage change ?", a: "Activez les alertes gratuites sur votre plage favorite pour recevoir l'état du jour avant de partir, sans vérification manuelle." },
             ],
           }
-          // Per-island slug allowlists — used to rewrite cross-island beach
-          // refs in editorials. A /plages/{slug}/ link to a slug that lives
-          // on the partner island becomes an absolute https://partner/ URL
-          // (good for SEO, fixes phantoms). A slug missing from both islands
-          // is dead — strip the <a> wrapper, keep the text.
+          // Per-island slug allowlists — used to rewrite cross-island links in
+          // editorials (fiches plage ET pages SEO mono-île). Logique partagée,
+          // testée dans scripts/lib/cross-island-links.cjs : une cible de
+          // l'autre île devient une URL absolue vers le domaine qui la sert,
+          // une cible morte perd son ancre (jamais de page vide inventée).
           const mqSlugs = new Set(ALL_BEACHES.filter(b => b.island === 'mq').map(b => slugify(b.name)))
           const gpSlugs = new Set(ALL_BEACHES.filter(b => b.island === 'gp').map(b => slugify(b.name)))
-          const rewriteCrossIsland = (html, isMQ) => {
-            const ownSlugs = isMQ ? mqSlugs : gpSlugs
-            const otherSlugs = isMQ ? gpSlugs : mqSlugs
-            const otherDomain = isMQ ? 'sargasses-guadeloupe.com' : 'sargasses-martinique.com'
-            return html.replace(/<a([^>]*)href="\/plages\/([a-z0-9-]+)\/?"([^>]*)>([^<]*)<\/a>/gi, (m, pre, slug, post, text) => {
-              if (ownSlugs.has(slug)) return m
-              if (otherSlugs.has(slug)) {
-                return `<a${pre}href="https://${otherDomain}/plages/${slug}/"${post}>${text}</a>`
-              }
-              return text
-            })
-          }
+          // Pages servies UNIQUEMENT sur une île (prepare-ftp supprime la copie
+          // de l'autre domaine) : un lien relatif vers elles y serait un 404.
+          const MQ_ONLY = new Set(['saison-sargasses-martinique', 'sargasses-martinique-cette-semaine', 'meteo-sargasses-martinique', 'meilleures-plages-martinique-sargasses', 'en/best-beaches-martinique', 'bulletin-sargasses-martinique', 'sargasses-le-diamant', 'sargasses-sainte-luce', 'sargasses-sainte-anne-martinique', 'sargasses-les-trois-ilets', 'que-faire-sargasses-martinique', 'en/what-to-do-sargassum-martinique', ...COMMUNE_SLUGS.mq])
+          const GP_ONLY = new Set(['saison-sargasses-guadeloupe', 'sargasses-guadeloupe-cette-semaine', 'meteo-sargasses-guadeloupe', 'meilleures-plages-guadeloupe-sargasses', 'en/best-beaches-guadeloupe', 'bulletin-sargasses-guadeloupe', 'que-faire-sargasses-guadeloupe', 'en/what-to-do-sargassum-guadeloupe', 'sargasses-deshaies', 'sargasses-sainte-anne-guadeloupe', 'sargasses-gosier', 'sargasses-saint-francois', 'sargasses-bouillante', 'sargasses-les-saintes', 'sargasses-marie-galante', 'algues-guadeloupe', ...COMMUNE_SLUGS.gp])
+          const rewriteCrossIsland = (html, isMQ) => _require('./scripts/lib/cross-island-links.cjs')
+            .rewriteCrossIslandLinks(html, { isMQ, mqBeachSlugs: mqSlugs, gpBeachSlugs: gpSlugs, mqOnlyPages: MQ_ONLY, gpOnlyPages: GP_ONLY })
           // datePublished honnête par slug (date git du 1er commit) — remplace la
           // constante '2026-03-01' antidatée (les clusters de juin n'existaient pas
           // en mars). dateModified reste = build. Défaut conservateur 2026-04-01
@@ -905,9 +899,6 @@ export default defineConfig({
             // MQ variant: rewrite GP-only beach refs to absolute partner URLs
             const mqPageHtml = rewriteCrossIsland(pageHtml, true)
             writeFileSync(resolve(dir, 'index.html'), mqPageHtml)
-            
-            const MQ_ONLY = new Set(['saison-sargasses-martinique', 'sargasses-martinique-cette-semaine', 'meteo-sargasses-martinique', 'meilleures-plages-martinique-sargasses', 'en/best-beaches-martinique', 'bulletin-sargasses-martinique', 'sargasses-le-diamant', 'sargasses-sainte-luce', 'sargasses-sainte-anne-martinique', 'sargasses-les-trois-ilets', 'que-faire-sargasses-martinique', 'en/what-to-do-sargassum-martinique', ...COMMUNE_SLUGS.mq])
-            const GP_ONLY = new Set(['saison-sargasses-guadeloupe', 'sargasses-guadeloupe-cette-semaine', 'meteo-sargasses-guadeloupe', 'meilleures-plages-guadeloupe-sargasses', 'en/best-beaches-guadeloupe', 'bulletin-sargasses-guadeloupe', 'que-faire-sargasses-guadeloupe', 'en/what-to-do-sargassum-guadeloupe', 'sargasses-deshaies', 'sargasses-sainte-anne-guadeloupe', 'sargasses-gosier', 'sargasses-saint-francois', 'sargasses-bouillante', 'sargasses-les-saintes', 'sargasses-marie-galante', 'algues-guadeloupe', ...COMMUNE_SLUGS.gp])
             
             // Skip mirroring to GP if this is an MQ-only page
             if (MQ_ONLY.has(p) || (enPath && MQ_ONLY.has(enPath))) continue

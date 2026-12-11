@@ -33,6 +33,14 @@ const SITE_BY_DOMAIN = Object.fromEntries(SITES.map(s => [s.domain, s]))
 const SKIP_DIRS = new Set(['node_modules', '.git'])
 const MAX_PARSE_BYTES = 256 * 1024
 
+// Routes DYNAMIQUES servies par un Worker (aucun fichier sur le FTP) : un href
+// vers elles est valide même sans cible disque. /api/mollie-pay* = page de
+// paiement Mollie du Worker sg-payments (workers/sg-payments/index.js).
+const DYNAMIC_ROUTE_PREFIXES = ['/api/mollie-pay']
+function isDynamicRoute(sitePath) {
+  return DYNAMIC_ROUTE_PREFIXES.some(p => sitePath === p || sitePath.startsWith(p + '/'))
+}
+
 function walkHtml(dir) {
   const out = []
   if (!existsSync(dir)) return out
@@ -133,6 +141,7 @@ function checkSite(site, allFtpRoots) {
         continue
       }
       // site-relative
+      if (isDynamicRoute(r.path)) continue // route Worker, pas un fichier FTP
       const target = pathToDisk(r.path, ftpRoot)
       checkedLinks++
       if (!existsSync(target)) {
@@ -201,4 +210,5 @@ function main() {
   if (totalBroken > 0 && process.env.CI) process.exit(1)
 }
 
-main()
+module.exports = { isDynamicRoute, extractHrefs, resolveHref, pathToDisk }
+if (require.main === module) main()
