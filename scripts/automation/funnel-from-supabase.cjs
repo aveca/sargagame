@@ -12,9 +12,14 @@
  *
  * /premium/ (instrumenté #1732) envoie ses beacons à /collect.php : chaque ligne
  * Supabase a event='sg_session' et le vrai event imbriqué dans params.d
- * ({type:'premium_page', ev, p, t}). Elles sont agrégées ici (section
- * `premium_page` : offre vue → choisie → clic acheter) EN PLUS du comptage
- * existant de la ligne externe, qui n'est pas modifié (comparabilité historique).
+ * ({type:'premium_page', ev, p, t}). Ces beacons sont isolés dans la section
+ * `premium_page` (offre vue → choisie → clic acheter, dimensions région/langue)
+ * sous le CONTRAT STRICT émis par trackingScript() : ev ∈ {sg_pass_offer_view,
+ * sg_pass_cta, sg_checkout_started}, p.page === '/premium/', p.region ∈
+ * {mq,gp,florida,puntacana,rivieramaya,tulum}, p.lang ∈ {fr,en,es}. Tout beacon
+ * hors contrat (ou non-production) est ignoré : il n'est JAMAIS réinjecté dans
+ * les compteurs du funnel applicatif (counts, observed/unverified, by_region,
+ * by_host, cta_total, taux) - cf. #1733.
  *
  * Usage : node scripts/automation/funnel-from-supabase.cjs [--days=28]
  * Env   : SUPABASE_SERVICE_KEY (GH secret), SUPABASE_URL (optionnel).
@@ -83,6 +88,33 @@ const {
   sessionIdFromParams,
 } = require('./funnel-analytics-classification.cjs')
 
+// Contrat exact de scripts/lib/premium-page.cjs trackingScript() : noms bruts
+// (sg_ inclus), page fixe, région et langue explicites sur CHAQUE beacon.
+const PREMIUM_PAGE_EVENT_NAMES = {
+  sg_pass_offer_view: 'pass_offer_view',
+  sg_pass_cta: 'pass_cta',
+  sg_checkout_started: 'checkout_started',
+}
+const PREMIUM_PAGE_REGIONS = ['mq', 'gp', 'florida', 'puntacana', 'rivieramaya', 'tulum']
+const PREMIUM_PAGE_LANGS = ['fr', 'en', 'es']
+
+// Valide STRICTEMENT un beacon /premium/ déjà aplati par parseEventParams().
+// Retourne { name, region, lang } ou null (absent / inconnu / malformé).
+function premiumPageBeacon(params) {
+  if (!params || typeof params !== 'object' || Array.isArray(params)) return null
+  if (params.type !== 'premium_page') return null
+  const name = typeof params.ev === 'string' ? PREMIUM_PAGE_EVENT_NAMES[params.ev.trim()] : undefined
+  if (!name) return null
+  const p = params.p
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return null
+  if (p.page !== '/premium/') return null
+  const region = typeof p.region === 'string' ? p.region.trim().toLowerCase() : ''
+  if (!PREMIUM_PAGE_REGIONS.includes(region)) return null
+  const lang = typeof p.lang === 'string' ? p.lang.trim().toLowerCase() : ''
+  if (!PREMIUM_PAGE_LANGS.includes(lang)) return null
+  return { name, region, lang }
+}
+
 function computeFunnel(rows) {
   const counts = {}
   const observedCounts = {}
@@ -106,6 +138,8 @@ function computeFunnel(rows) {
   // mesurer « offre vue → offre choisie → clic acheter » sans mélanger avec les
   // mêmes noms d'events émis par l'app.
   const premiumPageCounts = { pass_offer_view: 0, pass_cta: 0, checkout_started: 0 }
+  const premiumPageByRegion = {}
+  const premiumPageByLang = {}
 
   for (const r of rows) {
     const params = parseEventParams(r.params)
@@ -149,21 +183,25 @@ function computeFunnel(rows) {
     }
 
     recordEvent(normalizeEvent(r.event))
-    const premiumEvt = params.type === 'premium_page' && typeof params.ev === 'string'
-      ? normalizeEvent(params.ev)
-      : null
-    if (premiumEvt) {
+    // /premium/ : mesuré À PART. Un beacon hors contrat strict (ou servi par un
+    // hôte non-production) est ignoré, jamais réinjecté dans le funnel applicatif.
+    const premiumBeacon = premiumPageBeacon(params)
+    if (premiumBeacon) {
       // Le payload /premium/ ne porte pas d'hôte, mais collect.php stocke
       // island = hostname de la requête (attestation serveur, cf. handleCollect
-      // workers/sg-payments). On l'utilise UNIQUEMENT pour cette mesure : la
-      // classification stricte des autres lignes reste inchangée.
+      // workers/sg-payments). On l'utilise UNIQUEMENT pour vérifier la production.
       const premiumAttr = classifyAnalyticsHost(
         { ...params, hostname: params.hostname || params.host || params.domain || String(r.island || '') },
         r.island
       )
-      recordEvent(premiumEvt, premiumAttr)
-      if (premiumAttr.hostClass === 'production' && Object.prototype.hasOwnProperty.call(premiumPageCounts, premiumEvt)) {
-        premiumPageCounts[premiumEvt]++
+      if (premiumAttr.hostClass === 'production') {
+        premiumPageCounts[premiumBeacon.name]++
+        const bumpDimension = (store, key) => {
+          store[key] = store[key] || {}
+          store[key][premiumBeacon.name] = (store[key][premiumBeacon.name] || 0) + 1
+        }
+        bumpDimension(premiumPageByRegion, premiumBeacon.region)
+        bumpDimension(premiumPageByLang, premiumBeacon.lang)
       }
     }
   }
@@ -211,6 +249,8 @@ function computeFunnel(rows) {
       offer_view_to_cta: pct(premiumPageCounts.pass_cta, premiumPageCounts.pass_offer_view),
       cta_to_checkout_started: pct(premiumPageCounts.checkout_started, premiumPageCounts.pass_cta),
     },
+    by_region: premiumPageByRegion,
+    by_lang: premiumPageByLang,
   }
 
   return {
