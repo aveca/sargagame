@@ -5,7 +5,8 @@
 import React,{useState,useEffect,useRef,useMemo}from"react"
 import{_t,track,BEACH_TO_SARG,IS_NEW_REGION,PAY_CAPTURE_ONLY,Veilleur,g,s}from"./Sargasses_PROD.jsx"
 import{isSatelliteFresh12h}from"./lib/format-freshness.mjs"
-export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,onPremium,onClose,frustrationContext}){
+import{isValidLeadEmail,normalizeLeadEmail}from"./lib/lead-email.mjs"
+export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,onPremium,onClose,frustrationContext,onLead}){
   const t=(fr,en,es)=>_t(lang,fr,en,es)
   // Honnêteté fraîcheur (contrat produit 12h) : seule l'observation satellite
   // (erddapTimestamp) prouve la fraîcheur — updatedAt seul ne prouve jamais rien.
@@ -135,29 +136,48 @@ export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,o
       chips:[{k:"about",label:t("La page confiance →","The trust page →","La página de confianza →")},{k:"root",label:t("← Autre question","← Another question","← Otra pregunta")}]}
     return null
   }
+  // Capture d'email HONNÊTE (2026-12-11) : l'email validé part par le puits de
+  // leads EXISTANT (prop onLead → submitLead : stockage local + Apps Script +
+  // sg_email_submit Supabase), aucun fragment d'email n'est envoyé à
+  // l'analytics, et aucune promesse de délai de réponse n'est affichée.
+  // Renvoie true si un email valide a été traité.
+  const captureEmail = raw => {
+    const email = normalizeLeadEmail(raw)
+    if (!isValidLeadEmail(email)) return false
+    try { if (onLead) onLead(email, "chat") } catch (_) {}
+    track("sg_chat_email_capture", { source: "chat" })
+    setMsgs(m => [...m, { who: "me", text: email }, {
+      who: "bot",
+      text: t(
+        "Merci, c'est noté. Pour une réponse directe, écris à alerte@sargasses-martinique.com. En attendant, regarde les plages propres aujourd'hui 👇",
+        "Thanks, noted. For a direct answer, write to alerte@sargasses-martinique.com. Meanwhile, check today's clean beaches 👇",
+        "Gracias, anotado. Para una respuesta directa, escribe a alerte@sargasses-martinique.com. Mientras tanto, mira las playas limpias de hoy 👇"
+      ),
+      chips: [
+        { k: "mailto", label: t("✉️ Écrire à l'équipe","✉️ Email the team","✉️ Escribir al equipo") },
+        { k: "where", label: t("🏖 Voir les plages propres","🏖 See clean beaches","🏖 Ver playas limpias") },
+      ],
+    }])
+    return true
+  }
   const onChip=c=>{
     const lbl=c.label.replace(/^← /,"")
     if(c.k==="root"){setMsgs(m=>[...m,{who:"me",text:lbl},hello]);return}
     if(c.k==="cta"){track("sg_chat_cta",{});onClose();onPremium();return}
     if(c.k==="email"){
-      // Email capture fallback
       const email = prompt(t("Ton email :","Your email:","Tu email:"))
-      if (email && email.includes("@")) {
-        track("sg_chat_email_capture", { email: email.slice(0, 3) + "***" })
-        setMsgs(m => [...m, {
-          who: "me",
-          text: email
-        }, {
-          who: "bot",
-          text: t(
-            "Merci ! On te répond sous 24h. En attendant, regarde les plages propres aujourd'hui 👇",
-            "Thanks! We'll respond within 24h. In the meantime, check today's clean beaches 👇",
-            "¡Gracias! Te respondemos en 24h. Mientras tanto, mira las playas limpias de hoy 👇"
-          ),
-          chips: [{ k: "where", label: t("🏖 Voir les plages propres", "🏖 See clean beaches", "🏖 Ver playas limpias") }]
-        }])
-        // TODO: Send email to backend for human response
+      if (email == null) return
+      if (!captureEmail(email)) {
+        setMsgs(m => [...m, { who: "bot", text: t(
+          "Cet email ne semble pas valide. Réessaie, ou écris directement à alerte@sargasses-martinique.com.",
+          "That email doesn't look valid. Try again, or write directly to alerte@sargasses-martinique.com.",
+          "Ese email no parece válido. Inténtalo otra vez o escribe directamente a alerte@sargasses-martinique.com.") }])
       }
+      return
+    }
+    if(c.k==="mailto"){
+      track("sg_chat_branch",{branch:"mailto"})
+      try{ window.location.href = "mailto:alerte@sargasses-martinique.com" }catch(_){}
       return
     }
     // USD : /about/ (EN/ES, shipped 2026-06-11) — /a-propos/ n'existe que MQ/GP
@@ -203,6 +223,9 @@ export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,o
   // Handle text input submission
   const handleTextSubmit = (text) => {
     if (!text.trim()) return
+    // Un email tapé directement dans le champ est un lead : même puits que la
+    // puce, et il n'est JAMAIS envoyé brut à l'analytics.
+    if (isValidLeadEmail(text)) { captureEmail(text); return }
     
     track("sg_chat_text_input", { text: text.slice(0, 100) })
     setMsgs(m => [...m, { who: "me", text }])
