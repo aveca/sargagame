@@ -14,9 +14,9 @@
 //   - scripts/probe-erddap-capture-window.cjs            (ERDDAP capture-window probe)
 //   - scripts/autopilot/live-production-sentinel.cjs     (production live health)
 //
-// This module NEVER lowers any SLA. The 900-minute operational contract lives in
-// scripts/autopilot/check-predeploy-satellite-freshness.cjs (deployment gate,
-// untouched) and the 900-minute probe SLA in the probe itself.
+// This module NEVER lowers any SLA. The 900-minute operational contract is
+// owned by scripts/lib/satellite-freshness.cjs (OPERATIONAL_SLA_MINUTES) and
+// consumed by the deployment gate; it is never recopied as a literal.
 
 const PUBLICATION_LABEL_HOUR_UTC = 12; // every observation label is 12:00:00Z
 const PUBLICATION_DEADLINE_MINUTES = 20 * 60; // (N-1)T12:00:00Z must be live by 08:00Z on day N
