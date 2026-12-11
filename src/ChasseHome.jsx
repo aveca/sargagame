@@ -22,6 +22,7 @@ import React,{useState,useEffect,useRef,useMemo,useCallback} from "react"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { beachPageUrl } from "./lib/slug-resolver.js"
 import { chasseMapCtaSummary, datedObservationView, isSatelliteFresh12h, isSatelliteStale36h, lcDetailFreshnessLabel, lcLastObservationLabel, lcOfferCtaCopy, satelliteAgeHours } from "./lib/format-freshness.mjs"
+import { derivePremiumStatus } from "./lib/premium-status.mjs"
 import { resolveBeachPhoto } from "./lib/beach-photo.js"
 
 /* ---- persistance locale (série + collection) ---- */
@@ -1245,17 +1246,20 @@ function SpaceSheet({favorites=[],beaches=[],isPremium,alertCount=0,lang,track,o
             <div className="lc-space-pro-sub">{_t(SPACE_I18N.proOnSub)}</div>
             {!captureMode&&(()=>{
               // Entrée de gestion AUDIENCE-AWARE (le moat = honnêteté ; loi anti-cul-de-sac).
-              //  · Abonné RÉCURRENT (legacy : sg_premium="1" sans pass_end) → entrée de
-              //    résiliation PERSISTANTE et correctement libellée (?manage=1 → portail/cancel
-              //    provider-aware). Conformité UE « bouton de résiliation », 100% self-serve.
-              //  · PASS one-time (sg_premium_pass_end) → RIEN à résilier : on affiche la date
-              //    d'expiration + la vérité « il expire seul », JAMAIS un portail qui renvoie
-              //    "no subscription" → cul-de-sac "écris-moi". Rollback : ?cancelinfo=0.
+              //  · Abonné RÉCURRENT (sg_premium="1" : droit permanent posé après
+              //    vérification serveur ; un pass_end résiduel/bonus ne retire PAS le
+              //    statut d'abonné) → entrée de résiliation PERSISTANTE et correctement
+              //    libellée (?manage=1 → portail/cancel provider-aware). Conformité UE
+              //    « bouton de résiliation », 100% self-serve.
+              //  · PASS one-time (sg_premium_pass_end sans abonnement) → RIEN à résilier :
+              //    date d'expiration + vérité « il expire seul », JAMAIS un portail qui
+              //    renvoie "no subscription" → cul-de-sac "écris-moi". Rollback : ?cancelinfo=0.
               let cancelOff=false,passEnd=0,recurring=false
               try{
                 cancelOff=/[?&]cancelinfo=0/.test(window.location.search)
-                passEnd=parseInt(localStorage.getItem("sg_premium_pass_end")||"0",10)||0
-                recurring=localStorage.getItem("sg_premium")==="1"&&!passEnd
+                const prem=derivePremiumStatus({premium:localStorage.getItem("sg_premium"),passEnd:localStorage.getItem("sg_premium_pass_end")})
+                passEnd=prem.passEnd
+                recurring=prem.recurring
               }catch(_){}
               if(cancelOff||recurring){
                 return <a className="lc-space-manage" href="/?manage=1"

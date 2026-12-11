@@ -19,6 +19,7 @@ import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // (chemin critique) — +0,6 Ko gzip au-dessus du budget CI de 210 Ko. PassOffer
 // n'est chargé que par PremiumModal.jsx (LAZY).
 import { communityFreshConsensus, communityRecentCount } from "./lib/community-consensus.mjs"
+import { derivePremiumStatus } from "./lib/premium-status.mjs"
 import { withPageAttribution } from "./lib/page-attribution.mjs"
 import { submitBeachReport, fetchApprovedReports, supabaseConfigured, logAnalyticsEvent, isRemoteAnalyticsEnabled } from "./supabasePhotos.js"
 import { AroundMeController } from "./world/AroundMeController"
@@ -12153,7 +12154,9 @@ export default function App(){
       // factures). Rollback ?manageaccess=0 → ancien comportement « restaurer » partout.
       const manageOff=/[?&]manageaccess=0/.test(window.location.search)
       const subEmail=localStorage.getItem("sg_premium_email")||localStorage.getItem("sg_email")||""
-      const isRecurringSub=localStorage.getItem("sg_premium")==="1"&&!localStorage.getItem("sg_premium_pass_end")
+      // sg_premium="1" = droit d'abonnement permanent (vérifié serveur) : un pass_end
+      // résiduel (ancien Pass, bonus parrainage/photo) ne doit pas masquer Gérer/résilier.
+      const isRecurringSub=derivePremiumStatus({premium:localStorage.getItem("sg_premium"),passEnd:localStorage.getItem("sg_premium_pass_end")}).recurring
       if(!manageOff&&isRecurringSub&&subEmail.includes("@")){
         track("sg_manage_open_from_access",{src:src||"header"})
         const u=new URL(window.location.href)
