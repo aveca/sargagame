@@ -33,10 +33,9 @@ function banksUsableForArrival(payload, now = Date.now()) {
   }
 
   // stale est une métadonnée sérialisée/cachable, pas une preuve de fraîcheur.
-  // Seul l'horodatage de l'observation ERDDAP fait autorité ; recalculer à
-  // chaque lecture évite qu'un stale:false ancien masque une donnée périmée,
-  // future ou invérifiable.
-  const stale = satelliteFreshness(payload.erddapTimestamp, now).stale;
+  // stale:false ne peut jamais prouver la fraîcheur : recalculer depuis ERDDAP.
+  // stale:true reste un veto conservateur (invalidation explicite déjà publiée).
+  const stale = payload.stale === true || satelliteFreshness(payload.erddapTimestamp, now).stale;
   if (stale) return { usable: false, reason: 'satellite-stale-or-unverified' };
 
   const generated = Date.parse(String(payload.updatedAt ?? ''));
