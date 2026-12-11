@@ -258,6 +258,84 @@ const HH_CSS = `
   .hh-rail-card .meta{font-size:11px}
   .hh-rail-card .badge-n1{font-size:11px;padding:4px 10px}
 }
+
+/* ════════════════════════════════════════════════════════════════════════════════════
+   MOBILE FIRST — SARG-MOBILE-HERO-20261204-58SVH
+   Keep the map as the product: the intro is a short top banner, never a half-screen
+   takeover. Secondary editorial content remains available on desktop, not in the
+   first mobile viewport. No changes to data, freshness, CTA behavior or checkout.
+   ═══════════════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 640px){
+  .hh-root{
+    /* The banner is visually over the map, not an interaction shield. Let map
+       controls beneath its transparent area receive taps; keep its own CTAs live. */
+    pointer-events:none;
+    max-height:min(38svh,320px);
+    padding:6px 12px 9px;
+    overflow-y:auto;
+  }
+  .hh-root button{pointer-events:auto}
+  .hh-top{
+    margin:0 -12px 7px;
+    padding:6px 12px 5px;
+    align-items:center;
+    gap:8px;
+  }
+  .hh-brand{font-size:15px}
+  .hh-brand-sub{font-size:8px;margin-top:2px}
+  .hh-top-right{gap:8px}
+  .hh-stamp{font-size:8px;padding:4px 7px}
+  .hh-close{width:28px;height:28px}
+  .hh-hero-frame,
+  .hh-hint,
+  .hh-fresh,
+  .hh-rail-title,
+  .hh-rails,
+  .hh-legend,
+  .hh-cards,
+  .hh-prices,
+  .hh-foot{display:none!important}
+  .hh-title{
+    font-size:clamp(19px,5.2vw,24px)!important;
+    line-height:1.02!important;
+    margin:0 0 5px!important;
+  }
+  .hh-root .hh-sub{
+    font-size:12px!important;
+    line-height:1.25!important;
+    max-width:42ch;
+    margin:0 0 8px!important;
+  }
+  .hh-acts{
+    gap:7px;
+    margin:0;
+  }
+  .hh-root .hh-go.gbtn{
+    width:100%!important;
+    max-width:none!important;
+    min-height:46px;
+    padding:9px 14px!important;
+    font-size:13px!important;
+    border-radius:12px!important;
+    box-shadow:3px 3px 0 ${INK}!important;
+  }
+  .hh-ghost{
+    width:100%;
+    max-width:none;
+    min-height:42px;
+    padding:8px 12px;
+    font-size:12px;
+    border-radius:11px;
+    box-shadow:2px 2px 0 ${INK};
+  }
+}
+@media (max-width: 640px) and (max-height: 650px){
+  .hh-root{max-height:min(42svh,260px)}
+  .hh-root .hh-sub{font-size:11px!important;line-height:1.2!important}
+  .hh-acts{gap:5px}
+  .hh-root .hh-go.gbtn{min-height:42px;padding:7px 12px!important}
+  .hh-ghost{min-height:38px;padding:6px 10px}
+}
 `
 
 const T = {
