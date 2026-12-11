@@ -2515,18 +2515,22 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-fc-cell{border:2.5px solid var(--ink);border-radius:9px;padding:7px 2px;text-align:center;background:#fff;box-shadow:2px 2px 0 var(--ink);
   display:flex;flex-direction:column;align-items:center;gap:3px}
 .lc-fc-cell.now.s-ok{background:var(--grn)}.lc-fc-cell.now.s-mod{background:var(--org)}.lc-fc-cell.now.s-bad{background:var(--red)}
-.lc-fc-cell.now{color:#fff}
+.lc-fc-cell.now{color:var(--ink)}
 .lc-fc-cell.lock{background:repeating-linear-gradient(45deg,#eee 0 5px,#fff 5px 10px)}
 .lc-fc-day{font:800 9px/1 "Comic Neue",system-ui,sans-serif;text-transform:uppercase;opacity:.8}
 .lc-fc-dot{font-family:"AntonLC",system-ui,sans-serif;font-size:14px;line-height:1}
 .lc-fc-cell.lock .lc-fc-dot{font-size:11px;filter:grayscale(1);opacity:.7}
-/* PREMIUM estimé (persistance, confiance basse) : couleur du statut MAIS atténuée +
-   liseré pointillé → honnête « estimation, pas certitude », jamais un gris muet. */
-.lc-fc-cell.estimated{opacity:.82;border-style:dashed}
-.lc-fc-cell.estimated .lc-fc-dot{opacity:.85}
+/* PREMIUM estimé (persistance, confiance basse) : couleur du statut + liseré pointillé
+   → honnête « estimation, pas certitude », jamais un gris muet. L'atténuation passe
+   par le liseré, pas par l'opacité (mesuré 2026-12-11 : opacité .82 → contraste AA cassé). */
+.lc-fc-cell.estimated{opacity:1;border-style:dashed}
+.lc-fc-cell.estimated .lc-fc-dot{opacity:1}
 /* Jour PERSISTÉ (horizon) sur le chemin premium réel : même traitement « estimé »
    pointillé que .estimated → un report dégradé ne ressemble JAMAIS à une mesure ferme. */
-.lc-fc-cell.now.far{opacity:.82;border-style:dashed}
+.lc-fc-cell.now.far{opacity:1;border-style:dashed}
+/* Contraste AA du texte des cellules de statut (mesuré 2026-12-11 au pixel :
+   blanc sur vert 2.28:1, libellé du jour à 80 % 1.92:1) : encre plein pot. */
+.lc-fc-cell.now .lc-fc-day,.lc-fc-cell.now .lc-fc-dot{opacity:1}
 /* aperçu prévision réelle (item 09) — teinte du statut (la « forme », estompée) + cadenas + confiance.
    Frontière calquée sur ForecastChart : on laisse SENTIR la couleur du verdict, sans révéler le détail. */
 .lc-fc-cap{font:700 10px/1.3 "Comic Neue",system-ui,sans-serif;color:var(--ink);opacity:.7;margin:-3px 0 7px}
@@ -2534,7 +2538,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-fc-cell.teaser.s-ok{background:#dff6e8}
 .lc-fc-cell.teaser.s-mod{background:#ffeccd}
 .lc-fc-cell.teaser.s-bad{background:#f9d9d6}
-.lc-fc-cell.teaser.far{opacity:.62}
+.lc-fc-cell.teaser.far{opacity:1}
 .lc-fc-cell.teaser .lc-fc-dot{font-size:11px;opacity:.78}
 .lc-fc-conf{font:800 8px/1 "Comic Neue",system-ui,sans-serif;opacity:.72}
 .lc-fc-legend{font:700 9.5px/1.3 "Bricolage Grotesque",system-ui,sans-serif;color:var(--ink);opacity:.62;margin-top:7px;text-align:center}
