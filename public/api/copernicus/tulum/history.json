@@ -1,36 +1,6 @@
 {
   "history": [
     {
-      "date": "2026-11-10",
-      "levels": [
-        {
-          "id": "tu001",
-          "afai": 0.21,
-          "status": "moderate"
-        },
-        {
-          "id": "tu002",
-          "afai": 0.21,
-          "status": "moderate"
-        },
-        {
-          "id": "tu003",
-          "afai": 0.21,
-          "status": "moderate"
-        },
-        {
-          "id": "tu004",
-          "afai": 0.2,
-          "status": "moderate"
-        },
-        {
-          "id": "tu005",
-          "afai": 0.21,
-          "status": "moderate"
-        }
-      ]
-    },
-    {
       "date": "2026-11-13",
       "levels": [
         {
@@ -842,6 +812,36 @@
     },
     {
       "date": "2026-12-10",
+      "levels": [
+        {
+          "id": "tu001",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "tu002",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "tu003",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "tu004",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "tu005",
+          "afai": 0.09,
+          "status": "clean"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
       "levels": [
         {
           "id": "tu001",
