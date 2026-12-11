@@ -26,6 +26,7 @@ const { buildHonestForecast } = require('../lib/forecast.cjs')
 const {
   BEACHES_META, HISTORY_PATH, BANKS_PATH, loadJSON,
 } = require('./backtest-forecast.cjs')
+const { loadBanksForOfflineTool } = require('../lib/offline-banks.cjs')
 const { sendEmail, mailReady } = require('./lib/email-send.cjs')
 
 // bridge .env → process.env (exécution locale)
@@ -54,7 +55,17 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
 function main() {
   const history = (loadJSON(HISTORY_PATH, { history: [] }).history || []).slice().sort((a, b) => a.date.localeCompare(b.date))
-  const banks = (loadJSON(BANKS_PATH, { banks: [] }).banks) || []
+  // Même garde que le re-forecast : le half-life écrit ici est lu par
+  // forecast.cjs en production → jamais de calage sur des bancs d'âge
+  // invérifiable (fail-closed : prior conservé, aucune écriture, aucun email).
+  const banksInput = loadBanksForOfflineTool(BANKS_PATH)
+  if (!banksInput.usable) {
+    console.log('=== beached-calibrate ===', DO_SEND ? 'SEND' : DO_WRITE ? 'WRITE' : 'DRY-RUN')
+    console.log(`  BANCS NON UTILISABLES : ${banksInput.message} → calage annulé, prior ${readCurrent()}j conservé (aucune écriture, aucun email).`)
+    process.exit(0)
+  }
+  if (banksInput.reason === 'empty') console.log('  bancs : aucun banc flottant (signal d’arrivée vide, pas périmé)')
+  const banks = banksInput.banks
   const dates = history.map(e => e.date)
   const byDate = {}
   for (const e of history) { byDate[e.date] = {}; for (const l of (e.levels || [])) byDate[e.date][l.id] = { afai: l.afai, status: l.status } }
