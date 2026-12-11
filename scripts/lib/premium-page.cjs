@@ -24,6 +24,12 @@
 // suppression supprime.
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
+const { resolvePublicAccuracy } = require('./regional-track-record.cjs');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+
 // Passs B2C — paiement unique, JAMAIS d'abonnement.
 //   eur : prix serveur exact (mollie.php $passPrices + workers/sg-payments).
 //   usd : idem (serveur live PASS_PRICES).
@@ -77,6 +83,13 @@ const T = {
     incl2: 'Alerte si ta plage bascule',
     inclSame: 'Les trois passes ouvrent exactement les mêmes fonctions — seule la durée change.',
     inclLimit: "Si l'observation satellite est ancienne, le verdict est suspendu : aucun état n'est inventé.",
+    proofH: 'Pourquoi nous croire',
+    proofStat: (pct, pairs, from, to, scope) => `À J+1, ${pct} % des statuts prévus correspondaient à l'observation satellite : ${pairs} comparaisons du ${from} au ${to}, périmètre ${scope}.`,
+    proofSource: 'Chiffre du registre public de backtest, recalculé automatiquement.',
+    proofLink: 'Méthode et limites :',
+    proofLinkLabel: 'page fiabilité',
+    proofNoNumbers: 'Aucun chiffre régional n’est affiché quand le registre ne couvre pas la région ou n’est pas à jour.',
+    proofScope: 'Résultat agrégé sur ce périmètre, pas une garantie plage par plage.',
     cta: (p, d) => `Accéder — ${p} (${d} j)`,
     buy: (p, d) => `Obtenir l'accès ${d} jours — ${p}`,
     best: '30 jours',
@@ -99,6 +112,13 @@ const T = {
     incl2: 'Alert when your beach flips',
     inclSame: 'All three passes unlock exactly the same features — only the duration changes.',
     inclLimit: 'If the satellite observation is old, the verdict is paused: no status is invented.',
+    proofH: 'Why trust us',
+    proofStat: (pct, pairs, from, to, scope) => `At day +1, ${pct}% of forecast statuses matched the satellite observation: ${pairs} comparisons from ${from} to ${to}, scope ${scope}.`,
+    proofSource: 'Figure from the public backtest record, recomputed automatically.',
+    proofLink: 'Method and limits:',
+    proofLinkLabel: 'reliability page',
+    proofNoNumbers: 'No regional number is shown when the record does not cover the region or is out of date.',
+    proofScope: 'Aggregate result over that scope, not a per-beach guarantee.',
     cta: (p, d) => `Access — ${p} (${d} days)`,
     buy: (p, d) => `Get ${d} days access — ${p}`,
     best: '30 days',
@@ -121,6 +141,13 @@ const T = {
     incl2: 'Alerta si tu playa cambia',
     inclSame: 'Los tres pases abren exactamente las mismas funciones — solo cambia la duración.',
     inclLimit: 'Si la observación satelital es antigua, el veredicto se suspende: no se inventa ningún estado.',
+    proofH: 'Por qué confiar',
+    proofStat: (pct, pairs, from, to, scope) => `A J+1, el ${pct} % de los estados previstos coincidió con la observación satelital: ${pairs} comparaciones del ${from} al ${to}, ámbito ${scope}.`,
+    proofSource: 'Cifra del registro público de backtest, recalculada automáticamente.',
+    proofLink: 'Método y límites:',
+    proofLinkLabel: 'página de fiabilidad',
+    proofNoNumbers: 'No se muestra ninguna cifra regional cuando el registro no cubre la región o no está actualizado.',
+    proofScope: 'Resultado agregado en ese ámbito, no una garantía playa por playa.',
     cta: (p, d) => `Acceder — ${p} (${d} días)`,
     buy: (p, d) => `Obtener acceso ${d} días — ${p}`,
     best: '30 días',
@@ -198,7 +225,65 @@ ${ga4Stub}function sgTrack(ev,params){
 /* SG-ANALYTICS-END */`;
 }
 
-function buildPage(region) {
+// ── PREUVE PUBLIÉE (2026-12-11) ─────────────────────────────────────────────
+// Défaut mesuré : /premium/ (la page d'achat) ne montrait AUCUNE preuve chiffrée
+// et n'avait AUCUN lien vers le palmarès public /fiabilite/ — alors que le
+// registre daté public/api/copernicus/track-record.json existe et que la page
+// de fiabilité le publie déjà. Un visiteur prêt à payer ne pouvait pas vérifier
+// pourquoi nous croire.
+// RÈGLE : un seul chiffre, celui du registre, jamais recalculé ni arrondi ici ;
+// aucune donnée inventée. Registre absent, périmé ou hors périmètre régional
+// (resolvePublicAccuracy) → AUCUN chiffre, seulement le lien vers la méthode.
+const RELIABILITY_SLUG = { fr: 'fiabilite', en: 'reliability', es: 'fiabilidad' };
+
+function readTrackRecord(root) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(root || ROOT, 'public', 'api', 'copernicus', 'track-record.json'), 'utf8'));
+  } catch (_) {
+    return null;
+  }
+}
+
+function formatRecordDay(lang, iso) {
+  const raw = String(iso);
+  const d = new Date(raw + (/^\d{4}-\d{2}-\d{2}$/.test(raw) ? 'T12:00:00Z' : ''));
+  if (isNaN(d)) return raw;
+  return d.toLocaleDateString(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-MX' : 'en-US', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+  });
+}
+
+function proofHtml(region, lang, trackRecord) {
+  const Tl = T[lang] || T.fr;
+  const href = '/' + (RELIABILITY_SLUG[lang] || 'fiabilite') + '/';
+  const accuracy = resolvePublicAccuracy(trackRecord, region && region.id);
+  const link = `<a href="${href}">${escapeHtml(Tl.proofLinkLabel)}</a>`;
+  if (accuracy.available) {
+    const j1 = accuracy.horizons['J+1'];
+    const stat = Tl.proofStat(
+      j1.statusMatchPct,
+      Number(j1.pairs).toLocaleString(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-MX' : 'en-US'),
+      formatRecordDay(lang, accuracy.window.from),
+      formatRecordDay(lang, accuracy.window.to),
+      accuracy.scopeLabel || ''
+    );
+    return `<section class="proof" aria-labelledby="proof-h">
+    <h2 id="proof-h">${escapeHtml(Tl.proofH)}</h2>
+    <p><strong>${escapeHtml(stat)}</strong></p>
+    <p class="note">${escapeHtml(Tl.proofScope)}</p>
+    <p class="note">${escapeHtml(Tl.proofSource)} ${escapeHtml(Tl.proofLink)} ${link}</p>
+  </section>`;
+  }
+  return `<section class="proof" aria-labelledby="proof-h">
+    <h2 id="proof-h">${escapeHtml(Tl.proofH)}</h2>
+    <p class="note">${escapeHtml(Tl.proofNoNumbers)}</p>
+    <p class="note">${escapeHtml(Tl.proofLink)} ${link}</p>
+  </section>`;
+}
+
+function buildPage(region, options) {
+  const opts = options || {};
+  const trackRecord = opts.trackRecord !== undefined ? opts.trackRecord : readTrackRecord(opts.root);
   const Tl = T[region.primaryLang] || T.fr;
   const lang = Tl.lang;
   const cur = region.currency === 'USD' ? 'usd' : 'eur';
@@ -232,6 +317,12 @@ h1{font-size:2rem;margin:0 0 8px;line-height:1.2;}
 .incl ul{margin:0 0 10px;padding-left:20px;}
 .incl li{margin:3px 0;}
 .incl .note{color:var(--muted);font-size:.82rem;margin:6px 0 0;}
+.proof{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px 18px;margin:18px 0;}
+.proof h2{font-size:1rem;margin:0 0 8px;letter-spacing:.02em;}
+.proof p{margin:6px 0 0;}
+.proof strong{color:#fff;font-weight:700;}
+.proof .note{color:var(--muted);font-size:.82rem;}
+.proof a{color:var(--accent2);}
 .badge{position:absolute;top:-10px;right:-8px;background:var(--accent);color:#fff;font-size:.75rem;padding:2px 8px;border-radius:10px;}
 .price{font-size:2rem;font-weight:700;margin:8px 0 4px;}
 .days{color:var(--muted);font-size:.9rem;margin-bottom:12px;}
@@ -264,6 +355,7 @@ footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.85rem;border-t
     <p class="note">${escapeHtml(Tl.inclSame)}</p>
     <p class="note">${escapeHtml(Tl.inclLimit)}</p>
   </section>
+  ${proofHtml(region, lang, trackRecord)}
   <div class="offers" id="offers"></div>
   <div id="msg" class="msg"></div>
   <form id="payForm" style="margin-top:24px;">
