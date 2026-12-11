@@ -10,14 +10,18 @@ const Module = require('node:module');
 
 const LIB = require.resolve('../../scripts/lib/satellite-freshness.cjs');
 const GATE = require.resolve('../../scripts/autopilot/check-predeploy-satellite-freshness.cjs');
+const PROBE = require.resolve('../../scripts/probe-erddap-capture-window.cjs');
 
 const realLib = require(LIB);
 const realGate = require(GATE);
+const realProbe = require(PROBE);
 
 assert.equal(realGate.MAX_AGE_MINUTES, realLib.OPERATIONAL_SLA_MINUTES,
   'deployment gate SLA is the shared contract value');
 assert.equal(realGate.PUBLIC_STALE_MINUTES, realLib.SAT_STALE_HOURS * 60,
   'deployment gate public stale window is the shared contract value');
+assert.equal(realProbe.SLA_MINUTES, realLib.OPERATIONAL_SLA_MINUTES,
+  'ERDDAP probe SLA is the shared contract value');
 
 // Mutation: pretend the shared contract changed. An importing consumer follows;
 // a recopied literal cannot.
@@ -34,8 +38,10 @@ stub.exports = {
 
 const savedLib = require.cache[LIB];
 const savedGate = require.cache[GATE];
+const savedProbe = require.cache[PROBE];
 require.cache[LIB] = stub;
 delete require.cache[GATE];
+delete require.cache[PROBE];
 try {
   const mutatedGate = require(GATE);
   assert.equal(mutatedGate.MAX_AGE_MINUTES, MUTATED_SLA_MINUTES,
@@ -50,9 +56,20 @@ try {
   const outside = mutatedGate.evaluateObservation(
     new Date(now - (MUTATED_SLA_MINUTES + 1) * 60000).toISOString(), now);
   assert.equal(outside.ok, false, 'mutated SLA is actually enforced by the gate logic');
+
+  const mutatedProbe = require(PROBE);
+  assert.equal(mutatedProbe.SLA_MINUTES, MUTATED_SLA_MINUTES,
+    'probe must consume the shared operational SLA, not a private copy');
+  const probeInside = mutatedProbe.evaluateObservation(
+    new Date(now - (MUTATED_SLA_MINUTES - 1) * 60000).toISOString(), now);
+  assert.equal(probeInside.withinSla, true, 'mutated SLA is actually enforced by the probe logic');
+  const probeOutside = mutatedProbe.evaluateObservation(
+    new Date(now - (MUTATED_SLA_MINUTES + 1) * 60000).toISOString(), now);
+  assert.equal(probeOutside.withinSla, false, 'mutated SLA is actually enforced by the probe logic');
 } finally {
   if (savedLib) require.cache[LIB] = savedLib; else delete require.cache[LIB];
   if (savedGate) require.cache[GATE] = savedGate; else delete require.cache[GATE];
+  if (savedProbe) require.cache[PROBE] = savedProbe; else delete require.cache[PROBE];
 }
 
 console.log('SATELLITE_FRESHNESS_SINGLE_SOURCE PASS');
