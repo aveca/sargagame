@@ -11,8 +11,13 @@ const {
   PUBLICATION_DEADLINE_MINUTES,
   evaluatePublicationCadence,
 } = require('./lib/publication-cadence.cjs');
+// The operational SLA (900 min) is owned by scripts/lib/satellite-freshness.cjs,
+// the same contract the production fetcher, the Sentinel and the deployment gate
+// consume. Never recopy the value: an importing consumer follows the shared
+// contract, a literal copy silently diverges.
+const { OPERATIONAL_SLA_MINUTES } = require('./lib/satellite-freshness.cjs');
 
-const SLA_MINUTES = 900;
+const SLA_MINUTES = OPERATIONAL_SLA_MINUTES;
 const TIMEOUT_MS = 45000;
 const DATASETS = [
   {

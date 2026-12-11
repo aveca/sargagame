@@ -166,6 +166,34 @@ export function formatFreshnessAge(updatedAt, lang = "fr", now = Date.now()) {
   return locale === "fr" ? "il y a " + age : locale === "es" ? "hace " + age : age + " ago";
 }
 
+/**
+ * CleanList (/plages-sans-sargasses/) freshness label over the pipeline
+ * updatedAt, bucketed on the SAME 12 h / 36 h windows as the rest of the
+ * freshness contract (12 h = no longer current, 36 h = public stale marker).
+ * Moved verbatim from src/CleanList.jsx: single owner of the copy, thresholds
+ * unchanged. NaN timestamps keep the historical "delayed (NaN j)" rendering.
+ */
+export function cleanListFreshnessLabel(ts, lang = "fr", now = Date.now()) {
+  const locale = lang === "en" ? "en" : lang === "es" ? "es" : "fr";
+  const h = (now - ts) / 3.6e6;
+  if (h < 12) {
+    const age = Math.max(1, Math.round(h));
+    return locale === "en" ? "MEASURED - " + age + "h ago"
+      : locale === "es" ? "MEDIDO - hace " + age + " h"
+        : "MESURÉ - il y a " + age + " h";
+  }
+  if (h < 36) {
+    const age = Math.round(h);
+    return locale === "en" ? "measured " + age + "h ago"
+      : locale === "es" ? "medido hace " + age + " h"
+        : "mesuré il y a " + age + " h";
+  }
+  const days = Math.round(h / 24);
+  return locale === "en" ? "data delayed (" + days + "d)"
+    : locale === "es" ? "dato en retraso (" + days + " d)"
+      : "donnée en retard (" + days + " j)";
+}
+
 // Copy contract for the ChasseHome map CTA. Beach counts are only called today/live
 // when the observation itself is less than 12 hours old; pipeline republication time is not evidence.
 const CHASSE_MAP_CTA_COPY = {
