@@ -894,6 +894,10 @@ function prepareNewRegion(region) {
     'sarg_carte_satellite_app.html', 'sarg_carte_satellite_standalone.html',
     'og-image.svg', 'islands.svg', 'social-share.png',
     'mentions-legales.html', 'confidentialite.html', 'cgv.html', 'remboursement.html',
+    // /confidentialite/ = doublon dossier du meme contenu FR : ses cibles et sa
+    // charte (legal.css) sont purgees ci-dessous -> page non stylee + liens 404
+    // mesures en prod (2026-12-11). On purge les DEUX formes, pas juste le .html.
+    'confidentialite',
     'legal.css', // charte partagée des pages légales FR (MQ/GP) — orpheline sur USD
     'en', // landing /en/ « Sargassum Monitoring Martinique »
     'a-propos', // page confiance 100% FR
