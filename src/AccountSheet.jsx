@@ -10,6 +10,7 @@
 // card, mascotte Watcher). Flag rollback ?account=0 (géré côté Sargasses_PROD).
 import React, { useEffect, useRef, useState, useCallback } from "react"
 import { useSwipeClose } from "./useSwipeClose"
+import { derivePremiumStatus, premiumPlanKind } from "./lib/premium-status.mjs"
 
 const INK = "#0d0b14", PAPER = "#fdf6e3", GOLD = "#FFC72C", SUB = "#4a4458"
 const _t = (lang, fr, en, es) => lang === "es" ? es : lang === "en" ? en : fr
@@ -42,12 +43,15 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
 
   // État premium dérivé du localStorage (source de vérité posée par le flux paiement / restore).
   const email = (lsGet("sg_premium_email") || lsGet("sg_email") || "").trim()
-  const passEndRaw = parseInt(lsGet("sg_premium_pass_end")||"0",10)
-  const passActive = !!(passEndRaw && passEndRaw > Date.now())
-  const passExpired = !!(passEndRaw && passEndRaw <= Date.now())
-  const isRecurring = lsGet("sg_premium")==="1" && !passEndRaw
-  const trialEndRaw = parseInt(lsGet("sg_premium_trial_end")||"0",10)
-  const onTrial = !!(isRecurring && trialEndRaw && trialEndRaw > Date.now())
+  const prem = derivePremiumStatus({ premium: lsGet("sg_premium"), passEnd: lsGet("sg_premium_pass_end"), trialEnd: lsGet("sg_premium_trial_end") })
+  const passEndRaw = prem.passEnd
+  const passActive = prem.passActive
+  const passExpired = prem.passExpired
+  // Un abonné reste abonné même avec un pass_end résiduel (bonus parrainage/photo,
+  // ancien Pass) : sinon « Gérer / résilier » disparaissait et le libellé mentait.
+  const isRecurring = prem.recurring
+  const trialEndRaw = prem.trialEnd
+  const onTrial = prem.onTrial
   const fmtDate = (ms)=>{ try{ return new Date(ms).toLocaleDateString(lang==="en"?"en-GB":lang==="es"?"es-ES":"fr-FR",{day:"numeric",month:"long",year:"numeric"}) }catch(_){ return "" } }
 
   // Permission notifications — état re-checké après un tap « Activer » (le prompt natif est async).
@@ -95,13 +99,14 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
   const ghostBtn = { ...goldBtn, background:"#fffbf0" }
   const okBadge = (label)=>(<span style={{display:"inline-flex",alignItems:"center",gap:5,font:"700 11px/1 'Bricolage Grotesque',system-ui,sans-serif",color:"#0a7d33"}}><span aria-hidden="true">✓</span>{label}</span>)
 
-  const planLabel = onTrial
+  const planKind = premiumPlanKind(prem)
+  const planLabel = planKind === "trial"
     ? _t(lang,"Essai en cours","Trial active","Prueba activa")
-    : isRecurring
+    : planKind === "subscription"
       ? _t(lang,"Abonnement actif","Subscription active","Suscripción activa")
-      : passActive
+      : planKind === "pass"
         ? _t(lang,"Pass actif","Pass active","Pase activo")
-        : passExpired
+        : planKind === "pass-expired"
           ? _t(lang,"Pass expiré","Pass expired","Pase expirado")
           : _t(lang,"Premium actif","Premium active","Premium activo")
 
@@ -153,7 +158,7 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
                 )}
                 {onTrial && trialEndRaw>Date.now() && <div style={{...subTxt, marginTop:6, color:INK}}>{_t(lang,"Essai gratuit jusqu'au ","Free trial until ","Prueba gratis hasta el ")+fmtDate(trialEndRaw)}</div>}
                 {!onTrial && passActive && <div style={{...subTxt, marginTop:6, color:INK}}>{_t(lang,"Actif jusqu'au ","Active until ","Activo hasta el ")+fmtDate(passEndRaw)}</div>}
-                {!onTrial && passExpired && <div style={{...subTxt, marginTop:6, color:"#a3320f"}}>{_t(lang,"Ton Pass a expiré le ","Your Pass expired on ","Tu Pase expiró el ")+fmtDate(passEndRaw)+"."}</div>}
+                {!isRecurring && passExpired && <div style={{...subTxt, marginTop:6, color:"#a3320f"}}>{_t(lang,"Ton Pass a expiré le ","Your Pass expired on ","Tu Pase expiró el ")+fmtDate(passEndRaw)+"."}</div>}
 
                 <div style={{display:"flex", flexWrap:"wrap", gap:8, marginTop:12}}>
                   {isRecurring && onManage && (
