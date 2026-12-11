@@ -14,7 +14,7 @@ const I18N = {
     htmlLang: 'fr',
     title: 'Le Veilleur a perdu celle-ci — Sargasses Martinique & Guadeloupe',
     heading: 'Même le satellite a perdu celle-ci',
-    body: "Cette page n'existe pas (ou a glissé au large). Pas grave — la mer, elle, est toujours là. Le Veilleur la regarde 4×/jour, baie par baie. Choisis une plage propre vérifiée ce matin, ou ouvre la carte.",
+    body: "Cette page n'existe pas (ou a glissé au large). Pas grave — la mer, elle, est toujours là. Le Veilleur la regarde, baie par baie. Choisis une plage propre vérifiée ce matin, ou ouvre la carte.",
     cta: 'Voir la carte des sargasses',
     linksLabel: 'Le Plan B :',
     links: [
@@ -42,7 +42,7 @@ const I18N = {
     htmlLang: 'es',
     title: 'Hasta el satélite perdió esta — Pronóstico sargazo',
     heading: 'Hasta el satélite perdió esta página',
-    body: 'Esta página no existe (o se fue a la deriva mar adentro). No importa — el mar sigue ahí. El Vigía la observa 4 veces al día, bahía por bahía. Elige una playa verificada limpia esta mañana, o abre el mapa.',
+    body: 'Esta página no existe (o se fue a la deriva mar adentro). No importa — el mar sigue ahí. El Vigía la observa, bahía por bahía. Elige una playa verificada limpia esta mañana, o abre el mapa.',
     cta: 'Ver el mapa de sargazo',
     linksLabel: 'Plan B:',
     links: [

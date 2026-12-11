@@ -7991,7 +7991,7 @@ function ScoreReveal({beach,lang}){
         ))}
       </div>
       <div style={{fontSize:10,color:"var(--sg-mid,#999)",fontStyle:"italic"}}>
-        {T3("Mis à jour 4×/jour · MODIS NASA + Copernicus ESA","Updated 4×/day · MODIS NASA + Copernicus ESA","Actualizado 4×/día · MODIS NASA + Copernicus ESA")}
+        {T3("Mis à jour à chaque image satellite · MODIS NASA + Copernicus ESA","Updated with each satellite image · MODIS NASA + Copernicus ESA","Actualizado con cada imagen satelital · MODIS NASA + Copernicus ESA")}
       </div>
     </div>
   )
@@ -14499,13 +14499,13 @@ export default function App(){
             onOpen={()=>{
               dismissHero("home_juicy_cta")
               setSelectedBeach(heroPick)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:heroPick.id,status:heroPick.status,source:"home_juicy"})
             }}
             onOpenBeach={b=>{
               dismissHero("home_juicy_card")
               setSelectedBeach(b)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:b.id,status:b.status,source:"home_juicy_grid"})
             }}
             onPremium={src=>{dismissHero("home_juicy_premium");openPremium(src||"home_juicy")}}
@@ -14527,13 +14527,13 @@ export default function App(){
             onOpen={()=>{
               dismissHero("chasse_cta")
               setSelectedBeach(heroPick)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:heroPick.id,status:heroPick.status,source:"chasse"})
             }}
             onOpenBeach={b=>{
               dismissHero("chasse_card")
               setSelectedBeach(b)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:b.id,status:b.status,source:"chasse_coll"})
             }}
             onPremium={src=>{dismissHero("chasse_premium");openPremium(src||"chasse")}}
@@ -14557,13 +14557,13 @@ export default function App(){
             onOpen={()=>{
               dismissHero("home_az_cta")
               setSelectedBeach(heroPick)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:heroPick.id,status:heroPick.status,source:"home_az"})
             }}
             onOpenBeach={b=>{
               dismissHero("home_az_card")
               setSelectedBeach(b)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:b.id,status:b.status,source:"home_az_top3"})
             }}
             onPremium={src=>{dismissHero("home_az_premium");openPremium(src||"landing")}}
@@ -14580,7 +14580,7 @@ export default function App(){
             onOpenBeach={b=>{
               dismissHero("funnel_pick")
               setSelectedBeach(b)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:b.id,status:b.status,source:"funnel"})
             }}
             onShowMap={()=>{
@@ -14601,13 +14601,13 @@ export default function App(){
             onOpen={()=>{
               dismissHero("cta")
               setSelectedBeach(heroPick)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:heroPick.id,status:heroPick.status,source:"hero"})
             }}
             onOpenBeach={b=>{
               dismissHero("landing_card")
               setSelectedBeach(b)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:b.id,status:b.status,source:"landing_top3"})
             }}
             onPremium={()=>{dismissHero("premium");openPremium("landing")}}
@@ -15250,7 +15250,7 @@ export default function App(){
           onOpenBeach={b=>{
             setShowVeille(false)
             setSelectedBeach(b)
-            fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+            fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
             track("sg_beach_open",{beach_id:b.id,status:b.status,source:"veille"})
           }}
           onPremium={(src,ctx)=>{setShowVeille(false);if(ctx&&ctx.beach){setSelectedBeach(ctx.beach)};openPremium(src||"veille")}}
