@@ -14861,7 +14861,11 @@ export default function App(){
             Rollback ?mapchrome=0. */}
         {view==="map"&&!((worldMapLive||archipelLive)&&!MAPCHROME_OFF)&&(
           <div style={{
-            position:"absolute",left:0,right:0,zIndex:700,
+            // La racine de la carte (WorldMapView.sg-onink-scope) est position:fixed
+            // z-index:1020 : avec 700 le SVG plein écran de la carte interceptait
+            // elementFromPoint sur le champ de recherche (mobile). On passe au-dessus
+            // de la carte (1020) mais sous les modales (1050+), cookie (1600) et Fab.
+            position:"absolute",left:0,right:0,zIndex:1025,
             bottom:"calc(90px + max(12px, env(safe-area-inset-bottom,0px)) + 8px)",
             padding:"0 16px",
             pointerEvents:"none",
