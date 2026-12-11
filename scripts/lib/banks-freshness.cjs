@@ -31,9 +31,12 @@ function banksUsableForArrival(payload, now = Date.now()) {
   if (!payload || !Array.isArray(payload.banks) || !payload.banks.length) {
     return { usable: false, reason: 'empty' };
   }
-  const stale = typeof payload.stale === 'boolean'
-    ? payload.stale
-    : satelliteFreshness(payload.erddapTimestamp, now).stale;
+
+  // stale est une métadonnée sérialisée/cachable, pas une preuve de fraîcheur.
+  // Seul l'horodatage de l'observation ERDDAP fait autorité ; recalculer à
+  // chaque lecture évite qu'un stale:false ancien masque une donnée périmée,
+  // future ou invérifiable.
+  const stale = satelliteFreshness(payload.erddapTimestamp, now).stale;
   if (stale) return { usable: false, reason: 'satellite-stale-or-unverified' };
 
   const generated = Date.parse(String(payload.updatedAt ?? ''));
