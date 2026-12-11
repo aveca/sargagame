@@ -99,7 +99,9 @@ self.addEventListener('fetch', (e) => {
       caches.open(CACHE_NAME).then(cache =>
         cache.match(e.request).then(cached => {
           const fresh = fetch(e.request).then(res => {
-            cache.put(e.request, res.clone())
+            // Même règle que les assets statiques : ne JAMAIS mettre en cache une
+            // erreur (un 500 transitoire resterait servi hors ligne jusqu'au bump).
+            if (res && res.ok) cache.put(e.request, res.clone())
             return res
           }).catch(() => cached)
           return cached || fresh
@@ -146,8 +148,12 @@ self.addEventListener('fetch', (e) => {
   // navigateur. Ne s'active qu'au .catch (réseau mort) → aucun risque de bundle périmé en ligne.
   e.respondWith(
     fetch(e.request).then(res => {
-      const clone = res.clone()
-      caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone))
+      // Ne JAMAIS mettre en cache une erreur : un 404/500 HTML resterait servi
+      // hors ligne à la place de la coquille SPA. Seule une réponse OK est gardée.
+      if (res && res.ok) {
+        const clone = res.clone()
+        caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone))
+      }
       return res
     }).catch(() => caches.match(e.request)
       .then(r => r || caches.match('/index.html'))
