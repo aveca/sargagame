@@ -109,7 +109,7 @@ const HH_CSS = `
 .hh-brand-sub{margin-top:4px;font-size:9.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.62)}
 .hh-top-right{display:flex;align-items:center;gap:10px}
 .hh-stamp{font-family:Anton,sans-serif;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:${PAPER};background:${INK};padding:5px 9px;border-radius:4px;transform:rotate(-2.5deg);box-shadow:2px 2px 0 rgba(13,13,13,.28);white-space:nowrap}
-.hh-close{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 auto;padding:0;background:#fff;border:2.5px solid ${INK};border-radius:10px;color:${INK};cursor:pointer;box-shadow:3px 3px 0 ${INK}}
+.hh-close{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 auto;padding:0;background:#fff;border:2.5px solid ${INK};border-radius:10px;color:${INK};cursor:pointer;box-shadow:3px 3px 0 ${INK}}
 .hh-close:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
 /* Taille EXPLICITE (le titre était un <h1> qui héritait de .sg-screen-1-hero h1
    dans sg-ctr-responsive.css ; il est désormais un <h2> — voir BUG-2026-021 :
