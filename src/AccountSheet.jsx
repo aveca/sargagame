@@ -67,6 +67,12 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
     return ()=>{ clearInterval(iv); window.removeEventListener("focus", sync); document.removeEventListener("visibilitychange", sync) }
   },[])
 
+  // a11y : mémoriser le déclencheur pour lui rendre le focus à la fermeture
+  // (Échap/backdrop/swipe/Fermer). Les chemins qui ouvrent une autre surface
+  // (upgrade/restore/manage) ne passent pas par exit() et ne sont pas perturbés.
+  const prevFocus = useRef(null)
+  useEffect(()=>{ prevFocus.current = document.activeElement },[])
+
   // a11y : focus ✕ à l'ouverture, focus-trap 1 niveau, Échap → sortie.
   useEffect(()=>{
     tk("sg_account_view",{ premium:isPremium?1:0, notif:notifOn?1:0 })
@@ -86,7 +92,13 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
   // eslint-disable-next-line
   },[])
 
-  const exit = (src)=>{ tk("sg_account_close",{src}); onClose && onClose() }
+  const exit = (src)=>{
+    tk("sg_account_close",{src})
+    // Rend le focus au déclencheur AVANT le démontage : sans cela il retombait
+    // sur <body> (mesuré par tests/e2e/account-sheet-fallback.mjs).
+    try{ const el=prevFocus.current; if(el && el.focus && document.contains(el)) el.focus() }catch(_){}
+    onClose && onClose()
+  }
   const enableAlerts = ()=>{ tk("sg_account_notif_enable",{}); try{ onEnableNotif && onEnableNotif() }catch(_){}; setTimeout(()=>setPerm(readPerm()), 1600) }
 
   const h2 = { font:"400 15px/1 'Anton','Bricolage Grotesque',sans-serif", letterSpacing:".01em", color:INK }
