@@ -36,9 +36,9 @@ check(shorthandSizes.every(n => n >= 11), 'no font shorthand below 11px (badges 
 const tallTargets = (storefront.match(/minHeight:\s*44/g) || []).length
 check(tallTargets >= 4, `secondary links and CTAs are >= 44px tall (found ${tallTargets}, need 4)`)
 
-// ── 3. Réassurance lisible (12 px, opacité 72 %) ───────────────────────────
-check(/fontSize:\s*12,\s*fontWeight:\s*700,\s*lineHeight:\s*1\.5,\s*color:\s*"rgba\(234,247,244,\.72\)"/.test(storefront),
-  'trust row is 12px at 72% opacity')
+// ── 3. Réassurance lisible (14 px depuis la variante A, opacité 72 %) ──────
+check(/fontSize:\s*14,\s*fontWeight:\s*700,\s*lineHeight:\s*1\.5,\s*color:\s*"rgba\(234,247,244,\.72\)"/.test(storefront),
+  'trust row is 14px at 72% opacity (variant A floor)')
 
 console.log('\nPAYWALL_LEGIBILITY_TESTS', failures === 0 ? 'PASS' : 'FAIL')
 process.exit(failures ? 1 : 0)
