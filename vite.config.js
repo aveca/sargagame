@@ -823,8 +823,11 @@ export default defineConfig({
           const gpSlugs = new Set(ALL_BEACHES.filter(b => b.island === 'gp').map(b => slugify(b.name)))
           // Pages servies UNIQUEMENT sur une île (prepare-ftp supprime la copie
           // de l'autre domaine) : un lien relatif vers elles y serait un 404.
-          const MQ_ONLY = new Set(['saison-sargasses-martinique', 'sargasses-martinique-cette-semaine', 'meteo-sargasses-martinique', 'meilleures-plages-martinique-sargasses', 'en/best-beaches-martinique', 'bulletin-sargasses-martinique', 'sargasses-le-diamant', 'sargasses-sainte-luce', 'sargasses-sainte-anne-martinique', 'sargasses-les-trois-ilets', 'que-faire-sargasses-martinique', 'en/what-to-do-sargassum-martinique', ...COMMUNE_SLUGS.mq])
-          const GP_ONLY = new Set(['saison-sargasses-guadeloupe', 'sargasses-guadeloupe-cette-semaine', 'meteo-sargasses-guadeloupe', 'meilleures-plages-guadeloupe-sargasses', 'en/best-beaches-guadeloupe', 'bulletin-sargasses-guadeloupe', 'que-faire-sargasses-guadeloupe', 'en/what-to-do-sargassum-guadeloupe', 'sargasses-deshaies', 'sargasses-sainte-anne-guadeloupe', 'sargasses-gosier', 'sargasses-saint-francois', 'sargasses-bouillante', 'sargasses-les-saintes', 'sargasses-marie-galante', 'algues-guadeloupe', ...COMMUNE_SLUGS.gp])
+          // Source unique = scripts/lib/cross-domain-drops.cjs, partagée avec
+          // prepare-ftp (drop dist/) et la purge serveur : aucune copie inline.
+          const _crossDomainDrops = _require('./scripts/lib/cross-domain-drops.cjs')
+          const MQ_ONLY = new Set(_crossDomainDrops.MQ_ONLY)
+          const GP_ONLY = new Set(_crossDomainDrops.GP_ONLY)
           const rewriteCrossIsland = (html, isMQ) => _require('./scripts/lib/cross-island-links.cjs')
             .rewriteCrossIslandLinks(html, { isMQ, mqBeachSlugs: mqSlugs, gpBeachSlugs: gpSlugs, mqOnlyPages: MQ_ONLY, gpOnlyPages: GP_ONLY })
           // datePublished honnête par slug (date git du 1er commit) — remplace la
