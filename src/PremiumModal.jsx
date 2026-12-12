@@ -74,7 +74,7 @@ function useMediaQuery(query){
 // Aucun changement visuel : les glyphes restent rendered à l'identique.
 const CompareRow=({label,free,pro,ink,lang})=>(
   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",alignItems:"center",borderTop:`1px solid ${ink?"rgba(13,11,20,.12)":"rgba(255,255,255,.04)"}`,padding:"7px 4px",gap:4}}>
-    <div style={{color:ink?"rgba(13,11,20,.75)":"rgba(255,255,255,.5)",fontSize:12}}>{label}</div>
+    <div style={{color:ink?"rgba(13,11,20,.75)":"rgba(255,255,255,.5)",fontSize:14}}>{label}</div>
     <div style={{textAlign:"center",color:free?(ink?"#15803D":"#22C55E"):(ink?"#B42318":"#E8522A"),fontSize:14}}><span aria-hidden="true">{free?"✓":"✗"}</span><span style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{_t(lang,free?"inclus":"non inclus",free?"included":"not included",free?"incluido":"no incluido")}</span></div>
     <div style={{textAlign:"center",color:pro?(ink?"#15803D":"#22C55E"):(ink?"#B42318":"#E8522A"),fontSize:14}}><span aria-hidden="true">{pro?"✓":"✗"}</span><span style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{_t(lang,pro?"inclus":"non inclus",pro?"included":"not included",pro?"incluido":"no incluido")}</span></div>
   </div>
@@ -126,7 +126,7 @@ const CompareRow=({label,free,pro,ink,lang})=>(
 // l'offre = « 7 jours premium offerts, email seul » : les 4 lignes restent
 // exactes (le pass offert débloque ce que la colonne Premium promet).
 const CompareTable=({lang,ink})=>(
-  <div style={{marginTop:12,fontSize:11.5,color:ink?"rgba(13,11,20,.75)":"rgba(234,247,244,.72)",border:`1px solid ${ink?"rgba(13,11,20,.18)":"rgba(255,255,255,.08)"}`,borderRadius:10,overflow:"hidden"}}>
+  <div style={{marginTop:12,fontSize:14,color:ink?"rgba(13,11,20,.75)":"rgba(234,247,244,.72)",border:`1px solid ${ink?"rgba(13,11,20,.18)":"rgba(255,255,255,.08)"}`,borderRadius:10,overflow:"hidden"}}>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",textAlign:"center",background:ink?"rgba(13,11,20,.05)":"rgba(255,255,255,.03)"}}>
       <div style={{padding:"8px 4px",color:ink?"rgba(13,11,20,.4)":"rgba(255,255,255,.4)"}}></div>
       <div style={{padding:"8px 4px",fontWeight:600,color:ink?"#5A3A00":"#FFC72C"}}>{_t(lang,"Gratuit","Free","Gratis")}</div>
@@ -169,13 +169,15 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // des deep-links (?paywall=1 → URL nue), sinon le rollback ?passui=0 serait
   // lu APRÈS nettoyage et donc ignoré sans trace.
   const passUIV2=(()=>{try{const q=SG_QS();return !/[?&]passui=0(?:&|$)/.test(q)}catch(_){return true}})()
-  // SARG-PAYWALL-SIMPLIFY-20261209 : une seule offre en avant ; les autres
-  // durées sont REPLIÉES par défaut (moins de choix paralysant au moment
-  // d'acheter). Aucun prix, CTA, tracking ni checkout modifié : les cartes
-  // repliées se rendent à l'identique quand on les ouvre.
-  // Rollback : ?passmore=1 rouvre tout (ancien affichage) ; ?passui=0 = V1.
+  // SARG-PAYWALL-VARIANT-A-20261212 : VARIANTE A « L'essentiel » (choix
+  // fondateur) — une offre en avant, les 2 autres durées VISIBLES mais
+  // discrètes (plus de repli par défaut). Aucun prix, CTA, tracking ni checkout
+  // modifié : les mêmes cartes se rendent, simplement visibles.
+  // Rollback : ?passmore=0 replie les autres durées (ancien affichage V2) ;
+  // ?passui=0 = V1 classique. NB : PR #1722 (draft, non mergée) faisait
+  // l'inverse (repli + ouverture sur ?pass=) ; cette variante la supersède.
   const otherPassKeys=PASS_KEYS.filter(k=>k!==featuredKey)
-  const [showOtherPasses,setShowOtherPasses]=useState(()=>{try{return /[?&]passmore=1(?:&|$)/.test(SG_QS())}catch(_){return false}})
+  const [showOtherPasses,setShowOtherPasses]=useState(()=>{try{return !/[?&]passmore=0(?:&|$)/.test(SG_QS())}catch(_){return true}})
   // ── Réponse honnête « observation en retard » (SG-CRO-PAYWALL-003) ─────────
   // Le modal s'ouvre AUSSI depuis la carte monde quand l'observation satellite
   // est en retard (source `map_stale_offer` — mesure live 2026-12-02 : 640
@@ -245,7 +247,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   const proHref=lang==="en"?"/pro/en/pricing/":lang==="es"?"/pro/es/pricing/":"/pro/pricing/"
   const proLink=(
     <a href={proHref} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_b2b_open",{source:source||"unknown",from:"pass_storefront_pro"})}catch(_){}}}
-      style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:44,margin:"4px 0 0",padding:"10px 6px",fontSize:12.5,fontWeight:700,color:"rgba(234,247,244,.75)",textDecoration:"underline",textUnderlineOffset:3,lineHeight:1.35}}>
+      style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:44,margin:"4px 0 0",padding:"10px 6px",fontSize:14,fontWeight:700,color:"rgba(234,247,244,.75)",textDecoration:"underline",textUnderlineOffset:3,lineHeight:1.35}}>
       {cur==="usd"
         ?_t(lang,"Hôtel ou pro ? Pro : 89 $/mois ou 790 $/an →","Hotel or pro? Pro: $89/mo or $790/yr →","¿Hotel o pro? Pro: 89 $/mes o 790 $/año →")
         :_t(lang,"Hôtel ou pro ? Pro : 79 €/mois ou 690 €/an →","Hotel or pro? Pro: €79/mo or €690/yr →","¿Hotel o pro? Pro: 79 €/mes o 690 €/año →")}
@@ -256,7 +258,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // moyen de retrouver son accès depuis l'écran principal.
   const alreadyLink=onAlready&&(
     <button type="button" onClick={onAlready}
-      style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:44,margin:"0 auto",padding:"10px 6px",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:12.5,fontWeight:700,color:"rgba(234,247,244,.75)",textDecoration:"underline",textUnderlineOffset:3,lineHeight:1.35}}>
+      style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:44,margin:"0 auto",padding:"10px 6px",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:14,fontWeight:700,color:"rgba(234,247,244,.75)",textDecoration:"underline",textUnderlineOffset:3,lineHeight:1.35}}>
       {_t(lang,"J'ai déjà un pass","I already have a pass","Ya tengo un pase")}
     </button>
   )
@@ -337,7 +339,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   //    tiennent dans le premier écran (390×844), la Saison n'est plus sous
   //    le pli.
   const trustRow = (
-    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "4px 10px", margin: "12px 0 0", fontSize: 12, fontWeight: 700, lineHeight: 1.5, color: "rgba(234,247,244,.72)" }}>
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "4px 10px", margin: "12px 0 0", fontSize: 14, fontWeight: 700, lineHeight: 1.5, color: "rgba(234,247,244,.72)" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
           <rect x="4" y="10" width="16" height="10" rx="2" stroke="rgba(124,224,176,.9)" strokeWidth="2" />
@@ -357,11 +359,11 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
     <section className="sg-pass-storefront" style={{ marginBottom: 18, color: "#e6edf3" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 5 }}>
         <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#FFC72C", display: "inline-block" }} />
-        <h2 style={{ font: "800 19px/1.1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: "-.01em", color: "#fff", margin: 0 }}>
+        <h2 style={{ font: "800 20px/1.1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: "-.01em", color: "#fff", margin: 0 }}>
           {_t(lang, "Choisissez votre pass", "Choose your pass", "Elige tu pase")}
         </h2>
       </div>
-      <p style={{ margin: "0 0 11px", fontSize: 12.5, lineHeight: 1.45, color: "rgba(234,247,244,.68)" }}>
+      <p style={{ margin: "0 0 11px", fontSize: 15, lineHeight: 1.45, color: "rgba(234,247,244,.68)" }}>
         {_t(lang, "Un prix fixe pour une durée fixe. Pas d'abonnement, rien qui se renouvelle.", "One fixed price for a fixed duration. No subscription, nothing renews.", "Un precio fijo por una duración fija. Sin suscripción, nada se renueva.")}
       </p>
       {/* Réponse à la question réelle de l'entrée « donnée en retard » (cf.
@@ -376,7 +378,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           display: "flex", flexDirection: "column", gap: 5,
         }}>
           <span data-testid="pass-stale-answer-status" style={{
-            font: "800 12.5px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "#FFD27A",
+            font: "800 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "#FFD27A",
           }}>
             {"⏳ "}{_t(lang,
               "Observation satellite en retard ou en cours de vérification — verdicts et prévisions suspendus. Aucune date de retour n'est annoncée : la prochaine mesure satellite fait foi.",
@@ -385,11 +387,11 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           </span>
           {lastObsLine && (
             <span data-testid="pass-stale-answer-last" style={{
-              font: "700 12px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.68)",
+              font: "700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.68)",
             }}>{lastObsLine}</span>
           )}
           <span data-testid="pass-stale-answer-offer" style={{
-            font: "700 12px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.78)",
+            font: "700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.78)",
           }}>
             {_t(lang,
               "Le pass n'accélère pas le satellite : il débloque la prévision 7 jours de toutes les plages, à chaque mesure publiée pendant sa durée.",
@@ -415,7 +417,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           const cta = (
             <button onClick={() => onBuy(key)} aria-label={aria} data-pass={key} style={{
               cursor: "pointer", fontFamily: "inherit", minHeight: 44,
-              font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", borderRadius: 12, padding: "13px 18px",
+              font: "800 16px/1 'Bricolage Grotesque',system-ui,sans-serif", borderRadius: 12, padding: "13px 18px",
               background: (highlighted || featured) ? "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)" : "linear-gradient(180deg,#1A5852,#3fd07f)",
               color: (highlighted || featured) ? "#0D0D0D" : "#fff",
               boxShadow: (highlighted || featured) ? "0 3px 0 0 rgba(0,0,0,.30),0 8px 20px rgba(232,168,0,.22)" : "1px 1px 0 rgba(255,255,255,.09)",
@@ -436,19 +438,19 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
                   <span style={{ display: "inline-block", font: "800 11px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".08em", textTransform: "uppercase", color: "#0D0D0D", background: "linear-gradient(135deg,#FFE47A,#FFC72C)", padding: "5px 10px", borderRadius: 999 }}>
                     {_t(lang, "Notre recommandation", "Our recommendation", "Nuestra recomendación")}
                   </span>
-                  <h3 style={{ margin: "7px 0 2px", font: "800 17px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff", letterSpacing: "-.005em" }}>{copy.title}</h3>
+                  <h3 style={{ margin: "7px 0 2px", font: "800 18px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff", letterSpacing: "-.005em" }}>{copy.title}</h3>
                   {/* Méta-ligne UNIFIÉE : les 3 cartes lisent désormais la même
                       règle (sous-titre → « €/jour · durée », prix à droite).
                       La durée de la carte recommandée manquait avant ce polish. */}
-                  <p style={{ margin: 0, fontSize: 12, lineHeight: 1.4, color: "rgba(234,247,244,.66)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
-                  <div style={{ marginTop: 4, fontSize: 12, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay} · {nbUnit(copy.days)}</div>
+                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.4, color: "rgba(234,247,244,.66)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
+                  <div style={{ marginTop: 4, fontSize: 14, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay} · {nbUnit(copy.days)}</div>
                 </div>
                 <div style={{ flexShrink: 0, textAlign: "right" }}>
                   <div className="anton" style={{ fontSize: 32, lineHeight: .95, color: "#FFC72C", letterSpacing: "-.01em" }}>{price}</div>
                 </div>
               </div>
               {save != null && (
-                <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 800, color: "#7CE0A0" }}>
+                <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 800, color: "#7CE0A0" }}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M20 6 9 17l-5-5" stroke="#7CE0A0" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   {_t(lang, `${money(Math.round(save * 100))} de moins qu'au tarif ${refDays} jours`, `${money(Math.round(save * 100))} less than the ${refDays}-day rate`, `${money(Math.round(save * 100))} menos que la tarifa de ${refDays} días`)}
                 </div>
@@ -476,8 +478,8 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
                     </span>
                   )}
                 </div>
-                <p style={{ margin: "3px 0 0", fontSize: 12.5, lineHeight: 1.35, color: "rgba(234,247,244,.68)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
-                <div style={{ marginTop: 4, fontSize: 12, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay} · {nbUnit(copy.days)}</div>
+                <p style={{ margin: "3px 0 0", fontSize: 14, lineHeight: 1.35, color: "rgba(234,247,244,.68)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
+                <div style={{ marginTop: 4, fontSize: 14, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay} · {nbUnit(copy.days)}</div>
               </div>
               <div style={{ flexShrink: 0, textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 7 }}>
                 <div className="anton" style={{ fontSize: 21, lineHeight: 1, color: "#FFC72C" }}>{price}</div>
@@ -489,7 +491,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
         {otherPassKeys.length>0&&(
           <button type="button" onClick={()=>setShowOtherPasses(v=>!v)}
             aria-expanded={showOtherPasses}
-            style={{cursor:"pointer",fontFamily:"inherit",minHeight:44,background:"transparent",border:"1px dashed rgba(255,255,255,.22)",borderRadius:12,padding:"11px 14px",color:"rgba(234,247,244,.82)",font:"800 13px/1.2 'Bricolage Grotesque',system-ui,sans-serif"}}>
+            style={{cursor:"pointer",fontFamily:"inherit",minHeight:44,background:"transparent",border:"1px dashed rgba(255,255,255,.22)",borderRadius:12,padding:"11px 14px",color:"rgba(234,247,244,.82)",font:"800 14px/1.2 'Bricolage Grotesque',system-ui,sans-serif"}}>
             {showOtherPasses
               ? _t(lang,"Réduire les autres durées","Hide the other durations","Ocultar las otras duraciones")
               : _t(lang,`Autres durées (${otherPassKeys.length})`,`Other durations (${otherPassKeys.length})`,`Otras duraciones (${otherPassKeys.length})`)}
@@ -499,7 +501,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       {/* Preuve tiers AU-DESSUS de la bande de réassurance : le lien porte le
           moat (honnêteté) et doit être lu au point de doute, pas en footer. */}
       <a href={lang === "en" ? "/reliability/" : lang === "es" ? "/fiabilidad/" : "/fiabilite/"} rel="noopener"
-        style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, margin: "8px 0 0", padding: "10px 6px", fontSize: 12.5, fontWeight: 800, color: "#FFC72C", textDecoration: "underline", textUnderlineOffset: 3, lineHeight: 1.35 }}>
+        style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, margin: "8px 0 0", padding: "10px 6px", fontSize: 14, fontWeight: 800, color: "#FFC72C", textDecoration: "underline", textUnderlineOffset: 3, lineHeight: 1.35 }}>
         {_t(lang, "Méthode, précision mesurée et limites →", "Method, measured accuracy & limitations →", "Método, precisión medida y límites →")}
       </a>
       {trustRow}
