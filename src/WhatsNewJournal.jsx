@@ -46,16 +46,18 @@ export default function WhatsNewJournal({lang,title,items,releaseV,releaseDate,a
           {items.map((it,i)=>{
             const clickable=allowDeepLinks&&it.href&&it.href.startsWith("/")
             return(
-            <div key={i} onClick={clickable?()=>go(it.href):undefined}
+            <a key={i} href={clickable?it.href:undefined}
+              onClick={clickable?(e)=>{e.preventDefault();go(it.href)}:undefined}
               style={{display:"flex",alignItems:"center",gap:13,padding:"13px 15px",borderRadius:16,
                 background:"rgba(255,252,247,.95)",border:"1px solid rgba(255,255,255,.5)",
                 boxShadow:"0 8px 26px rgba(7,32,30,.22)",cursor:clickable?"pointer":"default",
+                textDecoration:"none",color:"inherit",
                 animation:`viewFadeIn .5s cubic-bezier(.22,1,.36,1) ${(0.06*i+0.12).toFixed(2)}s both`}}>
               <div style={{flexShrink:0,width:40,height:40,borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",
                 fontSize:21,background:"linear-gradient(180deg,#FFE47A,#F2B05E)"}}>{it.emoji||"✨"}</div>
               <div style={{flex:1,fontSize:13.5,lineHeight:1.42,fontWeight:600,color:"#15110A"}}>{L(it)}</div>
               {clickable&&<div style={{flexShrink:0,color:"#B87A00",fontSize:18,fontWeight:800}}>→</div>}
-            </div>)
+            </a>)
           })}
         </div>
 
