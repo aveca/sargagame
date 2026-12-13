@@ -2037,6 +2037,7 @@ async function handleMollie(request, env) {
     // un 500 ferait croire à un incident et déclencherait des reprises.
     const msg = String(e?.message || "payment_processing_error").slice(0, 120);
     const status = /Prix invalide/.test(msg) ? 400 : 500;
+    console.log(`[sg] mollie ${action} error status=${status} mollie=${e?.status || "-"} code=${e?.mollieCode || "-"} msg=${msg.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[redacted-email]")}`);
     return new Response(JSON.stringify({ error: msg }), { status, headers: h });
   }
 }
