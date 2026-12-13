@@ -124,10 +124,10 @@ function buildHtml(prospect, copy, m) {
   // a one-line opt-out so the message stays value-first and deliverability-safe.
   const body = (copy && copy.body) ? copy.body.replace(/\n/g, '<br>') : ''
   const assets = m.lang === 'fr'
-    ? `<p>Concrètement&nbsp;: une <a href="${m.site}">carte satellite en temps réel</a> (état par plage, 4×/j), un <a href="${m.widget}">widget gratuit à intégrer</a>, et un <a href="${m.press}">kit data libre de citation</a>.</p>`
+    ? `<p>Concrètement&nbsp;: une <a href="${m.site}">carte satellite en temps réel</a> (état par plage, à chaque observation), un <a href="${m.widget}">widget gratuit à intégrer</a>, et un <a href="${m.press}">kit data libre de citation</a>.</p>`
     : m.lang === 'es'
-      ? `<p>En concreto: un <a href="${m.site}">mapa satelital en vivo</a> (estado por playa, 4×/día), un <a href="${m.widget}">widget gratuito para integrar</a> y un <a href="${m.press}">kit de datos libre de citar</a>.</p>`
-      : `<p>Concretely: a <a href="${m.site}">live satellite map</a> (per-beach status, 4×/day), a <a href="${m.widget}">free embeddable widget</a>, and a <a href="${m.press}">free-to-cite data/press kit</a>.</p>`
+      ? `<p>En concreto: un <a href="${m.site}">mapa satelital en vivo</a> (estado por playa, con cada nueva observación), un <a href="${m.widget}">widget gratuito para integrar</a> y un <a href="${m.press}">kit de datos libre de citar</a>.</p>`
+      : `<p>Concretely: a <a href="${m.site}">live satellite map</a> (per-beach status, with each new observation), a <a href="${m.widget}">free embeddable widget</a>, and a <a href="${m.press}">free-to-cite data/press kit</a>.</p>`
   const optout = m.lang === 'fr'
     ? `<p style="color:#888;font-size:12px">Si ce n'est pas pertinent, répondez simplement « non merci » et nous ne réécrirons pas.</p>`
     : m.lang === 'es'
