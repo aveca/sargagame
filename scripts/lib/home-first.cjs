@@ -3,6 +3,9 @@
 const fs = require('fs')
 const path = require('path')
 const { B2C, PRO, offerLang, currencyOf } = require('./commercial-catalog.cjs')
+// SLA opérationnel : source unique scripts/lib/satellite-freshness.cjs. Ne jamais
+// recopier 900 ici — une copie peut dériver en silence d'une surface à l'autre.
+const { OPERATIONAL_SLA_MINUTES } = require('./satellite-freshness.cjs')
 
 function readObservationIso(root, regionId) {
   const files = []
@@ -35,7 +38,7 @@ function formatObservation(iso, lang) {
   // + « UTC ») est déjà dans la phrase principale ; l'ISO ne doit jamais être
   // affiché à l'utilisateur (audit 2026-12-07 : « 2026-12-06T12:00:00.000Z »
   // sur les /offres/ des six domaines).
-  const notice = !(ageMin > 900) ? '' : lang === 'es'
+  const notice = !(ageMin > OPERATIONAL_SLA_MINUTES) ? '' : lang === 'es'
     ? ' Dato satelital no actualizado.'
     : lang === 'en'
       ? ' Satellite data not updated.'
@@ -60,7 +63,7 @@ function formatObservationHtml(iso, lang) {
     dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC',
   }).format(new Date(iso))
   const ageMin = (Date.now() - new Date(iso).getTime()) / 60000
-  const notice = !(ageMin > 900) ? '' : lang === 'es'
+  const notice = !(ageMin > OPERATIONAL_SLA_MINUTES) ? '' : lang === 'es'
     ? ' Dato satelital no actualizado.'
     : lang === 'en'
       ? ' Satellite data not updated.'
