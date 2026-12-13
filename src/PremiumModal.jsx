@@ -51,6 +51,20 @@ const SG_QS = () => { try { return (window.__SG_INITIAL_QS || window.location.se
 // PremiumModal). Aucune offre, prix ou caisse touchée.
 const compareTableOn=(()=>{try{return !/[?&]premiumcompare=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
 
+// SARG-PAYWALL-PAYMENT-PROMISE-HONESTY-20261213-01 — honnêteté de la promesse de
+// paiement (UI seulement : aucun prix, montant, moyen serveur, endpoint, webhook,
+// grant, secret ni locale du Worker touché).
+// Preuves LIVE 2026-12-13 (GET /v2/methods, clé restreinte) : le profil Mollie
+// n'active QUE `creditcard` ; le device peut supporter Apple/Google Pay, Mollie
+// ne les accepte pas. /remboursement ne promet PAS « remboursé sous 48h » et la
+// garantie a été retirée le 2026-06-29.
+// Défaut ON ; rollback ?pwhonest=0 = affichage précédent à l'identique.
+const PAY_PROMISE_HONEST=(()=>{try{return !/[?&]pwhonest=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
+// Wallets Mollie RÉELLEMENT activés sur le profil LIVE ? Non (creditcard only,
+// GET /v2/methods 2026-12-13). À passer à `true` UNIQUEMENT quand Mollie les
+// active réellement (preuve API), jamais sur la seule capacité du device.
+const MOLLIE_WALLETS_ENABLED=false
+
 // Simple media query hook (no deps)
 function useMediaQuery(query){
   const [matches, setMatches] = useState(false)
@@ -3453,6 +3467,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           {!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&(()=>{
             const w=wallet||{apple:false,google:false}
             if(!w.apple&&!w.google)return null
+            // SARG-PAYWALL-PAYMENT-PROMISE-HONESTY-20261213-01 : le device peut
+            // supporter le wallet, Mollie doit aussi l'accepter. Tant que le profil
+            // Mollie LIVE n'active pas Apple/Google Pay (GET /v2/methods), on ne
+            // propose pas un bouton qui échouerait. Rollback ?pwhonest=0.
+            if(PAY_PROMISE_HONEST&&!MOLLIE_WALLETS_ENABLED)return null
             // Paiement unique (2026-12-08) : le wallet ne paie qu'un pass —
             // sans pass, pas de boutons express (l'ancien repli ?? 799 servait
             // l'entrée abonnement, supprimée).
@@ -3524,11 +3543,16 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                     <div style={{marginTop:10}}><a href="#" style={{color:"#ffc72c"}}>{_t(lang,"Ouvrir l'app →","Open app →","Abrir app →")}</a></div>
                   </div>
                 </details>
-                {/* Garantie */}
+                {/* SARG-PAYWALL-PAYMENT-PROMISE-HONESTY-20261213-01 : la garantie
+                    « Remboursé sous 48h » contredit /remboursement et le modèle pass
+                    (garantie retirée le 2026-06-29). Masquée quand la promesse est
+                    honnête. Rollback ?pwhonest=0 = affichage précédent exact. */}
+                {!PAY_PROMISE_HONEST&&(
                 <div style={{marginTop:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6,padding:"10px 12px",borderRadius:10,background:"rgba(22,101,52,.15)",border:"1px solid rgba(34,197,94,.2)"}}>
                   <span style={{fontSize:16}}>🔁</span>
                   <span style={{fontSize:11.5,fontWeight:600,color:"#86efac"}}>{_t(lang,"Pas satisfait ? Remboursé sous 48h — sans justification.","Not happy? Refund within 48h — no questions.","¿No convencido? Reembolso en 48h — sin preguntas.")}</span>
                 </div>
+                )}
               </div>
             )
           })()}
@@ -3553,7 +3577,10 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                 </div>
               </div>
               <div style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:12}}>
-                {["VISA","Mastercard","Apple Pay","Google Pay"].map(x=><span key={x} style={{fontSize:10.5,fontWeight:700,
+                {/* SARG-PAYWALL-PAYMENT-PROMISE-HONESTY-20261213-01 : moyens RÉELS
+                    (profil Mollie LIVE = creditcard : VISA/Mastercard/CB), pas des
+                    wallets non activés. Rollback ?pwhonest=0 = anciens badges. */}
+                {(PAY_PROMISE_HONEST?["VISA","Mastercard","CB"]:["VISA","Mastercard","Apple Pay","Google Pay"]).map(x=><span key={x} style={{fontSize:10.5,fontWeight:700,
                   padding:"5px 8px",borderRadius:7,background:"rgba(255,255,255,.14)",
                   border:"1px solid rgba(255,255,255,.28)",color:"#fff"}}>{x}</span>)}
               </div>
@@ -3619,6 +3646,17 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                   "Acepto que mi previsión de 7 días y mis alertas se me faciliten de inmediato, en cuanto pague, y reconozco que al solicitar este acceso inmediato pierdo mi derecho de desistimiento de 14 días una vez abierto el acceso (art. L221-28 13° del Código de Consumo francés).")}
               </span>
             </label>
+          )}
+          {/* SARG-PAYWALL-PAYMENT-PROMISE-HONESTY-20261213-01 : récap honnête juste
+              avant Payer — jours et prix RÉELS lus depuis passCtxRef (fmtPassPrice),
+              paiement unique, sans abonnement. Aucun prix en dur. */}
+          {PAY_PROMISE_HONEST&&passCtxRef.current&&(
+            <div style={{textAlign:"center",marginTop:16,fontSize:12.5,fontWeight:600,lineHeight:1.45,color:"rgba(255,255,255,.72)"}}>
+              {_t(lang,
+                `${passCtxRef.current.days} jours · ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"fr")} · paiement unique · sans abonnement`,
+                `${passCtxRef.current.days} days · ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"en")} · one-time payment · no subscription`,
+                `${passCtxRef.current.days} días · ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"es")} · pago único · sin suscripción`)}
+            </div>
           )}
           <button onClick={()=>doSubscribe()} disabled={payBusy||(consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk)} className="gbtn sg-paygold"
             style={{width:"100%",padding:15,borderRadius:14,border:"none",marginTop:16,
