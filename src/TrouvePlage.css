@@ -14,10 +14,10 @@
   padding:calc(10px + env(safe-area-inset-top,0px)) clamp(16px,4vw,42px) 10px;
   border-bottom:1px solid var(--tp-line);background:rgba(7,23,31,.82);
   -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
-.sg-tp__brand{display:flex;align-items:center;gap:10px;color:var(--tp-ink);text-decoration:none;
+.sg-tp__brand{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--tp-ink);text-decoration:none;
   font-size:11px;font-weight:900;letter-spacing:.17em}
 .sg-tp__brand-mark,.sg-tp__brand-mark svg{display:block;width:34px;height:34px}
-.sg-tp__close{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--tp-line);
+.sg-tp__close{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--tp-line);
   border-radius:50%;background:rgba(255,255,255,.05);color:var(--tp-ink);font-size:28px;line-height:1;cursor:pointer}
 .sg-tp__content{width:min(1040px,100%);margin:0 auto;padding:clamp(16px,3vw,30px)}
 .sg-tp__hero{position:relative;isolation:isolate;overflow:hidden;min-height:280px;display:flex;align-items:end;
