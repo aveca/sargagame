@@ -2456,13 +2456,13 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
    dead-clicks sans changer le layout. */
 .lc-detail-fact{font-size:13px;font-weight:800;background:#f3f1f7;border:1.5px solid #c9c3d2;border-radius:20px;padding:6px 12px;pointer-events:none}
 /* Comparateur sous le score (SARG-GROWTH-AHA-20261210-01) : chips tappables,
-   cible ≥36 px (WCAG 2.5.8 AA en exige 24), couleur de statut jamais seule
-   (point + libellé aria complet). */
+   cible 44 px (WCAG 2.5.8 AA en exige 24, AAA/ergonomie tactile 44), couleur de
+   statut jamais seule (point + libellé aria complet). */
 .lc-nearby-row{margin:-6px 0 16px}
 .lc-nr-cap{display:block;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;opacity:.6;margin-bottom:6px}
 .lc-nr-chips{display:flex;flex-wrap:wrap;gap:7px}
 .lc-nr-chip{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;gap:6px;
-  min-height:36px;padding:6px 11px;background:#fff;color:var(--ink);border:2px solid var(--ink);
+  min-height:44px;padding:6px 11px;background:#fff;color:var(--ink);border:2px solid var(--ink);
   border-radius:20px;box-shadow:2px 2px 0 var(--ink);font-family:inherit;font-size:11.5px;
   font-weight:800;cursor:pointer;max-width:100%}
 .lc-nr-chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
