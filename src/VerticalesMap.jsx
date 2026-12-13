@@ -768,7 +768,8 @@ const VM_CSS=`
 .vm-wait{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .vm-input{flex:1;min-width:150px;border:2px solid #0D0D0D;border-radius:11px;padding:12px 13px;font:600 14px/1 "Bricolage Grotesque";color:#0D0D0D;background:#fff}
 .vm-input::placeholder{color:#7a7a7a}
-.vm-root button.vm-send.vm-send{display:inline-flex;align-items:center;gap:7px;cursor:pointer;
+/* 45px déclarés = 44.3px rendus : .vm-card inactif porte scale(.985) (ligne .vm-card) */
+.vm-root button.vm-send.vm-send{display:inline-flex;align-items:center;gap:7px;cursor:pointer;min-height:45px;box-sizing:border-box;
   border:2px solid #0D0D0D!important;border-radius:11px!important;padding:12px 15px;color:#0D0D0D!important;
   background:linear-gradient(135deg,#FFE47A,#FFC72C 45%,#E8A800)!important;box-shadow:3px 3px 0 #0D0D0D!important;
   font:800 14px/1 "Bricolage Grotesque"!important;text-shadow:none!important}
