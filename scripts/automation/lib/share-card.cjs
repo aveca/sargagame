@@ -205,7 +205,7 @@ function wordmark(x, y, text, opts = {}) {
 function domainWatermark(W, H, domain) {
   const y = H - 56
   return `<text x="${W / 2}" y="${y}" text-anchor="middle" font-family="${FONT}" font-size="30" font-weight="700" letter-spacing="1.5" fill="${PALETTE.white}" opacity="0.92">${esc(domain)}</text>
-    <text x="${W / 2}" y="${y + 34}" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="600" letter-spacing="2.5" fill="${PALETTE.mut2}">SATELLITE COPERNICUS · 4×/JOUR · GRATUIT</text>`
+    <text x="${W / 2}" y="${y + 34}" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="600" letter-spacing="2.5" fill="${PALETTE.mut2}">SATELLITE COPERNICUS · MESURÉ · GRATUIT</text>`
 }
 
 /** Pastille de statut (couleur + libellé). */
