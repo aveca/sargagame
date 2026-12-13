@@ -658,6 +658,16 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
   const r=satelliteDecisionCurrent?rarity(beach.score):{lbl:{fr:"HISTORIQUE",en:"HISTORICAL",es:"HISTÓRICO"},stars:""}
   const sc=satelliteDecisionCurrent&&beach.score!=null?Math.round(beach.score):null
   const openFc=()=>{ if(!satelliteDecisionCurrent)return; if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id,from:"fcstrip",fc:fc7?1:0})}catch(_){}; onPremium&&onPremium("chasse_detail_fc") }
+  /* a11y : la rangée 7 jours est la porte paywall du strip ; en <div onClick> elle
+     n'était ni focusable ni annoncée (clavier/lecteur d'écran sans chemin). Même
+     action (openFc), tap inchangé ; clavier = Entrée/Espace. Premium → rangée
+     muette : aucun rôle, aucun tabIndex (pas de faux bouton). */
+  const fcRowA11y = isPremium ? {} : {
+    role:"button", tabIndex:0,
+    "aria-label":_t({fr:"Voir la prévision des 7 prochains jours",en:"See the next 7 days forecast",es:"Ver el pronóstico de los próximos 7 días"}),
+    onClick:openFc,
+    onKeyDown:(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openFc() } },
+  }
   const pw=satelliteDecisionCurrent?powers(beach,lang):[]
   const head = !satelliteDecisionCurrent ? {fr:"À VÉRIFIER",en:"CHECK REQUIRED",es:"POR VERIFICAR"}
     : beach.status==="avoid" ? {fr:"ÉVITE CE MATIN",en:"AVOID THIS MORNING",es:"EVITA HOY"}
@@ -848,7 +858,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
             <div className="lc-fc-cap">{fcConfJ1!=null
               ? _t({fr:`7 jours, sans trou. Plus on s'éloigne, moins on est sûr — on te le dit. ${fcConfJ1}% pour demain.`,en:`7 days, no blanks. The further out, the less sure — and we tell you. ${fcConfJ1}% for tomorrow.`,es:`7 días, sin huecos. Cuanto más lejos, menos seguros — y te lo decimos. ${fcConfJ1}% para mañana.`})
               : _t({fr:"7 jours, sans trou — estimés jour par jour.",en:"7 days, no blanks — estimated day by day.",es:"7 días, sin huecos — estimados día a día."})}</div>
-            <div className="lc-detail-fc-row" onClick={isPremium?undefined:openFc}>
+            <div className="lc-detail-fc-row" {...fcRowA11y}>
               {Array.from({length:7}).map((_,i)=>{
                 const d=fc7[i]
                 if(i===0) return (
@@ -897,7 +907,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
         ) : satelliteDecisionCurrent ? (
           <div className="lc-detail-fc">
             <div className="lc-detail-fc-h">{_t({fr:"7 PROCHAINS JOURS",en:"NEXT 7 DAYS",es:"PRÓXIMOS 7 DÍAS"})}</div>
-            <div className="lc-detail-fc-row" onClick={isPremium?undefined:openFc}>
+            <div className="lc-detail-fc-row" {...fcRowA11y}>
               {Array.from({length:7}).map((_,i)=>{
                 const d=new Date(Date.now()+i*864e5)
                 const dayMap={fr:["D","L","M","M","J","V","S"],en:["S","M","T","W","T","F","S"],es:["D","L","M","X","J","V","S"]}
@@ -2526,6 +2536,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
   font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer}
 .lc-season-follow:disabled{opacity:.6;cursor:default}
 .lc-detail-fc-row{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;cursor:pointer}
+.lc-detail-fc-row[role="button"]:focus-visible{outline:2px solid var(--gold,#FFC72C);outline-offset:2px;border-radius:8px}
 .lc-fc-cell{border:2.5px solid var(--ink);border-radius:9px;padding:7px 2px;text-align:center;background:#fff;box-shadow:2px 2px 0 var(--ink);
   display:flex;flex-direction:column;align-items:center;gap:3px}
 .lc-fc-cell.now.s-ok{background:var(--grn)}.lc-fc-cell.now.s-mod{background:var(--org)}.lc-fc-cell.now.s-bad{background:var(--red)}
