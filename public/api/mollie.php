@@ -172,13 +172,24 @@ try {
             set_transient($idemKey, '1', 60);
         }
 
+        // Locale de la caisse : DÉRIVÉE DU HOST servi, jamais du client.
+        // Source de vérité : regions/*.json `primaryLang` (mq/gp fr,
+        // florida/puntacana en, rivieramaya/tulum es).
+        $checkoutLocales = [
+            'sargasses-martinique.com' => 'fr_FR',
+            'sargasses-guadeloupe.com' => 'fr_FR',
+            'sargassumpuntacana.com' => 'en_US',
+            'sargassummiami.com' => 'en_US',
+            'sargassumcancun.com' => 'es_ES',
+            'sargazotulum.com' => 'es_ES',
+        ];
         $paymentData = [
             'amount' => $amount,
             'description' => $description,
             'redirectUrl' => $redirectUrl,
             'webhookUrl' => $webhookUrl,
             'metadata' => $metadata,
-            'locale' => $data['locale'] ?? 'fr_FR',
+            'locale' => $checkoutLocales[$host] ?? 'fr_FR',
         ];
         if (!empty($data['applePayPaymentToken'])) {
             $paymentData['applePayPaymentToken'] = $data['applePayPaymentToken'];

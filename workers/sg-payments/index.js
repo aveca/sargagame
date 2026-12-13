@@ -109,6 +109,25 @@ function requestHost(request) {
 }
 __name(requestHost, "requestHost");
 
+// Locale de la caisse Mollie : DÉRIVÉE DU HOST servi, jamais d'une valeur
+// envoyée par le client. Source de vérité des langues : `regions/*.json`
+// `primaryLang` (mq/gp = fr, florida/puntacana = en, rivieramaya/tulum = es).
+// Mollie attend les codes `<lang>_<COUNTRY>` : fr_FR, en_US, es_ES.
+// Le front n'envoie pas la locale : sans cette table, tout le monde payait en
+// français alors que 4 des 6 régions sont anglophones ou hispanophones.
+var CHECKOUT_LOCALE_BY_HOST = {
+  "sargasses-martinique.com": "fr_FR",
+  "sargasses-guadeloupe.com": "fr_FR",
+  "sargassumpuntacana.com": "en_US",
+  "sargassummiami.com": "en_US",
+  "sargassumcancun.com": "es_ES",
+  "sargazotulum.com": "es_ES"
+};
+function checkoutLocaleForHost(host) {
+  return CHECKOUT_LOCALE_BY_HOST[String(host || "").toLowerCase()] || "fr_FR";
+}
+__name(checkoutLocaleForHost, "checkoutLocaleForHost");
+
 // URL de retour : acceptée uniquement si son origine est un domaine de la
 // flotte (sinon open redirect / phishing après paiement).
 function safeRedirectUrl(candidate, fallback) {
@@ -1808,7 +1827,7 @@ async function handleMollie(request, env) {
         redirectUrl: `https://${host}/api/mollie-return?ref=${returnRef}`,
         webhookUrl: `https://${host}/api/mollie-webhook`,
         metadata: { email: normalizedEmail, pass, days: offer.days },
-        locale: "fr_FR"
+        locale: checkoutLocaleForHost(host)
       };
       const payment = await mollieReq("POST", "v2/payments", apiKey, molliePayload);
       try { await kv(env).put(`mol_return_${returnRef}`, JSON.stringify({ paymentId: payment.id }), { expirationTtl: 86400 }) } catch (_) {}
