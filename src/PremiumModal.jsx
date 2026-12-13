@@ -13,6 +13,9 @@ import { legalHref as _legalHref } from "./lib/legal-links.js"
 import { PASS_DAYS, PASS_KEYS, passBaseCents, passCopy, passEffectiveCents, formatCents, resolvePass } from "./lib/pricing.js"
 import { getSegment } from "./lib/segment.js"
 import { selectB2bPaylink } from "./lib/b2b-paylink-offer.mjs"
+// Copies d'erreur de paiement localisées + actionnables (jamais le jargon brut
+// « Failed to fetch » ni une impasse « Paiement impossible »). Aucune logique.
+import { paymentErrorCopy } from "./lib/payment-error-copy.mjs"
 // Âge réel de l'observation satellite + libellé de date — MÊME source que le
 // bandeau de la carte monde (WorldMapView → format-freshness.mjs) : les deux
 // surfaces doivent dire la même chose, jamais une fraîcheur inventée.
@@ -2376,7 +2379,9 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
            }else if(/already in progress|déjà en cours/i.test(errMsg)){
              userMsg=_t(lang,"Un paiement est déjà en cours pour cette commande. Attends quelques secondes ou réessaie.","A payment is already in progress for this order. Wait a few seconds or retry.","Ya hay un pago en curso para este pedido. Espera unos segundos o reintenta.")
            }else{
-              userMsg=errMsg||_t(lang,"Paiement impossible. Réessaie.","Payment failed. Retry.","Pago imposible. Reintenta.")
+              // Jamais d'impasse : sans détail serveur, copie localisée qui dit
+              // quoi faire + qui joindre (aucun statut de débit inventé).
+              userMsg=errMsg||paymentErrorCopy("",lang,SUPPORT_EMAIL)
            }
            throw new Error(userMsg)
          }
@@ -2407,9 +2412,7 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
         const msg=(e&&e.message)?String(e.message):""
         // Erreur SDK brute (« Components are not yet loaded ») → message clair,
         // jamais de jargon technique devant l'utilisateur.
-        setPayError(/not yet loaded|not loaded/i.test(msg)
-          ?_t(lang,"Le paiement sécurisé se charge… patiente un instant.","Secure checkout is loading… one moment.","El pago seguro está cargando… un momento.")
-          :(msg||_t(lang,"Paiement impossible. Réessaie.","Payment failed. Retry.","Pago imposible. Reintenta.")))
+        setPayError(paymentErrorCopy(msg,lang,SUPPORT_EMAIL))
         track("sg_pay_onsite_error",{plan,provider:"mollie",message:msg.slice(0,90)})
         track("sg_payment_failed",{plan,source:source||"unknown",provider:"mollie",reason:msg.slice(0,50)})
         return
