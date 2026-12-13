@@ -2400,7 +2400,17 @@ export const CSS=`
 .lc-grid .lc-card{content-visibility:auto;contain-intrinsic-size:auto 240px}
 
 /* ---- DÉTAIL PLAGE « monde comic » (plein écran, même univers) ---- */
-.lc-detail{position:fixed;inset:0;z-index:1200;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+/* z-index 1430 : AU-DESSUS du bandeau hero HomeHeroV2 (.hh-root, z-index 1425)
+   et SOUS le lecteur d'article (1460), les toasts (1480) et les bandeaux /
+   consentement (1500+). DÉFAUT MESURÉ le 2026-12-13 (production + build local,
+   Playwright iPhone 12, viewport réel 390×664) : la fiche ouverte depuis un pin
+   restait SOUS le bandeau hero encore monté → le ✕ de la fiche (44×44 en haut
+   à droite) était intercepté par le ✕ du hero (elementFromPoint renvoyait
+   button.hh-close) et le haut de la fiche (verdict, nom, score) était masqué.
+   Un dialogue aria-modal doit être la surface du dessus. Le prédicat de rendu
+   du bandeau (Sargasses_PROD.jsx) ne teste pas l'état de cette fiche
+   (comicBeach) ; ce fichier est propriétaire du z-index. */
+.lc-detail{position:fixed;inset:0;z-index:1430;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
   font-family:"Bricolage Grotesque","Comic Neue",system-ui,sans-serif;color:var(--ink);
   background:
     radial-gradient(rgba(13,13,13,.12) 1.4px,transparent 1.5px) 0 0/10px 10px,
@@ -2636,7 +2646,10 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
   padding:13px 15px;color:#fff;font-weight:800;font-size:13.5px;box-shadow:2px 2px 0 var(--ink);forced-color-adjust:none}
 .lc-cap-done span{font-size:17px}
 /* RÉCOMPENSE niveau (célébration comic) */
-.lc-levelup{position:fixed;inset:0;z-index:1250;display:flex;align-items:center;justify-content:center;padding:24px;
+/* 1440 : garde l'invariant « célébration AU-DESSUS de la fiche » après le
+   passage de .lc-detail à 1430 (elle était 1250 > 1200), et la place aussi
+   au-dessus du bandeau hero (1425). Reste sous le lecteur (1460) et les toasts. */
+.lc-levelup{position:fixed;inset:0;z-index:1440;display:flex;align-items:center;justify-content:center;padding:24px;
   background:radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 0 0/9px 9px,rgba(13,11,20,.62);
   animation:lc-detail-in .3s cubic-bezier(.2,1.2,.3,1) both}
 .lc-levelup .lc-burst{position:absolute;width:min(112vw,460px);height:min(112vw,460px);opacity:.9}
