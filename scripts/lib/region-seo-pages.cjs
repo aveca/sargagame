@@ -27,6 +27,8 @@ try { _heroLib = require('./scene-svg.cjs') } catch (e) { /* hero optionnel */ }
 const ROOT = path.resolve(__dirname, '..', '..')
 const { getCanonicalSlug } = require('./slug-resolver.cjs')
 const { resolvePublicAccuracy } = require('./regional-track-record.cjs')
+// SLA opérationnel : source unique scripts/lib/satellite-freshness.cjs (jamais 900 en dur).
+const { OPERATIONAL_SLA_MINUTES } = require('./satellite-freshness.cjs')
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 // Video-as-SEO (rail hero-loops prouvé) : ids des plages disposant d'un clip d'ambiance
@@ -40,7 +42,7 @@ const STATUS_WORD = {
   // Accord féminin avec "playa" (Limpia/Moderada) — aligné avec T.es.moderate de l'app.
   es: { clean: 'Limpia', moderate: 'Moderada', avoid: 'Evitar' },
 }
-const REGIONAL_OBSERVATION_SLA_MINUTES = 900;
+const REGIONAL_OBSERVATION_SLA_MINUTES = OPERATIONAL_SLA_MINUTES;
 
 function getSatelliteObservationFreshness(data, now = Date.now()) {
   if (String(data?.source ?? '').toLowerCase() !== 'erddap-live') {
