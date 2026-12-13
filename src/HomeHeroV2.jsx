@@ -61,7 +61,8 @@
  */
 import React, { useEffect, useMemo } from "react"
 import { lcLastObservationLabel } from "./lib/format-freshness.mjs"
-import beaches from "../public/data/beaches-list.json"
+import { rankBeachesForHero } from "./lib/hero-ranked-beaches.mjs"
+import { worldMapFreshness } from "./lib/world-map-freshness.mjs"
 
 const INK = "#0D0D0D"
 const PAPER = "#FDFCF7"
@@ -71,17 +72,9 @@ const STATUS = { clean: "#22C55E", moderate: "#B87A00", avoid: "#E8522A" }
 /* Photo hero : AUCUNE image scene-atlas — voir l'en-tête (#1602). Le cadre
    `.hh-hero-frame` (teal + halftone + badge île) porte seul le visuel. */
 
-/* Données plage réelles depuis sargData.levels (erddap) + beaches-list.json.
-   Retourne le tableau trié par score desc, limité à 4, avec N°1 sur le meilleur. */
-const rankedBeaches = (sargData, island) => {
-  if (!sargData?.levels) return []
-  const byId = Object.fromEntries(beaches.map((b) => [b.id, b]))
-  return sargData.levels
-    .filter((l) => byId[l.id]?.island === island)
-    .map((l) => ({ ...l, ...byId[l.id] }))
-    .sort((a, b) => (b.score || 0) - (a.score || 0))
-    .slice(0, 4)
-}
+/* Données plage réelles : la liste `allBeaches` DÉJÀ mappée du parent (prop
+   `beaches`, cf. hero-ranked-beaches.mjs) — jamais une re-jointure locale des
+   levels erddap par id (ids slugs ≠ ids beaches-list : rangées vides à 100 %). */
 
 /* Statut lisible pour une puce. */
 const statusChip = (status) =>
@@ -210,6 +203,7 @@ const HH_CSS = `
   display:flex;align-items:center;gap:10px;margin:22px 0 10px;
 }
 .hh-rail-title .n1{color:#FFC72C;font-size:15px}
+.hh-dated{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;font-weight:700;letter-spacing:.02em;text-transform:none;color:rgba(13,13,13,.62);margin-left:auto}
 .hh-rails{
   display:flex;gap:12px;overflow-x:auto;padding-bottom:16px;
   margin-bottom:10px;scrollbar-width:none;
@@ -220,9 +214,11 @@ const HH_CSS = `
   background:${PAPER};border:3px solid ${INK};border-radius:14px;
   box-shadow:7px 7px 0 ${INK};
   transition:transform .1s,box-shadow .1s;
+  cursor:pointer;
 }
 .hh-rail-card:hover{transform:translate(-3px,-3px);box-shadow:10px 10px 0 ${INK}}
 .hh-rail-card:active{transform:translate(2px,2px);box-shadow:4px 4px 0 ${INK}}
+.hh-rail-card:focus-visible{outline:3px solid #1EC8B0;outline-offset:3px}
 .hh-rail-card .frame{
   width:100%;height:100px;border-bottom:3px solid ${INK};
   background:#1EC8B0;overflow:hidden;position:relative;
@@ -363,7 +359,30 @@ function Glyph({ name, size = 20, color = INK, className, style }) {
   )
 }
 
-export default function HomeHeroV2({ lang, sargData, island, beachCount, onPremium, onShowMap, track }) {
+/* Carte plage du hero. La CSS promettait déjà hover/active (la carte « bouge »
+   au doigt) mais l'<article> n'avait AUCUN handler ni rôle : tap mort.
+   Maintenant : cible tactile réelle (role=button + clavier) qui ouvre la fiche
+   de la plage, exactement comme un pin de la carte. */
+function HeroBeachCard({ beach: b, regionName, badge, onOpen }) {
+  const open = () => { onOpen && onOpen(b) }
+  return (
+    <article className="hh-rail-card" role="button" tabIndex={0}
+      aria-label={`${b.name} · ${statusChip(b.status)}${b.score != null ? ` · ${Math.round(b.score)}/100` : ""}`}
+      onClick={open}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open() } }}>
+      {badge && <div className="badge-n1">{badge}</div>}
+      <div className="frame" aria-hidden="true" />
+      <div className="info">
+        <div className="name">{b.name}</div>
+        <div className="commune">{b.commune} · {regionName}</div>
+        <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
+        <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {Math.round(b.score)}</b></div>
+      </div>
+    </article>
+  )
+}
+
+export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches, onPremium, onShowMap, onOpenBeach, track }) {
   const t = T[lang] || T.fr
   const l = lang === "en" ? "en" : lang === "es" ? "es" : "fr"
   // Nom + pays de la destination RÉELLE (prop `island`), jamais un repli Martinique.
@@ -429,9 +448,14 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, onPremi
   // Fraîcheur HONNÊTE : lib existante, fail-closed (jamais de date inventée).
   const freshLabel = lcLastObservationLabel(sargData, l)
 
-  // Plages de l'île triées par score (N°1 en tête) — données réelles sargData + beaches-list.
-  const ranked = useMemo(() => rankedBeaches(sargData, island), [sargData, island])
-  const top1 = ranked[0]
+  // Plages de l'île triées par score (N°1 en tête) — liste `allBeaches` déjà
+  // mappée du parent (prop `beaches`), jamais une re-jointure locale d'ids.
+  const ranked = useMemo(() => rankBeachesForHero(beaches), [beaches])
+  // Fraîcheur du verdict : MÊME prédicat que la carte (source unique). En état
+  // daté (12–36 h ou plus), les rangées restent visibles mais qualifiées d'un
+  // âge réel : jamais un statut périmé présenté comme actuel.
+  const [decisionAvailable, , wmSatLbl, wmSatAge] = worldMapFreshness(sargData?.source, sargData?.erddapTimestamp, l)
+  const avoidList = useMemo(() => ranked.filter(b => b.status === "avoid").slice(0, 2), [ranked])
 
   const handleCta = () => {
     try { track && track("sg_home_hero_cta_click", { section: "hero" }) } catch (_) {}
@@ -497,25 +521,18 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, onPremi
           <span>{freshLabel}</span>
         </div>
 
-        {/* Acte 2 — Rangées horizontales de plages réelles (scroll mobile / grille desktop). */}
+        {/* Acte 2 — Rangées horizontales de plages réelles (scroll mobile / grille desktop).
+            Chaque carte est un bouton : tap → fiche de la plage (même sortie que la carte).
+            En état daté, le titre porte l'âge réel (source carte) au lieu d'un verdict muet. */}
         {ranked.length > 0 && (
           <>
             <section className="hh-rail-title hh-in">
               Vos plages suivies
+              {!decisionAvailable && <span className="hh-dated">{wmSatLbl} · {wmSatAge}</span>}
             </section>
             <div className="hh-rails hh-in">
-              {ranked.map((b) => (
-                <article className="hh-rail-card" key={b.id}>
-                  <div className="frame" aria-hidden="true">
-                    {/* Vignette : cadre teal encré, PAS d'image scene-atlas (#1602). */}
-                  </div>
-                  <div className="info">
-                    <div className="name">{b.name}</div>
-                    <div className="commune">{b.commune} · {regionName}</div>
-                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
-                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
-                  </div>
-                </article>
+              {ranked.slice(0, 4).map((b) => (
+                <HeroBeachCard key={b.id} beach={b} regionName={regionName} onOpen={onOpenBeach} />
               ))}
             </div>
 
@@ -524,39 +541,23 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, onPremi
             </section>
             <div className="hh-rails hh-in">
               {ranked.slice(0, 4).map((b, i) => (
-                <article className="hh-rail-card" key={`top-${b.id}`}>
-                  {i === 0 && <div className="badge-n1">N°1</div>}
-                  <div className="frame" aria-hidden="true">
-                    {/* Vignette : cadre teal encré, PAS d'image scene-atlas (#1602). */}
-                  </div>
-                  <div className="info">
-                    <div className="name">{b.name}</div>
-                    <div className="commune">{b.commune} · {regionName}</div>
-                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
-                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
-                  </div>
-                </article>
+                <HeroBeachCard key={`top-${b.id}`} beach={b} regionName={regionName}
+                  badge={i === 0 ? "N°1" : null} onOpen={onOpenBeach} />
               ))}
             </div>
 
-            <section className="hh-rail-title hh-in">
-              À éviter aujourd'hui
-            </section>
-            <div className="hh-rails hh-in">
-              {[...ranked].reverse().slice(0, 2).map((b) => (
-                <article className="hh-rail-card" key={`avoid-${b.id}`}>
-                  <div className="frame" aria-hidden="true">
-                    {/* Vignette : cadre teal encré, PAS d'image scene-atlas (#1602). */}
-                  </div>
-                  <div className="info">
-                    <div className="name">{b.name}</div>
-                    <div className="commune">{b.commune} · {regionName}</div>
-                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
-                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
-                  </div>
-                </article>
-              ))}
-            </div>
+            {avoidList.length > 0 && (
+              <>
+                <section className="hh-rail-title hh-in">
+                  À éviter aujourd'hui
+                </section>
+                <div className="hh-rails hh-in">
+                  {avoidList.map((b) => (
+                    <HeroBeachCard key={`avoid-${b.id}`} beach={b} regionName={regionName} onOpen={onOpenBeach} />
+                  ))}
+                </div>
+              </>
+            )}
           </>
         )}
 
