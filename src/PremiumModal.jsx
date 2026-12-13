@@ -199,6 +199,15 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // (worldMapFreshness : décision disponible seulement < 12 h). Si la donnée
   // est repartie entre-temps, le bloc ne s'affiche plus — jamais de statufigé.
   const staleCtx=pwStale&&source==="map_stale_offer"&&satAge!=null&&satAge>=12
+  // SARG-ACQUISITION-CONVERSION-20261213-01 : la réponse honnête « donnée en
+  // retard » ne s'interpose plus entre l'entrée et l'offre. Mesure Supabase
+  // 14 j : source map_stale_offer = 1 223 ouvertures du paywall → 1 clic CTA
+  // (0,08 %), alors que les entrées intentionnelles convertissent à 15-20 %
+  // avec le MÊME storefront. Le clic « Voir l'offre » doit atterrir sur
+  // l'offre ; l'explication complète reste sur la MÊME surface, juste après
+  // les passes. Rollback : ?pwstaleorder=0 (ancienne position), ?pwstale=0
+  // (bloc masqué). Aucun prix, offre, checkout ni événement modifié.
+  const staleAnswerAbove=(()=>{try{return /[?&]pwstaleorder=0(?:&|$)/.test(SG_QS())}catch(_){return false}})()
   // Dernière observation RÉELLE (jamais de date fabriquée) — même formateur que
   // WorldMapView pour que carte et modal affichent la même mesure.
   const lastObsLine=(()=>{
@@ -358,6 +367,40 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       <span>{_t(lang, "Sans engagement", "No commitment", "Sin compromiso")}</span>
     </div>
   )
+  // Réponse à la question réelle de l'entrée « donnée en retard » (cf.
+  // staleCtx plus haut) : état RÉEL de l'observation + date réelle + ce que
+  // le pass fait VRAIMENT (auditable, CompareTable TASK-P1-014). Rendu par
+  // défaut APRÈS les passes (l'entrée a déjà vu l'état sur la carte) ; en
+  // ancienne position avec ?pwstaleorder=0. Rollback global : ?pwstale=0.
+  const staleAnswer = staleCtx && (
+    <div data-testid="pass-stale-answer" style={{
+      margin: "0 0 11px", padding: "9px 11px", borderRadius: 12, textAlign: "left",
+      background: "rgba(255,199,44,.07)", border: "1px solid rgba(255,199,44,.30)",
+      display: "flex", flexDirection: "column", gap: 5,
+    }}>
+      <span data-testid="pass-stale-answer-status" style={{
+        font: "800 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "#FFD27A",
+      }}>
+        {"⏳ "}{_t(lang,
+          "Observation satellite en retard ou en cours de vérification — verdicts et prévisions suspendus. Aucune date de retour n'est annoncée : la prochaine mesure satellite fait foi.",
+          "Satellite observation delayed or being verified — verdicts and forecasts are paused. No return date is announced: the next satellite reading decides.",
+          "Observación satelital atrasada o en verificación — veredictos y pronósticos suspendidos. No se anuncia fecha de regreso: decide la próxima medición satelital.")}
+      </span>
+      {lastObsLine && (
+        <span data-testid="pass-stale-answer-last" style={{
+          font: "700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.68)",
+        }}>{lastObsLine}</span>
+      )}
+      <span data-testid="pass-stale-answer-offer" style={{
+        font: "700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.78)",
+      }}>
+        {_t(lang,
+          "Le pass n'accélère pas le satellite : il débloque la prévision 7 jours de toutes les plages, à chaque mesure publiée pendant sa durée.",
+          "A pass doesn't speed up the satellite: it unlocks the 7-day forecast for all beaches, on every measurement published while it is valid.",
+          "El pase no acelera el satélite: desbloquea el pronóstico de 7 días de todas las playas, en cada medición publicada mientras siga vigente.")}
+      </span>
+    </div>
+  )
   return (
     <section className="sg-pass-storefront" style={{ marginBottom: 18, color: "#e6edf3" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 5 }}>
@@ -369,40 +412,10 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       <p style={{ margin: "0 0 11px", fontSize: 15, lineHeight: 1.45, color: "rgba(234,247,244,.68)" }}>
         {_t(lang, "Un prix fixe pour une durée fixe. Pas d'abonnement, rien qui se renouvelle.", "One fixed price for a fixed duration. No subscription, nothing renews.", "Un precio fijo por una duración fija. Sin suscripción, nada se renueva.")}
       </p>
-      {/* Réponse à la question réelle de l'entrée « donnée en retard » (cf.
-          staleCtx plus haut) : état RÉEL de l'observation + date réelle + ce
-          que le pass fait VRAIMENT (auditable, CompareTable TASK-P1-014).
-          Volontairement au-dessus des prix : la question est répondue AVANT
-          que l'œil tombe sur les montants. Rollback : ?pwstale=0. */}
-      {staleCtx && (
-        <div data-testid="pass-stale-answer" style={{
-          margin: "0 0 11px", padding: "9px 11px", borderRadius: 12, textAlign: "left",
-          background: "rgba(255,199,44,.07)", border: "1px solid rgba(255,199,44,.30)",
-          display: "flex", flexDirection: "column", gap: 5,
-        }}>
-          <span data-testid="pass-stale-answer-status" style={{
-            font: "800 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "#FFD27A",
-          }}>
-            {"⏳ "}{_t(lang,
-              "Observation satellite en retard ou en cours de vérification — verdicts et prévisions suspendus. Aucune date de retour n'est annoncée : la prochaine mesure satellite fait foi.",
-              "Satellite observation delayed or being verified — verdicts and forecasts are paused. No return date is announced: the next satellite reading decides.",
-              "Observación satelital atrasada o en verificación — veredictos y pronósticos suspendidos. No se anuncia fecha de regreso: decide la próxima medición satelital.")}
-          </span>
-          {lastObsLine && (
-            <span data-testid="pass-stale-answer-last" style={{
-              font: "700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.68)",
-            }}>{lastObsLine}</span>
-          )}
-          <span data-testid="pass-stale-answer-offer" style={{
-            font: "700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.78)",
-          }}>
-            {_t(lang,
-              "Le pass n'accélère pas le satellite : il débloque la prévision 7 jours de toutes les plages, à chaque mesure publiée pendant sa durée.",
-              "A pass doesn't speed up the satellite: it unlocks the 7-day forecast for all beaches, on every measurement published while it is valid.",
-              "El pase no acelera el satélite: desbloquea el pronóstico de 7 días de todas las playas, en cada medición publicada mientras siga vigente.")}
-          </span>
-        </div>
-      )}
+      {/* Ancienne position (rollback ?pwstaleorder=0) : la réponse avant les
+          prix. Par défaut l'offre passe d'abord
+          (SARG-ACQUISITION-CONVERSION-20261213-01). */}
+      {staleAnswerAbove && staleAnswer}
       <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
         {PASS_KEYS.map((key) => {
           const base = passBaseCents(key, cur)
@@ -501,6 +514,9 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           </button>
         )}
       </div>
+      {/* Réponse honnête rendue APRÈS l'offre par défaut (rollback
+          ?pwstaleorder=0 pour l'ancienne position avant les prix). */}
+      {!staleAnswerAbove && staleAnswer}
       {/* Preuve tiers AU-DESSUS de la bande de réassurance : le lien porte le
           moat (honnêteté) et doit être lu au point de doute, pas en footer. */}
       <a href={lang === "en" ? "/reliability/" : lang === "es" ? "/fiabilidad/" : "/fiabilite/"} rel="noopener"
