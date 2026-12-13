@@ -360,7 +360,7 @@ footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.85rem;border-t
   <div id="msg" class="msg"></div>
   <form id="payForm" style="margin-top:24px;">
     <label style="display:block;margin-bottom:8px;color:var(--ink);">${escapeHtml(Tl.email)}</label>
-    <input type="email" id="email" required placeholder="vous@exemple.com" style="width:100%;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#fff;font-size:1rem;">
+    <input type="email" id="email" required placeholder="vous@exemple.com" style="width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#fff;font-size:1rem;">
     <button type="button" id="payBtn" style="width:100%;padding:14px;margin-top:12px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:1rem;cursor:pointer;">${escapeHtml(Tl.secure)}</button>
   </form>
   <div id="status" style="margin-top:12px;font-size:.95rem;color:var(--muted);"></div>
