@@ -9,6 +9,8 @@ import { conditionPages } from './src/lib/conditions-filters.js'
 const _require = createRequire(import.meta.url)
 const { evaluateConditionsFreshness, suspendConditionTitle } = _require('./scripts/lib/conditions-freshness.cjs')
 const { renderCleanBeachIndex } = _require('./scripts/lib/seo-clean-beach-index.cjs')
+// SLA opérationnel : source unique scripts/lib/satellite-freshness.cjs (jamais recopié côté navigateur).
+const { OPERATIONAL_SLA_MINUTES } = _require('./scripts/lib/satellite-freshness.cjs')
 
 // Borne une meta description à la limite d'affichage SERP (~155 ch) SANS couper un mot :
 // garde le maximum de PHRASES complètes qui rentrent ; sinon coupe au dernier mot + « … ».
@@ -2644,6 +2646,8 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
     __COMMUNITY__: JSON.stringify(COMMUNITY),
     // Pages légales réellement livrées par région/langue (cf. bloc LEGAL_LINKS).
     __LEGAL_LINKS__: JSON.stringify(LEGAL_LINKS),
+    // SLA opérationnel (minutes) injecté depuis scripts/lib/satellite-freshness.cjs.
+    __SG_OPERATIONAL_SLA_MINUTES__: JSON.stringify(OPERATIONAL_SLA_MINUTES),
     // Drapeau région à la COMPILATION (littéral vrai/faux). Pourquoi : dériver
     // IS_NEW_REGION de __REGION__ (= JSON inline) n'est PAS plié par le bundler,
     // donc les blocs `IS_NEW_REGION ? [] : [données MQ/GP]` embarquaient quand
