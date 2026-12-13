@@ -707,9 +707,16 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
   },[beach,head,track,satelliteDecisionCurrent,sargData,lang]) // eslint-disable-line
   return (
     <div className="lc-detail" role="dialog" aria-modal="true" aria-label={beach.name}
-      ref={lcSwipe.ref} onTouchStart={lcSwipe.onTouchStart} onTouchMove={lcSwipe.onTouchMove} onTouchEnd={lcSwipe.onTouchEnd}
+      onTouchStart={lcSwipe.onTouchStart} onTouchMove={lcSwipe.onTouchMove} onTouchEnd={lcSwipe.onTouchEnd}
       onClick={e=>{ if(e.target===e.currentTarget){ onClose() } }}>
       <button type="button" ref={closeRef} className="lc-detail-x" onClick={onClose} aria-label={_t({fr:"Fermer",en:"Close",es:"Cerrar"})}><Svg html={SVG_CLOSE} /></button>
+      {/* ZONE SCROLLABLE (SARG-FICHE-FOOTER-OVERLAY-20261213-01) : le pied
+          d'actions n'est plus sticky AU-DESSUS du contenu (à 390×664 il
+          recouvrait 100 % du CTA principal à l'ouverture, taps interceptés) :
+          il est un frère en bas de la colonne flex, et tout le contenu défile
+          dans cette zone. Le ref de swipe reste sur le scroller pour que la
+          garde scrollTop de useSwipeClose lise la bonne position. */}
+      <div className="lc-detail-scroll" ref={lcSwipe.ref}>
       <div className={`lc-detail-illu s-${v.st}`}>
         <Illu st={v.st} score={sc||0} uid={(beach.id||"d")+"-dt"}/>
         {/* Étage 2 — clip d'ambiance hero-loop SUPERPOSÉ à l'illustration comic (le poster
@@ -970,25 +977,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
         {/* Hôtel partenaire (B2B « mise en avant », palier Pro) — encart discret,
             labellisé « Partenaire ». Rend null si aucun partenaire PAYANT sur cette
             plage. Le verdict ci-dessus reste 100% data ERDDAP, jamais influencé. */}
-        <PartnerCard beach={beach} lang={lang} track={track}/>
-        <div className="lc-detail-actions">
-          {onToggleFav&&<button type="button" className={"lc-detail-full lc-detail-fav"+(favorites.includes(beach.id)?" on":"")} aria-pressed={favorites.includes(beach.id)}
-            onClick={()=>{ if(track)try{track(favorites.includes(beach.id)?"sg_chasse_unfav":"sg_chasse_fav",{beach_id:beach.id})}catch(_){}; onToggleFav(beach.id) }}>
-            {favorites.includes(beach.id)?(<span><Svg html={SVG_FAV} />{_t({fr:"Suivie",en:"Saved",es:"Guardada"})}</span>):(<span><Svg html={SVG_FAV_DIM} />{_t({fr:"Suivre",en:"Save",es:"Seguir"})}</span>)}
-          </button>}
-          <button type="button" className="lc-detail-full" onClick={share}>
-            <Svg html={SVG_SHARE} />{shared?_t({fr:"Copié !",en:"Copied!",es:"¡Copiado!"}):_t({fr:"Partager",en:"Share",es:"Compartir"})}
-          </button>
-          {/* « Fiche complète » ne se rend QUE si onFull est fourni (garde onFull&&,
-              miroir du CTA premium ci-dessus) : sans handler, onClick={onFull} avec
-              onFull undefined = clic silencieux, bouton mort sans erreur — l'audit
-              navigateur 2026-12-07 l'a observé en conditions réelles, cause runtime
-              non départageable en Playwright (le câblage des 2 chemins connus est
-              prouvé ; cette garde protège tout appelant futur). */}
-          {onFull&&<button type="button" className="lc-detail-full lc-detail-go" onClick={onFull}>
-            {_t({fr:"Fiche complète →",en:"Full sheet →",es:"Ficha completa →"})}
-          </button>}
-        </div>
+        <PartnerCard beach={beach} lang={lang} track={track} />
 
         {planB.length>0 ? (
           <div className="lc-detail-rel lc-detail-planb">
@@ -1021,6 +1010,27 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
             réservation 2-3 sem, muette, repliée. Jamais sur la preview/le verdict. */}
         {satelliteDecisionCurrent&&<SeasonRepere beach={beach} sargData={sargData} lang={lang} track={track}
           followed={favorites.includes(beach.id)} onFollow={onToggleFav}/>}
+      </div>
+      </div>
+      {/* Pied d'actions HORS de la zone scrollable : il ne recouvre plus le
+          contenu (CTA principal inclus) et reste toujours visible en bas. */}
+      <div className="lc-detail-actions">
+        {onToggleFav&&<button type="button" className={"lc-detail-full lc-detail-fav"+(favorites.includes(beach.id)?" on":"")} aria-pressed={favorites.includes(beach.id)}
+          onClick={()=>{ if(track)try{track(favorites.includes(beach.id)?"sg_chasse_unfav":"sg_chasse_fav",{beach_id:beach.id})}catch(_){}; onToggleFav(beach.id) }}>
+          {favorites.includes(beach.id)?(<span><Svg html={SVG_FAV} />{_t({fr:"Suivie",en:"Saved",es:"Guardada"})}</span>):(<span><Svg html={SVG_FAV_DIM} />{_t({fr:"Suivre",en:"Save",es:"Seguir"})}</span>)}
+        </button>}
+        <button type="button" className="lc-detail-full" onClick={share}>
+          <Svg html={SVG_SHARE} />{shared?_t({fr:"Copié !",en:"Copied!",es:"¡Copiado!"}):_t({fr:"Partager",en:"Share",es:"Compartir"})}
+        </button>
+        {/* « Fiche complète » ne se rend QUE si onFull est fourni (garde onFull&&,
+            miroir du CTA premium ci-dessus) : sans handler, onClick={onFull} avec
+            onFull undefined = clic silencieux, bouton mort sans erreur — l'audit
+            navigateur 2026-12-07 l'a observé en conditions réelles, cause runtime
+            non départageable en Playwright (le câblage des 2 chemins connus est
+            prouvé ; cette garde protège tout appelant futur). */}
+        {onFull&&<button type="button" className="lc-detail-full lc-detail-go" onClick={onFull}>
+          {_t({fr:"Fiche complète →",en:"Full sheet →",es:"Ficha completa →"})}
+        </button>}
       </div>
     </div>
   )
@@ -2420,7 +2430,7 @@ export const CSS=`
    Un dialogue aria-modal doit être la surface du dessus. Le prédicat de rendu
    du bandeau (Sargasses_PROD.jsx) ne teste pas l'état de cette fiche
    (comicBeach) ; ce fichier est propriétaire du z-index. */
-.lc-detail{position:fixed;inset:0;z-index:1430;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+.lc-detail{position:fixed;inset:0;z-index:1430;overflow:hidden;display:flex;flex-direction:column;
   font-family:"Bricolage Grotesque","Comic Neue",system-ui,sans-serif;color:var(--ink);
   background:
     radial-gradient(rgba(13,13,13,.12) 1.4px,transparent 1.5px) 0 0/10px 10px,
@@ -2430,6 +2440,11 @@ export const CSS=`
   animation:lc-detail-in .28s cubic-bezier(.22,1,.36,1) both}
 @keyframes lc-detail-in{0%{opacity:0;transform:scale(.88) rotate(-1.2deg)}55%{opacity:1}100%{opacity:1;transform:none}}
 .lc-reduce .lc-detail{animation:none}
+/* Zone scrollable unique de la fiche (le pied d'actions est hors d'elle). */
+.lc-detail-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+/* Le pied est un frère en bas de la colonne : jamais superposé au contenu. */
+.lc-detail > .lc-detail-actions{flex:none;position:static;z-index:auto;margin:0}
+.sg-v2-comic-detail .lc-detail > .lc-detail-actions{margin:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom))}
 /* iOS standalone : inset:0 s'arrête au layout viewport (~852) plus court que l'écran
    réel (896) → bande en bas (le dégradé orange de la fiche ne descend pas au bord).
    On étend la fiche à la hauteur mesurée --sg-vh. (Safari : inchangé, inset:0 correct.) */
