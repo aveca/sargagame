@@ -3243,6 +3243,66 @@ function escapeHtml(s) {
   return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 __name(escapeHtml, "escapeHtml");
+// Page de retour /api/mollie-return : MEME langue que la caisse Mollie
+// (derivee du host servi, cf. checkoutLocaleForHost). Avant, la page etait
+// 100 % francaise sur les 6 domaines, y compris Miami, Punta Cana, Cancun et
+// Tulum. Les textes francais sont inchanges.
+var RETURN_TEXT = {
+  fr: {
+    titlePaidGranted: "Paiement confirmé",
+    titlePaidPending: "Paiement reçu, activation en cours",
+    titleNotFinal: "Paiement non finalisé",
+    titleChecking: "Vérification du paiement",
+    leadPaidGranted: "Votre accès est activé. Merci !",
+    leadPaidPending: "Votre paiement a bien été reçu. L'activation peut prendre quelques instants.",
+    leadNotFinal: "Le paiement n'a pas abouti. Vous pouvez réessayer depuis le site.",
+    leadChecking: "Si vous venez de payer, cette page se met à jour automatiquement.",
+    deliveryToken: "Votre accès Pro est actif. Le bouton ci-dessous ouvre votre Espace Pro avec votre accès — vous l'avez aussi reçu par email.",
+    deliveryPassSent: "Ton accès est actif. Un email avec ton lien d'accès vient d'être envoyé à l'adresse de ton paiement.",
+    deliveryPassAlready: "Ton accès est actif. L'email d'accès t'a déjà été envoyé.",
+    deliveryPassDevice: "Ton accès est actif sur cet appareil. Garde l'adresse email de ton paiement : elle suffit pour le retrouver via « Mon accès ».",
+    deliverySubEmail: "Votre accès Pro est actif. Vous l'avez reçu par email.",
+    homeCta: "Retour au site",
+    verifyCta: "Vérifier mon accès",
+    proCta: "Mon Espace Pro"
+  },
+  en: {
+    titlePaidGranted: "Payment confirmed",
+    titlePaidPending: "Payment received, activation in progress",
+    titleNotFinal: "Payment not completed",
+    titleChecking: "Checking payment",
+    leadPaidGranted: "Your access is active. Thank you!",
+    leadPaidPending: "Your payment was received. Activation may take a few moments.",
+    leadNotFinal: "The payment did not go through. You can try again from the site.",
+    leadChecking: "If you just paid, this page updates automatically.",
+    deliveryToken: "Your Pro access is active. The button below opens your Pro Space with your access — you also received it by email.",
+    deliveryPassSent: "Your access is active. An email with your access link has just been sent to your payment address.",
+    deliveryPassAlready: "Your access is active. The access email was already sent to you.",
+    deliveryPassDevice: "Your access is active on this device. Keep the email address of your payment: it is enough to find it again via “My access”.",
+    deliverySubEmail: "Your Pro access is active. You received it by email.",
+    homeCta: "Back to the site",
+    verifyCta: "Check my access",
+    proCta: "My Pro Space"
+  },
+  es: {
+    titlePaidGranted: "Pago confirmado",
+    titlePaidPending: "Pago recibido, activación en curso",
+    titleNotFinal: "Pago no finalizado",
+    titleChecking: "Verificando el pago",
+    leadPaidGranted: "Tu acceso está activo. ¡Gracias!",
+    leadPaidPending: "Hemos recibido tu pago. La activación puede tardar unos instantes.",
+    leadNotFinal: "El pago no se completó. Puedes intentarlo de nuevo desde el sitio.",
+    leadChecking: "Si acabas de pagar, esta página se actualiza automáticamente.",
+    deliveryToken: "Tu acceso Pro está activo. El botón de abajo abre tu Espacio Pro con tu acceso; también lo recibiste por correo.",
+    deliveryPassSent: "Tu acceso está activo. Acabamos de enviar un correo con tu enlace de acceso a la dirección de tu pago.",
+    deliveryPassAlready: "Tu acceso está activo. El correo de acceso ya te fue enviado.",
+    deliveryPassDevice: "Tu acceso está activo en este dispositivo. Guarda el correo de tu pago: basta para recuperarlo desde «Mi acceso».",
+    deliverySubEmail: "Tu acceso Pro está activo. Lo recibiste por correo.",
+    homeCta: "Volver al sitio",
+    verifyCta: "Verificar mi acceso",
+    proCta: "Mi espacio Pro"
+  }
+};
 async function handleMollieReturn(request, env, ctx) {
   const url = new URL(request.url);
   const ref = String(url.searchParams.get("ref") || "").trim();
@@ -3255,6 +3315,9 @@ async function handleMollieReturn(request, env, ctx) {
   }
   const paymentId = rec?.paymentId || "";
   const host = requestHost(request);
+  // Textes de la page : MEME langue que la caisse (host -> fr/en/es).
+  const lang = checkoutLocaleForHost(host).slice(0, 2);
+  const t = RETURN_TEXT[lang] || RETURN_TEXT.fr;
   let status = "unknown";
   let granted = false;
   let pass = "";
@@ -3302,25 +3365,25 @@ async function handleMollieReturn(request, env, ctx) {
   // offre le chemin de recuperation (meme mecanisme que l'email d'acces).
   const pendingActivation = paid && !granted;
   const verifyUrl = email ? `https://${host}/?premium_email=${encodeURIComponent(email)}` : "";
-  const title = paid ? granted ? "Paiement confirmé" : "Paiement reçu, activation en cours" : status === "canceled" || status === "expired" || status === "failed" ? "Paiement non finalisé" : "Vérification du paiement";
-  const lead = paid && granted ? "Votre accès est activé. Merci !" : paid ? "Votre paiement a bien été reçu. L'activation peut prendre quelques instants." : status === "canceled" || status === "expired" || status === "failed" ? "Le paiement n'a pas abouti. Vous pouvez réessayer depuis le site." : "Si vous venez de payer, cette page se met à jour automatiquement.";
+  const title = paid ? granted ? t.titlePaidGranted : t.titlePaidPending : status === "canceled" || status === "expired" || status === "failed" ? t.titleNotFinal : t.titleChecking;
+  const lead = paid && granted ? t.leadPaidGranted : paid ? t.leadPaidPending : status === "canceled" || status === "expired" || status === "failed" ? t.leadNotFinal : t.leadChecking;
   const deliveryNote = paid && granted
     ? (accessToken
-      ? "Votre accès Pro est actif. Le bouton ci-dessous ouvre votre Espace Pro avec votre accès — vous l'avez aussi reçu par email."
+      ? t.deliveryToken
       : oneOffPass
         ? (delivery && delivery.sent
-          ? "Ton accès est actif. Un email avec ton lien d'accès vient d'être envoyé à l'adresse de ton paiement."
+          ? t.deliveryPassSent
           : delivery && delivery.reason === "already_delivered"
-            ? "Ton accès est actif. L'email d'accès t'a déjà été envoyé."
-            : "Ton accès est actif sur cet appareil. Garde l'adresse email de ton paiement : elle suffit pour le retrouver via « Mon accès ».")
-        : "Votre accès Pro est actif. Vous l'avez reçu par email.")
+            ? t.deliveryPassAlready
+            : t.deliveryPassDevice)
+        : t.deliverySubEmail)
     : "";
   const showPro = !!(plan && String(plan).startsWith("pro"));
-  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} — Sargasses</title>
+  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} — Sargasses</title>
 <style>body{font-family:system-ui,sans-serif;background:#FDFCF7;color:#0D0D0D;margin:0;padding:40px 20px;text-align:center}.card{max-width:520px;margin:0 auto;background:#fff;border:1px solid rgba(13,13,13,.12);border-radius:20px;padding:32px 24px;box-shadow:0 10px 30px rgba(13,13,13,.08)}h1{margin:0 0 12px;font-size:28px}p{line-height:1.5;color:#5A5A5A}.cta{display:inline-block;margin:10px 6px 0;background:linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317);color:#0D0D0D;font-weight:800;text-decoration:none;padding:14px 22px;border-radius:999px}.sec{background:#fff;border:2px solid #0D0D0D}</style></head>
 <body><div class="card"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(lead)}</p>
 ${deliveryNote ? `<p>${escapeHtml(deliveryNote)}</p>` : ""}
-<p><a class="cta" href="${home}">Retour au site</a>${pendingActivation && verifyUrl ? `<a class="cta sec" href="${escapeHtml(verifyUrl)}">Vérifier mon accès</a>` : ""}${showPro && granted ? `<a class="cta sec" href="${escapeHtml(espaceUrl)}">Mon Espace Pro</a>` : ""}</p></div>
+<p><a class="cta" href="${home}">${escapeHtml(t.homeCta)}</a>${pendingActivation && verifyUrl ? `<a class="cta sec" href="${escapeHtml(verifyUrl)}">${escapeHtml(t.verifyCta)}</a>` : ""}${showPro && granted ? `<a class="cta sec" href="${escapeHtml(espaceUrl)}">${escapeHtml(t.proCta)}</a>` : ""}</p></div>
 <script>(function(){try{var e=${JSON.stringify(email)};var isPaid=${paid ? "true" : "false"};var isGranted=${granted ? "true" : "false"};var oneOff=${oneOffPass ? "true" : "false"};var end=${Number(passEndMs) || 0};
 if(e) localStorage.setItem("sg_email", e);
 if(isPaid && isGranted){ if(oneOff){ if(end) localStorage.setItem("sg_premium_pass_end", String(end)); } else { localStorage.setItem("sg_premium","1"); if(end) localStorage.setItem("sg_premium_pass_end", String(end)); } if(e) localStorage.setItem("sg_premium_email", e); }
