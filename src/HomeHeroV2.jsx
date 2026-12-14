@@ -60,8 +60,9 @@
  *   `/public/…` émise dans le DOM (404 garanti en prod).
  */
 import React, { useEffect, useMemo } from "react"
-import { lcLastObservationLabel } from "./lib/format-freshness.mjs"
+import { formatFreshnessAge, lcLastObservationLabel } from "./lib/format-freshness.mjs"
 import { rankBeachesForHero } from "./lib/hero-ranked-beaches.mjs"
+import { heroBestBeach } from "./lib/hero-best-beach.mjs"
 import { worldMapFreshness } from "./lib/world-map-freshness.mjs"
 
 const INK = "#0D0D0D"
@@ -118,6 +119,24 @@ const HH_CSS = `
 .hh-ghost{display:block;width:100%;max-width:360px;margin:0 auto;background:${PAPER};color:${INK};border:2.5px solid ${INK};border-radius:12px;padding:12px 18px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:3px 3px 0 ${INK};min-height:44px}
 .hh-ghost:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
 .hh-fresh{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:500;color:rgba(13,13,13,.70);margin:0 0 18px;line-height:1.35}
+/* ── SYNTHÈSE AHA (SARG-AHA-FOR-ALL-20261214-01) ─────────────────────────────
+   Plage nommée + état + âge réel, AU-DESSUS du CTA : le premier écran du
+   bandeau répond « où me baigner » sans scroll. L'âge est toujours affiché
+   (état daté explicite, préfixé « mesuré » hors fenêtre 12 h) ; aucun verdict
+   n'est présenté comme actuel au-delà de la fenêtre de décision. */
+.hh-now{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;color:${INK};border:2.5px solid ${INK};border-radius:12px;box-shadow:3px 3px 0 ${INK};padding:6px 9px;margin:0 0 11px;font-family:inherit;cursor:pointer}
+.hh-now:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
+.hh-now:focus-visible{outline:3px solid #1EC8B0;outline-offset:2px}
+.hh-now-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:900;line-height:1.25}
+.hh-now-chip{flex:0 0 auto;font-size:9.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#fff;padding:3px 7px;border-radius:7px;box-shadow:2px 2px 0 rgba(0,0,0,.2)}
+.hh-now-chip.clean{background:#22C55E}
+.hh-now-chip.moderate{background:#B87A00}
+.hh-now-chip.avoid{background:#E8522A}
+.hh-now-age{flex:0 0 auto;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;font-weight:700;letter-spacing:0;color:rgba(13,13,13,.62);white-space:nowrap}
+/* Neutralisation du skin global theme-comic (button !important) : mêmes props
+   que .hh-close/.hh-ghost ci-dessous, spécificité supérieure. */
+.hh-root .hh-now{font-family:inherit!important;border:2.5px solid ${INK}!important;border-radius:12px!important;box-shadow:3px 3px 0 ${INK}!important;color:${INK}!important;background:#fff!important;text-shadow:none!important}
+.hh-root .hh-now:active{box-shadow:2px 2px 0 ${INK}!important;transform:translate(1px,1px)!important}
 .hh-pulse{position:relative;width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:#1EC8B0;box-shadow:0 0 0 2.5px rgba(30,200,176,.22)}
 .hh-legend{margin:0 0 18px}
 .hh-legend-t{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.60);margin:0 0 9px}
@@ -254,6 +273,15 @@ const HH_CSS = `
   .hh-rail-card .meta{font-size:11px}
   .hh-rail-card .badge-n1{font-size:11px;padding:4px 10px}
 }
+
+/* Écran court (ex. 360x640) : le panneau destination cède la place à la
+   synthèse AHA (l'identité de la région reste dans le tampon d'en-tête) pour
+   que la plage nommée ET le CTA tiennent au premier écran sans scroll.
+   Actif seulement quand la synthèse est rendue (.hh-aha) : ?aha=0 restaure
+   exactement l'ancien bandeau. */
+@media (max-width:640px) and (max-height:700px){
+  .hh-aha .hh-hero-frame{display:none}
+}
 `
 
 const T = {
@@ -265,6 +293,9 @@ const T = {
     ctaSub: "Alerte la veille · Prévision 7 j · Meilleur jour de la semaine",
     prices: "7,99 € (7 j) · 14,99 € (30 j) · 24,99 € (saison)",
     mapCta: "Voir l'état des plages →",
+    measured: "mesuré",
+    seeBeach: "Voir la fiche",
+    ageUnknown: "âge inconnu",
     legendTitle: "Comment lire la carte",
     legend: [
       { k: "clean", key: "Propre", desc: "L'eau est dégagée : tu peux y aller." },
@@ -287,6 +318,9 @@ const T = {
     ctaSub: "Alert the day before · 7-day forecast · Best day of the week",
     prices: "$8.99 (7 d) · $16.99 (30 d) · $27.99 (season)",
     mapCta: "See beach status →",
+    measured: "measured",
+    seeBeach: "See beach",
+    ageUnknown: "age unknown",
     legendTitle: "How to read the map",
     legend: [
       { k: "clean", key: "Clean", desc: "The water is clear: you can go." },
@@ -309,6 +343,9 @@ const T = {
     ctaSub: "Alerta la víspera · Pronóstico 7 d · Mejor día de la semana",
     prices: "$8.99 (7 d) · $16.99 (30 d) · $27.99 (temporada)",
     mapCta: "Ver estado de las playas →",
+    measured: "medido",
+    seeBeach: "Ver ficha",
+    ageUnknown: "antigüedad desconocida",
     legendTitle: "Cómo leer el mapa",
     legend: [
       { k: "clean", key: "Limpia", desc: "El agua está despejada: puedes ir." },
@@ -457,6 +494,18 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
   const [decisionAvailable, , wmSatLbl, wmSatAge] = worldMapFreshness(sargData?.source, sargData?.erddapTimestamp, l)
   const avoidList = useMemo(() => ranked.filter(b => b.status === "avoid").slice(0, 2), [ranked])
 
+  // SYNTHÈSE AHA (SARG-AHA-FOR-ALL-20261214-01) : la plage la mieux notée de
+  // l'île, son état et l'âge RÉEL de l'observation, visibles au premier écran
+  // SANS scroll (au-dessus du CTA). Rollback ?aha=0 : la synthèse disparaît et
+  // le bandeau destination revient (les règles de hauteur sont sous .hh-aha).
+  const ahaOn = useMemo(() => {
+    try { return typeof window === "undefined" || new URLSearchParams(window.location.search).get("aha") !== "0" } catch (_) { return true }
+  }, [])
+  // Âge : libellé partagé (erddapTimestamp), jamais dataAgeMinutes. "···" =
+  // source non live => libellé honnête de la lib ("âge inconnu", fail-closed).
+  const bestAge = wmSatAge && wmSatAge !== "···" ? wmSatAge : formatFreshnessAge(sargData?.erddapTimestamp, l)
+  const best = useMemo(() => heroBestBeach(ranked[0], decisionAvailable, bestAge), [ranked, decisionAvailable, bestAge])
+
   const handleCta = () => {
     try { track && track("sg_home_hero_cta_click", { section: "hero" }) } catch (_) {}
     onPremium && onPremium("home_hero_v2")
@@ -469,7 +518,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
   const handleDismiss = handleMap
 
   return (
-    <div className="hh-root">
+    <div className={"hh-root" + (ahaOn ? " hh-aha" : "")}>
       <style>{HH_CSS}</style>
       <div className="hh-bg" aria-hidden="true" />
 
@@ -506,6 +555,18 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
             Sargasses_PROD). Mesuré avant correctif : 2 <h1> avec le hero monté. */}
         <h2 className="hh-title hh-in">{t.title}</h2>
         <p className="hh-sub hh-in">{t.sub}</p>
+
+        {/* Synthèse AHA : une plage NOMMÉE, son état, l'âge réel de la mesure.
+            Tap = même sortie que les cartes (fiche de la plage). Hors fenêtre
+            12 h, l'âge est préfixé « mesuré » : jamais un verdict muet. */}
+        {ahaOn && best && (
+          <button className="hh-now hh-in" onClick={() => onOpenBeach && onOpenBeach(ranked[0])}
+            aria-label={`${t.seeBeach} : ${best.name} · ${statusChip(best.status)} · ${best.current ? "" : t.measured + " "}${best.age || t.ageUnknown}`}>
+            <span className="hh-now-name">{best.name}</span>
+            <span className={`hh-now-chip ${best.status}`}>{statusChip(best.status)}</span>
+            <span className="hh-now-age">{best.current ? "" : t.measured + " "}{best.age || t.ageUnknown}</span>
+          </button>
+        )}
 
         <div className="hh-acts hh-in">
           <button className="gbtn hh-go" onClick={handleCta}>
