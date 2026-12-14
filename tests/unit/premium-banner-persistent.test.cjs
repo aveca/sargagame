@@ -202,4 +202,26 @@ const openPremiumDefs = host.match(/const openPremium=useCallback\(\(src\)=>\{/g
 assert.equal(openPremiumDefs.length, 1,
   'openPremium doit rester définie UNE fois (la bannière réutilise la porte canonique, elle n\'en crée pas une autre)')
 
+// ── 15. TEXTE INTÉGRALEMENT LISIBLE (SARG-PREMIUM-BANNER-TRUNC-20261214-01) ─
+// DÉFAUT MESURÉ (rapport front 2026-12-14, build local, 390x844) : la colonne
+// texte tombait à 80 px (50 px à 360x640, 39 px en ES), les 2 lignes clampées
+// cachaient le message (scrollHeight 47/41 px pour 31/27 px visibles).
+// CAUSE : rangée flex unique où badge (28+10), CTA (112-123 px), gaps (2x10)
+// et réserve du ✕ (padding droite 54) écrasaient la colonne texte.
+// CE VERROU : la bannière doit pouvoir passer le CTA à la ligne (flexWrap),
+// garder une base de colonne texte ≥ 160 px (jamais écrasée) et ne JAMAIS
+// re-clamper le texte (pas de mécanisme de troncature).
+assert.match(render, /gap:10,flexWrap:"wrap"/,
+  'le conteneur doit passer à la ligne (flexWrap:"wrap") : le CTA cède la place au texte, jamais l\'inverse')
+const colMatch = render.match(/flex:"1 1 (\d+)px",minWidth:0/)
+assert.ok(colMatch, 'la colonne texte doit être flexible avec une base explicite (flex:"1 1 <n>px",minWidth:0)')
+assert.ok(Number(colMatch[1]) >= 160,
+  `la base de la colonne texte doit être ≥ 160 px (reçu ${colMatch[1]} px) : en dessous, le texte redevient illisible sur 390/360 px`)
+assert.match(render, /flex:"0 0 auto",marginLeft:"auto"/,
+  'le CTA doit être aligné à droite (marginLeft:"auto") quand il passe à la ligne')
+assert.ok(!/WebkitLineClamp|-webkit-box|WebkitBoxOrient/.test(render),
+  'AUCUN clamp de lignes dans le rendu : le texte de la bannière doit être intégralement lisible (défaut mesuré 2026-12-14)')
+assert.equal((render.match(/overflowWrap:"break-word"/g) || []).length, 2,
+  'les 2 blocs de texte doivent couper les mots très longs (overflowWrap:"break-word") au lieu de déborder')
+
 console.log('OK — SG-CRO-PREMIUM-BANNER-001 : bannière premium persistante verrouillée (porte canonique unique, zéro prix, zéro urgence, tap targets ≥44px, blocked respecté, rollback ?pbanner=0, dismiss 7 j).')
