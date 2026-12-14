@@ -312,7 +312,11 @@ async function main() {
     const r2 = await runWebhook(worker, mkWebhookRequest({ body: webhookBody('evt_testmode_1', testMode.id) }), env)
     eq(r2.json && r2.json.granted, false, 'T6 paiement de TEST : aucun droit')
     const r3 = await runWebhook(worker, mkWebhookRequest({ body: webhookBody('evt_bademail_1', badEmail.id) }), env)
-    eq(r3.status, 409, 'T6 email invalide : le webhook demande un rejeu (409), aucun faux succes')
+    // Décision fondateur 2026-12-15 : un paiement B2C payé SANS email (ou avec
+    // une metadata email invalide) n'est plus un échec rejouable : il attend
+    // l'email sur la page de retour. Aucun grant ni email n'est produit ici.
+    eq(r3.status, 200, 'T6 email invalide : le webhook acquitte (200), en attente de l email')
+    eq(r3.json && r3.json.awaiting_email, true, 'T6 email invalide : awaiting_email=true')
     eq(rpcCalls.length, 0, 'T6 aucun grant ecrit')
     eq(emails.length, 0, 'T6 aucun email envoye')
 

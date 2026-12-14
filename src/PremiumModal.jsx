@@ -2322,7 +2322,12 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
       return
     }
     const email=(payEmailRef.current?.value||"").trim()
-    if(!email||!email.includes("@")||!email.includes(".")){
+    // Décision fondateur 2026-12-15 : sur Mollie, l'email n'est plus demandé
+    // AVANT le paiement (la caisse carte ne le collecte pas) ; il est demandé
+    // APRÈS, sur la page de retour. Il reste requis là où il EST l'accès
+    // (mode capture) ou pour les providers legacy (Stripe/PayPal).
+    const emailRequired=PAY_CAPTURE_ONLY||PAY_PROVIDER!=="mollie"
+    if(emailRequired&&(!email||!email.includes("@")||!email.includes("."))){
       setPayError(_t(lang,"Entre ton email pour recevoir ton accès.","Enter your email to receive your access.","Introduce tu email para recibir tu acceso."))
       return
     }
@@ -2360,7 +2365,7 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
     // drip AVANT de tenter le paiement → récupérable si carte refusée / 3DS abandonné /
     // fermeture. NON-capture uniquement (en capture, gap_freemium ci-dessus suffit —
     // évite le double submitLead qui gonflait les métriques de 2× par déblocage).
-    try{submitLead(email,"onsite_checkout")}catch(_){}
+    if(email)try{submitLead(email,"onsite_checkout")}catch(_){}
     // P0.7 (2026-10-22) : début réel du checkout ON-SITE, tous providers. Avant ce
     // fix le funnel Apps Script ne comptait que sg_checkout_redirect (PayPal seul)
     // → métrique checkout=0 malgré les PAID réels. Mesure réparée.
@@ -3443,22 +3448,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               pass 7 j offert débloque exactement la colonne Premium.
               Rollback : ?premiumcompare=0. */}
           {PAY_CAPTURE_ONLY&&compareTableOn&&<CompareTable lang={lang}/>}
-          {/* E-mail EN PREMIER (avant les wallets) : notre abo est lié à l'email
-              (livraison de l'accès + reçu), donc Apple/Google Pay en a besoin. Le poser
-              en tête + expliquer pourquoi → plus de "tape Apple Pay → erreur surprise". */}
-          {!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&(
-            <div style={{marginBottom:14}}>
-              <label style={MOL_LABEL}>{_t(lang,"E-mail (reçu d'accès)","Email (access receipt)","Email (recibo de acceso)")}</label>
-              <input ref={payEmailRef} type="email" inputMode="email" autoComplete="email"
-                onBlur={capturePayEmail} onChange={onPayEmailInput}
-                defaultValue={typeof localStorage!=="undefined"?(localStorage.getItem("sg_email")||""):""}
-                placeholder={_t(lang,"ton@email.com","you@email.com","tu@email.com")}
-                style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,
-                  fontSize:16,fontFamily:"inherit",outline:"none",
-                  border:"1px solid rgba(255,255,255,.14)",background:"rgba(255,255,255,.05)",color:"#eef2f7"}}/>
-              <div style={{fontSize:11,color:"rgba(255,255,255,.4)",marginTop:6}}>{_t(lang,"Pour t'envoyer ton reçu et ton accès premium.","To send your receipt and premium access.","Para enviarte tu recibo y acceso premium.")}</div>
-            </div>
-          )}
+          {/* Décision fondateur 2026-12-15 : AUCUN email AVANT le paiement sur
+              Mollie. La caisse carte ne collecte pas l'email ; il est demandé
+              APRÈS paiement, sur la page de retour (/api/mollie-return), où le
+              grant est créé après confirmation serveur. Le champ reste rendu
+              pour les providers legacy / le mode capture (branche plus bas). */}
           {/* Wallets express (Apple Pay / Google Pay) — Mollie, hors capture. Tap →
               feuille native via le checkout hébergé Mollie (payWithWallet). Affichés
               uniquement si le device les supporte (state `wallet`, résolu par

@@ -1803,10 +1803,14 @@ async function handleMollie(request, env) {
       if (announcedCents != null && !allowedCents.some((n) => Math.abs(announcedCents - n) <= 2)) {
         return new Response(JSON.stringify({ error: "Prix invalide", reason: "price_mismatch" }), { status: 400, headers: h });
       }
-      // Email obligatoire : sans email, le grant durable ne peut être rattaché
-      // à personne => argent payé sans accès livré (trou de confiance).
+      // Email OPTIONNEL (décision fondateur 2026-12-15) : la caisse Mollie
+      // carte ne collecte AUCUN email, et le paywall ne le demande plus AVANT
+      // paiement. S'il est fourni (wallet, client existant, legacy), il reste
+      // validé et porté par metadata.email. Sinon la page de retour le demande
+      // APRÈS paiement et le grant n'est créé qu'à ce moment-là : jamais de
+      // grant sans email, jamais d'argent encaissé sans formulaire de livraison.
       const normalizedEmail = String(email || "").trim().toLowerCase();
-      if (!EMAIL_RE.test(normalizedEmail)) {
+      if (normalizedEmail && !EMAIL_RE.test(normalizedEmail)) {
         return new Response(JSON.stringify({ error: "Email invalide", reason: "invalid_email" }), { status: 400, headers: h });
       }
       // P0 MONEY PATH : la caisse Sargagame est MOLLIE (MOLLIE_MIGRATION.md).
@@ -1826,7 +1830,7 @@ async function handleMollie(request, env) {
         description: `Sargasses ${pass}`,
         redirectUrl: `https://${host}/api/mollie-return?ref=${returnRef}`,
         webhookUrl: `https://${host}/api/mollie-webhook`,
-        metadata: { email: normalizedEmail, pass, days: offer.days },
+        metadata: { ...(normalizedEmail ? { email: normalizedEmail } : {}), pass, days: offer.days },
         locale: checkoutLocaleForHost(host)
       };
       const payment = await mollieReq("POST", "v2/payments", apiKey, molliePayload);
@@ -2680,6 +2684,17 @@ function validatePaymentForFulfillment(payment, metadata) {
   return { kind, ok: problems.length === 0, problems, mode, status, pass, email, currency, cents };
 }
 __name(validatePaymentForFulfillment, "validatePaymentForFulfillment");
+// Un paiement B2C RÉELLEMENT payé peut arriver SANS email : ni la caisse
+// Mollie (carte) ni le paywall ne le collectent avant paiement (décision
+// fondateur 2026-12-15 : payer d'abord, email ensuite). Ce n'est PAS un
+// paiement invalide : la page de retour demande l'email APRÈS confirmation
+// serveur, et le grant n'est créé qu'à ce moment-là. Toute AUTRE anomalie
+// (montant, mode, pass) reste fail-closed.
+function paymentAwaitingEmail(check) {
+  const problems = Array.isArray(check?.problems) ? check.problems : [];
+  return check?.kind === "b2c" && problems.length === 1 && problems[0] === "invalid_email";
+}
+__name(paymentAwaitingEmail, "paymentAwaitingEmail");
 async function supaExec(env, table, method, body, query = "") {
   // Ecriture Supabase VERIFIEE : le statut HTTP et le corps sont exposes.
   // L'ancien helper `supa` renvoyait `null` sur erreur, ce qui rendait TOUTE
@@ -3262,6 +3277,14 @@ var RETURN_TEXT = {
     deliveryPassAlready: "Ton accès est actif. L'email d'accès t'a déjà été envoyé.",
     deliveryPassDevice: "Ton accès est actif sur cet appareil. Garde l'adresse email de ton paiement : elle suffit pour le retrouver via « Mon accès ».",
     deliverySubEmail: "Votre accès Pro est actif. Vous l'avez reçu par email.",
+    claimTitle: "Paiement confirmé",
+    claimLead: "Où t'envoyer ton accès ?",
+    claimLabel: "Ton email",
+    claimCta: "Recevoir mon accès",
+    claimInvalid: "Cet email ne semble pas valide. Vérifie-le et réessaie.",
+    claimAlready: "Ce paiement est déjà rattaché à une autre adresse. Écris-nous si c'est une erreur.",
+    claimRetry: "Paiement confirmé, mais l'activation n'a pas abouti. Réessaie dans un instant.",
+    claimUnavailable: "Lien de paiement incomplet. Retourne sur le site pour retrouver ton accès.",
     homeCta: "Retour au site",
     verifyCta: "Vérifier mon accès",
     proCta: "Mon Espace Pro"
@@ -3280,6 +3303,14 @@ var RETURN_TEXT = {
     deliveryPassAlready: "Your access is active. The access email was already sent to you.",
     deliveryPassDevice: "Your access is active on this device. Keep the email address of your payment: it is enough to find it again via “My access”.",
     deliverySubEmail: "Your Pro access is active. You received it by email.",
+    claimTitle: "Payment confirmed",
+    claimLead: "Where should we send your access?",
+    claimLabel: "Your email",
+    claimCta: "Get my access",
+    claimInvalid: "That email doesn't look valid. Check it and try again.",
+    claimAlready: "This payment is already linked to another address. Contact us if that's a mistake.",
+    claimRetry: "Payment confirmed, but activation didn't complete. Try again in a moment.",
+    claimUnavailable: "Incomplete payment link. Go back to the site to find your access.",
     homeCta: "Back to the site",
     verifyCta: "Check my access",
     proCta: "My Pro Space"
@@ -3298,6 +3329,14 @@ var RETURN_TEXT = {
     deliveryPassAlready: "Tu acceso está activo. El correo de acceso ya te fue enviado.",
     deliveryPassDevice: "Tu acceso está activo en este dispositivo. Guarda el correo de tu pago: basta para recuperarlo desde «Mi acceso».",
     deliverySubEmail: "Tu acceso Pro está activo. Lo recibiste por correo.",
+    claimTitle: "Pago confirmado",
+    claimLead: "¿A dónde enviamos tu acceso?",
+    claimLabel: "Tu email",
+    claimCta: "Recibir mi acceso",
+    claimInvalid: "Ese email no parece válido. Revísalo e inténtalo de nuevo.",
+    claimAlready: "Este pago ya está vinculado a otra dirección. Escríbenos si es un error.",
+    claimRetry: "Pago confirmado, pero la activación no se completó. Inténtalo de nuevo en un momento.",
+    claimUnavailable: "Enlace de pago incompleto. Vuelve al sitio para encontrar tu acceso.",
     homeCta: "Volver al sitio",
     verifyCta: "Verificar mi acceso",
     proCta: "Mi espacio Pro"
@@ -3318,6 +3357,17 @@ async function handleMollieReturn(request, env, ctx) {
   // Textes de la page : MEME langue que la caisse (host -> fr/en/es).
   const lang = checkoutLocaleForHost(host).slice(0, 2);
   const t = RETURN_TEXT[lang] || RETURN_TEXT.fr;
+  // Formulaire « où t'envoyer ton accès ? » : l'email est demandé APRÈS le
+  // paiement (décision fondateur 2026-12-15). Il n'est JAMAIS une preuve de
+  // paiement : le statut est toujours relu auprès de l'API Mollie.
+  const wantsClaim = request.method === "POST";
+  let claimEmail = "";
+  let claimError = "";
+  if (wantsClaim) {
+    const rawBody = await request.text().catch(() => "");
+    claimEmail = String(new URLSearchParams(rawBody).get("email") || "").trim().toLowerCase();
+    if (!EMAIL_RE.test(claimEmail)) claimError = t.claimInvalid;
+  }
   let status = "unknown";
   let granted = false;
   let pass = "";
@@ -3335,16 +3385,65 @@ async function handleMollieReturn(request, env, ctx) {
       pass = String(payment.metadata?.pass || "");
       plan = String(payment.metadata?.plan || pass || "");
       if (["paid", "settled"].includes(status)) {
-        const result = await fulfillPaidPayment(env, payment, ctx, host);
-        granted = !!result.granted;
-        reasons = result.reasons || [];
-        accessToken = String(result.token || "");
-        accessExpiresAt = String(result.expiresAt || "");
-        delivery = result.delivery || null;
+        if (wantsClaim && !claimError) {
+          // Propriétaire déjà inscrit (metadata Mollie OU ligne durable) :
+          // jamais de réattribution d'un paiement à une autre adresse.
+          let owner = EMAIL_RE.test(email) ? email.toLowerCase() : "";
+          const existing = await supaGetChecked(env, "payment_grants", `?select=email&payment_id=eq.${encodeURIComponent(paymentId)}&type=eq.b2c_pass&limit=1`);
+          if (!existing.ok) {
+            claimError = t.claimRetry;
+          } else {
+            const rowEmail = String(existing.rows[0]?.email || "").toLowerCase();
+            if (!owner) owner = rowEmail;
+            if (owner && owner !== claimEmail) {
+              claimError = t.claimAlready;
+            } else {
+              // Ligne durable historique SANS email : complétée UNIQUEMENT si
+              // elle est vide (jamais un écrasement), avant le fulfillment.
+              if (existing.rows[0] && rowEmail === "") {
+                const patch = await supaExec(env, "payment_grants", "PATCH", { email: claimEmail }, `?payment_id=eq.${encodeURIComponent(paymentId)}&type=eq.b2c_pass&or=(email.is.null,email.eq.)`);
+                if (!patch.ok) claimError = t.claimRetry;
+              }
+              if (!claimError) {
+                // L'email est passé au fulfillment par une COPIE du paiement :
+                // aucune métadonnée n'est écrite avant que le grant n'existe.
+                const baseMeta = payment.metadata && typeof payment.metadata === "object" && !Array.isArray(payment.metadata) ? payment.metadata : {};
+                const claimPayment = { ...payment, metadata: { ...baseMeta, email: claimEmail } };
+                const result = await fulfillPaidPayment(env, claimPayment, ctx, host);
+                granted = !!result.granted;
+                reasons = result.reasons || [];
+                accessToken = String(result.token || "");
+                accessExpiresAt = String(result.expiresAt || "");
+                delivery = result.delivery || null;
+                if (granted) {
+                  email = claimEmail;
+                  // Trace de l'email dans les métadonnées Mollie (best-effort :
+                  // la ligne payment_grants fait déjà foi).
+                  try {
+                    await mollieReq("PATCH", `v2/payments/${paymentId}`, env.MOLLIE_API_KEY, { metadata: claimPayment.metadata });
+                  } catch (_) {}
+                } else {
+                  claimError = t.claimRetry;
+                }
+              }
+            }
+          }
+        } else if (!wantsClaim && EMAIL_RE.test(email)) {
+          // Retour simple : l'email est déjà connu → livraison normale.
+          const result = await fulfillPaidPayment(env, payment, ctx, host);
+          granted = !!result.granted;
+          reasons = result.reasons || [];
+          accessToken = String(result.token || "");
+          accessExpiresAt = String(result.expiresAt || "");
+          delivery = result.delivery || null;
+        }
       }
     } catch (e) {
       reasons = [String(e?.message || e).slice(0, 80)];
+      if (wantsClaim && !claimError) claimError = t.claimRetry;
     }
+  } else if (wantsClaim) {
+    claimError = t.claimUnavailable;
   }
   const paid = status === "paid" || status === "settled";
   // Expiration AFFICHEE = expiration DURABLE du grant quand elle existe
@@ -3361,12 +3460,21 @@ async function handleMollieReturn(request, env, ctx) {
   // livraison, en plus de l'email). AVANT, le bouton « Espace Pro » menait a
   // une page SANS jeton → le client payait et ne pouvait pas ouvrir son espace.
   const espaceUrl = accessToken ? `${espace}?k=${encodeURIComponent(accessToken)}` : espace;
-  // Paiement ENCAISSE mais droit non confirme : on ne pose RIEN en local et on
-  // offre le chemin de recuperation (meme mecanisme que l'email d'acces).
-  const pendingActivation = paid && !granted;
-  const verifyUrl = email ? `https://${host}/?premium_email=${encodeURIComponent(email)}` : "";
-  const title = paid ? granted ? t.titlePaidGranted : t.titlePaidPending : status === "canceled" || status === "expired" || status === "failed" ? t.titleNotFinal : t.titleChecking;
-  const lead = paid && granted ? t.leadPaidGranted : paid ? t.leadPaidPending : status === "canceled" || status === "expired" || status === "failed" ? t.leadNotFinal : t.leadChecking;
+  // Paiement ENCAISSE mais aucun email connu : la page DEMANDE l'email
+  // (c'est le seul moyen de livrer). Le grant n'existe pas encore.
+  const needsEmail = paid && !granted && !EMAIL_RE.test(email);
+  // Paiement ENCAISSE, email connu, droit non confirme : rien en local et un
+  // chemin de recuperation (meme mecanisme que l'email d'acces).
+  const pendingActivation = paid && !granted && !needsEmail;
+  const verifyUrl = EMAIL_RE.test(email) ? `https://${host}/?premium_email=${encodeURIComponent(email)}` : "";
+  const title = paid
+    ? granted ? t.titlePaidGranted : needsEmail ? t.claimTitle : t.titlePaidPending
+    : status === "canceled" || status === "expired" || status === "failed" ? t.titleNotFinal : t.titleChecking;
+  const lead = paid && granted
+    ? t.leadPaidGranted
+    : paid
+      ? (needsEmail ? t.claimLead : t.leadPaidPending)
+      : status === "canceled" || status === "expired" || status === "failed" ? t.leadNotFinal : t.leadChecking;
   const deliveryNote = paid && granted
     ? (accessToken
       ? t.deliveryToken
@@ -3379,10 +3487,22 @@ async function handleMollieReturn(request, env, ctx) {
         : t.deliverySubEmail)
     : "";
   const showPro = !!(plan && String(plan).startsWith("pro"));
-  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} — Sargasses</title>
+  // Formulaire POST vers CETTE page : le ref (capacité aléatoire, TTL 24 h)
+  // identifie le paiement ; l'email saisi n'est qu'une demande de livraison.
+  const claimForm = needsEmail
+    ? `<form method="post" action="${escapeHtml(url.pathname)}?ref=${encodeURIComponent(ref)}" style="margin:18px auto 0;max-width:360px;text-align:left">
+<label for="claim-email" style="display:block;font-weight:700;margin-bottom:6px">${escapeHtml(t.claimLabel)}</label>
+<input id="claim-email" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@email.com" style="width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid rgba(13,13,13,.2);font-size:16px">
+<button class="cta" type="submit" style="border:0;width:100%;margin-top:10px;cursor:pointer;font-size:16px">${escapeHtml(t.claimCta)}</button>
+</form>`
+    : "";
+  const claimErrorHtml = claimError ? `<p role="alert" style="color:#B42318;font-weight:700">${escapeHtml(claimError)}</p>` : "";
+  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)} — Sargasses</title>
 <style>body{font-family:system-ui,sans-serif;background:#FDFCF7;color:#0D0D0D;margin:0;padding:40px 20px;text-align:center}.card{max-width:520px;margin:0 auto;background:#fff;border:1px solid rgba(13,13,13,.12);border-radius:20px;padding:32px 24px;box-shadow:0 10px 30px rgba(13,13,13,.08)}h1{margin:0 0 12px;font-size:28px}p{line-height:1.5;color:#5A5A5A}.cta{display:inline-block;margin:10px 6px 0;background:linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317);color:#0D0D0D;font-weight:800;text-decoration:none;padding:14px 22px;border-radius:999px}.sec{background:#fff;border:2px solid #0D0D0D}</style></head>
 <body><div class="card"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(lead)}</p>
+${claimErrorHtml}
 ${deliveryNote ? `<p>${escapeHtml(deliveryNote)}</p>` : ""}
+${claimForm}
 <p><a class="cta" href="${home}">${escapeHtml(t.homeCta)}</a>${pendingActivation && verifyUrl ? `<a class="cta sec" href="${escapeHtml(verifyUrl)}">${escapeHtml(t.verifyCta)}</a>` : ""}${showPro && granted ? `<a class="cta sec" href="${escapeHtml(espaceUrl)}">${escapeHtml(t.proCta)}</a>` : ""}</p></div>
 <script>(function(){try{var e=${JSON.stringify(email)};var isPaid=${paid ? "true" : "false"};var isGranted=${granted ? "true" : "false"};var oneOff=${oneOffPass ? "true" : "false"};var end=${Number(passEndMs) || 0};
 if(e) localStorage.setItem("sg_email", e);
@@ -3602,6 +3722,15 @@ async function handleWebhook(request, env, ctx) {
       }
 
       const check = validatePaymentForFulfillment(payment, metadata);
+      if (!check.ok && paymentAwaitingEmail(check)) {
+        // Payé mais aucun email disponible : on n'accorde RIEN ici (le grant
+        // et l'email d'accès naîtront quand le client fournira son adresse sur
+        // la page de retour, après confirmation serveur). Réponse 200 : ne pas
+        // faire rejouer Mollie en boucle pour une information que le webhook
+        // ne peut pas obtenir.
+        console.log("[sg] mollie payment paid awaiting email " + parsed.entityId);
+        return new Response(JSON.stringify({ received: true, type: "payment", status, event, processed: false, granted: false, awaiting_email: true }), { status: 200 });
+      }
       if (!check.ok) {
         // Aucun grant et AUCUN marqueur "traite" : l'evenement reste
         // rejouable et on ne pretend pas avoir honore le paiement.
