@@ -14,7 +14,9 @@ const path = require('node:path');
 
 const {
   REQUIRED_CHECKS,
+  REQUIRED_WORKFLOWS,
   validateDataBranch,
+  selectPendingApprovalRuns,
   evaluateRequiredChecks,
   decideMerge,
   decideAgainstLive,
@@ -98,6 +100,39 @@ assert.equal(decideAgainstLive({ candidateTimestamp: NEW, mainTimestamp: null })
   'main sans observation comparable ne bloque pas');
 assert.equal(decideAgainstLive({ candidateTimestamp: null, mainTimestamp: OLD }).allowed, false,
   'une observation candidate non datée n\'est jamais publiée');
+
+// ── 5c. Approbation des runs `pull_request` en attente ────────────────────
+// Prouvé sur #1799 : sans approbation, ces runs maintiennent les 4 contextes
+// requis en « expected » et le merge est refusé (HTTP 405) même quand des runs
+// `workflow_dispatch` réussissent sur le même SHA exact.
+const HEAD = 'd'.repeat(40);
+const prRun = (over) => ({
+  id: 1, event: 'pull_request', head_sha: HEAD, status: 'completed',
+  conclusion: 'action_required', path: '.github/workflows/ci-tests.yml', ...over,
+});
+let pending = selectPendingApprovalRuns([
+  prRun({ id: 10 }),
+  prRun({ id: 11, path: '.github/workflows/perf-budget.yml' }),
+  prRun({ id: 12, path: '.github/workflows/e2e-funnel.yml' }),
+], HEAD);
+assert.deepEqual(pending.map((r) => r.id).sort(), [10, 11, 12], 'les runs pull_request en attente des workflows requis doivent être approuvés');
+assert.deepEqual(pending.map((r) => r.path).sort(), ['ci-tests.yml', 'e2e-funnel.yml', 'perf-budget.yml']);
+
+// Jamais : un run réussi, un autre SHA, un autre événement, un workflow non requis.
+assert.deepEqual(selectPendingApprovalRuns([
+  prRun({ id: 20, conclusion: 'success' }),
+  prRun({ id: 21, head_sha: 'e'.repeat(40) }),
+  prRun({ id: 22, event: 'workflow_dispatch' }),
+  prRun({ id: 23, path: '.github/workflows/regional-beach-index.yml' }),
+  prRun({ id: 24, conclusion: 'failure' }),
+], HEAD), [], 'aucun run hors périmètre ne doit être approuvé');
+
+// Déjà en cours (approbation faite) : plus rien à approuver.
+assert.deepEqual(selectPendingApprovalRuns([prRun({ id: 30, status: 'in_progress', conclusion: null })], HEAD), []);
+assert.deepEqual(selectPendingApprovalRuns([], HEAD), []);
+assert.deepEqual(selectPendingApprovalRuns(null, HEAD), []);
+// Les 4 checks requis couvrent exactement les workflows requis.
+assert.deepEqual([...REQUIRED_WORKFLOWS.flatMap((w) => [...w.checks])].sort(), [...REQUIRED_CHECKS].sort());
 
 // ── 6. Contrat des workflows : aucun push direct sur main ─────────────────
 const root = path.resolve(__dirname, '../..');
