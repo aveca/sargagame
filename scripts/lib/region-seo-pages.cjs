@@ -816,7 +816,13 @@ function emitLangPages(ctx) {
 
   // Home en tête du sitemap (ordre historique : '/' d'abord).
   pushUrl(`${prefix}/`, { daily: true, priority: prefix === '' ? '1.0' : '0.9' })
-
+  // /offres/ : page commerciale racine, livrée sur CHAQUE région
+  // (writeCommercialPages, vite closeBundle, avant ce générateur),
+  // auto-canonique et indexable. Absente du sitemap régional, les 4 domaines
+  // USD ne l'annonçaient pas à Google alors que MQ/GP la listent
+  // (vite.config.js, buildSitemap). Une seule entrée racine : /offres/
+  // n'existe pas sous /<lang>/.
+  if (prefix === '') pushUrl('/offres/', { priority: '0.8' })
 
   const beachLink = b => `<a href="${prefix}/${t.beachesDir}/${b.slug}/">${esc(b.name)}</a>`
   const hubLinks = (except) => {
