@@ -10,7 +10,7 @@
  * La page n'avait qu'une ligne de sous-titre avant la grille de prix.
  *
  * CONTRAT VERROUILLÉ ICI :
- *   1. un bloc « Ce que votre pass ouvre » précède la grille d'offres, pour les
+ *   1. un bloc « Ce que ton pass ouvre » précède la grille d'offres, pour les
  *      6 régions, dans la langue réellement servie (offerLang) ;
  *   2. les 2 fonctions listées sont celles déjà verrouillées par le comparatif
  *      audité du paywall (PremiumModal, TASK-P1-014) : prévision 7 jours et
@@ -34,7 +34,7 @@ const loadRegion = (id) => JSON.parse(fs.readFileSync(path.join(ROOT, 'regions',
 
 const EXPECT = {
   fr: {
-    h: 'Ce que votre pass ouvre',
+    h: 'Ce que ton pass ouvre',
     f1: 'Prévision 7 jours, plage par plage',
     f2: 'Alerte si ta plage bascule',
     same: 'Les trois passes ouvrent exactement les mêmes fonctions',

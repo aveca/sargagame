@@ -9,14 +9,14 @@
  *   la sélection d'une offre ajoutait la classe `.active` mais AUCUNE règle CSS
  *   `.buy.active` n'existait → zéro retour visuel au clic ; le bouton n'exposait
  *   aucun état (pas d'aria-pressed) ; et « Paiement sécurisé Mollie » cliqué sans
- *   offre sélectionnée affichait « Entrez un email valide. » même avec un email
+ *   offre sélectionnée affichait « Entre un email valide. » même avec un email
  *   valide (mauvais message, mauvaise action suggérée).
  *
  * CONTRAT VERROUILLÉ ICI :
  *   1. `.buy.active` a une règle CSS visible (outline) ;
  *   2. chaque bouton d'offre porte aria-pressed="false", et la sélection passe
  *      l'élu à "true" / remet les autres à "false" ;
- *   3. sans offre sélectionnée, le message est « Choisissez d’abord une offre. »
+ *   3. sans offre sélectionnée, le message est « Choisis d’abord une offre. »
  *      (localisé), jamais le message email ;
  *   4. le message email reste utilisé quand une offre EST sélectionnée
  *      (l'ordre des deux gardes est vérifié) ;
@@ -54,15 +54,15 @@ assert.ok(mq.includes("b.setAttribute('aria-pressed','true')"),
   'l’offre sélectionnée doit passer à aria-pressed="true"')
 
 // ── 3. sans offre sélectionnée : message honnête, pas le message email ─────
-assert.ok(mq.includes("if (!selected) { showMsg(\"Choisissez d’abord une offre.\", 'err'); return; }"),
-  'sans offre sélectionnée, /premium/ doit dire « Choisissez d’abord une offre. »')
+assert.ok(mq.includes("if (!selected) { showMsg(\"Choisis d’abord une offre.\", 'err'); return; }"),
+  'sans offre sélectionnée, /premium/ doit dire « Choisis d’abord une offre. »')
 assert.ok(fl.includes("if (!selected) { showMsg(\"Choose an offer first.\", 'err'); return; }"),
   'le message de sélection manquante doit être localisé (EN)')
 
 // ── 4. une offre sélectionnée : le message email reste inchangé ────────────
 assert.ok(mq.indexOf('if (!selected)') < mq.indexOf("if (!email.value || !email.value.includes('@'))"),
   'la garde « offre non sélectionnée » doit précéder la garde email')
-assert.ok(mq.includes("showMsg(\"Entrez un email valide.\", 'err')"),
+assert.ok(mq.includes("showMsg(\"Entre un email valide.\", 'err')"),
   'email invalide avec une offre sélectionnée : message email conservé')
 
 // ── 5. chemin de paiement INCHANGÉ (aucun prix/logique touché) ─────────────
