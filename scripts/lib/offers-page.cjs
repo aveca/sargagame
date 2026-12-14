@@ -122,7 +122,7 @@ function buildOffersPage(region, iso) {
     ctaPremium: 'Voir les 3 passes et payer en ligne',
     howH: 'Comment ça marche, concrètement',
     how1: 'Tu choisis ton pass : 7 jours, 30 jours ou la saison (210 jours).',
-    how2: 'Tu pays une seule fois par carte. Aucun abonnement, aucun renouvellement automatique.',
+    how2: 'Tu paies une seule fois par carte. Aucun abonnement, aucun renouvellement automatique.',
     how3: 'Ton accès s\'ouvre avec l\'email saisi au paiement : carte satellite, prévisions 7 jours, alertes.',
     termsL: 'CGV',
     mapL: 'Carte',
