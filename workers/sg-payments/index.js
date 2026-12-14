@@ -3739,8 +3739,10 @@ async function deliverProAccessEmail(env, options) {
   if (previous) return { sent: false, reason: "already_delivered", marker: previous };
   await kv(env).put(markerKey, "pending", { expirationTtl: 400 * 86400 });
 
-  // Langue : MEME regle que la page /pro/espace/ (derivee du domaine).
-  const lang = domain.includes("miami") || domain.includes("puntacana") ? "en" : domain.includes("cancun") ? "es" : "fr";
+  // Langue : MEME table que la caisse et la page de retour
+  // (checkoutLocaleForHost derivee du host servi). AVANT : une liste de
+  // sous-chaines ou Tulum manquait -> email FRANCAIS pour un client de Tulum.
+  const lang = checkoutLocaleForHost(domain).slice(0, 2);
   const plan = B2B_PLANS[planKey] || null;
   const planLabel = plan ? plan.description : planKey;
   const recurring = !!(plan && plan.interval);
@@ -3827,8 +3829,10 @@ async function deliverPassAccessEmail(env, options) {
   if (previous) return { sent: false, reason: "already_delivered", marker: previous };
   await kv(env).put(markerKey, "pending", { expirationTtl: 400 * 86400 });
 
-  // Langue : MEME regle que la page /pro/espace/ et la page de retour.
-  const lang = domain.includes("miami") || domain.includes("puntacana") ? "en" : domain.includes("cancun") ? "es" : "fr";
+  // Langue : MEME table que la caisse et la page de retour
+  // (checkoutLocaleForHost derivee du host servi). AVANT : une liste de
+  // sous-chaines ou Tulum manquait -> email FRANCAIS pour un client de Tulum.
+  const lang = checkoutLocaleForHost(domain).slice(0, 2);
   // Lien UN-CLIC : mecanisme existant `?premium_email=` (verifie cote serveur
   // par verify_subscription). `?restore=1` reste la voie manuelle.
   const accessUrl = `https://${domain}/?premium_email=${encodeURIComponent(email)}`;
