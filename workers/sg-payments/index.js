@@ -3394,6 +3394,42 @@ if(!${paid ? "true" : "false"} && pid){var n=0;var t=setInterval(function(){n++;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 __name(handleMollieReturn, "handleMollieReturn");
+// Page de paiement /api/mollie-pay : MEME langue que la caisse Mollie
+// (derivee du host servi, cf. checkoutLocaleForHost). Avant, la page etait
+// 100 % francaise sur les 6 domaines, y compris Miami, Punta Cana, Cancun et
+// Tulum. Les textes francais sont inchanges.
+var PAY_TEXT = {
+  fr: {
+    title: "Paiement",
+    lead: "Paiement sécurisé via Mollie. Entrez votre email pour recevoir l'accès.",
+    emailPlaceholder: "vous@etablissement.com",
+    payCta: "Payer maintenant →",
+    emailRequired: "Email requis.",
+    opening: "Ouverture du paiement…",
+    unavailable: "Paiement indisponible.",
+    network: "Réseau indisponible."
+  },
+  en: {
+    title: "Payment",
+    lead: "Secure payment via Mollie. Enter your email to receive access.",
+    emailPlaceholder: "you@yourbusiness.com",
+    payCta: "Pay now →",
+    emailRequired: "Email required.",
+    opening: "Opening payment…",
+    unavailable: "Payment unavailable.",
+    network: "Network unavailable."
+  },
+  es: {
+    title: "Pago",
+    lead: "Pago seguro vía Mollie. Introduce tu correo para recibir el acceso.",
+    emailPlaceholder: "tu@tuempresa.com",
+    payCta: "Pagar ahora →",
+    emailRequired: "Email obligatorio.",
+    opening: "Abriendo el pago…",
+    unavailable: "Pago no disponible.",
+    network: "Red no disponible."
+  }
+};
 async function handleMolliePayPage(request, env) {
   const url = new URL(request.url);
   if (String(url.searchParams.get("pass") || "") === "sos" || String(url.searchParams.get("source") || "") === "sos_plage") {
@@ -3414,15 +3450,19 @@ async function handleMolliePayPage(request, env) {
   const checkoutBody = passOffer
     ? { action: "create_payment", pass: planKey, cur: passOffer.currency }
     : { action: "create_subscription", plan: planKey, hosted: true, source: "b2b_espace_annual" };
-  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paiement — ${escapeHtml(plan.description)}</title>
+  const host = requestHost(request);
+  // Textes de la page : MEME langue que la caisse (host -> fr/en/es).
+  const lang = checkoutLocaleForHost(host).slice(0, 2);
+  const t = PAY_TEXT[lang] || PAY_TEXT.fr;
+  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(t.title)} — ${escapeHtml(plan.description)}</title>
 <style>body{font-family:system-ui,sans-serif;background:#FDFCF7;color:#0D0D0D;margin:0;padding:40px 20px}.card{max-width:480px;margin:0 auto;background:#fff;border:1px solid rgba(13,13,13,.12);border-radius:20px;padding:28px 22px}h1{font-size:24px;margin:0 0 8px}p{color:#5A5A5A;line-height:1.45}label{display:block;font-weight:700;margin:16px 0 8px}input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(13,13,13,.2);font:inherit}button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:14px;background:linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317);color:#0D0D0D;font-weight:800;font:inherit;cursor:pointer}.err{color:#E8522A;font-weight:700;margin-top:12px}</style></head>
-<body><div class="card"><h1>${escapeHtml(plan.description)}</h1><p>Paiement sécurisé via Mollie. Entrez votre email pour recevoir l'accès.</p>
-<label for="em">Email</label><input id="em" type="email" autocomplete="email" required placeholder="vous@etablissement.com">
-<button id="go" type="button">Payer maintenant →</button><div class="err" id="err" hidden></div></div>
-<script>document.getElementById("go").onclick=async function(){var em=document.getElementById("em").value.trim();var err=document.getElementById("err");err.hidden=true;if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(em)){err.hidden=false;err.textContent="Email requis.";return;}this.disabled=true;this.textContent="Ouverture du paiement…";
+<body><div class="card"><h1>${escapeHtml(plan.description)}</h1><p>${escapeHtml(t.lead)}</p>
+<label for="em">Email</label><input id="em" type="email" autocomplete="email" required placeholder="${escapeHtml(t.emailPlaceholder)}">
+<button id="go" type="button">${escapeHtml(t.payCta)}</button><div class="err" id="err" hidden></div></div>
+<script>document.getElementById("go").onclick=async function(){var em=document.getElementById("em").value.trim();var err=document.getElementById("err");err.hidden=true;if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(em)){err.hidden=false;err.textContent=${JSON.stringify(t.emailRequired)};return;}this.disabled=true;this.textContent=${JSON.stringify(t.opening)};
 try{var r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign(${JSON.stringify(checkoutBody)},{email:em,lang:"fr"}))});
-var d=await r.json();if(d&&d.checkoutUrl){location.href=d.checkoutUrl;return;}err.hidden=false;err.textContent=d&&d.error?d.error:"Paiement indisponible.";this.disabled=false;this.textContent="Payer maintenant →";}
-catch(e){err.hidden=false;err.textContent="Réseau indisponible.";this.disabled=false;this.textContent="Payer maintenant →";}};
+var d=await r.json();if(d&&d.checkoutUrl){location.href=d.checkoutUrl;return;}err.hidden=false;err.textContent=d&&d.error?d.error:${JSON.stringify(t.unavailable)};this.disabled=false;this.textContent=${JSON.stringify(t.payCta)};}
+catch(e){err.hidden=false;err.textContent=${JSON.stringify(t.network)};this.disabled=false;this.textContent=${JSON.stringify(t.payCta)};}};
 </script></body></html>`;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
