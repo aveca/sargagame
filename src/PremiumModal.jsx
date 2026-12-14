@@ -64,6 +64,12 @@ const PAY_PROMISE_HONEST=(()=>{try{return !/[?&]pwhonest=0(?:&|$)/.test(SG_QS())
 // GET /v2/methods 2026-12-13). À passer à `true` UNIQUEMENT quand Mollie les
 // active réellement (preuve API), jamais sur la seule capacité du device.
 const MOLLIE_WALLETS_ENABLED=false
+// SARG-CONV-CHECKOUT-20261215-01 : récap de ce que le pass DÉBLOQUE à l'étape
+// paiement (le contenu du paywall est derrière l'overlay au moment de payer).
+// UI seulement : promesses auditée (TASK-P1-014) + durée réelle du pass
+// (passCtxRef), aucun prix en dur, aucun moyen de paiement, aucun champ.
+// Défaut ON ; rollback ?payrecap=0 = étape paiement précédente à l'identique.
+const PAY_VALUE_RECAP=(()=>{try{return !/[?&]payrecap=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
 
 // Simple media query hook (no deps)
 function useMediaQuery(query){
@@ -3640,6 +3646,23 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                   "Acepto que mi previsión de 7 días y mis alertas se me faciliten de inmediato, en cuanto pague, y reconozco que al solicitar este acceso inmediato pierdo mi derecho de desistimiento de 14 días una vez abierto el acceso (art. L221-28 13° del Código de Consumo francés).")}
               </span>
             </label>
+          )}
+          {/* SARG-CONV-CHECKOUT-20261215-01 : au moment de payer, le contenu du
+              paywall est derrière l'overlay ; ce rappel ne réintroduit que des
+              promesses AUDITÉES (TASK-P1-014, CompareTable) et la durée RÉELLE du
+              pass (passCtxRef) — jamais un prix en dur, un moyen de paiement ou un
+              champ. Affichage seul. Rollback : ?payrecap=0. */}
+          {PAY_VALUE_RECAP&&!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&passCtxRef.current&&(
+            <div data-testid="pay-unlock-recap" style={{marginTop:16,padding:"11px 13px",borderRadius:12,background:"rgba(124,224,176,.08)",border:"1px solid rgba(124,224,176,.22)"}}>
+              <div style={{fontSize:12.5,fontWeight:800,color:"#7CE0B0",marginBottom:6}}>
+                {_t(lang,"Ce que ton pass débloque","What your pass unlocks","Lo que abre tu pase")}
+              </div>
+              <ul style={{margin:0,padding:0,listStyle:"none",display:"flex",flexDirection:"column",gap:4,fontSize:12.5,lineHeight:1.4,color:"rgba(255,255,255,.78)"}}>
+                <li>{"✓ "}{_t(lang,"Prévision 7 jours, plage par plage","7-day forecast, beach by beach","Pronóstico de 7 días, playa por playa")}</li>
+                <li>{"✓ "}{_t(lang,"Alerte si ta plage bascule","Alert if your beach flips","Alerta si tu playa cambia")}</li>
+                <li>{"✓ "}{_t(lang,`Toutes les plages pendant ${passCtxRef.current.days} jours`,`All beaches for ${passCtxRef.current.days} days`,`Todas las playas durante ${passCtxRef.current.days} días`)}</li>
+              </ul>
+            </div>
           )}
           {/* SARG-PAYWALL-PAYMENT-PROMISE-HONESTY-20261213-01 : récap honnête juste
               avant Payer — jours et prix RÉELS lus depuis passCtxRef (fmtPassPrice),
