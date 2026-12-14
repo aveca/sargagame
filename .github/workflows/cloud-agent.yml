@@ -1,0 +1,228 @@
+name: Cloud Agent (NVIDIA · OpenCode)
+
+# POURQUOI CE WORKFLOW
+# --------------------
+# Les agents OpenCode tournent sur le PC du fondateur. Quand le PC est éteint,
+# GitHub Actions reste le seul runtime disponible. Ce workflow permet de lancer
+# UNE tâche bornée par run sur un runner hébergé, avec OpenCode et un provider
+# OpenAI-compatible pointant sur l'endpoint NVIDIA NIM.
+#
+# MISE EN PLACE (rien n'est activé par ce fichier)
+# ------------------------------------------------
+# 1. Secret (JAMAIS dans le repo, JAMAIS affiché) :
+#      gh secret set NVIDIA_API_KEY --repo aveca/sargagame
+#    ou GitHub → Settings → Secrets and variables → Actions → New repository secret.
+#    Optionnel : le placer dans un environnement `cloud-agent` protégé (approbation
+#    manuelle) et ajouter `environment: cloud-agent` au job.
+# 2. Modèle : choisir un modèle orienté code dans https://build.nvidia.com/models
+#    et passer son ID exact (format `editeur/modele`) en input `model` au lancement.
+#    Aucun défaut n'est codé ici : un ID inventé ou périmé échouerait silencieusement.
+# 3. Lancer : Actions → « Cloud Agent (NVIDIA · OpenCode) » → Run workflow.
+#    Déclenchement MANUEL uniquement (workflow_dispatch).
+# 4. Désactiver / rollback : supprimer ce fichier (ou désactiver le workflow dans
+#    l'UI GitHub). Aucun état serveur n'est créé par ce workflow.
+#
+# GARDE-FOUS
+# ----------
+# - workflow_dispatch UNIQUEMENT : pas de cron, pas de push/PR trigger.
+# - concurrency : un seul run à la fois (les suivants attendent, jamais en parallèle).
+# - timeout-minutes: 25 (job) et 20 (step agent) : plafond dur de durée.
+# - permissions : contents: read uniquement. Pas de pull-requests, pas d'actions,
+#   pas d'id-token, pas d'écriture de secret (GITHUB_TOKEN n'a aucun droit d'écriture).
+# - persist-credentials: false : le GITHUB_TOKEN ne reste pas dans la config git.
+# - Aucun merge, aucun déploiement, aucun paiement, aucune modification de secret.
+# - Aucun artefact ni step summary provenant de l'agent : le seul canal de sortie
+#   est le log, où GitHub masque automatiquement la valeur des secrets.
+# - Aucun `set -x`, aucun `echo` du secret. Les inputs passent par des variables
+#   d'environnement (jamais interpolés directement dans le script bash).
+#
+# PLAFOND DE COÛT (documenté, pas de facturation GitHub Actions sur ce workflow)
+# -----------------------------------------------------------------------------
+# - 1 run concurrent maximum, 1 tâche par run.
+# - 25 min de mur maximum : le timeout est le plafond effectif.
+# - Estimation prudente : <= 150 appels modèle par run (~6/min x 25 min).
+#   Coût max = appels x tokens x tarif du modèle choisi (voir build.nvidia.com).
+#   Ce n'est PAS un plafond dur d'appels (OpenCode `run` n'expose pas de compteur
+#   d'appels) : timeout + concurrency + prompt borné sont les limites réelles.
+#
+# FORMAT DE CONFIG OPENCODE (V2, vérifié sur https://opencode.ai/docs/providers)
+# -----------------------------------------------------------------------------
+# `providers` (pluriel), `package: @opencode/ai/providers/openai-compatible`,
+# `settings.baseURL`, `models.<id>.modelID`. Le credential vient de `env`.
+# La config est écrite à l'exécution dans le workspace (jamais commitée).
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: 'Tâche bornée à exécuter (ex. numéro d issue + consigne précise)'
+        required: true
+        type: string
+      model:
+        description: 'ID exact du modèle NVIDIA (catalogue https://build.nvidia.com/models)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-agent-nvidia
+  cancel-in-progress: false
+
+jobs:
+  agent:
+    name: OpenCode · un cycle borné
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout (sans credentials persistés)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Validate inputs and secret presence (never prints the secret)
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          NVIDIA_MODEL: ${{ inputs.model }}
+          TASK: ${{ inputs.task }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NVIDIA_API_KEY:-}" ]; then
+            echo "::error::Secret NVIDIA_API_KEY absent. Poser le secret avant de relancer (voir l'entête du fichier)."
+            exit 1
+          fi
+          if [ -z "${NVIDIA_MODEL:-}" ]; then
+            echo "::error::Input 'model' vide : fournir l'ID exact d'un modèle du catalogue NVIDIA."
+            exit 1
+          fi
+          if [ -z "${TASK:-}" ]; then
+            echo "::error::Input 'task' vide."
+            exit 1
+          fi
+          echo "Inputs OK. Le secret est présent ; sa valeur n'est jamais affichée."
+
+      - name: Install OpenCode CLI
+        run: |
+          set -euo pipefail
+          # `@opencode/cli` est le paquet npm officiel du CLI V2
+          # (https://opencode.ai/docs → npm install -g @opencode/cli).
+          # ATTENTION : `opencode-ai` sur npm est l'ancien CLI V1 (1.x) et ne lit
+          # pas la config V2 (`providers`) écrite ci-dessous. Version épinglée
+          # pour la reproductibilité ; à bumper délibérément.
+          npm install -g @opencode/cli@2.5.1
+          opencode --version
+
+      - name: Write OpenCode config (NVIDIA OpenAI-compatible provider)
+        env:
+          NVIDIA_MODEL: ${{ inputs.model }}
+        run: |
+          set -euo pipefail
+          # Config V2 écrite à l'exécution, jamais commitée. Le secret n'y figure
+          # jamais : `env` référence la variable, fournie par le step agent.
+          node - "$NVIDIA_MODEL" <<'NODE'
+          const fs = require('fs');
+          const model = process.argv[2];
+          const config = {
+            $schema: 'https://opencode.ai/config.json',
+            model: 'nvidia/cloud-agent',
+            providers: {
+              nvidia: {
+                name: 'NVIDIA NIM',
+                env: ['NVIDIA_API_KEY'],
+                package: '@opencode/ai/providers/openai-compatible',
+                settings: { baseURL: 'https://integrate.api.nvidia.com/v1' },
+                models: {
+                  'cloud-agent': { name: model, modelID: model },
+                },
+              },
+            },
+            permissions: [
+              // Défense en profondeur : GitHub masque déjà le secret dans les
+              // logs, et aucun artefact n'est publié. Ces règles bloquent les
+              // commandes évidentes qui exposeraient l'environnement du process.
+              { action: 'read', resource: '*.env', effect: 'deny' },
+              { action: 'read', resource: '*.env.*', effect: 'deny' },
+              { action: 'read', resource: '*.env.example', effect: 'allow' },
+              { action: 'shell', resource: '*NVIDIA_API_KEY*', effect: 'deny' },
+              { action: 'shell', resource: '*printenv*', effect: 'deny' },
+              { action: 'shell', resource: 'env', effect: 'deny' },
+              { action: 'shell', resource: 'env *', effect: 'deny' },
+              { action: 'shell', resource: 'set', effect: 'deny' },
+              { action: 'shell', resource: 'export', effect: 'deny' },
+            ],
+          };
+          fs.writeFileSync('opencode.json', JSON.stringify(config, null, 2) + '\n');
+          console.log('opencode.json written (model=' + model + ')');
+          NODE
+
+      - name: Run one bounded agent cycle
+        timeout-minutes: 20
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          TASK: ${{ inputs.task }}
+        run: |
+          set -euo pipefail
+          # Le prompt est construit en bash : l'input utilisateur n'est JAMAIS
+          # interpolé directement dans le script (pas d'injection de commande).
+          PROMPT="$(cat <<'PROMPT_HEAD'
+          MISSION BORNÉE — UN SEUL CYCLE.
+          Tu es un agent de maintenance du dépôt Sargagame (aveca/sargagame), exécuté en CI.
+
+          RÈGLES NON NÉGOCIABLES (les enfreindre invalide le run) :
+          1. UN SEUL CYCLE : pas de boucle, pas d'attente. Termine par un rapport.
+          2. AUCUN HUMAN GATE : pas de merge, pas de déploiement, pas de paiement, pas d'envoi
+             d'email, pas de suppression de données, pas de modification de secrets ni de .env.
+          3. AUCUN PUSH : le GITHUB_TOKEN est en LECTURE SEULE. Modifie des fichiers localement
+             si utile, mais ne tente ni commit, ni push, ni création de PR.
+          4. AUCUN SECRET AFFICHÉ : ne lis jamais les fichiers .env, n'imprime jamais de variable
+             d'environnement, ne lance jamais `env`, `printenv` ou `set` seul.
+          5. Si la tâche exige un human gate ou une credential que tu n'as pas : ARRÊTE et
+             explique-le dans le rapport (c'est un résultat valide).
+          6. Pas de dépendance nouvelle, pas de refonte globale, pas de modification de `dist/`.
+
+          FORMAT DU RAPPORT FINAL (dernier message) :
+          - Fait : <1-3 lignes>
+          - Fichiers modifiés localement (non poussés) : <liste ou aucun>
+          - Tests exécutés : <commande + résultat>
+          - Bloqué par : <human gate / credential manquant / rien>
+          - Prochaine action recommandée : <1 ligne>
+
+          TÂCHE DEMANDÉE :
+          PROMPT_HEAD
+          )"
+          PROMPT="$PROMPT"$'\n'"$TASK"
+          opencode run "$PROMPT"
+
+      - name: Scan for secret leakage (value never printed)
+        if: always()
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NVIDIA_API_KEY:-}" ]; then
+            echo "Secret absent : rien à scanner."
+            exit 0
+          fi
+          # -l : n'imprime que les NOMS de fichiers, jamais le contenu ni la valeur.
+          LEAKS="$(grep -rIlF --exclude-dir=.git -- "$NVIDIA_API_KEY" "$GITHUB_WORKSPACE" "$RUNNER_TEMP" 2>/dev/null || true)"
+          if [ -n "$LEAKS" ]; then
+            echo "::error::NVIDIA_API_KEY trouvé dans des fichiers (valeur non affichée) : $LEAKS"
+            exit 1
+          fi
+          echo "Aucune occurrence du secret dans les fichiers du workspace."
+
+      - name: Run summary (contenu contrôlé, jamais la sortie de l'agent)
+        if: always()
+        run: |
+          {
+            echo "### Cloud Agent (NVIDIA · OpenCode)"
+            echo "- Un seul cycle borné ; aucun merge, déploiement ni écriture de secret."
+            echo "- Aucun artefact publié : le rapport de l'agent est dans le log (secrets masqués par GitHub)."
+            echo "- Rollback : supprimer .github/workflows/cloud-agent.yml."
+          } >> "$GITHUB_STEP_SUMMARY"
