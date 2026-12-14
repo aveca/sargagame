@@ -102,4 +102,30 @@ test('stale absent mais erddapTimestamp vieux de 40 h → refusé par recalcul',
   assert.strictEqual(banksUsableForArrival(partial, NOW).reason, 'satellite-stale-or-unverified');
 });
 
+// Contradictions explicites : le booléen sérialisé ne peut jamais annuler
+// un timestamp ERDDAP périmé ou impossible à vérifier.
+test('stale:false + observation ancienne (40 h) → refusé', () => {
+  const result = banksUsableForArrival(payload({ stale: false, erddapTimestamp: hoursAgo(40) }), NOW);
+  assert.strictEqual(result.usable, false);
+  assert.strictEqual(result.reason, 'satellite-stale-or-unverified');
+});
+
+test('stale:false + timestamp futur → refusé', () => {
+  const result = banksUsableForArrival(payload({ stale: false, erddapTimestamp: '2026-12-11T01:00:00Z' }), NOW);
+  assert.strictEqual(result.usable, false);
+  assert.strictEqual(result.reason, 'satellite-stale-or-unverified');
+});
+
+test('stale:false + timestamp invalide → refusé', () => {
+  const result = banksUsableForArrival(payload({ stale: false, erddapTimestamp: 'pas-une-date' }), NOW);
+  assert.strictEqual(result.usable, false);
+  assert.strictEqual(result.reason, 'satellite-stale-or-unverified');
+});
+
+test('stale:false + timestamp absent → refusé', () => {
+  const result = banksUsableForArrival(payload({ stale: false, erddapTimestamp: undefined }), NOW);
+  assert.strictEqual(result.usable, false);
+  assert.strictEqual(result.reason, 'satellite-stale-or-unverified');
+});
+
 console.log(`BANKS_FRESHNESS_TESTS ${process.exitCode ? 'FAIL' : 'PASS'} (${n} cas)`);
