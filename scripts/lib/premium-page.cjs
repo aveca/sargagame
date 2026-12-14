@@ -76,9 +76,9 @@ const T = {
     lang: 'fr',
     title: (n) => `Prévisions sargasses ${n} — Accès premium`,
     meta: (n, cur) => `Prévisions sargasses complètes, plage par plage, à ${n}. J+1 à J+7, alertes. À partir de ${cur === 'usd' ? '8,99 $' : '7,99 €'}.`,
-    h1: (n) => `Voyez l'état de chaque plage de ${n} avant d'y aller`,
+    h1: (n) => `Vois l'état de chaque plage de ${n} avant d'y aller`,
     sub: 'Prévisions 7 jours · alertes push · carte satellite · sans publicité',
-    inclH: 'Ce que votre pass ouvre',
+    inclH: 'Ce que ton pass ouvre',
     incl1: 'Prévision 7 jours, plage par plage',
     incl2: 'Alerte si ta plage bascule',
     inclSame: 'Les trois passes ouvrent exactement les mêmes fonctions — seule la durée change.',
@@ -94,10 +94,10 @@ const T = {
     buy: (p, d) => `Obtenir l'accès ${d} jours — ${p}`,
     best: '30 jours',
     secure: 'Paiement sécurisé Mollie',
-    email: 'Votre email (pour recevoir l’accès)',
-    bad: 'Entrez un email valide.',
-    pick: 'Choisissez d’abord une offre.',
-    err: 'Paiement impossible. Réessayez.',
+    email: 'Ton email (pour recevoir l’accès)',
+    bad: 'Entre un email valide.',
+    pick: 'Choisis d’abord une offre.',
+    err: 'Paiement impossible. Réessaie.',
     legal: 'Accès à durée fixe — sans reconduction automatique.',
     offers: 'Offres et tarifs',
   },
@@ -360,7 +360,7 @@ footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.85rem;border-t
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
   <form id="payForm" style="margin-top:24px;">
     <label for="email" style="display:block;margin-bottom:8px;color:var(--ink);">${escapeHtml(Tl.email)}</label>
-    <input type="email" id="email" required autocomplete="email" placeholder="vous@exemple.com" style="width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#fff;font-size:1rem;">
+    <input type="email" id="email" required autocomplete="email" placeholder="email@exemple.com" style="width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#fff;font-size:1rem;">
     <button type="button" id="payBtn" style="width:100%;padding:14px;margin-top:12px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:1rem;cursor:pointer;">${escapeHtml(Tl.secure)}</button>
   </form>
   <div id="status" style="margin-top:12px;font-size:.95rem;color:var(--muted);"></div>
