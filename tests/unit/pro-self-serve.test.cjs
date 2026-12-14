@@ -17,10 +17,10 @@ const PAGES = [
   ['public/pro/es/pricing/index.html', 'Mensual', 'Anual', '$89/mes', '$790/año']
 ]
 const LINKS = {
-  pro_monthly_eur: 'https://buy.stripe.com/4gM28rcQCeox7kd6Z2ebu06',
-  pro_monthly_usd: 'https://buy.stripe.com/cNi4gzdUGbcl1ZTcjmebu07',
-  pro_annual_eur: 'https://buy.stripe.com/cNifZhcQC1BL1ZTbfiebu08',
-  pro_annual_usd: 'https://buy.stripe.com/cNi8wP4k6gwF33X4QUebu09'
+  pro_monthly_eur: '/api/mollie-pay?plan=pro_monthly',
+  pro_monthly_usd: '/api/mollie-pay?plan=pro_monthly_usd',
+  pro_annual_eur: '/api/mollie-pay?plan=pro_annual',
+  pro_annual_usd: '/api/mollie-pay?plan=pro_annual_usd'
 }
 const HOSTS = [
   'sargasses-martinique.com',
@@ -109,7 +109,8 @@ async function main() {
     const html = fs.readFileSync(path.join(ROOT, rel), 'utf8')
     t(html.includes('>' + month + '<') && html.includes('>' + year + '<'), rel + ' : boutons ' + month + ' et ' + year)
     t(html.includes(priceA) && html.includes(priceB), rel + ' : prix affichés')
-    for (const url of Object.values(LINKS)) t(html.includes(url), rel + ' : lien ' + url.slice(-6))
+    t(!html.includes('buy.stripe.com'), rel + ' : aucun Payment Link Stripe')
+    for (const url of Object.values(LINKS)) t(html.includes(url), rel + ' : lien ' + url)
     t(/Après confirmation du paiement|After the payment is confirmed|Tras la confirmación del pago/.test(html), rel + ' : une ligne sur ce qui est livré et comment')
     t(html.includes('data-support') && html.includes('mailto:'), rel + ' : support par e-mail')
     t(!/essai 30|30-day trial|30-day free|prueba gratis|widget gratuit|free widget|widget gratuito|contactez-nous|rendez-vous/i.test(html), rel + ' : pas d\'essai, de widget offert ni de rendez-vous')
@@ -118,7 +119,7 @@ async function main() {
 
   const offers = buildOffersPage(JSON.parse(fs.readFileSync(path.join(ROOT, 'regions/mq.json'), 'utf8')), '2026-11-09T12:00:00Z')
   t(offers.indexOf('Mensuel') < offers.indexOf('data-sg-lead'), 'le formulaire B2B reste après les deux boutons')
-  t(offers.includes(LINKS.pro_monthly_eur) && offers.includes(LINKS.pro_annual_eur), 'la page offres EUR mène aux deux liens Pro')
+  t(offers.includes('/api/mollie-pay?plan=pro_monthly') && offers.includes('/api/mollie-pay?plan=pro_annual'), 'la page offres EUR mène aux deux plans Pro Mollie')
   t(!/essai|trial|prueba gratis|widget gratuit|widget gratuito|free widget/i.test(offers), 'la page offres ne promet pas un essai ni un widget offert')
 
   const { default: worker } = await import(pathToFileURL(path.join(ROOT, 'workers/sg-payments/index.js')).href)

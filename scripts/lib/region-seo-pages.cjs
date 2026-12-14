@@ -27,6 +27,8 @@ try { _heroLib = require('./scene-svg.cjs') } catch (e) { /* hero optionnel */ }
 const ROOT = path.resolve(__dirname, '..', '..')
 const { getCanonicalSlug } = require('./slug-resolver.cjs')
 const { resolvePublicAccuracy } = require('./regional-track-record.cjs')
+// SLA opérationnel : source unique scripts/lib/satellite-freshness.cjs (jamais 900 en dur).
+const { OPERATIONAL_SLA_MINUTES } = require('./satellite-freshness.cjs')
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 // Video-as-SEO (rail hero-loops prouvé) : ids des plages disposant d'un clip d'ambiance
@@ -40,7 +42,7 @@ const STATUS_WORD = {
   // Accord féminin avec "playa" (Limpia/Moderada) — aligné avec T.es.moderate de l'app.
   es: { clean: 'Limpia', moderate: 'Moderada', avoid: 'Evitar' },
 }
-const REGIONAL_OBSERVATION_SLA_MINUTES = 900;
+const REGIONAL_OBSERVATION_SLA_MINUTES = OPERATIONAL_SLA_MINUTES;
 
 function getSatelliteObservationFreshness(data, now = Date.now()) {
   if (String(data?.source ?? '').toLowerCase() !== 'erddap-live') {
@@ -814,7 +816,13 @@ function emitLangPages(ctx) {
 
   // Home en tête du sitemap (ordre historique : '/' d'abord).
   pushUrl(`${prefix}/`, { daily: true, priority: prefix === '' ? '1.0' : '0.9' })
-
+  // /offres/ : page commerciale racine, livrée sur CHAQUE région
+  // (writeCommercialPages, vite closeBundle, avant ce générateur),
+  // auto-canonique et indexable. Absente du sitemap régional, les 4 domaines
+  // USD ne l'annonçaient pas à Google alors que MQ/GP la listent
+  // (vite.config.js, buildSitemap). Une seule entrée racine : /offres/
+  // n'existe pas sous /<lang>/.
+  if (prefix === '') pushUrl('/offres/', { priority: '0.8' })
 
   const beachLink = b => `<a href="${prefix}/${t.beachesDir}/${b.slug}/">${esc(b.name)}</a>`
   const hubLinks = (except) => {
@@ -829,14 +837,31 @@ function emitLangPages(ctx) {
     if (routes.weekly) items.push(['weekly', `${prefix}/${routes.weekly}/`, lang === 'es' ? 'Sargazo esta semana' : 'Sargassum this week'])
     items.push(['method', `${prefix}/${lang === 'es' ? 'metodologia' : 'methodology'}/`, lang === 'es' ? 'Metodología y alcance de validación' : 'Methodology & validation scope'])
     // hotels : landing B2B intention d'achat (RÉCIF/live) — maillée depuis chaque hub.
+    // /premium/ (achat des passes) n'existe qu'à la racine et est rédigée dans la
+    // langue commerciale de la région : lien depuis les pages de la langue
+    // primaire seulement, jamais /<lang>/premium/ (route inexistante = 404).
+    if (lang === primary) items.push(['premium', '/premium/', lang === 'es' ? 'Pases y acceso premium' : 'Premium passes & access'])
     if (resorts.length) items.push(['hotels', `${prefix}/${hotelsSlug}/`, lang === 'es' ? 'Para hoteles' : 'For hotels'])
     // press (kit média / E-E-A-T) : sinon orpheline = liée seulement par le sitemap.
     if (content.press && content.press.slug) items.push(['press', `${prefix}/${content.press.slug}/`, lang === 'es' ? 'Prensa y medios' : 'Press & media'])
-    // La page santé est générée séparément après ce générateur. Sans ce lien,
-    // elle n'est découverte que par le sitemap malgré une demande organique réelle.
-    if (region.id === 'rivieramaya' && lang === 'es') {
-      items.push(['health', `${prefix}/sargazo-salud-riesgos/`, '¿A qué huele el sargazo y es peligroso?'])
+    // La page santé est générée séparément après ce générateur, en langue
+    // PRIMAIRE seulement (health-page.cjs). Sans ce lien, elle n'est découverte
+    // que par le sitemap malgré une demande organique réelle.
+    if (lang === primary) {
+      // Ancre verrouillée par tests/unit/riviera-maya-health-page-internal-link.test.cjs
+      // (question honnête, pas de promesse) : ne pas la réécrire sans le test.
+      items.push(['health', `/${lang === 'es' ? 'sargazo-salud-riesgos' : 'sargassum-health-risks'}/`, lang === 'es' ? '¿A qué huele el sargazo y es peligroso?' : 'Is sargassum dangerous? Health risks'])
     }
+    // Hubs de cluster (annuaire plages, annuaire hôtels, semáforo) : ce sont des
+    // pages INDEX du sitemap ; sans lien entrant elles ne sont découvrables que
+    // par le sitemap (audit maillage interne 2026-12-14).
+    items.push(['beaches', `${prefix}/${t.beachesDir}/`, t.allBeaches])
+    if (resorts.length) items.push(['resorts', `${prefix}/${t.resortsDir}/`, lang === 'es' ? 'Todos los hoteles' : 'All resorts'])
+    if (slugIndex[lang].semaforo) items.push(['semaforo', `${prefix}/${slugIndex[lang].semaforo}/`, lang === 'es' ? 'Semáforo del sargazo' : 'Sargassum traffic light'])
+    // Pages partagées déployées avec la région (about/for-hotels) : liées seulement
+    // si réellement présentes dans ce build (aucun 404 inventé).
+    if (fs.existsSync(path.join(distDir, 'about', 'index.html'))) items.push(['about', '/about/', lang === 'es' ? 'Acerca de' : 'About'])
+    if (fs.existsSync(path.join(distDir, 'for-hotels', 'index.html'))) items.push(['forhotels', '/for-hotels/', lang === 'es' ? 'Para hoteles' : 'For hotels'])
     // Cluster hub↔spoke : les pages éditoriales programmatiques (content.extraPages)
     // sont liées depuis chaque hub ET entre elles → aucune orpheline, autorité
     // concentrée sur le cluster. Filtre par langue (slug propre à la langue).
@@ -866,7 +891,7 @@ function emitLangPages(ctx) {
     beachesDir: slugIndex[lang].beachesDir,
     now,
   })
-  const beachIndexNoscript = `<article><h1>${esc(beachIndexH1)}</h1><p><em>${esc(t.updated(today))}</em></p><p><em>${esc(formatSatelliteObservationLabel(data, lang, now))}</em></p><p>${esc(beachIndexIntro)}</p><ul>${beachIndexItems}</ul>${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
+  const beachIndexNoscript = `<article><h1>${esc(beachIndexH1)}</h1><p><em>${esc(t.updated(today))}</em></p><p><em>${esc(formatSatelliteObservationLabel(data, lang, now))}</em></p><p>${esc(beachIndexIntro)}</p><ul>${beachIndexItems}</ul>${hubLinks('beaches')}${networkFooter(region, t, lang)}</article>`
   const beachIndexAlternates = useLangs.map(l => ({
     lang: l,
     href: `https://${domain}${slugIndex[l].prefix}/${slugIndex[l].beachesDir}/`,
@@ -1020,7 +1045,7 @@ ${hubLinks('season')}${networkFooter(region, t, lang)}</article>`,
       desc: semDesc,
       noscript: '<article><h1>' + esc(semH1) + '</h1><p class="sg-observation sg-observation--' + observationFreshness.state + '">' + esc(observationLabel) + '</p>' +
         '<p>' + esc(semIntro) + '</p>' + semRowsHtml +
-        hubLinks(null) + networkFooter(region, t, lang) + '</article>',
+        hubLinks('semaforo') + networkFooter(region, t, lang) + '</article>',
     })
   }
 
@@ -1352,7 +1377,10 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
         )
         const fline = forecastLine(data.weekly, b.id, lang)
         const scoreTxt = typeof lvH.score === 'number' ? ` · <span class="sg-stat">${lvH.score}/100</span>` : ''
-        const verdict = `<div class="sg-verdict"><h1>${esc(b.name)}</h1>`
+        // Un SEUL <h1> par page (BUG-2026-021) : le bandeau verdict est une
+        // légende visuelle, pas le titre du document → <p>, pas <h1>. L'<h1>
+        // sémantique reste celui de l'article (title), aligné sur <title>.
+        const verdict = `<div class="sg-verdict"><p class="sg-verdict-name">${esc(b.name)}</p>`
           + `<div class="sg-stat">${esc(t.status)}: ${esc(sw(beachDecision.status))}${scoreTxt}</div>`
           + (fline ? `<p class="sg-line">${esc(t.forecast7)} — ${esc(fline)}</p>` : '')
           + `</div>`

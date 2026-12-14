@@ -10,6 +10,17 @@
  *
  * Revenu = Stripe/Mollie, JAMAIS ce funnel (engagement only) — cf. CLAUDE.md.
  *
+ * /premium/ (instrumenté #1732) envoie ses beacons à /collect.php : chaque ligne
+ * Supabase a event='sg_session' et le vrai event imbriqué dans params.d
+ * ({type:'premium_page', ev, p, t}). Ces beacons sont isolés dans la section
+ * `premium_page` (offre vue → choisie → clic acheter, dimensions région/langue)
+ * sous le CONTRAT STRICT émis par trackingScript() : ev ∈ {sg_pass_offer_view,
+ * sg_pass_cta, sg_checkout_started}, p.page === '/premium/', p.region ∈
+ * {mq,gp,florida,puntacana,rivieramaya,tulum}, p.lang ∈ {fr,en,es}. Tout beacon
+ * hors contrat (ou non-production) est ignoré : il n'est JAMAIS réinjecté dans
+ * les compteurs du funnel applicatif (counts, observed/unverified, by_region,
+ * by_host, cta_total, taux) - cf. #1733.
+ *
  * Usage : node scripts/automation/funnel-from-supabase.cjs [--days=28]
  * Env   : SUPABASE_SERVICE_KEY (GH secret), SUPABASE_URL (optionnel).
  */
@@ -30,7 +41,8 @@ function svcHeaders(extra) {
 // Étapes comptées (clé = nom event sans le préfixe sg_, comme Code.js).
 const FUNNEL_KEYS = [
   'session_start', 'forecast_lock_click', 'premium_modal_open', 'premium_modal_cta',
-  'pass_cta', 'conversion', 'email_submit', 'checkout_started', 'checkout_redirect',
+  // pass_offer_view n'est émis que par /premium/ (cf. premium-page.cjs #1732).
+  'pass_offer_view', 'pass_cta', 'conversion', 'email_submit', 'checkout_started', 'checkout_redirect',
   'payment_failed', 'sos_checkout_start', 'sos_checkout_error',
   // Funnel B2B séquentiel (2026-07-02) — miroir de SG_FUNNEL_EVENTS.
   'b2b_offer_view', 'b2b_step', 'b2b_intent', 'b2b_trial_activated',
@@ -76,6 +88,33 @@ const {
   sessionIdFromParams,
 } = require('./funnel-analytics-classification.cjs')
 
+// Contrat exact de scripts/lib/premium-page.cjs trackingScript() : noms bruts
+// (sg_ inclus), page fixe, région et langue explicites sur CHAQUE beacon.
+const PREMIUM_PAGE_EVENT_NAMES = {
+  sg_pass_offer_view: 'pass_offer_view',
+  sg_pass_cta: 'pass_cta',
+  sg_checkout_started: 'checkout_started',
+}
+const PREMIUM_PAGE_REGIONS = ['mq', 'gp', 'florida', 'puntacana', 'rivieramaya', 'tulum']
+const PREMIUM_PAGE_LANGS = ['fr', 'en', 'es']
+
+// Valide STRICTEMENT un beacon /premium/ déjà aplati par parseEventParams().
+// Retourne { name, region, lang } ou null (absent / inconnu / malformé).
+function premiumPageBeacon(params) {
+  if (!params || typeof params !== 'object' || Array.isArray(params)) return null
+  if (params.type !== 'premium_page') return null
+  const name = typeof params.ev === 'string' ? PREMIUM_PAGE_EVENT_NAMES[params.ev.trim()] : undefined
+  if (!name) return null
+  const p = params.p
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return null
+  if (p.page !== '/premium/') return null
+  const region = typeof p.region === 'string' ? p.region.trim().toLowerCase() : ''
+  if (!PREMIUM_PAGE_REGIONS.includes(region)) return null
+  const lang = typeof p.lang === 'string' ? p.lang.trim().toLowerCase() : ''
+  if (!PREMIUM_PAGE_LANGS.includes(lang)) return null
+  return { name, region, lang }
+}
+
 function computeFunnel(rows) {
   const counts = {}
   const observedCounts = {}
@@ -93,6 +132,14 @@ function computeFunnel(rows) {
   const observedSessionsByRegion = {}
   const sessionsByHost = {}
   const hostClassCounts = { production: 0, local_test: 0, preview: 0, unknown_host: 0 }
+  // /premium/ (collect.php) : une ligne sg_session par beacon, le VRAI event est
+  // imbriqué dans params.d = {type:'premium_page', ev, p, t} (cf. handleCollect
+  // workers/sg-payments + scripts/lib/premium-page.cjs). Compté à part pour
+  // mesurer « offre vue → offre choisie → clic acheter » sans mélanger avec les
+  // mêmes noms d'events émis par l'app.
+  const premiumPageCounts = { pass_offer_view: 0, pass_cta: 0, checkout_started: 0 }
+  const premiumPageByRegion = {}
+  const premiumPageByLang = {}
 
   for (const r of rows) {
     const params = parseEventParams(r.params)
@@ -115,23 +162,47 @@ function computeFunnel(rows) {
       }
     }
 
-    const evt = normalizeEvent(r.event)
-    if (!Object.prototype.hasOwnProperty.call(counts, evt)) continue
-    observedCounts[evt]++
-
-    if (attribution.hostClass !== 'production') {
-      unverifiedCounts[evt]++
-      unverifiedByRegion[region] = unverifiedByRegion[region] || {}
-      unverifiedByRegion[region][evt] = (unverifiedByRegion[region][evt] || 0) + 1
-      continue
+    // Compte un event (nom normalisé sans sg_) dans le funnel global. Les lignes
+    // hors production restent visibles en diagnostic, jamais dans les comptes.
+    const recordEvent = (name, attr = attribution) => {
+      if (!Object.prototype.hasOwnProperty.call(counts, name)) return
+      observedCounts[name]++
+      if (attr.hostClass !== 'production') {
+        unverifiedCounts[name]++
+        unverifiedByRegion[attr.region] = unverifiedByRegion[attr.region] || {}
+        unverifiedByRegion[attr.region][name] = (unverifiedByRegion[attr.region][name] || 0) + 1
+        return
+      }
+      counts[name]++
+      byRegion[attr.region] = byRegion[attr.region] || {}
+      byRegion[attr.region][name] = (byRegion[attr.region][name] || 0) + 1
+      if (attr.host) {
+        byHost[attr.host] = byHost[attr.host] || {}
+        byHost[attr.host][name] = (byHost[attr.host][name] || 0) + 1
+      }
     }
 
-    counts[evt]++
-    byRegion[region] = byRegion[region] || {}
-    byRegion[region][evt] = (byRegion[region][evt] || 0) + 1
-    if (host) {
-      byHost[host] = byHost[host] || {}
-      byHost[host][evt] = (byHost[host][evt] || 0) + 1
+    recordEvent(normalizeEvent(r.event))
+    // /premium/ : mesuré À PART. Un beacon hors contrat strict (ou servi par un
+    // hôte non-production) est ignoré, jamais réinjecté dans le funnel applicatif.
+    const premiumBeacon = premiumPageBeacon(params)
+    if (premiumBeacon) {
+      // Le payload /premium/ ne porte pas d'hôte, mais collect.php stocke
+      // island = hostname de la requête (attestation serveur, cf. handleCollect
+      // workers/sg-payments). On l'utilise UNIQUEMENT pour vérifier la production.
+      const premiumAttr = classifyAnalyticsHost(
+        { ...params, hostname: params.hostname || params.host || params.domain || String(r.island || '') },
+        r.island
+      )
+      if (premiumAttr.hostClass === 'production') {
+        premiumPageCounts[premiumBeacon.name]++
+        const bumpDimension = (store, key) => {
+          store[key] = store[key] || {}
+          store[key][premiumBeacon.name] = (store[key][premiumBeacon.name] || 0) + 1
+        }
+        bumpDimension(premiumPageByRegion, premiumBeacon.region)
+        bumpDimension(premiumPageByLang, premiumBeacon.lang)
+      }
     }
   }
 
@@ -170,6 +241,17 @@ function computeFunnel(rows) {
     Object.entries(unverifiedByRegion).map(([region, regionCounts]) => [region.toUpperCase(), regionCounts])
   )
   const verifiedRows = hostClassCounts.production
+  // Mesure dédiée /premium/ : offre vue → choisie → clic acheter (events imbriqués
+  // dans les beacons collect.php, cf. premiumPageCounts ci-dessus).
+  const premiumPage = {
+    counts: premiumPageCounts,
+    rates: {
+      offer_view_to_cta: pct(premiumPageCounts.pass_cta, premiumPageCounts.pass_offer_view),
+      cta_to_checkout_started: pct(premiumPageCounts.checkout_started, premiumPageCounts.pass_cta),
+    },
+    by_region: premiumPageByRegion,
+    by_lang: premiumPageByLang,
+  }
 
   return {
     counts,
@@ -177,6 +259,7 @@ function computeFunnel(rows) {
     unverified_counts: unverifiedCounts,
     cta_total: ctaTotal,
     rates,
+    premium_page: premiumPage,
     by_region: byRegion,
     by_island: byIsland,
     by_host: byHost,

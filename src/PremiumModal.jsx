@@ -13,6 +13,9 @@ import { legalHref as _legalHref } from "./lib/legal-links.js"
 import { PASS_DAYS, PASS_KEYS, passBaseCents, passCopy, passEffectiveCents, formatCents, resolvePass } from "./lib/pricing.js"
 import { getSegment } from "./lib/segment.js"
 import { selectB2bPaylink } from "./lib/b2b-paylink-offer.mjs"
+// Copies d'erreur de paiement localisées + actionnables (jamais le jargon brut
+// « Failed to fetch » ni une impasse « Paiement impossible »). Aucune logique.
+import { paymentErrorCopy } from "./lib/payment-error-copy.mjs"
 // Âge réel de l'observation satellite + libellé de date — MÊME source que le
 // bandeau de la carte monde (WorldMapView → format-freshness.mjs) : les deux
 // surfaces doivent dire la même chose, jamais une fraîcheur inventée.
@@ -24,7 +27,7 @@ import { submitB2BWithAck, b2bAckMessage } from "./lib/b2b-ack.js"
 import * as SG from "./Sargasses_PROD.jsx"
 const {
   BEACHES_FALLBACK, BEACH_TO_SARG, C, COMIC, EUR_TRIP_CENTS, IS_NEW_REGION,
-  MOLLIE_PROFILE, MOLLIE_TESTMODE, MOL_FIELD, MOL_LABEL,
+  MOLLIE_PROFILE, MOLLIE_TESTMODE, MOL_FIELD,
   PAY_CAPTURE_ONLY, PAY_CUR, PAY_LABEL, PAY_PROVIDER, PRICE_TRIP, PRICE_TRIP_EUR,
   REGION, SARG_TO_BEACH, STRIPE_PK, SUPPORT_EMAIL, T, TRIP_CENTS,
   VEILLEUR_MOOD, __COMM, __REL, _t, abVariant, fmtPassPrice, loadMollieJs,
@@ -47,6 +50,26 @@ const SG_QS = () => { try { return (window.__SG_INITIAL_QS || window.location.se
 // 2026-12-01 : chaque ligne vérifiée contre le code réel (voir commentaire dans
 // PremiumModal). Aucune offre, prix ou caisse touchée.
 const compareTableOn=(()=>{try{return !/[?&]premiumcompare=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
+
+// SARG-PAYWALL-PAYMENT-PROMISE-HONESTY-20261213-01 — honnêteté de la promesse de
+// paiement (UI seulement : aucun prix, montant, moyen serveur, endpoint, webhook,
+// grant, secret ni locale du Worker touché).
+// Preuves LIVE 2026-12-13 (GET /v2/methods, clé restreinte) : le profil Mollie
+// n'active QUE `creditcard` ; le device peut supporter Apple/Google Pay, Mollie
+// ne les accepte pas. /remboursement ne promet PAS « remboursé sous 48h » et la
+// garantie a été retirée le 2026-06-29.
+// Défaut ON ; rollback ?pwhonest=0 = affichage précédent à l'identique.
+const PAY_PROMISE_HONEST=(()=>{try{return !/[?&]pwhonest=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
+// Wallets Mollie RÉELLEMENT activés sur le profil LIVE ? Non (creditcard only,
+// GET /v2/methods 2026-12-13). À passer à `true` UNIQUEMENT quand Mollie les
+// active réellement (preuve API), jamais sur la seule capacité du device.
+const MOLLIE_WALLETS_ENABLED=false
+// SARG-CONV-CHECKOUT-20261215-01 : récap de ce que le pass DÉBLOQUE à l'étape
+// paiement (le contenu du paywall est derrière l'overlay au moment de payer).
+// UI seulement : promesses auditée (TASK-P1-014) + durée réelle du pass
+// (passCtxRef), aucun prix en dur, aucun moyen de paiement, aucun champ.
+// Défaut ON ; rollback ?payrecap=0 = étape paiement précédente à l'identique.
+const PAY_VALUE_RECAP=(()=>{try{return !/[?&]payrecap=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
 
 // Simple media query hook (no deps)
 function useMediaQuery(query){
@@ -74,7 +97,7 @@ function useMediaQuery(query){
 // Aucun changement visuel : les glyphes restent rendered à l'identique.
 const CompareRow=({label,free,pro,ink,lang})=>(
   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",alignItems:"center",borderTop:`1px solid ${ink?"rgba(13,11,20,.12)":"rgba(255,255,255,.04)"}`,padding:"7px 4px",gap:4}}>
-    <div style={{color:ink?"rgba(13,11,20,.75)":"rgba(255,255,255,.5)",fontSize:12}}>{label}</div>
+    <div style={{color:ink?"rgba(13,11,20,.75)":"rgba(255,255,255,.5)",fontSize:14}}>{label}</div>
     <div style={{textAlign:"center",color:free?(ink?"#15803D":"#22C55E"):(ink?"#B42318":"#E8522A"),fontSize:14}}><span aria-hidden="true">{free?"✓":"✗"}</span><span style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{_t(lang,free?"inclus":"non inclus",free?"included":"not included",free?"incluido":"no incluido")}</span></div>
     <div style={{textAlign:"center",color:pro?(ink?"#15803D":"#22C55E"):(ink?"#B42318":"#E8522A"),fontSize:14}}><span aria-hidden="true">{pro?"✓":"✗"}</span><span style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{_t(lang,pro?"inclus":"non inclus",pro?"included":"not included",pro?"incluido":"no incluido")}</span></div>
   </div>
@@ -126,7 +149,7 @@ const CompareRow=({label,free,pro,ink,lang})=>(
 // l'offre = « 7 jours premium offerts, email seul » : les 4 lignes restent
 // exactes (le pass offert débloque ce que la colonne Premium promet).
 const CompareTable=({lang,ink})=>(
-  <div style={{marginTop:12,fontSize:11.5,color:ink?"rgba(13,11,20,.75)":"rgba(234,247,244,.72)",border:`1px solid ${ink?"rgba(13,11,20,.18)":"rgba(255,255,255,.08)"}`,borderRadius:10,overflow:"hidden"}}>
+  <div style={{marginTop:12,fontSize:14,color:ink?"rgba(13,11,20,.75)":"rgba(234,247,244,.72)",border:`1px solid ${ink?"rgba(13,11,20,.18)":"rgba(255,255,255,.08)"}`,borderRadius:10,overflow:"hidden"}}>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",textAlign:"center",background:ink?"rgba(13,11,20,.05)":"rgba(255,255,255,.03)"}}>
       <div style={{padding:"8px 4px",color:ink?"rgba(13,11,20,.4)":"rgba(255,255,255,.4)"}}></div>
       <div style={{padding:"8px 4px",fontWeight:600,color:ink?"#5A3A00":"#FFC72C"}}>{_t(lang,"Gratuit","Free","Gratis")}</div>
@@ -169,6 +192,15 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // des deep-links (?paywall=1 → URL nue), sinon le rollback ?passui=0 serait
   // lu APRÈS nettoyage et donc ignoré sans trace.
   const passUIV2=(()=>{try{const q=SG_QS();return !/[?&]passui=0(?:&|$)/.test(q)}catch(_){return true}})()
+  // SARG-PAYWALL-VARIANT-A-20261212 : VARIANTE A « L'essentiel » (choix
+  // fondateur) — une offre en avant, les 2 autres durées VISIBLES mais
+  // discrètes (plus de repli par défaut). Aucun prix, CTA, tracking ni checkout
+  // modifié : les mêmes cartes se rendent, simplement visibles.
+  // Rollback : ?passmore=0 replie les autres durées (ancien affichage V2) ;
+  // ?passui=0 = V1 classique. NB : PR #1722 (draft, non mergée) faisait
+  // l'inverse (repli + ouverture sur ?pass=) ; cette variante la supersède.
+  const otherPassKeys=PASS_KEYS.filter(k=>k!==featuredKey)
+  const [showOtherPasses,setShowOtherPasses]=useState(()=>{try{return !/[?&]passmore=0(?:&|$)/.test(SG_QS())}catch(_){return true}})
   // ── Réponse honnête « observation en retard » (SG-CRO-PAYWALL-003) ─────────
   // Le modal s'ouvre AUSSI depuis la carte monde quand l'observation satellite
   // est en retard (source `map_stale_offer` — mesure live 2026-12-02 : 640
@@ -187,6 +219,15 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // (worldMapFreshness : décision disponible seulement < 12 h). Si la donnée
   // est repartie entre-temps, le bloc ne s'affiche plus — jamais de statufigé.
   const staleCtx=pwStale&&source==="map_stale_offer"&&satAge!=null&&satAge>=12
+  // SARG-ACQUISITION-CONVERSION-20261213-01 : la réponse honnête « donnée en
+  // retard » ne s'interpose plus entre l'entrée et l'offre. Mesure Supabase
+  // 14 j : source map_stale_offer = 1 223 ouvertures du paywall → 1 clic CTA
+  // (0,08 %), alors que les entrées intentionnelles convertissent à 15-20 %
+  // avec le MÊME storefront. Le clic « Voir l'offre » doit atterrir sur
+  // l'offre ; l'explication complète reste sur la MÊME surface, juste après
+  // les passes. Rollback : ?pwstaleorder=0 (ancienne position), ?pwstale=0
+  // (bloc masqué). Aucun prix, offre, checkout ni événement modifié.
+  const staleAnswerAbove=(()=>{try{return /[?&]pwstaleorder=0(?:&|$)/.test(SG_QS())}catch(_){return false}})()
   // Dernière observation RÉELLE (jamais de date fabriquée) — même formateur que
   // WorldMapView pour que carte et modal affichent la même mesure.
   const lastObsLine=(()=>{
@@ -238,7 +279,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   const proHref=lang==="en"?"/pro/en/pricing/":lang==="es"?"/pro/es/pricing/":"/pro/pricing/"
   const proLink=(
     <a href={proHref} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_b2b_open",{source:source||"unknown",from:"pass_storefront_pro"})}catch(_){}}}
-      style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:44,margin:"4px 0 0",padding:"10px 6px",fontSize:12.5,fontWeight:700,color:"rgba(234,247,244,.75)",textDecoration:"underline",textUnderlineOffset:3,lineHeight:1.35}}>
+      style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:44,margin:"4px 0 0",padding:"10px 6px",fontSize:14,fontWeight:700,color:"rgba(234,247,244,.75)",textDecoration:"underline",textUnderlineOffset:3,lineHeight:1.35}}>
       {cur==="usd"
         ?_t(lang,"Hôtel ou pro ? Pro : 89 $/mois ou 790 $/an →","Hotel or pro? Pro: $89/mo or $790/yr →","¿Hotel o pro? Pro: 89 $/mes o 790 $/año →")
         :_t(lang,"Hôtel ou pro ? Pro : 79 €/mois ou 690 €/an →","Hotel or pro? Pro: €79/mo or €690/yr →","¿Hotel o pro? Pro: 79 €/mes o 690 €/año →")}
@@ -249,7 +290,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // moyen de retrouver son accès depuis l'écran principal.
   const alreadyLink=onAlready&&(
     <button type="button" onClick={onAlready}
-      style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:44,margin:"0 auto",padding:"10px 6px",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:12.5,fontWeight:700,color:"rgba(234,247,244,.75)",textDecoration:"underline",textUnderlineOffset:3,lineHeight:1.35}}>
+      style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:44,margin:"0 auto",padding:"10px 6px",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:14,fontWeight:700,color:"rgba(234,247,244,.75)",textDecoration:"underline",textUnderlineOffset:3,lineHeight:1.35}}>
       {_t(lang,"J'ai déjà un pass","I already have a pass","Ya tengo un pase")}
     </button>
   )
@@ -330,7 +371,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   //    tiennent dans le premier écran (390×844), la Saison n'est plus sous
   //    le pli.
   const trustRow = (
-    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "4px 10px", margin: "12px 0 0", fontSize: 12, fontWeight: 700, lineHeight: 1.5, color: "rgba(234,247,244,.72)" }}>
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "4px 10px", margin: "12px 0 0", fontSize: 14, fontWeight: 700, lineHeight: 1.5, color: "rgba(234,247,244,.72)" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
           <rect x="4" y="10" width="16" height="10" rx="2" stroke="rgba(124,224,176,.9)" strokeWidth="2" />
@@ -346,51 +387,55 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       <span>{_t(lang, "Sans engagement", "No commitment", "Sin compromiso")}</span>
     </div>
   )
+  // Réponse à la question réelle de l'entrée « donnée en retard » (cf.
+  // staleCtx plus haut) : état RÉEL de l'observation + date réelle + ce que
+  // le pass fait VRAIMENT (auditable, CompareTable TASK-P1-014). Rendu par
+  // défaut APRÈS les passes (l'entrée a déjà vu l'état sur la carte) ; en
+  // ancienne position avec ?pwstaleorder=0. Rollback global : ?pwstale=0.
+  const staleAnswer = staleCtx && (
+    <div data-testid="pass-stale-answer" style={{
+      margin: "0 0 11px", padding: "9px 11px", borderRadius: 12, textAlign: "left",
+      background: "rgba(255,199,44,.07)", border: "1px solid rgba(255,199,44,.30)",
+      display: "flex", flexDirection: "column", gap: 5,
+    }}>
+      <span data-testid="pass-stale-answer-status" style={{
+        font: "800 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "#FFD27A",
+      }}>
+        {"⏳ "}{_t(lang,
+          "Observation satellite en retard ou en cours de vérification — verdicts et prévisions suspendus. Aucune date de retour n'est annoncée : la prochaine mesure satellite fait foi.",
+          "Satellite observation delayed or being verified — verdicts and forecasts are paused. No return date is announced: the next satellite reading decides.",
+          "Observación satelital atrasada o en verificación — veredictos y pronósticos suspendidos. No se anuncia fecha de regreso: decide la próxima medición satelital.")}
+      </span>
+      {lastObsLine && (
+        <span data-testid="pass-stale-answer-last" style={{
+          font: "700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.68)",
+        }}>{lastObsLine}</span>
+      )}
+      <span data-testid="pass-stale-answer-offer" style={{
+        font: "700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.78)",
+      }}>
+        {_t(lang,
+          "Le pass n'accélère pas le satellite : il débloque la prévision 7 jours de toutes les plages, à chaque mesure publiée pendant sa durée.",
+          "A pass doesn't speed up the satellite: it unlocks the 7-day forecast for all beaches, on every measurement published while it is valid.",
+          "El pase no acelera el satélite: desbloquea el pronóstico de 7 días de todas las playas, en cada medición publicada mientras siga vigente.")}
+      </span>
+    </div>
+  )
   return (
     <section className="sg-pass-storefront" style={{ marginBottom: 18, color: "#e6edf3" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 5 }}>
         <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#FFC72C", display: "inline-block" }} />
-        <h2 style={{ font: "800 19px/1.1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: "-.01em", color: "#fff", margin: 0 }}>
+        <h2 style={{ font: "800 20px/1.1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: "-.01em", color: "#fff", margin: 0 }}>
           {_t(lang, "Choisissez votre pass", "Choose your pass", "Elige tu pase")}
         </h2>
       </div>
-      <p style={{ margin: "0 0 11px", fontSize: 12.5, lineHeight: 1.45, color: "rgba(234,247,244,.68)" }}>
+      <p style={{ margin: "0 0 11px", fontSize: 15, lineHeight: 1.45, color: "rgba(234,247,244,.68)" }}>
         {_t(lang, "Un prix fixe pour une durée fixe. Pas d'abonnement, rien qui se renouvelle.", "One fixed price for a fixed duration. No subscription, nothing renews.", "Un precio fijo por una duración fija. Sin suscripción, nada se renueva.")}
       </p>
-      {/* Réponse à la question réelle de l'entrée « donnée en retard » (cf.
-          staleCtx plus haut) : état RÉEL de l'observation + date réelle + ce
-          que le pass fait VRAIMENT (auditable, CompareTable TASK-P1-014).
-          Volontairement au-dessus des prix : la question est répondue AVANT
-          que l'œil tombe sur les montants. Rollback : ?pwstale=0. */}
-      {staleCtx && (
-        <div data-testid="pass-stale-answer" style={{
-          margin: "0 0 11px", padding: "9px 11px", borderRadius: 12, textAlign: "left",
-          background: "rgba(255,199,44,.07)", border: "1px solid rgba(255,199,44,.30)",
-          display: "flex", flexDirection: "column", gap: 5,
-        }}>
-          <span data-testid="pass-stale-answer-status" style={{
-            font: "800 12.5px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "#FFD27A",
-          }}>
-            {"⏳ "}{_t(lang,
-              "Observation satellite en retard ou en cours de vérification — verdicts et prévisions suspendus. Aucune date de retour n'est annoncée : la prochaine mesure satellite fait foi.",
-              "Satellite observation delayed or being verified — verdicts and forecasts are paused. No return date is announced: the next satellite reading decides.",
-              "Observación satelital atrasada o en verificación — veredictos y pronósticos suspendidos. No se anuncia fecha de regreso: decide la próxima medición satelital.")}
-          </span>
-          {lastObsLine && (
-            <span data-testid="pass-stale-answer-last" style={{
-              font: "700 12px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.68)",
-            }}>{lastObsLine}</span>
-          )}
-          <span data-testid="pass-stale-answer-offer" style={{
-            font: "700 12px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.78)",
-          }}>
-            {_t(lang,
-              "Le pass n'accélère pas le satellite : il débloque la prévision 7 jours de toutes les plages, à chaque mesure publiée pendant sa durée.",
-              "A pass doesn't speed up the satellite: it unlocks the 7-day forecast for all beaches, on every measurement published while it is valid.",
-              "El pase no acelera el satélite: desbloquea el pronóstico de 7 días de todas las playas, en cada medición publicada mientras siga vigente.")}
-          </span>
-        </div>
-      )}
+      {/* Ancienne position (rollback ?pwstaleorder=0) : la réponse avant les
+          prix. Par défaut l'offre passe d'abord
+          (SARG-ACQUISITION-CONVERSION-20261213-01). */}
+      {staleAnswerAbove && staleAnswer}
       <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
         {PASS_KEYS.map((key) => {
           const base = passBaseCents(key, cur)
@@ -408,7 +453,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           const cta = (
             <button onClick={() => onBuy(key)} aria-label={aria} data-pass={key} style={{
               cursor: "pointer", fontFamily: "inherit", minHeight: 44,
-              font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", borderRadius: 12, padding: "13px 18px",
+              font: "800 16px/1 'Bricolage Grotesque',system-ui,sans-serif", borderRadius: 12, padding: "13px 18px",
               background: (highlighted || featured) ? "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)" : "linear-gradient(180deg,#1A5852,#3fd07f)",
               color: (highlighted || featured) ? "#0D0D0D" : "#fff",
               boxShadow: (highlighted || featured) ? "0 3px 0 0 rgba(0,0,0,.30),0 8px 20px rgba(232,168,0,.22)" : "1px 1px 0 rgba(255,255,255,.09)",
@@ -429,19 +474,19 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
                   <span style={{ display: "inline-block", font: "800 11px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".08em", textTransform: "uppercase", color: "#0D0D0D", background: "linear-gradient(135deg,#FFE47A,#FFC72C)", padding: "5px 10px", borderRadius: 999 }}>
                     {_t(lang, "Notre recommandation", "Our recommendation", "Nuestra recomendación")}
                   </span>
-                  <h3 style={{ margin: "7px 0 2px", font: "800 17px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff", letterSpacing: "-.005em" }}>{copy.title}</h3>
+                  <h3 style={{ margin: "7px 0 2px", font: "800 18px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff", letterSpacing: "-.005em" }}>{copy.title}</h3>
                   {/* Méta-ligne UNIFIÉE : les 3 cartes lisent désormais la même
                       règle (sous-titre → « €/jour · durée », prix à droite).
                       La durée de la carte recommandée manquait avant ce polish. */}
-                  <p style={{ margin: 0, fontSize: 12, lineHeight: 1.4, color: "rgba(234,247,244,.66)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
-                  <div style={{ marginTop: 4, fontSize: 12, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay} · {nbUnit(copy.days)}</div>
+                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.4, color: "rgba(234,247,244,.66)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
+                  <div style={{ marginTop: 4, fontSize: 14, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay} · {nbUnit(copy.days)}</div>
                 </div>
                 <div style={{ flexShrink: 0, textAlign: "right" }}>
                   <div className="anton" style={{ fontSize: 32, lineHeight: .95, color: "#FFC72C", letterSpacing: "-.01em" }}>{price}</div>
                 </div>
               </div>
               {save != null && (
-                <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 800, color: "#7CE0A0" }}>
+                <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 800, color: "#7CE0A0" }}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M20 6 9 17l-5-5" stroke="#7CE0A0" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   {_t(lang, `${money(Math.round(save * 100))} de moins qu'au tarif ${refDays} jours`, `${money(Math.round(save * 100))} less than the ${refDays}-day rate`, `${money(Math.round(save * 100))} menos que la tarifa de ${refDays} días`)}
                 </div>
@@ -451,6 +496,9 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               <div style={{ marginTop: 10 }}>{React.cloneElement(cta, { style: { ...cta.props.style, width: "100%" } })}</div>
             </div>
           )
+          // Simplification : les durées secondaires restent repliées tant que
+          // l'utilisateur ne demande pas à les voir (mêmes cartes, mêmes prix).
+          if (!showOtherPasses) return null
           return (
             <div key={key} data-pass={key} style={{
               display: "flex", alignItems: "center", gap: 11, borderRadius: 15, padding: "11px 12px",
@@ -466,8 +514,8 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
                     </span>
                   )}
                 </div>
-                <p style={{ margin: "3px 0 0", fontSize: 12.5, lineHeight: 1.35, color: "rgba(234,247,244,.68)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
-                <div style={{ marginTop: 4, fontSize: 12, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay} · {nbUnit(copy.days)}</div>
+                <p style={{ margin: "3px 0 0", fontSize: 14, lineHeight: 1.35, color: "rgba(234,247,244,.68)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
+                <div style={{ marginTop: 4, fontSize: 14, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay} · {nbUnit(copy.days)}</div>
               </div>
               <div style={{ flexShrink: 0, textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 7 }}>
                 <div className="anton" style={{ fontSize: 21, lineHeight: 1, color: "#FFC72C" }}>{price}</div>
@@ -476,11 +524,23 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
             </div>
           )
         })}
+        {otherPassKeys.length>0&&(
+          <button type="button" onClick={()=>setShowOtherPasses(v=>!v)}
+            aria-expanded={showOtherPasses}
+            style={{cursor:"pointer",fontFamily:"inherit",minHeight:44,background:"transparent",border:"1px dashed rgba(255,255,255,.22)",borderRadius:12,padding:"11px 14px",color:"rgba(234,247,244,.82)",font:"800 14px/1.2 'Bricolage Grotesque',system-ui,sans-serif"}}>
+            {showOtherPasses
+              ? _t(lang,"Réduire les autres durées","Hide the other durations","Ocultar las otras duraciones")
+              : _t(lang,`Autres durées (${otherPassKeys.length})`,`Other durations (${otherPassKeys.length})`,`Otras duraciones (${otherPassKeys.length})`)}
+          </button>
+        )}
       </div>
+      {/* Réponse honnête rendue APRÈS l'offre par défaut (rollback
+          ?pwstaleorder=0 pour l'ancienne position avant les prix). */}
+      {!staleAnswerAbove && staleAnswer}
       {/* Preuve tiers AU-DESSUS de la bande de réassurance : le lien porte le
           moat (honnêteté) et doit être lu au point de doute, pas en footer. */}
       <a href={lang === "en" ? "/reliability/" : lang === "es" ? "/fiabilidad/" : "/fiabilite/"} rel="noopener"
-        style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, margin: "8px 0 0", padding: "10px 6px", fontSize: 12.5, fontWeight: 800, color: "#FFC72C", textDecoration: "underline", textUnderlineOffset: 3, lineHeight: 1.35 }}>
+        style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, margin: "8px 0 0", padding: "10px 6px", fontSize: 14, fontWeight: 800, color: "#FFC72C", textDecoration: "underline", textUnderlineOffset: 3, lineHeight: 1.35 }}>
         {_t(lang, "Méthode, précision mesurée et limites →", "Method, measured accuracy & limitations →", "Método, precisión medida y límites →")}
       </a>
       {trustRow}
@@ -2268,7 +2328,12 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
       return
     }
     const email=(payEmailRef.current?.value||"").trim()
-    if(!email||!email.includes("@")||!email.includes(".")){
+    // Décision fondateur 2026-12-15 : sur Mollie, l'email n'est plus demandé
+    // AVANT le paiement (la caisse carte ne le collecte pas) ; il est demandé
+    // APRÈS, sur la page de retour. Il reste requis là où il EST l'accès
+    // (mode capture) ou pour les providers legacy (Stripe/PayPal).
+    const emailRequired=PAY_CAPTURE_ONLY||PAY_PROVIDER!=="mollie"
+    if(emailRequired&&(!email||!email.includes("@")||!email.includes("."))){
       setPayError(_t(lang,"Entre ton email pour recevoir ton accès.","Enter your email to receive your access.","Introduce tu email para recibir tu acceso."))
       return
     }
@@ -2306,7 +2371,7 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
     // drip AVANT de tenter le paiement → récupérable si carte refusée / 3DS abandonné /
     // fermeture. NON-capture uniquement (en capture, gap_freemium ci-dessus suffit —
     // évite le double submitLead qui gonflait les métriques de 2× par déblocage).
-    try{submitLead(email,"onsite_checkout")}catch(_){}
+    if(email)try{submitLead(email,"onsite_checkout")}catch(_){}
     // P0.7 (2026-10-22) : début réel du checkout ON-SITE, tous providers. Avant ce
     // fix le funnel Apps Script ne comptait que sg_checkout_redirect (PayPal seul)
     // → métrique checkout=0 malgré les PAID réels. Mesure réparée.
@@ -2343,7 +2408,9 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
              }
            }catch(_){}
          }
-         if(!r.ok||d.error||(!d.paymentId&&!d.subscriptionId)){
+         // Une redirection de caisse (checkoutUrl) est une reponse VALIDE meme
+         // sans paymentId : Mollie heberge le paiement et gere 3DS de son cote.
+         if(!r.ok||d.error||(!d.paymentId&&!d.subscriptionId&&!d.checkoutUrl)){
            const errMsg=d.error||""
            let userMsg
            if(/Unauthorized|Invalid Authorization|api_key/i.test(errMsg)){
@@ -2353,7 +2420,9 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
            }else if(/already in progress|déjà en cours/i.test(errMsg)){
              userMsg=_t(lang,"Un paiement est déjà en cours pour cette commande. Attends quelques secondes ou réessaie.","A payment is already in progress for this order. Wait a few seconds or retry.","Ya hay un pago en curso para este pedido. Espera unos segundos o reintenta.")
            }else{
-              userMsg=errMsg||_t(lang,"Paiement impossible. Réessaie.","Payment failed. Retry.","Pago imposible. Reintenta.")
+              // Jamais d'impasse : sans détail serveur, copie localisée qui dit
+              // quoi faire + qui joindre (aucun statut de débit inventé).
+              userMsg=errMsg||paymentErrorCopy("",lang,SUPPORT_EMAIL)
            }
            throw new Error(userMsg)
          }
@@ -2372,8 +2441,10 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
           throw new Error(statusMsg[cd.status]||_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
         }
         if(!cd.paid)throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
+        // `paid` seul ne prouve pas le DROIT : exiger le grant serveur.
+        if(cd.granted!==true)throw new Error(_t(lang,"Paiement reçu. Activation en cours : reviens dans un instant.","Payment received. Activation in progress: come back in a moment.","Pago recibido. Activación en curso: vuelve en un momento."))
         localStorage.setItem("sg_email",email)
-        localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000));track("sg_conversion",{session_id:d.paymentId,method:"mollie_pass",plan:_pc.pass,pass_days:_pc.days})
+        if(cd.passEnd)localStorage.setItem("sg_premium_pass_end",String(cd.passEnd));track("sg_conversion",{session_id:d.paymentId,method:"mollie_pass",plan:_pc.pass,pass_days:_pc.days})
         setPayBusy(false)
         setPaySuccess(true)
         setTimeout(()=>{onActivated?.();onClose()},900);return
@@ -2382,9 +2453,7 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
         const msg=(e&&e.message)?String(e.message):""
         // Erreur SDK brute (« Components are not yet loaded ») → message clair,
         // jamais de jargon technique devant l'utilisateur.
-        setPayError(/not yet loaded|not loaded/i.test(msg)
-          ?_t(lang,"Le paiement sécurisé se charge… patiente un instant.","Secure checkout is loading… one moment.","El pago seguro está cargando… un momento.")
-          :(msg||_t(lang,"Paiement impossible. Réessaie.","Payment failed. Retry.","Pago imposible. Reintenta.")))
+        setPayError(paymentErrorCopy(msg,lang,SUPPORT_EMAIL))
         track("sg_pay_onsite_error",{plan,provider:"mollie",message:msg.slice(0,90)})
         track("sg_payment_failed",{plan,source:source||"unknown",provider:"mollie",reason:msg.slice(0,50)})
         return
@@ -2498,7 +2567,9 @@ const walletRedirect=useCallback(async(method)=>{
           throw new Error(statusMsg[cd.status]||_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
         }
         if(!cd.paid)throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
-        localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000))
+        // `paid` seul ne prouve pas le DROIT : exiger le grant serveur.
+        if(cd.granted!==true)throw new Error(_t(lang,"Paiement reçu. Activation en cours : reviens dans un instant.","Payment received. Activation in progress: come back in a moment.","Pago recibido. Activación en curso: vuelve en un momento."))
+        if(cd.passEnd)localStorage.setItem("sg_premium_pass_end",String(cd.passEnd))
         setPayBusy(false)
         setPaySuccess(true)
         setTimeout(()=>{onActivated?.();onClose()},900)
@@ -2565,10 +2636,15 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                 throw new Error(statusMsg[cd.status]||_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
               }
               let paid=cd.paid===true
-              if(!paid){for(let a=0;a<3;a++){await new Promise(r=>setTimeout(r,2000));try{const r2=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:d.paymentId,email:apEmail})});const d2=await r2.json().catch(()=>({}));if(d2.paid===true||d2.status==="paid"){paid=true;break}}catch(_){}}if(!paid){ses.completePayment(window.ApplePaySession.STATUS_FAILURE);throw new Error("not paid")}}
+              let granted=cd.granted===true
+              let passEnd=Number(cd.passEnd)||0
+              if(!paid){for(let a=0;a<3;a++){await new Promise(r=>setTimeout(r,2000));try{const r2=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:d.paymentId,email:apEmail})});const d2=await r2.json().catch(()=>({}));if(d2.paid===true||d2.status==="paid"){paid=true;granted=d2.granted===true;passEnd=Number(d2.passEnd)||0;break}}catch(_){}}if(!paid){ses.completePayment(window.ApplePaySession.STATUS_FAILURE);throw new Error("not paid")}}
+              // `paid` seul ne prouve pas le DROIT : sans grant serveur confirmé,
+              // aucun déblocage (état « activation en cours » côté erreur).
+              if(!granted){ses.completePayment(window.ApplePaySession.STATUS_FAILURE);throw new Error("activation_pending")}
               ses.completePayment(window.ApplePaySession.STATUS_SUCCESS)
               if(apEmail){try{localStorage.setItem("sg_email",apEmail)}catch(_){}}
-              localStorage.setItem("sg_premium_pass_end",String(Date.now()+(_pc.days||7)*86400000));track("sg_conversion",{session_id:d.paymentId,method:"applepay",plan:_pc.pass,pass_days:_pc.days})
+              if(passEnd)localStorage.setItem("sg_premium_pass_end",String(passEnd));track("sg_conversion",{session_id:d.paymentId,method:"applepay",plan:_pc.pass,pass_days:_pc.days})
               setPayBusy(false)
               setPaySuccess(true)
               setTimeout(()=>{onActivated?.();onClose()},900)
@@ -3378,22 +3454,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               pass 7 j offert débloque exactement la colonne Premium.
               Rollback : ?premiumcompare=0. */}
           {PAY_CAPTURE_ONLY&&compareTableOn&&<CompareTable lang={lang}/>}
-          {/* E-mail EN PREMIER (avant les wallets) : notre abo est lié à l'email
-              (livraison de l'accès + reçu), donc Apple/Google Pay en a besoin. Le poser
-              en tête + expliquer pourquoi → plus de "tape Apple Pay → erreur surprise". */}
-          {!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&(
-            <div style={{marginBottom:14}}>
-              <label style={MOL_LABEL}>{_t(lang,"E-mail (reçu d'accès)","Email (access receipt)","Email (recibo de acceso)")}</label>
-              <input ref={payEmailRef} type="email" inputMode="email" autoComplete="email"
-                onBlur={capturePayEmail} onChange={onPayEmailInput}
-                defaultValue={typeof localStorage!=="undefined"?(localStorage.getItem("sg_email")||""):""}
-                placeholder={_t(lang,"ton@email.com","you@email.com","tu@email.com")}
-                style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,
-                  fontSize:16,fontFamily:"inherit",outline:"none",
-                  border:"1px solid rgba(255,255,255,.14)",background:"rgba(255,255,255,.05)",color:"#eef2f7"}}/>
-              <div style={{fontSize:11,color:"rgba(255,255,255,.4)",marginTop:6}}>{_t(lang,"Pour t'envoyer ton reçu et ton accès premium.","To send your receipt and premium access.","Para enviarte tu recibo y acceso premium.")}</div>
-            </div>
-          )}
+          {/* Décision fondateur 2026-12-15 : AUCUN email AVANT le paiement sur
+              Mollie. La caisse carte ne collecte pas l'email ; il est demandé
+              APRÈS paiement, sur la page de retour (/api/mollie-return), où le
+              grant est créé après confirmation serveur. Le champ reste rendu
+              pour les providers legacy / le mode capture (branche plus bas). */}
           {/* Wallets express (Apple Pay / Google Pay) — Mollie, hors capture. Tap →
               feuille native via le checkout hébergé Mollie (payWithWallet). Affichés
               uniquement si le device les supporte (state `wallet`, résolu par
@@ -3402,6 +3467,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           {!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&(()=>{
             const w=wallet||{apple:false,google:false}
             if(!w.apple&&!w.google)return null
+            // SARG-PAYWALL-PAYMENT-PROMISE-HONESTY-20261213-01 : le device peut
+            // supporter le wallet, Mollie doit aussi l'accepter. Tant que le profil
+            // Mollie LIVE n'active pas Apple/Google Pay (GET /v2/methods), on ne
+            // propose pas un bouton qui échouerait. Rollback ?pwhonest=0.
+            if(PAY_PROMISE_HONEST&&!MOLLIE_WALLETS_ENABLED)return null
             // Paiement unique (2026-12-08) : le wallet ne paie qu'un pass —
             // sans pass, pas de boutons express (l'ancien repli ?? 799 servait
             // l'entrée abonnement, supprimée).
@@ -3439,7 +3509,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                   <span style={{fontSize:11,color:"rgba(255,255,255,.45)"}}>{_t(lang,"ou par carte","or by card","o con tarjeta")}</span>
                   <div style={{flex:1,height:1,background:"rgba(255,255,255,.14)"}}/>
                 </div>
-                <div style={{fontSize:11,color:"rgba(255,255,255,.35)",marginTop:10,textAlign:"center"}}>{_t(lang,"Un e-mail de confirmation et d'accès te sera envoyé après le paiement.","A confirmation and access email will be sent after payment.","Se enviará un correo de confirmación y acceso después del pago.")}</div>
+                <div style={{fontSize:11,color:"rgba(255,255,255,.35)",marginTop:10,textAlign:"center"}}>{_t(lang,"Après le paiement, tu indiques ton email pour recevoir ton accès.","After payment, enter your email to receive your access.","Después del pago, indica tu email para recibir tu acceso.")}</div>
                 <div style={{fontSize:10,color:"rgba(255,199,44,.6)",marginTop:6,textAlign:"center"}}>
                   🔒 {_t(lang,"Paiement sécurisé par Mollie (PCI-DSS Level 1) · ","Payment secured by Mollie (PCI-DSS Level 1) · ","Pago seguro por Mollie (PCI-DSS Level 1) · ")}
                   <a href="/fiabilite/" target="_blank" rel="noopener" style={{color:"#ffc72c",textDecoration:"underline"}}>{_t(lang,"Pourquoi on est transparents","Why we're transparent","Por qué somos transparentes")}</a>
@@ -3473,11 +3543,16 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                     <div style={{marginTop:10}}><a href="#" style={{color:"#ffc72c"}}>{_t(lang,"Ouvrir l'app →","Open app →","Abrir app →")}</a></div>
                   </div>
                 </details>
-                {/* Garantie */}
+                {/* SARG-PAYWALL-PAYMENT-PROMISE-HONESTY-20261213-01 : la garantie
+                    « Remboursé sous 48h » contredit /remboursement et le modèle pass
+                    (garantie retirée le 2026-06-29). Masquée quand la promesse est
+                    honnête. Rollback ?pwhonest=0 = affichage précédent exact. */}
+                {!PAY_PROMISE_HONEST&&(
                 <div style={{marginTop:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6,padding:"10px 12px",borderRadius:10,background:"rgba(22,101,52,.15)",border:"1px solid rgba(34,197,94,.2)"}}>
                   <span style={{fontSize:16}}>🔁</span>
                   <span style={{fontSize:11.5,fontWeight:600,color:"#86efac"}}>{_t(lang,"Pas satisfait ? Remboursé sous 48h — sans justification.","Not happy? Refund within 48h — no questions.","¿No convencido? Reembolso en 48h — sin preguntas.")}</span>
                 </div>
+                )}
               </div>
             )
           })()}
@@ -3488,14 +3563,8 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             <div style={{background:"linear-gradient(180deg,rgba(255,199,44,.07),rgba(255,255,255,.025))",
               borderRadius:16,border:"1px solid rgba(255,199,44,.18)",padding:"14px",
               boxShadow:"0 8px 30px rgba(0,0,0,.22)"}}>
-              <input ref={payEmailRef} type="email" inputMode="email" autoComplete="email"
-                onBlur={capturePayEmail} onChange={onPayEmailInput}
-                defaultValue={typeof localStorage!=="undefined"?(localStorage.getItem("sg_email")||""):""}
-                placeholder={_t(lang,"ton@email.com","you@email.com","tu@email.com")}
-                aria-label={_t(lang,"E-mail pour recevoir ton accès","Email for your access","Email para recibir tu acceso")}
-                style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,
-                  fontSize:16,fontFamily:"inherit",outline:"none",border:"1px solid rgba(255,255,255,.16)",
-                  background:"#13261F",color:"#e6edf3"}}/>
+              {/* SARG-PAYWALL-ONE-EMAIL-20261209 : l'email est déjà demandé UNE fois
+                  au-dessus (même ref payEmailRef) ; ce second champ était un doublon. */}
               <div style={{display:"flex",alignItems:"flex-start",gap:9,marginTop:12}}>
                 <div style={{width:30,height:30,borderRadius:10,display:"grid",placeItems:"center",
                   flexShrink:0,background:"rgba(124,224,176,.10)",color:"#7CE0B0",fontSize:16}}>🔒</div>
@@ -3508,7 +3577,10 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                 </div>
               </div>
               <div style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:12}}>
-                {["VISA","Mastercard","Apple Pay","Google Pay"].map(x=><span key={x} style={{fontSize:10.5,fontWeight:700,
+                {/* SARG-PAYWALL-PAYMENT-PROMISE-HONESTY-20261213-01 : moyens RÉELS
+                    (profil Mollie LIVE = creditcard : VISA/Mastercard/CB), pas des
+                    wallets non activés. Rollback ?pwhonest=0 = anciens badges. */}
+                {(PAY_PROMISE_HONEST?["VISA","Mastercard","CB"]:["VISA","Mastercard","Apple Pay","Google Pay"]).map(x=><span key={x} style={{fontSize:10.5,fontWeight:700,
                   padding:"5px 8px",borderRadius:7,background:"rgba(255,255,255,.14)",
                   border:"1px solid rgba(255,255,255,.28)",color:"#fff"}}>{x}</span>)}
               </div>
@@ -3575,6 +3647,34 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               </span>
             </label>
           )}
+          {/* SARG-CONV-CHECKOUT-20261215-01 : au moment de payer, le contenu du
+              paywall est derrière l'overlay ; ce rappel ne réintroduit que des
+              promesses AUDITÉES (TASK-P1-014, CompareTable) et la durée RÉELLE du
+              pass (passCtxRef) — jamais un prix en dur, un moyen de paiement ou un
+              champ. Affichage seul. Rollback : ?payrecap=0. */}
+          {PAY_VALUE_RECAP&&!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&passCtxRef.current&&(
+            <div data-testid="pay-unlock-recap" style={{marginTop:16,padding:"11px 13px",borderRadius:12,background:"rgba(124,224,176,.08)",border:"1px solid rgba(124,224,176,.22)"}}>
+              <div style={{fontSize:12.5,fontWeight:800,color:"#7CE0B0",marginBottom:6}}>
+                {_t(lang,"Ce que ton pass débloque","What your pass unlocks","Lo que abre tu pase")}
+              </div>
+              <ul style={{margin:0,padding:0,listStyle:"none",display:"flex",flexDirection:"column",gap:4,fontSize:12.5,lineHeight:1.4,color:"rgba(255,255,255,.78)"}}>
+                <li>{"✓ "}{_t(lang,"Prévision 7 jours, plage par plage","7-day forecast, beach by beach","Pronóstico de 7 días, playa por playa")}</li>
+                <li>{"✓ "}{_t(lang,"Alerte si ta plage bascule","Alert if your beach flips","Alerta si tu playa cambia")}</li>
+                <li>{"✓ "}{_t(lang,`Toutes les plages pendant ${passCtxRef.current.days} jours`,`All beaches for ${passCtxRef.current.days} days`,`Todas las playas durante ${passCtxRef.current.days} días`)}</li>
+              </ul>
+            </div>
+          )}
+          {/* SARG-PAYWALL-PAYMENT-PROMISE-HONESTY-20261213-01 : récap honnête juste
+              avant Payer — jours et prix RÉELS lus depuis passCtxRef (fmtPassPrice),
+              paiement unique, sans abonnement. Aucun prix en dur. */}
+          {PAY_PROMISE_HONEST&&passCtxRef.current&&(
+            <div style={{textAlign:"center",marginTop:16,fontSize:12.5,fontWeight:600,lineHeight:1.45,color:"rgba(255,255,255,.72)"}}>
+              {_t(lang,
+                `${passCtxRef.current.days} jours · ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"fr")} · paiement unique · sans abonnement`,
+                `${passCtxRef.current.days} days · ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"en")} · one-time payment · no subscription`,
+                `${passCtxRef.current.days} días · ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"es")} · pago único · sin suscripción`)}
+            </div>
+          )}
           <button onClick={()=>doSubscribe()} disabled={payBusy||(consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk)} className="gbtn sg-paygold"
             style={{width:"100%",padding:15,borderRadius:14,border:"none",marginTop:16,
               cursor:payBusy?"wait":((consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk)?"not-allowed":"pointer"),fontFamily:"inherit",fontWeight:800,fontSize:15.5,
@@ -3606,7 +3706,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               propre), jamais de redirect off-site. */}
           {payError&&(
           <button onClick={()=>{location.reload()}} style={{background:"none",border:"1px solid rgba(255,255,255,.25)",
-            borderRadius:12,color:"rgba(255,255,255,.8)",fontSize:12.5,fontWeight:600,padding:"11px 14px",width:"100%",
+            borderRadius:12,color:"rgba(255,255,255,.8)",fontSize:12.5,fontWeight:600,padding:"11px 14px",minHeight:44,width:"100%",
             cursor:"pointer",fontFamily:"inherit",marginTop:14}}>
             {_t(lang,"↻ Réessayer le paiement sécurisé","↻ Retry secure checkout","↻ Reintentar el pago seguro")}
           </button>
@@ -3647,11 +3747,11 @@ function PremiumRenderError({lang,source,retries,maxRetries,onRetry}){
           {_t(lang,"L'affichage du paywall a échoué. Vous pouvez réessayer une fois, ou rafraîchir la page.","The paywall failed to display. You can retry once, or refresh the page.","La visualización del muro de pago ha fallado. Puedes reintentar una vez, o refrescar la página.")}
         </div>
         {canRetry?(
-          <button onClick={onRetry} style={{marginTop:9,background:"none",border:"1px solid rgba(255,255,255,.25)",borderRadius:10,color:"rgba(255,255,255,.8)",fontSize:12.5,fontWeight:600,padding:"9px 13px",cursor:"pointer",fontFamily:"inherit"}}>
+          <button onClick={onRetry} style={{marginTop:9,background:"none",border:"1px solid rgba(255,255,255,.25)",borderRadius:10,color:"rgba(255,255,255,.8)",fontSize:12.5,fontWeight:600,padding:"9px 13px",minHeight:44,cursor:"pointer",fontFamily:"inherit"}}>
             {_t(lang,"Réessayer","Retry","Reintentar")}
           </button>
         ):null}
-        <button onClick={()=>{location.reload()}} style={{marginTop:canRetry?7:0,background:"none",border:"1px solid rgba(255,255,255,.2)",borderRadius:10,color:"rgba(255,255,255,.5)",fontSize:11.5,fontWeight:500,padding:"7px 11px",cursor:"pointer",fontFamily:"inherit"}}>
+        <button onClick={()=>{location.reload()}} style={{marginTop:canRetry?7:0,background:"none",border:"1px solid rgba(255,255,255,.2)",borderRadius:10,color:"rgba(255,255,255,.5)",fontSize:11.5,fontWeight:500,padding:"7px 11px",minHeight:44,cursor:"pointer",fontFamily:"inherit"}}>
           {_t(lang,"Rafraîchir la page","Refresh page","Actualizar página")}
         </button>
       </div>

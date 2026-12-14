@@ -125,7 +125,7 @@
       }
     ],
     "citation": "Source: sargazotulum.com — NOAA/AOML ERDDAP AFAI observations, refreshed when new AFAI observations are available",
-    "contact": "support@sargazotulum.com",
+    "contact": "alerte@sargasses-martinique.com",
     "_doc": "Press page tokens are resolved from region metadata and the latest available observation. Do not inject accuracy percentages unless the public validation record explicitly covers this region."
   },
   "extraPages": [

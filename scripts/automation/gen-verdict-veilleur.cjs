@@ -165,7 +165,7 @@ function caption(v) {
   const cred = credibilityText(v)
   const credLine = cred ? `\n\n🛰️ ${cred}.` : ''
   const honesty = '\n\nRien de magique — et quand on se trompe, on l’écrit.'
-  return `${head}${credLine}${honesty}\n\nLa carte complète, baie par baie, mise à jour 4×/jour — gratuite sur ${reg.domain}`
+  return `${head}${credLine}${honesty}\n\nLa carte complète, baie par baie, mise à jour à chaque observation — gratuite sur ${reg.domain}`
 }
 
 function alreadySentToday(region) {

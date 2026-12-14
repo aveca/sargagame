@@ -120,20 +120,25 @@ function forecastConfidence(dayIndex, baseConf, hasWindForecast, hasArrivalSigna
 
   const windBonus = hasWindForecast ? 8 : 0
   const arrivalBonus = hasArrivalSignal ? 10 : 0
+  // Une prévision ne peut pas être PLUS certaine que l'observation dont elle
+  // dérive : sans ce plafond, une lecture sans donnée (confiance 8) produisait
+  // un J+1 à 38. Le plancher calme+propre et l'exception mémoire respectaient
+  // déjà cette borne ; la courbe d'horizon brute l'ignorait.
+  const cap = Number.isFinite(baseConf) ? Math.round(baseConf) : Infinity
 
   if (dayIndex === 1) {
     // Backtest (5d archive): J+1 under-predicts 28% vs over-predicts 18%.
     // Baseline honest confidence ~40 (not 55). Boost when banks signal arrival.
-    return { confidence: Math.min(60, 38 + windBonus + arrivalBonus), type: 'tendance' }
+    return { confidence: Math.min(cap, 60, 38 + windBonus + arrivalBonus), type: 'tendance' }
   }
   if (dayIndex <= 3) {
     // Backtest J+2: over-predict clean 25%. J+3: over-predict clean 38%.
     // Confidence drops fast.
-    return { confidence: Math.min(45, 25 + windBonus + arrivalBonus - (dayIndex - 2) * 6), type: 'tendance' }
+    return { confidence: Math.min(cap, 45, 25 + windBonus + arrivalBonus - (dayIndex - 2) * 6), type: 'tendance' }
   }
   // Days 4-7: HORIZON — backtest J+4 shows 50% over-predict clean.
   // Explicit low confidence to flag unreliable predictions. Frontend should hide.
-  return { confidence: Math.max(5, 12 - (dayIndex - 4) * 3), type: 'horizon' }
+  return { confidence: Math.min(cap, Math.max(5, 12 - (dayIndex - 4) * 3)), type: 'horizon' }
 }
 
 /**

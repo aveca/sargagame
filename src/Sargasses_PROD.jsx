@@ -11,6 +11,7 @@ import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { getCanonicalSlug, beachPageUrl } from "./lib/slug-resolver.js"
 import { legalHref, legalLinks } from "./lib/legal-links.js"
 import { formatObservationTimestamp, isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours, satelliteFreshnessStatus, satelliteVerdictFreshness } from "./lib/format-freshness.mjs"
+import { VALUE_MOMENT_DELAY_MS, VALUE_MOMENT_SHOWN_KEY, VALUE_MOMENT_SOURCE, VALUE_MOMENT_TEST, VALUE_MOMENT_VARIANTS, VALUE_MOMENT_WEIGHTS, decideValueMomentTrigger, shouldSuppressStaleOffer, valueMomentOverride } from "./lib/paywall-value-moment.mjs"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // ⚠️ NE PAS réimporter PassOffer ici : l'import était MORT (aucun `<PassOffer` dans
@@ -18,6 +19,7 @@ import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // (chemin critique) — +0,6 Ko gzip au-dessus du budget CI de 210 Ko. PassOffer
 // n'est chargé que par PremiumModal.jsx (LAZY).
 import { communityFreshConsensus, communityRecentCount } from "./lib/community-consensus.mjs"
+import { derivePremiumStatus } from "./lib/premium-status.mjs"
 import { withPageAttribution } from "./lib/page-attribution.mjs"
 import { submitBeachReport, fetchApprovedReports, supabaseConfigured, logAnalyticsEvent, isRemoteAnalyticsEnabled } from "./supabasePhotos.js"
 import { AroundMeController } from "./world/AroundMeController"
@@ -301,7 +303,11 @@ export const IS_NEW_REGION = typeof __IS_NEW_REGION__ !== "undefined"
   : !!(__R && __R.id !== "mq" && __R.id !== "gp")
 export const REGION = IS_NEW_REGION ? __R : null
 // Email support région-aware (MQ/GP : littéral historique inchangé)
-export const SUPPORT_EMAIL = IS_NEW_REGION ? (REGION.emails?.support || ("support@" + REGION.domain)) : "alerte@sargasses-martinique.com"
+// SARG-SINGLE-EMAIL-20261209 : UNE seule adresse publique sur tout le site.
+// alerte@sargasses-martinique.com = la boîte réellement existante et relevée
+// (SMTP d'envoi, inbox support IMAP, reply-to). Créer une nouvelle boîte
+// dédiée exigerait un accès hébergeur + identifiants SMTP/DNS (human gate).
+export const SUPPORT_EMAIL = "alerte@sargasses-martinique.com"
 // Unités impériales pour les régions US (Floride) — MQ/GP et régions métriques inchangées
 const US_UNITS = !!(IS_NEW_REGION && REGION.countryCode === "US")
 const fmtTemp=c=>US_UNITS?`${Math.round(c*9/5+32)}°F`:`${c}°C`
@@ -2017,6 +2023,13 @@ const AB_FREEZE_MAP = {
   // sans que personne ne le sache. Sans entrée, un futur tirage retombe sur
   // variants[0] (control) = défaut SÛR. Verrouillé par le test dormant.
   "pass_copy": null,          // PassOffer CTA/transparency copy — 85% benefit / 15% control
+  // SARG-CRO-PAYWALL-TRIGGER-20261210-01 : déclencheur de l'offre. `null` = test
+  // ACTIF ; les poids [.9,.1] du tirage donnent 10 % de variante « value » (offre
+  // au moment de valeur de la fiche) et 90 % de control (bandeau stale carte,
+  // comportement actuel). Rollback : ?pwmoment=0. Toute mesure = événements
+  // EXISTANTS (sg_pass_offer_view → sg_pass_cta) + attribution ab_pw_value_moment
+  // ajoutée par track().
+  "pw_value_moment": null,
 
   // TOUT LE RESTE → gelé sur control (index 0) sauf si promu (variante dominante)
   "dataviz": "control",
@@ -11819,6 +11832,21 @@ export default function App(){
   // Ancien coachmark désactivé : remplacé par ArenaOnboarding (flow 3 étapes plein cadre).
   const[showOnboarding,setShowOnboarding]=useState(false)
   const[showPremium,setShowPremium]=useState(false)
+  // SARG-CRO-PAYWALL-TRIGGER-20261210-01 : A/B du DÉCLENCHEUR de l'offre.
+  // control = comportement actuel (bandeau stale de la carte) ; value = l'offre
+  // est proposée 2 s après l'ouverture d'une fiche (verdict affiché : courant,
+  // daté ou « à vérifier »), une fois par session, puis le bandeau stale est
+  // supprimé. ?pwmoment=0/1 force le bras.
+  const valueMomentVariant=useMemo(()=>{
+    try{
+      const forced=valueMomentOverride(window.location.search)
+      if(forced)return forced
+      return abVariant(VALUE_MOMENT_TEST,VALUE_MOMENT_VARIANTS,VALUE_MOMENT_WEIGHTS)
+    }catch(_){return "control"}
+  },[])
+  const[valueMomentShown,setValueMomentShown]=useState(false)
+  const valueMomentAlreadyShown=useMemo(()=>{try{return sessionStorage.getItem(VALUE_MOMENT_SHOWN_KEY)==="1"}catch(_){return false}},[])
+  const valueMomentPaywallSeen=useRef(false)
   // Parcours « Trouve ta plage » (TrouvePlage) ouvert IN-APP depuis le CTA primaire de la carte —
   // plus besoin du deep-link ?recommend=1 (conservé pour rétro-compatibilité des liens sortants).
   const[showRecommend,setShowRecommend]=useState(RECOMMEND_MODE)
@@ -11933,10 +11961,16 @@ export default function App(){
         const clean=()=>{try{sessionStorage.removeItem("sg_mollie_pending")}catch(_){}try{localStorage.removeItem("sg_mollie_pending")}catch(_){}try{window.location.replace(window.location.pathname)}catch(_){}}
         if(ctx&&ctx.paymentId){try{if(localStorage.getItem("sg_mollie_done_"+ctx.paymentId)==="1"){clean();return}}catch(_){}}
         if(!ctx||!ctx.paymentId){
-          if(ctx&&ctx.email){try{const v=await sgVerifySub(ctx.email);if(v&&v.active){localStorage.setItem("sg_premium","1");localStorage.setItem("sg_premium_email",ctx.email);localStorage.setItem("sg_premium_welcome","1");track("sg_conversion",{session_id:ctx.email,method:"email_fallback"})}}catch(_){}clean();return}
+          if(ctx&&ctx.email){try{const v=await sgVerifySub(ctx.email);if(v&&v.active){
+            // Pass one-time : accès TIME-BOXÉ (passEnd) → jamais le flag permanent.
+            if(v.kind==="pass"&&v.passEnd)localStorage.setItem("sg_premium_pass_end",String(v.passEnd));
+            else localStorage.setItem("sg_premium","1");
+            localStorage.setItem("sg_premium_email",ctx.email);localStorage.setItem("sg_premium_welcome","1");track("sg_conversion",{session_id:ctx.email,method:"email_fallback"})}}catch(_){}clean();return}
           clean();return
         }
         let paid=null
+        let granted=false
+        let passEnd=0
         for(let attempt=0;attempt<3;attempt++){
           if(signal.aborted)break
           try{const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:ctx.paymentId,email:ctx.email||""}),signal});const d=await r.json()
@@ -11946,19 +11980,32 @@ export default function App(){
               const failUrl="/?payment_failed=1"+(ctx.email?"&email="+encodeURIComponent(ctx.email):"")+(ctx.plan?"&plan="+encodeURIComponent(ctx.plan):"")+(d.status?"&status="+encodeURIComponent(d.status):"")+(terminalMsg[d.status]||"")
               try{window.location.replace(failUrl);return}catch(_){}
             }
-            if(d&&d.paid){paid=true;break}
-            if(d&&d.status==="paid"){paid=true;break}
+            if(d&&d.paid){
+              // `paid` seul ne prouve PAS le droit : la source de vérité est le
+              // grant serveur (`granted`). Un paiement encaissé sans activation
+              // confirmée ne débloque RIEN (l'ancien code posait Premium quand
+              // même = faux succès). On retente : le webhook peut arriver.
+              paid=true;granted=d.granted===true;passEnd=Number(d.passEnd)||0
+              if(granted)break
+              if(attempt<2){await new Promise(r=>setTimeout(r,2000));continue}
+              break
+            }
             paid=false;if(attempt<2)await new Promise(r=>setTimeout(r,2000))
           }catch(_){paid=false}
         }
         if(signal.aborted)return
-        if(paid===true){
+        if(paid===true&&granted===true){
           try{localStorage.setItem("sg_email",ctx.email||"")
-            if(ctx.pass){localStorage.setItem("sg_premium_pass_end",String(Date.now()+((ctx.days||7)*86400000)))}
-            else{localStorage.setItem("sg_premium","1");if(ctx.email)localStorage.setItem("sg_premium_email",ctx.email)}
+            if(ctx.pass){if(passEnd)localStorage.setItem("sg_premium_pass_end",String(passEnd))}
+            else{localStorage.setItem("sg_premium","1");if(passEnd)localStorage.setItem("sg_premium_pass_end",String(passEnd));if(ctx.email)localStorage.setItem("sg_premium_email",ctx.email)}
             localStorage.setItem("sg_premium_welcome","1")
             localStorage.setItem("sg_mollie_done_"+ctx.paymentId,"1")}catch(_){}
           track("sg_conversion",{session_id:ctx.paymentId,method:ctx.pass?"mollie_pass":"mollie_plan",plan:ctx.pass||ctx.plan})
+        } else if(paid===true){
+          // Paiement reçu, activation serveur NON confirmée : aucun droit local.
+          try{localStorage.setItem("sg_email",ctx.email||"")}catch(_){}
+          try{sgToast({tone:"info",title:_t("Paiement reçu","Payment received","Pago recibido"),msg:_t("Activation en cours. Vérifie ton accès dans un instant.","Activation in progress. Check your access in a moment.","Activación en curso. Verifica tu acceso en un momento.")})}catch(_){}
+          track("sg_payment_received_activation_pending",{session_id:ctx.paymentId,plan:ctx.pass||ctx.plan})
         } else {
           try{sessionStorage.removeItem("sg_mollie_pending");const failUrl="/?payment_failed=1"+(ctx.email?"&email="+encodeURIComponent(ctx.email):"")+(ctx.plan?"&plan="+encodeURIComponent(ctx.plan):"");window.location.replace(failUrl);return}catch(_){}
         }
@@ -12071,7 +12118,7 @@ export default function App(){
         if(d.active){
           // Pass one-time : accès TIME-BOXÉ (passEnd en ms) → sg_premium_pass_end, pas
           // le flag permanent sg_premium. isPremium dérive du pass_end → setIsPremium(true) OK.
-          if(d.passEnd&&d.kind==="pass"){
+          if(d.passEnd&&(d.kind==="pass"||d.kind==="b2b_pro")){
             localStorage.setItem("sg_premium_pass_end",String(d.passEnd))
             localStorage.setItem("sg_premium_email",pEmail)
             localStorage.setItem("sg_email",pEmail)
@@ -12107,7 +12154,9 @@ export default function App(){
       // factures). Rollback ?manageaccess=0 → ancien comportement « restaurer » partout.
       const manageOff=/[?&]manageaccess=0/.test(window.location.search)
       const subEmail=localStorage.getItem("sg_premium_email")||localStorage.getItem("sg_email")||""
-      const isRecurringSub=localStorage.getItem("sg_premium")==="1"&&!localStorage.getItem("sg_premium_pass_end")
+      // sg_premium="1" = droit d'abonnement permanent (vérifié serveur) : un pass_end
+      // résiduel (ancien Pass, bonus parrainage/photo) ne doit pas masquer Gérer/résilier.
+      const isRecurringSub=derivePremiumStatus({premium:localStorage.getItem("sg_premium"),passEnd:localStorage.getItem("sg_premium_pass_end")}).recurring
       if(!manageOff&&isRecurringSub&&subEmail.includes("@")){
         track("sg_manage_open_from_access",{src:src||"header"})
         const u=new URL(window.location.href)
@@ -12120,7 +12169,7 @@ export default function App(){
         const addr=em.trim()
         sgVerifySub(addr).then(d=>{
           if(d.active){
-            if(d.passEnd&&d.kind==="pass"){
+            if(d.passEnd&&(d.kind==="pass"||d.kind==="b2b_pro")){
               localStorage.setItem("sg_premium_pass_end",String(d.passEnd))
               localStorage.setItem("sg_premium_email",addr);localStorage.setItem("sg_email",addr)
             }else{
@@ -13896,6 +13945,40 @@ export default function App(){
     return()=>{document.removeEventListener("sg_open_paywall",handler)}
   },[openPremium])
 
+  // ── SARG-CRO-PAYWALL-TRIGGER-20261210-01 : offre au MOMENT DE VALEUR ──────
+  // Mesure 2026-12-10 : 98,5 % des expositions paywall = bandeau stale carte
+  // (978/993), pas une intention ; une session paywall pèse ~9-11× plus qu'une
+  // session fiche en checkout. Variante `value` : fiche ouverte (verdict affiché)
+  // → l'offre EXISTANTE s'ouvre après VALUE_MOMENT_DELAY_MS, une fois par session.
+  // Control : rien ne change. Porte de secours : si la variante ne peut pas
+  // s'afficher (pas de fiche, paywall déjà vu, déjà montrée), le bandeau stale
+  // reste. Aucun prix/offre/checkout/paiement touché, fermeture du paywall
+  // inchangée, aucun événement nouveau.
+  useEffect(()=>{
+    const beach=comicBeach||selectedBeach
+    // Aperçu partenaire B2B (/pro/espace/) : jamais d'offre B2C par-dessus la démo.
+    if(previewBeachObj)return
+    if(showPremium){ if(beach)valueMomentPaywallSeen.current=true; return }
+    const decision=decideValueMomentTrigger({
+      variant:valueMomentVariant,
+      isPremium,
+      ficheOpen:!!(beach&&beach.id),
+      alreadyShown:valueMomentShown||valueMomentAlreadyShown||valueMomentPaywallSeen.current,
+      paywallOpen:showPremium,
+    })
+    if(!decision.arm)return
+    const timer=setTimeout(()=>{
+      // Le détail comic est z1200, AU-DESSUS du paywall (z1100) : on le ferme
+      // AVANT d'ouvrir l'offre, comme son CTA onPremium existant. La fiche data
+      // (z1050) reste dessous, le paywall s'y superpose.
+      if(comicBeach)setComicBeach(null)
+      setValueMomentShown(true)
+      try{sessionStorage.setItem(VALUE_MOMENT_SHOWN_KEY,"1")}catch(_){}
+      openPremium(VALUE_MOMENT_SOURCE)
+    },VALUE_MOMENT_DELAY_MS)
+    return()=>clearTimeout(timer)
+  },[valueMomentVariant,valueMomentShown,valueMomentAlreadyShown,comicBeach,selectedBeach,showPremium,isPremium,openPremium,previewBeachObj])
+
   // ════════ MENU CLIC-DROIT « LE VEILLEUR » (desktop souris) ════════════════════
   // Le clic droit sur la SCÈNE/CARTE montrait le menu navigateur = cul-de-sac hors-
   // univers. On le remplace par une bulle comic qui route l'INTENTION vers notre contenu
@@ -14362,6 +14445,8 @@ export default function App(){
           }>
             <LazyHomeHeroV2 lang={lang} sargData={sargData} island={island}
               beachCount={(allBeaches||[]).filter(b=>IS_NEW_REGION||b.island===island).length}
+              beaches={(allBeaches||[]).filter(b=>IS_NEW_REGION||b.island===island)}
+              onOpenBeach={(b)=>{ setSelectedBeach(b); try{track("sg_beach_open",{beach_id:b.id,status:b.status,source:"home_hero_v2"})}catch(_){} }}
               onPremium={(src)=>{try{track("sg_home_hero_cta_click",{source:src})}catch(_){};openPremium(src)}}
               onShowMap={()=>{setHeroDismissed(true);setView("map");try{track("sg_home_hero_map_click",{})}catch(_){}}}
               track={track}/>
@@ -14384,15 +14469,6 @@ export default function App(){
               (WorldMapView/ArchipelView) est montée plus bas via showArchipel. Plus de
               fallback ?nav=map, plus de chunk leaflet. */}
         </div>
-        <div className="sg-screen-2-map" style={{position:"absolute",inset:0,opacity:view==="list"?1:0,
-          transform:view==="list"?"translateY(0)":"translateY(14px)",
-          pointerEvents:view==="list"?"auto":"none",transition:"opacity .28s ease, transform .42s cubic-bezier(.34,1.56,.64,1)"}}>
-          {view==="list"&&<BeachListView beaches={filtered} onBeachClick={onBeachClick}
-            favorites={favorites} lang={lang} imageMap={imageMap}
-            sargData={sargData} onPremiumClick={openPremium} isPremium={isPremium} userPos={userPos}
-            onRequestGeo={requestGeo}/>}
-        </div>
-
         {/* HERO VERDICT — premier écran au-dessus de la carte (z 1050 : couvre
             header z700 + contrôles MapView z1000 ["Toute l'île"/Caraïbe],
             sous paywall z1100+). La carte charge derrière pendant la
@@ -14899,9 +14975,6 @@ export default function App(){
           </div>
         )}
 
-        {/* LEARN VIEW — educational tunnel */}
-        {view==="learn"&&<LearnView lang={lang} onBack={()=>setView("map")} onGoMap={()=>setView("map")}/>}
-
         {/* BOTTOM NAV RETIRÉE (décision fondateur) — la barre Carte/Liste/Premium
             faisait doublon avec le dock carte (Près de moi/Toutes/Veilleur) et alourdissait
             le chargement. Navigation = carte (cœur produit) ; Premium reste accessible via
@@ -15075,6 +15148,7 @@ export default function App(){
           </button>
         )}
         {showChat&&<ErrBound><Suspense fallback={null}><SargaChat lang={lang} allBeaches={allBeaches} island={island} sargData={sargData}
+          onLead={(em)=>{try{submitLead(em,"chat")}catch(_){}}}
           onOpenBeach={onBeachClick} onPremium={()=>openPremium("chat")} onClose={()=>{setShowChat(false);setFrustrationContext(null)}} frustrationContext={frustrationContext}/></Suspense></ErrBound>}
 
         {/* DÉCOUVERTE — moteur StoryEngine (éducatif SVG). Entrée chip + overlay. */}
@@ -15233,6 +15307,7 @@ export default function App(){
                 <LazyWorldMapView {...mapChromeProps}
                   beaches={allBeaches} island={island} updatedAt={sargData?.updatedAt}
                   erddapTimestamp={sargData?.erddapTimestamp} source={sargData?.source}
+                  staleOfferSuppressed={shouldSuppressStaleOffer({variant:valueMomentVariant,valueMomentShown})}
                   lang={lang} onOpenBeach={onMapBeach} onPremium={openPremium}
                   rootMode={navWorld} track={track} initialZone={initialZone} warm={mapWarm==="warm"} dataReady={dataReady}
                   arrivals={mapArrivals}

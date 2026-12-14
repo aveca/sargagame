@@ -15,7 +15,7 @@ export function PayErrorModal({ lang = "fr", payError = "", onRetry }) {
         </svg>
         <div style={{color:"#FFD9CC",fontSize:15,lineHeight:1.4,fontWeight:600}}>{payError}</div>
       </div>
-      <button onClick={()=>onRetry&&onRetry()} style={{background:"none",border:"1px solid rgba(255,255,255,.25)",borderRadius:12,color:"rgba(255,255,255,.8)",fontSize:12.5,fontWeight:600,padding:"11px 14px",width:"100%",cursor:"pointer",fontFamily:"inherit",marginTop:14}}>
+      <button onClick={()=>onRetry&&onRetry()} style={{background:"none",border:"1px solid rgba(255,255,255,.25)",borderRadius:12,color:"rgba(255,255,255,.8)",fontSize:12.5,fontWeight:600,padding:"11px 14px",minHeight:44,width:"100%",cursor:"pointer",fontFamily:"inherit",marginTop:14}}>
         {_t(lang,"↻ Réessayer le paiement sécurisé","↻ Retry secure checkout","↻ Reintentar el pago seguro")}
       </button>
     </>

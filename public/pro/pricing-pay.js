@@ -1,15 +1,14 @@
 (function () {
   var host = String(location.hostname || "").replace(/^www\./, "");
-  var supportByHost = {
-    "sargasses-martinique.com": "support@sargasses-martinique.com",
-    "sargasses-guadeloupe.com": "support@sargasses-guadeloupe.com",
-    "sargassummiami.com": "support@sargassummiami.com",
-    "sargassumcancun.com": "support@sargassumcancun.com",
-    "sargassumpuntacana.com": "support@sargassumpuntacana.com",
-    "sargazotulum.com": "support@sargazotulum.com"
+  // SARG-SINGLE-EMAIL-20261209 : une seule adresse publique, toutes régions.
+  var support = "alerte@sargasses-martinique.com";
+  // Devise par domaine : EUR par défaut, USD sur ces marchés.
+  var CURRENCY_BY_HOST = {
+    "sargasses-martinique.com": "eur", "sargasses-guadeloupe.com": "eur",
+    "sargassummiami.com": "usd", "sargassumcancun.com": "usd",
+    "sargassumpuntacana.com": "usd", "sargazotulum.com": "usd"
   };
-  var usd = host === "sargassummiami.com" || host === "sargassumcancun.com" || host === "sargassumpuntacana.com" || host === "sargazotulum.com";
-  var support = supportByHost[host] || "support@sargasses-martinique.com";
+  var usd = CURRENCY_BY_HOST[host] === "usd";
   document.querySelectorAll("[data-eur][data-usd]").forEach(function (link) {
     link.href = usd ? link.getAttribute("data-usd") : link.getAttribute("data-eur");
     link.setAttribute("data-price-key", usd ? link.getAttribute("data-key-usd") : link.getAttribute("data-key-eur"));

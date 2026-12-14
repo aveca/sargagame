@@ -108,6 +108,7 @@ export function usePayGateway({
     // sécurisé et gère elle-même le 3DS/les wallets.
     if (PAY_PROVIDER === "mollie") {
       setPayBusy(true); setPayError("")
+      let _httpStatus = 0
       try {
         const _pc = passCtxRef.current
         const _pcCur = _pc ? _pc.cur : undefined
@@ -119,6 +120,7 @@ export function usePayGateway({
           ? { action: "create_payment", pass: _pc.pass, cents: _pc.cents, cur: _pc.cur, email, source: source || "unknown", lang, referredBy: _refBy, myReferralCode: _myRef, consent: { accepted: true, v: "2026-06-29", lang } }
           : { action: "create_subscription", plan, email, cur: _pcCur, source: source || "unknown", lang, referredBy: _refBy, myReferralCode: _myRef }
         const r = await fetch("/api/mollie.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        _httpStatus = r.status
         const d = await r.json().catch(() => ({}))
         // ── CONTRÔLE affichage = débit ────────────────────────────────────────
         // Le serveur renvoie le montant EFFECTIF qu'il va débiter (champ
@@ -163,9 +165,12 @@ export function usePayGateway({
           throw new Error(statusMsg[cd.status] || _t(lang, "Paiement non confirmé. Réessaie.", "Payment not confirmed. Retry.", "Pago no confirmado. Reintenta."))
         }
         if (!cd.paid) throw new Error(_t(lang, "Paiement non confirmé. Réessaie.", "Payment not confirmed. Retry.", "Pago no confirmado. Reintenta."))
+        // `paid` seul ne prouve pas le DROIT : la source de vérité est le grant
+        // serveur (`granted`). Sans lui, on n'active rien (jamais de faux succès).
+        if (cd.granted !== true) throw new Error(_t(lang, "Paiement reçu. Activation en cours : reviens dans un instant.", "Payment received. Activation in progress: come back in a moment.", "Pago recibido. Activación en curso: vuelve en un momento."))
         localStorage.setItem("sg_email", email)
-        if (_pc) { localStorage.setItem("sg_premium_pass_end", String(Date.now() + (_pc.days || 7) * 86400000)); track("sg_conversion", { session_id: d.paymentId, method: "mollie_pass", plan: _pc.pass, pass_days: _pc.days }) }
-        else { localStorage.setItem("sg_premium", "1"); localStorage.setItem("sg_premium_email", email); track("sg_conversion", { session_id: d.paymentId, method: "mollie", plan }); if (_refBy) track("sg_referral_convert", { ref_code: _refBy, plan, provider: "mollie" }) }
+        if (_pc) { if (cd.passEnd) localStorage.setItem("sg_premium_pass_end", String(cd.passEnd)); track("sg_conversion", { session_id: d.paymentId, method: "mollie_pass", plan: _pc.pass, pass_days: _pc.days }) }
+        else { localStorage.setItem("sg_premium", "1"); if (cd.passEnd) localStorage.setItem("sg_premium_pass_end", String(cd.passEnd)); localStorage.setItem("sg_premium_email", email); track("sg_conversion", { session_id: d.paymentId, method: "mollie", plan }); if (_refBy) track("sg_referral_convert", { ref_code: _refBy, plan, provider: "mollie" }) }
         setPayBusy(false)
         setPaySuccess(true)
         setTimeout(() => { onActivated?.(); onClose() }, 900); return
@@ -177,8 +182,8 @@ export function usePayGateway({
         setPayError(/not yet loaded|not loaded/i.test(msg)
           ? _t(lang, "Le paiement sécurisé se charge… patiente un instant.", "Secure checkout is loading… one moment.", "El pago seguro está cargando… un momento.")
           : (msg || _t(lang, "Paiement impossible. Réessaie.", "Payment failed. Retry.", "Pago imposible. Reintenta.")))
-        track("sg_pay_onsite_error", { plan, provider: "mollie", message: msg.slice(0, 90) })
-        track("sg_payment_failed", { plan, source: source || "unknown", provider: "mollie", reason: msg.slice(0, 50) })
+        track("sg_pay_onsite_error", { plan, provider: "mollie", http_status: _httpStatus, message: msg.slice(0, 90) })
+        track("sg_payment_failed", { plan, source: source || "unknown", provider: "mollie", http_status: _httpStatus, reason: msg.slice(0, 50) })
         return
       }
     }

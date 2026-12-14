@@ -88,7 +88,7 @@ export default function PremiumBanner({lang,isPremium=false,blocked=false,onPrem
         background:PAPER,color:INK,
         border:`2.5px solid ${INK}`,borderRadius:14,boxShadow:`3px 3px 0 ${INK}`,
         padding:"11px 54px 11px 12px", // droite : place pour le ✕ (44px à right:5)
-        display:"flex",alignItems:"center",gap:10,
+        display:"flex",alignItems:"center",gap:10,flexWrap:"wrap", // colonne texte jamais écrasée : le CTA passe à la ligne quand la place manque (390/360 px)
         animation:"slideUp .4s ease",
       }}>
       {/* Badge Veilleur (étoile — même glyphe que le dock « ✦ Veilleur ») */}
@@ -98,25 +98,23 @@ export default function PremiumBanner({lang,isPremium=false,blocked=false,onPrem
         display:"flex",alignItems:"center",justifyContent:"center",
         fontSize:13,fontWeight:800,color:INK,
       }}>✦</span>
-      <div style={{flex:1,minWidth:0}}>
+      <div style={{flex:"1 1 160px",minWidth:0}}>
         <div style={{
           font:`800 12.5px/1.25 ${FONT}`,color:INK,
-          overflow:"hidden",textOverflow:"ellipsis",display:"-webkit-box",
-          WebkitLineClamp:2,WebkitBoxOrient:"vertical",
+          overflowWrap:"break-word",
         }}>
           {_t(lang,"Le Veilleur voit 7 jours d'avance","The Watcher sees 7 days ahead","El Vigía ve 7 días por delante")}
         </div>
         <div style={{
           marginTop:2,font:`700 10.5px/1.3 ${FONT}`,color:"#5b5566",
-          overflow:"hidden",textOverflow:"ellipsis",display:"-webkit-box",
-          WebkitLineClamp:2,WebkitBoxOrient:"vertical",
+          overflowWrap:"break-word",
         }}>
           {_t(lang,"Prévisions 7 jours et alertes personnalisées.","7-day forecasts and personal alerts.","Pronósticos de 7 días y alertas personalizadas.")}
         </div>
       </div>
       <button type="button" data-testid="premium-banner-cta" onClick={cta}
         style={{
-          flex:"0 0 auto",display:"inline-flex",alignItems:"center",gap:6,
+          flex:"0 0 auto",marginLeft:"auto",display:"inline-flex",alignItems:"center",gap:6,
           minHeight:44,padding:"10px 13px",boxSizing:"border-box",
           background:GOLD,color:INK,border:`2.5px solid ${INK}`,borderRadius:10,
           boxShadow:`2px 2px 0 ${INK}`,cursor:"pointer",touchAction:"manipulation",

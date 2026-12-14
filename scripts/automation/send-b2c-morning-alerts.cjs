@@ -40,6 +40,8 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://rswdmjtdzrucqzzukfmd.supabase.co').replace(/\/$/, '');
 const SERVICE_KEY = (process.env.SUPABASE_SERVICE_KEY || '').trim();
 
+// `lang` = `primaryLang` de regions/<id>.json (source de vérité des langues) :
+// mq/gp = fr, florida/puntacana = en, rivieramaya/tulum = es.
 const REGION_CONFIG = {
   mq: { file: 'mq', domain: 'sargasses-martinique.com', label: 'Martinique', lang: 'fr', currency: 'EUR' },
   martinique: { file: 'mq', domain: 'sargasses-martinique.com', label: 'Martinique', lang: 'fr', currency: 'EUR' },
@@ -49,9 +51,9 @@ const REGION_CONFIG = {
   florida: { file: 'florida', domain: 'sargassummiami.com', label: 'Florida', lang: 'en', currency: 'USD' },
   do: { file: 'puntacana', domain: 'sargassumpuntacana.com', label: 'Punta Cana', lang: 'en', currency: 'USD' },
   puntacana: { file: 'puntacana', domain: 'sargassumpuntacana.com', label: 'Punta Cana', lang: 'en', currency: 'USD' },
-  mx: { file: 'rivieramaya', domain: 'sargassumcancun.com', label: 'Riviera Maya', lang: 'en', currency: 'USD' },
-  rivieramaya: { file: 'rivieramaya', domain: 'sargassumcancun.com', label: 'Riviera Maya', lang: 'en', currency: 'USD' },
-  tulum: { file: 'tulum', domain: 'sargazotulum.com', label: 'Tulum', lang: 'en', currency: 'USD' }
+  mx: { file: 'rivieramaya', domain: 'sargassumcancun.com', label: 'Riviera Maya', lang: 'es', currency: 'USD' },
+  rivieramaya: { file: 'rivieramaya', domain: 'sargassumcancun.com', label: 'Riviera Maya', lang: 'es', currency: 'USD' },
+  tulum: { file: 'tulum', domain: 'sargazotulum.com', label: 'Tulum', lang: 'es', currency: 'USD' }
 };
 
 function pass30Price(region) {
@@ -60,7 +62,8 @@ function pass30Price(region) {
 
 const STATUS_LABEL = {
   fr: { clean: 'propre', moderate: 'modéré', avoid: 'à éviter', high: 'fort', unknown: 'inconnu' },
-  en: { clean: 'clean', moderate: 'moderate', avoid: 'avoid', high: 'heavy', unknown: 'unknown' }
+  en: { clean: 'clean', moderate: 'moderate', avoid: 'avoid', high: 'heavy', unknown: 'unknown' },
+  es: { clean: 'limpia', moderate: 'moderado', avoid: 'evitar', high: 'fuerte', unknown: 'desconocido' }
 };
 
 function logId(email) {
@@ -153,7 +156,9 @@ function buildEmail(sub, region, payload, levels) {
   const staleNote = ageHours != null && ageHours >= 36
     ? (lang === 'fr'
       ? `<p style="color:#92400e">Observation satellite du ${escapeHtml(observed)} UTC (il y a ${ageHours} h). On t'affiche la dernière mesure disponible, pas une moyenne saisonnière.</p>`
-      : `<p style="color:#92400e">Satellite observation from ${escapeHtml(observed)} UTC (${ageHours}h ago). This is the latest available measurement, not a seasonal average.</p>`)
+      : lang === 'es'
+        ? `<p style="color:#92400e">Observación satelital del ${escapeHtml(observed)} UTC (hace ${ageHours} h). Te mostramos la última medición disponible, no un promedio estacional.</p>`
+        : `<p style="color:#92400e">Satellite observation from ${escapeHtml(observed)} UTC (${ageHours}h ago). This is the latest available measurement, not a seasonal average.</p>`)
     : '';
   if (lang === 'fr') {
     return {
@@ -165,6 +170,18 @@ function buildEmail(sub, region, payload, levels) {
         ${staleNote}
         <p>Le pass 30 jours est à ${price}, paiement unique : <a href="${ctaUrl}">voir le pass 30 jours — ${price}</a>.</p>
         <p style="font-size:12px;color:#6b7280">Tu reçois ce mail parce que tu t'es inscrit(e) aux alertes. <a href="${unsubUrl}">Se désabonner</a>.</p>`
+    };
+  }
+  if (lang === 'es') {
+    return {
+      subject: `Tus playas hoy — ${region.label}`,
+      unsubUrl,
+      html: `${brandHeader('Alerta de playa', 'Tus playas hoy', region.label)}
+        <p>Resumen de la mañana para las playas que sigues en ${escapeHtml(region.label)}.</p>
+        <table style="border-collapse:collapse;margin:16px 0">${rows}</table>
+        ${staleNote}
+        <p>El pase de 30 días cuesta ${price}, pago único: <a href="${ctaUrl}">ver el pase de 30 días — ${price}</a>.</p>
+        <p style="font-size:12px;color:#6b7280">Recibes este correo porque te suscribiste a las alertas. <a href="${unsubUrl}">Cancelar suscripción</a>.</p>`
     };
   }
   return {
