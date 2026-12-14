@@ -22,6 +22,7 @@ import React,{useState,useEffect,useRef,useMemo,useCallback} from "react"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { beachPageUrl } from "./lib/slug-resolver.js"
 import { chasseMapCtaSummary, datedObservationView, isSatelliteFresh12h, isSatelliteStale36h, lcDetailFreshnessLabel, lcLastObservationLabel, lcOfferCtaCopy, satelliteAgeHours } from "./lib/format-freshness.mjs"
+import { lowConfidenceAlertLabel, lowConfidenceAlertText } from "./lib/forecast-alert-honesty.mjs"
 import { derivePremiumStatus } from "./lib/premium-status.mjs"
 import { resolveBeachPhoto } from "./lib/beach-photo.js"
 
@@ -888,18 +889,22 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
                 )
                 const dv=vof(d.status), far=d.type==="horizon"
                 const conf=d.confidence!=null?Math.round(d.confidence):null
+                /* Alerte à confiance < 40 : la justesse mesurée y est 0 %. On ne
+                   supprime pas l'alerte, on la DIT incertaine (« à vérifier »). */
+                const unc=lowConfidenceAlertLabel(d.status,d.confidence,lang)
                 if(isPremium) return (
                   /* PREMIUM : jour débloqué — statut réel coloré, plus de cadenas */
-                  <div key={i} className={`lc-fc-cell s-${dv.st} now${far?" far":""}`}>
+                  <div key={i} className={`lc-fc-cell s-${dv.st} now${far?" far":""}`} title={unc||undefined}>
                     <span className="lc-fc-day">{fcLetter(d,lang)}</span>
                     <span className="lc-fc-dot">{conf!=null?conf:"•"}</span>
+                    {unc&&<span className="lc-fc-unc" aria-hidden="true">?</span>}
                   </div>
                 )
                 return (
-                  <div key={i} className={`lc-fc-cell teaser s-${dv.st}${far?" far":""}`}>
+                  <div key={i} className={`lc-fc-cell teaser s-${dv.st}${far?" far":""}`} title={unc||undefined}>
                     <span className="lc-fc-day">{fcLetter(d,lang)}</span>
                     <span className="lc-fc-dot" aria-hidden="true"><Svg html={SVG_DOT} /></span>
-                    {conf!=null&&<span className="lc-fc-conf">{conf}%</span>}
+                    {conf!=null&&<span className="lc-fc-conf">{conf}%{unc?" ?":""}</span>}
                   </div>
                 )
               })}
@@ -911,6 +916,9 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
               if(off) return null
               return <div className="lc-fc-legend">{_t({fr:"Le chiffre = notre confiance (%) dans l'estimation du jour. Au-delà de J+3, on lit la tendance.",en:"The number = our confidence (%) in that day's estimate. Beyond D+3, we read the trend.",es:"El número = nuestra confianza (%) en la estimación del día. Más allá de D+3, leemos la tendencia."})}</div>
             })()}
+            {fc7.some(d=>d&&lowConfidenceAlertLabel(d.status,d.confidence))&&(
+              <div className="lc-fc-legend lc-fc-uncertain" role="note">⚠ {lowConfidenceAlertText(lang)}</div>
+            )}
             <div className={"lc-fc-line"+(isPremium||fcTrendKey==="allclean"?" ok":fcTrendKey==="worsen"?" warn":fcTrendKey==="improve"?" hope":"")}>{
               isPremium ? _t({fr:"7 jours débloqués. Si ça bascule avant, on te prévient le matin même.",en:"7 days unlocked. If it turns sooner, we warn you that morning.",es:"7 días desbloqueados. Si cambia antes, te avisamos esa mañana."})
               : fcTrendKey==="allclean" ? _t({fr:"Propre toute la semaine — Le Veilleur veille pour toi.",en:"Clean all week — The Watcher watches for you.",es:"Limpia toda la semana — El Vigía vela por ti."})
@@ -2588,7 +2596,9 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-fc-cell.teaser.far{opacity:1}
 .lc-fc-cell.teaser .lc-fc-dot{font-size:11px;opacity:.78}
 .lc-fc-conf{font:800 8px/1 "Comic Neue",system-ui,sans-serif;opacity:.72}
+.lc-fc-unc{font:800 9px/1 "Comic Neue",system-ui,sans-serif;color:#b5341a}
 .lc-fc-legend{font:700 9.5px/1.3 "Bricolage Grotesque",system-ui,sans-serif;color:var(--ink);opacity:.62;margin-top:7px;text-align:center}
+.lc-fc-uncertain{color:#b5341a;opacity:1;font-weight:800}
 .lc-fc-line{font:800 11px/1.3 "Comic Neue",system-ui,sans-serif;color:var(--ink);margin-top:9px;text-align:center;
   background:#fff;border:2.5px solid var(--ink);border-radius:9px;padding:8px 9px;box-shadow:2px 2px 0 var(--ink)}
 .lc-fc-line.ok{background:#dff6e8}
