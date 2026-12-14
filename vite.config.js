@@ -9,6 +9,7 @@ import { conditionPages } from './src/lib/conditions-filters.js'
 const _require = createRequire(import.meta.url)
 const { evaluateConditionsFreshness, suspendConditionTitle } = _require('./scripts/lib/conditions-freshness.cjs')
 const { renderCleanBeachIndex } = _require('./scripts/lib/seo-clean-beach-index.cjs')
+const { stripHomeFaqSchema } = _require('./scripts/lib/home-faq-schema.cjs')
 // SLA opérationnel : source unique scripts/lib/satellite-freshness.cjs (jamais recopié côté navigateur).
 const { OPERATIONAL_SLA_MINUTES } = _require('./scripts/lib/satellite-freshness.cjs')
 
@@ -528,7 +529,11 @@ export default defineConfig({
           // conditions) appends its own page-specific noscript. Leaving the root version
           // duplicates content AND, on the GP build, ships hardcoded MQ beach links that
           // 404 on guadeloupe — exactly the phantom-href bug surfaced by seo-link-graph.
-          const htmlSubpage = html.replace(/<noscript>\s*<h1>[\s\S]*?<\/noscript>/, '')
+          // Même logique pour la FAQPage de la home : ses Q/R ne sont visibles que sur
+          // la home (noscript ci-dessus retiré). Héritée, elle annonçait sur chaque
+          // sous-page une FAQ absente de la page (schema invalide) et faisait doublon
+          // avec la FAQPage propre à la page (30 pages MQ/GP mesurées avec 2 FAQPage).
+          const htmlSubpage = stripHomeFaqSchema(html.replace(/<noscript>\s*<h1>[\s\S]*?<\/noscript>/, ''))
             // Perf cold-start : retire les 4 preloads de données du PREMIER ÉCRAN des sous-pages.
             // Une landing SEO /plages/<plage>/ (entrée Google) n'a PAS besoin de sargassum.json /
             // beaches-list / images AVANT que la carte ne monte — ces preloads partaient en
