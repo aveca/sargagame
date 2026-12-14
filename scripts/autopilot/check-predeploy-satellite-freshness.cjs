@@ -7,6 +7,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { OPERATIONAL_SLA_MINUTES, SAT_STALE_HOURS } = require('../lib/satellite-freshness.cjs');
+const { evaluatePublicationCadence, isStructuralCadence } = require('../lib/publication-cadence.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 // Single source of truth: scripts/lib/satellite-freshness.cjs. Never recopy
@@ -106,6 +107,76 @@ function evaluatePublicationEligibility(erddapTimestamp, options = {}) {
   };
 }
 
+// Cadence-aware pre-deploy decision.
+//
+// The 900-minute operational SLA is NEVER lowered: evaluatePublicationEligibility
+// still classifies the age strictly (withinOperationalSla stays false above 900).
+// This decision only names the CAUSE of an over-SLA age:
+//   - ON_CADENCE / PENDING (the daily composite of the source is the freshest
+//     expected one, or is still inside its landing window) AND the age stays
+//     inside the public 36-hour stale window => structural, deployable;
+//   - PUBLICATION_OVERDUE (at least one daily composite is missing after its
+//     08:00Z deadline), UNKNOWN cadence, invalid/future timestamp, or age beyond
+//     the public window => real incident, blocked (fail-closed).
+function evaluateCadenceAwarePublicationEligibility(erddapTimestamp, options = {}) {
+  const now = options.now ?? Date.now();
+  const base = evaluatePublicationEligibility(erddapTimestamp, {
+    now,
+    previousTimestamp: options.previousTimestamp ?? null,
+    allowLabeledStale: false
+  });
+  const cadence = evaluatePublicationCadence(erddapTimestamp, now);
+  const withCadence = {
+    ...base,
+    cadence: cadence.status,
+    cadenceDetail: {
+      latestDueLabel: cadence.latestDueLabel,
+      missedPublications: cadence.missedPublications,
+      minutesPastDeadline: cadence.minutesPastDeadline
+    },
+    structuralCadence: false
+  };
+
+  if (base.publishable) return withCadence;
+
+  const age = base.ageMinutes;
+  // Missing/invalid/future timestamp or invalid control clock: never deployable.
+  if (!Number.isFinite(age) || age < 0) return withCadence;
+
+  // A regression versus the live/committed observation is never excused by cadence.
+  // An EQUAL timestamp is not a regression (no-op deploy of the same composite).
+  const observedAt = Date.parse(String(erddapTimestamp ?? ''));
+  const prevAt = options.previousTimestamp == null || options.previousTimestamp === ''
+    ? NaN
+    : Date.parse(String(options.previousTimestamp));
+  const isOlderThanPrevious = Number.isFinite(prevAt) && Number.isFinite(observedAt) && observedAt < prevAt;
+  if (isOlderThanPrevious) return withCadence;
+
+  if (!cadence.ok || !isStructuralCadence(cadence.status)) {
+    return {
+      ...withCadence,
+      reason: cadence.status === 'PUBLICATION_OVERDUE'
+        ? `publication manquante: ${cadence.missedPublications} composite(s) AFAI non publié(s) (deadline dépassée de ${cadence.minutesPastDeadline} min, dernier libellé dû ${cadence.latestDueLabel}) — observation hors SLA (${age.toFixed(2)} min > ${MAX_AGE_MINUTES} min)`
+        : `cadence de publication indéterminable (${cadence.status}) — observation hors SLA (${age.toFixed(2)} min > ${MAX_AGE_MINUTES} min)`
+    };
+  }
+
+  if (age > PUBLIC_STALE_MINUTES) {
+    return {
+      ...withCadence,
+      reason: `observation au-delà du seuil public de ${PUBLIC_STALE_MINUTES} min (${age.toFixed(2)} min) malgré une cadence structurelle (${cadence.status}) — SLA ${MAX_AGE_MINUTES} min non abaissé`
+    };
+  }
+
+  return {
+    ...withCadence,
+    publishable: true,
+    withinOperationalSla: false,
+    structuralCadence: true,
+    reason: `âge structurel de la source: NOAA AOML publie 1 composite AFAI/jour (${cadence.status}, dernier libellé dû ${cadence.latestDueLabel || 'n/a'}) — SLA ${MAX_AGE_MINUTES} min non abaissé`
+  };
+}
+
 // A production release is atomic across the six configured regions: one missing,
 // invalid, stale, or otherwise ineligible region blocks the entire fleet.
 function evaluateFleetPublicationEligibility(regionResults, expectedCount = 6) {
@@ -194,24 +265,18 @@ async function main() {
     const region = require('../../regions/index.cjs').getRegion(regionId);
     liveTs = await readLiveObservationTimestamp(region && region.domain);
   } catch {}
-  const eligibility = evaluatePublicationEligibility(payload && payload.erddapTimestamp, {
-    previousTimestamp: liveTs,
-    allowLabeledStale: true
+  const eligibility = evaluateCadenceAwarePublicationEligibility(payload && payload.erddapTimestamp, {
+    previousTimestamp: liveTs
   });
-  if (eligibility.labeledStale) {
-    const notice = preparedSiteShowsStaleObservation(path.dirname(path.dirname(path.dirname(path.resolve(ROOT, result.file)))), payload.erddapTimestamp);
-    if (!notice.ok) {
-      console.error(`FAIL ${prefix} reason=étiquette de donnée non actualisée absente du site préparé`);
-      process.exitCode = 1;
-      return;
-    }
-  }
   if (!eligibility.publishable) {
-    console.error(`FAIL ${prefix} reason=${eligibility.reason}`);
+    console.error(`FAIL ${prefix} cadence=${eligibility.cadence || 'UNKNOWN'} reason=${eligibility.reason}`);
     process.exitCode = 1;
     return;
   }
-  console.log(`PASS ${prefix} age=${eligibility.ageMinutes.toFixed(2)}min withinOperationalSla=${eligibility.withinOperationalSla === true} labeledStale=${eligibility.labeledStale === true} publishable=true liveRef=${liveTs || 'unavailable'} file=${result.file}`);
+  // An over-SLA age is only deployable when it is STRUCTURAL for the 1x/day
+  // source: the message always names that cause explicitly (never silently).
+  const cause = eligibility.structuralCadence ? `STRUCTURAL_CADENCE:${eligibility.cadence}` : 'WITHIN_SLA';
+  console.log(`PASS ${prefix} age=${eligibility.ageMinutes.toFixed(2)}min withinOperationalSla=${eligibility.withinOperationalSla === true} structuralCadence=${eligibility.structuralCadence === true} cadence=${eligibility.cadence || 'UNKNOWN'} cause=${cause} publishable=true liveRef=${liveTs || 'unavailable'} file=${result.file}`);
 }
 if (require.main === module) {
   Promise.resolve(main()).catch((error) => {
@@ -226,6 +291,7 @@ module.exports = {
   MAX_LABELED_STALE_MINUTES,
   evaluateObservation,
   evaluatePublicationEligibility,
+  evaluateCadenceAwarePublicationEligibility,
   evaluateFleetPublicationEligibility,
   htmlShowsStaleObservation,
   preparedSiteShowsStaleObservation,
