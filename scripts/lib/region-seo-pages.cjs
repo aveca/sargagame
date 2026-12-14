@@ -844,11 +844,24 @@ function emitLangPages(ctx) {
     if (resorts.length) items.push(['hotels', `${prefix}/${hotelsSlug}/`, lang === 'es' ? 'Para hoteles' : 'For hotels'])
     // press (kit média / E-E-A-T) : sinon orpheline = liée seulement par le sitemap.
     if (content.press && content.press.slug) items.push(['press', `${prefix}/${content.press.slug}/`, lang === 'es' ? 'Prensa y medios' : 'Press & media'])
-    // La page santé est générée séparément après ce générateur. Sans ce lien,
-    // elle n'est découverte que par le sitemap malgré une demande organique réelle.
-    if (region.id === 'rivieramaya' && lang === 'es') {
-      items.push(['health', `${prefix}/sargazo-salud-riesgos/`, '¿A qué huele el sargazo y es peligroso?'])
+    // La page santé est générée séparément après ce générateur, en langue
+    // PRIMAIRE seulement (health-page.cjs). Sans ce lien, elle n'est découverte
+    // que par le sitemap malgré une demande organique réelle.
+    if (lang === primary) {
+      // Ancre verrouillée par tests/unit/riviera-maya-health-page-internal-link.test.cjs
+      // (question honnête, pas de promesse) : ne pas la réécrire sans le test.
+      items.push(['health', `/${lang === 'es' ? 'sargazo-salud-riesgos' : 'sargassum-health-risks'}/`, lang === 'es' ? '¿A qué huele el sargazo y es peligroso?' : 'Is sargassum dangerous? Health risks'])
     }
+    // Hubs de cluster (annuaire plages, annuaire hôtels, semáforo) : ce sont des
+    // pages INDEX du sitemap ; sans lien entrant elles ne sont découvrables que
+    // par le sitemap (audit maillage interne 2026-12-14).
+    items.push(['beaches', `${prefix}/${t.beachesDir}/`, t.allBeaches])
+    if (resorts.length) items.push(['resorts', `${prefix}/${t.resortsDir}/`, lang === 'es' ? 'Todos los hoteles' : 'All resorts'])
+    if (slugIndex[lang].semaforo) items.push(['semaforo', `${prefix}/${slugIndex[lang].semaforo}/`, lang === 'es' ? 'Semáforo del sargazo' : 'Sargassum traffic light'])
+    // Pages partagées déployées avec la région (about/for-hotels) : liées seulement
+    // si réellement présentes dans ce build (aucun 404 inventé).
+    if (fs.existsSync(path.join(distDir, 'about', 'index.html'))) items.push(['about', '/about/', lang === 'es' ? 'Acerca de' : 'About'])
+    if (fs.existsSync(path.join(distDir, 'for-hotels', 'index.html'))) items.push(['forhotels', '/for-hotels/', lang === 'es' ? 'Para hoteles' : 'For hotels'])
     // Cluster hub↔spoke : les pages éditoriales programmatiques (content.extraPages)
     // sont liées depuis chaque hub ET entre elles → aucune orpheline, autorité
     // concentrée sur le cluster. Filtre par langue (slug propre à la langue).
@@ -878,7 +891,7 @@ function emitLangPages(ctx) {
     beachesDir: slugIndex[lang].beachesDir,
     now,
   })
-  const beachIndexNoscript = `<article><h1>${esc(beachIndexH1)}</h1><p><em>${esc(t.updated(today))}</em></p><p><em>${esc(formatSatelliteObservationLabel(data, lang, now))}</em></p><p>${esc(beachIndexIntro)}</p><ul>${beachIndexItems}</ul>${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
+  const beachIndexNoscript = `<article><h1>${esc(beachIndexH1)}</h1><p><em>${esc(t.updated(today))}</em></p><p><em>${esc(formatSatelliteObservationLabel(data, lang, now))}</em></p><p>${esc(beachIndexIntro)}</p><ul>${beachIndexItems}</ul>${hubLinks('beaches')}${networkFooter(region, t, lang)}</article>`
   const beachIndexAlternates = useLangs.map(l => ({
     lang: l,
     href: `https://${domain}${slugIndex[l].prefix}/${slugIndex[l].beachesDir}/`,
@@ -1032,7 +1045,7 @@ ${hubLinks('season')}${networkFooter(region, t, lang)}</article>`,
       desc: semDesc,
       noscript: '<article><h1>' + esc(semH1) + '</h1><p class="sg-observation sg-observation--' + observationFreshness.state + '">' + esc(observationLabel) + '</p>' +
         '<p>' + esc(semIntro) + '</p>' + semRowsHtml +
-        hubLinks(null) + networkFooter(region, t, lang) + '</article>',
+        hubLinks('semaforo') + networkFooter(region, t, lang) + '</article>',
     })
   }
 
