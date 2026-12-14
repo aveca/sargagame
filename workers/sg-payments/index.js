@@ -1901,7 +1901,7 @@ async function handleMollie(request, env) {
         redirectUrl: `https://${host}/api/mollie-return?ref=${returnRef}`,
         webhookUrl: `https://${host}/api/mollie-webhook`,
         metadata,
-        locale: "fr_FR"
+        locale: checkoutLocaleForHost(host)
       };
       if (recurring) {
         // Mandat obligatoire : premier paiement sur le client Mollie. Le
