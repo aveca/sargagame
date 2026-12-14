@@ -256,11 +256,15 @@ const HH_CSS = `
   font-size:10px;font-weight:900;padding:3px 7px;border-radius:8px;
   letter-spacing:.04em;text-transform:uppercase;box-shadow:2px 2px 0 rgba(0,0,0,.2)
 }
-.hh-rail-card .chip.clean{background:#22C55E;color:#fff}
-.hh-rail-card .chip.moderate{background:#B87A00;color:#fff}
-.hh-rail-card .chip.avoid{background:#E8522A;color:#fff}
+/* Contraste AA (mesuré Chromium 390x844, 2026-12-14) : blanc sur ces trois
+   fonds tombait à 2.28 (vert) / 3.61 (ocre) / 3.70 (orange) ; l'encre garde les
+   couleurs de statut intactes et passe 8.53 / 5.39 / 5.25. Le teal clair
+   #1EC8B0 en texte plafonnait à 2.11 sur blanc → teal encre #00786C (5.45). */
+.hh-rail-card .chip.clean{background:#22C55E;color:${INK}}
+.hh-rail-card .chip.moderate{background:#B87A00;color:${INK}}
+.hh-rail-card .chip.avoid{background:#E8522A;color:${INK}}
 .hh-rail-card .meta{font-size:10px;color:${INK};display:flex;gap:8px;margin-top:6px}
-.hh-rail-card .meta b{color:#1EC8B0}
+.hh-rail-card .meta b{color:#00786C}
 
 /* Desktop : rangées en grille (le panneau destination reste compact, piloté par son contenu). */
 @media (min-width: 768px){
