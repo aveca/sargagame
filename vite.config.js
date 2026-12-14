@@ -837,6 +837,16 @@ export default defineConfig({
           const GP_ONLY = new Set(_crossDomainDrops.GP_ONLY)
           const rewriteCrossIsland = (html, isMQ) => _require('./scripts/lib/cross-island-links.cjs')
             .rewriteCrossIslandLinks(html, { isMQ, mqBeachSlugs: mqSlugs, gpBeachSlugs: gpSlugs, mqOnlyPages: MQ_ONLY, gpOnlyPages: GP_ONLY })
+          // ── Rail éditorial par île : grappes déclarées UNE fois dans
+          // scripts/lib/editorial-rail.cjs, rail injecté sur chaque membre
+          // (jamais vers soi-même, MQ et GP séparés). L'ancre réutilise le H1
+          // rédigé de la page quand il existe.
+          const _rail = _require('./scripts/lib/editorial-rail.cjs')
+          const railFor = (island, p) => _rail.railFor(island, p, x => {
+            const h1 = ((editorialContent[x] || '').match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1]
+            return h1 ? h1.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').split(' — ')[0].trim() : x
+          })
+          const injectRail = _rail.injectRail
           // datePublished honnête par slug (date git du 1er commit) — remplace la
           // constante '2026-03-01' antidatée (les clusters de juin n'existaient pas
           // en mars). dateModified reste = build. Défaut conservateur 2026-04-01
@@ -908,7 +918,7 @@ export default defineConfig({
             }
             // MQ variant: rewrite GP-only beach refs to absolute partner URLs
             const mqPageHtml = rewriteCrossIsland(pageHtml, true)
-            writeFileSync(resolve(dir, 'index.html'), mqPageHtml)
+            writeFileSync(resolve(dir, 'index.html'), injectRail(mqPageHtml, railFor('mq', p)))
             
             // Skip mirroring to GP if this is an MQ-only page
             if (MQ_ONLY.has(p) || (enPath && MQ_ONLY.has(enPath))) continue
@@ -989,7 +999,7 @@ export default defineConfig({
               .replace(/\u0000MQ_AND_GP\u0000/g, 'Martinique and Guadeloupe')
             const gpMirrorEditorialDir = resolve(outDir, '_gp', p)
             mkdirSync(gpMirrorEditorialDir, { recursive: true })
-            writeFileSync(resolve(gpMirrorEditorialDir, 'index.html'), gpPageHtml)
+            writeFileSync(resolve(gpMirrorEditorialDir, 'index.html'), injectRail(gpPageHtml, railFor('gp', p)))
           }
           // Page EN : app en anglais (pathname /en/ → getLang() = 'en'), SEO EN, script depuis racine
           const enDir = resolve(outDir, 'en')
@@ -1077,6 +1087,20 @@ export default defineConfig({
           }
           console.log(`   → ${enPages.length} pages EN supplémentaires générées`)
 
+          // Maillage du hub EN : /en/ ne listait aucune de ses sous-pages.
+          // Le hub ET chaque sous-page listent leurs sœurs (source unique :
+          // scripts/lib/editorial-rail.cjs). Les pages servies sur une seule
+          // île (MQ_ONLY/GP_ONLY) sont exclues du hub PARTAGÉ : elles sont
+          // maillées depuis le rail éditorial de leur propre île.
+          {
+            const enFiles = [{ path: null, file: resolve(enDir, 'index.html') }]
+              .concat(enPages.map(ep => ({ path: ep.path, file: resolve(outDir, ep.path, 'index.html') })))
+            for (const { path: self, file } of enFiles) {
+              const nav = _rail.languageHubNav('en', self, x => !MQ_ONLY.has(x) && !GP_ONLY.has(x))
+              writeFileSync(file, _rail.injectBeforeBodyEnd(readFileSync(file, 'utf-8'), nav))
+            }
+          }
+
           // Page ES : app en español (pathname /es/ → getLang() = 'es'), SEO ES, script depuis racine
           const esDir = resolve(outDir, 'es')
           mkdirSync(esDir, { recursive: true })
@@ -1121,6 +1145,17 @@ export default defineConfig({
             writeFileSync(resolve(epDir, 'index.html'), epHtml.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, esJsonLd))
           }
           console.log(`   → ${esPages.length} pages ES supplémentaires générées`)
+
+          // Maillage du hub ES : même contrat que /en/ (sommaire statique
+          // hub ↔ sous-pages, jamais de lien vers soi-même). /investigacion/
+          // est la page ES de recherche : rattachée à son hub de langue.
+          {
+            const esFiles = [{ path: null, file: resolve(esDir, 'index.html') }]
+              .concat(esPages.map(ep => ({ path: ep.path, file: resolve(outDir, ep.path, 'index.html') })))
+            for (const { path: self, file } of esFiles) {
+              writeFileSync(file, _rail.injectBeforeBodyEnd(readFileSync(file, 'utf-8'), _rail.languageHubNav('es', self)))
+            }
+          }
 
           // ── Page Fiabilité /fiabilite/ — méthode + précision backtest réelle +
           //    fraîcheur. dist/fiabilite/ (canonical MQ) + dist/_gp/fiabilite/
@@ -2483,7 +2518,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
                     }).join('')
                   : `<li style="padding:10px 0;color:#686868">${page.fallback}</li>`
                 const pageResultsHeading = isConditionsFresh ? `Plages correspondantes (${matching.length})` : 'Sélection suspendue'
-                const pageNoscript = `<article style="max-width:720px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif"><nav style="font-size:13px;color:#686868;margin-bottom:12px"><a href="/" style="color:#686868">Accueil</a> \u203a <a href="/plages/" style="color:#686868">Plages</a> \u203a Conditions</nav><h1 style="font-size:26px;margin-bottom:8px">${pageH1}</h1><p style="color:#444;margin-bottom:12px;font-size:15px">${pageIntro}</p><p style="color:#686868;font-size:13px;margin-bottom:20px">${conditionsFreshness.satelliteLabel}. ${conditionsFreshness.weatherLabel}. Sources\u00a0: Copernicus Sentinel-3 (sargasses) + Open-Meteo Marine (vagues, temp\u00e9rature, UV).</p><h2 style="font-size:18px;margin:24px 0 12px">${pageResultsHeading}</h2><ul style="list-style:none;padding:0;margin:0">${beachListHtml}</ul><nav style="margin-top:32px;padding-top:16px;border-top:1px solid #eee;font-size:14px"><a href="/conditions/baignade-ideale/" style="color:#E8A800;font-weight:600;margin-right:16px">Baignade id\u00e9ale</a><a href="/conditions/mer-calme/" style="color:#E8A800;font-weight:600;margin-right:16px">Mer calme</a><a href="/conditions/mer-agitee/" style="color:#E8A800;font-weight:600;margin-right:16px">Mer agit\u00e9e</a><a href="/conditions/uv-fort/" style="color:#E8A800;font-weight:600;margin-right:16px">UV fort</a><a href="/carte-sargasses/" style="color:#E8A800;font-weight:600">Carte</a></nav></article>`
+                const pageNoscript = `<article style="max-width:720px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif"><nav style="font-size:13px;color:#686868;margin-bottom:12px"><a href="/" style="color:#686868">Accueil</a> \u203a <a href="/plages/" style="color:#686868">Plages</a> \u203a <a href="/conditions/" style="color:#686868">Conditions</a></nav><h1 style="font-size:26px;margin-bottom:8px">${pageH1}</h1><p style="color:#444;margin-bottom:12px;font-size:15px">${pageIntro}</p><p style="color:#686868;font-size:13px;margin-bottom:20px">${conditionsFreshness.satelliteLabel}. ${conditionsFreshness.weatherLabel}. Sources\u00a0: Copernicus Sentinel-3 (sargasses) + Open-Meteo Marine (vagues, temp\u00e9rature, UV).</p><h2 style="font-size:18px;margin:24px 0 12px">${pageResultsHeading}</h2><ul style="list-style:none;padding:0;margin:0">${beachListHtml}</ul><nav style="margin-top:32px;padding-top:16px;border-top:1px solid #eee;font-size:14px"><a href="/conditions/baignade-ideale/" style="color:#E8A800;font-weight:600;margin-right:16px">Baignade id\u00e9ale</a><a href="/conditions/mer-calme/" style="color:#E8A800;font-weight:600;margin-right:16px">Mer calme</a><a href="/conditions/mer-agitee/" style="color:#E8A800;font-weight:600;margin-right:16px">Mer agit\u00e9e</a><a href="/conditions/uv-fort/" style="color:#E8A800;font-weight:600;margin-right:16px">UV fort</a><a href="/carte-sargasses/" style="color:#E8A800;font-weight:600">Carte</a></nav></article>`
                 const pageSchema = JSON.stringify({"@context":"https://schema.org","@type":"CollectionPage","name":pageTitle,"description":pageDesc,"url":pageUrl,"isPartOf":{"@type":"WebApplication","name":`Sargasses ${island}`,"url":`https://${domain}/`},"dateModified":today})
                 const breadcrumbCond = JSON.stringify({"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":`https://${domain}/`},{"@type":"ListItem","position":2,"name":"Plages","item":`https://${domain}/plages/`},{"@type":"ListItem","position":3,"name":"Conditions","item":`https://${domain}/conditions/`},{"@type":"ListItem","position":4,"name":pageH1,"item":pageUrl}]})
                 const condDir = resolve(outDir, 'conditions', page.slug)
