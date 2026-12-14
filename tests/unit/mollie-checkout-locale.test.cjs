@@ -41,6 +41,14 @@ const PAYLOAD = {
   email: 'voyageur@example.com'
 }
 
+// Abonnement B2C annuel : plan sans intervalle B2B => aucun client Mollie a
+// preparer, un seul POST v2/payments (meme endpoint que create_payment).
+const SUB_PAYLOAD = {
+  action: 'create_subscription',
+  plan: 'annual',
+  email: 'voyageur@example.com'
+}
+
 function installMollieFetch(created) {
   return installFetch(({ url, method, body }) => {
     if (url === 'https://api.mollie.com/v2/payments' && method === 'POST') {
@@ -68,6 +76,19 @@ function ctxStub() {
 }
 
 async function createPayment(worker, host, payload = PAYLOAD) {
+  const created = []
+  const fetchStub = installMollieFetch(created)
+  try {
+    const { env } = createEnv()
+    const res = await worker.fetch(mkRequest(host, payload), env, ctxStub())
+    const json = await res.clone().json().catch(() => null)
+    return { status: res.status, json, created }
+  } finally {
+    fetchStub.restore()
+  }
+}
+
+async function createSubscription(worker, host, payload = SUB_PAYLOAD) {
   const created = []
   const fetchStub = installMollieFetch(created)
   try {
@@ -123,6 +144,42 @@ async function main() {
     eq(p.metadata, { email: 'voyageur@example.com', pass: 'p30', days: 30 }, 'metadata inchangee')
     check(/^https:\/\/sargassummiami\.com\/api\/mollie-return\?ref=/.test(p.redirectUrl), 'redirectUrl inchangee (host + ref serveur)')
     eq(p.webhookUrl, 'https://sargassummiami.com/api/mollie-webhook', 'webhookUrl inchangee')
+  }
+
+  // ── create_subscription : MEME derivation que create_payment ──────────────
+  // Residuel du correctif #1784 : `create_subscription` gardait
+  // `locale: "fr_FR"` en dur => un abonnement achete a Miami ou Cancun
+  // s'affichait en francais. Le contrat verifie ici est identique.
+  for (const [host, expected] of CASES) {
+    const out = await createSubscription(worker, host)
+    eq(out.status, 200, `${host} : abonnement cree`)
+    eq(out.created.length, 1, `${host} : un seul appel Mollie (abonnement)`)
+    eq(out.created[0].locale, expected, `${host} : locale abonnement ${expected}`)
+  }
+
+  // Host inconnu : meme defaut que create_payment, fr_FR.
+  {
+    const out = await createSubscription(worker, 'evil.example.com')
+    eq(out.status, 200, 'abonnement host inconnu : abonnement cree')
+    eq(out.created[0].locale, 'fr_FR', 'abonnement host inconnu : locale par defaut fr_FR')
+  }
+
+  // La locale cliente reste IGNOREE pour un abonnement aussi.
+  {
+    const out = await createSubscription(worker, 'sargassumcancun.com', { ...SUB_PAYLOAD, locale: 'de_DE' })
+    eq(out.created[0].locale, 'es_ES', 'abonnement : locale cliente de_DE ignoree (host Cancun => es_ES)')
+  }
+
+  // Rien d'autre ne change dans la charge Mollie de l'abonnement.
+  {
+    const out = await createSubscription(worker, 'sargassummiami.com')
+    const p = out.created[0]
+    eq(p.amount, { value: '49.00', currency: 'EUR' }, 'abonnement : montant et devise inchanges')
+    eq(p.description, 'Sargasses annual', 'abonnement : description inchangee')
+    eq(p.metadata, { email: 'voyageur@example.com', plan: 'annual', pass: 'annual' }, 'abonnement : metadata inchangee')
+    check(/^https:\/\/sargassummiami\.com\/api\/mollie-return\?ref=/.test(p.redirectUrl), 'abonnement : redirectUrl inchangee (host + ref serveur)')
+    eq(p.webhookUrl, 'https://sargassummiami.com/api/mollie-webhook', 'abonnement : webhookUrl inchangee')
+    check(!('customerId' in p), 'abonnement : aucun champ recurrent ajoute pour un plan non recurrent')
   }
 
   // public/api/mollie.php : meme derivation cote PHP, source-level (le handler
