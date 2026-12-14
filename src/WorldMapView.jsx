@@ -15,6 +15,7 @@ import { worldMapFreshness } from "./lib/world-map-freshness.mjs"
 import { datedObservationView, formatObservationTimestamp } from "./lib/format-freshness.mjs"
 import { afaiGridDisplayState } from "./lib/afai-grid-dated.mjs"
 import { summarizeBeachStatuses } from "./lib/map-day-summary.mjs"
+import { lowConfidenceAlertLabel, lowConfidenceAlertText } from "./lib/forecast-alert-honesty.mjs"
 import "./WorldMapView.css"
 
 // Hub prévision premium « Ma semaine » — lazy (hors budget eager) ; ouvert au tap sur l'encart digest.
@@ -2460,8 +2461,11 @@ export default function WorldMapView({
                   const tier=cf==null?null:(d>=4?"low":cf>=55?"high":cf>=38?"med":"low")
                   const lbl=ti(lang,DAY_LBL[d])
                   const stLbl=ti(lang,STATUS_LBL[st]||["—","—","—"])
+                  /* Alerte à confiance < 40 (justesse mesurée 0 %) : dite incertaine,
+                     jamais supprimée, seuils de statut inchangés. */
+                  const unc=lowConfidenceAlertLabel(st,cf,lang)
                   return(
-                    <div key={d} role="img" aria-label={`${lbl} · ${stLbl}${tier==="low"?" · "+_t(lang,"indicatif","indicative","indicativo"):""}`}
+                    <div key={d} role="img" aria-label={`${lbl} · ${stLbl}${tier==="low"?" · "+_t(lang,"indicatif","indicative","indicativo"):""}${unc?" · "+unc:""}`}
                       style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,width:17,position:"relative"}}>
                       {isHit&&<svg aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#FFC72C" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{position:"absolute",top:-8}}><path d="M5 21V4"/><path d="M5 4.5h11.5l-2.2 4 2.2 4H5"/></svg>}
                       <span style={{font:"800 7px/1 'Bricolage Grotesque',system-ui,sans-serif",color:"#6b6478",marginTop:isHit?3:0}}>{lbl}</span>
@@ -2483,6 +2487,9 @@ export default function WorldMapView({
                     style={{font:"800 12px/1 'Bricolage Grotesque',system-ui,sans-serif",color:selected.drift==="up"?"#E8522A":"#22C55E",marginLeft:2,marginTop:8}}>{selected.drift==="up"?"↗":"↘"}</span>
                 )}
               </div>
+            )}
+            {friseOn&&selected.days&&selected.days.some((st,d)=>lowConfidenceAlertLabel(st,selected.conf?selected.conf[d]:null,lang))&&(
+              <div role="note" style={{font:"700 7.5px/1.25 'Bricolage Grotesque',system-ui,sans-serif",color:"#b5341a",marginTop:4,maxWidth:170}}>⚠ {lowConfidenceAlertText(lang)}</div>
             )}
             {friseOn&&<div style={{font:"700 7.5px/1.25 'Bricolage Grotesque',system-ui,sans-serif",color:"#6b6478",marginTop:5,maxWidth:160,whiteSpace:"normal"}}>{_t(lang,"Confiance forte J0-J2, tendance au-delà — 76 à 79 % de justesse selon la saison.","Strong confidence days 0-2, trend after — 76-79% accuracy by season.","Confianza alta días 0-2, tendencia después — 76-79 % de acierto según temporada.")}</div>}
             {/* Décodeur des pastilles de confiance sous la frise — même grammaire que le hub La Vigie
