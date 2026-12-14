@@ -280,8 +280,12 @@ async function main() {
     t(LIVE_PRICES[pass][cur] === cents, `A7 ${pass} ${cur} : la grille du test equals bien la grille live`)
   }
 
-  // A8 � email obligatoire (sinon : argent payé sans accès livrable).
-  for (const email of [undefined, '', 'pas-un-email']) {
+  // A8 - email OPTIONNEL depuis la décision fondateur 2026-12-15 (« ne mets
+  // pas d'email en inbound, juste le paiement, on les contacte après ») :
+  // absent ou vide n'empêche PLUS la création ; l'email est demandé APRÈS
+  // paiement sur la page de retour, où le grant est créé. Un email FOURNI
+  // mais invalide reste refusé (jamais de metadata.email douteuse).
+  for (const email of [undefined, '']) {
     const state = {}
     const b = buildBackend(state)
     const { env } = createEnv()
@@ -289,9 +293,21 @@ async function main() {
       action: 'create_payment', pass: 'p30', cents: 1499, cur: 'EUR', email
     })
     b.backend.restore()
-    eq(out.status, 400, `A8 email ${JSON.stringify(email)} : refus 400`)
-    eq(out.json && out.json.reason, 'invalid_email', `A8 email ${JSON.stringify(email)} : reason invalid_email`)
-    eq(state.created.length, 0, `A8 email ${JSON.stringify(email)} : AUCUN paiement Mollie créé`)
+    eq(out.status, 200, `A8 email ${JSON.stringify(email)} : création acceptée (email demandé après paiement)`)
+    eq(state.created.length, 1, `A8 email ${JSON.stringify(email)} : UN paiement Mollie créé`)
+    t(!('email' in (state.created[0].metadata || {})), `A8 email ${JSON.stringify(email)} : metadata SANS email`)
+  }
+  {
+    const state = {}
+    const b = buildBackend(state)
+    const { env } = createEnv()
+    const out = await callCreate(worker, env, {
+      action: 'create_payment', pass: 'p30', cents: 1499, cur: 'EUR', email: 'pas-un-email'
+    })
+    b.backend.restore()
+    eq(out.status, 400, 'A8 email invalide FOURNI : refus 400')
+    eq(out.json && out.json.reason, 'invalid_email', 'A8 email invalide FOURNI : reason invalid_email')
+    eq(state.created.length, 0, 'A8 email invalide FOURNI : AUCUN paiement Mollie créé')
   }
 
   // A9 � Host hors flotte : l'URL du webhook reste sur la flotte.
