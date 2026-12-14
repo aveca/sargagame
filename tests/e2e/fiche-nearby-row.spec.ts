@@ -65,6 +65,45 @@ test.describe("Fiche plage · comparateur au moment de décider", () => {
     expect(await dialog.getAttribute("aria-label")).toBe(chipName)
   })
 
+  test("changer de plage via une voisine remonte la fiche en haut (le verdict reste le contexte)", async ({ page }) => {
+    await stubFreshSatellite(page)
+    await page.goto(BASE_URL + "/", { waitUntil: "load", timeout: 60000 })
+    await openFirstPinFiche(page)
+
+    // L'utilisateur a déjà scrollé dans la fiche avant de comparer les voisines.
+    await page.evaluate(() => {
+      const s = document.querySelector(".lc-detail-scroll") as HTMLElement | null
+      if (s) s.scrollTop = 600
+    })
+    const scrolled = await page.evaluate(() => Math.round((document.querySelector(".lc-detail-scroll") as HTMLElement).scrollTop))
+    expect(scrolled).toBeGreaterThan(0)
+
+    const chip = page.locator(".lc-nr-chip").first()
+    const chipName = (((await chip.getAttribute("aria-label")) || "").split("·")[0] || "").trim()
+    expect(chipName.length).toBeGreaterThan(0)
+    // clic DOM direct : on teste la navigation, pas l'auto-scroll de Playwright
+    await page.evaluate(() => { (document.querySelector(".lc-nr-chip") as HTMLElement | null)?.click() })
+    await page.waitForTimeout(800)
+
+    // Même instance de fiche réutilisée : la nouvelle plage doit repartir du haut,
+    // verdict visible (défaut mesuré avant correctif : scrollTop conservé 600+,
+    // verdict hors écran au-dessus).
+    const after = await page.evaluate(() => {
+      const s = document.querySelector(".lc-detail-scroll") as HTMLElement
+      const head = document.querySelector(".lc-detail-head") as HTMLElement | null
+      const box = head ? head.getBoundingClientRect() : null
+      return {
+        name: (document.querySelector(".lc-detail-name")?.textContent || "").trim(),
+        scrollTop: Math.round(s.scrollTop),
+        verdictTop: box ? Math.round(box.top) : null,
+      }
+    })
+    expect(after.name).toBe(chipName)
+    expect(after.scrollTop).toBe(0)
+    expect(after.verdictTop).not.toBeNull()
+    expect(after.verdictTop as number).toBeGreaterThanOrEqual(0)
+  })
+
   test("rollback ?nearbyrow=0 : la rangée disparaît, la fiche reste complète", async ({ page }) => {
     await stubFreshSatellite(page)
     await page.goto(BASE_URL + "/?nearbyrow=0", { waitUntil: "load", timeout: 60000 })
