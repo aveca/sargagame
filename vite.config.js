@@ -2107,7 +2107,10 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
                 const _fline = heroForecastLine(b)
                 const _statusFR = _statusWordFR[_lv.status] || _lv.status
                 const _scoreTxt = typeof _lv.score === 'number' ? ` · <span class="sg-stat">${_lv.score}/100</span>` : ''
-                const _liveHHMM = _heroLive.updatedAt ? (() => { try { const d = new Date(_heroLive.updatedAt); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') } catch (_) { return '' } })() : ''
+                // Heure du bandeau « LIVE · satellite » : l'OBSERVATION (erddapTimestamp), jamais
+                // updatedAt (heure de republication) ; silencieuse au-delà de 12 h. Même doctrine
+                // que la pill SPA (Sargasses_PROD.jsx:7701-7704). Verrou : tests/unit/satellite-live-label.test.cjs.
+                const _liveHHMM = (() => { try { return _require('./scripts/lib/satellite-live-label.cjs').satelliteLiveLabel(_heroLive.erddapTimestamp) } catch (_) { return '' } })()
                 const _liveTxt = _liveHHMM ? `<div class="sg-live">LIVE · satellite ${_liveHHMM} UTC</div>` : ''
                 // Un SEUL <h1> par page (BUG-2026-021) : le bandeau verdict est une
                 // légende visuelle, pas le titre du document → <p>, pas <h1>.
