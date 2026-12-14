@@ -2074,7 +2074,9 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
                 const _scoreTxt = typeof _lv.score === 'number' ? ` · <span class="sg-stat">${_lv.score}/100</span>` : ''
                 const _liveHHMM = _heroLive.updatedAt ? (() => { try { const d = new Date(_heroLive.updatedAt); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') } catch (_) { return '' } })() : ''
                 const _liveTxt = _liveHHMM ? `<div class="sg-live">LIVE · satellite ${_liveHHMM} UTC</div>` : ''
-                const _verdict = `<div class="sg-verdict"><h1>${b.name}</h1>`
+                // Un SEUL <h1> par page (BUG-2026-021) : le bandeau verdict est une
+                // légende visuelle, pas le titre du document → <p>, pas <h1>.
+                const _verdict = `<div class="sg-verdict"><p class="sg-verdict-name">${b.name}</p>`
                   + `<div class="sg-stat">Sargasses aujourd'hui : ${_statusFR}${_scoreTxt}</div>`
                   + (_fline ? `<p class="sg-line">Prévision 7 j — ${_fline}</p>` : '')
                   + _liveTxt
