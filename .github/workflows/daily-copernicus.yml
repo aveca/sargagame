@@ -45,12 +45,15 @@ jobs:
     permissions:
       contents: write
       actions: write
+      # Publication via PR (main protégée) : ouvrir/merger la PR, lire les checks.
+      pull-requests: write
+      checks: read
     outputs:
       publication_status: ${{ steps.publication_status.outputs.status }}
       gate_outcome: ${{ steps.verify.outcome }}
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
@@ -184,58 +187,49 @@ jobs:
           fi
           git commit -m "chore(data): refresh Copernicus $(date -u +'%Y-%m-%d %H:%M UTC')"
           echo "changed=true" >> "$GITHUB_OUTPUT"
-          BRANCH="${GITHUB_REF_NAME:-main}"
+          # Branche de données UNIQUE par run : main est protégée (4 checks
+          # requis), la publication passe par une PR (cf. step suivant).
+          BRANCH="data/copernicus-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           push_ok=0
-          for i in 1 2 3 4 5; do
-            git fetch origin "$BRANCH"
-            git stash --include-untracked || true
-            if ! git rebase -X theirs "origin/$BRANCH"; then
-              echo "::warning::git rebase -X theirs échoué (tentative $i/5)"
-              git rebase --abort || true
-              sleep 10
-              continue
-            fi
-            # Idempotence (exécutions concurrentes schedule/dispatch/veilleurs) :
-            # comparer l'arbre complet après rebase, pas seulement les quatre
-            # fichiers satellite : un run concurrent peut avoir les mêmes
-            # entrées satellite mais un track-record.json différent.
-            if git diff --quiet "origin/$BRANCH" HEAD --; then
-              echo "Données déjà publiées par une exécution concurrente — publication acquise."
+          for i in 1 2 3; do
+            if git push -u origin "HEAD:$BRANCH"; then
               push_ok=1
-              git stash pop || true
+              echo "git push OK vers $BRANCH (tentative $i)"
               break
             fi
-            if git push origin "HEAD:$BRANCH"; then
-              push_ok=1
-              echo "git push OK (tentative $i)"
-              break
-            fi
-            echo "::warning::git push échoué (tentative $i/5), pause 20s"
-            git stash pop || true
-            sleep 20
+            echo "::warning::git push vers $BRANCH échoué (tentative $i/3), pause 10s"
+            sleep 10
           done
           if [ "$push_ok" != "1" ]; then
-            echo "::error::git push a échoué après 5 tentatives"
+            echo "::error::git push vers la branche de données a échoué après 3 tentatives"
             exit 1
           fi
-          # NOTE (2026-10-13) : aucun dispatch explicite ici — voir data-refresh.yml
-          # (GITHUB_TOKEN => 403 systématique ; publication couverte par le cron
-          # et les triggers push du workflow de production).
-          # RÉVISÉ (2026-10-20) : le push GITHUB_TOKEN ne déclenche AUCUN workflow
-          # `push` — le step « Déclenche la chaîne CI + déploiement » (ajouté
-          # plus bas) dispatche explicitement `ci-tests.yml`, `perf-budget.yml`
-          # puis `cloudflare-production.yml`, la porte de certification exigeant
-          # `test-frontend` + `perf` verts sur le SHA exact déployé.
+          # Le push GITHUB_TOKEN ne déclenche AUCUN workflow : la PR et les 4
+          # checks requis sont produits explicitement par le step suivant.
+
+      # ── Publication via PR protégée (4 checks sur le SHA exact) ───────────
+      # Ouvre la PR, dispatche les workflows des 4 checks requis, attend, puis
+      # merge uniquement si tout est vert. Aucun dispatch production ici : le
+      # step de déploiement est conditionné à `merged == 'true'`.
+      - name: Publie via PR (checks requis sur le SHA exact, merge protégé)
+        id: publish_pr
+        if: steps.publish.outcome == 'success' && steps.publish.outputs.changed == 'true' && (steps.erddap.outcome == 'success' || steps.verify.outcome == 'failure')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          DATA_BRANCH: ${{ steps.publish.outputs.branch }}
+          EXPECTED_SHA: ${{ steps.publish.outputs.sha }}
+          CHECK_TIMEOUT_MS: '2700000'
+        run: node scripts/automation/publish-data-pr.cjs
 
       # ── Déclenchement de la chaîne CI + déploiement ────────────────────────
-      # Uniquement si la publication a réussi ET porte sur `main` : une
-      # publication sur une branche de développement ne doit jamais déclencher
-      # un déploiement de production.
+      # Uniquement si la PR a été FUSIONNÉE (merge vérifié) : une publication
+      # non fusionnée ne doit jamais déclencher un déploiement de production.
       - name: Déclenche la chaîne CI + déploiement
         id: dispatch
-        if: steps.publish.outcome == 'success' && steps.publish.outputs.changed == 'true' && steps.publish.outputs.branch == 'main' && steps.verify.outcome == 'success' && steps.erddap.outcome == 'success'
+        if: steps.publish_pr.outcome == 'success' && steps.publish_pr.outputs.merged == 'true' && steps.verify.outcome == 'success' && steps.erddap.outcome == 'success'
         env:
           # `GITHUB_TOKEN` n'est PAS une variable d'environnement par défaut
           # dans GitHub Actions : sans elle, l'API dispatch est refusée (le
@@ -262,6 +256,10 @@ jobs:
           PUBLISH_CHANGED: ${{ steps.publish.outputs.changed }}
           PUBLISH_SHA: ${{ steps.publish.outputs.sha }}
           PUBLISH_BRANCH: ${{ steps.publish.outputs.branch }}
+          PUBLISH_MERGED: ${{ steps.publish_pr.outputs.publication_acquired }}
+          PUBLISH_PR_NUMBER: ${{ steps.publish_pr.outputs.pr_number }}
+          PUBLISH_PR_URL: ${{ steps.publish_pr.outputs.pr_url }}
+          PUBLISH_MERGE_SHA: ${{ steps.publish_pr.outputs.merge_sha }}
           DISPATCH_OUTCOME: ${{ steps.dispatch.outcome }}
         run: |
           node <<'NODE'
@@ -278,6 +276,9 @@ jobs:
           const publishChanged = process.env.PUBLISH_CHANGED === 'true'
             ? true
             : process.env.PUBLISH_CHANGED === 'false' ? false : null;
+          const publishMerged = process.env.PUBLISH_MERGED === 'true'
+            ? true
+            : process.env.PUBLISH_MERGED === 'false' ? false : null;
           const { classifyPublicationStatus } = require('./scripts/lib/copernicus-publication-status.cjs');
           const status = classifyPublicationStatus({
             gateStatus,
@@ -285,7 +286,8 @@ jobs:
             source: process.env.SOURCE,
             gateOutcome: process.env.GATE_OUTCOME,
             publishOutcome: process.env.PUBLISH_OUTCOME,
-            publishChanged
+            publishChanged,
+            publishMerged
           });
           let changedPayloadFiles = [];
           try {
@@ -311,6 +313,10 @@ jobs:
             publishOutcome: process.env.PUBLISH_OUTCOME || null,
             publishChanged,
             publishBranch: process.env.PUBLISH_BRANCH || null,
+            publishMerged,
+            publishPrNumber: process.env.PUBLISH_PR_NUMBER ? Number(process.env.PUBLISH_PR_NUMBER) : null,
+            publishPrUrl: process.env.PUBLISH_PR_URL || null,
+            publishMergeSha: process.env.PUBLISH_MERGE_SHA || null,
             commitSha: process.env.PUBLISH_SHA || null,
             deploymentDispatchOutcome: process.env.DISPATCH_OUTCOME || 'unknown',
             changedPayloadFiles,
