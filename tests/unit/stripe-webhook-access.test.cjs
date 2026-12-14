@@ -166,6 +166,29 @@ async function main() {
     t(!html.includes('api.mollie.com') && !html.includes('sk_test'), domain + ' : pas de repli Mollie ou TEST')
   }
 
+  // Pages commerciales servies : aucune ne doit exposer un Payment Link Stripe.
+  // Les CTA Pro passent par /api/mollie-pay (montants du catalogue serveur) ;
+  // le code Stripe restant ne sert qu'aux webhooks/abonnés historiques.
+  {
+    const htmlFiles = []
+    const walk = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (entry.name.endsWith('.html')) htmlFiles.push(full)
+      }
+    }
+    walk(path.join(ROOT, 'public'))
+    const offenders = htmlFiles.filter((f) => fs.readFileSync(f, 'utf8').includes('buy.stripe.com')).map((f) => path.relative(ROOT, f))
+    t(offenders.length === 0, 'aucune page HTML servie ne contient buy.stripe.com' + (offenders.length ? ' : ' + offenders.join(', ') : ''))
+    for (const rel of ['public/pro/pricing/index.html', 'public/pro/en/pricing/index.html', 'public/pro/es/pricing/index.html']) {
+      const html = fs.readFileSync(path.join(ROOT, rel), 'utf8')
+      for (const plan of ['pro_monthly', 'pro_annual']) {
+        t(html.includes('/api/mollie-pay?plan=' + plan) && html.includes('/api/mollie-pay?plan=' + plan + '_usd'), rel + ' : ' + plan + ' via Mollie')
+      }
+    }
+  }
+
   const { env, kv } = createEnv({ env: { STRIPE_WEBHOOK_SECRET: SECRET } })
   const box = backend()
   const paid = { id: 'evt_paid', type: 'checkout.session.completed', livemode: true, data: { object: session('cs_paid') } }

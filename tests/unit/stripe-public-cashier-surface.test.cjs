@@ -51,6 +51,14 @@ async function main() {
   const html = await page.text()
   t(page.status === 200 && html.includes('via Mollie') && !html.includes('via Stripe'), 'la page /api/mollie-pay parle de Mollie')
   t(html.includes('create_subscription') && !html.includes('create_payment'), 'plan Pro : le formulaire reste un abonnement (create_subscription)')
+  // Le montant affiché vient du catalogue SERVEUR (B2B_PLANS), jamais de la page.
+  t(html.includes('690'), 'plan Pro annuel EUR : 690 € du catalogue serveur')
+  const annualUsd = await worker.fetch(new Request('https://sargassummiami.com/api/mollie-pay?plan=pro_annual_usd'), env, { waitUntil() {} })
+  const annualUsdHtml = await annualUsd.text()
+  t(annualUsd.status === 200 && annualUsdHtml.includes('790'), 'plan Pro annuel USD : $790 du catalogue serveur')
+  const monthlyUsd = await worker.fetch(new Request('https://sargassummiami.com/api/mollie-pay?plan=pro_monthly_usd'), env, { waitUntil() {} })
+  const monthlyUsdHtml = await monthlyUsd.text()
+  t(monthlyUsd.status === 200 && monthlyUsdHtml.includes('89'), 'plan Pro mensuel USD : $89 du catalogue serveur')
 
   // Passes B2C : le prix affiché vient du catalogue SERVEUR (PASS_PRICES), la
   // seule entrée client acceptée est le nom du pass et la devise.
@@ -77,7 +85,7 @@ async function main() {
     const pricing = localizeProPricing(out, region, ROOT)
     const pricingHtml = fs.readFileSync(path.join(out, 'pro', 'pricing', 'index.html'), 'utf8')
     t(pricing.copied && pricingHtml.includes('https://' + region.domain + '/pro/pricing/'), id + ' : /pro/pricing localisé')
-    t(pricingHtml.includes('buy.stripe.com') && (pricingHtml.includes('>Monthly<') || pricingHtml.includes('>Mensual<')), id + ' : boutons de la page tarifaire')
+    t(!pricingHtml.includes('buy.stripe.com') && pricingHtml.includes('/api/mollie-pay?plan=pro_monthly_usd') && pricingHtml.includes('/api/mollie-pay?plan=pro_annual_usd') && (pricingHtml.includes('>Monthly<') || pricingHtml.includes('>Mensual<')), id + ' : boutons de la page tarifaire via Mollie')
     fs.rmSync(out, { recursive: true, force: true })
   }
   t(fs.existsSync(path.join(ROOT, 'public/merci/index.html')), '/merci existe dans public')
