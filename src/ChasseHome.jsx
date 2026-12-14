@@ -685,6 +685,13 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
   // Swipe down pour fermer — via le hook commun. guardInput:true = ne ferme PAS en
   // pleine saisie (la note BeachReport a un champ texte) — fix régression (audit UX).
   const lcSwipe=useSwipeClose(()=>onClose&&onClose(),{guardInput:true,threshold:70})
+  /* Changement de plage DANS la fiche (rangée voisines, Plan B, navigation liée) :
+     le composant est réutilisé en place (même instance ChasseDetail, pas de
+     remontage) → sans ce reset, la nouvelle plage s'ouvrait à la position de
+     scroll de l'ancienne (mesuré 390×844 : scrollTop 1196 conservé → verdict à
+     y=-912, hors écran, l'utilisateur atterrit au milieu d'une fiche qu'il n'a
+     pas lue). On remonte la zone scrollable en haut à chaque changement de plage. */
+  useEffect(()=>{ try{ if(lcSwipe.ref.current) lcSwipe.ref.current.scrollTop=0 }catch(_){} },[beach&&beach.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const [shared,setShared]=useState(false)
   const share=useCallback(()=>{
     const origin=(typeof window!=="undefined"&&window.location&&window.location.origin)||""
