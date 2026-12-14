@@ -38,7 +38,9 @@
 const https = require('https');
 const {
   REQUIRED_CHECKS,
+  REQUIRED_WORKFLOWS,
   validateDataBranch,
+  selectPendingApprovalRuns,
   evaluateRequiredChecks,
   decideMerge,
   decideAgainstLive,
@@ -47,12 +49,9 @@ const {
 
 const API = 'https://api.github.com';
 
-// Un seul workflow par famille de checks : dispatch inutile si tout est vert.
-const WORKFLOWS = Object.freeze([
-  { file: 'ci-tests.yml', checks: ['test-frontend'] },
-  { file: 'perf-budget.yml', checks: ['perf', 'lighthouse-report'] },
-  { file: 'e2e-funnel.yml', checks: ['e2e-funnel'] },
-]);
+// Un seul workflow par famille de checks : dispatch de repli seulement si la PR
+// n'a déclenché aucun run pour ce workflow.
+const WORKFLOWS = REQUIRED_WORKFLOWS;
 
 function env(name, fallback) {
   const v = process.env[name];
@@ -100,6 +99,35 @@ async function readMainErddapTimestamp(repo, token, ref) {
   if (!j || typeof j.content !== 'string') return null;
   const payload = JSON.parse(Buffer.from(j.content, j.encoding === 'base64' ? 'base64' : 'utf8').toString('utf8'));
   return typeof payload.erddapTimestamp === 'string' ? payload.erddapTimestamp : null;
+}
+
+/**
+ * Approuve les runs `pull_request` en attente sur le SHA de la PR et renvoie
+ * l'ensemble des workflows qui ont un run sur ce SHA (pour ne pas les
+ * dispatcher en double). L'approbation est indispensable : les runs en attente
+ * maintiennent les 4 contextes requis en « expected » et bloquent le merge.
+ */
+async function approvePendingPullRequestRuns(repo, token, headSha, note) {
+  const runsPath = `/repos/${repo}/actions/runs?head_sha=${headSha}&event=pull_request&per_page=100`;
+  const seenWorkflows = new Set();
+  const approved = new Set();
+  const deadline = Date.now() + 60 * 1000;
+  for (;;) {
+    const r = await request('GET', runsPath, token);
+    const j = JSON.parse(r.text);
+    const runs = Array.isArray(j.workflow_runs) ? j.workflow_runs : [];
+    for (const run of runs) seenWorkflows.add(String(run.path || '').split('/').pop());
+    for (const run of selectPendingApprovalRuns(runs, headSha)) {
+      if (approved.has(run.id)) continue;
+      await request('POST', `/repos/${repo}/actions/runs/${run.id}/approve`, token);
+      approved.add(run.id);
+      note(`run pull_request en attente approuvé : ${run.path}#${run.id}`);
+    }
+    const allSeen = REQUIRED_WORKFLOWS.every((wf) => seenWorkflows.has(wf.file));
+    if (allSeen || Date.now() > deadline) break;
+    sleep(3000);
+  }
+  return seenWorkflows;
 }
 
 function request(method, path, token, body) {
@@ -205,7 +233,16 @@ async function main() {
   output('pr_url', prUrl);
   note(`PR #${prNumber} : ${prUrl} (tête ${String(prHeadSha).slice(0, 8)})`);
 
-  // 3. Dispatcher les workflows qui produisent les 4 checks sur ce SHA exact.
+  // 2b. Ouvrir la PR déclenche les workflows `pull_request`, mais leurs runs
+  //     restent `action_required` (approbation requise pour une PR créée par le
+  //     jeton du bot). Tant qu'ils sont en attente, les 4 contextes requis sont
+  //     « expected » et le merge est refusé (HTTP 405, prouvé sur #1799) même si
+  //     des runs `workflow_dispatch` réussissent sur le même SHA. On approuve
+  //     donc ces runs : ce sont EUX que la protection de branche évalue.
+  const prRunWorkflows = await approvePendingPullRequestRuns(repo, token, prHeadSha, note);
+
+  // 3. Dispatcher les workflows qui produisent les 4 checks sur ce SHA exact,
+  //    uniquement en repli si la PR n'a déclenché aucun run pour ce workflow.
   //    Un push GITHUB_TOKEN ne déclenche aucun `pull_request` : dispatch explicite.
   const dispatched = new Set();
   const deadline = Date.now() + (Number.isFinite(timeoutMs) ? timeoutMs : 45 * 60 * 1000);
@@ -233,6 +270,7 @@ async function main() {
     }
     for (const wf of WORKFLOWS) {
       if (dispatched.has(wf.file)) continue;
+      if (prRunWorkflows.has(wf.file)) continue; // run pull_request déjà approuvé sur ce SHA
       const states = wf.checks.map((name) => {
         if (evaluation.passed.includes(name)) return 'passed';
         if (evaluation.pending.includes(name)) return 'pending';

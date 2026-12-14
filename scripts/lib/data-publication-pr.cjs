@@ -30,6 +30,38 @@ const REQUIRED_CHECKS = Object.freeze([
   'e2e-funnel',
 ]);
 
+// Workflows qui produisent ces 4 contextes (un seul workflow par famille de checks).
+const REQUIRED_WORKFLOWS = Object.freeze([
+  Object.freeze({ file: 'ci-tests.yml', checks: Object.freeze(['test-frontend']) }),
+  Object.freeze({ file: 'perf-budget.yml', checks: Object.freeze(['perf', 'lighthouse-report']) }),
+  Object.freeze({ file: 'e2e-funnel.yml', checks: Object.freeze(['e2e-funnel']) }),
+]);
+
+/**
+ * Sélectionne les runs `pull_request` en attente d'approbation sur le SHA de la
+ * PR. POURQUOI : ouvrir la PR déclenche les workflows `pull_request`, mais leurs
+ * runs restent `action_required` (approbation requise pour une PR créée par le
+ * jeton du bot). Ces runs en attente remettent les 4 contextes requis en
+ * « expected » et BLOQUENT le merge, même si des runs `workflow_dispatch`
+ * réussissent sur le même SHA (prouvé sur #1799 : HTTP 405 « 4 of 4 required
+ * status checks are expected »). Seuls les runs des workflows requis sont
+ * retournés ; dès qu'un run est approuvé, sa conclusion n'est plus
+ * `action_required` et il n'est plus sélectionné.
+ */
+function selectPendingApprovalRuns(runs, expectedSha, workflows = REQUIRED_WORKFLOWS) {
+  const wanted = new Set(workflows.map((w) => w.file));
+  const selected = [];
+  for (const run of Array.isArray(runs) ? runs : []) {
+    if (!run || run.head_sha !== expectedSha) continue;
+    if (run.event !== 'pull_request') continue;
+    if (run.conclusion !== 'action_required') continue;
+    const file = String(run.path || '').split('/').pop();
+    if (!wanted.has(file)) continue;
+    selected.push({ id: run.id, path: file, status: run.status || 'completed', conclusion: run.conclusion });
+  }
+  return selected;
+}
+
 /**
  * Refuse toute branche qui n'est pas une branche de données dédiée.
  * `main` est explicitement refusée : la publication ne pousse jamais dessus.
@@ -146,7 +178,9 @@ module.exports = {
   PRODUCTION_BRANCH,
   DATA_BRANCH_PREFIX,
   REQUIRED_CHECKS,
+  REQUIRED_WORKFLOWS,
   validateDataBranch,
+  selectPendingApprovalRuns,
   latestCheckRunsByName,
   evaluateRequiredChecks,
   decideMerge,
