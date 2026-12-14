@@ -357,10 +357,10 @@ footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.85rem;border-t
   </section>
   ${proofHtml(region, lang, trackRecord)}
   <div class="offers" id="offers"></div>
-  <div id="msg" class="msg"></div>
+  <div id="msg" class="msg" role="status" aria-live="polite"></div>
   <form id="payForm" style="margin-top:24px;">
-    <label style="display:block;margin-bottom:8px;color:var(--ink);">${escapeHtml(Tl.email)}</label>
-    <input type="email" id="email" required placeholder="vous@exemple.com" style="width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#fff;font-size:1rem;">
+    <label for="email" style="display:block;margin-bottom:8px;color:var(--ink);">${escapeHtml(Tl.email)}</label>
+    <input type="email" id="email" required autocomplete="email" placeholder="vous@exemple.com" style="width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#fff;font-size:1rem;">
     <button type="button" id="payBtn" style="width:100%;padding:14px;margin-top:12px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:1rem;cursor:pointer;">${escapeHtml(Tl.secure)}</button>
   </form>
   <div id="status" style="margin-top:12px;font-size:.95rem;color:var(--muted);"></div>
@@ -410,6 +410,11 @@ function showMsg(text, type) {
   msg.textContent = text; msg.className = 'msg ' + type; msg.style.display = 'block';
   setTimeout(function(){ msg.style.display = 'none'; }, 5000);
 }
+// Entree dans le champ email : le navigateur soumet le formulaire (pas de
+// bouton submit) et RECHARGE la page en perdant l'offre choisie et l'email.
+// On intercepte la soumission pour rejouer exactement le clic sur #payBtn
+// (memes gardes, memes messages, meme requete create_payment).
+document.getElementById('payForm').addEventListener('submit', function(e){ e.preventDefault(); btn.click(); });
 btn.addEventListener('click', async function() {
   if (!selected) { showMsg(${JSON.stringify(Tl.pick)}, 'err'); return; }
   if (!email.value || !email.value.includes('@')) { showMsg(${JSON.stringify(Tl.bad)}, 'err'); return; }
