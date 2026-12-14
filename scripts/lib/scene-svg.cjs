@@ -393,7 +393,7 @@ function buildHeroCss() {
 .sg-hero{position:relative;width:100%;max-width:760px;margin:0 auto;aspect-ratio:4/3;max-height:72vh;overflow:hidden;background:linear-gradient(180deg,${g.sky[0]},${g.sky[1]} 52%,${g.sky[2]} 84%,${g.sky[3]})}
 .sg-hero>svg{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
 .sg-hero>.sg-verdict{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:64px 22px 20px;background:linear-gradient(180deg,rgba(6,16,14,0),rgba(6,16,14,.72) 70%,rgba(6,16,14,.88));text-align:left}
-.sg-hero .sg-verdict h1{font-family:'Anton',system-ui,sans-serif;font-weight:400;letter-spacing:.01em;text-transform:uppercase;font-size:clamp(26px,6.4vw,42px);line-height:1;margin:0 0 6px;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.45)}
+.sg-hero .sg-verdict .sg-verdict-name{font-family:'Anton',system-ui,sans-serif;font-weight:400;letter-spacing:.01em;text-transform:uppercase;font-size:clamp(26px,6.4vw,42px);line-height:1;margin:0 0 6px;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.45)}
 .sg-hero .sg-verdict .sg-stat{font-family:ui-monospace,SFMono-Regular,'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--sg-glit,${g.glit});letter-spacing:.02em}
 .sg-hero .sg-verdict .sg-line{font-size:13.5px;color:rgba(255,255,255,.8);margin:6px 0 0;line-height:1.5}
 .sg-hero .sg-verdict .sg-live{display:inline-block;font-family:ui-monospace,monospace;font-size:11.5px;font-weight:700;color:rgba(255,255,255,.78);margin-top:9px;padding:3px 10px;border:1px solid rgba(255,255,255,.24);border-radius:999px}

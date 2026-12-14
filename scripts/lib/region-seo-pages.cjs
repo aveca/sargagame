@@ -1364,7 +1364,10 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
         )
         const fline = forecastLine(data.weekly, b.id, lang)
         const scoreTxt = typeof lvH.score === 'number' ? ` · <span class="sg-stat">${lvH.score}/100</span>` : ''
-        const verdict = `<div class="sg-verdict"><h1>${esc(b.name)}</h1>`
+        // Un SEUL <h1> par page (BUG-2026-021) : le bandeau verdict est une
+        // légende visuelle, pas le titre du document → <p>, pas <h1>. L'<h1>
+        // sémantique reste celui de l'article (title), aligné sur <title>.
+        const verdict = `<div class="sg-verdict"><p class="sg-verdict-name">${esc(b.name)}</p>`
           + `<div class="sg-stat">${esc(t.status)}: ${esc(sw(beachDecision.status))}${scoreTxt}</div>`
           + (fline ? `<p class="sg-line">${esc(t.forecast7)} — ${esc(fline)}</p>` : '')
           + `</div>`
