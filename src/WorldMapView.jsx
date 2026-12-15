@@ -16,6 +16,7 @@ import { datedObservationView, formatObservationTimestamp } from "./lib/format-f
 import { afaiGridDisplayState } from "./lib/afai-grid-dated.mjs"
 import { summarizeBeachStatuses } from "./lib/map-day-summary.mjs"
 import { lowConfidenceAlertLabel, lowConfidenceAlertText } from "./lib/forecast-alert-honesty.mjs"
+import { nextPinIndex, pinAccessibleLabel } from "./lib/map-keyboard.mjs"
 import "./WorldMapView.css"
 
 // Hub prévision premium « Ma semaine » — lazy (hors budget eager) ; ouvert au tap sur l'encart digest.
@@ -297,6 +298,11 @@ export default function WorldMapView({
   // à côté du pin invite le tap → ouvre la fiche). Purement additif. Rollback : ?mappinhit=0 / ?maplabeltap=0.
   const mapPinHitOff = (()=>{try{return /[?&]mappinhit=0/.test(window.location.search)}catch(_){return false}})()
   const mapLabelTapOff = (()=>{try{return /[?&]maplabeltap=0/.test(window.location.search)}catch(_){return false}})()
+  // Clavier/lecteur d'écran : les pins SVG sont pointer-only par nature. Une couche
+  // HTML invisible (1 seul arrêt de tabulation, flèches = navigation, Entrée = fiche)
+  // rend TOUTES les plages atteignables au clavier et nommées pour les lecteurs d'écran.
+  // Purement additive : aucun changement visuel ni tactile. Rollback : ?mappinkbd=0.
+  const mapPinKbdOff = (()=>{try{return /[?&]mappinkbd=0/.test(window.location.search)}catch(_){return false}})()
   // Dead-click chrome carte : la pastille EN-DIRECT (preuve) et le sticker compte-propres
   // sont tapés-sans-réponse → pill → page fiabilité (région-correcte) ; sticker → nearMe().
   const mapLiveTapOff = (()=>{try{return /[?&]maplivetap=0/.test(window.location.search)}catch(_){return false}})()
@@ -447,6 +453,11 @@ export default function WorldMapView({
   const [query,   setQuery]     = useState("")    // P7 — recherche plage par nom
   const [tapFx,   setTapFx]     = useState([])    // pings tap fond de carte {id,x,y,hit}
   const tapFxIdRef = useRef(0)
+  // Couche clavier (cf. mapPinKbdOff) : index roving-tabindex + anneau de focus dessiné
+  // sur le pin réellement focalisé (les boutons eux-mêmes sont invisibles).
+  const [kbdPin,  setKbdPin]  = useState(0)
+  const [kbdRing, setKbdRing] = useState(null)  // {id,x,y} en pixels écran
+  const kbdRefs = useRef([])
 
   // Capture email SUR LA CARTE — la carte SVG est la vue d'accueil validée en prod, donc
   // la surface PAR DÉFAUT (décision fondateur 21/06 : capture = surface par défaut). Mêmes
@@ -577,6 +588,11 @@ export default function WorldMapView({
 
   // Retire le tooltip si le modèle cesse de pouvoir justifier une décision.
   useLayoutEffect(()=>{if(!wmDecisionAvailable)setSelected(null)},[wmDecisionAvailable])
+
+  // Couche clavier : garde l'index roving dans les bornes quand la liste change
+  // (données ou île) et remet le focus au premier pin quand on change d'île.
+  useEffect(()=>{ setKbdPin(i=>Math.min(i, Math.max(0, beachList.length-1))) },[beachList.length])
+  useEffect(()=>{ setKbdPin(0); setKbdRing(null) },[island])
 
   // Couche sargasses : points satellite AFAI projetés sur la scène SVG, colorés par
   // intensité. Même filtre île que la carte Leaflet (split lat 15.5 = grille Caraïbe
@@ -1199,6 +1215,30 @@ export default function WorldMapView({
     try{ track&&track("sg_archipel_tap",{beach_id:b.id,status:b.status,source:"map_world"}) }catch(_){}
   },[flyTo,worldToScreen,track])
 
+  // Ouverture d'une plage DEPUIS la carte (pin, point, label, clavier) : un seul chemin
+  // pour que la fiche, le tracking et la sélection restent identiques quelle que soit
+  // l'entrée. `e` optionnel = événement pointeur à ne pas propager au fond de carte.
+  const openBeachFromMap=useCallback((b, from, e)=>{
+    if(e){ try{e.stopPropagation()}catch(_){} }
+    selectBeach(b)
+    if(onOpenBeach){ try{track&&track("sg_beach_open",{from})}catch(_){}; onOpenBeach(b) }
+  },[selectBeach,onOpenBeach,track])
+
+  // Navigation clavier entre les pins (roving tabindex) : flèches/Home/End déplacent le
+  // focus RÉEL, Entrée/Espace activent le bouton natif (onClick → openBeachFromMap).
+  const onKbdPinKeyDown=useCallback((e,i)=>{
+    const next=nextPinIndex(i, beachList.length, e.key)
+    if(next==null) return
+    e.preventDefault()
+    setKbdPin(next)
+    const el=kbdRefs.current[next]
+    if(el&&el.focus) el.focus()
+  },[beachList.length])
+  const onKbdPinFocus=useCallback((b,i)=>{
+    setKbdPin(i)
+    try{ const[x,y]=worldToScreen(b.vx,b.vy); setKbdRing({id:b.id,x,y}) }catch(_){ setKbdRing(null) }
+  },[worldToScreen])
+
   // Le CTA « Voir la plage » ouvre la fiche au pointerdown (réactivité tactile +
   // capture de la plage avant déselection). onClick reste pour le CLAVIER
   // (Enter/Space → click sans pointer event). Sans garde, un tap déclenche
@@ -1353,6 +1393,7 @@ export default function WorldMapView({
   const cleanCnt  = dayStatus.clean // rendu uniquement si la source permet une décision
   const avoidCnt  = dayStatus.avoid
   const dayLbl = wmDecisionAvailable ? (day===0?_t(lang,"aujourd'hui","today","hoy"):_t(lang,`dans ${day}j`,`in ${day}d`,`en ${day}d`)) : _t(lang,"à vérifier","needs checking","por verificar")
+  const langIdx = lang==="en"?1:lang==="es"?2:0
   const vant      = wmDecisionAvailable ? vantColor(beachList,day) : "#9aa0a8"
   const sunPos = useMemo(()=>{const h=new Date(),hr=h.getHours()+h.getMinutes()/60,a=((hr-6)/12)*Math.PI;return{x:400+Math.cos(a)*280,y:300+Math.sin(a)*160,visible:hr>=6&&hr<=18}},[])
   // Fond de carte (mer golden-hour / contrôle teal froid) sorti en constantes : le balayage
@@ -1607,7 +1648,7 @@ export default function WorldMapView({
               const datedDot=!wmDecisionAvailable&&st!=null
               return(
                 <g key={b.id} transform={`translate(${b.vx.toFixed(1)} ${b.vy.toFixed(1)})`} style={{cursor:"pointer"}}
-                  onClick={e=>{ e.stopPropagation(); selectBeach(b); if(onOpenBeach){ try{track&&track("sg_beach_open",{from:"map_dot"})}catch(_){}; onOpenBeach(b) } }}>
+                  onClick={e=>openBeachFromMap(b,"map_dot",e)}>
                   <circle r={mapPinHitOff?"8":"12"} fill="transparent"/>
                   <circle r="3.2" fill={dotCol} stroke={INK} strokeWidth="1"/>
                   {datedDot&&<circle r="5.6" fill="none" stroke={dotCol} strokeWidth="1.2" strokeDasharray="1.8 1.6"/>}
@@ -1623,13 +1664,12 @@ export default function WorldMapView({
               <g key={b.id}
                 transform={`translate(${b.vx.toFixed(1)} ${b.vy.toFixed(1)})`}
                 style={{cursor:"pointer"}}
-                onClick={e=>{ e.stopPropagation();
+                onClick={e=>{
                   // Tap pin → OUVRE la fiche directement (chemin tactile fiable : le pin est
                   // dans le SVG qui reçoit le touch ; le CTA « Voir la plage » en couche chrome
                   // n'était pas tapable au doigt → funnel cassé, fix P0 audit). La couleur du
                   // pin indique déjà le statut, pas besoin d'aperçu intermédiaire.
-                  selectBeach(b)
-                  if(onOpenBeach){ try{track&&track("sg_beach_open",{from:"map_pin"})}catch(_){}; onOpenBeach(b) }
+                  openBeachFromMap(b,"map_pin",e)
                 }}>
                 {/* Hit-zone tactile ≥44px (transparente, art inchangé) — fix dead/rage-clicks carte.
                     Reste HORS du groupe animé : la zone cliquable ne bouge jamais, même pendant
@@ -1787,7 +1827,7 @@ export default function WorldMapView({
           // Daté (12–36 h) : le libellé porte l'ÂGE de la mesure, jamais le mot de
           // verdict (« GO »/« ÉVITER ») qui se lirait comme une recommandation actuelle.
           const dated=!wmDecisionAvailable&&st!=null
-          const openB=e=>{ e.stopPropagation(); selectBeach(b); if(onOpenBeach){ try{track&&track("sg_beach_open",{from:"map_label"})}catch(_){}; onOpenBeach(b) } }
+          const openB=e=>openBeachFromMap(b,"map_label",e)
           return(
             <div key={b.id}
               className="sg-maplabel"
@@ -1797,7 +1837,10 @@ export default function WorldMapView({
               data-dated={dated?"1":"0"}
               data-sel={selected?.id===b.id?"1":"0"}
               data-vmui="1"
-              {...(!mapLabelTapOff?{role:"button",tabIndex:0,"aria-label":dated?`${b.name} · ${wmDated.ageLabel}`:b.name,onClick:openB,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openB(e)}}}:{})}
+              {...(mapLabelTapOff?{}:{onClick:openB,
+                // Avec la couche clavier (défaut), les pins portent la navigation : le label
+                // reste une cible POINTEUR (pas de 2e arrêt de tabulation pour la même plage).
+                ...(mapPinKbdOff?{role:"button",tabIndex:0,"aria-label":dated?`${b.name} · ${wmDated.ageLabel}`:b.name,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openB(e)}}}:{})})}
               style={{
                 position:"absolute",left:0,top:0,
                 // Naît MASQUÉ : declutter() révèle (visibility='visible') le seul
@@ -1834,6 +1877,75 @@ export default function WorldMapView({
           )
         })}
       </div>
+
+      {/* Couche CLAVIER / LECTEUR D'ÉCRAN (cf. mapPinKbdOff) : un bouton HTML par plage,
+          invisible et empilé. UN SEUL arrêt de tabulation (roving), flèches = plage
+          suivante/précédente, Entrée/Espace = fiche (bouton natif). L'anneau de focus est
+          dessiné sur le pin RÉEL (coordonnées écran via worldToScreen) puisque les boutons
+          n'ont pas de position visuelle propre. Honnêteté : en état DATÉ (12-36 h) le
+          libellé annonce l'âge de l'observation, jamais le mot du verdict courant. */}
+      {!mapPinKbdOff && dataReady && beachList.length>0 && (
+        <div style={{position:"absolute",inset:0,pointerEvents:"none",zIndex:6}}>
+          <div role="group" aria-label={_t(lang,
+            "Plages de la carte. Flèches pour parcourir, Entrée pour ouvrir la fiche.",
+            "Map beaches. Arrow keys to move, Enter to open the beach page.",
+            "Playas del mapa. Flechas para recorrer, Intro para abrir la ficha.")}>
+            {beachList.map((b,i)=>{
+              const st=b.days[day]
+              const dated=!wmDecisionAvailable&&st!=null
+              const label=pinAccessibleLabel({
+                name:b.name,
+                dayLabel: day>0 ? ti(lang,DAY_LBL[day]) : null,
+                statusLabel: STATUS_LBL[st]?.[langIdx],
+                ageLabel: dated&&wmDated ? wmDated.ageLabel : null,
+                dated,
+                fallbackLabel:_t(lang,"état non disponible","status unavailable","estado no disponible"),
+              })
+              return(
+                <button key={b.id} type="button" data-wm-pin={b.id}
+                  ref={el=>{kbdRefs.current[i]=el}}
+                  tabIndex={i===kbdPin?0:-1}
+                  aria-label={label}
+                  onFocus={()=>onKbdPinFocus(b,i)}
+                  onBlur={()=>setKbdRing(null)}
+                  onKeyDown={e=>onKbdPinKeyDown(e,i)}
+                  onClick={()=>openBeachFromMap(b,"map_kbd")}
+                  style={{position:"absolute",left:0,top:0,width:44,height:44,opacity:0,
+                    border:0,padding:0,margin:0,background:"none",pointerEvents:"none",outline:"none"}}/>
+              )
+            })}
+          </div>
+          {kbdRing&&(()=>{
+            const b=beachList[kbdPin]
+            if(!b||b.id!==kbdRing.id) return null
+            const st=b.days[day]
+            const dated=!wmDecisionAvailable&&st!=null
+            const stateTxt=dated
+              ? (wmDated&&wmDated.ageLabel)||_t(lang,"état non disponible","status unavailable","estado no disponible")
+              : STATUS_LBL[st]?.[langIdx]||_t(lang,"état non disponible","status unavailable","estado no disponible")
+            return(<>
+              <div aria-hidden="true" style={{position:"absolute",left:kbdRing.x,top:kbdRing.y,
+                transform:"translate(-50%,-50%)",width:48,height:48,borderRadius:"50%",boxSizing:"border-box",
+                border:"3px solid var(--oi-focus,#3BD9C5)",boxShadow:`0 0 0 2.5px ${INK}`}}/>
+              <div aria-hidden="true" style={{position:"absolute",left:kbdRing.x,
+                // Pin près du bord haut (sous la chrome) → l'étiquette passe SOUS l'anneau
+                // au lieu de sortir de l'écran.
+                top:kbdRing.y+(kbdRing.y<130?30:-30),
+                transform:kbdRing.y<130?"translate(-50%,0)":"translate(-50%,-100%)",
+                background:"#fdf6e3",
+                border:`2.5px solid ${INK}`,boxShadow:`3px 3px 0 ${INK}`,borderRadius:10,padding:"6px 9px",
+                whiteSpace:"nowrap",pointerEvents:"none"}}>
+                <div style={{font:"400 14px/1.1 'AntonLC','Anton',sans-serif",color:INK}}>{b.name}</div>
+                <div style={{font:"800 10.5px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".04em",
+                  textTransform:"uppercase",marginTop:3,display:"flex",alignItems:"center",gap:5,color:INK}}>
+                  <span style={{width:8,height:8,borderRadius:"50%",background:STATUS_C[st]||"#9aa0a8",border:`1.5px solid ${INK}`}}/>
+                  {stateTxt}
+                </div>
+              </div>
+            </>)
+          })()}
+        </div>
+      )}
 
       {/* ══ CHROME HTML ══════════════════════════════════════════════════════════ */}
       {/* data-vmui : le handler de pan (onDown) ignore les pointeurs qui démarrent ici,
