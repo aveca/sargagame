@@ -186,7 +186,7 @@ html body .sg-wbtn{border:none!important;box-shadow:none!important;border-radius
 html body .sg-wbtn-dark{background:#000!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 html body .sg-wbtn-light{background:#fff!important;color:#3c4043!important;-webkit-text-fill-color:#3c4043!important}
 /* Bouton « Retour » : texte clair transparent (pas la pastille blanche comic). */
-html body .sg-payplain{background:none!important;border:none!important;box-shadow:none!important;border-radius:0!important;text-shadow:none!important;color:rgba(255,255,255,.7)!important;-webkit-text-fill-color:rgba(255,255,255,.7)!important;font-family:inherit!important}
+html body .sg-payplain{background:none!important;border:none!important;box-shadow:none!important;border-radius:0!important;text-shadow:none!important;color:rgba(255,255,255,.7)!important;-webkit-text-fill-color:rgba(255,255,255,.7)!important;font-family:inherit!important;min-height:44px!important}
 
 /* Cartes PASS (PassOffer) — ce sont des <button> → le skin .theme-X button les
    repeignait en BLANC (texte clair = invisible). On force le fond sombre + bordure

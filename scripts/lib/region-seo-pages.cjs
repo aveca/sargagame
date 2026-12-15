@@ -841,6 +841,11 @@ function emitLangPages(ctx) {
     // langue commerciale de la région : lien depuis les pages de la langue
     // primaire seulement, jamais /<lang>/premium/ (route inexistante = 404).
     if (lang === primary) items.push(['premium', '/premium/', lang === 'es' ? 'Pases y acceso premium' : 'Premium passes & access'])
+    // /offres/ : page commerciale racine, listée au sitemap régional (plus bas)
+    // mais sans AUCUN lien entrant → orpheline sur toutes les régions générées
+    // (mesuré 2026-12-15 : 1 URL sitemap sans inbound par région). Même règle
+    // que /premium/ : racine seulement, jamais /<lang>/offres/ (404).
+    if (lang === primary) items.push(['offres', '/offres/', lang === 'es' ? 'Ofertas y precios' : 'Offers & pricing'])
     if (resorts.length) items.push(['hotels', `${prefix}/${hotelsSlug}/`, lang === 'es' ? 'Para hoteles' : 'For hotels'])
     // press (kit média / E-E-A-T) : sinon orpheline = liée seulement par le sitemap.
     if (content.press && content.press.slug) items.push(['press', `${prefix}/${content.press.slug}/`, lang === 'es' ? 'Prensa y medios' : 'Press & media'])
@@ -1546,10 +1551,19 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
       home = existingFaq ? home.replace(existingFaq[0], faqScript) : home.replace('</head>', `${faqScript}\n</head>`)
     }
     // noscript : retire le bloc SEO de la langue primaire et pose le noscript secondaire.
+    // SARG-8H-O6 (2026-12-07) : le bloc secondaire n'avait ni <h1> ni liens
+    // plages (mesuré RM /en/ : h1=0, FAQ seule) — les crawlers/no-JS ne
+    // voyaient aucune entité de page. On préfixe le <h1>/<p> localisés
+    // (homeTitle/homeDesc déjà générés ci-dessus, zéro copie inventée) et
+    // la liste des plages vers leurs pages DANS CETTE langue (générées
+    // par emitLangPages pour les régions émises), comme le noscript racine.
+    // NB : les shells MQ/GP /en|es/ ne passent PAS par cette branche
+    // (producteur = plugin vite.config, verrouillé #1643) — voir .ai.
+    const homeIntro = `<h1>${esc(homeTitle)}</h1><p>${esc(homeDesc)}</p><p><strong>${esc(t.allBeaches)}:</strong> ${beaches.map(b => `<a href="${prefix}/${t.beachesDir}/${b.slug}/">${esc(b.name)}</a>`).join(' · ')}</p>`
     const faqHtml = `<section><h2>FAQ</h2>${(content.faq || []).map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}</section>
 <nav>${hubLinks(null)}${networkFooter(region, t, lang)}</nav>`
     home = home.replace(/<noscript>\s*<h1>[\s\S]*?<\/noscript>/, '')
-    home = home.replace('<div id="root">', `<noscript>${faqHtml}</noscript>\n<div id="root">`)
+    home = home.replace('<div id="root">', `<noscript>${homeIntro}${faqHtml}</noscript>\n<div id="root">`)
     writePage(distDir, `${prefix}/`, home)
   }
 }

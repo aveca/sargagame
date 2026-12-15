@@ -19,6 +19,13 @@
  * "morning-digest|" beaches hash so it cannot collide with the Worker's
  * alert-only fingerprints. Fail-closed if the marker cannot be claimed.
  *
+ * COUVERTURE (2026-12-15) : la lecture est PAGINÉE par Range (PostgREST
+ * plafonne chaque réponse à max-rows, 1000 par défaut sur Supabase) et le
+ * point de départ tourne chaque jour (`rotationStart`) : avec un plafond
+ * d'envoi et un job quotidien, une tête de liste fixe affamait les abonnés
+ * au-delà du plafond. Un échec de page = échec explicite, jamais une liste
+ * partielle présentée comme complète.
+ *
  * DRY-RUN by default. Use --send to deliver. --only=email limits recipients
  * (used to test with yacovassaraf@gmail.com only).
  *
@@ -102,6 +109,52 @@ async function supabase(pathname, options = {}) {
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   return { ok: res.ok, status: res.status, data, text };
+}
+
+const ALERT_PAGE_SIZE = 1000;
+const ALERT_SELECT = 'id,email,region,domain,beaches,unsubscribe_token,status';
+
+// Lecture COMPLÈTE des abonnements actifs. PostgREST plafonne chaque réponse
+// (max-rows, 1000 par défaut) : sans Range, les abonnés au-delà du plafond
+// n'étaient jamais lus, sans erreur ni log. Le curseur avance du nombre de
+// lignes RÉELLEMENT reçues (jamais de la taille demandée) pour rester exact
+// même si le serveur plafonne sous la taille de page. Toute page en erreur
+// renvoie ok:false : l'appelant doit échouer, pas envoyer une liste partielle.
+async function fetchAllActiveAlerts(supabaseFn = supabase, pageSize = ALERT_PAGE_SIZE) {
+  const size = Number.isInteger(pageSize) && pageSize > 0 ? pageSize : ALERT_PAGE_SIZE;
+  const rows = [];
+  let from = 0;
+  for (let guard = 0; guard < 1000; guard++) {
+    const r = await supabaseFn(
+      `/rest/v1/b2c_alerts?status=eq.active&order=id.asc&select=${ALERT_SELECT}`,
+      { headers: { Range: `${from}-${from + size - 1}` } }
+    );
+    if (!r || !r.ok || !Array.isArray(r.data)) {
+      return { ok: false, status: (r && r.status) || 0, text: String((r && r.text) || ''), rows };
+    }
+    rows.push(...r.data);
+    if (r.data.length === 0) return { ok: true, rows };
+    from += r.data.length;
+  }
+  return { ok: false, status: 0, text: 'pagination_overflow', rows };
+}
+
+// Départ tournant : le job ne tourne qu'une fois par jour et la déduplication
+// est par jour d'observation. Avec un départ fixe, le plafond d'envoi coupait
+// toujours les mêmes premiers abonnés ; les suivants ne recevaient jamais
+// rien. (jour × plafond) modulo total garantit que tout le monde passe.
+function rotationStart(total, cap, dayIndex) {
+  const n = Number(total);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  const window = Math.max(1, Math.floor(Number(cap) || 1));
+  const day = Math.max(0, Math.floor(Number(dayIndex) || 0));
+  return (day * window) % Math.floor(n);
+}
+
+function rotateRows(rows, start) {
+  if (!Array.isArray(rows) || rows.length === 0) return [];
+  const s = ((Math.floor(Number(start) || 0) % rows.length) + rows.length) % rows.length;
+  return rows.slice(s).concat(rows.slice(0, s));
 }
 
 async function claimDelivery(fingerprint) {
@@ -213,16 +266,20 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  const listed = await supabase('/rest/v1/b2c_alerts?status=eq.active&select=id,email,region,domain,beaches,unsubscribe_token,status');
-  if (!listed.ok || !Array.isArray(listed.data)) {
+  const listed = await fetchAllActiveAlerts();
+  if (!listed.ok) {
     console.error('Failed to load b2c_alerts:', listed.status, String(listed.text || '').slice(0, 160));
     process.exitCode = 1;
     return;
   }
+  // Départ tournant par jour : couvre tous les abonnés malgré le plafond.
+  const dayIndex = Math.floor(Date.now() / 86400000);
+  const batch = rotateRows(listed.rows, rotationStart(listed.rows.length, MAX_EMAILS, dayIndex));
+  console.log(`  abonnés actifs lus : ${listed.rows.length} · départ ${rotationStart(listed.rows.length, MAX_EMAILS, dayIndex)}`);
   let sent = 0;
   let skipped = 0;
   let claimed = 0;
-  for (const sub of listed.data) {
+  for (const sub of batch) {
     if (sent >= MAX_EMAILS) break;
     const email = String(sub.email || '').trim().toLowerCase();
     if (ONLY_EMAIL && email !== ONLY_EMAIL) { skipped++; continue; }
@@ -288,4 +345,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { REGION_CONFIG, beachesHash, resolveRegion, selectedLevels, buildEmail, logId, pass30Price };
+module.exports = { REGION_CONFIG, beachesHash, resolveRegion, selectedLevels, buildEmail, logId, pass30Price, fetchAllActiveAlerts, rotationStart, rotateRows };
