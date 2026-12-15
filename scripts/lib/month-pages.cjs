@@ -22,6 +22,7 @@
  */
 const fs = require('fs')
 const path = require('path')
+const { trimAtWord: serpTrim } = require('./serp-title.cjs')
 
 const ROOT = path.resolve(__dirname, '..', '..')
 const MIN_DAYS_PAST_MONTH = 15
@@ -494,7 +495,7 @@ function generateForNetwork({ lang, domain, siteName, regionLabel, distDir, hist
     const ml = monthLabel(lang, p.ym)
     const cleanPct = stats.beachDays ? Math.round(100 * stats.cleanBeachDays / stats.beachDays) : 0
     const best = bestBeaches(stats, beachName)
-    const title = t.title(regionLabel, ml, p.current)
+    const title = serpTrim(t.title(regionLabel, ml, p.current))
     const desc = t.desc(regionLabel, ml, stats.days, stats.daysClean, fmtPct(lang, cleanPct), best.length ? best[0].name : null, p.current)
     writePage(distDir, p.slug, renderMonthPage({
       lang, domain, siteName, slug: p.slug, title, desc,

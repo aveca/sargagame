@@ -30,6 +30,7 @@ const MIN_RELIABILITY_SAMPLES = 20
 
 // La fraîcheur est calculée depuis l'observation satellite, jamais depuis l'heure du build.
 const { operationalSatelliteFreshness } = require('./satellite-freshness.cjs')
+const { trimAtWord: serpTrim } = require('./serp-title.cjs')
 
 function getSatelliteFreshness(observation, nowMs = Date.now()) {
   // Production callers pass the complete payload so the shared contract can
@@ -99,7 +100,7 @@ function buildHotelLandingFr(o) {
   const coverageFallback = freshness === 'fresh'
     ? 'Aucun statut de plage disponible dans les données courantes.'
     : 'Statuts indisponibles tant que la fraîcheur satellite n’est pas confirmée.'
-  const title = `Sargasses pour hôtels en ${islandName} — prévision par plage, alertes staff`
+  const title = serpTrim(`Sargasses pour hôtels en ${islandName} — prévision par plage, alertes staff`)
   const desc = `Pour les hôtels de ${islandName} : état satellite horodaté par plage ; statut masqué si la donnée est ancienne. Brief privé, essai gratuit 30 jours.`
   const h1 = `Vos clients Googlent les sargasses de votre plage avant de réserver. En ce moment, c'est la photo d'un inconnu qui répond à leur place.`
 
