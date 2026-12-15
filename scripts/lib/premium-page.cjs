@@ -366,7 +366,7 @@ footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.85rem;border-t
   <div id="status" style="margin-top:12px;font-size:.95rem;color:var(--muted);"></div>
   <p style="margin-top:18px;color:var(--muted);font-size:.85rem;">${escapeHtml(Tl.legal)}</p>
 </main>
-<footer>Sargasses ${escapeHtml(region.name)} · ${lang === 'fr' ? 'Météo marine Copernicus' : lang === 'en' ? 'Copernicus Marine weather' : 'Meteorología marina Copernicus'} · <a href="/offres/" style="color:var(--accent);text-decoration:none;">${escapeHtml(Tl.offers)}</a> · <a href="/" style="color:var(--accent);text-decoration:none;">${lang === 'fr' ? 'Retour à la carte' : lang === 'en' ? 'Back to map' : 'Volver al mapa'}</a></footer>
+<footer>Sargasses ${escapeHtml(region.name)} · ${lang === 'fr' ? 'Météo marine Copernicus' : lang === 'en' ? 'Copernicus Marine weather' : 'Meteorología marina Copernicus'} · <a href="/offres/" style="color:var(--accent2);text-decoration:none;">${escapeHtml(Tl.offers)}</a> · <a href="/" style="color:var(--accent2);text-decoration:none;">${lang === 'fr' ? 'Retour à la carte' : lang === 'en' ? 'Back to map' : 'Volver al mapa'}</a></footer>
 <script>
 ${analyticsJs}
 const CATALOGUE = ${catalogueJson};
