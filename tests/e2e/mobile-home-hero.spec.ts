@@ -55,9 +55,25 @@ async function premiumCtaIsPresent(page: Page) {
   return page.evaluate(() => !!document.querySelector(".hh-go.hh-go"))
 }
 
-/** Le champ de recherche plage (sg-map-chrome) est-il présent en bas d'écran ? */
+/**
+ * Le champ de recherche plage est-il présent ?
+ *
+ * Depuis SARG-8H-H6 (2026-12-07), le wrapper historique `.sg-map-chrome` n'est
+ * PLUS rendu quand la carte vivante est montée : la recherche a migré dans la
+ * chrome de WorldMapView/ArchipelView (`?mapchrome=0` restaure l'ancien état).
+ * On cible donc le champ réel, stable par son aria-label i18n.
+ */
+const MAP_SEARCH =
+  'input[aria-label="Chercher une plage"], input[aria-label="Search for a beach"], input[aria-label="Buscar una playa"]'
+
 async function beachSearchIsPresent(page: Page) {
-  return page.evaluate(() => !!document.querySelector(".sg-map-chrome"))
+  return page.evaluate((sel) => !!document.querySelector(sel), MAP_SEARCH)
+}
+
+/** Referme le bandeau hero (sortie utilisateur documentée) et attend son démontage. */
+async function closeHero(page: Page) {
+  await clickAtCenter(page, ".hh-close")
+  await page.waitForFunction(() => !document.querySelector(".hh-root"), null, { timeout: 5000 })
 }
 
 test.describe("Mobile home hero compact — SARG-MOBILE-HERO-20261204-58SVH", () => {
@@ -77,29 +93,30 @@ test.describe("Mobile home hero compact — SARG-MOBILE-HERO-20261204-58SVH", ()
       expect(h).toBeGreaterThan(0, "le hero doit être monté")
       expect(h).toBeLessThanOrEqual(844 * 0.4, "le hero mobile doit rester ≤ 40 % de l’écran")
 
-      // La carte et sa recherche doivent rester réellement visibles et tappables.
+      // La carte reste montée derrière le bandeau.
       const map = page.locator(".sg-screen-2-map")
       expect(await map.count()).toBeGreaterThan(0)
-      const search = page.locator(".sg-map-chrome input").first()
+
+      // Politique de message unique : tant que le hero est ouvert, la recherche
+      // carte est volontairement recouverte par le bandeau (une seule incitation
+      // à la fois). La sortie documentée (.hh-close) doit la rendre visible et
+      // réellement cliquable via elementFromPoint.
+      await closeHero(page)
+      const search = page.locator(MAP_SEARCH).first()
       await expect(search).toBeVisible()
-      const searchBelowHero = await page.evaluate(() => {
-        const heroEl = document.querySelector(".hh-root")
-        const inputEl = document.querySelector(".sg-map-chrome input")
-        const hero = heroEl?.getBoundingClientRect()
-        const input = inputEl?.getBoundingClientRect()
-        if (!hero || !input || !inputEl) return { ok:false, reason:"missing hero or search", hero:!!hero, input:!!input }
-        const x = input.left + input.width / 2
-        const y = input.top + input.height / 2
+      const searchUsable = await search.evaluate((el) => {
+        const input = el as HTMLInputElement
+        const r = input.getBoundingClientRect()
+        const x = r.left + r.width / 2
+        const y = r.top + r.height / 2
         const target = document.elementFromPoint(x, y)
         return {
-          ok: input.top >= hero.bottom && !!target?.closest(".sg-map-chrome"),
-          hero:{top:hero.top,bottom:hero.bottom,height:hero.height,pointerEvents:getComputedStyle(heroEl).pointerEvents},
-          input:{top:input.top,bottom:input.bottom,left:input.left,right:input.right},
-          target:target ? {tag:target.tagName,id:target.id||null,className:typeof target.className==="string"?target.className:null} : null,
-          targetAncestors:target?[target.parentElement,target.parentElement?.parentElement,target.parentElement?.parentElement?.parentElement].map(n=>n?{tag:n.tagName,id:n.id||null,className:typeof n.className==="string"?n.className:null}:null):[],
+          ok: !!target && (target === input || input.contains(target)),
+          rect: { top: r.top, bottom: r.bottom, left: r.left, right: r.right },
+          target: target ? { tag: target.tagName, id: target.id || null, className: typeof target.className === "string" ? target.className : null } : null,
         }
       })
-      expect(searchBelowHero.ok, JSON.stringify(searchBelowHero)).toBe(true)
+      expect(searchUsable.ok, JSON.stringify(searchUsable)).toBe(true)
     })
 
   test("CTA Premium cliquable via elementFromPoint ouvre le paywall",
@@ -113,10 +130,9 @@ test.describe("Mobile home hero compact — SARG-MOBILE-HERO-20261204-58SVH", ()
       // Clic réel au centre du CTA via elementFromPoint (pas locator.click())
       await clickAtCenter(page, ".hh-go.hh-go")
 
-      // Le panneau de paiement / paywall s'ouvre
-      await page.waitForTimeout(1000)
-      const paywall = await page.locator(".sg-modal-panel, [class*='paywall'], [class*='checkout']").count()
-      expect(paywall).toBeGreaterThan(0)
+      // Le panneau de paiement / paywall s'ouvre (chunk lazy : attendre son
+      // montage réel au lieu d'un délai fixe, flaky sous charge parallèle).
+      await expect(page.locator(".sg-modal-panel").first()).toBeAttached({ timeout: 15000 })
     })
 
   test("bouton fermer le hero cliquable via elementFromPoint",
@@ -133,16 +149,17 @@ test.describe("Mobile home hero compact — SARG-MOBILE-HERO-20261204-58SVH", ()
       expect(await heroIsPresent(page)).toBe(false)
     })
 
-  test("champ de recherche plage accessible en bas d'écran (sg-map-chrome)",
+  test("champ de recherche plage accessible dans la chrome carte (sans hero)",
     async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 })
-      await page.goto(BASE_URL + "/", { waitUntil: "networkidle" })
+      // ?homeherov2=0 : on isole la chrome carte, sans le bandeau hero par-dessus.
+      await page.goto(BASE_URL + "/?homeherov2=0", { waitUntil: "networkidle" })
       await dismissCookieBanner(page)
 
       expect(await beachSearchIsPresent(page)).toBe(true)
 
       // Le champ de recherche est cliquable via elementFromPoint
-      await clickAtCenter(page, ".sg-map-chrome input")
+      await clickAtCenter(page, MAP_SEARCH)
     })
 
   test("rollback ?homeherov2=0 masque le hero (retour au control)",
