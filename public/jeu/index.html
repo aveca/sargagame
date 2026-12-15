@@ -42,8 +42,8 @@
   .splat{ position:absolute; bottom:0; width:90px; height:26px; background:radial-gradient(ellipse at center,#6b4a12 0%,#523808 60%,transparent 75%); opacity:.92; z-index:5; pointer-events:none; }
   .panel{ position:absolute; inset:0; z-index:100; display:flex; flex-direction:column; justify-content:flex-end;
     padding:0 22px calc(26px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,rgba(10,23,20,.35),rgba(10,23,20,.92) 70%); }
-  .panel h1{ font-family:'Anton',sans-serif; font-weight:400; font-size:clamp(40px,11vw,64px); line-height:.95; text-transform:uppercase; margin-bottom:10px; }
-  .panel h1 .g{ color:var(--gold); }
+  .panel .panel-title{ font-family:'Anton',sans-serif; font-weight:400; font-size:clamp(40px,11vw,64px); line-height:.95; text-transform:uppercase; margin:.67em 0 10px; }
+  .panel .panel-title .g{ color:var(--gold); }
   .panel p{ font-size:14px; color:rgba(255,255,255,.75); line-height:1.45; margin-bottom:16px; }
   .defi{ display:none; align-items:center; gap:8px; background:rgba(255,199,44,.12); border:1px solid rgba(255,199,44,.35);
     border-radius:12px; padding:9px 13px; font-size:13px; margin-bottom:12px; }
@@ -269,7 +269,7 @@
 
   <div class="panel" id="startPanel">
     <div class="defi" id="defiBox">🏆 <span id="defiTxt"></span></div>
-    <h1 id="startTitle"></h1>
+    <h1 id="startTitle" class="panel-title">SargaCatch</h1>
     <p id="startMsg"></p>
     <button class="btn" id="btnStart"></button>
     <button class="coachLink" id="coachLink1"></button>
@@ -277,7 +277,7 @@
 
   <div class="panel" id="endPanel">
     <div><span class="verdict" id="endVerdict"></span></div>
-    <h1 id="endTitle"></h1>
+    <h2 id="endTitle" class="panel-title"></h2>
     <p id="endMsg"></p>
     <form class="mailRow" id="mailRow"><input id="mailIn" type="email" inputmode="email" autocomplete="email" required><button class="btn" id="mailBtn" type="submit"></button></form>
     <p class="mailOk" id="mailOk" style="display:none"></p>

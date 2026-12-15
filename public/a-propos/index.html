@@ -65,7 +65,7 @@
   }
   html.az-on .hero.v2 .hero-eyebrow { color: #5FD3C9; }
   html.az-on .hero.v2 .hero-eyebrow::before { background: #5FD3C9; }
-  html.az-on .hero.v2 h1 { color: #fff; }
+  html.az-on .hero.v2 .ap-h1 { color: #fff; }
   html.az-on .hero.v2 p { color: rgba(255,255,255,.8); }
   
   .sun {
@@ -137,9 +137,9 @@
     pointer-events:none;mask:radial-gradient(80% 60% at 50% 30%,#000 30%,transparent 70%)}
   .hero-eyebrow{position:relative;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#00786C;margin-bottom:16px;display:flex;align-items:center;gap:8px}
   .hero-eyebrow::before{content:"";width:18px;height:1px;background:var(--sg-teal)}
-  .hero h1{position:relative;font-family:var(--sg-font-display);font-weight:900;font-size:40px;line-height:.98;letter-spacing:-.025em;margin:0 0 18px;color:var(--sg-ink);text-transform:uppercase}
-  .hero h1 em{font-style:normal;color:var(--sg-gold);font-family:var(--sg-font-display);position:relative}
-  .hero h1 em::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:6px;background:var(--sg-gold-bg-l);z-index:-1}
+  .hero .ap-h1{position:relative;font-family:var(--sg-font-display);font-weight:900;font-size:40px;line-height:.98;letter-spacing:-.025em;margin:0 0 18px;color:var(--sg-ink);text-transform:uppercase}
+  .hero .ap-h1 em{font-style:normal;color:var(--sg-gold);font-family:var(--sg-font-display);position:relative}
+  .hero .ap-h1 em::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:6px;background:var(--sg-gold-bg-l);z-index:-1}
   .hero p{position:relative;font-size:15px;line-height:1.55;color:var(--sg-mid);margin:0;max-width:320px}
   .hero-sig{position:relative;display:flex;align-items:center;gap:10px;margin-top:28px;font-size:11px;color:var(--sg-mid)}
   .hero-sig-dot{width:6px;height:6px;border-radius:50%;background:var(--sg-clean);box-shadow:0 0 0 3px rgba(34,197,94,.15)}
@@ -238,7 +238,7 @@
   <!-- HERO (Control) -->
   <div class="hero control-only">
     <div class="hero-eyebrow">À propos · Transparence</div>
-    <h1>Pourquoi nous faire <em>confiance</em> ?</h1>
+    <h1 class="ap-h1">Pourquoi nous faire <em>confiance</em> ?</h1>
     <p>Observations AFAI distribuées par NOAA/AOML ERDDAP, issues des données du laboratoire USF Optical Oceanography Laboratory. Chaque plage affiche l'heure réelle de la dernière observation disponible. Méthode publique, auditable. Fiabilité recalculée à partir des observations disponibles — mesuré, jamais deviné.</p>
     <div class="hero-sig"><span class="hero-sig-dot"></span>Le Veilleur veille la mer pendant que tu dors · AFAI NOAA/AOML, observation datée</div>
   </div>
@@ -267,7 +267,7 @@
       </svg>
     </div>
     <div class="hero-eyebrow">À propos · Transparence</div>
-    <h1 style="position:relative;z-index:2">Pourquoi nous faire <br><em>confiance</em> ?</h1>
+    <div class="ap-h1" style="position:relative;z-index:2">Pourquoi nous faire <br><em>confiance</em> ?</div>
     <p style="position:relative;z-index:2">Observations AFAI distribuées par NOAA/AOML ERDDAP, issues des données du laboratoire USF Optical Oceanography Laboratory. Chaque plage affiche l'heure réelle de la dernière observation disponible. Méthode publique, auditable. Fiabilité recalculée à partir des observations disponibles — mesuré, jamais deviné.</p>
     <div class="freshpill" style="position:relative;z-index:2">
       <span class="pulse"></span>

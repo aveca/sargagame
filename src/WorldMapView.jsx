@@ -1871,8 +1871,8 @@ export default function WorldMapView({
             {/* flexShrink:0 : à 390 px la recherche (flex:1) doit céder la place,
                 pas le libellé de fraîcheur (mesuré : « MESURE SATELLITE » tronqué
                 à 44 px au lieu de 116). */}
-            <span className="sg-freshlbl" style={{flexShrink:0,font:"800 11px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".06em",textTransform:"uppercase",color:INK}}>{wmSatLbl}</span>
-            <span className="sg-freshage" style={{flexShrink:0,font:"700 11px/1 'JetBrains Mono',monospace",color:INK,marginLeft:2,
+            <span className="sg-freshlbl" style={{flexShrink:0,font:"800 14px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".06em",textTransform:"uppercase",color:INK}}>{wmSatLbl}</span>
+            <span className="sg-freshage" style={{flexShrink:0,font:"700 14px/1 'JetBrains Mono',monospace",color:INK,marginLeft:2,
               background:wmTint(wmSatColor,"#fdf6e3",.16),
               border:`1.5px solid ${INK}`,borderRadius:999,padding:"1.5px 6px"}}>
               {wmSatAge}
@@ -1932,7 +1932,7 @@ export default function WorldMapView({
                 onClick={()=>{try{track&&track("sg_island_switch",{to:id})}catch(_){}; onIslandChange(id)}}
                 style={{minWidth:44,minHeight:44,padding:"0 10px",border:"none",borderRadius:999,cursor:"pointer",
                   background:island===id?"#FFC72C":"transparent",color:INK,
-                  font:"800 12px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".04em"}}>{id==="mq"?"MQ":"GP"}</button>
+                  font:"800 14px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".04em"}}>{id==="mq"?"MQ":"GP"}</button>
             ))}
           </div>
         )}
@@ -1982,7 +1982,7 @@ export default function WorldMapView({
             {showMapLang&&(
               <button type="button" className="sg-mapnav" onClick={()=>onLangToggle()}
                 aria-label={langNext==="en"?"Switch to English":langNext==="es"?"Cambiar a español":"Passer en français"}
-                style={{font:"800 13px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".03em"}}>{String(langNext).toUpperCase()}</button>
+                style={{font:"800 14px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".03em"}}>{String(langNext).toUpperCase()}</button>
             )}
           </div>
         )}
@@ -2091,11 +2091,11 @@ export default function WorldMapView({
             }}>
               <span data-testid="wm-stale-offer-status" style={{
                 display:"inline-flex",alignItems:"center",gap:6,
-                font:"800 10px/1 'Bricolage Grotesque',system-ui,sans-serif",
+                font:"800 14px/1 'Bricolage Grotesque',system-ui,sans-serif",
                 letterSpacing:".06em",textTransform:"uppercase",color:"#a62b20",
               }}>⏳ {wmSatLbl}</span>
               <div data-testid="wm-stale-offer-message" style={{
-                font:"800 12.5px/1.3 'Bricolage Grotesque',system-ui,sans-serif",color:INK,
+                font:"800 14px/1.3 'Bricolage Grotesque',system-ui,sans-serif",color:INK,
               }}>
                 {_t(lang,
                   "Observation satellite en retard ou en cours de vérification — verdicts et prévisions suspendus.",
@@ -2103,7 +2103,7 @@ export default function WorldMapView({
                   "Observación satelital atrasada o en verificación — veredictos y pronósticos suspendidos.")}
               </div>
               <div style={{
-                font:"700 11px/1.35 'Bricolage Grotesque',system-ui,sans-serif",color:"#5b5566",maxWidth:330,
+                font:"700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif",color:"#5b5566",maxWidth:330,
               }}>
                 {_t(lang,
                   "Aucun verdict actuel, score ou prévision n'est publié tant qu'une mesure satellite récente n'est pas disponible.",
@@ -2111,7 +2111,7 @@ export default function WorldMapView({
                   "Ningún veredicto, puntuación ni pronóstico actual se publica hasta disponer de una medición satelital reciente.")}
               </div>
               <div data-testid="wm-stale-offer-last-observation" style={{
-                font:"700 10.5px/1.35 'Bricolage Grotesque',system-ui,sans-serif",color:"#5b5566",
+                font:"700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif",color:"#5b5566",
               }}>
                 {_t(lang,
                   `Dernière observation satellite : ${formatObservationTimestamp(erddapTimestamp, "fr")}`,
@@ -2129,7 +2129,7 @@ export default function WorldMapView({
                   background:"#ffd23f",color:INK,
                   border:`2.5px solid ${INK}`,boxShadow:`3px 3px 0 ${INK}`,borderRadius:10,
                   padding:"9px 14px",minHeight:44,boxSizing:"border-box",
-                  font:"800 12.5px/1 'Bricolage Grotesque',system-ui,sans-serif",
+                  font:"800 14px/1 'Bricolage Grotesque',system-ui,sans-serif",
                 }}>
                 {_t(lang,"Voir l'offre","See the offer","Ver la oferta")} <span aria-hidden="true">→</span>
               </button>
@@ -2200,7 +2200,7 @@ export default function WorldMapView({
               Masquée hors de la fenêtre (le helper partagé décide, pas ce rendu). */}
           {afaiGridState.mode==="dated"&&(
             <div data-testid="wm-afai-dated" style={{display:"flex",alignItems:"center",gap:6,
-              font:"700 10.5px/1 'Bricolage Grotesque',system-ui,sans-serif",
+              font:"700 14px/1 'Bricolage Grotesque',system-ui,sans-serif",
               color:"#fff",textShadow:`0 1px 0 ${INK},0 0 4px ${INK}`}}>
               <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" style={{flexShrink:0}}>
                 <circle cx="12" cy="12" r="9.4" fill="#fdf6e3" stroke={INK} strokeWidth="2.4"/>
@@ -2213,7 +2213,7 @@ export default function WorldMapView({
             ["#B87A00",_t(lang,"Modéré","Moderate","Moderado")],
             ["#E8522A",_t(lang,"À éviter","Avoid","Evitar")]].map(([c,l])=>(
             <div key={c} style={{display:"flex",alignItems:"center",gap:7,
-              font:"700 10.5px/1 'Bricolage Grotesque',system-ui,sans-serif",
+              font:"700 14px/1 'Bricolage Grotesque',system-ui,sans-serif",
               color:"#fff",textShadow:`0 1px 0 ${INK},0 0 4px ${INK}`}}>
               <div style={{width:10,height:10,borderRadius:"50%",background:c,border:`1.5px solid ${INK}`}}/>{l}
             </div>
@@ -2226,7 +2226,7 @@ export default function WorldMapView({
                 // le fond de carte (solide, pas de semi-transparence qui laisse passer le sombre).
                 background:INK,border:`1.5px solid rgba(255,255,255,.28)`,borderRadius:999,
                 padding:"4px 10px",
-                font:"800 10.5px/1.2 'Bricolage Grotesque',system-ui,sans-serif",
+                font:"800 14px/1.2 'Bricolage Grotesque',system-ui,sans-serif",
                 color:"#fdfcf7",textShadow:"0 1px 2px rgba(0,0,0,.55)"}}>
               {/* Picto SVG maison (mono-trait clair, pastille sur fond encre) — BIBLE :
                   zéro emoji OS, comme sur le CTA « Trouve ta plage » ci-dessous. */}
