@@ -510,7 +510,7 @@ if (capForm) {
     if (!email || email.indexOf("@") === -1) return;
     
     try {
-      localStorage.setItem("sg_email", JSON.stringify(email));
+      localStorage.setItem("sg_email", email);
       localStorage.setItem("sg_email_prompt", "true");
     } catch(err){}
     
