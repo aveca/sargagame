@@ -3995,7 +3995,7 @@ function VerdictRadarScan({beach,lang,onDisagree}){
         .sgvrs-pulsed{animation:sgvrsPulse .3s ease 1 both;transform-origin:center;transform-box:fill-box}
         @media(prefers-reduced-motion:reduce){.sgvrs-dot{animation:none!important;opacity:0!important}.sgvrs-pulsed{animation:none!important}}
       `}</style>
-      <div style={{fontSize:13,fontWeight:800,color:"var(--sg-ink,#1d2b3a)"}}>
+      <div style={{fontSize:14,fontWeight:800,color:"var(--sg-ink,#1d2b3a)"}}>
         {_t(lang,`Le Veilleur vient de mesurer ${beach.name}`,`The Watcher just measured ${beach.name}`,`El Vigía acaba de medir ${beach.name}`)}
       </div>
       <svg viewBox="0 0 300 96" aria-hidden="true" style={{display:"block",width:"100%",height:"auto",marginTop:8}}>
@@ -4014,32 +4014,32 @@ function VerdictRadarScan({beach,lang,onDisagree}){
           <svg x="238" y="25" width="52" height="34.7" viewBox="0 0 96 64"><ObsScene level={beach.status} frame="#0D0D0D"/></svg>
         </g>
       </svg>
-      <div style={{marginTop:8,fontSize:11.5,color:"var(--sg-mid,#5d5a4e)",fontWeight:600,lineHeight:1.4}}>
+      <div style={{marginTop:8,fontSize:14,color:"var(--sg-mid,#5d5a4e)",fontWeight:600,lineHeight:1.4}}>
         {_t(lang,"Depuis l'orbite jusqu'à ton écran : voilà comment on obtient ce verdict. Il te semble juste ?","From orbit to your screen: here's how we get this verdict. Does it look right to you?","Desde la órbita hasta tu pantalla: así obtenemos este veredicto. ¿Te parece correcto?")}
       </div>
       {!confirmed?(
-        <div style={{display:"flex",gap:8,marginTop:9}}>
-          <button type="button" onClick={()=>onTap(true)} style={{flex:1,minHeight:44,padding:"10px 8px",borderRadius:12,
-            border:"2px solid var(--sg-ink,#1d2b3a)",background:"#FDFCF7",color:"var(--sg-ink,#1d2b3a)",fontSize:12,fontWeight:700,
+        <div style={{display:"flex",flexDirection:"column",gap:8,marginTop:9}}>
+          <button type="button" onClick={()=>onTap(true)} style={{width:"100%",minHeight:44,padding:"10px 8px",borderRadius:12,
+            border:"2px solid var(--sg-ink,#1d2b3a)",background:"#FDFCF7",color:"var(--sg-ink,#1d2b3a)",fontSize:14,fontWeight:700,
             fontFamily:"inherit",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0D0D0D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
             {_t(lang,"Oui, ça correspond","Yes, that matches","Sí, coincide")}
           </button>
-          <button type="button" onClick={()=>onTap(false)} style={{flex:1,minHeight:44,padding:"10px 8px",borderRadius:12,
-            border:"2px solid var(--sg-ink,#1d2b3a)",background:"#FDFCF7",color:"var(--sg-ink,#1d2b3a)",fontSize:12,fontWeight:700,
+          <button type="button" onClick={()=>onTap(false)} style={{width:"100%",minHeight:44,padding:"10px 8px",borderRadius:12,
+            border:"2px solid var(--sg-ink,#1d2b3a)",background:"#FDFCF7",color:"var(--sg-ink,#1d2b3a)",fontSize:14,fontWeight:700,
             fontFamily:"inherit",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0D0D0D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
             {_t(lang,"Non, différent","No, different","No, es diferente")}
           </button>
         </div>
       ):(
-        <div style={{marginTop:9,fontSize:11.5,fontWeight:700,color:confirmed==="yes"?C.green:"var(--sg-ink,#1d2b3a)",textAlign:"center"}}>
+        <div style={{marginTop:9,fontSize:14,fontWeight:700,color:confirmed==="yes"?C.green:"var(--sg-ink,#1d2b3a)",textAlign:"center"}}>
           {confirmed==="yes"
             ?_t(lang,"Merci — ça confirme ce que voit le satellite.","Thanks — that confirms what the satellite sees.","Gracias — eso confirma lo que ve el satélite.")
             :_t(lang,"Merci — dis-nous ce que tu vois juste en dessous ↓","Thanks — tell us what you see just below ↓","Gracias — cuéntanos qué ves justo abajo ↓")}
         </div>
       )}
-      <div style={{marginTop:7,fontSize:10,color:"var(--sg-mid)",textAlign:"center"}}>
+      <div style={{marginTop:7,fontSize:14,color:"var(--sg-mid)",textAlign:"center"}}>
         {_t(lang,"Ton avis n'influence jamais le verdict — il reste mesuré au satellite.","Your input never influences the verdict — it stays satellite-measured.","Tu opinión nunca influye en el veredicto — sigue medido por satélite.")}
       </div>
     </div>
@@ -4140,7 +4140,7 @@ function BeachReport({beach,lang,communityReports}){
     <div style={{margin:"12px 0",padding:"12px 14px",borderRadius:14,
       background:"var(--sg-bgD,#F7F5EF)",border:"1px solid var(--sg-border,rgba(0,0,0,.04))"}}>
       {VERDICT_SCAN_ON&&<VerdictRadarScan beach={beach} lang={lang} onDisagree={()=>{disagreedRef.current=true}}/>}
-      <div style={{fontSize:12,fontWeight:700,color:"var(--sg-ink)",marginBottom:8,display:"flex",alignItems:"center",gap:6}}>
+      <div style={{fontSize:14,fontWeight:700,color:"var(--sg-ink)",marginBottom:8,display:"flex",alignItems:"center",gap:6}}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
         {_t(lang,"Sur place ? Signale le niveau de sargasses","On the beach? Report sargassum level","¿Estás en la playa? Reporta el nivel de sargazo")}
       </div>
@@ -4156,7 +4156,7 @@ function BeachReport({beach,lang,communityReports}){
             animation:voted===lv.id?"confirmPop .3s ease":"none",
             opacity:voted&&voted!==lv.id?.4:1}}>
             <ObsScene level={lv.id} frame={voted===lv.id?lv.c:"#0D0D0D"}/>
-            <span style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,padding:"6px 4px 8px",fontSize:12,fontWeight:700,color:voted===lv.id?lv.c:"var(--sg-ink)"}}>
+            <span style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,padding:"6px 4px 8px",fontSize:14,fontWeight:700,color:voted===lv.id?lv.c:"var(--sg-ink)"}}>
               <ComicStatusGlyph status={lv.id} size={12} color={voted===lv.id?lv.c:"var(--sg-ink)"}/>{lang==="es"?lv.les:lang==="en"?lv.le:lv.l}
             </span>
           </button>
@@ -4164,7 +4164,7 @@ function BeachReport({beach,lang,communityReports}){
           <button key={lv.id} onClick={()=>submit(lv.id)} disabled={!!voted} style={{
             flex:1,padding:"10px 8px",borderRadius:12,border:"none",cursor:voted?"default":"pointer",
             background:voted===lv.id?lv.bg:"var(--sg-card,#fff)",
-            color:voted===lv.id?lv.c:"var(--sg-ink)",fontSize:12,fontWeight:600,
+            color:voted===lv.id?lv.c:"var(--sg-ink)",fontSize:14,fontWeight:600,
             fontFamily:"inherit",transition:"all .2s",
             boxShadow:voted===lv.id?"inset 0 0 0 1.5px "+lv.c:"0 1px 4px rgba(0,0,0,.04)",
             animation:voted===lv.id?"confirmPop .3s ease":"none",
@@ -4178,33 +4178,33 @@ function BeachReport({beach,lang,communityReports}){
         <div style={{marginTop:10}}>
           {!smell?(
             <>
-              <div style={{fontSize:11,fontWeight:600,color:"var(--sg-mid,#7a7768)",marginBottom:6}}>
+              <div style={{fontSize:14,fontWeight:600,color:"var(--sg-mid,#7a7768)",marginBottom:6}}>
                 {_t(lang,"Et l'odeur sur place ?","And the smell on-site?","¿Y el olor en el lugar?")}
               </div>
               <div style={{display:"flex",gap:8}}>
                 {[{id:"none",l:"Aucune",le:"None",les:"Ninguno"},{id:"slight",l:"Légère",le:"Slight",les:"Leve"},{id:"strong",l:"Forte",le:"Strong",les:"Fuerte"}].map(o=>(
                   <button key={o.id} type="button" onClick={()=>sendSmell(o.id)} style={{
                     flex:1,minHeight:44,padding:"9px 8px",borderRadius:12,border:"none",cursor:"pointer",
-                    background:"var(--sg-card,#fff)",color:"var(--sg-ink)",fontSize:12,fontWeight:600,fontFamily:"inherit",
+                    background:"var(--sg-card,#fff)",color:"var(--sg-ink)",fontSize:14,fontWeight:600,fontFamily:"inherit",
                     boxShadow:"0 1px 4px rgba(0,0,0,.04)"}}>{lang==="es"?o.les:lang==="en"?o.le:o.l}</button>
                 ))}
               </div>
             </>
           ):(
-            <div style={{fontSize:11,color:C.green,textAlign:"center",fontWeight:500}}>
+            <div style={{fontSize:14,color:C.green,textAlign:"center",fontWeight:500}}>
               {_t(lang,"Noté — merci pour l'info terrain.","Logged — thanks for the ground intel.","Anotado — gracias por la info del terreno.")}
             </div>
           )}
         </div>
       )}
       {queued&&(
-        <div style={{marginTop:8,fontSize:11,fontWeight:600,color:"var(--sg-mid,#7a7768)",display:"flex",alignItems:"center",gap:6}}>
+        <div style={{marginTop:8,fontSize:14,fontWeight:600,color:"var(--sg-mid,#7a7768)",display:"flex",alignItems:"center",gap:6}}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><circle cx="12" cy="18.6" r="1.5"/><path d="M9.2 14.6a4.5 4.5 0 0 1 5.6 0"/><path d="M6.1 11.3a9 9 0 0 1 3.4-2"/><path d="M17.9 11.3a9 9 0 0 0-3.4-2"/><path d="M4 4l16 16"/></svg>{_t(lang,"Hors-ligne — ton signalement partira au retour du réseau.","Offline — your report will send when you're back online.","Sin conexión — tu reporte se enviará al volver la red.")}
         </div>
       )}
       {RAMASSAGE_ENABLED&&(
         <div style={{marginTop:10}}>
-          <div style={{fontSize:11,fontWeight:600,color:"var(--sg-mid,#7a7768)",marginBottom:6}}>
+          <div style={{fontSize:14,fontWeight:600,color:"var(--sg-mid,#7a7768)",marginBottom:6}}>
             {_t(lang,"Un changement depuis hier ?","A change since yesterday?","¿Un cambio desde ayer?")}
           </div>
           <div style={{display:"flex",gap:8}}>
@@ -4213,17 +4213,17 @@ function BeachReport({beach,lang,communityReports}){
               <button key={ev.id} type="button" onClick={()=>sendEvent(ev.id)} disabled={!!evtDone||evtBusy} style={{
                 flex:1,padding:"10px 8px",borderRadius:12,border:"none",cursor:(evtDone||evtBusy)?"default":"pointer",
                 background:evtDone===ev.id?ev.bg:"var(--sg-card,#fff)",
-                color:evtDone===ev.id?ev.c:"var(--sg-ink)",fontSize:12,fontWeight:600,fontFamily:"inherit",transition:"all .2s",
+                color:evtDone===ev.id?ev.c:"var(--sg-ink)",fontSize:14,fontWeight:600,fontFamily:"inherit",transition:"all .2s",
                 boxShadow:evtDone===ev.id?"inset 0 0 0 1.5px "+ev.c:"0 1px 4px rgba(0,0,0,.04)",
                 opacity:((evtDone&&evtDone!==ev.id)||evtBusy)?.4:1,
                 display:"flex",alignItems:"center",justifyContent:"center",gap:5,
               }}><span aria-hidden="true">{ev.e}</span>{lang==="es"?ev.les:lang==="en"?ev.le:ev.l}</button>
             ))}
           </div>
-          {evtDone&&<div style={{marginTop:6,fontSize:11,color:C.green,textAlign:"center",fontWeight:500}}>
+          {evtDone&&<div style={{marginTop:6,fontSize:14,color:C.green,textAlign:"center",fontWeight:500}}>
             {_t(lang,"Merci ! Ton signalement sera vérifié.","Thanks! Your report will be reviewed.","¡Gracias! Tu reporte será revisado.")}
           </div>}
-          {evtErr&&!evtDone&&<div style={{marginTop:6,fontSize:11,color:"var(--sg-mid,#7a7768)",textAlign:"center",fontWeight:500}}>
+          {evtErr&&!evtDone&&<div style={{marginTop:6,fontSize:14,color:"var(--sg-mid,#7a7768)",textAlign:"center",fontWeight:500}}>
             {_t(lang,"Signalement indisponible pour l'instant — réessaie plus tard.","Reporting unavailable right now — try again later.","Reporte no disponible ahora — reinténtalo más tarde.")}
           </div>}
         </div>
@@ -4231,10 +4231,10 @@ function BeachReport({beach,lang,communityReports}){
       {terrainStatus&&(
         <div style={{marginTop:10,padding:"10px 12px",borderRadius:12,
           background:ST[terrainStatus].bg,border:`1.5px dashed ${ST[terrainStatus].c}`}}>
-          <div style={{fontSize:12,fontWeight:800,color:ST[terrainStatus].c,display:"flex",alignItems:"center",gap:6}}>
+          <div style={{fontSize:14,fontWeight:800,color:ST[terrainStatus].c,display:"flex",alignItems:"center",gap:6}}>
             <span aria-hidden="true">🌍</span>{_t(lang,`Terrain : ${ST[terrainStatus].l}`,`Ground: ${ST[terrainStatus].le}`,`Terreno: ${ST[terrainStatus].les}`)}
           </div>
-          <div style={{marginTop:3,fontSize:10.5,color:"var(--sg-mid)",lineHeight:1.4}}>
+          <div style={{marginTop:3,fontSize:14,color:"var(--sg-mid)",lineHeight:1.4}}>
             {(_stRank2[terrainStatus]>_stRank2[beach.status]
               ? _t(lang,
                   `Échouement signalé sur place · 48 h. 🛰️ Satellite : ${ST[beach.status].l} — la situation peut évoluer.`,
@@ -4250,12 +4250,12 @@ function BeachReport({beach,lang,communityReports}){
       {RAMASSAGE_ENABLED&&(cleanupCount>0||beachingCount>0)&&(
         <div style={{marginTop:10,padding:"9px 12px",borderRadius:12,
           background:cleanupCount>=beachingCount?C.greenBg:C.amberBg,border:"1px solid var(--sg-border,rgba(0,0,0,.04))"}}>
-          <div style={{fontSize:12,fontWeight:700,color:"var(--sg-ink)",display:"flex",alignItems:"center",gap:6}}>
+          <div style={{fontSize:14,fontWeight:700,color:"var(--sg-ink)",display:"flex",alignItems:"center",gap:6}}>
             {cleanupCount>=beachingCount
               ?<><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><path d="M6 20V8.5A1.5 1.5 0 0 1 7.5 7h9A1.5 1.5 0 0 1 18 8.5V20"/><path d="M4.5 20h15"/><path d="M9 11v6M12 11v6M15 11v6"/></svg>{_t(lang,`Ramassage signalé par ${cleanupCount} visiteur${cleanupCount>1?"s":""}`,`Cleanup reported by ${cleanupCount} visitor${cleanupCount>1?"s":""}`,`Recogida reportada por ${cleanupCount} visitante${cleanupCount>1?"s":""}`)}</>
               :<><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><path d="M2.8 14.5c1.8-1.6 3.7-1.6 5.5 0s3.7 1.6 5.5 0 3.7-1.6 5.5 0 1.9 1.4 1.9 1.4"/><path d="M2.8 19.5c1.8-1.6 3.7-1.6 5.5 0s3.7 1.6 5.5 0 3.7-1.6 5.5 0 1.9 1.4 1.9 1.4"/><path d="M12 3.2c-1.4 1.9-2.2 3.8-2.2 5.6a2.2 2.2 0 0 0 4.4 0c0-1.8-.8-3.7-2.2-5.6Z"/></svg>{_t(lang,`Échouement signalé par ${beachingCount} visiteur${beachingCount>1?"s":""}`,`Sargassum arrival reported by ${beachingCount} visitor${beachingCount>1?"s":""}`,`Llegada reportada por ${beachingCount} visitante${beachingCount>1?"s":""}`)}</>}
           </div>
-          <div style={{marginTop:3,fontSize:10,color:"var(--sg-mid)"}}>
+          <div style={{marginTop:3,fontSize:14,color:"var(--sg-mid)"}}>
             {_t(lang,"Signalé au sol · 48 h · le verdict reste mesuré au satellite","Reported on-site · 48h · the verdict stays satellite-measured","Reportado in situ · 48h · el veredicto sigue medido por satélite")}
           </div>
         </div>
@@ -4267,7 +4267,7 @@ function BeachReport({beach,lang,communityReports}){
             {counts.moderate>0&&<div style={{flex:counts.moderate,background:C.stMod}}/>}
             {counts.avoid>0&&<div style={{flex:counts.avoid,background:C.red}}/>}
           </div>
-          <div style={{marginTop:4,fontSize:11,color:"var(--sg-mid)",textAlign:"center"}}>
+          <div style={{marginTop:4,fontSize:14,color:"var(--sg-mid)",textAlign:"center"}}>
             {counts.rawTotal||Math.round(total)} {lang==="es"?"reporte"+((counts.rawTotal||total)>1?"s":""):lang==="en"?"report"+((counts.rawTotal||total)>1?"s":""):"signalement"+((counts.rawTotal||total)>1?"s":"")}
             {counts.trend&&counts.trend!=="stable"&&<span style={{marginLeft:4,color:counts.trend==="worsening"?C.red:C.green}}>
               {counts.trend==="worsening"?"↗":"↘"}</span>}
@@ -4275,7 +4275,7 @@ function BeachReport({beach,lang,communityReports}){
           </div>
         </div>
       )}
-      {voted&&<div style={{marginTop:6,fontSize:11,color:C.green,textAlign:"center",fontWeight:500}}>
+      {voted&&<div style={{marginTop:6,fontSize:14,color:C.green,textAlign:"center",fontWeight:500}}>
         {_t(lang,"Merci pour ton signalement !","Thanks for your report!","¡Gracias por tu reporte!")}
       </div>}
     </div>
