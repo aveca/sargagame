@@ -752,7 +752,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
             {_t({fr:"Pourquoi ce verdict ?",en:"Why this verdict?",es:"¿Por qué este veredicto?"})} <span aria-hidden="true">{whyOpen?<Svg html={SVG_MINUS}/>:<Svg html={SVG_PLUS}/>}</span>
           </button>}
         </div>
-        {!satelliteDecisionCurrent&&<p className="lc-detail-stale" data-testid="lc-detail-stale" role="status" style={{margin:"8px 0 12px",padding:"10px 12px",border:"1px solid #d97706",borderRadius:12,background:"#fff7ed",fontSize:13,lineHeight:1.4}}>
+        {!satelliteDecisionCurrent&&<p className="lc-detail-stale" data-testid="lc-detail-stale" role="status" style={{margin:"8px 0 12px",padding:"10px 12px",border:"1px solid #d97706",borderRadius:12,background:"#fff7ed",fontSize:14,lineHeight:1.4}}>
           {_t({fr:"Observation ancienne ou non validée : aucun verdict, score ou prévision actuelle.",en:"Old or unvalidated observation: no current verdict, score or forecast.",es:"Observación antigua o no validada: sin veredicto, puntuación ni pronóstico actual."})}
 
         </p>}
@@ -781,13 +781,13 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
             <span className="lc-hp"><span className={`lc-hpfill s-${v.st}`} style={{width:(sc||0)+"%"}}/></span>
           </div>
         ) : (
-          <div className="lc-detail-score-paused" data-testid="lc-detail-score-paused" role="status" style={{margin:"8px 0 14px",padding:"12px 13px",borderRadius:12,background:"#f3f1f7",fontSize:13,fontWeight:700,lineHeight:1.45}}>
+          <div className="lc-detail-score-paused" data-testid="lc-detail-score-paused" role="status" style={{margin:"8px 0 14px",padding:"12px 13px",borderRadius:12,background:"#f3f1f7",fontSize:14,fontWeight:700,lineHeight:1.45}}>
             {dated ? (
               /* État DATÉ : la dernière mesure reste citée avec sa date, son âge,
                  sa confiance et le dernier état observé. Aucun mot « actuel /
                  aujourd'hui / en direct » : c'est un historique explicite. */
               <div data-testid="lc-detail-dated" style={{display:"flex",flexDirection:"column",gap:5}}>
-                <span style={{fontSize:11,fontWeight:800,letterSpacing:".04em",textTransform:"uppercase",color:"#5b5566"}}>
+                <span style={{fontSize:14,fontWeight:800,letterSpacing:".04em",textTransform:"uppercase",color:"#5b5566"}}>
                   {_t({fr:"Dernière mesure satellite",en:"Last satellite reading",es:"Última medición satelital"})} · {dated.dateLabel}
                 </span>
                 <span>
@@ -803,9 +803,9 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
                   {beach?.score!=null ? ` · ${_t({fr:"indice observé",en:"observed score",es:"índice observado"})} ${Math.round(beach.score)}/100` : ""}
                 </span>
                 {(beach?._satBlind||beach?._src==="interpolated")&&(
-                  <span style={{fontWeight:600,fontSize:12}}>{_t({fr:"Estimé depuis les pixels marins voisins : pas une lecture directe du rivage.",en:"Estimated from neighbouring sea pixels: not a direct shoreline reading.",es:"Estimado desde píxeles marinos vecinos: no es una lectura directa de la orilla."})}</span>
+                  <span style={{fontWeight:600,fontSize:14}}>{_t({fr:"Estimé depuis les pixels marins voisins : pas une lecture directe du rivage.",en:"Estimated from neighbouring sea pixels: not a direct shoreline reading.",es:"Estimado desde píxeles marinos vecinos: no es una lectura directa de la orilla."})}</span>
                 )}
-                <span style={{fontWeight:800,fontSize:11.5,textTransform:"uppercase",letterSpacing:".03em",color:"#5b5566"}}>
+                <span style={{fontWeight:800,fontSize:14,textTransform:"uppercase",letterSpacing:".03em",color:"#5b5566"}}>
                   {_t({fr:"Information historique · pas une recommandation",en:"Historical information · not a recommendation",es:"Información histórica · no es una recomendación"})}
                 </span>
               </div>
@@ -968,9 +968,9 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
             dernière observation satellite est affichée explicitement. */}
         {!satelliteDecisionCurrent&&(
           <div className="lc-offer-note" data-testid="lc-detail-offer-note" role="note"
-            style={{margin:"12px 0",padding:"12px 14px",borderRadius:12,background:"#fff8e1",border:"2px solid #1b2522",fontSize:13,fontWeight:700,lineHeight:1.45}}>
+            style={{margin:"12px 0",padding:"12px 14px",borderRadius:12,background:"#fff8e1",border:"2px solid #1b2522",fontSize:14,fontWeight:700,lineHeight:1.45}}>
             <p style={{margin:"0 0 6px"}}>{offer.note}</p>
-            <p data-testid="lc-detail-last-observation" style={{margin:0,fontSize:12.5,fontWeight:700}}>{lcLastObservationLabel(sargData,lang)}</p>
+            <p data-testid="lc-detail-last-observation" style={{margin:0,fontSize:14,fontWeight:700}}>{lcLastObservationLabel(sargData,lang)}</p>
           </div>
         )}
         {!isPremium&&<button type="button" className="lc-cta yel" data-testid="lc-detail-offer-cta" onClick={()=>{ if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id})}catch(_){}; onPremium&&onPremium("chasse_detail") }}>
@@ -2486,7 +2486,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
   stroke:rgba(255,255,255,.55);stroke-width:2.5;transform-origin:center;animation:lc-zip .5s steps(4,end) forwards}
 @keyframes lc-zip{0%{opacity:.9;transform:scale(.55)}100%{opacity:0;transform:scale(1.6)}}
 .lc-reduce .lc-detail-illu .lc-zip{display:none}
-.lc-detail-tag{position:absolute;left:12px;bottom:10px;font-family:"AntonLC",system-ui,sans-serif;font-size:10px;color:#fff;
+.lc-detail-tag{position:absolute;left:12px;bottom:10px;font-family:"AntonLC",system-ui,sans-serif;font-size:14px;color:#fff;
   background:var(--ink);border:2px solid #fff;padding:3px 9px;border-radius:14px;letter-spacing:.5px}
 .lc-detail-body{max-width:520px;margin:0 auto;padding:16px 18px 60px}
 .lc-detail-name{font-family:"AntonLC",system-ui,sans-serif;font-size:30px;line-height:1;margin:6px 0 8px;color:var(--ink);
@@ -2494,7 +2494,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-detail-head{display:inline-block;font-family:"AntonLC",system-ui,sans-serif;font-size:22px;color:var(--ink);
   border:2.5px solid var(--ink);border-radius:9px;padding:5px 12px;box-shadow:3px 3px 0 var(--ink);transform:rotate(-1.5deg)}
 .lc-detail-head.s-ok{background:var(--grn)}.lc-detail-head.s-mod{background:var(--org)}.lc-detail-head.s-bad{background:var(--red)}
-.lc-detail-sub{font-size:13px;font-weight:700;margin:11px 0 14px;color:#0d2330}
+.lc-detail-sub{font-size:14px;font-weight:700;margin:11px 0 14px;color:#0d2330}
 .lc-detail-score{display:flex;align-items:center;gap:11px;margin-bottom:14px}
 .lc-detail-scnum{font-family:"AntonLC",system-ui,sans-serif;font-size:34px;line-height:.9;color:var(--ink);text-shadow:1.5px 1.5px 0 #fff}
 .lc-detail-scnum small{font-size:14px;opacity:.6}
@@ -2504,16 +2504,16 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
    bordure épaisse+ombre = « pressable » dans tout le système comic, cf. .lc-chip —
    collision d'affordance mesurée en dead-clicks). pointer-events:none pour tuer les
    dead-clicks sans changer le layout. */
-.lc-detail-fact{font-size:13px;font-weight:800;background:#f3f1f7;border:1.5px solid #c9c3d2;border-radius:20px;padding:6px 12px;pointer-events:none}
+.lc-detail-fact{font-size:14px;font-weight:800;background:#f3f1f7;border:1.5px solid #c9c3d2;border-radius:20px;padding:6px 12px;pointer-events:none}
 /* Comparateur sous le score (SARG-GROWTH-AHA-20261210-01) : chips tappables,
    cible 44 px (WCAG 2.5.8 AA en exige 24, AAA/ergonomie tactile 44), couleur de
    statut jamais seule (point + libellé aria complet). */
 .lc-nearby-row{margin:-6px 0 16px}
-.lc-nr-cap{display:block;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;opacity:.6;margin-bottom:6px}
+.lc-nr-cap{display:block;font-size:14px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;opacity:.6;margin-bottom:6px}
 .lc-nr-chips{display:flex;flex-wrap:wrap;gap:7px}
 .lc-nr-chip{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;gap:6px;
   min-height:44px;padding:6px 11px;background:#fff;color:var(--ink);border:2px solid var(--ink);
-  border-radius:20px;box-shadow:2px 2px 0 var(--ink);font-family:inherit;font-size:11.5px;
+  border-radius:20px;box-shadow:2px 2px 0 var(--ink);font-family:inherit;font-size:14px;
   font-weight:800;cursor:pointer;max-width:100%}
 .lc-nr-chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .lc-nr-dot{flex:none;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink)}
@@ -2521,12 +2521,12 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-nr-chip.s-mod .lc-nr-dot{background:var(--org)}
 .lc-nr-chip.s-bad .lc-nr-dot{background:var(--red)}
 .lc-nr-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.lc-nr-score{flex:none;font-family:"AntonLC",system-ui,sans-serif;font-size:13px;line-height:1}
+.lc-nr-score{flex:none;font-family:"AntonLC",system-ui,sans-serif;font-size:14px;line-height:1}
 .lc-why{margin:0 0 16px}
 .lc-why .lc-season-body a{color:inherit;font-weight:800}
 .lc-why-btn{-webkit-appearance:none;appearance:none;box-sizing:border-box;display:flex;width:fit-content;align-items:center;
   gap:6px;margin-top:9px;min-height:44px;padding:8px 13px;background:#fff;border:2px solid var(--ink);
-  border-radius:10px;box-shadow:2px 2px 0 var(--ink);font-family:inherit;font-size:12.5px;font-weight:800;
+  border-radius:10px;box-shadow:2px 2px 0 var(--ink);font-family:inherit;font-size:14px;font-weight:800;
   color:var(--ink);cursor:pointer}
 .lc-why-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 /* Boutons d'action (Partager / Fiche complète / Suivre) — vrais boutons BD
@@ -2536,7 +2536,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-detail-full{flex:1 1 0;min-width:128px;-webkit-appearance:none;appearance:none;
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:12px 14px;
-  color:var(--ink);font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer;
+  color:var(--ink);font-weight:800;font-size:14px;font-family:inherit;cursor:pointer;
   box-shadow:2px 2px 0 var(--ink);transition:transform .08s,box-shadow .08s;white-space:nowrap}
 .lc-detail-full:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .lc-detail-full.lc-detail-go{background:var(--ink);color:#fff}
@@ -2546,7 +2546,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-detail-fav.on{color:#E8522A;background:#fff}
 /* strip 7 jours (case BD) */
 .lc-detail-fc{margin:4px 0 18px}
-.lc-detail-fc-h{font-family:"AntonLC",system-ui,sans-serif;font-size:13px;letter-spacing:.6px;margin-bottom:7px;color:var(--ink)}
+.lc-detail-fc-h{font-family:"AntonLC",system-ui,sans-serif;font-size:14px;letter-spacing:.6px;margin-bottom:7px;color:var(--ink)}
 /* Repère de saison — bloc MUET, distinct du verdict (aucune couleur statut, pas
    d'ombre BD agressive, pas d'animation). Firewall visuel : il ne doit jamais se
    lire comme le verdict daté. Disclosure statique (reduced-motion-inert). */
