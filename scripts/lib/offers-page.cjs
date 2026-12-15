@@ -73,6 +73,8 @@ function buildOffersPage(region, iso) {
     how2: 'Pagas una sola vez con tarjeta. Sin suscripción, sin renovación automática.',
     how3: 'Tu acceso se abre con el email introducido al pagar: mapa satelital, previsiones 7 días, alertas.',
     termsL: 'Términos',
+    refundL: 'Reembolso',
+    privacyL: 'Privacidad',
     mapL: 'Mapa',
   } : lang === 'en' ? {
     title: `Sargassum offers — ${name}`,
@@ -99,6 +101,8 @@ function buildOffersPage(region, iso) {
     how2: 'Pay once by card. No subscription, no automatic renewal.',
     how3: 'Your access opens with the email entered at payment: satellite map, 7-day forecasts, alerts.',
     termsL: 'Terms',
+    refundL: 'Refund',
+    privacyL: 'Privacy',
     mapL: 'Map',
   } : {
     title: `Offres sargasses — ${name}`,
@@ -125,12 +129,20 @@ function buildOffersPage(region, iso) {
     how2: 'Tu paies une seule fois par carte. Aucun abonnement, aucun renouvellement automatique.',
     how3: 'Ton accès s\'ouvre avec l\'email saisi au paiement : carte satellite, prévisions 7 jours, alertes.',
     termsL: 'CGV',
+    refundL: 'Remboursement',
+    privacyL: 'Confidentialité',
     mapL: 'Carte',
   }
   // Pied de page localisé : libellés dans la langue de la page, lien CGV vers
   // la page légale réellement livrée pour cette langue (table unique
   // legal-links-table.cjs) ; repli /cgv.html pour MQ/GP (page FR historique).
-  const termsHref = lang === 'fr' ? '/cgv.html' : (buildLegalLinks(region)?.pages?.[lang]?.terms || '/cgv.html')
+  const legalPages = buildLegalLinks(region)?.pages?.[lang] || {}
+  const termsHref = lang === 'fr' ? '/cgv.html' : (legalPages.terms || '/cgv.html')
+  // La page vend des passes ET collecte un email (formulaire Pro) : le pied de
+  // page doit donner accès aux pages légales RÉELLEMENT livrées, pas seulement
+  // aux CGV. Liens conditionnés à leur existence (table legal-links-table.cjs)
+  // pour ne jamais pointer un 404 sur un domaine sans page.
+  const legalLink = (href, label) => href ? ` · <a href="${escapeHtml(href)}">${escapeHtml(label)}</a>` : ''
   const choose = lang === 'es' ? 'Elegir este pase' : lang === 'en' ? 'Choose this pass' : 'Choisir ce pass'
   const reassure = lang === 'es' ? 'Pago único · sin suscripción · nada que cancelar.' : lang === 'en' ? 'One-time payment · no subscription · nothing to cancel.' : 'Paiement unique · sans abonnement · rien à annuler.'
   const cards = passes.map((o) => {
@@ -208,7 +220,7 @@ article a{display:inline-flex;align-items:center;justify-content:center;min-heig
 <p>${escapeHtml(copy.legal)} <a href="mailto:${escapeHtml(support)}">${escapeHtml(support)}</a></p>
 </section>
 ${affiliateHtml(lang)}
-<p class="links"><a href="${escapeHtml(termsHref)}">${escapeHtml(copy.termsL)}</a> · <a href="/">${escapeHtml(copy.mapL)}</a></p>
+<p class="links"><a href="${escapeHtml(termsHref)}">${escapeHtml(copy.termsL)}</a>${legalLink(legalPages.refund, copy.refundL)}${legalLink(legalPages.privacy, copy.privacyL)} · <a href="/">${escapeHtml(copy.mapL)}</a></p>
 </main>
 <script src="/b2b-capture.js"></script>
 <script src="/b2b-lead-form.js"></script>
