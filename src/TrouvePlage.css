@@ -224,3 +224,72 @@
   .sg-tp__beach-card,.sg-tp__planb{animation:none!important;will-change:auto}
   .sg-tp__hud-signal i{transition:none}
 }
+
+/* ==========================================================================
+   SARG-PE2027-D2 - recherche « Trouve ta plage » sous Ocean Intelligence (.oi)
+   Bloc EN FLUX dans le panneau : la liste n'est jamais un dropdown absolu
+   recouvert par le hero. Résultats = boutons >= 48 px, focus --oi-focus.
+   ========================================================================== */
+.oi.sg-tp__search{
+  border-color:var(--oi-line);
+  background:linear-gradient(145deg,var(--oi-surface-2),var(--oi-surface));
+  color:var(--oi-ink);
+  box-shadow:var(--oi-shadow-1);
+}
+.oi .sg-tp__search .sg-tp__panel-title{color:var(--oi-ink-2)}
+.oi .sg-tp__search-field{width:100%}
+.oi .sg-tp__search-input{
+  flex:1;min-width:0;min-height:var(--oi-target);padding:0;border:0;outline:none;
+  background:none;color:var(--oi-ink);font:inherit;font-size:16px;
+}
+.oi .sg-tp__search-input::placeholder{color:var(--oi-ink-3)}
+.oi .sg-tp__search-clear{
+  flex:0 0 auto;display:grid;place-items:center;width:var(--oi-target);height:var(--oi-target);
+  margin:-4px -2px -4px 0;border:0;border-radius:var(--oi-r-pill);
+  background:transparent;color:var(--oi-ink-2);font-size:22px;line-height:1;cursor:pointer;
+}
+.oi .sg-tp__search-clear:hover{background:var(--oi-accent-dim);color:var(--oi-ink)}
+.oi .sg-tp__search-count{margin:10px 0 8px;color:var(--oi-ink-3);font-size:14px;line-height:1.4}
+.oi .sg-tp__search-list{
+  display:flex;flex-direction:column;gap:var(--oi-s-1);
+  max-height:min(46vh,420px);margin:0;padding:0 var(--oi-s-1) 0 0;
+  overflow-y:auto;overscroll-behavior:contain;list-style:none;
+  scrollbar-width:thin;scrollbar-color:var(--oi-line-strong) transparent;
+}
+.oi .sg-tp__search-result{
+  display:flex;align-items:center;gap:var(--oi-s-3);width:100%;min-height:48px;
+  padding:10px 12px;border:1px solid transparent;border-radius:var(--oi-r-ctl);
+  background:var(--oi-surface);color:var(--oi-ink);font:inherit;text-align:left;cursor:pointer;
+  transition:border-color var(--oi-dur-fast) var(--oi-ease-out),background var(--oi-dur-fast) var(--oi-ease-out);
+}
+.oi .sg-tp__search-result:hover{border-color:var(--oi-line-strong);background:var(--oi-surface-2)}
+.oi .sg-tp__search-result:focus-visible{outline:3px solid var(--oi-focus);outline-offset:2px}
+/* Les enfants ne captent pas le pointeur : elementFromPoint au centre renvoie
+   toujours le bouton lui-même, jamais un span décoratif. */
+.oi .sg-tp__search-result > *{pointer-events:none}
+.oi .sg-tp__search-result-main{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
+.oi .sg-tp__search-result-main strong{
+  overflow:hidden;color:var(--oi-ink);font-size:15px;font-weight:800;line-height:1.25;
+  text-overflow:ellipsis;white-space:nowrap;
+}
+.oi .sg-tp__search-result-main small{
+  overflow:hidden;color:var(--oi-ink-3);font-size:14px;line-height:1.3;
+  text-overflow:ellipsis;white-space:nowrap;
+}
+.oi .sg-tp__search-status{
+  flex:0 0 auto;padding:5px 9px;border-radius:var(--oi-r-pill);
+  font-size:14px;font-weight:800;line-height:1.2;white-space:nowrap;
+}
+.oi .sg-tp__search-status--clean{background:var(--oi-ok-bg);color:var(--oi-ok)}
+.oi .sg-tp__search-status--moderate{background:var(--oi-warn-bg);color:var(--oi-warn)}
+.oi .sg-tp__search-status--avoid{background:var(--oi-bad-bg);color:var(--oi-bad)}
+.oi .sg-tp__search-arrow{flex:0 0 auto;color:var(--oi-ink-3);font-size:18px;line-height:1}
+/* Mobile : un seul conteneur de scroll (l'overlay) - pas de piège de scroll imbriqué. */
+@media(max-width:720px){
+  .oi .sg-tp__search-list{max-height:none;overflow:visible}
+}
+@media(prefers-reduced-motion:reduce){
+  .oi .sg-tp__search-result{transition:none}
+}
+/* La fiche ouverte après un choix ne doit pas atterrir sous le topbar sticky. */
+.sg-tp__result-area{scroll-margin-top:84px}
