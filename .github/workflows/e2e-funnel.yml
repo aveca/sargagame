@@ -27,10 +27,11 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npm run build
-      - name: Install Playwright WebKit
-        # playwright.config.ts projette devices['iPhone 12'] → defaultBrowserType
-        # 'webkit' (le nom de projet « mobile-chromium » n'est qu'un libellé).
-        # Installer Chromium seul faisait échouer le lancement en CI.
-        run: npx playwright install --with-deps webkit
+      - name: Install Playwright Chromium
+        # playwright.config.ts force browserName:'chromium' sur le projet
+        # mobile-chromium (le preset devices['iPhone 12'] est WebKit par défaut,
+        # mais la CI n'installe que Chromium). Installer WebKit ici faisait
+        # échouer le lancement : « Executable doesn't exist … chromium_headless_shell ».
+        run: npx playwright install --with-deps chromium
       - name: Run critical funnel E2E specs (no real payment)
         run: npx playwright test tests/e2e/funnel-payment.spec.ts tests/e2e/fiche-nearby-row.spec.ts tests/e2e/trouve-plage-dialog-focus.spec.ts --reporter=line
