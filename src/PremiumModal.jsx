@@ -3418,9 +3418,9 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                 fontFamily:"inherit",display:"flex",alignItems:"center",gap:6,padding:"8px 0"}}>
               ← {_t(lang,"Retour","Back","Atrás")}
             </button>
-            <span style={{fontSize:11,color:"rgba(255,255,255,.45)",display:"flex",alignItems:"center",gap:8}}>
+            <span style={{fontSize:14,color:"rgba(255,255,255,.45)",display:"flex",alignItems:"center",gap:8}}>
               {/* Marque sur l'écran paiement (audit : full-screen sans aucun nom de site) */}
-              {IS_NEW_REGION&&<span style={{fontFamily:"'Anton',sans-serif",fontSize:10.5,letterSpacing:".12em",color:"rgba(255,255,255,.8)"}}>
+              {IS_NEW_REGION&&<span style={{fontFamily:"'Anton',sans-serif",fontSize:14,letterSpacing:".12em",color:"rgba(255,255,255,.8)"}}>
                 {((lang==="es"?"SARGAZO ":"SARGASSUM ")+String(REGION.name||"")).toUpperCase()}
               </span>}
               🔒 {PAY_CAPTURE_ONLY?_t(lang,"Sans carte","No card","Sin tarjeta"):PAY_PROVIDER==="mollie"?"Mollie":PAY_PROVIDER==="paypal"?"PayPal":"Stripe"}
@@ -3433,7 +3433,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               ?_t(lang,`Active ton pass ${passCtxRef.current.days} jours`,`Activate your ${passCtxRef.current.days}-day pass`,`Activa tu pase ${passCtxRef.current.days} días`)
               :_t(lang,"Active ton pass","Activate your pass","Activa tu pase")}
           </h3>
-          <div style={{fontSize:13,color:"rgba(255,255,255,.6)",marginBottom:18}}>
+          <div style={{fontSize:14,color:"rgba(255,255,255,.6)",marginBottom:18}}>
             {PAY_CAPTURE_ONLY
               ?_t(lang,"Paiements en maintenance quelques jours. En attendant, ton accès premium 7 jours est OFFERT — ton email et tu profites tout de suite.","Payments down for a few days. Meanwhile your 7-day premium access is ON US — your email and you're in.","Pagos en mantenimiento unos días. Mientras, tu acceso premium 7 días es GRATIS — tu email y listo.")
               :passCtxRef.current
@@ -3443,7 +3443,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           {/* Preuve sociale au moment d'imaximum d'anxiété (saisie email/carte) — levier
               conversion. Affiche le nombre de leads communautaires (__COMM = plancher). */}
           {__COMM>0&&(
-            <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,marginBottom:14,fontSize:12,fontWeight:600,color:"rgba(255,199,44,.75)"}}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,marginBottom:14,fontSize:14,fontWeight:600,color:"rgba(255,199,44,.75)"}}>
               <span style={{width:6,height:6,borderRadius:"50%",background:"#22C55E",flexShrink:0}}/>
               {_t(lang,`Déjà ${__COMM}+ qui suivent leurs plages`,`${__COMM}+ people track their beaches`,`${__COMM}+ personas rastrean sus playas`)}
             </div>
@@ -3507,11 +3507,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                 )}
                 <div style={{display:"flex",alignItems:"center",gap:10,marginTop:14}}>
                   <div style={{flex:1,height:1,background:"rgba(255,255,255,.14)"}}/>
-                  <span style={{fontSize:11,color:"rgba(255,255,255,.45)"}}>{_t(lang,"ou par carte","or by card","o con tarjeta")}</span>
+                  <span style={{fontSize:14,color:"rgba(255,255,255,.45)"}}>{_t(lang,"ou par carte","or by card","o con tarjeta")}</span>
                   <div style={{flex:1,height:1,background:"rgba(255,255,255,.14)"}}/>
                 </div>
-                <div style={{fontSize:11,color:"rgba(255,255,255,.35)",marginTop:10,textAlign:"center"}}>{_t(lang,"Après le paiement, tu indiques ton email pour recevoir ton accès.","After payment, enter your email to receive your access.","Después del pago, indica tu email para recibir tu acceso.")}</div>
-                <div style={{fontSize:10,color:"rgba(255,199,44,.6)",marginTop:6,textAlign:"center"}}>
+                <div style={{fontSize:14,color:"rgba(255,255,255,.35)",marginTop:10,textAlign:"center"}}>{_t(lang,"Après le paiement, tu indiques ton email pour recevoir ton accès.","After payment, enter your email to receive your access.","Después del pago, indica tu email para recibir tu acceso.")}</div>
+                <div style={{fontSize:14,color:"rgba(255,199,44,.6)",marginTop:6,textAlign:"center"}}>
                   🔒 {_t(lang,"Paiement sécurisé par Mollie (PCI-DSS Level 1) · ","Payment secured by Mollie (PCI-DSS Level 1) · ","Pago seguro por Mollie (PCI-DSS Level 1) · ")}
                   <a href="/fiabilite/" target="_blank" rel="noopener" style={{color:"#ffc72c",textDecoration:"underline"}}>{_t(lang,"Pourquoi on est transparents","Why we're transparent","Por qué somos transparentes")}</a>
                 </div>
@@ -3534,11 +3534,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                     Rollback : ?premiumcompare=0 (compareTableOn, module level). */}
                 {compareTableOn && <CompareTable lang={lang}/>}
                 {/* Email preview accordion */}
-                <details style={{marginTop:12,fontSize:11,color:"rgba(255,255,255,.55)"}}>
+                <details style={{marginTop:12,fontSize:14,color:"rgba(255,255,255,.55)"}}>
                   <summary style={{cursor:"pointer",display:"flex",alignItems:"center",gap:6}}>
                     <span style={{fontWeight:600}}>{_t(lang,"📧 À quoi ressemble l'email de confirmation ?","📧 What the confirmation email looks like?","📧 ¿Cómo es el email de confirmación?")}</span>
                   </summary>
-                  <div style={{marginTop:10,padding:12,borderRadius:8,background:"rgba(0,0,0,.3)",border:"1px solid rgba(255,199,44,.15)",fontFamily:"monospace",fontSize:11,color:"#eef2f7",lineHeight:1.6}}>
+                  <div style={{marginTop:10,padding:12,borderRadius:8,background:"rgba(0,0,0,.3)",border:"1px solid rgba(255,199,44,.15)",fontFamily:"monospace",fontSize:14,color:"#eef2f7",lineHeight:1.6}}>
                     <div style={{color:"#ffc72c",marginBottom:6}}>Objet: ✅ {_t(lang,"Votre accès Premium Sargasses est activé","Your Sargasses Premium access is activated","Tu acceso Premium Sargasses está activado")}</div>
                     <div>{_t(lang,"Votre pass expire le","Your pass expires on","Tu pase expira el")} <strong id="sg-email-preview-date"></strong></div>
                     <div style={{marginTop:10}}><a href="#" style={{color:"#ffc72c"}}>{_t(lang,"Ouvrir l'app →","Open app →","Abrir app →")}</a></div>
@@ -3551,7 +3551,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                 {!PAY_PROMISE_HONEST&&(
                 <div style={{marginTop:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6,padding:"10px 12px",borderRadius:10,background:"rgba(22,101,52,.15)",border:"1px solid rgba(34,197,94,.2)"}}>
                   <span style={{fontSize:16}}>🔁</span>
-                  <span style={{fontSize:11.5,fontWeight:600,color:"#86efac"}}>{_t(lang,"Pas satisfait ? Remboursé sous 48h — sans justification.","Not happy? Refund within 48h — no questions.","¿No convencido? Reembolso en 48h — sin preguntas.")}</span>
+                  <span style={{fontSize:14,fontWeight:600,color:"#86efac"}}>{_t(lang,"Pas satisfait ? Remboursé sous 48h — sans justification.","Not happy? Refund within 48h — no questions.","¿No convencido? Reembolso en 48h — sin preguntas.")}</span>
                 </div>
                 )}
               </div>
@@ -3569,7 +3569,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               <div style={{display:"flex",alignItems:"flex-start",gap:9,marginTop:12}}>
                 <div style={{width:30,height:30,borderRadius:10,display:"grid",placeItems:"center",
                   flexShrink:0,background:"rgba(124,224,176,.10)",color:"#7CE0B0",fontSize:16}}>🔒</div>
-                <div style={{fontSize:12,lineHeight:1.45,color:"rgba(255,255,255,.68)"}}>
+                <div style={{fontSize:14,lineHeight:1.45,color:"rgba(255,255,255,.68)"}}>
                   <strong style={{color:"#fff"}}>{_t(lang,"Paiement sécurisé par Mollie","Secure payment by Mollie","Pago seguro con Mollie")}</strong>
                   <div style={{marginTop:2}}>{_t(lang,
                     "Après « Payer », tu seras redirigé vers la page Mollie pour choisir ta carte ou ton moyen de paiement. 3DS est géré automatiquement.",
@@ -3581,7 +3581,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                 {/* SARG-PAYWALL-PAYMENT-PROMISE-HONESTY-20261213-01 : moyens RÉELS
                     (profil Mollie LIVE = creditcard : VISA/Mastercard/CB), pas des
                     wallets non activés. Rollback ?pwhonest=0 = anciens badges. */}
-                {(PAY_PROMISE_HONEST?["VISA","Mastercard","CB"]:["VISA","Mastercard","Apple Pay","Google Pay"]).map(x=><span key={x} style={{fontSize:10.5,fontWeight:700,
+                {(PAY_PROMISE_HONEST?["VISA","Mastercard","CB"]:["VISA","Mastercard","Apple Pay","Google Pay"]).map(x=><span key={x} style={{fontSize:14,fontWeight:700,
                   padding:"5px 8px",borderRadius:7,background:"rgba(255,255,255,.14)",
                   border:"1px solid rgba(255,255,255,.28)",color:"#fff"}}>{x}</span>)}
               </div>
@@ -3604,7 +3604,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:10,padding:"26px 0"}}>
               <div style={{width:22,height:22,borderRadius:"50%",border:"2.5px solid rgba(255,255,255,.15)",
                 borderTopColor:"#FFC72C",animation:"sgSpin .8s linear infinite"}}/>
-              <span style={{fontSize:12.5,color:"rgba(255,255,255,.55)"}}>
+              <span style={{fontSize:14,color:"rgba(255,255,255,.55)"}}>
                 {PAY_CAPTURE_ONLY?_t(lang,"On t'ouvre l'accès…","Opening your access…","Abriendo tu acceso…"):_t(lang,"Paiement sécurisé…","Secure checkout…","Pago seguro…")}
               </span>
               <style>{`@keyframes sgSpin{to{transform:rotate(360deg)}}`}</style>
@@ -3614,10 +3614,10 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:10,padding:"20px 0"}}>
               <div style={{width:32,height:32,borderRadius:"50%",border:"3px solid rgba(255,199,44,.3)",
                 borderTopColor:"#FFC72C",animation:"sgSpin .8s linear infinite"}}/>
-              <span style={{fontSize:13,color:"rgba(255,255,255,.6)",textAlign:"center"}}>
+              <span style={{fontSize:14,color:"rgba(255,255,255,.6)",textAlign:"center"}}>
                 {_t(lang,"Tu es redirigé vers Mollie…","You are being redirected to Mollie…","Se te redirige a Mollie…")}
               </span>
-              <span style={{fontSize:11,color:"rgba(255,255,255,.35)",textAlign:"center"}}>
+              <span style={{fontSize:14,color:"rgba(255,255,255,.35)",textAlign:"center"}}>
                 {_t(lang,"Ne ferme pas cette page","Do not close this page","No cierres esta página")}
               </span>
               <style>{`@keyframes sgSpin{to{transform:rotate(360deg)}}`}</style>
@@ -3640,7 +3640,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               borderRadius:12,background:"#13261F",border:"1px solid rgba(255,255,255,.14)",cursor:"pointer"}}>
               <input type="checkbox" checked={consentOk} onChange={e=>{setConsentOk(e.target.checked);if(e.target.checked)setPayError("")}}
                 style={{flexShrink:0,marginTop:2,width:18,height:18,accentColor:"#FFC72C",cursor:"pointer"}}/>
-              <span style={{fontSize:11.5,lineHeight:1.45,color:"rgba(255,255,255,.72)"}}>
+              <span style={{fontSize:14,lineHeight:1.45,color:"rgba(255,255,255,.72)"}}>
                 {_t(lang,
                   "J'accepte que ma prévision 7 jours et mes alertes me soient fournies immédiatement, dès mon paiement, et je reconnais qu'en demandant cet accès immédiat je perds mon droit de rétractation de 14 jours une fois l'accès ouvert (art. L221-28 13° du Code de la consommation). En cas de problème, contactez-nous.",
                   "I agree that my 7-day forecast and alerts are provided immediately upon payment, and I acknowledge that by requesting this immediate access I lose my 14-day right of withdrawal once access is opened (art. L221-28 13° French Consumer Code / Directive 2011/83/EU). If anything goes wrong, just email us.",
@@ -3655,10 +3655,10 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               champ. Affichage seul. Rollback : ?payrecap=0. */}
           {PAY_VALUE_RECAP&&!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&passCtxRef.current&&(
             <div data-testid="pay-unlock-recap" style={{marginTop:16,padding:"11px 13px",borderRadius:12,background:"rgba(124,224,176,.08)",border:"1px solid rgba(124,224,176,.22)"}}>
-              <div style={{fontSize:12.5,fontWeight:800,color:"#7CE0B0",marginBottom:6}}>
+              <div style={{fontSize:14,fontWeight:800,color:"#7CE0B0",marginBottom:6}}>
                 {_t(lang,"Ce que ton pass débloque","What your pass unlocks","Lo que abre tu pase")}
               </div>
-              <ul style={{margin:0,padding:0,listStyle:"none",display:"flex",flexDirection:"column",gap:4,fontSize:12.5,lineHeight:1.4,color:"rgba(255,255,255,.78)"}}>
+              <ul style={{margin:0,padding:0,listStyle:"none",display:"flex",flexDirection:"column",gap:4,fontSize:14,lineHeight:1.4,color:"rgba(255,255,255,.78)"}}>
                 <li>{"✓ "}{_t(lang,"Prévision 7 jours, plage par plage","7-day forecast, beach by beach","Pronóstico de 7 días, playa por playa")}</li>
                 <li>{"✓ "}{_t(lang,"Alerte si ta plage bascule","Alert if your beach flips","Alerta si tu playa cambia")}</li>
                 <li>{"✓ "}{_t(lang,`Toutes les plages pendant ${passCtxRef.current.days} jours`,`All beaches for ${passCtxRef.current.days} days`,`Todas las playas durante ${passCtxRef.current.days} días`)}</li>
@@ -3669,7 +3669,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               avant Payer — jours et prix RÉELS lus depuis passCtxRef (fmtPassPrice),
               paiement unique, sans abonnement. Aucun prix en dur. */}
           {PAY_PROMISE_HONEST&&passCtxRef.current&&(
-            <div style={{textAlign:"center",marginTop:16,fontSize:12.5,fontWeight:600,lineHeight:1.45,color:"rgba(255,255,255,.72)"}}>
+            <div style={{textAlign:"center",marginTop:16,fontSize:14,fontWeight:600,lineHeight:1.45,color:"rgba(255,255,255,.72)"}}>
               {_t(lang,
                 `${passCtxRef.current.days} jours · ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"fr")} · paiement unique · sans abonnement`,
                 `${passCtxRef.current.days} days · ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"en")} · one-time payment · no subscription`,
@@ -3688,7 +3688,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               ?_t(lang,`Payer ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"fr")}`,`Pay ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"en")}`,`Pagar ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"es")}`)
               :_t(lang,"Payer","Pay","Pagar")}
           </button>
-          <div style={{textAlign:"center",marginTop:12,fontSize:10.5,color:"rgba(255,255,255,.4)"}}>
+          <div style={{textAlign:"center",marginTop:12,fontSize:14,color:"rgba(255,255,255,.4)"}}>
             {PAY_CAPTURE_ONLY
               ?_t(lang,"Offert le temps qu'on rouvre · sans carte · juste ton email","On us while we reopen · no card · just your email","Gratis mientras reabrimos · sin tarjeta · solo tu email")
               :_t(lang,"Paiement unique · Sans abonnement · "+PAY_LABEL+" sécurisé","One-time payment · No subscription · Secured by "+PAY_LABEL,"Pago único · Sin suscripción · "+PAY_LABEL+" seguro")}
@@ -3698,7 +3698,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               légaux (accès immédiat demandé + rétractation 14 j caduque) ; le consentement
               est porté par l'acte de paiement, tracé en metadata Mollie (create_payment).
               Masquée si ?consent=1 (case explicite dormante affichée) → pas de doublon. */}
-          {!consentFlag&&!PAY_CAPTURE_ONLY&&<div style={{textAlign:"center",marginTop:8,fontSize:10,lineHeight:1.45,color:"rgba(255,255,255,.34)"}}>
+          {!consentFlag&&!PAY_CAPTURE_ONLY&&<div style={{textAlign:"center",marginTop:8,fontSize:14,lineHeight:1.45,color:"rgba(255,255,255,.34)"}}>
             {_t(lang,"Accès immédiat : en payant, vous demandez la livraison tout de suite — le droit de rétractation de 14 j ne s'applique plus une fois l'accès ouvert. En cas de problème, écrivez-nous.","Immediate access: by paying, you request delivery right away — the 14-day right of withdrawal no longer applies once access is open. If anything goes wrong, just email us.","Acceso inmediato: al pagar, solicitas la entrega de inmediato — el derecho de desistimiento de 14 días deja de aplicarse una vez abierto el acceso. Si hay algún problema, escríbenos.")}{" "}
             <a href={_legalHref("terms",lang)||undefined} target="_blank" rel="noopener" style={{color:"rgba(255,255,255,.5)",textDecoration:"underline"}}>{_t(lang,"CGV","Terms","Términos")}</a>
           </div>}
@@ -3707,7 +3707,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               propre), jamais de redirect off-site. */}
           {payError&&(
           <button onClick={()=>{location.reload()}} style={{background:"none",border:"1px solid rgba(255,255,255,.25)",
-            borderRadius:12,color:"rgba(255,255,255,.8)",fontSize:12.5,fontWeight:600,padding:"11px 14px",minHeight:44,width:"100%",
+            borderRadius:12,color:"rgba(255,255,255,.8)",fontSize:14,fontWeight:600,padding:"11px 14px",minHeight:44,width:"100%",
             cursor:"pointer",fontFamily:"inherit",marginTop:14}}>
             {_t(lang,"↻ Réessayer le paiement sécurisé","↻ Retry secure checkout","↻ Reintentar el pago seguro")}
           </button>
