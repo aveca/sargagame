@@ -17,11 +17,28 @@
    Palette golden-hour = source de vérité du repo.
    ============================================================ */
 :root{
+  /* ── D1 Ocean Intelligence (design system partagé) ─────────────────────
+     La plongée est une surface SOMBRE verrouillée : elle ré-ancre ici les
+     tokens du thème sombre D1 (MÊMES noms, MÊMES valeurs que
+     src/design-system/ocean-intelligence.css) pour ne jamais hériter du
+     thème clair de la page. Géométrie / z-index / cibles / mouvement sont
+     consommés directement (tokens partagés par les deux thèmes).
+     Verrou : tests/unit/fiche-dive-oi-contrast.test.cjs (mutation-testé). */
+  --oi-bg:#06131B; --oi-surface:#0D2733; --oi-glass:rgba(6,19,27,.92);
+  --oi-line:rgba(214,240,238,.14); --oi-line-strong:rgba(214,240,238,.26);
+  --oi-ink:#EAF7F4; --oi-ink-2:#B9D2D6; --oi-ink-3:#93B3B9;
+  --oi-accent:#3BD9C5; --oi-gold:#FFC72C; --oi-gold-deep:#E8A800;
+  --oi-ok:#3DDC84; --oi-warn:#F5B942; --oi-bad:#FF7A5C; --oi-dated:#F0C674;
+  --oi-gold-ink:#241900;
+  /* pont : l'ancienne palette locale devient un alias du design system */
+  --ink:var(--oi-ink); --gold:var(--oi-gold-deep); --goldL:var(--oi-gold); --goldS:var(--oi-gold);
+  --tealL:var(--oi-accent); --green:var(--oi-ok); --amber:var(--oi-warn); --coral:var(--oi-bad);
+  --mid:var(--oi-ink-3);
+  /* scène golden-hour (illustration, hors interface) */
   --sky0:#0B2230; --sky1:#155A5A; --sky2:#C97E3A; --sky3:#F2B05E;
   --seaT:#1A5852; --seaB:#08251F; --glint:#FFD884; --sand:#1C1712;
-  --ink:#EAF7F4; --gold:#E8A800; --goldL:#FFC72C; --goldS:#FFE47A;
-  --teal:#009E8E; --tealL:#5FD3C9; --green:#22C55E; --amber:#B87A00; --coral:#E8522A;
-  --mid:#9DB4B0; --rim:#FFD884;
+  --teal:#009E8E;
+  --rim:#FFD884;
   /* moteur scroll (comme home-az) */
   --gp:0; --p0:0; --p1:0; --p2:0; --p3:0; --p4:0; --p5:0;
   --e0:1; --e1:0; --e2:0; --e3:0; --e4:0; --e5:0;
@@ -80,29 +97,66 @@ svg.scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 /* ===================== CHROME persistant (fraîcheur + retour + langue) ===================== */
 .chrome{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;justify-content:space-between;
   align-items:center;padding:12px 14px;max-width:560px;margin:0 auto;pointer-events:none;gap:8px}
+/* Cibles tactiles >= 44 px (D1 --oi-target) + fond SOMBRE opaque : le chrome
+   flotte au-dessus de la scène, donc jamais de texte clair sur fond clair. */
+.backbtn,.freshpill,.langs button{
+  background:var(--oi-glass);border:1px solid var(--oi-line-strong);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--oi-ink)}
 .backbtn{display:inline-flex;align-items:center;gap:6px;pointer-events:auto;cursor:pointer;
-  padding:7px 12px 7px 9px;border-radius:999px;background:rgba(8,18,16,.5);border:1px solid rgba(255,255,255,.14);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);
-  font:800 12px/1 "Bricolage Grotesque";letter-spacing:.01em}
+  min-height:var(--oi-target,44px);padding:7px 14px 7px 11px;border-radius:var(--oi-r-pill,999px);
+  font:800 12.5px/1 "Bricolage Grotesque";letter-spacing:.01em}
 .backbtn .ar{color:var(--goldS);font-weight:800}
 .freshpill{display:inline-flex;align-items:center;gap:7px;pointer-events:auto;cursor:pointer;
-  padding:6px 12px 6px 10px;border-radius:999px;background:rgba(8,18,16,.5);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14)}
+  min-height:var(--oi-target,44px);padding:6px 14px 6px 12px;border-radius:var(--oi-r-pill,999px)}
 .freshpill .dot{width:8px;height:8px;border-radius:50%;background:var(--moodDot);
   box-shadow:0 0 0 0 rgba(95,211,201,.5);animation:freshpulse 2.6s ease-out infinite}
 @keyframes freshpulse{0%{box-shadow:0 0 0 0 rgba(95,211,201,.5)}70%{box-shadow:0 0 0 8px rgba(95,211,201,0)}100%{box-shadow:0 0 0 0 rgba(95,211,201,0)}}
-.freshpill .t{font:700 11px/1 'JetBrains Mono';color:var(--tealL);white-space:nowrap}
+.freshpill .t{font:700 11.5px/1 'JetBrains Mono';color:var(--oi-accent);white-space:nowrap}
 .langs{display:flex;gap:4px;pointer-events:auto}
-.langs button{border:1px solid rgba(255,255,255,.14);background:rgba(8,18,16,.5);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);
-  font:800 11px/1 "Bricolage Grotesque";letter-spacing:.04em;padding:7px 8px;border-radius:9px;cursor:pointer}
-.langs button[aria-pressed="true"]{background:var(--goldL);color:#1A2B26;border-color:transparent}
+.langs button{border-radius:10px;cursor:pointer;
+  font:800 12px/1 "Bricolage Grotesque";letter-spacing:.04em;
+  min-width:var(--oi-target,44px);min-height:var(--oi-target,44px);padding:0 8px}
+.langs button[aria-pressed="true"]{background:var(--oi-gold);color:var(--oi-gold-ink,#241900);border-color:transparent}
+
+/* Le skin global de thème (.theme-comic button / [role=button] { … !important })
+   appartient à l'app SPA, PAS au monde de la plongée : chaque contrôle de la
+   fiche rétablit son style D1, scopé #sg-fiche-dive (spécificité ID) pour battre
+   le skin sans le modifier (même stratégie que WorldMapView / HomeHeroV2). */
+#sg-fiche-dive .backbtn,#sg-fiche-dive .freshpill,#sg-fiche-dive .langs button,
+#sg-fiche-dive .statuspill,#sg-fiche-dive .scoreblob,#sg-fiche-dive .regimebox,
+#sg-fiche-dive .social{
+  background:var(--oi-glass)!important;border:1px solid var(--oi-line-strong)!important;
+  box-shadow:none!important;color:var(--oi-ink)!important;text-shadow:none!important;
+  font-family:"Bricolage Grotesque",system-ui,sans-serif!important;letter-spacing:.01em!important}
+#sg-fiche-dive .backbtn,#sg-fiche-dive .freshpill,#sg-fiche-dive .statuspill{border-radius:var(--oi-r-pill,999px)!important}
+#sg-fiche-dive .langs button{border-radius:10px!important;font-weight:800!important;
+  min-width:var(--oi-target,44px);min-height:var(--oi-target,44px)}
+#sg-fiche-dive .langs button[aria-pressed="true"]{background:var(--oi-gold)!important;color:var(--oi-gold-ink)!important}
+#sg-fiche-dive .scoreblob{border-radius:50%!important}
+#sg-fiche-dive .regimebox{border-radius:14px!important}
+#sg-fiche-dive .social{border-radius:14px!important}
+#sg-fiche-dive .backbtn:active,#sg-fiche-dive .freshpill:active,#sg-fiche-dive .langs button:active,
+#sg-fiche-dive .statuspill:active,#sg-fiche-dive .scoreblob:active,#sg-fiche-dive .regimebox:active,
+#sg-fiche-dive .social:active{transform:none!important}
+#sg-fiche-dive .cta{border:none!important;border-radius:15px!important;color:#1A2B26!important;
+  font-family:"Bricolage Grotesque",system-ui,sans-serif!important;letter-spacing:normal!important;text-shadow:none!important;
+  box-shadow:0 12px 34px rgba(232,168,0,.32),inset 0 1px 0 rgba(255,255,255,.5)!important}
+#sg-fiche-dive .cta:active{transform:scale(.985)!important;box-shadow:0 12px 34px rgba(232,168,0,.32)!important}
+#sg-fiche-dive .linkcta{background:none!important;color:var(--oi-ink)!important;border:none!important;
+  box-shadow:none!important;font-family:"Bricolage Grotesque",system-ui,sans-serif!important;letter-spacing:normal!important;text-shadow:none!important}
 
 /* ===================== OVERLAY DE COPY (6 beats, ancrée bas) ===================== */
 .copylayer{position:absolute;inset:0;z-index:6;pointer-events:none}
+/* Voile de lisibilité PROPRE À L'ÉTAGE : la copie est une interface de décision,
+   elle doit rester lisible quel que soit le pixel de scène derrière (mesuré :
+   blanc sur blanc, 1:1). Le pseudo-voile s'étend 96 px au-dessus de la copie et
+   devient opaque sous le texte ; il ne capture aucun tap. */
 .beatcopy{position:absolute;left:0;right:0;bottom:0;padding:0 20px 38px;
   max-width:560px;margin:0 auto;will-change:opacity,transform;
   opacity:0;transform:translateY(14px);transition:opacity .25s linear}
+.beatcopy::before{content:"";position:absolute;left:0;right:0;top:-96px;bottom:0;
+  background:linear-gradient(180deg,rgba(6,19,27,0) 0,rgba(6,19,27,.86) 96px,rgba(6,19,27,.94) 100%);
+  z-index:-1;pointer-events:none}
 #bc0{opacity:var(--e0)} #bc1{opacity:var(--e1)} #bc2{opacity:var(--e2)}
 #bc3{opacity:var(--e3)} #bc4{opacity:var(--e4)} #bc5{opacity:var(--e5)}
 .beatcopy.on{pointer-events:auto;transform:translateY(0)}
@@ -119,7 +173,7 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
   font-size:clamp(29px,7.6vw,46px);line-height:.98;color:#fff;margin:0 0 11px;
   text-shadow:0 2px 22px rgba(0,0,0,.55);max-width:14ch}
 .head .b{color:var(--goldL)} .head .pl{color:var(--goldS)}
-.sub{font:600 14px/1.5 "Bricolage Grotesque";color:rgba(255,255,255,.82);
+.sub{font:600 14px/1.5 "Bricolage Grotesque";color:var(--oi-ink-2);
   margin:0 0 16px;max-width:39ch;text-shadow:0 1px 10px rgba(0,0,0,.5)}
 
 /* CTA doré */
@@ -131,35 +185,38 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
 .cta.pulseonce{animation:ctapulse 1.15s ease-out 2}
 @keyframes ctapulse{0%,100%{box-shadow:0 12px 34px rgba(232,168,0,.32),inset 0 1px 0 rgba(255,255,255,.5)}50%{box-shadow:0 12px 48px rgba(232,168,0,.72),inset 0 1px 0 rgba(255,255,255,.5)}}
 .cta .t{display:block;font:800 16px/1.15 "Bricolage Grotesque";letter-spacing:.005em}
-.cta .s{display:block;font:600 12px/1.3 "Bricolage Grotesque";opacity:.78;margin-top:3px}
-.linkcta{display:inline-flex;align-items:center;gap:6px;margin-top:12px;background:none;border:none;
-  cursor:pointer;font:800 13px/1 "Bricolage Grotesque";color:var(--ink);opacity:.78;padding:6px 0;text-decoration:none}
-.linkcta:hover{opacity:1}
+.cta .s{display:block;font:600 12px/1.3 "Bricolage Grotesque";opacity:.9;margin-top:3px}
+.linkcta{display:inline-flex;align-items:center;gap:6px;min-height:var(--oi-target,44px);margin-top:12px;background:none;border:none;
+  cursor:pointer;font:800 13px/1 "Bricolage Grotesque";color:var(--oi-ink);padding:6px 0;text-decoration:none}
+.linkcta:hover{color:var(--oi-gold)}
 .linkcta .ar{color:var(--goldS)}
 .reassure{text-align:center;margin-top:11px;font:600 11px/1.4 "Bricolage Grotesque";
-  color:rgba(234,247,244,.55);letter-spacing:.015em}
+  color:var(--oi-ink-3);letter-spacing:.015em}
 
-/* STATUS PILL (arrivée) */
+/* STATUS PILL (arrivée) — statut = information CRITIQUE : fond sombre opaque,
+   cible 44 px, le mot porte le sens (la couleur seule ne décide jamais). */
 .statuspill{display:inline-flex;align-items:center;gap:9px;margin-bottom:14px;cursor:pointer;
-  padding:8px 14px 8px 11px;border-radius:13px;background:rgba(8,18,16,.42);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.13)}
+  min-height:var(--oi-target,44px);padding:8px 16px 8px 13px;border-radius:13px;
+  background:var(--oi-glass);border:1px solid var(--oi-line-strong);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .statuspill .pd{width:9px;height:9px;border-radius:50%;background:var(--green)}
-.statuspill .pt{font:800 12px/1 "Bricolage Grotesque";letter-spacing:.05em;text-transform:uppercase;color:var(--green)}
-.statuspill .pf{font:700 11px/1 'JetBrains Mono';color:#fff;opacity:.9}
+.statuspill .pt{font:800 12.5px/1 "Bricolage Grotesque";letter-spacing:.05em;text-transform:uppercase;color:var(--green)}
+.statuspill .pf{font:700 11.5px/1 'JetBrains Mono';color:var(--oi-ink-2)}
 
 /* SCOREBLOB (verdict / preuve gratuite) */
 .scorewrap{display:flex;align-items:center;gap:14px;margin-bottom:14px}
-.scoreblob{position:relative;flex:0 0 92px;width:92px;height:92px}
+.scoreblob{position:relative;flex:0 0 92px;width:92px;height:92px;border-radius:50%;
+  background:var(--oi-glass);box-shadow:inset 0 0 0 1px var(--oi-line)}
 .scoreblob svg{width:100%;height:100%;transform:rotate(-90deg)}
 .scoreblob .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.scoreblob .num b{font-family:'Anton',sans-serif;font-size:31px;line-height:1;color:#fff}
-.scoreblob .num span{font:700 9px/1 'JetBrains Mono';color:var(--mid);margin-top:2px;letter-spacing:.04em}
+.scoreblob .num b{font-family:'Anton',sans-serif;font-size:31px;line-height:1;color:var(--oi-ink)}
+.scoreblob .num span{font:700 9.5px/1 'JetBrains Mono';color:var(--oi-ink-3);margin-top:2px;letter-spacing:.04em}
 .chiprow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .chip{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;
-  font:700 11.5px/1 "Bricolage Grotesque";border:1px solid rgba(255,255,255,.12);background:rgba(8,18,16,.42);
+  font:700 11.5px/1 "Bricolage Grotesque";border:1px solid var(--oi-line-strong);background:var(--oi-glass);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.chip.good{color:#A8F0C8;border-color:rgba(34,197,94,.4)} .chip.good .i{color:var(--green)}
-.chip.bad{color:#FFC9B6;border-color:rgba(232,82,42,.4)} .chip.bad .i{color:var(--coral)}
+.chip.good{color:var(--oi-ok);border-color:var(--oi-ok-line,rgba(61,220,132,.35))} .chip.good .i{color:var(--oi-ok)}
+.chip.bad{color:var(--oi-bad);border-color:var(--oi-bad-line,rgba(255,122,92,.38))} .chip.bad .i{color:var(--oi-bad)}
 
 /* PREUVE-MESURE : 3 sous-beats sobres, switch par --p2 */
 .measureblock{margin-bottom:16px}
@@ -172,22 +229,22 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
 /* facteurs en barres */
 .factors{display:flex;flex-direction:column;gap:7px;margin:4px 0 4px}
 .fct{display:flex;align-items:center;gap:9px}
-.fct .fl{flex:0 0 88px;font:700 11px/1.2 "Bricolage Grotesque";color:rgba(234,247,244,.8)}
+.fct .fl{flex:0 0 88px;font:700 11px/1.2 "Bricolage Grotesque";color:var(--oi-ink-2)}
 .fct .ftrack{flex:1;height:8px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}
 .fct .ffill{height:100%;border-radius:5px;transform-origin:left;transform:scaleX(0);transition:transform .6s cubic-bezier(.34,1.3,.64,1)}
-.fct .fv{flex:0 0 30px;text-align:right;font:700 11px/1 'JetBrains Mono';color:#fff;opacity:.9}
+.fct .fv{flex:0 0 30px;text-align:right;font:700 11px/1 'JetBrains Mono';color:var(--oi-ink)}
 /* anneau régime + fiabilité par régime */
 .regimebox{display:flex;align-items:center;gap:14px;cursor:pointer;
-  padding:12px 14px;border-radius:14px;background:rgba(8,18,16,.46);border:1px solid rgba(255,255,255,.12);
+  padding:12px 14px;border-radius:14px;background:var(--oi-glass);border:1px solid var(--oi-line-strong);
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .regimering{flex:0 0 70px;width:70px;height:70px;position:relative}
 .regimering svg{width:100%;height:100%;transform:rotate(-90deg)}
 .regimering .rn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.regimering .rn b{font-family:'Anton',sans-serif;font-size:21px;color:#fff;line-height:1}
-.regimering .rn span{font:700 8px/1 'JetBrains Mono';color:var(--tealL)}
-.regimebox .rtxt b{display:block;font:800 13px/1.2 "Bricolage Grotesque";color:#fff;margin-bottom:3px}
-.regimebox .rtxt span{font:600 12px/1.4 "Bricolage Grotesque";color:rgba(234,247,244,.74)}
-.regimebox .rtxt .more{display:inline-block;margin-top:5px;font:800 11px/1 "Bricolage Grotesque";color:var(--goldS)}
+.regimering .rn b{font-family:'Anton',sans-serif;font-size:21px;color:var(--oi-ink);line-height:1}
+.regimering .rn span{font:700 8.5px/1 'JetBrains Mono';color:var(--oi-accent)}
+.regimebox .rtxt b{display:block;font:800 13px/1.2 "Bricolage Grotesque";color:var(--oi-ink);margin-bottom:3px}
+.regimebox .rtxt span{font:600 12px/1.4 "Bricolage Grotesque";color:var(--oi-ink-2)}
+.regimebox .rtxt .more{display:inline-block;margin-top:5px;font:800 11px/1 "Bricolage Grotesque";color:var(--oi-gold)}
 
 /* PRÉVISION : timeline 7j + scrub */
 .fcstrip{display:flex;gap:6px;align-items:flex-end;margin:2px 0 14px;height:96px}
@@ -195,9 +252,9 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
 .fcday .fcbarbox{width:100%;display:flex;align-items:flex-end;justify-content:center;height:70px}
 .fcday .fbar{width:64%;max-width:30px;height:100%;border-radius:5px 5px 0 0;transform-origin:bottom;transform:scaleY(.05);
   transition:transform .5s cubic-bezier(.34,1.56,.64,1),opacity .3s}
-.fcday .fcl{font:700 9.5px/1 "Bricolage Grotesque";color:rgba(234,247,244,.7);letter-spacing:.02em}
+.fcday .fcl{font:700 10.5px/1 "Bricolage Grotesque";color:var(--oi-ink-2);letter-spacing:.02em}
 .fcday.locked .fbar{opacity:.42;filter:blur(1.2px)}
-.fcday.locked .fcl{opacity:.5}
+.fcday.locked .fcl{opacity:.85}
 .fcday.cursor::after{content:"";position:absolute;left:50%;top:-6px;transform:translateX(-50%);
   width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid var(--goldS)}
 .fclockhint{display:flex;align-items:center;gap:7px;margin:-4px 0 14px;font:700 11px/1.3 "Bricolage Grotesque";color:var(--goldS)}
@@ -207,69 +264,71 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
 .planbrow{display:flex;gap:9px;overflow-x:auto;margin:0 -20px 14px;padding:2px 20px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .planbrow::-webkit-scrollbar{display:none}
 .pbcard{scroll-snap-align:start;flex:0 0 150px;border-radius:14px;padding:11px 13px;cursor:pointer;
-  background:rgba(8,18,16,.5);border:1px solid rgba(255,255,255,.12);
+  background:var(--oi-glass);border:1px solid var(--oi-line-strong);
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .14s ease,border-color .14s}
 .pbcard:active{transform:scale(.97)}
 .pbthumb{height:54px;border-radius:9px;overflow:hidden;margin-bottom:8px;position:relative;background:#08251F}
 .pbthumb svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.pbcard .pn{font:800 13px/1.15 "Bricolage Grotesque";color:#fff;margin-bottom:4px}
+.pbcard .pn{font:800 13px/1.15 "Bricolage Grotesque";color:var(--oi-ink);margin-bottom:4px}
 .pbcard .ps{display:inline-flex;align-items:center;gap:5px;font:800 10.5px/1 "Bricolage Grotesque";letter-spacing:.03em;text-transform:uppercase}
 .pbcard .ps .d{width:7px;height:7px;border-radius:50%}
-.pbcard .pf{font:700 10px/1 'JetBrains Mono';color:var(--mid);margin-top:5px}
+.pbcard .pf{font:700 10.5px/1 'JetBrains Mono';color:var(--oi-ink-3);margin-top:5px}
 .st-clean{color:var(--green)} .st-clean .d{background:var(--green)}
-.st-mod{color:#E8B23A} .st-mod .d{background:#E8B23A}
+.st-mod{color:var(--oi-warn)} .st-mod .d{background:var(--oi-warn)}
 .st-avoid{color:var(--coral)} .st-avoid .d{background:var(--coral)}
 .h2sbadge{display:inline-flex;align-items:center;gap:8px;margin-bottom:13px;
-  padding:9px 13px;border-radius:12px;background:rgba(8,18,16,.46);border:1px solid rgba(255,255,255,.12);
+  padding:9px 13px;border-radius:12px;background:var(--oi-glass);border:1px solid var(--oi-line-strong);
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.h2sbadge .lvl{font:800 11px/1 "Bricolage Grotesque";letter-spacing:.04em;text-transform:uppercase}
-.h2sbadge .lvltxt{font:600 11.5px/1.3 "Bricolage Grotesque";color:rgba(234,247,244,.78)}
-.h2sdisc{font:600 11px/1.45 "Bricolage Grotesque";color:rgba(234,247,244,.6);
+.h2sbadge .lvl{font:800 11.5px/1 "Bricolage Grotesque";letter-spacing:.04em;text-transform:uppercase}
+.h2sbadge .lvltxt{font:600 11.5px/1.3 "Bricolage Grotesque";color:var(--oi-ink-2)}
+.h2sdisc{font:600 11.5px/1.45 "Bricolage Grotesque";color:var(--oi-ink-2);
   border-left:3px solid rgba(232,168,0,.45);padding:1px 0 1px 10px;margin:-5px 0 13px}
 .h2scta{margin:2px 0 14px}
 
 .safebadge{display:flex;align-items:flex-start;gap:11px;margin-bottom:14px;
-  padding:11px 13px;border-radius:12px;background:rgba(8,18,16,.46);border:1px solid rgba(255,255,255,.12);
+  padding:11px 13px;border-radius:12px;background:var(--oi-glass);border:1px solid var(--oi-line-strong);
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .safebadge .icon{font-size:18px;line-height:1}
-.safebadge .txt{font:600 12.5px/1.3 "Bricolage Grotesque";color:rgba(234,247,244,.85)}
-.safebadge .txt b{display:block;font-size:13px;color:#fff;margin-bottom:2px}
+.safebadge .txt{font:600 12.5px/1.3 "Bricolage Grotesque";color:var(--oi-ink-2)}
+.safebadge .txt b{display:block;font-size:13px;color:var(--oi-ink);margin-bottom:2px}
 
 /* PREUVE SOCIALE + footer */
 .social{display:flex;align-items:center;gap:11px;margin-bottom:14px;
-  padding:12px 14px;border-radius:14px;background:rgba(8,18,16,.46);border:1px solid rgba(255,255,255,.12);
+  padding:12px 14px;border-radius:14px;background:var(--oi-glass);border:1px solid var(--oi-line-strong);
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.social .stars{font-size:14px;color:var(--goldL);letter-spacing:1px}
-.social b{font:800 13px/1.2 "Bricolage Grotesque";color:#fff;display:block;margin-bottom:2px}
-.social span{font:600 11.5px/1.35 "Bricolage Grotesque";color:rgba(234,247,244,.72)}
+.social .stars{font-size:14px;color:var(--oi-gold);letter-spacing:1px}
+.social b{font:800 13px/1.2 "Bricolage Grotesque";color:var(--oi-ink);display:block;margin-bottom:2px}
+.social span{font:600 11.5px/1.35 "Bricolage Grotesque";color:var(--oi-ink-2)}
 .zonelinks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.zonelinks a{font:800 11.5px/1 "Bricolage Grotesque";color:var(--ink);opacity:.82;text-decoration:none;
-  padding:7px 11px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(8,18,16,.4)}
+.zonelinks a{display:inline-flex;align-items:center;min-height:var(--oi-target,44px);
+  font:800 11.5px/1.2 "Bricolage Grotesque";color:var(--oi-ink);text-decoration:none;
+  padding:7px 11px;border-radius:9px;border:1px solid var(--oi-line-strong);background:var(--oi-glass)}
 .zonelinks a .ar{color:var(--goldS)}
-.breadcrumb{font:600 11px/1.4 "Bricolage Grotesque";color:rgba(234,247,244,.5);margin-bottom:14px}
-.breadcrumb a{color:rgba(234,247,244,.7);text-decoration:none}
-.breadcrumb .sep{opacity:.4;margin:0 5px}
+.breadcrumb{font:600 11.5px/1.4 "Bricolage Grotesque";color:var(--oi-ink-2);margin-bottom:14px}
+.breadcrumb a{display:inline-flex;align-items:center;min-height:var(--oi-target,44px);
+  color:var(--oi-ink);text-decoration:underline;text-underline-offset:2px}
+.breadcrumb .sep{opacity:.6;margin:0 5px}
 .footwrap{padding-top:4px}
-.wordmark{font-family:'Anton',sans-serif;font-size:34px;line-height:.9;color:#fff;text-transform:uppercase;letter-spacing:-.02em;margin-bottom:9px}
-.foot-credit{font:600 12px/1.5 "Bricolage Grotesque";color:rgba(234,247,244,.7);margin-bottom:12px}
+.wordmark{font-family:'Anton',sans-serif;font-size:34px;line-height:.9;color:var(--oi-ink);text-transform:uppercase;letter-spacing:-.02em;margin-bottom:9px}
+.foot-credit{font:600 12px/1.5 "Bricolage Grotesque";color:var(--oi-ink-2);margin-bottom:12px}
 
 /* indicateur scroll */
 .scrollhint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;
   display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;
   opacity:calc(1 - var(--gp)*9);transition:opacity .2s}
-.scrollhint .lab{font:800 9.5px/1 "Bricolage Grotesque";letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.scrollhint .lab{font:800 10px/1 "Bricolage Grotesque";letter-spacing:.18em;text-transform:uppercase;color:var(--oi-ink-2)}
 .scrollhint .chev{width:20px;height:20px;border-right:2px solid rgba(255,255,255,.8);border-bottom:2px solid rgba(255,255,255,.8);transform:rotate(45deg);animation:bob 1.8s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:rotate(45deg) translate(0,0)}50%{transform:rotate(45deg) translate(3px,3px)}}
 .touchhint{position:absolute;left:16px;bottom:16px;z-index:7;display:flex;align-items:center;gap:7px;pointer-events:none;opacity:0;transition:opacity .5s}
 .touchhint.on{opacity:.62}
 .touchhint .ring{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--tealL);animation:tap 2.6s ease-out infinite}
 @keyframes tap{0%{transform:scale(.6);opacity:1}60%{transform:scale(1.5);opacity:0}100%{opacity:0}}
-.touchhint span{font:700 10.5px/1 "Bricolage Grotesque";letter-spacing:.04em;color:var(--tealL);text-shadow:0 1px 4px #000}
+.touchhint span{font:700 10.5px/1 "Bricolage Grotesque";letter-spacing:.04em;color:var(--oi-ink-2);text-shadow:0 1px 4px #000}
 
 /* whisper in-scene (ancré, pas un popup flottant) */
-.whisper{position:absolute;z-index:8;max-width:240px;padding:11px 13px;border-radius:13px;cursor:pointer;
-  background:rgba(8,18,16,.8);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
-  border:1px solid rgba(255,216,132,.32);color:#fff;font:700 12px/1.4 "Bricolage Grotesque";
+.whisper{position:absolute;z-index:8;max-width:240px;min-height:var(--oi-target,44px);padding:11px 13px;border-radius:13px;cursor:pointer;
+  background:var(--oi-glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border:1px solid rgba(255,216,132,.32);color:var(--oi-ink);font:700 12px/1.4 "Bricolage Grotesque";
   opacity:0;transform:translateY(8px) scale(.97);transition:opacity .35s ease,transform .35s ease;pointer-events:none}
 .whisper.on{opacity:1;transform:none;pointer-events:auto}
 .whisper .ar{color:var(--goldS);font-weight:800}
@@ -330,16 +389,16 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
 
 <!-- ============================ CHROME persistant ============================ -->
 <div class="chrome">
-  <div class="backbtn" id="backBtn" role="button" tabindex="0">
-    <span class="ar">←</span><span id="backTxt">Carte</span>
-  </div>
-  <div class="freshpill" id="freshPill" role="button" tabindex="0" aria-label="Fraîcheur de la donnée">
-    <span class="dot"></span><span class="t" id="freshTxt"></span>
-  </div>
+  <button type="button" class="backbtn" id="backBtn" aria-label="Retour à la carte">
+    <span class="ar" aria-hidden="true">←</span><span id="backTxt">Carte</span>
+  </button>
+  <button type="button" class="freshpill" id="freshPill" aria-label="Fraîcheur de la donnée">
+    <span class="dot" aria-hidden="true"></span><span class="t" id="freshTxt"></span>
+  </button>
   <div class="langs" role="group" aria-label="Langue">
-    <button data-lang="fr" aria-pressed="true">FR</button>
-    <button data-lang="en" aria-pressed="false">EN</button>
-    <button data-lang="es" aria-pressed="false">ES</button>
+    <button type="button" data-lang="fr" aria-pressed="true">FR</button>
+    <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    <button type="button" data-lang="es" aria-pressed="false">ES</button>
   </div>
 </div>
 
@@ -609,9 +668,9 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
 
       <!-- STAGE 0 — ARRIVÉE : verdict verbal géant + status pill -->
       <div class="beatcopy" id="bc0">
-        <div class="statuspill" id="statusPill" role="button" tabindex="0">
-          <span class="pd"></span><span class="pt" id="spStatus"></span><span class="pf" id="spFresh"></span>
-        </div>
+        <button type="button" class="statuspill" id="statusPill" aria-label="État de la plage et fraîcheur de l'observation">
+          <span class="pd" aria-hidden="true"></span><span class="pt" id="spStatus"></span><span class="pf" id="spFresh"></span>
+        </button>
         <div class="eyebrow" id="eb0"></div>
         <div class="verdictverbal anton" id="verdictVerbal"></div>
         <p class="sub" id="s0"></p>
@@ -854,7 +913,7 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
   // du jour prime sur la prévision-du-jour du modèle → on aligne forecast[0] dessus
   // (évite « BAIGNADE OK » + barre « À éviter » le même jour). Jours 1-6 inchangés.
   if(DATA.forecast && DATA.forecast[0] && DATA.forecast[0].status!==DATA.beach.status){ DATA.forecast[0].status = DATA.beach.status; }
-  var STCOL  = STATUS==="avoid" ? "var(--coral)" : STATUS==="moderate" ? "#E8B23A" : "var(--green)";
+  var STCOL  = STATUS==="avoid" ? "var(--coral)" : STATUS==="moderate" ? "var(--oi-warn)" : "var(--green)";
   var STCLS  = STATUS==="avoid" ? "st-avoid" : STATUS==="moderate" ? "st-mod" : "st-clean";
 
   /* ====================================================================
@@ -902,7 +961,7 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
   // Pastille de statut : observation périmée → « À VÉRIFIER » (jamais « Propre »).
   var PILL_STALE = {fr:"À VÉRIFIER", en:"CHECK REQUIRED", es:"POR VERIFICAR"};
   // Couleur neutre d'avertissement (déjà dans la palette : ambre « modéré »).
-  var WARN_COL = "#E8B23A";
+  var WARN_COL = "var(--oi-warn)";
   var STATUS_WORD = {
     clean:    {fr:"Propre", en:"Clean", es:"Limpia"},
     moderate: {fr:"Modéré", en:"Moderate", es:"Moderado"},
@@ -1400,8 +1459,8 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
     buildPlanB();
     // H2S gradué dérivé du statut (honnête : lié à la charge sargasses)
     var h2s = STATUS==="avoid" ? {lvl:_t("H₂S MODÉRÉ","H₂S MODERATE","H₂S MODERADO"),col:"#E8522A",txt:_t("Amas en décomposition : évite si tu es sensible (asthme, nourrisson).","Decomposing piles: avoid if sensitive (asthma, infants).","Montones en descomposición: evita si eres sensible.")}
-              : STATUS==="moderate" ? {lvl:_t("H₂S FAIBLE","H₂S LOW","H₂S BAJO"),col:"#E8A800",txt:_t("Odeur possible en bord d'eau l'après-midi.","Possible smell at the shoreline in the afternoon.","Posible olor en la orilla por la tarde.")}
-              : {lvl:_t("H₂S NUL","H₂S NONE","H₂S NULO"),col:"#22C55E",txt:_t("Aucun amas en décomposition détecté.","No decomposing piles detected.","Ningún montón en descomposición.")};
+              : STATUS==="moderate" ? {lvl:_t("H₂S FAIBLE","H₂S LOW","H₂S BAJO"),col:"var(--oi-gold)",txt:_t("Odeur possible en bord d'eau l'après-midi.","Possible smell at the shoreline in the afternoon.","Posible olor en la orilla por la tarde.")}
+              : {lvl:_t("H₂S NUL","H₂S NONE","H₂S NULO"),col:"var(--oi-ok)",txt:_t("Aucun amas en décomposition détecté.","No decomposing piles detected.","Ningún montón en descomposición.")};
     $("h2sLvl").textContent=h2s.lvl; $("h2sLvl").style.color=h2s.col;
     $("h2sBadge").style.borderColor=h2s.col.replace("#","rgba(")+""; // keep subtle
     $("h2sBadge").style.borderColor="rgba(255,255,255,.12)";
