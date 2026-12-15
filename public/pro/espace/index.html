@@ -29,7 +29,7 @@
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
     html{scroll-behavior:smooth}
     body{font-family:var(--ui);background:var(--paper);color:var(--ink);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-    a{color:var(--teal);text-underline-offset:2px}
+    a{color:#007A6E;text-underline-offset:2px}
     .mono{font-family:var(--mono)}
 
     /* ─── barre de marque ─── */
@@ -37,7 +37,7 @@
       background:color-mix(in srgb,var(--paper) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
     .classic .nav{background:rgba(11,34,48,.82)}
     .brand{color:var(--ink);text-decoration:none;font-family:var(--display);font-size:20px;letter-spacing:.01em;text-transform:uppercase}
-    .brand span{color:var(--gold)}
+    .brand span{color:#8F6500}
     .pill-pro{font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:.1em;background:var(--goldL);color:var(--onGold);padding:4px 10px;border-radius:100px;border:1.5px solid var(--shadow)}
     .classic .pill-pro{border-color:transparent}
     .back{color:var(--mid);font-size:13px;text-decoration:none;margin-left:auto;font-weight:600}
@@ -56,7 +56,7 @@
       padding:6px 12px;border-radius:100px;font-size:12px;font-weight:700;letter-spacing:.04em;color:#fff}
     .chip i{width:8px;height:8px;border-radius:50%;background:var(--moodDot);box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:dot 2.6s ease-out infinite}
     @keyframes dot{0%{box-shadow:0 0 0 0 rgba(34,197,94,.5)}70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
-    .hero-eyebrow{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--goldLL);text-shadow:0 1px 8px rgba(0,0,0,.5)}
+    .hero-eyebrow{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--goldLL);text-shadow:0 1px 8px rgba(0,0,0,.5);background:rgba(8,20,15,.55);padding:2px 9px;border-radius:100px;align-self:center}
     .hero h1{font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:-.01em;line-height:.94;
       font-size:clamp(38px,10vw,74px);text-shadow:0 2px 24px rgba(0,0,0,.5);margin:2px 0}
     .hero h1 .hotel{color:var(--goldL);display:block;font-size:.52em;letter-spacing:.005em}
@@ -78,7 +78,7 @@
     /* ─── corps papier ─── */
     main{max-width:920px;margin:0 auto;padding:8px 22px 40px}
     section{margin-top:60px}
-    .kick{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.12em;color:var(--gold)}
+    .kick{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.12em;color:#8F6500}
     h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,6vw,34px);text-transform:uppercase;letter-spacing:-.01em;line-height:1.02;margin:4px 0 8px}
     .h2sub{color:var(--mid);font-size:15px;max-width:60ch;margin-bottom:20px}
     .card{background:var(--card);border:2.5px solid var(--shadow);border-radius:18px;padding:22px;box-shadow:6px 6px 0 var(--shadow)}
@@ -90,7 +90,7 @@
     .bname{font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:-.01em;font-size:24px;flex:1;min-width:150px}
     .bpill{font-size:13px;font-weight:800;padding:5px 13px;border-radius:100px;color:#12100a;background:var(--st,#888)}
     .bmeta{color:var(--mid);font-size:13px;margin-top:10px;font-weight:600}
-    .live{color:var(--teal);font-weight:800}
+    .live{color:#007A6E;font-weight:800}
     .fc{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:16px}
     .fcd{text-align:center;border-radius:12px;padding:10px 2px;background:color-mix(in srgb,var(--st,#888) 12%,var(--paper));border:1px solid var(--line)}
     .fcd .l{font-family:var(--mono);font-size:10.5px;color:var(--mid);font-weight:700;text-transform:uppercase;margin-bottom:7px}
@@ -140,7 +140,7 @@
     .price-wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;margin-bottom:6px}
     .price{font-family:var(--mono);font-weight:700;font-size:38px;color:var(--ink);line-height:1}
     .price-mo{color:var(--mid);font-size:15px;font-weight:600}
-    .price-note{color:var(--teal);font-size:13.5px;font-weight:800;margin-bottom:18px}
+    .price-note{color:#007A6E;font-size:13.5px;font-weight:800;margin-bottom:18px}
     .cta{display:inline-flex;align-items:center;gap:9px;background:linear-gradient(158deg,#FFE47A,#FFC72C 42%,#E89400);color:var(--onGold);text-decoration:none;font-weight:800;font-size:16px;padding:15px 28px;border-radius:100px;border:2px solid var(--shadow);cursor:pointer;font-family:inherit;box-shadow:3px 3px 0 var(--shadow)}
     .classic .cta{border-color:transparent;box-shadow:none}
     .cta:active{transform:translate(1px,1px);box-shadow:2px 2px 0 var(--shadow)}
@@ -149,7 +149,7 @@
     .pro-banner{display:none;align-items:center;gap:10px;background:color-mix(in srgb,var(--clean) 14%,var(--paper));border:2px solid var(--clean);border-radius:14px;padding:13px 16px;margin:0 0 18px;font-weight:700;color:var(--ink)}
 
     footer{text-align:center;padding:34px 22px;color:var(--mid);font-size:13px;border-top:1px solid var(--line);margin-top:50px}
-    footer a{color:var(--teal);text-decoration:none;font-weight:700}
+    footer a{color:#007A6E;text-decoration:none;font-weight:700}
 
     /* scroll-reveal */
     .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1)}
@@ -418,7 +418,7 @@
             <button class="cta" id="subMonthly">S'abonner — 79 €/mois →</button>
             <a class="cta sec" id="subscribe" href="https://sargasses-martinique.com/pro/pricing/">Verrouiller l'année — 690 € →</a>
           </div>
-          <div id="subResult" style="display:none;margin-top:12px;font-size:13px;color:var(--teal);font-weight:600"></div>
+          <div id="subResult" style="display:none;margin-top:12px;font-size:13px;color:#007A6E;font-weight:600"></div>
           <p data-i18n="subSmall" style="font-size:12px;color:var(--mid);margin:10px 0 0">Prêt à vous abonner sans attendre la fin de l'essai ? Saisissez votre email pro ci-dessus, puis « S'abonner » — paiement sécurisé Mollie, résiliable à tout moment.</p>
         </div>
         <p class="reassure"><span id="s5reSpan">Paiement sécurisé Mollie (carte / virement). Dès l'activation, votre <strong>token Pro</strong> arrive par email — il active la marque blanche du widget et votre mise en avant. Une question ? </span><a id="mailLink" href="mailto:alerte@sargasses-martinique.com">alerte@sargasses-martinique.com</a>.</p>
@@ -848,7 +848,7 @@
         }).catch(function(){ btn.textContent=tr("trialRetry"); btn.disabled=false; });
     }
     function trialSuccessParts(tok){
-      var codeNode={tag:"code",text:tok,style:"display:inline-block;margin-top:7px;font-size:11px;word-break:break-all;color:var(--teal)"};
+      var codeNode={tag:"code",text:tok,style:"display:inline-block;margin-top:7px;font-size:11px;word-break:break-all;color:#007A6E"};
       if(LANG==="en") return ["✓ ",{tag:"b",text:"Trial activated for 30 days."}," Your widget above has already switched to your colors (no Sargasses credit), and your alerts are starting. ",{tag:"b",text:"We just emailed you your space link"}," — it keeps your access even if you close this page. You can also keep it here:",{br:1},codeNode];
       if(LANG==="es") return ["✓ ",{tag:"b",text:"Prueba activada por 30 días."}," Tu widget de arriba ya cambió a tus colores (sin crédito Sargasses) y tus alertas comienzan. ",{tag:"b",text:"Acabamos de enviarte el enlace de tu espacio por email"}," — conserva tu acceso aunque cierres esta página. También puedes guardarlo aquí:",{br:1},codeNode];
       return ["✓ ",{tag:"b",text:"Essai activé pour 30 jours."}," Votre widget ci-dessus est déjà passé à vos couleurs (sans crédit Sargasses), et vos alertes démarrent. ",{tag:"b",text:"On vient de vous envoyer le lien de votre espace par email"}," — il garde votre accès même si vous fermez cette page. Vous pouvez aussi le conserver ici :",{br:1},codeNode];
