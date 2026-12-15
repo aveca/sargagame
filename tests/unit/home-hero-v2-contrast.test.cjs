@@ -77,6 +77,32 @@ for (const [name, bgHex] of [['blanc de carte', '#FFFFFF'], ['paper', paper]]) {
   check(ratio >= 4.5, `meta b on ${name} (${bgHex}) = ${ratio.toFixed(2)}:1 >= 4.5:1`)
 }
 
+// ── Puce du verdict AHA (.hh-now-chip) : texte sur fond de statut ────────────
+// Mesuré 2026-12-16 : blanc sur #22C55E = 2,28:1 (échec AA). L'encre passe.
+const nowChipFgM = new RegExp(`\\.hh-now-chip\\{[^}]*color:${COLOR}`, 'i').exec(src)
+check(!!nowChipFgM, '.hh-now-chip declares its text color')
+const nowChipFg = nowChipFgM && resolve(nowChipFgM[1])
+check(!!nowChipFg, `.hh-now-chip text color resolves (${nowChipFgM ? nowChipFgM[1] : '?'})`)
+for (const state of ['clean', 'moderate', 'avoid']) {
+  const m = new RegExp(`\\.hh-now-chip\\.${state}\\{background:(#[0-9a-f]{6})\\}`, 'i').exec(src)
+  check(!!m, `.hh-now-chip.${state} declares its background`)
+  if (!m || !nowChipFg) continue
+  const bg = hexToRgb(m[1])
+  const ratio = contrast(nowChipFg, bg)
+  check(ratio >= 4.5, `.hh-now-chip.${state}: ${nowChipFgM[1]} on ${m[1]} = ${ratio.toFixed(2)}:1 >= 4.5:1`)
+}
+
+// ── Badge N°1 du rail : l'or sur papier échouait (1,52:1) ────────────────────
+const n1M = new RegExp(`\\.hh-rail-title \\.n1\\{color:${COLOR};background:(#[0-9a-f]{6})`, 'i').exec(src)
+check(!!n1M, '.n1 declares text color + background')
+if (n1M) {
+  const fg = resolve(n1M[1]), bg = hexToRgb(n1M[2])
+  if (fg && bg) {
+    const ratio = contrast(fg, bg)
+    check(ratio >= 4.5, `.n1: ${n1M[1]} on ${n1M[2]} = ${ratio.toFixed(2)}:1 >= 4.5:1`)
+  } else check(false, '.n1 colors resolve')
+}
+
 // ── Garde-fou : le seuil n'est pas vide (l'ancien blanc échouait) ────────────
 const grn = hexToRgb('#22C55E')
 check(contrast([255, 255, 255], grn) < 4.5, `sanity: white on #22C55E would fail (${contrast([255, 255, 255], grn).toFixed(2)}:1)`)

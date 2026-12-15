@@ -24,7 +24,14 @@ assert.ok(derive.includes('return"control"'), 'world_around_me=1 doit rendre le 
 // Le hero reste le défaut hors flag : le tirage gelé et le rollback sont intacts.
 assert.ok(app.includes('abVariant("home_hero_v2",["control","hero"],[0,1])'), 'tirage home_hero_v2 par défaut modifié')
 assert.ok(app.includes('homeherov2=0/.test(q))return"control"'), 'rollback ?homeherov2=0 supprimé')
-assert.ok(app.includes('homeHeroV2==="hero"&&view==="map"'), 'garde de montage du hero modifiée')
+// Depuis SARG-HOME-FIRSTSCREEN-OVERHAUL-20261216-01, la condition de montage
+// vit dans resolveHomeMessages({ hero: ... }) et le montage passe par
+// `_homeMsgs.hero` : la garde doit rester présente, à l'identique.
+const policyAt = app.indexOf('resolveHomeMessages({')
+assert.ok(policyAt > 0, 'appel resolveHomeMessages introuvable')
+const policyCall = policyAt > 0 ? app.slice(policyAt, policyAt + 900) : ''
+assert.ok(/hero:\s*homeHeroV2 === "hero" && view === "map"/.test(policyCall), 'garde de montage du hero modifiée')
+assert.ok(app.includes('{_homeMsgs.hero&&('), 'le hero doit être monté via _homeMsgs.hero')
 
 // Le panneau reste au-dessus de la carte (z 1020) : le correctif ne change pas la couche.
 assert.ok(ctrl.includes('zIndex: 1021'), 'zIndex du panneau AroundMe modifié (attendu 1021, au-dessus de la carte)')

@@ -1868,8 +1868,11 @@ export default function WorldMapView({
             <div style={{
               width:8,height:8,borderRadius:"50%",background:wmSatColor,border:`1.5px solid ${INK}`,
             }}/>
-            <span className="sg-freshlbl" style={{font:"800 11px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".06em",textTransform:"uppercase",color:INK}}>{wmSatLbl}</span>
-            <span className="sg-freshage" style={{font:"700 11px/1 'JetBrains Mono',monospace",color:INK,marginLeft:2,
+            {/* flexShrink:0 : à 390 px la recherche (flex:1) doit céder la place,
+                pas le libellé de fraîcheur (mesuré : « MESURE SATELLITE » tronqué
+                à 44 px au lieu de 116). */}
+            <span className="sg-freshlbl" style={{flexShrink:0,font:"800 11px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".06em",textTransform:"uppercase",color:INK}}>{wmSatLbl}</span>
+            <span className="sg-freshage" style={{flexShrink:0,font:"700 11px/1 'JetBrains Mono',monospace",color:INK,marginLeft:2,
               background:wmTint(wmSatColor,"#fdf6e3",.16),
               border:`1.5px solid ${INK}`,borderRadius:999,padding:"1.5px 6px"}}>
               {wmSatAge}
