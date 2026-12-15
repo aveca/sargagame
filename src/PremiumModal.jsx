@@ -10,7 +10,7 @@ import React,{useState,useEffect,useMemo,useRef,useCallback,memo,Component} from
 import {SeqDots} from "./SeqPrimitives.jsx"
 import { legalHref as _legalHref } from "./lib/legal-links.js"
 // Source de vérité des prix B2C (miroir du serveur) — voir src/lib/pricing.js.
-import { PASS_DAYS, PASS_KEYS, passBaseCents, passCopy, passEffectiveCents, formatCents, resolvePass } from "./lib/pricing.js"
+import { PASS_DAYS, PASS_KEYS, passBaseCents, passCopy, passEffectiveCents, formatCents, perDayPassLabel, resolvePass } from "./lib/pricing.js"
 import { getSegment } from "./lib/segment.js"
 import { selectB2bPaylink } from "./lib/b2b-paylink-offer.mjs"
 // Copies d'erreur de paiement localisées + actionnables (jamais le jargon brut
@@ -19,7 +19,7 @@ import { paymentErrorCopy } from "./lib/payment-error-copy.mjs"
 // Âge réel de l'observation satellite + libellé de date — MÊME source que le
 // bandeau de la carte monde (WorldMapView → format-freshness.mjs) : les deux
 // surfaces doivent dire la même chose, jamais une fraîcheur inventée.
-import { formatObservationTimestamp, satelliteAgeHours } from "./lib/format-freshness.mjs"
+import { formatObservationTimestamp, lcOfferCtaCopy, satelliteAgeHours } from "./lib/format-freshness.mjs"
 // Accusés serveur réels du parcours B2B (lead + essai) : le succès n'est
 // affiché qu'après confirmation de persistance. Même règle que les pages
 // statiques /pro/** (public/b2b-capture.js, PR #1412).
@@ -215,10 +215,15 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // Rollback : ?pwstale=0.
   const pwStale=(()=>{try{return !/[?&]pwstale=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
   const satAge=(()=>{try{return satelliteAgeHours(sargData)}catch(_){return null}})()
-  // Source + âge RÉEL ≥ 12 h = exactement la condition du bandeau carte
-  // (worldMapFreshness : décision disponible seulement < 12 h). Si la donnée
-  // est repartie entre-temps, le bloc ne s'affiche plus — jamais de statufigé.
-  const staleCtx=pwStale&&source==="map_stale_offer"&&satAge!=null&&satAge>=12
+  // Âge RÉEL ≥ 12 h = exactement la condition du bandeau carte et de la fiche
+  // (worldMapFreshness / BeachSheetComic : décision courante seulement < 12 h).
+  // 2026-12-16 (SARG-PE2027-D5) : généralisé à TOUTES les entrées, pas
+  // seulement `map_stale_offer` — la fiche suspend ses prévisions à 12 h, le
+  // paywall doit le dire au même seuil quelle que soit la porte d'entrée, sinon
+  // il promet « Prévision 7 jours ✓ » pendant que la fiche affiche « suspendues ».
+  // Si la donnée est repartie entre-temps, le bloc ne s'affiche plus — jamais
+  // de statut figé.
+  const staleCtx=pwStale&&satAge!=null&&satAge>=12
   // SARG-ACQUISITION-CONVERSION-20261213-01 : la réponse honnête « donnée en
   // retard » ne s'interpose plus entre l'entrée et l'offre. Mesure Supabase
   // 14 j : source map_stale_offer = 1 223 ouvertures du paywall → 1 clic CTA
@@ -248,9 +253,11 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // à l'écran : les deux €/jour sont affichés côte à côte).
   const REF_BELOW={p30:"trip7",season:"p30"}
   const savingEur=(k)=>{const r=REF_BELOW[k];if(!r)return null;const v=pdCents(r)*PASS_DAYS[k]-passEffectiveCents(k,cur)/100;return v>0.005?v:null}
-  // €/jour — même format que src/PassOffer.jsx (les deux surfaces parlent le
-  // même langage de valeur). Dérivé des prix réels, jamais écrit en dur.
-  const perDayLabel=(cents,days)=>{const v=cents/100/days;const s=cur==="usd"?"$"+v.toFixed(2):lang==="en"?"€"+v.toFixed(2):v.toFixed(2).replace(".",",")+" €";return _t(lang,`${s}/jour`,`${s}/day`,`${s}/día`)}
+  // €/jour TOUJOURS attribué à son pass (« 0,50 €/jour · pass 30 jours ») :
+  // un €/jour orphelin se comparait à celui d'un autre pass comme s'ils
+  // parlaient du même produit (défaut mesuré 2026-12-16). Implémentation
+  // unique dans src/lib/pricing.js, dérivée des prix réels, jamais en dur.
+  const perDayLabel=(cents,days)=>perDayPassLabel(cents,days,cur,lang)
   // Unités de durée incassables : « Prévision 7 j » ne doit JAMAIS se couper
   // en « Prévision 7 » / « j » seul sur la ligne (défaut mesuré sur la carte
   // 30 j à 390×844). Espace insécable entre le nombre et son unité.
@@ -480,7 +487,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
                       règle (sous-titre → « €/jour · durée », prix à droite).
                       La durée de la carte recommandée manquait avant ce polish. */}
                   <p style={{ margin: 0, fontSize: 14, lineHeight: 1.4, color: "rgba(234,247,244,.66)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
-                  <div style={{ marginTop: 4, fontSize: 14, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay} · {nbUnit(copy.days)}</div>
+                  <div style={{ marginTop: 4, fontSize: 14, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay}</div>
                 </div>
                 <div style={{ flexShrink: 0, textAlign: "right" }}>
                   <div className="anton" style={{ fontSize: 32, lineHeight: .95, color: "#FFC72C", letterSpacing: "-.01em" }}>{price}</div>
@@ -516,7 +523,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
                   )}
                 </div>
                 <p style={{ margin: "3px 0 0", fontSize: 14, lineHeight: 1.35, color: "rgba(234,247,244,.68)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
-                <div style={{ marginTop: 4, fontSize: 14, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay} · {nbUnit(copy.days)}</div>
+                <div style={{ marginTop: 4, fontSize: 14, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay}</div>
               </div>
               <div style={{ flexShrink: 0, textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 7 }}>
                 <div className="anton" style={{ fontSize: 21, lineHeight: 1, color: "#FFC72C" }}>{price}</div>
@@ -1901,6 +1908,13 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
   // PROMU EN DÉFAUT — fraîcheur toujours visible. Rollback ?pwfresh=0.
   const pwFresh=(()=>{try{if(/[?&]pwfresh=0/.test(SG_QS()))return false;if(/[?&]pwfresh=1/.test(SG_QS()))return true;return true}catch(_){return true}})()
   const _passUpdatedAt=sargData?.updatedAt||sargData?.erddapTimestamp||null
+  // Fraîcheur satellite à l'écran de paiement : MÊME seuil 12 h que la fiche et
+  // le bandeau carte (satelliteAgeHours), MÊME copie honnête que ChasseHome
+  // (lcOfferCtaCopy → pausedNote, BUG-2026-015). En pause on ne présente pas la
+  // prévision 7 jours comme disponible maintenant ; le pass et ses autres
+  // avantages restent réels et inchangés (aucun prix/checkout touché).
+  const _payFcPaused=(()=>{try{const a=satelliteAgeHours(sargData);return a!=null&&a>=12}catch(_){return false}})()
+  const _payPauseNote=(()=>{try{return _payFcPaused?lcOfferCtaCopy(sargData,lang,Date.now(),false).note:""}catch(_){return ""}})()
   // Preuve du moat au point de décision : lien /fiabilite/ à l'écran « Avant de
   // payer » (doctrine storytelling temps #5). Défaut ON, rollback ?pwrel=0.
   const pwRel=(()=>{try{return !/[?&]pwrel=0/.test(SG_QS())}catch(_){return true}})()
@@ -3647,6 +3661,17 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                   "Acepto que mi previsión de 7 días y mis alertas se me faciliten de inmediato, en cuanto pague, y reconozco que al solicitar este acceso inmediato pierdo mi derecho de desistimiento de 14 días una vez abierto el acceso (art. L221-28 13° del Código de Consumo francés).")}
               </span>
             </label>
+          )}
+          {/* SARG-PE2027-D5 (2026-12-16) : si l'observation satellite a ≥ 12 h,
+              la prévision 7 jours est en pause (même règle que la fiche). On le
+              dit AVANT le récap de ce que le pass débloque, avec la copie
+              honnête déjà auditée (lcOfferCtaCopy → pausedNote) : l'offre reste
+              ouverte, aucune date de retour inventée, aucun prix affiché ici.
+              Rollback : ?payrecap=0 masque aussi cette ligne (même flag). */}
+          {PAY_VALUE_RECAP&&!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&_payPauseNote&&(
+            <div data-testid="pay-forecast-paused" role="status" style={{marginTop:16,padding:"11px 13px",borderRadius:12,background:"rgba(255,199,44,.08)",border:"1px solid rgba(255,199,44,.25)",fontSize:14,lineHeight:1.45,color:"rgba(255,255,255,.80)"}}>
+              <span style={{fontWeight:800,color:"#FFD27A"}}>⏳ </span>{_payPauseNote}
+            </div>
           )}
           {/* SARG-CONV-CHECKOUT-20261215-01 : au moment de payer, le contenu du
               paywall est derrière l'overlay ; ce rappel ne réintroduit que des

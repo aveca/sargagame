@@ -109,6 +109,33 @@ export function formatCents(cents, currency, lang) {
 }
 
 /**
+ * Ancre « €/jour » TOUJOURS attribuée au pass qui la produit.
+ *
+ * Défaut mesuré (2026-12-16) : fiche « ≈ 0,12 €/jour » (pass Saison),
+ * paywall « 0,50 €/jour » (30 j) et « 1,14 €/jour » (7 j) le même jour, sans
+ * dire à quel pass chaque chiffre se rapportait → trois nombres comparés
+ * comme s'ils parlaient du même produit.
+ *
+ * Source unique du calcul (aucun montant en dur) : cents et jours viennent de
+ * PASS_BASE_CENTS / PASS_DAYS (miroir serveur). Ex. FR : « 0,50 €/jour · pass
+ * 30 jours » ; EN : « €0.50/day · 30-day pass » ; ES : « 0,50 €/día · pase 30
+ * días ». USD : « $0.57/day · 30-day pass ».
+ */
+export function perDayPassLabel(cents, days, currency, lang = "fr") {
+  const nDays = Number(days)
+  if (cents == null || !Number.isFinite(nDays) || nDays <= 0) return ""
+  const v = Number(cents) / 100 / nDays
+  if (!Number.isFinite(v)) return ""
+  const cur = normalizeCurrency(currency)
+  const amount = cur === "usd"
+    ? "$" + v.toFixed(2)
+    : lang === "en" ? "€" + v.toFixed(2) : v.toFixed(2).replace(".", ",") + " €"
+  const per = lang === "es" ? "día" : lang === "en" ? "day" : "jour"
+  const pass = lang === "es" ? `pase ${nDays} días` : lang === "en" ? `${nDays}-day pass` : `pass ${nDays} jours`
+  return `${amount}/${per} · ${pass}`
+}
+
+/**
  * Pass à proposer pour un couple (pass demandé, devise) :
  * retombe sur p30 (offre principale) si le pass demandé n'est pas vendu
  * dans cette devise — on n'affiche JAMAIS un prix non débitable.

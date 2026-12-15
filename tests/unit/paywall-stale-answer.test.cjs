@@ -16,9 +16,9 @@
  *   muette (titre générique « Choisissez votre pass »).
  *
  * CE QUE CE TEST VERROUILLE :
- *   1. le bloc n'existe que pour la bonne entrée ET la bonne condition réelle
- *      (source map_stale_offer + âge satellite ≥ 12 h = condition exacte du
- *      bandeau carte) → jamais un statut figé si la donnée repart ;
+ *   1. le bloc n'existe que pour la bonne condition réelle (âge satellite
+ *      ≥ 12 h = condition exacte de la fiche et du bandeau carte ; toute
+ *      entrée depuis 2026-12-16) → jamais un statut figé si la donnée repart ;
  *   2. la date affichée vient de l'observation RÉELLE (erddapTimestamp), via
  *      le formateur PARTAGÉ avec la carte → aucune date fabriquée ;
  *   3. honnêteté dure : le bloc DIT que le pass n'accélère pas le satellite,
@@ -97,9 +97,13 @@ assert.ok(
   'le bloc doit annoncer la valeur RÉELLE et déjà auditée : prévision 7 jours (CompareTable TASK-P1-014)'
 )
 
-// ── 1. Gate : bonne entrée + condition réelle (12 h) + rollback ─────────────
-assert.match(code, /const staleCtx=pwStale&&source==="map_stale_offer"&&satAge!=null&&satAge>=12/,
-  'le bloc doit être gaté sur la source réelle ET l\'âge satellite ≥ 12 h (condition EXACTE du bandeau carte)')
+// ── 1. Gate : condition réelle (12 h) + rollback ───────────────────────────
+// 2026-12-16 (SARG-PE2027-D5) : le gate n'est plus limité à l'entrée
+// map_stale_offer. La fiche suspend ses prévisions dès 12 h ; le paywall doit
+// le dire au même seuil pour TOUTE entrée, sinon il promet « Prévision 7 jours
+// ✓ » pendant que la fiche affiche « suspendues ». ?pwstale=0 reste le rollback.
+assert.match(code, /const staleCtx=pwStale&&satAge!=null&&satAge>=12/,
+  'le bloc doit être gaté sur l\'âge satellite ≥ 12 h (condition EXACTE de la fiche et du bandeau carte)')
 assert.match(code, /\/\[\?&\]pwstale=0\(\?:&\|\$\)\/\.test\(SG_QS\(\)\)/,
   'rollback ?pwstale=0 manquant (même pattern SG_QS que les autres flags du paywall)')
 // SARG-ACQUISITION-CONVERSION-20261213-01 : l'ordre est désormais l'offre
@@ -108,7 +112,7 @@ assert.match(code, /\/\[\?&\]pwstaleorder=0\(\?:&\|\$\)\/\.test\(SG_QS\(\)\)/,
   'rollback ?pwstaleorder=0 manquant (ancienne position de la réponse, avant les prix)')
 assert.ok(code.includes('const satAge=(()=>{try{return satelliteAgeHours(sargData)}catch(_){return null}})()'),
   'l\'âge doit être calculé depuis la donnée réelle (satelliteAgeHours), jamais figé')
-assert.match(code, /import \{ formatObservationTimestamp, satelliteAgeHours \} from "\.\/lib\/format-freshness\.mjs"/,
+assert.match(code, /import \{[^}]*formatObservationTimestamp[^}]*satelliteAgeHours[^}]*\} from "\.\/lib\/format-freshness\.mjs"/,
   'la fraîcheur doit venir du helper PARTAGÉ avec la carte (src/lib/format-freshness.mjs)')
 
 // ── 2. Extraction du bloc RENDU (bornes réelles, pas de regex globale) ──────
