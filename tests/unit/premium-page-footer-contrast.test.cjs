@@ -6,17 +6,24 @@
  *
  * DÉFAUT RÉEL (page /premium/ générée par scripts/lib/premium-page.cjs,
  * livrée aux 6 régions par prepare-ftp → writeCommercialPages) :
- *   le footer pose `color:var(--accent)` (#00786C) sur le fond de page
+ *   le footer posait `color:var(--accent)` (#00786C) sur le fond de page
  *   sombre --bg (#0b1015) → contraste mesuré 3,55:1 < 4,5:1 (WCAG 2.x AA,
  *   texte normal 13,6 px). Les deux liens du footer (« Offres et tarifs »,
  *   « Retour à la carte ») étaient sous le seuil.
  *
+ * MIGRATION OCEAN INTELLIGENCE (D6) : la page consomme désormais les tokens du
+ * design system (thème Light des surfaces commerciales). La source de vérité
+ * des couleurs n'est plus un bloc :root local mais
+ * src/design-system/ocean-intelligence.css ; le contrat, lui, ne change pas.
+ *
  * CONTRAT VERROUILLÉ ICI :
- *   1. tout lien du footer dont la couleur est une variable CSS resolve
- *      vers un contraste ≥ 4,5:1 contre --bg (le seuil AA texte normal) ;
- *   2. le texte du footer lui-même (--muted) reste ≥ 4,5:1 ;
- *   3. le footer garde ses deux liens (sanity : le test ne passe pas
- *      parce que le footer aurait disparu).
+ *   1. tout lien du footer déclare sa couleur en var(--oi-*) et le token
+ *      résolu donne un contraste ≥ 4,5:1 contre --oi-bg (seuil AA texte) ;
+ *   2. le texte du footer lui-même reste ≥ 4,5:1 contre --oi-bg ;
+ *   3. le footer garde ses deux liens (sanity : le test ne passe pas parce
+ *      que le footer aurait disparu).
+ *
+ * MUTATION (rouge attendu) : remplacer un lien par var(--oi-line) → échec.
  */
 
 const assert = require('node:assert/strict')
@@ -28,24 +35,30 @@ const ROOT = path.resolve(__dirname, '..', '..')
 const REGIONS = ['mq', 'gp', 'florida', 'puntacana', 'rivieramaya', 'tulum']
 const readRegion = (id) => JSON.parse(fs.readFileSync(path.join(ROOT, 'regions', `${id}.json`), 'utf8'))
 
-function parseRootVars(html) {
-  const block = /:root\{([^}]*)\}/.exec(html)
-  assert.ok(block, 'la page doit exposer un bloc :root avec ses variables')
+// ── Tokens du design system (source unique) ─────────────────────────────────
+const OI_CSS = fs.readFileSync(path.join(ROOT, 'src', 'design-system', 'ocean-intelligence.css'), 'utf8')
+
+function parseTokenBlock(selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const m = new RegExp(escaped + '\\s*\\{([^}]*)\\}').exec(OI_CSS)
+  assert.ok(m, `bloc de tokens ${selector} introuvable dans ocean-intelligence.css`)
   const vars = {}
-  for (const decl of block[1].split(';')) {
-    const m = /^\s*(--[\w-]+)\s*:\s*(.+?)\s*$/.exec(decl)
-    if (m) vars[m[1]] = m[2]
+  for (const decl of m[1].split(';')) {
+    const d = /^\s*(--[\w-]+)\s*:\s*(.+?)\s*$/.exec(decl)
+    if (d) vars[d[1]] = d[2]
   }
   return vars
 }
 
-function resolveVar(vars, name, seen = new Set()) {
-  assert.ok(!seen.has(name), `référence circulaire sur ${name}`)
-  seen.add(name)
-  const raw = vars[name]
-  assert.ok(raw, `variable ${name} absente du :root`)
-  const ref = /^var\((--[\w-]+)\)$/.exec(raw.trim())
-  return ref ? resolveVar(vars, ref[1], seen) : raw.trim()
+const DARK = parseTokenBlock(':root')
+const LIGHT = parseTokenBlock(':root[data-oi-theme="light"]')
+
+function resolveToken(name, theme) {
+  const table = theme === 'light' ? LIGHT : DARK
+  const value = table[name] || DARK[name]
+  assert.ok(value, `token ${name} absent du design system`)
+  const ref = /^var\((--[\w-]+)\)$/.exec(value.trim())
+  return ref ? resolveToken(ref[1], theme) : value.trim()
 }
 
 function parseHex(color) {
@@ -69,28 +82,34 @@ function contrast(a, b) {
 let linksChecked = 0
 for (const id of REGIONS) {
   const html = buildPage(readRegion(id))
-  const vars = parseRootVars(html)
-  const bg = parseHex(resolveVar(vars, '--bg'))
+  // Les surfaces commerciales servent le thème Light du design system.
+  assert.match(html, /<html[^>]*data-oi-theme="light"/, `${id} : la page commerciale doit servir le thème Light`)
+  const bg = parseHex(resolveToken('--oi-bg', 'light'))
 
-  const footer = /<footer>([\s\S]*?)<\/footer>/.exec(html)
+  const footer = /<footer[^>]*>([\s\S]*?)<\/footer>/.exec(html)
   assert.ok(footer, `${id} : le footer doit exister`)
   const anchors = [...footer[1].matchAll(/<a\b[^>]*style="([^"]*)"/g)]
   assert.equal(anchors.length, 2, `${id} : le footer garde ses deux liens`)
 
   for (const [, style] of anchors) {
-    const colorDecl = /color:\s*var\((--[\w-]+)\)/.exec(style)
-    assert.ok(colorDecl, `${id} : lien du footer avec une couleur en variable CSS`)
-    const fg = parseHex(resolveVar(vars, colorDecl[1]))
+    const colorDecl = /color:\s*var\((--oi-[\w-]+)\)/.exec(style)
+    assert.ok(colorDecl, `${id} : lien du footer avec une couleur en var(--oi-*)`)
+    const fg = parseHex(resolveToken(colorDecl[1], 'light'))
     const ratio = contrast(fg, bg)
-    assert.ok(ratio >= 4.5, `${id} : contraste lien footer ${ratio.toFixed(2)}:1 < 4,5:1 (${colorDecl[1]} sur --bg)`)
+    assert.ok(ratio >= 4.5, `${id} : contraste lien footer ${ratio.toFixed(2)}:1 < 4,5:1 (${colorDecl[1]} sur --oi-bg)`)
     linksChecked++
   }
 
-  const footerText = /footer\{[^}]*color:var\((--[\w-]+)\)/.exec(html)
-  assert.ok(footerText, `${id} : le texte du footer a une couleur explicite`)
-  const textRatio = contrast(parseHex(resolveVar(vars, footerText[1])), bg)
+  // Texte du footer : couleur déclarée par la règle .oi-foot (CSS partagé).
+  const footerText = /\.oi-foot\{[^}]*color:var\((--oi-[\w-]+)\)/.exec(html)
+  assert.ok(footerText, `${id} : le texte du footer a une couleur explicite en var(--oi-*)`)
+  const textRatio = contrast(parseHex(resolveToken(footerText[1], 'light')), bg)
   assert.ok(textRatio >= 4.5, `${id} : contraste texte footer ${textRatio.toFixed(2)}:1 < 4,5:1`)
+
+  // Sanity : les deux liens restent les entrées commerciales réelles.
+  assert.ok(footer[1].includes('href="/offres/"'), `${id} : lien vers /offres/ conservé`)
+  assert.ok(footer[1].includes('href="/"'), `${id} : lien retour carte conservé`)
 }
 
 assert.equal(linksChecked, REGIONS.length * 2, 'deux liens vérifiés par région')
-console.log(`PASS premium-page-footer-contrast : ${linksChecked} liens AA sur ${REGIONS.length} régions`)
+console.log(`PASS premium-page-footer-contrast : ${linksChecked} liens AA sur ${REGIONS.length} régions (tokens Ocean Intelligence, thème Light)`)

@@ -27,6 +27,7 @@
 const fs = require('fs');
 const path = require('path');
 const { resolvePublicAccuracy } = require('./regional-track-record.cjs');
+const { oiStylesheetHref, COMMERCIAL_CSS } = require('./oi-commercial.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -100,6 +101,7 @@ const T = {
     err: 'Paiement impossible. Réessaie.',
     legal: 'Accès à durée fixe — sans reconduction automatique.',
     offers: 'Offres et tarifs',
+    skip: 'Aller au contenu',
   },
   en: {
     lang: 'en',
@@ -129,6 +131,7 @@ const T = {
     err: 'Payment failed. Try again.',
     legal: 'Fixed-term access — no automatic renewal.',
     offers: 'Offers and pricing',
+    skip: 'Skip to content',
   },
   es: {
     lang: 'es',
@@ -158,6 +161,7 @@ const T = {
     err: 'Pago imposible. Vuelve a intentarlo.',
     legal: 'Acceso por tiempo fijo — sin renovación automática.',
     offers: 'Ofertas y precios',
+    skip: 'Ir al contenido',
   },
 };
 
@@ -292,58 +296,64 @@ function buildPage(region, options) {
   const analyticsJs = trackingScript(region, lang);
 
   return `<!DOCTYPE html>
-<html lang="${Tl.lang}">
+<html lang="${Tl.lang}" data-oi-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="${escapeHtml(Tl.meta(region.name, cur))}">
 <link rel="canonical" href="https://${escapeHtml(region.domain || 'sargasses-martinique.com')}/premium/">
 <title>${escapeHtml(Tl.title(region.name))}</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="${oiStylesheetHref()}">
 <style>
-:root{--bg:#0b1015;--card:#131a24;--ink:#e6edf3;--muted:#9aa3af;--accent:#00786C;--accent2:#00A39B;--danger:#B87A00;}
-html,body{margin:0;padding:0;font-family:'Bricolage Grotesque',system-ui,sans-serif;background:var(--bg);color:var(--ink);}
-header{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.06);}
-.logo{font-weight:700;font-size:1.1rem;letter-spacing:.04em;color:#fff;}
-nav a{color:var(--muted);text-decoration:none;margin-left:16px;font-size:.9rem;}
-nav a:hover{color:#fff;}
-main{max-width:700px;margin:0 auto;padding:32px 20px;}
-h1{font-size:2rem;margin:0 0 8px;line-height:1.2;}
-.sub{color:var(--muted);margin-bottom:24px;font-size:1.05rem;}
-.offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:24px 0;}
-.offer{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:20px;position:relative;}
-.offer.best{border-color:var(--accent);background:rgba(0,120,108,.06);}
-.incl{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px 18px;}
-.incl h2{font-size:1rem;margin:0 0 8px;letter-spacing:.02em;}
-.incl ul{margin:0 0 10px;padding-left:20px;}
-.incl li{margin:3px 0;}
-.incl .note{color:var(--muted);font-size:.875rem;margin:6px 0 0;}
-.proof{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px 18px;margin:18px 0;}
-.proof h2{font-size:1rem;margin:0 0 8px;letter-spacing:.02em;}
-.proof p{margin:6px 0 0;}
-.proof strong{color:#fff;font-weight:700;}
-.proof .note{color:var(--muted);font-size:.875rem;}
-.proof a{color:var(--accent2);}
-.badge{position:absolute;top:-10px;right:-8px;background:var(--accent);color:#fff;font-size:.875rem;padding:2px 8px;border-radius:10px;}
-.price{font-size:2rem;font-weight:700;margin:8px 0 4px;}
-.days{color:var(--muted);font-size:.9rem;margin-bottom:12px;}
-.hi{display:none;color:var(--muted);font-size:.875rem;margin:-6px 0 10px;}
-.hi.on{display:block;}
-button.buy{width:100%;padding:14px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:1rem;cursor:pointer;}
-button.buy:hover{background:var(--accent2);}
-button.buy.active{background:var(--accent2);outline:3px solid #FFC72C;outline-offset:2px;}
-button.buy:disabled{opacity:.6;cursor:not-allowed;}
-.msg{margin-top:16px;padding:12px;border-radius:8px;display:none;}
-.msg.ok{background:#0b2a22;color:#a7f3d0;border:1px solid var(--accent);}
-.msg.err{background:#2a160e;color:#fecaca;border:1px solid var(--danger);}
-footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.875rem;border-top:1px solid rgba(255,255,255,.06);}
+${COMMERCIAL_CSS}
+/* ── /premium/ : page d'achat des passes (tokens --oi-*, aucun prix ici) ── */
+.sub{color:var(--oi-ink-2);font-size:var(--oi-t-lead);margin:0 0 var(--oi-s-5)}
+.incl,.proof{background:var(--oi-surface-2);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-4);margin:var(--oi-s-4) 0}
+.incl h2,.proof h2{font-family:var(--oi-font-body);font-size:var(--oi-t-h3);font-weight:800;letter-spacing:-.01em;text-transform:none;margin:0 0 var(--oi-s-2)}
+.incl ul{margin:0 0 var(--oi-s-3);padding-left:var(--oi-s-5)}
+.incl li{margin:var(--oi-s-1) 0;font-size:14px;color:var(--oi-ink-2)}
+.note{color:var(--oi-ink-2);font-size:14px;margin:var(--oi-s-2) 0 0}
+.proof p{margin:var(--oi-s-2) 0 0}
+.proof strong{color:var(--oi-ink);font-weight:800}
+.proof a,.incl a{color:var(--oi-accent)}
+.offers{display:grid;gap:var(--oi-s-3);margin:var(--oi-s-4) 0}
+@media (min-width:768px){.offers{grid-template-columns:repeat(3,1fr)}}
+.offer{position:relative;display:flex;flex-direction:column;gap:var(--oi-s-2);background:var(--oi-surface);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-5) var(--oi-s-4) var(--oi-s-4);box-shadow:var(--oi-shadow-1)}
+.offer.best{border-color:var(--oi-accent);box-shadow:inset 0 0 0 1px var(--oi-accent),var(--oi-shadow-1)}
+.price{font-family:var(--oi-font-mono);font-size:clamp(26px,7vw,34px);font-weight:700;line-height:1;color:var(--oi-ink)}
+.days{color:var(--oi-ink-3);font-size:14px}
+.badge{position:absolute;top:calc(-1 * var(--oi-s-2));right:var(--oi-s-3);background:var(--oi-gold-bg);color:var(--oi-gold-ink);border:1px solid var(--oi-gold-deep);border-radius:var(--oi-r-pill);padding:var(--oi-s-1) var(--oi-s-3);font-size:14px;font-weight:800}
+.hi{display:none;color:var(--oi-ink-3);font-size:14px;margin:-6px 0 10px}
+.hi.on{display:block}
+button.buy{width:100%;min-height:var(--oi-ctl-h);margin-top:auto;padding:var(--oi-s-3) var(--oi-s-4);border:0;border-radius:var(--oi-r-ctl);background:var(--oi-action);color:var(--oi-on-action);font-weight:800;font-size:15px;cursor:pointer}
+button.buy:hover{background:var(--oi-action-2)}
+button.buy.active{outline:3px solid #FFC72C;outline-offset:2px;background:var(--oi-accent);color:var(--oi-ink-invert)}
+button.buy:disabled{opacity:.6;cursor:not-allowed}
+.msg{margin-top:var(--oi-s-4);padding:var(--oi-s-3);border-radius:var(--oi-r-ctl);display:none;font-size:14px}
+.msg.ok{background:var(--oi-ok-bg);color:var(--oi-ok);border:1px solid var(--oi-ok-line)}
+.msg.err{background:var(--oi-bad-bg);color:var(--oi-bad);border:1px solid var(--oi-bad-line)}
+#payForm{margin-top:var(--oi-s-5);display:grid;gap:var(--oi-s-2);max-width:560px}
+#payForm .oi-field__label{font-size:14px}
+#status{margin-top:var(--oi-s-3);font-size:14px;color:var(--oi-ink-3)}
+.legal-note{margin-top:var(--oi-s-4);color:var(--oi-ink-3);font-size:14px}
 </style>
 </head>
-<body>
-<header>
-  <div class="logo">Sargasses ${escapeHtml(region.name)}</div>
-  <nav><a href="/offres/">${escapeHtml(Tl.offers)}</a><a href="/">${lang === 'fr' ? 'Retour à la carte' : lang === 'en' ? 'Back to map' : 'Volver al mapa'}</a></nav>
+<body class="oi">
+<a class="oi-skip" href="#main">${escapeHtml(Tl.skip)}</a>
+<header class="oi-header">
+  <div class="oi-header__row">
+    <div class="oi-brand">
+      <span class="oi-brand__mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 15c3-4 6 2 9-2s6 2 9-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 9c3-4 6 2 9-2s6 2 9-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg></span>
+      <span class="oi-brand__name">Sargasses ${escapeHtml(region.name)}</span>
+    </div>
+    <div class="oi-header__tools">
+      <a class="oi-icon-btn" href="/offres/">${escapeHtml(Tl.offers)}</a>
+      <a class="oi-icon-btn" href="/">${lang === 'fr' ? 'Retour à la carte' : lang === 'en' ? 'Back to map' : 'Volver al mapa'}</a>
+    </div>
+  </div>
 </header>
-<main>
+<main id="main" class="oi-page">
   <h1>${escapeHtml(Tl.h1(region.name))}</h1>
   <p class="sub">${escapeHtml(Tl.sub)}</p>
   <section class="incl" aria-labelledby="incl-h">
@@ -358,15 +368,21 @@ footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.875rem;border-
   ${proofHtml(region, lang, trackRecord)}
   <div class="offers" id="offers"></div>
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
-  <form id="payForm" style="margin-top:24px;">
-    <label for="email" style="display:block;margin-bottom:8px;color:var(--ink);">${escapeHtml(Tl.email)}</label>
-    <input type="email" id="email" required autocomplete="email" placeholder="email@exemple.com" style="width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#fff;font-size:1rem;">
-    <button type="button" id="payBtn" style="width:100%;padding:14px;margin-top:12px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:1rem;cursor:pointer;">${escapeHtml(Tl.secure)}</button>
+  <form id="payForm">
+    <label for="email" class="oi-field__label">${escapeHtml(Tl.email)}</label>
+    <input type="email" id="email" required autocomplete="email" placeholder="email@exemple.com" class="oi-input" style="box-sizing:border-box;width:100%">
+    <button type="button" id="payBtn" class="oi-btn oi-btn--primary oi-btn--block">${escapeHtml(Tl.secure)}</button>
   </form>
-  <div id="status" style="margin-top:12px;font-size:.95rem;color:var(--muted);"></div>
-  <p style="margin-top:18px;color:var(--muted);font-size:.875rem;">${escapeHtml(Tl.legal)}</p>
+  <div id="status"></div>
+  <p class="legal-note">${escapeHtml(Tl.legal)}</p>
 </main>
-<footer>Sargasses ${escapeHtml(region.name)} · ${lang === 'fr' ? 'Météo marine Copernicus' : lang === 'en' ? 'Copernicus Marine weather' : 'Meteorología marina Copernicus'} · <a href="/offres/" style="color:var(--accent2);text-decoration:none;">${escapeHtml(Tl.offers)}</a> · <a href="/" style="color:var(--accent2);text-decoration:none;">${lang === 'fr' ? 'Retour à la carte' : lang === 'en' ? 'Back to map' : 'Volver al mapa'}</a></footer>
+<footer class="oi-foot">
+  <div class="oi-foot__row">
+    <span class="oi-foot__brand">Sargasses ${escapeHtml(region.name)} · ${lang === 'fr' ? 'Météo marine Copernicus' : lang === 'en' ? 'Copernicus Marine weather' : 'Meteorología marina Copernicus'}</span>
+    <a href="/offres/" style="color:var(--oi-accent-2)">${escapeHtml(Tl.offers)}</a>
+    <a href="/" style="color:var(--oi-accent-2)">${lang === 'fr' ? 'Retour à la carte' : lang === 'en' ? 'Back to map' : 'Volver al mapa'}</a>
+  </div>
+</footer>
 <script>
 ${analyticsJs}
 const CATALOGUE = ${catalogueJson};
