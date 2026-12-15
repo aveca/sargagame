@@ -69,7 +69,7 @@ const pc = buildOffersPage(
   JSON.parse(fs.readFileSync(path.join(root, 'regions/puntacana.json'), 'utf-8')),
   STALE_ISO,
 )
-assert.match(pc, /<html lang="en">/, 'offres[PC]: page en anglais')
+assert.match(pc, /<html lang="en"/, 'offres[PC]: page en anglais')
 assert.match(pc, /<h1>Offers for Punta Cana<\/h1>/, 'offres[PC]: H1 anglais')
 assert.match(pc, /Choose this pass/, 'offres[PC]: CTA anglais')
 assert.doesNotMatch(pc, /Ofertas para Punta Cana|Elegir este pase/, 'offres[PC]: plus aucune chaîne espagnole')
@@ -84,7 +84,7 @@ const rm = buildOffersPage(
   JSON.parse(fs.readFileSync(path.join(root, 'regions/rivieramaya.json'), 'utf-8')),
   STALE_ISO,
 )
-assert.match(rm, /<html lang="es">/, 'offres[RM]: page en espagnol')
+assert.match(rm, /<html lang="es"/, 'offres[RM]: page en espagnol')
 assert.match(rm, />Términos<\/a>/, 'offres[RM]: pied de page « Términos »')
 assert.match(rm, />Mapa<\/a>/, 'offres[RM]: pied de page « Mapa »')
 assert.match(rm, /<a href="\/terminos\/">Términos<\/a>/, 'offres[RM]: CGV localisées /terminos/')
@@ -94,7 +94,7 @@ const mq = buildOffersPage(
   JSON.parse(fs.readFileSync(path.join(root, 'regions/mq.json'), 'utf-8')),
   STALE_ISO,
 )
-assert.match(mq, /<html lang="fr">/, 'offres[MQ]: page en français')
+assert.match(mq, /<html lang="fr"/, 'offres[MQ]: page en français')
 assert.match(mq, />CGV<\/a>/, 'offres[MQ]: pied de page « CGV » conservé en français')
 assert.match(mq, />Carte<\/a>/, 'offres[MQ]: pied de page « Carte » conservé en français')
 assert.match(mq, /<a href="\/cgv\.html">CGV<\/a>/, 'offres[MQ]: CGV historiques /cgv.html')

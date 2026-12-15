@@ -3,6 +3,7 @@
 const { B2C, PRO, offerLang, currencyOf } = require('./commercial-catalog.cjs')
 const { formatObservationHtml } = require('./home-first.cjs')
 const { buildLegalLinks } = require('./legal-links-table.cjs')
+const { oiStylesheetHref, COMMERCIAL_CSS } = require('./oi-commercial.cjs')
 
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -36,7 +37,7 @@ function affiliateHtml(lang) {
   if (!live.length) return ''
   const title = lang === 'es' ? 'Actividades' : lang === 'en' ? 'Activities' : 'Activités'
   const items = live.map((s) => `<li><a href="${escapeHtml(s.url)}" rel="sponsored noopener">${escapeHtml(s.label)}</a></li>`).join('')
-  return `<section><h2>${title}</h2><ul>${items}</ul></section>`
+  return `<section class="oi-section"><h2>${title}</h2><ul>${items}</ul></section>`
 }
 
 function buildOffersPage(region, iso) {
@@ -76,6 +77,8 @@ function buildOffersPage(region, iso) {
     refundL: 'Reembolso',
     privacyL: 'Privacidad',
     mapL: 'Mapa',
+    passL: 'Pases',
+    skipL: 'Ir al contenido',
   } : lang === 'en' ? {
     title: `Sargassum offers — ${name}`,
     desc: `What is free and what is paid in ${name}. One-time passes and Pro for hotels, with the satellite observation time.`,
@@ -104,6 +107,8 @@ function buildOffersPage(region, iso) {
     refundL: 'Refund',
     privacyL: 'Privacy',
     mapL: 'Map',
+    passL: 'Passes',
+    skipL: 'Skip to content',
   } : {
     title: `Offres sargasses — ${name}`,
     desc: `Ce qui est gratuit et ce qui est payant à ${name}. Pass à paiement unique et Pro pour les hôtels, avec l'heure de l'observation satellite.`,
@@ -132,6 +137,8 @@ function buildOffersPage(region, iso) {
     refundL: 'Remboursement',
     privacyL: 'Confidentialité',
     mapL: 'Carte',
+    passL: 'Pass',
+    skipL: 'Aller au contenu',
   }
   // Pied de page localisé : libellés dans la langue de la page, lien CGV vers
   // la page légale réellement livrée pour cette langue (table unique
@@ -142,86 +149,116 @@ function buildOffersPage(region, iso) {
   // page doit donner accès aux pages légales RÉELLEMENT livrées, pas seulement
   // aux CGV. Liens conditionnés à leur existence (table legal-links-table.cjs)
   // pour ne jamais pointer un 404 sur un domaine sans page.
-  const legalLink = (href, label) => href ? ` · <a href="${escapeHtml(href)}">${escapeHtml(label)}</a>` : ''
+  const legalLink = (href, label) => href ? `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>` : ''
   const choose = lang === 'es' ? 'Elegir este pase' : lang === 'en' ? 'Choose this pass' : 'Choisir ce pass'
   const reassure = lang === 'es' ? 'Pago único · sin suscripción · nada que cancelar.' : lang === 'en' ? 'One-time payment · no subscription · nothing to cancel.' : 'Paiement unique · sans abonnement · rien à annuler.'
   const cards = passes.map((o) => {
     const days = lang === 'es' ? `${o.days} días` : lang === 'en' ? `${o.days} days` : `${o.days} jours`
     const href = `/api/mollie-pay?plan=${o.pass}&cur=${cur}`
     const perDay = perDayLabel(o, lang)
-    return `<article><h3>${escapeHtml(o.price)}</h3><p>${days}</p>${perDay ? `<p class="perday">${escapeHtml(perDay)}</p>` : ''}<a href="${escapeHtml(href)}">${escapeHtml(choose)}</a></article>`
+    return `<article><h3>${escapeHtml(o.price)}</h3><p>${days}</p>${perDay ? `<p class="perday">${escapeHtml(perDay)}</p>` : ''}<a class="oi-btn oi-btn--gold oi-btn--block" href="${escapeHtml(href)}">${escapeHtml(choose)}</a></article>`
   }).join('')
   return `<!DOCTYPE html>
-<html lang="${lang}">
+<html lang="${lang}" data-oi-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(copy.title)}</title>
 <meta name="description" content="${escapeHtml(copy.desc)}">
 <link rel="canonical" href="https://${escapeHtml(domain)}/offres/">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="${oiStylesheetHref()}">
 <style>
-body{margin:0;font-family:system-ui,sans-serif;background:#f6f1e6;color:#1a1408}
-main{max-width:720px;margin:0 auto;padding:28px 18px 64px}
-h1{font-size:clamp(28px,6vw,40px);line-height:1.05;margin:0 0 12px}
-a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 16px;border-radius:12px;background:#1a1408;color:#FFC72C;font-weight:800;text-decoration:none}
-.grid{display:grid;gap:12px}
-article{background:#fff;border:2px solid #1a1408;border-radius:14px;padding:14px}
-input,button{font:inherit}
-label{display:block;font-weight:700;margin:10px 0 4px}
-input{width:100%;box-sizing:border-box;min-height:44px;padding:8px 10px;border:2px solid #1a1408;border-radius:10px}
-button{min-height:48px;margin-top:12px;width:100%;border:0;border-radius:12px;background:#FFC72C;font-weight:800;cursor:pointer}
-.obs{font-weight:700}
-.note{font-size:14px;margin:12px 2px 0;color:#1a1408}
-.perday{font-size:14px;margin:4px 0 0;opacity:.75}
-article a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:10px;background:#FFC72C;color:#1a1408;font-weight:800;text-decoration:none}
-#how{margin:18px 0 0;padding:16px;background:#fff;border:2px solid #1a1408;border-radius:14px}
-#how h3{margin:0 0 10px;font-size:16px}
-#how ol{margin:0;padding-left:20px;font-size:14px;line-height:1.5}
-#how li{margin-bottom:8px}
-.links a{display:inline-block;padding:12px 10px;font-weight:700}
+${COMMERCIAL_CSS}
+/* ── /offres/ : composition de la page (tokens --oi-*, aucun prix ici) ── */
+.oi-alert{margin:var(--oi-s-4) 0}
+.obs{margin:0;font-weight:700;font-size:14px;color:var(--oi-ink)}
+.grid{display:grid;gap:var(--oi-s-3);margin:var(--oi-s-4) 0}
+@media (min-width:768px){.grid{grid-template-columns:repeat(3,1fr)}}
+#pass article{display:flex;flex-direction:column;gap:var(--oi-s-2);background:var(--oi-surface);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-4);box-shadow:var(--oi-shadow-1)}
+#pass h3{font-family:var(--oi-font-mono);font-size:clamp(26px,6vw,32px);line-height:1;margin:0;color:var(--oi-ink)}
+#pass p{margin:0;color:var(--oi-ink-2);font-size:14px}
+#pass .perday{font-family:var(--oi-font-mono);color:var(--oi-ink-3)}
+#pass a{margin-top:auto}
+.oi-cta{margin:var(--oi-s-4) 0 var(--oi-s-2)}
+.note{font-size:14px;color:var(--oi-ink-2);margin:var(--oi-s-2) 0}
+#how{margin-top:var(--oi-s-5)}
+#how h3{margin:0 0 var(--oi-s-2)}
+#how ol{margin:0;padding-left:var(--oi-s-5);font-size:14px;line-height:1.5;color:var(--oi-ink-2)}
+#how li{margin-bottom:var(--oi-s-2)}
+#pro{margin-top:var(--oi-s-6)}
+#pro .oi-btn{margin-bottom:var(--oi-s-2)}
+.lead-form{display:grid;gap:var(--oi-s-3);margin:var(--oi-s-3) 0;max-width:560px}
+.lead-form label{display:grid;gap:6px;font-weight:800;font-size:14px;color:var(--oi-ink-2)}
+.oi-section ul{padding-left:var(--oi-s-5);color:var(--oi-ink-2)}
 </style>
 </head>
-<body>
-<main>
-<p class="obs">${obs}</p>
+<body class="oi">
+<a class="oi-skip" href="#main">${escapeHtml(copy.skipL)}</a>
+<header class="oi-header">
+  <div class="oi-header__row">
+    <a class="oi-brand" href="/">
+      <span class="oi-brand__mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 15c3-4 6 2 9-2s6 2 9-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 9c3-4 6 2 9-2s6 2 9-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg></span>
+      <span class="oi-brand__name">Sargasses ${escapeHtml(name)}</span>
+    </a>
+    <div class="oi-header__tools">
+      <a class="oi-icon-btn" href="/premium/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>${escapeHtml(copy.passL)}</a>
+      <a class="oi-icon-btn" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>${escapeHtml(copy.mapL)}</a>
+    </div>
+  </div>
+</header>
+<main id="main" class="oi-page">
+<div class="oi-alert oi-alert--dated" role="status"><span class="oi-alert__dot" aria-hidden="true"></span><p class="obs">${obs}</p></div>
 <h1>${escapeHtml(copy.h1)}</h1>
-<h2>${escapeHtml(copy.freeH)}</h2>
-<p>${escapeHtml(copy.freeP)}</p>
-<h2>${escapeHtml(copy.paidH)}</h2>
-<p>${escapeHtml(copy.paidP)}</p>
-<!-- anchor cible des liens de récupération de panier : la grille des passes B2C -->
-<div class="grid" id="pass">${cards}</div>
-<!-- Entrée /premium/ : page d'achat des passes (sélection + email + Mollie),
-     instrumentée (sg_pass_offer_view → sg_pass_cta → sg_checkout_started).
-     Sans ce lien, /premium/ n'avait AUCUN lien entrant (link-graph in=0). -->
-<p><a class="btn" href="/premium/">${escapeHtml(copy.ctaPremium)}</a></p>
-<p class="note">${escapeHtml(copy.same)}</p>
-<p class="note">${escapeHtml(reassure)}</p>
-<section id="how">
-<h3>${escapeHtml(copy.howH)}</h3>
-<ol>
-<li>${escapeHtml(copy.how1)}</li>
-<li>${escapeHtml(copy.how2)}</li>
-<li>${escapeHtml(copy.how3)}</li>
-</ol>
+<section class="oi-section">
+  <h2>${escapeHtml(copy.freeH)}</h2>
+  <p>${escapeHtml(copy.freeP)}</p>
+</section>
+<section class="oi-section">
+  <h2>${escapeHtml(copy.paidH)}</h2>
+  <p>${escapeHtml(copy.paidP)}</p>
+  <!-- anchor cible des liens de récupération de panier : la grille des passes B2C -->
+  <div class="grid" id="pass">${cards}</div>
+  <!-- Entrée /premium/ : page d'achat des passes (sélection + email + Mollie),
+       instrumentée (sg_pass_offer_view → sg_pass_cta → sg_checkout_started).
+       Sans ce lien, /premium/ n'avait AUCUN lien entrant (link-graph in=0). -->
+  <p class="oi-cta"><a class="oi-btn oi-btn--primary oi-btn--block" href="/premium/">${escapeHtml(copy.ctaPremium)}</a></p>
+  <p class="note">${escapeHtml(copy.same)}</p>
+  <p class="note">${escapeHtml(reassure)}</p>
+</section>
+<section id="how" class="oi-card oi-section">
+  <h3>${escapeHtml(copy.howH)}</h3>
+  <ol>
+    <li>${escapeHtml(copy.how1)}</li>
+    <li>${escapeHtml(copy.how2)}</li>
+    <li>${escapeHtml(copy.how3)}</li>
+  </ol>
 </section>
 <section id="pro">
-<h2>${escapeHtml(copy.proH)}</h2>
-<p>${escapeHtml(copy.proP)}</p>
-<p><a class="btn" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_monthly_usd' : 'pro_monthly'}">${escapeHtml(copy.ctaMonth)} · ${escapeHtml(pro.month)}${lang === 'en' ? '/month' : lang === 'es' ? '/mes' : '/mois'}</a></p>
-<p><a class="btn" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_annual_usd' : 'pro_annual'}">${escapeHtml(copy.ctaYear)} · ${escapeHtml(pro.year)}${lang === 'en' ? '/year' : lang === 'es' ? '/año' : '/an'}</a></p>
-<h3>${escapeHtml(copy.formH)}</h3>
-<form data-sg-lead data-region="${escapeHtml(region.id || 'mq')}" data-lang="${lang}">
-<label>${escapeHtml(copy.hotel)}<input name="organization" required maxlength="120"></label>
-<label>${escapeHtml(copy.email)}<input name="email" type="email" required></label>
-<label>${escapeHtml(copy.beach)}<input name="beach" maxlength="80"></label>
-<button type="submit">${escapeHtml(copy.send)}</button>
-</form>
-<p>${escapeHtml(copy.legal)} <a href="mailto:${escapeHtml(support)}">${escapeHtml(support)}</a></p>
+  <h2>${escapeHtml(copy.proH)}</h2>
+  <p>${escapeHtml(copy.proP)}</p>
+  <p><a class="oi-btn oi-btn--ghost oi-btn--block" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_monthly_usd' : 'pro_monthly'}">${escapeHtml(copy.ctaMonth)} · ${escapeHtml(pro.month)}${lang === 'en' ? '/month' : lang === 'es' ? '/mes' : '/mois'}</a></p>
+  <p><a class="oi-btn oi-btn--ghost oi-btn--block" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_annual_usd' : 'pro_annual'}">${escapeHtml(copy.ctaYear)} · ${escapeHtml(pro.year)}${lang === 'en' ? '/year' : lang === 'es' ? '/año' : '/an'}</a></p>
+  <h3>${escapeHtml(copy.formH)}</h3>
+  <form class="lead-form" data-sg-lead data-region="${escapeHtml(region.id || 'mq')}" data-lang="${lang}">
+    <label>${escapeHtml(copy.hotel)}<input class="oi-input" name="organization" required maxlength="120"></label>
+    <label>${escapeHtml(copy.email)}<input class="oi-input" name="email" type="email" required></label>
+    <label>${escapeHtml(copy.beach)}<input class="oi-input" name="beach" maxlength="80"></label>
+    <button class="oi-btn oi-btn--primary oi-btn--block" type="submit">${escapeHtml(copy.send)}</button>
+  </form>
+  <p class="note">${escapeHtml(copy.legal)} <a href="mailto:${escapeHtml(support)}">${escapeHtml(support)}</a></p>
 </section>
 ${affiliateHtml(lang)}
-<p class="links"><a href="${escapeHtml(termsHref)}">${escapeHtml(copy.termsL)}</a>${legalLink(legalPages.refund, copy.refundL)}${legalLink(legalPages.privacy, copy.privacyL)} · <a href="/">${escapeHtml(copy.mapL)}</a></p>
 </main>
+<footer class="oi-foot">
+  <div class="oi-foot__row">
+    <span class="oi-foot__brand">Sargasses ${escapeHtml(name)}</span>
+    <a href="${escapeHtml(termsHref)}">${escapeHtml(copy.termsL)}</a>
+    ${legalLink(legalPages.refund, copy.refundL)}
+    ${legalLink(legalPages.privacy, copy.privacyL)}
+    <a href="/">${escapeHtml(copy.mapL)}</a>
+  </div>
+</footer>
 <script src="/b2b-capture.js"></script>
 <script src="/b2b-lead-form.js"></script>
 <script>
@@ -246,5 +283,3 @@ ${affiliateHtml(lang)}
 }
 
 module.exports = { buildOffersPage }
-
-
