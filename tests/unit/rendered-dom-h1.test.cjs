@@ -410,3 +410,23 @@ console.log('OK Test 10: rail masqué en mode contrôle, contrôles migrés dans
     'le heading déclassé doit être fermé en </h2>');
 }
 console.log('OK Test 11: panneau AlertHub en <h2> — un seul <h1> par page sur /alertes/ (article ouvert comme fermé)');
+
+// ── 12. Le h1 sr-only régional suit la LANGUE de la page (/en/, /es/) ────────
+// DÉFAUT MESURÉ (2026-12-16, build prod, Chromium 390x844) : /en/ se déclare
+// lang="en" (hero anglais « KNOW WHERE TO SWIM ») mais son unique <h1> rendu
+// était encore le mot-clé français « Sargasses Martinique par satellite… ».
+// Correctif : la branche MQ/GP passe par _t(lang, fr, en, es).
+const mqGpLine = src.split(/\r?\n/).find(l => l.includes('island==="mq"?_t(lang,')) || ''
+assert.ok(mqGpLine, 'la branche MQ doit sélectionner le h1 par la langue (_t(lang, …))')
+assert.ok(mqGpLine.includes('_t(lang,"Sargasses Guadeloupe par satellite'),
+  'la branche GP doit aussi sélectionner le h1 par la langue')
+for (const en of ['Martinique sargassum by satellite — beach map today', 'Guadeloupe sargassum by satellite — beach map today']) {
+  assert.ok(mqGpLine.includes(en), 'libellé EN du h1 régional présent : ' + JSON.stringify(en))
+}
+for (const es of ['Sargazo en Martinique por satélite — mapa de playas hoy', 'Sargazo en Guadalupe por satélite — mapa de playas hoy']) {
+  assert.ok(mqGpLine.includes(es), 'libellé ES du h1 régional présent : ' + JSON.stringify(es))
+}
+// Le français reste la première branche (aucune régression FR).
+assert.ok(/island==="mq"\?_t\(lang,"Sargasses Martinique par satellite/.test(mqGpLine),
+  'libellé FR MQ conservé en première branche')
+console.log('OK Test 12: le h1 sr-only régional est localisé (FR/EN/ES) au lieu du seul français')

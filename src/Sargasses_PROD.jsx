@@ -14355,7 +14355,7 @@ export default function App(){
           hubs, ex. /plages/), il porte DÉJÀ son <h1> visible — le même texte que
           BEACH_PAGE_H1 y puisait. On saute donc ce sr-only sur ces routes : un seul
           <h1> par page, et il est lisible (le sr-only restait invisible). */}
-      {_ssrArticle?null:<h1 style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{BEACH_PAGE_H1||(IS_NEW_REGION?(REGION.primaryLang==="es"?`Sargazo en ${REGION.name} por satélite — mapa de playas hoy`:`${REGION.name} sargassum by satellite — beach map today`):island==="mq"?"Sargasses Martinique par satellite — carte et plages aujourd'hui":"Sargasses Guadeloupe par satellite — carte et plages aujourd'hui")}</h1>}
+      {_ssrArticle?null:<h1 style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{BEACH_PAGE_H1||(IS_NEW_REGION?(REGION.primaryLang==="es"?`Sargazo en ${REGION.name} por satélite — mapa de playas hoy`:`${REGION.name} sargassum by satellite — beach map today`):island==="mq"?_t(lang,"Sargasses Martinique par satellite — carte et plages aujourd'hui","Martinique sargassum by satellite — beach map today","Sargazo en Martinique por satélite — mapa de playas hoy"):_t(lang,"Sargasses Guadeloupe par satellite — carte et plages aujourd'hui","Guadeloupe sargassum by satellite — beach map today","Sargazo en Guadalupe por satélite — mapa de playas hoy"))}</h1>}
       {/* contentVisibility:hidden pendant l'attract → la carte (WorldMapView, statique au
           repos) n'est plus peinte/composée sous le reel opaque (perf bas de gamme). No-op si
           non supporté ; "visible" par défaut → zéro impact hors attract (smoke inchangé). */}
