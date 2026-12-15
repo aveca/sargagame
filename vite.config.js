@@ -12,8 +12,8 @@ const { renderCleanBeachIndex } = _require('./scripts/lib/seo-clean-beach-index.
 const { stripHomeFaqSchema } = _require('./scripts/lib/home-faq-schema.cjs')
 // SLA opérationnel : source unique scripts/lib/satellite-freshness.cjs (jamais recopié côté navigateur).
 const { OPERATIONAL_SLA_MINUTES } = _require('./scripts/lib/satellite-freshness.cjs')
-// Titres bornés SERP (partagé, testé) : le <title> des fiches plage était le seul non borné.
-const { beachTitle: beachSerpTitle } = _require('./scripts/lib/serp-title.cjs')
+// Titres bornés SERP (partagé, testé) : fiches plage + pages editoriales/hubs.
+const { beachTitle: beachSerpTitle, trimAtWord: serpTrim } = _require('./scripts/lib/serp-title.cjs')
 
 // Borne une meta description à la limite d'affichage SERP (~155 ch) SANS couper un mot :
 // garde le maximum de PHRASES complètes qui rentrent ; sinon coupe au dernier mot + « … ».
@@ -233,9 +233,9 @@ export default defineConfig({
         const name = REGION.name, domain = REGION.domain, lang = REGION.primaryLang
         // ES first sur les marchés hispanophones : head/FAQ/noscript dans la langue primaire.
         const es = lang === 'es'
-        const title = es
+        const title = serpTrim(es
           ? `Sargazo y Algas en ${name} — Mapa de Playas y Observaciones Satelitales 2026`
-          : `${name} Sargassum & Seaweed — Beach Map & Satellite Observations 2026`
+          : `${name} Sargassum & Seaweed — Beach Map & Satellite Observations 2026`)
         const desc = es
           ? `Consulta la información disponible por playa en ${name}, la hora de la última observación satelital y el estado de la fuente. Las lecturas pueden retrasarse si la fuente no está disponible.`
           : `Explore available beach information in ${name}, the latest satellite observation time and source status. Readings may be delayed when the source is unavailable.`
@@ -883,7 +883,10 @@ export default defineConfig({
             const o = { '@context': 'https://schema.org', '@type': 'MedicalWebPage', url, inLanguage: lang, lastReviewed: pubDateFor(slug), audience: { '@type': 'MedicalAudience', audienceType: 'Patient' }, about: { '@type': 'MedicalCondition', name: lang === 'en' ? 'Hydrogen sulfide (H2S) and ammonia exposure from decomposing sargassum' : "Exposition au sulfure d'hydrogène (H₂S) et à l'ammoniac des sargasses en décomposition" } }
             return `\n    <script type="application/ld+json">\n    ${JSON.stringify(o)}\n    </script>`
           }
-          for (const { path: p, title, desc, enPath, esPath } of pages) {
+          for (const { path: p, title: rawTitle, desc, enPath, esPath } of pages) {
+            // Borne SERP (≤ 62) : un titre trop long est tronqué par Google au
+            // milieu d'un segment ; og/twitter suivent la même valeur.
+            const title = serpTrim(rawTitle)
             const dir = resolve(outDir, p)
             mkdirSync(dir, { recursive: true })
             const pageUrl = `https://sargasses-martinique.com/${p}/`
@@ -1068,10 +1071,10 @@ export default defineConfig({
             const epFr = frPathByEn[ep.path]
             const epEs = epFr ? esPathByFr[epFr] : null
             let epHtml = enIndex
-              .replace(/<title>[^<]*<\/title>/, `<title>${ep.title}</title>`)
+              .replace(/<title>[^<]*<\/title>/, `<title>${serpTrim(ep.title)}</title>`)
               .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${ep.desc == null ? ep.desc : clampDesc(ep.desc, 155)}" />`)
               .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="https://sargasses-martinique.com/${ep.path}/" />`)
-              .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${ep.title}" />`)
+              .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${serpTrim(ep.title)}" />`)
               .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="https://sargasses-martinique.com/${ep.path}/" />`)
             epHtml = setAltCluster(epHtml, {
               fr: epFr ? `https://sargasses-martinique.com/${epFr}/` : null,
@@ -1156,10 +1159,10 @@ export default defineConfig({
             const epFr = frPathByEs[ep.path]
             const epEn = epFr ? enPathByFr[epFr] : null
             let epHtml = esIndex
-              .replace(/<title>[^<]*<\/title>/, `<title>${ep.title}</title>`)
+              .replace(/<title>[^<]*<\/title>/, `<title>${serpTrim(ep.title)}</title>`)
               .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${ep.desc == null ? ep.desc : clampDesc(ep.desc, 155)}" />`)
               .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="https://sargasses-martinique.com/${ep.path}/" />`)
-              .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${ep.title}" />`)
+              .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${serpTrim(ep.title)}" />`)
               .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="https://sargasses-martinique.com/${ep.path}/" />`)
             epHtml = setAltCluster(epHtml, {
               fr: epFr ? `https://sargasses-martinique.com/${epFr}/` : null,
@@ -2403,7 +2406,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             const plagesDir = resolve(outDir, 'plages')
             mkdirSync(plagesDir, { recursive: true })
             const plagesHtml = htmlSubpage
-              .replace(/<title>[^<]*<\/title>/, `<title>${plagesTitle}</title>`)
+              .replace(/<title>[^<]*<\/title>/, `<title>${serpTrim(plagesTitle)}</title>`)
               .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${plagesDesc}" />`)
               .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${plagesUrl}" />`)
               // hreflang : pas de variante EN/ES du hub → fr + x-default self, tags en/es retirés
@@ -2457,7 +2460,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
               const zSchema = JSON.stringify({ "@context": "https://schema.org", "@type": "CollectionPage", "name": zTitle, "description": zDesc, "url": zUrl, "isPartOf": { "@type": "WebApplication", "name": `Sargasses ${island}`, "url": `https://${domain}/` }, "dateModified": today })
               const zBreadcrumb = JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{ "@type": "ListItem", "position": 1, "name": "Accueil", "item": `https://${domain}/` }, { "@type": "ListItem", "position": 2, "name": "Plages", "item": plagesUrl }, { "@type": "ListItem", "position": 3, "name": z.name, "item": zUrl }] })
               const zHtml = htmlSubpage
-                .replace(/<title>[^<]*<\/title>/, `<title>${zTitle}</title>`)
+                .replace(/<title>[^<]*<\/title>/, `<title>${serpTrim(zTitle)}</title>`)
                 .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${zDesc}" />`)
                 .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${zUrl}" />`)
                 // hreflang : pas de variante EN/ES des hubs zones → fr + x-default self
@@ -2552,7 +2555,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
                 const condDir = resolve(outDir, 'conditions', page.slug)
                 mkdirSync(condDir, { recursive: true })
                 const condHtml = htmlSubpage
-                  .replace(/<title>[^<]*<\/title>/, `<title>${pageTitle}</title>`)
+                  .replace(/<title>[^<]*<\/title>/, `<title>${serpTrim(pageTitle)}</title>`)
                   .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${pageDesc}" />`)
                   .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${pageUrl}" />`)
                   // hreflang : pas de variante EN/ES des pages conditions → fr + x-default self
@@ -2588,7 +2591,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
               const hubDir = resolve(outDir, 'conditions')
               mkdirSync(hubDir, { recursive: true })
               const hubHtml = htmlSubpage
-                .replace(/<title>[^<]*<\/title>/, `<title>${hubTitle}</title>`)
+                .replace(/<title>[^<]*<\/title>/, `<title>${serpTrim(hubTitle)}</title>`)
                 .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${hubDesc}" />`)
                 .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${hubUrl}" />`)
                 // hreflang : pas de variante EN/ES du hub conditions → fr + x-default self

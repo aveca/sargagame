@@ -20,6 +20,7 @@ const fs = require('fs')
 const { icon: brandIcon } = require('./brand-icons.cjs')
 const { resolvePublicAccuracy } = require('./regional-track-record.cjs')
 const { HALF_LIFE_DAYS } = require('./confidence.cjs') // demi-vie des bancs flottants (5,0 j), pas des échouages
+const { trimAtWord: serpTrim } = require('./serp-title.cjs')
 const path = require('path')
 const HL_FR = String(HALF_LIFE_DAYS).replace('.', ',') // 5,0 → "5"
 const HL_NUM = String(HALF_LIFE_DAYS)
@@ -892,14 +893,14 @@ function generateReliabilityPages(region, distDir) {
     const mqMeta = buildMeta('fr', mqBt, 'Martinique')
     writePage(distDir, 'fiabilite', renderPage({
       lang: 'fr', domain: 'sargasses-martinique.com', siteName: 'Sargasses Martinique',
-      slug: 'fiabilite', title: mqMeta.title, desc: mqMeta.desc, data, bt: mqBt, islandCode: 'MQ'
+      slug: 'fiabilite', title: serpTrim(mqMeta.title), desc: mqMeta.desc, data, bt: mqBt, islandCode: 'MQ'
     }))
     // GP — miroir dist/_gp/ : métrique uniquement si le registre couvre GP seul.
     const gpBt = readBacktest('gp')
     const gpMeta = buildMeta('fr', gpBt, 'Guadeloupe')
     writePage(path.join(distDir, '_gp'), 'fiabilite', renderPage({
       lang: 'fr', domain: 'sargasses-guadeloupe.com', siteName: 'Sargasses Guadeloupe',
-      slug: 'fiabilite', title: gpMeta.title, desc: gpMeta.desc, data, bt: gpBt, islandCode: 'GP'
+      slug: 'fiabilite', title: serpTrim(gpMeta.title), desc: gpMeta.desc, data, bt: gpBt, islandCode: 'GP'
     }))
     console.log(`   → /fiabilite/ générée (MQ + miroir GP) · précision régionale ${mqBt || gpBt ? 'disponible selon le registre' : 'masquée (registre absent, périmé ou multi-régions)'}`)
     return
@@ -924,8 +925,9 @@ function generateReliabilityPages(region, distDir) {
     const slug = SLUG[l]
     const siteName = l === 'es' ? `Sargazo ${region.name}` : `Sargassum ${region.name}`
     const meta = buildMeta(l, bt, region.name)
+    const title = serpTrim(meta.title)
     writePage(distDir, slug, renderPage({
-      lang: l, domain: region.domain, siteName, slug, title: meta.title, desc: meta.desc,
+      lang: l, domain: region.domain, siteName, slug, title, desc: meta.desc,
       data, bt, regionName: region.name, alternates, islandCode: region.id.toUpperCase()
     }))
     const inSitemap = appendToRegionSitemap(distDir, region.domain, slug)
