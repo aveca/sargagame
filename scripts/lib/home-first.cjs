@@ -80,8 +80,11 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-function firstPaintInner(region, iso) {
-  const lang = offerLang(region || { id: 'mq' })
+// langOverride : force la langue du premier peint quand la page servie n'est pas
+// dans la langue primaire de la région (hubs /en/ et /es/ d'un domaine MQ/GP).
+// Sans override, la langue vient de la région (comportement historique).
+function firstPaintInner(region, iso, langOverride) {
+  const lang = langOverride || offerLang(region || { id: 'mq' })
   const cur = currencyOf(region || { currency: 'EUR' })
   const name = (region && region.name) || 'Martinique'
   const pro = PRO[cur]
@@ -122,8 +125,8 @@ function firstPaintInner(region, iso) {
 </p>`
 }
 
-function injectFirstPaint(html, region, iso) {
-  const inner = firstPaintInner(region, iso)
+function injectFirstPaint(html, region, iso, langOverride) {
+  const inner = firstPaintInner(region, iso, langOverride)
   const boot = `<div id="sg-first" style="position:fixed;inset:0;z-index:2;overflow:auto;background:#14110e;padding:28px 16px 24px;text-align:center">${inner}</div>`
   let out = String(html)
   if (out.includes('id="sg-first"')) {
