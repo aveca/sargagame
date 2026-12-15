@@ -110,6 +110,11 @@ const HH_CSS = `
    la home ne doit rendre qu'UN SEUL <h1>, le sr-only SEO de Sargasses_PROD). */
 .hh-title{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;margin:0 0 10px;font-size:clamp(24px,6.6vw,32px);line-height:1.04}
 .hh-root .hh-sub{font-size:13.5px!important;line-height:1.42!important;color:rgba(13,13,13,.80);max-width:38ch;margin:0 0 12px!important}
+/* Desktop : le bandeau devient une CARTE centrée (720 px) au lieu d'une bande
+   pleine largeur : la colonne de FAB à droite reste visible et cliquable
+   (mesuré : 1 748–2 116 px² de recouvrement avant), et la carte respire autour.
+   Rollback : ?homeherov2=0. */
+@media (min-width:641px){.hh-root{left:50%;right:auto;max-width:720px;margin:0 auto;transform:translateX(-50%)}}
 @media (min-width:641px){.hh-title{font-size:clamp(30px,3.4vw,38px)}}
 @media (min-width:1025px){.hh-title{font-size:38px}}
 .hh-acts{display:flex;flex-direction:column;gap:9px;margin:0 0 14px}
@@ -127,11 +132,17 @@ const HH_CSS = `
 .hh-now{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;color:${INK};border:2.5px solid ${INK};border-radius:12px;box-shadow:3px 3px 0 ${INK};padding:6px 9px;margin:0 0 11px;font-family:inherit;cursor:pointer}
 .hh-now:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
 .hh-now:focus-visible{outline:3px solid #1EC8B0;outline-offset:2px}
-.hh-now-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:900;line-height:1.25}
-.hh-now-chip{flex:0 0 auto;font-size:9.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#fff;padding:3px 7px;border-radius:7px;box-shadow:2px 2px 0 rgba(0,0,0,.2)}
+/* Nom de plage : jamais tronqué. Deux lignes max (ellipsis retiré), la carte
+   grandit de quelques px plutôt que de couper « Anse Charpentier ». */
+.hh-now-name{flex:1 1 auto;min-width:0;overflow:hidden;overflow-wrap:anywhere;font-size:13px;font-weight:900;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* Texte ENCRE sur les statuts : blanc sur vert = 2,28:1 (échec AA mesuré) ;
+   encre sur vert/ambre/rouge passe AA. Les couleurs de statut restent intactes. */
+.hh-now-chip{flex:0 0 auto;font-size:9.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:${INK};padding:3px 7px;border-radius:7px;box-shadow:2px 2px 0 rgba(0,0,0,.2)}
 .hh-now-chip.clean{background:#22C55E}
 .hh-now-chip.moderate{background:#B87A00}
 .hh-now-chip.avoid{background:#E8522A}
+/* Statut daté : neutre, plus jamais la couleur d'un verdict actuel. */
+.hh-now-chip.aged{background:#E7E3D8!important;color:${INK};border:1.5px solid ${INK}}
 .hh-now-age{flex:0 0 auto;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;font-weight:700;letter-spacing:0;color:rgba(13,13,13,.62);white-space:nowrap}
 /* Neutralisation du skin global theme-comic (button !important) : mêmes props
    que .hh-close/.hh-ghost ci-dessous, spécificité supérieure. */
@@ -224,7 +235,9 @@ const HH_CSS = `
   font-size:19px;font-weight:800;letter-spacing:.06em;color:${INK};
   display:flex;align-items:center;gap:10px;margin:22px 0 10px;
 }
-.hh-rail-title .n1{color:#FFC72C;font-size:15px}
+/* N°1 : l'or sur papier = 1,52:1 (échec AA mesuré) → l'or devient un FOND de
+   badge, l'encre porte le texte (contraste élevé, accent premium conservé). */
+.hh-rail-title .n1{color:${INK};background:#FFC72C;border:1.5px solid ${INK};border-radius:5px;padding:1px 6px;font-size:15px}
 .hh-dated{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;font-weight:700;letter-spacing:.02em;text-transform:none;color:rgba(13,13,13,.62);margin-left:auto}
 .hh-rails{
   display:flex;gap:12px;overflow-x:auto;padding-bottom:16px;
@@ -292,7 +305,7 @@ const HH_CSS = `
     /* The banner is visually over the map, not an interaction shield. Let map
        controls beneath its transparent area receive taps; keep its own CTAs live. */
     pointer-events:none;
-    max-height:min(38svh,320px);
+    max-height:min(40svh,338px);
     padding:6px 12px 9px;
     overflow-y:auto;
   }
@@ -303,11 +316,12 @@ const HH_CSS = `
     align-items:center;
     gap:8px;
   }
-  .hh-brand{font-size:15px}
-  .hh-brand-sub{font-size:8px;margin-top:2px}
+  .hh-brand{font-size:18px}
+  /* Micro-libellé décoratif : inutile au premier écran, retiré plutôt que minuscule. */
+  .hh-brand-sub{display:none}
   .hh-top-right{gap:8px}
-  .hh-stamp{font-size:8px;padding:4px 7px}
-  .hh-close{width:28px;height:28px}
+  .hh-stamp{font-size:14px;padding:4px 8px}
+  .hh-close{width:44px;height:44px}
   .hh-hero-frame,
   .hh-hint,
   .hh-fresh,
@@ -318,16 +332,25 @@ const HH_CSS = `
   .hh-prices,
   .hh-foot{display:none!important}
   .hh-title{
-    font-size:clamp(19px,5.2vw,24px)!important;
-    line-height:1.02!important;
-    margin:0 0 5px!important;
+    font-size:clamp(22px,6vw,26px)!important;
+    line-height:1.04!important;
+    margin:0 0 6px!important;
   }
   .hh-root .hh-sub{
-    font-size:12px!important;
-    line-height:1.25!important;
-    max-width:42ch;
-    margin:0 0 8px!important;
+    font-size:14px!important;
+    line-height:1.32!important;
+    max-width:38ch;
+    margin:0 0 9px!important;
   }
+  /* Synthèse AHA : tout le texte lisible du premier écran >= 14 px. */
+  .hh-now{
+    gap:7px;
+    padding:7px 9px;
+    margin:0 0 10px;
+  }
+  .hh-now-name{font-size:15px}
+  .hh-now-chip{font-size:14px;padding:3px 7px}
+  .hh-now-age{font-size:14px}
   .hh-acts{
     gap:7px;
     margin:0;
@@ -337,26 +360,27 @@ const HH_CSS = `
     max-width:none!important;
     min-height:46px;
     padding:9px 14px!important;
-    font-size:13px!important;
+    font-size:15px!important;
     border-radius:12px!important;
     box-shadow:3px 3px 0 ${INK}!important;
   }
   .hh-ghost{
     width:100%;
     max-width:none;
-    min-height:42px;
+    min-height:44px;
     padding:8px 12px;
-    font-size:12px;
+    font-size:14px;
     border-radius:11px;
     box-shadow:2px 2px 0 ${INK};
   }
 }
 @media (max-width: 640px) and (max-height: 650px){
   .hh-root{max-height:min(42svh,260px)}
-  .hh-root .hh-sub{font-size:11px!important;line-height:1.2!important}
+  /* Très petit écran : le CTA Premium et la plage nommée restent ; le doublon
+     de sortie (ghost) disparaît, la croix 44 px fait la même chose. */
   .hh-acts{gap:5px}
-  .hh-root .hh-go.gbtn{min-height:42px;padding:7px 12px!important}
-  .hh-ghost{min-height:38px;padding:6px 10px}
+  .hh-root .hh-go.gbtn{min-height:44px;padding:7px 12px!important}
+  .hh-ghost{display:none!important}
 }
 /* Écran court (ex. 360x640) : le panneau destination cède la place à la
    synthèse AHA (l'identité de la région reste dans le tampon d'en-tête) pour
@@ -378,6 +402,7 @@ const T = {
     prices: "7,99 € (7 j) · 14,99 € (30 j) · 24,99 € (saison)",
     mapCta: "Voir l'état des plages →",
     measured: "mesuré",
+    aged: "daté",
     seeBeach: "Voir la fiche",
     ageUnknown: "âge inconnu",
     legendTitle: "Comment lire la carte",
@@ -403,6 +428,7 @@ const T = {
     prices: "$8.99 (7 d) · $16.99 (30 d) · $27.99 (season)",
     mapCta: "See beach status →",
     measured: "measured",
+    aged: "dated",
     seeBeach: "See beach",
     ageUnknown: "age unknown",
     legendTitle: "How to read the map",
@@ -428,6 +454,7 @@ const T = {
     prices: "$8.99 (7 d) · $16.99 (30 d) · $27.99 (temporada)",
     mapCta: "Ver estado de las playas →",
     measured: "medido",
+    aged: "fechado",
     seeBeach: "Ver ficha",
     ageUnknown: "antigüedad desconocida",
     legendTitle: "Cómo leer el mapa",
@@ -647,7 +674,13 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
           <button className="hh-now hh-in" onClick={() => onOpenBeach && onOpenBeach(ranked[0])}
             aria-label={`${t.seeBeach} : ${best.name} · ${statusChip(best.status)} · ${best.current ? "" : t.measured + " "}${best.age || t.ageUnknown}`}>
             <span className="hh-now-name">{best.name}</span>
-            <span className={`hh-now-chip ${best.status}`}>{statusChip(best.status)}</span>
+            {/* Hors fenêtre 12 h, le statut reste la dernière MESURE mais n'est
+                plus un verdict actuel : puce neutre « daté », jamais le vert
+                « propre » d'aujourd'hui (la carte, elle, ne publie aucun
+                verdict actuel dans cet état). */}
+            <span className={`hh-now-chip ${best.status}${best.current ? "" : " aged"}`}>
+              {statusChip(best.status)}{best.current ? "" : ` · ${t.aged}`}
+            </span>
             <span className="hh-now-age">{best.current ? "" : t.measured + " "}{best.age || t.ageUnknown}</span>
           </button>
         )}

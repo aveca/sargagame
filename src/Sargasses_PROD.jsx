@@ -21,6 +21,7 @@ import { useFrustrationDetection } from "./useFrustrationDetection.js"
 import { communityFreshConsensus, communityRecentCount } from "./lib/community-consensus.mjs"
 import { derivePremiumStatus } from "./lib/premium-status.mjs"
 import { withPageAttribution } from "./lib/page-attribution.mjs"
+import { resolveHomeMessages } from "./lib/home-message-policy.mjs"
 import { submitBeachReport, fetchApprovedReports, supabaseConfigured, logAnalyticsEvent, isRemoteAnalyticsEnabled } from "./supabasePhotos.js"
 import "./Themes.css"
 import "./app-runtime.css"
@@ -13855,6 +13856,26 @@ export default function App(){
   },[showOnboarding])
   // Map tooltip state — « Tape une plage » hint, shown once per session
   const [mapTipDismissed,setMapTipDismissed]=useState(()=>{try{return sessionStorage.getItem("sg_map_tip")==="1"}catch(_){return true}})
+  // ── Politique de MESSAGE UNIQUE du premier écran (SARG-HOME-FIRSTSCREEN-OVERHAUL-20261216-01)
+  // Une seule incitation visible à la fois : reprise de paiement > pass expiré >
+  // renouvellement > offre persistante (hero OU bandeau premium, jamais les deux) >
+  // découverte. Rollbacks existants conservés : ?homeherov2=0, ?pbanner=0,
+  // ?mapchrome=0, ?passrenew=0 + fermeture de chaque surface.
+  const _premiumBannerLikely = (() => {
+    if (isPremium) return false
+    try {
+      if (/[?&]pbanner=0/.test(window.location.search)) return false
+      return !(parseInt(localStorage.getItem("sg_premium_banner_until") || "0", 10) > Date.now())
+    } catch (_) { return true }
+  })()
+  const _homeMsgs = resolveHomeMessages({
+    recovery: showRecoveryBanner,
+    passExpired: showPassExpired,
+    passRenew: showPassRenew,
+    hero: homeHeroV2 === "hero" && view === "map" && !selectedBeach && !showPremium && !showHero && !showWorld && !heroDismissed,
+    premiumBanner: _premiumBannerLikely,
+    discovery: !mapTipDismissed,
+  })
   // Handler routé aux pins de la carte/archipel : détail comic si flag ON, sinon fiche data.
   // FIX clics successifs : fermer TOUS les overlays avant d'ouvrir le détail — évite le
   // chevauchement hero+comic, discovery+beach, etc. quand l'utilisateur tape rapidement.
@@ -14440,7 +14461,7 @@ export default function App(){
             l'ouverture de la carte (sinon il serait démonté au premier paint). Sorties :
             `.hh-close`, le CTA secondaire « Voir l'état des plages », ou l'ouverture d'une
             fiche (selectedBeach). Rollback ?homeherov2=0. */}
-        {homeHeroV2==="hero"&&view==="map"&&!selectedBeach&&!showPremium&&!showHero&&!showWorld&&!heroDismissed&&(
+        {_homeMsgs.hero&&(
           <ErrBound fallback={null}><Suspense fallback={
             /* Squelette papier pendant le chargement du chunk hero : le premier
                paint montre le fond papier du hero, pas un écran noir (la carte
@@ -15356,7 +15377,7 @@ export default function App(){
             de marge, remontée de --sg-consent-h tant que la bannière cookies est affichée
             (même mécanisme que le CTA « Trouve ta plage ») — la pastille ne touche donc
             ni la recherche, ni le CTA, ni le dock archipel, sur desktop comme à 390px. */}
-        {!mapTipDismissed&&(
+        {_homeMsgs.discoveryHint&&(
           <div style={{position:"absolute",bottom:"calc(172px + env(safe-area-inset-bottom,0px) + var(--sg-consent-h, 0px))",left:"50%",transform:"translateX(-50%)",zIndex:1400,pointerEvents:"none",animation:"mapTipFade 4s ease-out 8s both"}}>
             <style>{`@keyframes mapTipFade{0%,60%{opacity:1;transform:translateX(-50%) translateY(0)}90%{opacity:0;transform:translateX(-50%) translateY(6px)}100%{opacity:0;transform:translateX(-50%) translateY(6px);pointer-events:none}}`}</style>
             <div style={{display:"inline-flex",alignItems:"center",gap:9,padding:"12px 20px",borderRadius:14,background:"rgba(13,17,23,.92)",border:"1.5px solid rgba(255,199,44,.35)",boxShadow:"0 4px 0 0 rgba(0,0,0,.35),0 8px 32px rgba(0,0,0,.4)"}}>
@@ -15424,7 +15445,7 @@ export default function App(){
             (transitoire, 8 s — priorité au contexte). */}
         <ErrBound fallback={null}><Suspense fallback={null}>
           <LazyPremiumBanner lang={lang} isPremium={isPremium}
-            blocked={showPremium||showCaptureGate||showOnboarding||showHero||showPrevLanding||showWelcome||showWorld||showStation||!!diveBeach||!!comicBeach||!!selectedBeach||!!whatsNew||showReferralBanner}
+            blocked={showPremium||showCaptureGate||showOnboarding||showHero||showPrevLanding||showWelcome||showWorld||showStation||!!diveBeach||!!comicBeach||!!selectedBeach||!!whatsNew||showReferralBanner||!_homeMsgs.premiumBanner}
             onPremium={openPremium} track={track}/>
         </Suspense></ErrBound>
 

@@ -3,9 +3,9 @@
 // Gardien SARG-PAYWALL-VARIANT-A-20261212 (Sargagame).
 //
 // Variante A « L'essentiel » (choix fondateur) : une offre en avant, les 2 autres
-// durées VISIBLES mais discrètes, AUCUN texte explicite < 14 px dans le
-// storefront V2 (seuls les badges capitales restent à 11 px, PROUVÉS badges :
-// uppercase + pastille borderRadius 999), et tous les prix restent DÉRIVÉS de
+// durées VISIBLES mais discrètes, AUCUN texte < 14 px dans le storefront V2
+// (les 2 badges capitales sont passés de 11 à 14 px le 2026-12-16, décision
+// fondateur « >= 14 px mobile »), et tous les prix restent DÉRIVÉS de
 // src/lib/pricing.js (jamais écrits en dur).
 //
 // MUTATION-TESTÉ : en passant un `fontSize: 14` du storefront à 13 (mutation
@@ -57,12 +57,13 @@ function subFourteen(block, kind) {
 }
 const v2Explicit = subFourteen(v2, 'fontSize')
 const v2Shorthand = subFourteen(v2, 'font')
-check(v2Explicit.length + v2Shorthand.length > 0, 'font sizes are locatable in the V2 storefront')
+const anyFontV2 = [...v2.matchAll(/fontSize:\s*\d|font:\s*"[^"]*?\d+(?:\.\d+)?px/g)]
+check(anyFontV2.length > 0, 'font sizes are locatable in the V2 storefront')
 const below = [...v2Explicit, ...v2Shorthand]
 check(below.every(x => x.isBadge),
   `every text under 14px is a PROVEN badge (uppercase + pill) — offenders: ${JSON.stringify(below.filter(x => !x.isBadge).map(x => x.n))}`)
-check(below.length === 2,
-  `exactly 2 sub-14px texts survive (the 2 uppercase badges), found ${below.length}`)
+check(below.length === 0,
+  `no sub-14px text survives (badges raised to 14px), found ${below.length}`)
 // Le comparatif Gratuit/Premium est rendu DANS le storefront : même plancher.
 const cmp = [...subFourteen(compare, 'fontSize'), ...subFourteen(compare, 'font')]
 check(cmp.length === 0, `no text under 14px in the compare table (found ${cmp.length})`)

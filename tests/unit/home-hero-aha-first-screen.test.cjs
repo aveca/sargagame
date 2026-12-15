@@ -53,6 +53,13 @@ const ROOT = path.join(__dirname, '../..')
   assert.doesNotMatch(hero, /\.dataAgeMinutes/, 'l’âge ne vient JAMAIS de dataAgeMinutes (instantané de pipeline)')
   assert.match(hero, /formatFreshnessAge\(sargData\?\.erddapTimestamp/, 'l’âge vient de l’horodatage satellite partagé')
   assert.match(hero, /best\.current \? "" : t\.measured/, 'hors fenêtre 12 h l’âge est préfixé « mesuré » (état daté explicite)')
+  // Le statut daté n'est plus peint comme un verdict actuel (vert « propre ») :
+  // la puce passe en neutre et l'écrit. Mutation : retirer « aged » => échec.
+  assert.match(hero, /best\.current \? "" : " aged"/, 'hors fenêtre 12 h la puce de statut porte la classe neutre « aged »')
+  assert.match(hero, /\.hh-now-chip\.aged\{background:#E7E3D8!important/, 'la puce datée est neutre (jamais la couleur d’un verdict actuel)')
+  assert.match(hero, /aged: "daté"/, 'la copie FR du statut daté existe')
+  assert.match(hero, /aged: "dated"/, 'la copie EN du statut daté existe')
+  assert.match(hero, /aged: "fechado"/, 'la copie ES du statut daté existe')
 
   // ── 5. Rollback ?aha=0 : classe conditionnelle + règle de hauteur scopée ──
   assert.match(hero, /get\("aha"\) !== "0"/, 'le rollback ?aha=0 est lu')
