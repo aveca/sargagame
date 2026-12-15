@@ -11,14 +11,15 @@ const { satelliteConfidence } = require('../../scripts/lib/confidence.cjs')
 let n = 0
 const eq = (actual, expected, msg) => { assert.equal(actual, expected, msg); n++ }
 
-// Méthode shore bien couverte, fraîche : parité avec combined.
-eq(satelliteConfidence('shore-12sh-4near-3off', 16, 3, 2), 90, 'shore bien couvert frais = 90 (comme combined)');
-eq(satelliteConfidence('shore-6sh-1near-2off', 7, 2, 2), 82, 'shore moyen frais = 82');
-eq(satelliteConfidence('shore-2sh-0near-1off', 2, 1, 2), 72, 'shore sparse frais = 72');
+// Méthode shore bien couverte, fraîche : même famille que nearby (cf. main,
+// e846a0fc7 - les pixels shore comptent comme du nearby).
+eq(satelliteConfidence('shore-12sh-4near-3off', 16, 3, 2), 80, 'shore bien couvert frais = 80 (comme nearby)');
+eq(satelliteConfidence('shore-6sh-1near-2off', 7, 2, 2), 72, 'shore moyen frais = 72');
+eq(satelliteConfidence('shore-2sh-0near-1off', 2, 1, 2), 62, 'shore sparse frais = 62');
 
-// Âge : même pénalité que combined (−2/h au-delà de 6h, plafond −30).
-eq(satelliteConfidence('shore-12sh-4near-3off', 16, 3, 20.5), 61, 'shore à 20h terrain : 90 − 29 = 61 (zone MQ/GP mesurée 60)');
-eq(satelliteConfidence('shore-12sh-4near-3off', 16, 3, 100), 60, 'shore très âgé : pénalité plafonnée −30 → 60');
+// Âge : même pénalité que les autres familles (−2/h au-delà de 6h, plafond −30).
+eq(satelliteConfidence('shore-12sh-4near-3off', 16, 3, 20.5), 51, 'shore à 20h terrain : 80 − 29 = 51');
+eq(satelliteConfidence('shore-12sh-4near-3off', 16, 3, 100), 50, 'shore très âgé : pénalité plafonnée −30 → 50');
 
 // Non-régressions des branches historiques.
 eq(satelliteConfidence('combined-12near-3off', 16, 3, 2), 90, 'combined inchangé');
