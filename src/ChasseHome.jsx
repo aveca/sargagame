@@ -2780,7 +2780,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
   font-size:13px;background:var(--epc);color:#fff;border:2.5px solid var(--ink);border-radius:20px;padding:3px 12px;
   text-shadow:1.5px 1.5px 0 var(--ink);box-shadow:2px 2px 0 var(--ink)}
 .lc-lock .lc-cta{margin-top:12px}
-.lc-maplink{display:inline-block;margin-top:16px;font-weight:800;font-size:13px;color:#fff;background:none;border:none;
+.lc-maplink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;margin-top:2px;font-weight:800;font-size:13px;color:#fff;background:none;border:none;
   text-decoration:underline;text-shadow:1px 1px 0 rgba(13,11,20,.5);cursor:pointer}
 .lc-veil .lc-iris{transition:fill .6s ease}
 .lc-veil .lc-lid{transform-box:fill-box;transform-origin:top;transform:scaleY(0);animation:lc-blink 5.4s steps(1,end) infinite}
