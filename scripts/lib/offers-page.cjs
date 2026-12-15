@@ -172,7 +172,7 @@ input{width:100%;box-sizing:border-box;min-height:44px;padding:8px 10px;border:2
 button{min-height:48px;margin-top:12px;width:100%;border:0;border-radius:12px;background:#FFC72C;font-weight:800;cursor:pointer}
 .obs{font-weight:700}
 .note{font-size:14px;margin:12px 2px 0;color:#1a1408}
-.perday{font-size:13px;margin:4px 0 0;opacity:.75}
+.perday{font-size:14px;margin:4px 0 0;opacity:.75}
 article a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:10px;background:#FFC72C;color:#1a1408;font-weight:800;text-decoration:none}
 #how{margin:18px 0 0;padding:16px;background:#fff;border:2px solid #1a1408;border-radius:14px}
 #how h3{margin:0 0 10px;font-size:16px}
@@ -246,3 +246,5 @@ ${affiliateHtml(lang)}
 }
 
 module.exports = { buildOffersPage }
+
+
