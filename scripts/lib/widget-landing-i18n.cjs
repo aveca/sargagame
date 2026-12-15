@@ -14,6 +14,8 @@ const H1_FR = '<h1>Le widget d’observation des plages pour votre site</h1>'
 
 const EN = [
   [/<html lang="fr">/, '<html lang="en">'],
+  [/<title>Widget sargasses gratuit \u2014 observations satellite des plages<\/title>/, '<title>Free sargassum widget \u2014 satellite beach observations<\/title>'],
+  [/<meta name="description" content="Widget gratuit pour hôtels, locations et blogs en Martinique et Guadeloupe\. Affichez la dernière observation satellite disponible et une tendance si les données sont assez récentes\.">/, '<meta name="description" content="Free widget for hotels, rentals and blogs in Martinique and Guadeloupe. Show the latest available satellite observation and a 7-day trend when the data is recent enough.">'],
   [new RegExp(H1_FR), '<h1>Beach observation widget for your website</h1>'],
   [/Widget Sargasses B2B \u2014 Martinique et Guadeloupe/, 'B2B Sargassum Widget \u2014 Martinique & Guadeloupe'],
   [/Intégrez gratuitement la météo des sargasses sur le site de votre hôtel ou base nautique/, 'Embed the sargassum weather map on your hotel or watersports website for free'],
@@ -24,6 +26,8 @@ const EN = [
 
 const ES = [
   [/<html lang="fr">/, '<html lang="es">'],
+  [/<title>Widget sargasses gratuit \u2014 observations satellite des plages<\/title>/, '<title>Widget de sargazo gratis \u2014 observaciones satelitales de playas<\/title>'],
+  [/<meta name="description" content="Widget gratuit pour hôtels, locations et blogs en Martinique et Guadeloupe\. Affichez la dernière observation satellite disponible et une tendance si les données sont assez récentes\.">/, '<meta name="description" content="Widget gratis para hoteles, alquileres y blogs en Martinica y Guadalupe. Muestra la última observación satelital disponible y una tendencia de 7 días si los datos son recientes.">'],
   [new RegExp(H1_FR), '<h1>El widget de observación de playas para tu sitio web</h1>'],
   [/Widget Sargasses B2B \u2014 Martinique et Guadeloupe/, 'Widget Sargazo B2B \u2014 Martinica y Guadalupe'],
   [/Intégrez gratuitement la météo des sargasses sur le site de votre hôtel ou base nautique/, 'Integra gratis el mapa de sargazo en el sitio web de tu hotel o centro náutico'],
