@@ -1,6 +1,13 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './Sargasses_PROD.jsx'
+import './design-system/ocean-intelligence.css'
+import { initTheme } from './design-system/theme.js'
+
+// Thème Ocean Intelligence : sombre par défaut, clair via data-oi-theme
+// (préférence persistée). Aucun impact visuel tant qu'un écran n'est pas
+// migré sous `.oi` (voir src/design-system/ocean-intelligence.css).
+initTheme()
 
 /* Query d'ORIGINE, capturée au scope de ce module d'entrée — donc AVANT le
    premier rendu, et avant les `history.replaceState` qui nettoient l'URL des
