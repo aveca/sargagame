@@ -841,6 +841,11 @@ function emitLangPages(ctx) {
     // langue commerciale de la région : lien depuis les pages de la langue
     // primaire seulement, jamais /<lang>/premium/ (route inexistante = 404).
     if (lang === primary) items.push(['premium', '/premium/', lang === 'es' ? 'Pases y acceso premium' : 'Premium passes & access'])
+    // /offres/ : page commerciale racine, listée au sitemap régional (plus bas)
+    // mais sans AUCUN lien entrant → orpheline sur toutes les régions générées
+    // (mesuré 2026-12-15 : 1 URL sitemap sans inbound par région). Même règle
+    // que /premium/ : racine seulement, jamais /<lang>/offres/ (404).
+    if (lang === primary) items.push(['offres', '/offres/', lang === 'es' ? 'Ofertas y precios' : 'Offers & pricing'])
     if (resorts.length) items.push(['hotels', `${prefix}/${hotelsSlug}/`, lang === 'es' ? 'Para hoteles' : 'For hotels'])
     // press (kit média / E-E-A-T) : sinon orpheline = liée seulement par le sitemap.
     if (content.press && content.press.slug) items.push(['press', `${prefix}/${content.press.slug}/`, lang === 'es' ? 'Prensa y medios' : 'Press & media'])
