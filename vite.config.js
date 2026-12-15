@@ -66,6 +66,7 @@ try {
 // Source de vérité partagée (scripts/lib/sarg-to-beach.cjs) — aussi consommée par
 // scripts/automation/seo-enrich-content.cjs pour la jointure historique des fiches SEO.
 const { SARG_TO_BEACH } = _require('./scripts/lib/sarg-to-beach.cjs')
+const { localizeWidgetLanding } = _require('./scripts/lib/widget-landing-i18n.cjs')
 const BEACH_TO_SARG = Object.fromEntries(Object.entries(SARG_TO_BEACH).map(([k, v]) => [v, k]))
 const { buildLegacyBeachIndexStatus } = _require('./scripts/lib/legacy-beach-index-status.cjs')
 
@@ -2632,21 +2633,8 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             const wPath = resolve(outDir, 'widget', 'index.html')
             if (existsSync(wPath)) {
               const baseHtml = readFileSync(wPath, 'utf-8')
-              const enHtml = baseHtml
-                .replace(/<html lang="fr">/, '<html lang="en">')
-                .replace(/Widget Sargasses B2B \u2014 Martinique et Guadeloupe/, 'B2B Sargassum Widget \u2014 Martinique & Guadeloupe')
-                .replace(/Intégrez gratuitement la météo des sargasses sur le site de votre hôtel ou base nautique/, 'Embed the sargassum weather map on your hotel or watersports website for free')
-                .replace(/Obtenir le code/, 'Get the code')
-                .replace(/Copiez-collez ce code/, 'Copy and paste this code')
-                .replace(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="https://sargasses-martinique.com/en/widget/" />')
-              
-              const esHtml = baseHtml
-                .replace(/<html lang="fr">/, '<html lang="es">')
-                .replace(/Widget Sargasses B2B \u2014 Martinique et Guadeloupe/, 'Widget Sargazo B2B \u2014 Martinica y Guadalupe')
-                .replace(/Intégrez gratuitement la météo des sargasses sur le site de votre hôtel ou base nautique/, 'Integra gratis el mapa de sargazo en el sitio web de tu hotel o centro náutico')
-                .replace(/Obtenir le code/, 'Obtener el código')
-                .replace(/Copiez-collez ce code/, 'Copia y pega este código')
-                .replace(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="https://sargasses-martinique.com/es/widget/" />')
+              const enHtml = localizeWidgetLanding(baseHtml, 'en')
+              const esHtml = localizeWidgetLanding(baseHtml, 'es')
 
               const wDirEn = resolve(outDir, 'en', 'widget')
               const wDirEs = resolve(outDir, 'es', 'widget')
