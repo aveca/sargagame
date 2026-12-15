@@ -1004,7 +1004,7 @@ export default defineConfig({
           // Page EN : app en anglais (pathname /en/ → getLang() = 'en'), SEO EN, script depuis racine
           const enDir = resolve(outDir, 'en')
           mkdirSync(enDir, { recursive: true })
-          const enIndex = htmlSubpage
+          let enIndex = htmlSubpage
             .replace(/<html lang="fr">/, '<html lang="en">')
             .replace(/<title>[^<]*<\/title>/, '<title>Sargassum observations in Martinique | Satellite beach map</title>')
             .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Explore the latest published satellite observations for Martinique beaches. Satellite passes are intermittent; check the observation time and confidence before choosing a beach." />')
@@ -1016,6 +1016,14 @@ export default defineConfig({
             .replace(/<meta name="twitter:title"[^>]*>/, '<meta name="twitter:title" content="Sargassum observations in Martinique" />')
             .replace(/<meta name="twitter:description"[^>]*>/, '<meta name="twitter:description" content="Latest published satellite observations for Martinique beaches. Check observation time and confidence; satellite passes are intermittent." />')
             .replace(/src="assets\//, 'src="/assets/')
+          // Premier peint localisé EN : htmlSubpage porte le bloc #sg-first FR injecté
+          // par first-paint-offer (langue primaire de la région). Sur /en/ et toutes ses
+          // sous-pages (dérivées de enIndex), il doit parler anglais sous peine
+          // d'afficher « Hôtels et clubs de plage » en français à un visiteur anglophone.
+          {
+            const homeFirst = _require('./scripts/lib/home-first.cjs')
+            enIndex = homeFirst.injectFirstPaint(enIndex, REGION, homeFirst.readObservationIso(__dirname, REGION && REGION.id), 'en')
+          }
           const enJsonLd = '<script type="application/ld+json">\n    {"@context":"https://schema.org","@type":"WebApplication","name":"Sargassum observations in Martinique","description":"Latest published satellite observations for Martinique beaches. Check observation time and confidence; satellite passes are intermittent.","url":"https://sargasses-martinique.com/en/","applicationCategory":"EnvironmentApplication","operatingSystem":"Web","inLanguage":"en","dateModified":"' + new Date().toISOString().slice(0, 10) + '","publisher":{"@type":"Organization","name":"Sargasses Martinique"}}\n    </script>'
           writeFileSync(resolve(enDir, 'index.html'), enIndex.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, enJsonLd))
 
@@ -1104,7 +1112,7 @@ export default defineConfig({
           // Page ES : app en español (pathname /es/ → getLang() = 'es'), SEO ES, script depuis racine
           const esDir = resolve(outDir, 'es')
           mkdirSync(esDir, { recursive: true })
-          const esIndex = htmlSubpage
+          let esIndex = htmlSubpage
             .replace(/<html lang="fr">/, '<html lang="es">')
             .replace(/<title>[^<]*<\/title>/, '<title>Sargazo Martinica en tiempo real · Mapa y playas hoy (2026)</title>')
             .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Mapa de sargazo en tiempo real en Martinica. Qué playas están limpias o evitar, pronóstico de 7 días. Para viajeros y residentes." />')
@@ -1116,6 +1124,12 @@ export default defineConfig({
             .replace(/<meta name="twitter:title"[^>]*>/, '<meta name="twitter:title" content="Sargazo Martinica en tiempo real · Mapa y playas hoy" />')
             .replace(/<meta name="twitter:description"[^>]*>/, '<meta name="twitter:description" content="Mapa de sargazo en tiempo real en Martinica. Playas limpias o a evitar, pronóstico de 7 días." />')
             .replace(/src="assets\//, 'src="/assets/')
+          // Même défaut que /en/ : le bloc #sg-first hérité de la home FR restait
+          // en français sur /es/ et ses sous-pages (toutes dérivées de esIndex).
+          {
+            const homeFirst = _require('./scripts/lib/home-first.cjs')
+            esIndex = homeFirst.injectFirstPaint(esIndex, REGION, homeFirst.readObservationIso(__dirname, REGION && REGION.id), 'es')
+          }
           const esJsonLd = '<script type="application/ld+json">\n    {"@context":"https://schema.org","@type":"WebApplication","name":"Sargazo Martinica en tiempo real","description":"Mapa de sargazo en tiempo real y estado de playas en Martinica. Limpias o a evitar, pronóstico de 7 días.","url":"https://sargasses-martinique.com/es/","applicationCategory":"EnvironmentApplication","operatingSystem":"Web","inLanguage":"es","dateModified":"' + new Date().toISOString().slice(0, 10) + '","publisher":{"@type":"Organization","name":"Sargasses Martinique"}}\n    </script>'
           writeFileSync(resolve(esDir, 'index.html'), esIndex.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, esJsonLd))
 
