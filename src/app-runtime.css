@@ -246,7 +246,7 @@ html.sg-standalone .sheet{bottom:calc(100dvh - var(--sg-vh,100dvh));padding-bott
      Triple classe (0,3,0) + !important battent l inline et le skin de theme. */
   font-size:clamp(11px,2.9vw,12px) !important;
   border:2.5px solid #0d0b14 !important;box-shadow:3px 3px 0 #0d0b14 !important;
-  text-shadow:0 1px 2px rgba(0,0,0,.55) !important;-webkit-text-fill-color:#fdfcf7 !important;border-radius:999px !important}
+  text-shadow:0 1px 2px rgba(0,0,0,.55) !important;-webkit-text-fill-color:#fdfcf7 !important;border-radius:999px !important;min-height:44px}
 .sg-mapchip.sg-mapchip svg{stroke:#fdfcf7 !important}
 /* CTA primaire « Trouve ta plage » (mission P0 refonte UX 2026-10-14) : gradient or =
    action libre. Texte ink foncé sur or = contraste garanti. Triple-classe (0,3,0)
@@ -297,6 +297,21 @@ html.sg-standalone .sheet{bottom:calc(100dvh - var(--sg-vh,100dvh));padding-bott
    de ~8px. La langue et les îles (fonctionnels) restent ; le thème (cosmétique)
    reste accessible ≥390px. Rollback : supprimer ce bloc. */
 @media(max-width:360px){.sg-mapnav-theme{display:none!important}}
+/* SARG-8H topbar mobile : la pill fraîcheur (flexShrink:0 inline, 259px)
+   écrasait la recherche carte à 0px à 320 (mesuré : input w=0 à 320,
+   10px à 360, 40px à 390). ≤430px : pill plafonnée à 170px et rétrécissable
+   (label tronqué proprement par ellipsis, pastille+âge conservés) — sans
+   plafond, la somme des bases tient dans le conteneur et le flex n'a
+   aucune raison de céder de la place. Rollback : supprimer ce bloc. */
+@media(max-width:430px){
+  .sg-freshpill{flex-shrink:1!important;min-width:0;max-width:170px}
+  .sg-freshpill>*{flex-shrink:0}
+  .sg-freshpill .sg-freshlbl{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
+/* ≤360px : le chip d'âge est masqué (l'âge est répété dans la carte jauge
+   « Dernière observation… ») — le label garde ~128px lisibles au lieu de
+   « SATE… » mesuré à 320 avant ce masquage. Rollback : supprimer. */
+@media(max-width:360px){.sg-freshage{display:none}}
 /* SARG-8H-O12 : stickers VERRE de la chrome contrôle (ArchipelView interne,
    fond sombre #04090B) — triple-classe !important comme .sg-mapnav pour
    battre .theme-comic button{...!important} qui forcerait le fond crème. */
@@ -689,7 +704,7 @@ button.sg-fab,.sg-fab[role],.theme-comic .sg-fab,.theme-soft .sg-fab,.theme-mang
   gap:8px !important;
 }
 .sg-v2-cookie-banner button{
-  min-height:40px !important;
+  min-height:44px !important;
   padding:9px 12px !important;
   font-size:13px !important;
 }

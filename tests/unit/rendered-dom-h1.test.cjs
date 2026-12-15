@@ -388,3 +388,25 @@ assert.match(css, /\.sg-arch-seg-btn\.sg-arch-seg-btn\.sg-arch-seg-btn\[aria-pre
 assert.ok(!fs.existsSync(path.join(root, 'src', 'ArchipelView.jsx')),
   'le stub mort src/ArchipelView.jsx (jamais importé) doit rester supprimé — le mode contrôle rend l ArchipelView interne');
 console.log('OK Test 10: rail masqué en mode contrôle, contrôles migrés dans la chrome contrôle, pill z710 masquée sous les cartes, stub mort supprimé');
+
+// ═══ 11. DOUBLE <h1> /alertes/ (SARG-8H-O8) : le panneau AlertHub est un <h2> ═══
+// Mesuré navigateur (preview MQ, 2026-12-07) : /alertes/ rendait DEUX <h1> —
+// l'article SSR (« Alertes sargasses Martinique et Guadeloupe — Le Veilleur »)
+// + le panneau AlertHub (« On surveille ta plage pendant que tu dors. ») quand
+// l'article est ouvert, et le sr-only régional + le panneau quand il est fermé.
+// Le <h1> de la page est l'article (ouvert) ou le sr-only (fermé) : le heading
+// du panneau doit donc être un <h2>. Ce verrou échoue si un <h1> réapparaît
+// dans le composant AlertHub.
+{
+  const start = src.indexOf('function AlertHub(')
+  assert.ok(start >= 0, 'composant AlertHub introuvable dans Sargasses_PROD.jsx')
+  const nextFn = src.indexOf('\nfunction ', start + 1)
+  const alertHubBlock = src.slice(start, nextFn > start ? nextFn : start + 8000).replace(/\/\*[\s\S]*?\*\//g, '')
+  assert.ok(!/<h1[\s>]/.test(alertHubBlock),
+    'AlertHub ne doit contenir aucun <h1> (le <h1> de page est l article SSR ou le sr-only)');
+  assert.match(alertHubBlock, /<h2[^>]*>\s*\{_t\(lang,"On surveille ta plage pendant que tu dors\./,
+    'le heading du panneau doit être un <h2> portant le texte « On surveille ta plage… »');
+  assert.match(alertHubBlock, /<\/h2>/,
+    'le heading déclassé doit être fermé en </h2>');
+}
+console.log('OK Test 11: panneau AlertHub en <h2> — un seul <h1> par page sur /alertes/ (article ouvert comme fermé)');
