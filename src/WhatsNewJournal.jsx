@@ -30,7 +30,7 @@ export default function WhatsNewJournal({lang,title,items,releaseV,releaseDate,a
         justifyContent:"center",padding:"max(40px,11vh) 22px max(26px,env(safe-area-inset-bottom)) 22px",boxSizing:"border-box"}}>
         {/* Humeur du Veilleur branchée sur l'état RÉEL du littoral (jamais 'serein' figé). */}
         <div style={{display:"flex",justifyContent:"center",marginBottom:6}}><Veilleur mood={mood} size={70}/></div>
-        <div style={{textAlign:"center",fontSize:11.5,fontWeight:800,letterSpacing:".16em",textTransform:"uppercase",color:"#FFD884",marginBottom:7}}>
+        <div style={{textAlign:"center",fontSize:14,fontWeight:800,letterSpacing:".16em",textTransform:"uppercase",color:"#FFD884",marginBottom:7}}>
           {_t(lang,"Content de te revoir","Good to see you back","Qué bueno verte")}
         </div>
         <h2 style={{margin:"0 0 8px",textAlign:"center",fontFamily:"'Anton',Impact,Haettenschweiler,'Arial Narrow',sans-serif",fontWeight:400,
@@ -55,7 +55,7 @@ export default function WhatsNewJournal({lang,title,items,releaseV,releaseDate,a
                 animation:`viewFadeIn .5s cubic-bezier(.22,1,.36,1) ${(0.06*i+0.12).toFixed(2)}s both`}}>
               <div style={{flexShrink:0,width:40,height:40,borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",
                 fontSize:21,background:"linear-gradient(180deg,#FFE47A,#F2B05E)"}}>{it.emoji||"✨"}</div>
-              <div style={{flex:1,fontSize:13.5,lineHeight:1.42,fontWeight:600,color:"#15110A"}}>{L(it)}</div>
+              <div style={{flex:1,fontSize:14,lineHeight:1.42,fontWeight:600,color:"#15110A"}}>{L(it)}</div>
               {clickable&&<div style={{flexShrink:0,color:"#B87A00",fontSize:18,fontWeight:800}}>→</div>}
             </a>)
           })}
@@ -73,8 +73,8 @@ export default function WhatsNewJournal({lang,title,items,releaseV,releaseDate,a
           // clair du dégradé → texte ENCRE (#0D0D0D ≈8:1 sur #F2B05E), pas blanc (le blanc y
           // tombait à ~1.9:1, le text-shadow ne compte pas WCAG). Picto SVG ink (plus de 🛰️ OS).
           <button onClick={onPremium} style={{marginTop:13,background:"none",border:"none",cursor:"pointer",
-            display:"flex",alignItems:"center",justifyContent:"center",gap:7,
-            color:"#0D0D0D",fontSize:13,fontWeight:800,fontFamily:"inherit",textAlign:"center",width:"100%",
+            display:"flex",alignItems:"center",justifyContent:"center",gap:7,minHeight:44,padding:"8px 10px",
+            color:"#0D0D0D",fontSize:14,fontWeight:800,fontFamily:"inherit",textAlign:"center",width:"100%",
             textShadow:"none"}}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{flexShrink:0}}>
               <rect x="9" y="9" width="6" height="6" rx="1.5" fill="#07201E"/>
@@ -88,7 +88,7 @@ export default function WhatsNewJournal({lang,title,items,releaseV,releaseDate,a
                       "El Vigía personal cuida TU playa por ti →")}
           </button>
         )}
-        <div style={{textAlign:"center",marginTop:14,fontSize:10.5,color:"rgba(13,13,13,.65)"}}>{releaseV}{releaseDate?" · "+releaseDate:""}</div>
+        <div style={{textAlign:"center",marginTop:14,fontSize:14,color:"rgba(13,13,13,.65)"}}>{releaseV}{releaseDate?" · "+releaseDate:""}</div>
       </div>
     </div>
   )
