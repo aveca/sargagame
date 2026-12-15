@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ocean Intelligence · design system Sargagame</title>
+<!-- Aperçu QA du design system partagé. Servir depuis la racine du dépôt
+     (les chemins /fonts/* et /src/* sont absolus) :
+       npx http-server . -p 4180   ou le serveur de capture scripts/measurement. -->
+<link rel="stylesheet" href="/fonts/fonts.css" />
+<link rel="stylesheet" href="/src/design-system/ocean-intelligence.css" />
+</head>
+<body class="oi">
+<a class="oi-skip" href="#contenu">Aller au contenu</a>
+
+<header class="oi-header">
+  <div class="oi-header__row">
+    <a class="oi-brand" href="#contenu">
+      <span class="oi-brand__mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 14c3-4 5 4 8 0s5 4 8 0 4 0 4 0"/><path d="M2 19c3-4 5 4 8 0s5 4 8 0 4 0 4 0"/></svg>
+      </span>
+      <span>
+        <span class="oi-brand__name">Sargagame</span>
+        <span class="oi-brand__sub" style="display:block">Ocean Intelligence</span>
+      </span>
+    </a>
+    <div class="oi-header__tools">
+      <nav class="oi-region-switch" aria-label="Région">
+        <a href="#" aria-current="true">MQ</a>
+        <a href="#">GP</a>
+      </nav>
+      <button type="button" class="oi-icon-btn" aria-label="Changer de langue">EN</button>
+      <button type="button" class="oi-icon-btn" id="oi-theme-toggle" aria-pressed="false" aria-label="Thème clair">◐</button>
+    </div>
+  </div>
+</header>
+
+<main class="oi-page oi-stack oi-stack--lg" id="contenu">
+
+  <section class="oi-stack">
+    <p class="oi-eyebrow">Typographie · tokens partagés</p>
+    <p class="oi-display">Sache où te baigner.</p>
+    <h1 class="oi-h1">Ocean Intelligence</h1>
+    <h2 class="oi-h2">Un instrument de lecture de l'océan</h2>
+    <h3 class="oi-h3">La mesure d'abord, la promesse ensuite</h3>
+    <p class="oi-lead">La profondeur est le décor, la mesure est la lumière. Chaque écran montre un chiffre daté avant une promesse.</p>
+    <p class="oi-text">Corps de texte : 15 px en sombre, 16 px en clair, mesure bornée à 68 caractères. <span class="oi-mono">30 j · 14,99 €</span> reste en chiffres tabulaires.</p>
+    <p class="oi-small oi-muted">Méta secondaire en 13 px · <span class="oi-micro">micro-label 12 px</span></p>
+  </section>
+
+  <section class="oi-stack">
+    <p class="oi-eyebrow">Boutons</p>
+    <div class="oi-row oi-wrap">
+      <button type="button" class="oi-btn oi-btn--primary">Voir l'état des plages</button>
+      <button type="button" class="oi-btn oi-btn--gold">Prendre un pass</button>
+      <button type="button" class="oi-btn oi-btn--ghost">Comparer les offres</button>
+      <button type="button" class="oi-btn oi-btn--quiet">Plus tard</button>
+    </div>
+    <div class="oi-row oi-wrap">
+      <button type="button" class="oi-btn oi-btn--sm oi-btn--ghost">Petit bouton</button>
+      <button type="button" class="oi-btn oi-btn--primary" disabled>Désactivé</button>
+    </div>
+    <button type="button" class="oi-btn oi-btn--primary oi-btn--block">Action pleine largeur</button>
+  </section>
+
+  <section class="oi-stack">
+    <p class="oi-eyebrow">Badges · statut scientifique</p>
+    <div class="oi-row oi-wrap">
+      <span class="oi-pill oi-pill--ok"><span class="oi-pill__glyph" aria-hidden="true">✓</span>Propre</span>
+      <span class="oi-pill oi-pill--warn"><span class="oi-pill__glyph" aria-hidden="true">◐</span>Modérée</span>
+      <span class="oi-pill oi-pill--bad"><span class="oi-pill__glyph" aria-hidden="true">✕</span>À éviter</span>
+      <span class="oi-pill oi-pill--dated"><span class="oi-pill__glyph" aria-hidden="true">◷</span>Daté</span>
+      <span class="oi-pill oi-pill--neutral"><span class="oi-pill__glyph" aria-hidden="true">○</span>Suspendu</span>
+    </div>
+    <p class="oi-small oi-muted">Couleur + forme + mot : un statut reste lisible sans couleur.</p>
+  </section>
+
+  <section class="oi-stack">
+    <p class="oi-eyebrow">Cartes & métriques</p>
+    <div class="oi-grid oi-grid--2col">
+      <article class="oi-card">
+        <h2 class="oi-card__title">Anse Charpentier</h2>
+        <p class="oi-card__sub">Dernier statut observé · 12 h</p>
+        <hr class="oi-divider" />
+        <div class="oi-metrics">
+          <div class="oi-metric"><div class="oi-metric__k">Score</div><div class="oi-metric__v">78<small>/100</small></div></div>
+          <div class="oi-metric"><div class="oi-metric__k">Houle</div><div class="oi-metric__v">1,2<small>m</small></div></div>
+          <div class="oi-metric"><div class="oi-metric__k">Vent</div><div class="oi-metric__v">14<small>km/h</small></div></div>
+          <div class="oi-metric"><div class="oi-metric__k">Eau</div><div class="oi-metric__v">27<small>°C</small></div></div>
+        </div>
+      </article>
+      <article class="oi-card oi-card--hero">
+        <h2 class="oi-card__title">Le pass du veilleur</h2>
+        <p class="oi-card__sub">Un pass, pas un abonnement. Rien à résilier.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="oi-stack">
+    <p class="oi-eyebrow">Alertes scientifiques</p>
+    <div class="oi-alert oi-alert--dated" role="status">
+      <span class="oi-alert__dot" aria-hidden="true"></span>
+      <p><strong>Mesure datée · MARTINIQUE</strong> Dernière observation satellite il y a 14 h. Le verdict affiché est historique, pas une prévision.</p>
+    </div>
+    <div class="oi-alert oi-alert--info">
+      <span class="oi-alert__dot" aria-hidden="true"></span>
+      <p><strong>Comment on mesure</strong> 7 facteurs pondérés : sargasses 30 %, houle 20 %, vent 15 %, eau 10 %, nuages 10 %, UV 10 %, marée 5 %.</p>
+    </div>
+    <div class="oi-alert oi-alert--gold">
+      <span class="oi-alert__dot" aria-hidden="true"></span>
+      <p><strong>Prévision suspendue</strong> Une nouvelle observation est attendue. Le pass débloque la prévision dès qu'elle est publiée.</p>
+    </div>
+    <div class="oi-alert oi-alert--bad">
+      <span class="oi-alert__dot" aria-hidden="true"></span>
+      <p><strong>Paiement interrompu</strong> Aucun montant n'a été débité. Tu peux reprendre l'essai depuis cette page.</p>
+    </div>
+  </section>
+
+  <section class="oi-stack">
+    <p class="oi-eyebrow">Chargement</p>
+    <div class="oi-loading" aria-busy="true">
+      <span class="oi-sr-only">Chargement du verdict…</span>
+      <div class="oi-skeleton oi-skeleton--title"></div>
+      <div class="oi-skeleton oi-skeleton--text"></div>
+      <div class="oi-skeleton oi-skeleton--text"></div>
+      <div class="oi-skeleton oi-skeleton--card"></div>
+    </div>
+  </section>
+
+  <section class="oi-stack">
+    <p class="oi-eyebrow">Champs & recherche</p>
+    <label class="oi-field">
+      <span class="oi-field__label">Adresse e-mail</span>
+      <input class="oi-input" type="email" inputmode="email" placeholder="toi@exemple.fr" />
+    </label>
+    <form class="oi-search" role="search" onsubmit="return false">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" placeholder="Trouve ta plage" aria-label="Trouve ta plage" />
+      <button type="submit" class="oi-search__go" aria-label="Chercher">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+    <div class="oi-segmented" role="group" aria-label="Tri des plages">
+      <button type="button" aria-pressed="true">Propreté</button>
+      <button type="button" aria-pressed="false">Proches</button>
+      <button type="button" aria-pressed="false">Récentes</button>
+    </div>
+  </section>
+
+  <section class="oi-stack">
+    <p class="oi-eyebrow">Navigation basse · cadre de démonstration</p>
+    <div style="position:relative;transform:translateZ(0);height:180px;overflow:hidden;border:1px solid var(--oi-line);border-radius:var(--oi-r-card);background:var(--oi-bg-deep)">
+      <p class="oi-small oi-muted" style="padding:16px">La barre d'onglets (4 entrées, 52 px, aria-current) se fixe en bas de son conteneur.</p>
+      <nav class="oi-tabbar" aria-label="Navigation principale">
+        <a class="oi-tab" href="#" aria-current="page">Carte</a>
+        <a class="oi-tab" href="#">Plages</a>
+        <a class="oi-tab" href="#">Prévisions</a>
+        <a class="oi-tab" href="#">Alertes</a>
+      </nav>
+    </div>
+  </section>
+
+  <section class="oi-stack">
+    <p class="oi-eyebrow">Modale · démonstration (pas le paywall)</p>
+    <div style="position:relative;transform:translateZ(0);height:560px;overflow:hidden;border:1px solid var(--oi-line);border-radius:var(--oi-r-card)">
+      <div class="oi-modal-backdrop">
+        <div class="oi-modal" role="dialog" aria-modal="true" aria-labelledby="oi-demo-title">
+          <div class="oi-modal__handle" aria-hidden="true"></div>
+          <div class="oi-modal__head">
+            <h2 class="oi-modal__title oi-h3" id="oi-demo-title">Panneau de démonstration</h2>
+            <button type="button" class="oi-modal__close" aria-label="Fermer">✕</button>
+          </div>
+          <div class="oi-modal__body oi-stack">
+            <p class="oi-alert oi-alert--info" style="margin:0"><span class="oi-alert__dot" aria-hidden="true"></span><span>Le paywall réel garde sa modale existante : ce système ne touche ni son fonctionnement financier ni le checkout.</span></p>
+            <label class="oi-field">
+              <span class="oi-field__label">Adresse e-mail</span>
+              <input class="oi-input" type="email" placeholder="toi@exemple.fr" />
+            </label>
+          </div>
+          <div class="oi-modal__foot oi-stack oi-stack--lg">
+            <button type="button" class="oi-btn oi-btn--gold oi-btn--block">Continuer</button>
+            <button type="button" class="oi-btn oi-btn--quiet oi-btn--block">Plus tard</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script type="module">
+  import { initTheme, applyTheme, bindThemeToggle } from '/src/design-system/theme.js'
+  const forced = new URLSearchParams(location.search).get('theme')
+  if (forced === 'dark' || forced === 'light') applyTheme(forced)
+  else initTheme()
+  bindThemeToggle(document.getElementById('oi-theme-toggle'))
+</script>
+</body>
+</html>
