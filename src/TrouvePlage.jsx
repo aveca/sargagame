@@ -4,6 +4,13 @@ import { getBeachRecommendation, matchesRegion } from './lib/trouve-plage-recomm
 import { formatObservationTimestamp } from './lib/format-freshness.mjs'
 import './TrouvePlage.css'
 
+// SARG-PE2027-D2 : la recherche de plage remplace l'ancien panneau d'entrée à
+// deux boutons (le CTA de la carte menait à un parcours sans recherche).
+// Rollback ?tpsearch=0 → ancien panneau, aucun autre comportement changé.
+const TP_SEARCH_OFF = (() => {
+  try { return /[?&]tpsearch=0/.test(window.location.search) } catch (_) { return false }
+})()
+
 const COPY = {
   fr: {
     eyebrow: 'LE VEILLEUR · RECOMMANDATION PERSONNELLE',
@@ -18,6 +25,10 @@ const COPY = {
     planB: 'Une alternative', planBHint: 'À comparer avant de partir',
     chooseTitle: 'Choisir une plage de la région', chooseLabel: 'Plage',
     choosePlaceholder: 'Sélectionner une plage…', showResult: 'Voir son état', back: 'Retour',
+    searchLabel: 'Rechercher une plage', searchPlaceholder: 'Nom de plage ou commune…', clearSearch: 'Effacer la recherche',
+    searchCount: n => n + (n === 1 ? ' plage trouvée' : ' plages trouvées'),
+    searchEmpty: 'Aucune plage ne correspond. Essaie un autre nom ou une autre commune.',
+    resultsTitle: 'Résultats de recherche',
     map: 'Explorer toutes les plages',
     noBeachesTitle: 'Aucune plage disponible', noBeaches: 'La liste des plages de cette région est indisponible.',
     noObservationTitle: 'Pas d’observation satellite datée',
@@ -52,6 +63,10 @@ const COPY = {
     planB: 'An alternative', planBHint: 'Compare before you go',
     chooseTitle: 'Choose a beach in this region', chooseLabel: 'Beach',
     choosePlaceholder: 'Select a beach…', showResult: 'Check its status', back: 'Back',
+    searchLabel: 'Search for a beach', searchPlaceholder: 'Beach or town name…', clearSearch: 'Clear search',
+    searchCount: n => n + (n === 1 ? ' beach found' : ' beaches found'),
+    searchEmpty: 'No beach matches. Try another name or town.',
+    resultsTitle: 'Search results',
     map: 'Explore all beaches',
     noBeachesTitle: 'No beaches available', noBeaches: 'The beach list for this region is unavailable.',
     noObservationTitle: 'No dated satellite observation',
@@ -85,6 +100,10 @@ const COPY = {
     planB: 'Una alternativa', planBHint: 'Compara antes de salir',
     chooseTitle: 'Elige una playa de esta región', chooseLabel: 'Playa',
     choosePlaceholder: 'Seleccionar una playa…', showResult: 'Ver su estado', back: 'Volver',
+    searchLabel: 'Buscar una playa', searchPlaceholder: 'Nombre de playa o municipio…', clearSearch: 'Borrar la búsqueda',
+    searchCount: n => n + (n === 1 ? ' playa encontrada' : ' playas encontradas'),
+    searchEmpty: 'Ninguna playa coincide. Prueba otro nombre o municipio.',
+    resultsTitle: 'Resultados de búsqueda',
     map: 'Explorar todas las playas',
     noBeachesTitle: 'No hay playas disponibles', noBeaches: 'La lista de playas de esta región no está disponible.',
     noObservationTitle: 'No hay una observación satelital fechada',
@@ -210,6 +229,18 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
   const [geoError, setGeoError] = useState('')
   const [manualId, setManualId] = useState('')
   const [photoMap, setPhotoMap] = useState(null)
+  const [query, setQuery] = useState('')
+
+  // Recherche locale (nom ou commune, accents pliés) sur les plages de la
+  // région : la liste est rendue EN FLUX dans le panneau, jamais en dropdown
+  // absolu recouvert par le hero.
+  const searchResults = useMemo(() => {
+    const fold = value => String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    const q = fold(query.trim())
+    const sorted = regionalBeaches.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), localeFor(lang)))
+    if (!q) return sorted
+    return sorted.filter(b => fold(b.name).includes(q) || fold(b.commune).includes(q))
+  }, [regionalBeaches, query, lang])
 
   // erddapTimestamp is the satellite observation time. updatedAt is a pipeline
   // timestamp and must not be represented as the observation itself.
@@ -282,6 +313,9 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
   // dedans (titre), Tab reste piégé dans le dialogue, Échap ferme, et le focus est
   // rendu au déclencheur à la fermeture. Sans ça, aria-modal="true" annonce une
   // modale au lecteur d'écran alors que le clavier continue de tabuler derrière.
+  // SARG-PE2027-D2 : le contenu derrière la modale est aussi rendu `inert` +
+  // `aria-hidden` (défaut mesuré : la recherche de la carte restait active
+  // derrière l'overlay, recouverte par le hero, donc ni visible ni cliquable).
   const rootRef = useRef(null)
   const closeRef = useRef(null)
   closeRef.current = close
@@ -289,6 +323,18 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
     const node = rootRef.current
     if (!node) return
     const previous = document.activeElement
+    const isolated = []
+    let cursor = node
+    while (cursor && cursor !== document.body && cursor.parentElement) {
+      const parent = cursor.parentElement
+      for (const sibling of Array.from(parent.children)) {
+        if (sibling === cursor || sibling.tagName === 'SCRIPT' || sibling.tagName === 'STYLE') continue
+        isolated.push({ el: sibling, aria: sibling.getAttribute('aria-hidden'), inert: sibling.hasAttribute('inert') })
+        sibling.setAttribute('aria-hidden', 'true')
+        sibling.setAttribute('inert', '')
+      }
+      cursor = parent
+    }
     const focusables = () => Array.from(node.querySelectorAll('a[href],button:not([disabled]),select:not([disabled]),input:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
       .filter(el => el.getClientRects().length > 0)
     const title = node.querySelector('#sg-tp-title')
@@ -306,6 +352,10 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('keydown', onKey)
+      for (const { el, aria, inert } of isolated) {
+        if (aria == null) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', aria)
+        if (!inert) el.removeAttribute('inert')
+      }
       try { if (previous && previous.focus) previous.focus() } catch (_) {}
     }
   }, [])
@@ -322,6 +372,21 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
     setResult(next)
     setStep('result')
   }
+
+  // Après un choix, la fiche s'ouvre plus bas que la liste : on l'amène dans le
+  // champ visible (le conteneur défile, le topbar sticky est compensé par
+  // scroll-margin-top). Sans ça, taper un résultat peut sembler sans effet.
+  const resultRef = useRef(null)
+  useEffect(() => {
+    if (step !== 'result' || !resultRef.current) return
+    let smooth = true
+    try { smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch (_) {}
+    resultRef.current.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' })
+  }, [step, result])
+
+  // Retour vers le point de choix : la recherche quand elle est active,
+  // l'ancien sélecteur quand le rollback ?tpsearch=0 est utilisé.
+  const goChoose = () => setStep(TP_SEARCH_OFF ? 'manual' : 'entry')
 
   const onUsePosition = () => {
     setGeoError('')
@@ -448,7 +513,7 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
 
           {!dataIsFresh && <p className="sg-tp__notice sg-tp__freshness-warning" role="status">{observationMs == null ? t.noObservation : t.stale}</p>}
 
-          {step === 'entry' && (
+          {step === 'entry' && (TP_SEARCH_OFF ? (
             <section className="sg-tp__panel">
               <p className="sg-tp__panel-title">{t.chooseTitle}</p>
               <div className="sg-tp__actions">
@@ -459,7 +524,48 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
               </div>
               <p className="sg-tp__privacy">{t.privacy}</p>
             </section>
-          )}
+          ) : (
+            <section className="sg-tp__panel sg-tp__search oi" aria-labelledby="sg-tp-search-title">
+              <p className="sg-tp__panel-title" id="sg-tp-search-title">{t.chooseTitle}</p>
+              <div className="oi-search sg-tp__search-field">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <label className="oi-sr-only" htmlFor="sg-tp-search">{t.searchLabel}</label>
+                <input id="sg-tp-search" data-testid="trouve-plage-search" className="sg-tp__search-input"
+                  type="search" value={query} onChange={e => setQuery(e.target.value)}
+                  placeholder={t.searchPlaceholder} autoComplete="off" enterKeyHint="search" />
+                {query && (
+                  <button type="button" className="sg-tp__search-clear" onClick={() => setQuery('')} aria-label={t.clearSearch}>×</button>
+                )}
+              </div>
+              <p className="sg-tp__search-count" role="status">{t.searchCount(searchResults.length)}</p>
+              {searchResults.length > 0 ? (
+                <ul className="sg-tp__search-list" aria-label={t.resultsTitle}>
+                  {searchResults.map(b => (
+                    <li key={b.id}>
+                      <button type="button" className="sg-tp__search-result" data-testid="trouve-plage-result"
+                        data-beach-id={b.id} onClick={() => calculate(b.id)}>
+                        <span className="sg-tp__search-result-main">
+                          <strong>{b.name}</strong>
+                          {b.commune && <small>{b.commune}</small>}
+                        </span>
+                        <span className={'sg-tp__search-status sg-tp__search-status--' + (b.status || 'moderate')}>{statusLabel(b.status)}</span>
+                        <span className="sg-tp__search-arrow" aria-hidden="true">→</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="sg-tp__notice" role="status">{t.searchEmpty}</p>
+              )}
+              <div className="sg-tp__actions">
+                <button type="button" className="sg-tp__button sg-tp__button--secondary" onClick={onUsePosition}>
+                  <span aria-hidden="true">⌖</span>{t.useLocation}
+                </button>
+                <button type="button" className="sg-tp__button sg-tp__button--secondary" onClick={() => setStep('manual')}>{t.manual}</button>
+              </div>
+              <p className="sg-tp__privacy">{t.privacy}</p>
+            </section>
+          ))}
 
           {step === 'locating' && (
             <section className="sg-tp__panel" role="status" aria-live="polite">
@@ -487,14 +593,14 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
           )}
 
           {step === 'result' && result && (
-            <section className="sg-tp__result-area" aria-live="polite">
+            <section className="sg-tp__result-area" aria-live="polite" ref={resultRef}>
               {!selected ? (
                 <div className="sg-tp__empty">
                   <span className="sg-tp__empty-icon" aria-hidden="true">≈</span>
                   <h2>{resultCopy.title}</h2>
                   <p>{resultCopy.detail}</p>
                   <div className="sg-tp__actions">
-                    <button type="button" className="sg-tp__button sg-tp__button--primary" onClick={() => setStep('manual')}>{t.manual}</button>
+                    <button type="button" className="sg-tp__button sg-tp__button--primary" onClick={goChoose}>{t.manual}</button>
                     <button type="button" className="sg-tp__button sg-tp__button--secondary" onClick={explore}>{t.map}</button>
                   </div>
                 </div>
@@ -505,7 +611,7 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
                     <h2>{resultCopy.title}</h2>
                     <p>{resultCopy.detail}</p>
                   </div>
-                  <article className="sg-tp__beach-card">
+                  <article className="sg-tp__beach-card" data-testid="trouve-plage-result-card">
                     <ResultPhoto beach={selected} photoMap={photoMap} statusLabel={statusLabel(selected.status)} t={t}/>
                     <div className="sg-tp__beach-info">
                       <div className="sg-tp__beach-name-line">
@@ -524,7 +630,7 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
                       {result.selectedIsAvoid && <p className="sg-tp__warning" role="alert">{t.selectedAvoid}</p>}
                       <div className="sg-tp__actions">
                         {selectedHref && <a className="sg-tp__button sg-tp__button--primary" href={selectedHref}>{lang === 'es' ? 'Ver ficha completa' : lang === 'en' ? 'Open beach details' : 'Voir la fiche complète'} <span aria-hidden="true">↗</span></a>}
-                        <button type="button" className="sg-tp__button sg-tp__button--secondary" onClick={() => setStep('manual')}>{t.manual}</button>
+                        <button type="button" className="sg-tp__button sg-tp__button--secondary" onClick={goChoose}>{t.manual}</button>
                       </div>
                     </div>
                   </article>
@@ -536,7 +642,7 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
                     </button>
                   )}
                   <div className="sg-tp__bottom-links">
-                    <button type="button" onClick={() => setStep('manual')}>{t.back}</button>
+                    <button type="button" onClick={goChoose}>{t.back}</button>
                     <button type="button" onClick={explore}>{t.map} →</button>
                   </div>
                 </>
