@@ -300,7 +300,9 @@ async function main() {
   if (!liveDecision.allowed && liveDecision.alreadyPublished) {
     note(`${liveDecision.reason} : rien de plus récent à publier, merge inutile.`);
     output('merged', 'false');
-    output('publication_acquired', 'true');
+    // Ce signal est consommé comme preuve de merge par le workflow : false ici.
+    // Le candidat est déjà couvert par main, mais sa PR n'a PAS été fusionnée.
+    output('publication_acquired', 'false');
     try {
       await request('DELETE', `/repos/${repo}/git/refs/heads/${encodeURIComponent(dataBranch)}`, token);
     } catch (e) {
