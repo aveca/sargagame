@@ -65,4 +65,25 @@ for (const [re, bg, need, label] of cases) {
   assert.ok(cr >= need, `${label} : ${fg} sur ${bg} = ${cr.toFixed(2)}:1 < ${need}:1 (AA)`)
 }
 
+// ── Dégradé du header : le texte blanc doit rester sur la zone sombre ────────
+// DÉFAUT MESURÉ (2026-12-16, pixel réel 390x844) : le paragraphe du header
+// « Mesuré au satellite, pas deviné. » tombait à 4,08:1 parce que les arrêts
+// chauds clairs du dégradé (#C97E3A 88%, #F2B05E 100%) passaient sous le texte.
+// Contrat : tout arrêt dont le contraste avec blanc < 4,5:1 est confiné aux
+// 4 % du bas (aucun texte n'y est rendu).
+const grad = /linear-gradient\(158deg,([^)]*#[0-9a-fA-F]{6}[^)]*)\)/.exec(css)
+assert.ok(grad, 'dégradé du header introuvable')
+const stops = grad[1].split(',').map((s) => {
+  const m = /(#[0-9a-fA-F]{6})(?:\s+(\d+)%)?/.exec(s.trim())
+  return { color: m[1], pos: m[2] === undefined ? 100 : Number(m[2]) }
+})
+assert.ok(stops.length >= 3, 'dégradé du header : au moins 3 arrêts')
+for (const s of stops) {
+  const cr = contrast('#ffffff', s.color)
+  if (cr < 4.5) {
+    assert.ok(s.pos >= 96, `arrêt clair ${s.color} (${cr.toFixed(2)}:1 avec blanc) à ${s.pos}% : il doit rester sous 4 % (≥ 96%)`)
+  }
+}
+
 console.log('OK : textes secondaires de /sargasses-pour-hotels/ >= 4,5:1 sur leur fond réel')
+console.log('OK : arrêts clairs du dégradé du header confinés au bas (texte blanc toujours >= 4,5:1)')
