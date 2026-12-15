@@ -316,17 +316,17 @@ h1{font-size:2rem;margin:0 0 8px;line-height:1.2;}
 .incl h2{font-size:1rem;margin:0 0 8px;letter-spacing:.02em;}
 .incl ul{margin:0 0 10px;padding-left:20px;}
 .incl li{margin:3px 0;}
-.incl .note{color:var(--muted);font-size:.82rem;margin:6px 0 0;}
+.incl .note{color:var(--muted);font-size:.875rem;margin:6px 0 0;}
 .proof{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px 18px;margin:18px 0;}
 .proof h2{font-size:1rem;margin:0 0 8px;letter-spacing:.02em;}
 .proof p{margin:6px 0 0;}
 .proof strong{color:#fff;font-weight:700;}
-.proof .note{color:var(--muted);font-size:.82rem;}
+.proof .note{color:var(--muted);font-size:.875rem;}
 .proof a{color:var(--accent2);}
-.badge{position:absolute;top:-10px;right:-8px;background:var(--accent);color:#fff;font-size:.75rem;padding:2px 8px;border-radius:10px;}
+.badge{position:absolute;top:-10px;right:-8px;background:var(--accent);color:#fff;font-size:.875rem;padding:2px 8px;border-radius:10px;}
 .price{font-size:2rem;font-weight:700;margin:8px 0 4px;}
 .days{color:var(--muted);font-size:.9rem;margin-bottom:12px;}
-.hi{display:none;color:var(--muted);font-size:.78rem;margin:-6px 0 10px;}
+.hi{display:none;color:var(--muted);font-size:.875rem;margin:-6px 0 10px;}
 .hi.on{display:block;}
 button.buy{width:100%;padding:14px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:1rem;cursor:pointer;}
 button.buy:hover{background:var(--accent2);}
@@ -335,7 +335,7 @@ button.buy:disabled{opacity:.6;cursor:not-allowed;}
 .msg{margin-top:16px;padding:12px;border-radius:8px;display:none;}
 .msg.ok{background:#0b2a22;color:#a7f3d0;border:1px solid var(--accent);}
 .msg.err{background:#2a160e;color:#fecaca;border:1px solid var(--danger);}
-footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.85rem;border-top:1px solid rgba(255,255,255,.06);}
+footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.875rem;border-top:1px solid rgba(255,255,255,.06);}
 </style>
 </head>
 <body>
@@ -364,7 +364,7 @@ footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.85rem;border-t
     <button type="button" id="payBtn" style="width:100%;padding:14px;margin-top:12px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:1rem;cursor:pointer;">${escapeHtml(Tl.secure)}</button>
   </form>
   <div id="status" style="margin-top:12px;font-size:.95rem;color:var(--muted);"></div>
-  <p style="margin-top:18px;color:var(--muted);font-size:.85rem;">${escapeHtml(Tl.legal)}</p>
+  <p style="margin-top:18px;color:var(--muted);font-size:.875rem;">${escapeHtml(Tl.legal)}</p>
 </main>
 <footer>Sargasses ${escapeHtml(region.name)} · ${lang === 'fr' ? 'Météo marine Copernicus' : lang === 'en' ? 'Copernicus Marine weather' : 'Meteorología marina Copernicus'} · <a href="/offres/" style="color:var(--accent2);text-decoration:none;">${escapeHtml(Tl.offers)}</a> · <a href="/" style="color:var(--accent2);text-decoration:none;">${lang === 'fr' ? 'Retour à la carte' : lang === 'en' ? 'Back to map' : 'Volver al mapa'}</a></footer>
 <script>
