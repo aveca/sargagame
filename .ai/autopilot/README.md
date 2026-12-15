@@ -56,3 +56,13 @@ npm run autopilot:status
 ```
 
 Pour une exécution continue, utiliser le runner 24/7 documenté dans `scripts/autopilot/runner.cjs`.
+
+## Statut des missions GitHub
+
+Pour consulter l'état des missions importées depuis les issues GitHub, exécuter :
+
+```bash
+node scripts/autopilot/status.cjs
+```
+
+La ligne `missions    : <N> active(s) / <M> suivie(s)` indique le nombre de missions actuellement actives et le nombre total de missions suivies par l'autopilot.
