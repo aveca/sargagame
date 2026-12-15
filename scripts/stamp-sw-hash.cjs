@@ -62,7 +62,10 @@ function walk(dir, acc) {
 // un fix dans index.html (ex: forced-color-adjust global) ne bumpait PAS le SW → les
 // PWA installées ne se rafraîchissaient pas (rapport fondateur 18/06).
 const files = walk(srcDir, []).sort()
-for (const extra of ['index.html', 'vite.config.js']) {
+// public/sw.js inclus depuis 2026-12-11 : un changement du CODE du service worker
+// (ex. garde « ne jamais cacher une erreur ») doit bumper CACHE_NAME → activate purge
+// l'ancien cache (entrées empoisonnées comprises) et recharge les clients.
+for (const extra of ['index.html', 'vite.config.js', 'public/sw.js']) {
   const fp = path.join(root, extra)
   if (fs.existsSync(fp)) files.push(fp)
 }

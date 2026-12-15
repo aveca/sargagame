@@ -34,7 +34,8 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { compareHtmlFingerprint } = require('./html-integrity.cjs');
-const { SAT_STALE_HOURS, satelliteFreshness } = require('../lib/satellite-freshness.cjs');
+const { SAT_STALE_HOURS, OPERATIONAL_SLA_MINUTES, satelliteFreshness, operationalSatelliteFreshness } = require('../lib/satellite-freshness.cjs');
+const { evaluatePublicationCadence, isStructuralCadence, PUBLICATION_DEADLINE_MINUTES } = require('../lib/publication-cadence.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -151,24 +152,127 @@ function checkSatelliteFreshness(payload, now = Date.now()) {
     return { status: 'NOT_VERIFIED', ageMinutes: null, detail: 'source non satellite live ; fraîcheur satellite non prouvée' };
   }
 
-  const freshness = satelliteFreshness(payload.erddapTimestamp, now);
-  if (!Number.isFinite(freshness.dataAgeMinutes)) {
+  // Décision opérationnelle UNIQUE via operationalSatelliteFreshness :
+  // âge EXACT en millisecondes (<= 900 min = frais, > 900 min = FAILED).
+  // Jamais sur dataAgeMinutes arrondi — l'ancien `>= 900` sur valeur
+  // arrondie refusait à tort 899min30s et 900min exact (revue PR #1645).
+  // ageMinutes (plancher) ne sert qu'au diagnostic. Le marqueur public
+  // stale (SAT_STALE_HOURS = 2160 min) reste inchangé et indépendant.
+  const operational = operationalSatelliteFreshness(payload, now);
+  const limitMinutes = OPERATIONAL_SLA_MINUTES;
+  if (operational.fresh) {
+    return {
+      status: 'VERIFIED',
+      ageMinutes: operational.ageMinutes,
+      detail: `âge satellite ${operational.ageMinutes}min (seuil operationnel ${limitMinutes}min)`,
+    };
+  }
+
+  // Observation hors SLA : nommer la cause avant de décider.
+  if (!Number.isFinite(operational.ageMinutes)) {
     return { status: 'FAILED', ageMinutes: null, detail: 'erddapTimestamp satellite absent/invalide/futur' };
   }
 
-  const limitMinutes = SAT_STALE_HOURS * 60;
-  if (freshness.stale) {
+  const cadence = evaluatePublicationCadence(payload.erddapTimestamp, now);
+  if (cadence.ok && isStructuralCadence(cadence.status)) {
+    // Âge structurel (source 1×/jour, dernière publication prouvée en ligne) :
+    // le SLA 900 min est VRAIMENT dépassé → statut FAILED conservé dans le rapport
+    // (jamais relevé ni masqué). Ce n'est PAS un incident de déploiement :
+    // classifyDomainStage exclut satellite_freshness du blocage quand
+    // satelliteCause === STRUCTURAL_CADENCE.
     return {
       status: 'FAILED',
-      ageMinutes: freshness.dataAgeMinutes,
-      detail: `observation satellite périmée (${freshness.dataAgeMinutes}min >= ${limitMinutes}min)`,
+      ageMinutes: operational.ageMinutes,
+      detail: `observation satellite périmée hors SLA operationnel (${operational.ageMinutes}min > ${limitMinutes}min) — cause STRUCTURAL_CADENCE (dernière publication attendue ${cadence.latestDueLabel || 'n/a'}, deadline +${cadence.deadlineMinutes || PUBLICATION_DEADLINE_MINUTES}min)`,
+      cadence: cadence.status,
+      cadenceCause: 'STRUCTURAL_CADENCE',
     };
   }
+
+  // Publication réellement manquée après la deadline 08:00Z ou cause indéterminable : fail-closed.
   return {
-    status: 'VERIFIED',
-    ageMinutes: freshness.dataAgeMinutes,
-    detail: `âge satellite ${freshness.dataAgeMinutes}min (seuil ${limitMinutes}min)`,
+    status: 'FAILED',
+    ageMinutes: operational.ageMinutes,
+    detail: `observation satellite périmée hors SLA operationnel (${operational.ageMinutes}min > ${limitMinutes}min) — cause ${cadence.ok ? cadence.status : cadence.reason}`,
+    cadence: cadence.ok ? cadence.status : null,
+    cadenceCause: cadence.ok ? cadence.status : 'UNVERIFIED_CAUSE',
   };
+}
+
+/**
+ * Cadence de publication de la source (contrat fondateur 2026-12-07) : NOAA AOML
+ * publie UN composite AFAI par jour, libellé (N−1)T12:00Z, en ligne au plus tard à
+ * 08:00Z le jour N (libellé + 1200 min). Contrôle INDÉPENDANT du SLA 900 min : il
+ * prouve que la dernière publication ATTENDUE est en ligne, jamais que l'âge est
+ * < 900 min. FAILED si une publication attendue manque, si la donnée est invalide
+ * ou si la cadence est indéterminable (fail-closed).
+ */
+function checkPublicationCadence(payload, now = Date.now()) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return { status: 'FAILED', cadence: null, detail: 'sargassum.json absent/invalide' };
+  }
+  if (payload.source !== 'erddap-live') {
+    return { status: 'FAILED', cadence: null, detail: 'source non satellite live ; cadence non vérifiable' };
+  }
+  const cadence = evaluatePublicationCadence(payload.erddapTimestamp, now);
+  const summary = `latestDueLabel=${cadence.latestDueLabel || 'n/a'} missed=${cadence.missedPublications == null ? 'n/a' : cadence.missedPublications} deadline=+${PUBLICATION_DEADLINE_MINUTES}min`;
+  if (!cadence.ok) {
+    return { status: 'FAILED', cadence, detail: `cadence indéterminable (${cadence.reason}) ; ${summary}` };
+  }
+  if (!isStructuralCadence(cadence.status)) {
+    return { status: 'FAILED', cadence, detail: `publication manquée : ${cadence.status} (retard ${cadence.minutesPastDeadline}min) ; ${summary}` };
+  }
+  return { status: 'VERIFIED', cadence, detail: `${cadence.status} ; ${summary}` };
+}
+
+/**
+ * Marqueur public `stale` (36 h / 2160 min) : seuil d'affichage honnête, indépendant
+ * du SLA opérationnel 900 min ET de la cadence. FAILED si la donnée servie est
+ * publiquement périmée : une cadence respectée ne justifie JAMAIS de certifier
+ * comme fraîche une observation de plus de 36 h.
+ */
+function checkPublicStale(payload, now = Date.now()) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return { status: 'FAILED', detail: 'sargassum.json absent/invalide' };
+  }
+  const freshness = satelliteFreshness(payload.erddapTimestamp, now);
+  if (!Number.isFinite(freshness.dataAgeMinutes)) {
+    return { status: 'FAILED', detail: 'erddapTimestamp absent/invalide/futur ; périmètre public non vérifiable' };
+  }
+  const threshold = SAT_STALE_HOURS * 60;
+  return freshness.stale
+    ? { status: 'FAILED', detail: `donnée publiquement périmée : ${freshness.dataAgeMinutes}min >= seuil public ${threshold}min` }
+    : { status: 'VERIFIED', detail: `âge ${freshness.dataAgeMinutes}min < seuil public ${threshold}min` };
+}
+
+/**
+ * Cause d'un dépassement du SLA 900 min (vocabulaire du sentinelle live) :
+ *  - STRUCTURAL_CADENCE : dernière publication de la source prouvée en ligne ET
+ *    donnée non publiquement périmée ;
+ *  - PUBLICATION_OVERDUE : une publication quotidienne attendue manque ;
+ *  - UNVERIFIED_CAUSE : cadence indéterminable ou donnée publiquement périmée
+ *    (fail-closed, le dépassement reste un échec).
+ */
+function satelliteCause(satelliteCheck, cadenceCheck, publicStaleCheck) {
+  if (!satelliteCheck || satelliteCheck.status !== 'FAILED') return null;
+  if (cadenceCheck && cadenceCheck.status === 'VERIFIED' && publicStaleCheck && publicStaleCheck.status === 'VERIFIED') {
+    return 'STRUCTURAL_CADENCE';
+  }
+  if (cadenceCheck && cadenceCheck.cadence && cadenceCheck.cadence.status === 'PUBLICATION_OVERDUE') {
+    return 'PUBLICATION_OVERDUE';
+  }
+  return 'UNVERIFIED_CAUSE';
+}
+
+/**
+ * Verdict d'un domaine : tout FAILED bloque, SAUF satellite_freshness quand sa
+ * cause est STRUCTURAL_CADENCE. Le check satellite_freshness garde son statut
+ * FAILED réel dans le rapport : le SLA 900 min n'est ni relevé ni masqué.
+ */
+function classifyDomainStage(checks, cause) {
+  const blocking = Object.entries(checks || {}).filter(([name]) => !(name === 'satellite_freshness' && cause === 'STRUCTURAL_CADENCE'));
+  const vals = blocking.map(([, c]) => c && c.status);
+  return vals.includes('FAILED') ? 'FAILED' : (vals.includes('NOT_VERIFIED') ? 'NOT_VERIFIED' : 'PRODUCTION_VERIFIED');
 }
 
 /**
@@ -251,6 +355,34 @@ async function verifyDomain(region, opts) {
   const satelliteCheck = checkSatelliteFreshness(sd);
   if (Number.isFinite(satelliteCheck.ageMinutes)) R.satelliteAgeMinutes = satelliteCheck.ageMinutes;
   set('satellite_freshness', satelliteCheck.status, satelliteCheck.detail);
+
+  // 3ter. Contrats DISTINCTS de la même observation : le SLA 900 min ci-dessus
+  // (jamais abaissé), la cadence de publication attendue, et le seuil public
+  // stale 36 h. Une cadence respectée n'efface jamais un âge réel.
+  const freshnessNow = Date.now();
+  const cadenceCheck = checkPublicationCadence(sd, freshnessNow);
+  set('publication_cadence', cadenceCheck.status, cadenceCheck.detail);
+  const publicStaleCheck = checkPublicStale(sd, freshnessNow);
+  set('public_stale', publicStaleCheck.status, publicStaleCheck.detail);
+  R.satelliteCause = satelliteCause(satelliteCheck, cadenceCheck, publicStaleCheck);
+  R.publicationTimestamp = sd && sd.updatedAt ? sd.updatedAt : null;
+  R.freshnessContracts = {
+    observationTimestamp: sd && sd.erddapTimestamp ? sd.erddapTimestamp : null,
+    publicationTimestamp: R.publicationTimestamp,
+    observationAgeMinutes: satelliteCheck.ageMinutes,
+    sla900: { limitMinutes: OPERATIONAL_SLA_MINUTES, exceeded: satelliteCheck.status === 'FAILED' },
+    cadence: cadenceCheck.cadence ? {
+      status: cadenceCheck.cadence.status,
+      latestDueLabel: cadenceCheck.cadence.latestDueLabel,
+      missedPublications: cadenceCheck.cadence.missedPublications,
+      minutesPastDeadline: cadenceCheck.cadence.minutesPastDeadline,
+      deadlineMinutes: PUBLICATION_DEADLINE_MINUTES,
+    } : null,
+    publicStale: { thresholdMinutes: SAT_STALE_HOURS * 60, stale: publicStaleCheck.status === 'FAILED' },
+  };
+  if (R.satelliteCause === 'STRUCTURAL_CADENCE') {
+    R.notes.push(`SLA 900min dépassé structurellement (${satelliteCheck.ageMinutes}min) : cadence ${cadenceCheck.cadence.status} (dernière publication de la source en ligne). SLA non abaissé.`);
+  }
 
   // 4. Cohérence région ↔ plages
   if (sd && Array.isArray(sd.levels)) {
@@ -388,8 +520,10 @@ async function verifyDomain(region, opts) {
   return R;
 
   function finalize() {
-    const vals = Object.values(R.checks).map(c => c.status);
-    R.stage = vals.includes('FAILED') ? 'FAILED' : (vals.includes('NOT_VERIFIED') ? 'NOT_VERIFIED' : 'PRODUCTION_VERIFIED');
+    R.stage = classifyDomainStage(R.checks, R.satelliteCause);
+    if (R.stage === 'PRODUCTION_VERIFIED' && R.satelliteCause === 'STRUCTURAL_CADENCE') {
+      R.stageReason = 'satellite-900min-exceeded-structurally';
+    }
   }
 }
 
@@ -485,4 +619,4 @@ if (require.main === module) {
   main().catch(e => { console.error('ERREUR post-deploy-verify :', e.message); process.exit(1); });
 }
 
-module.exports = { verifyDomain, getRegions, httpStatus, httpBody, describeHttpProbe, checkArtifactIdentity, resolveGa4Id, checkSatelliteFreshness, checkB2BPartnersPayload };
+module.exports = { verifyDomain, getRegions, httpStatus, httpBody, describeHttpProbe, checkArtifactIdentity, resolveGa4Id, checkSatelliteFreshness, checkB2BPartnersPayload, checkPublicationCadence, checkPublicStale, satelliteCause, classifyDomainStage };

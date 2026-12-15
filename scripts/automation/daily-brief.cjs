@@ -107,7 +107,7 @@ function buildEmail(island, brief, email) {
     <div style="margin:22px 0 6px;text-align:center">
       <a href="${mapUrl}" style="display:inline-block;padding:14px 34px;background:linear-gradient(158deg,#FFE47A,#FFC72C,#E89400);color:#0D0D0D;text-decoration:none;border-radius:12px;font-size:15px;font-weight:700">Voir la carte →</a>
     </div>
-    <div style="font-size:11px;color:#999;text-align:center;margin-top:8px">Données satellite, rafraîchies 4×/jour.</div>
+    <div style="font-size:11px;color:#999;text-align:center;margin-top:8px">Données satellite, rafraîchies à chaque observation.</div>
   </div>
   <div style="text-align:center;padding:14px;font-size:10px;color:#999">
     ${m.name} · ${m.domain}<br><a href="${unsubUrl(email, island)}" style="color:#999">Se désinscrire</a>

@@ -9,7 +9,10 @@ const L = require('./lib/share-card.cjs')
 const sceneSvg = require('../lib/scene-svg.cjs')
 
 const OUT_DIR = path.join(L.ROOT, 'public', 'images', 'og')
-const OPERATIONAL_SLA_MINUTES = 900
+// Single owner of the operational satellite SLA: scripts/lib/satellite-freshness.cjs.
+// A recopied literal here could let a share card claim freshness that the rest of
+// the product (and the post-deploy gate) already considers outside the SLA.
+const { OPERATIONAL_SLA_MINUTES } = require('../lib/satellite-freshness.cjs')
 
 function parseObservationTimestamp(value) {
   const timestamp = typeof value === 'number' ? value : Date.parse(String(value ?? ''))

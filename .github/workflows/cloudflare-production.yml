@@ -53,6 +53,9 @@ on:
       - 'scripts/automation/prepare-pages-code-only-payload.cjs'
       - 'scripts/automation/verify-pages-code-only-change.cjs'
       - 'src/ChasseHome.jsx'
+      # Surface UI Pages-only : ne jamais redéployer les Workers ni réécrire
+      # les secrets de paiement pour un correctif de panneau mobile.
+      - 'src/world/AroundMeController.jsx'
       - 'src/lib/format-freshness.mjs'
       - 'tests/unit/b2b-hotel-form-contract.test.cjs'
       - 'tests/unit/bug-2026-015-offer-decoupling.test.cjs'

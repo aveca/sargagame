@@ -8,7 +8,6 @@ const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { createEnv, jsonResponse, installFetch } = require('./mollie-worker-harness.cjs')
 const { buildOffersPage } = require('../../scripts/lib/offers-page.cjs')
-const { STRIPE_LIVE_LINKS } = require('../../scripts/lib/stripe-live-links.cjs')
 
 const ROOT = path.resolve(__dirname, '..', '..')
 const SECRET = 'whsec_test_signature_only'
@@ -35,7 +34,7 @@ function backend() {
   const net = installFetch(({ url, method, body }) => {
     if (url.includes('api.mollie.com')) {
       state.mollie.push(url)
-      return jsonResponse({ id: 'tr_should_not_exist' }, 201)
+      return jsonResponse({ id: 'tr_should_not_exist', _links: { checkout: { href: 'https://www.mollie.com/checkout/test/1' } } }, 201)
     }
     if (url.endsWith('/rpc/sg_upsert_payment_grant')) {
       const args = JSON.parse(body || '{}')
@@ -115,7 +114,7 @@ async function main() {
   const regional = fs.readFileSync(path.join(ROOT, 'workers/sargagame/index.js'), 'utf8')
   t(!paySrc.includes('sk_test') && !regional.includes('sk_test'), 'aucune clé TEST écrite dans les workers')
   t(/function stripeLiveSecret[\s\S]*sk_live_/.test(paySrc), 'le portail client n\'accepte qu\'une clé live')
-  t(regional.includes('no_mollie_fallback') && !regional.includes('v2/payments",{method:"POST"'), 'le worker régional ne crée plus de paiement Mollie')
+  t(/api\.mollie\.com\/v2\/payments/.test(regional) && !regional.includes('no_mollie_fallback'), 'le worker régional crée le paiement via Mollie (plus de repli Stripe)')
 
   const merci = fs.readFileSync(path.join(ROOT, 'public/merci/index.html'), 'utf8')
   t(merci.includes('Paiement en cours de confirmation'), '/merci affiche la confirmation tant que le serveur ne répond pas')
@@ -133,8 +132,8 @@ async function main() {
         body: JSON.stringify({ action: 'create_payment', pass: 'trip7', cents, cur: cur.toUpperCase(), email: 'a@b.co' })
       }), env, { waitUntil() {} })
       const json = await res.json()
-      t(res.status === 200 && json.provider === 'stripe_link' && String(json.checkoutUrl).includes('buy.stripe.com'), host + ' : lien Stripe ' + cur)
-      t(String(json.checkoutUrl).includes('client_reference_id='), host + ' : identifiant de corrélation sur le lien')
+      t(res.status === 200 && json.provider === 'mollie' && String(json.checkoutUrl).includes('mollie.com'), host + ' : caisse Mollie ' + cur)
+      t(json.paymentId === 'tr_should_not_exist', host + ' : identifiant de paiement renvoyé')
     }
     const brief = await worker.fetch(new Request('https://sargasses-martinique.com/api/mollie', {
       method: 'POST',
@@ -142,8 +141,8 @@ async function main() {
       body: JSON.stringify({ action: 'create_subscription', plan: 'brief_monthly', email: 'hotel@example.com' })
     }), env, { waitUntil() {} })
     const briefJson = await brief.json()
-    t(brief.status === 503 && briefJson.reason === 'no_mollie_fallback', 'sans lien Stripe : erreur explicite, pas de repli')
-    t(box.state.mollie.length === 0, 'aucun appel Mollie ni clé TEST sur le chemin public')
+    t(brief.status === 200 && briefJson.provider === 'mollie', 'paiement Mollie créé, plus de repli Stripe')
+    t(box.state.mollie.length > 0, 'le chemin public appelle bien Mollie')
     box.restore()
   }
 
@@ -152,12 +151,43 @@ async function main() {
     const html = buildOffersPage(region, '2026-11-09T12:00:00Z')
     t(html.includes('https://' + domain + '/offres/'), domain + ' : page offres canonique')
     for (const price of prices) t(html.includes(price), domain + ' : prix ' + price)
-    const links = Object.values(STRIPE_LIVE_LINKS).filter((row) => row.currency === cur)
-    for (const row of links) t(html.includes(row.url) || html.includes(row.url.split('/').pop()), domain + ' : lien ' + row.currency)
+    // La caisse Sargagame est Mollie : les CTA commerciaux pointent la page de
+    // paiement self-serve, JAMAIS un Payment Link Stripe (compte bloqué depuis
+    // le 24/06, partagé avec BOT-WOW).
+    for (const pass of ['trip7', 'p30', 'season']) {
+      t(html.includes('/api/mollie-pay?plan=' + pass + '&amp;cur=' + cur), domain + ' : pass ' + pass + ' via Mollie')
+    }
+    for (const plan of ['pro_monthly', 'pro_annual']) {
+      const key = cur === 'usd' ? plan + '_usd' : plan
+      t(html.includes('/api/mollie-pay?plan=' + key), domain + ' : ' + key + ' via Mollie')
+    }
+    t(!html.includes('buy.stripe.com'), domain + ' : aucun Payment Link Stripe en CTA commercial')
     t(html.includes('pricing_view') && html.includes('checkout_started') && html.includes('livemode:true'), domain + ' : événements pricing sans service tiers')
     t(!html.includes('api.mollie.com') && !html.includes('sk_test'), domain + ' : pas de repli Mollie ou TEST')
   }
-  t(Object.keys(STRIPE_LIVE_LINKS).length === 10, 'dix liens et dix prix publics')
+
+  // Pages commerciales servies : aucune ne doit exposer un Payment Link Stripe.
+  // Les CTA Pro passent par /api/mollie-pay (montants du catalogue serveur) ;
+  // le code Stripe restant ne sert qu'aux webhooks/abonnés historiques.
+  {
+    const htmlFiles = []
+    const walk = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (entry.name.endsWith('.html')) htmlFiles.push(full)
+      }
+    }
+    walk(path.join(ROOT, 'public'))
+    const offenders = htmlFiles.filter((f) => fs.readFileSync(f, 'utf8').includes('buy.stripe.com')).map((f) => path.relative(ROOT, f))
+    t(offenders.length === 0, 'aucune page HTML servie ne contient buy.stripe.com' + (offenders.length ? ' : ' + offenders.join(', ') : ''))
+    for (const rel of ['public/pro/pricing/index.html', 'public/pro/en/pricing/index.html', 'public/pro/es/pricing/index.html']) {
+      const html = fs.readFileSync(path.join(ROOT, rel), 'utf8')
+      for (const plan of ['pro_monthly', 'pro_annual']) {
+        t(html.includes('/api/mollie-pay?plan=' + plan) && html.includes('/api/mollie-pay?plan=' + plan + '_usd'), rel + ' : ' + plan + ' via Mollie')
+      }
+    }
+  }
 
   const { env, kv } = createEnv({ env: { STRIPE_WEBHOOK_SECRET: SECRET } })
   const box = backend()

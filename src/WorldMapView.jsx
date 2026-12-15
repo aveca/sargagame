@@ -12,8 +12,10 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallba
 import { createPortal } from "react-dom"
 import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { worldMapFreshness } from "./lib/world-map-freshness.mjs"
-import { formatObservationTimestamp } from "./lib/format-freshness.mjs"
+import { datedObservationView, formatObservationTimestamp } from "./lib/format-freshness.mjs"
+import { afaiGridDisplayState } from "./lib/afai-grid-dated.mjs"
 import { summarizeBeachStatuses } from "./lib/map-day-summary.mjs"
+import { lowConfidenceAlertLabel, lowConfidenceAlertText } from "./lib/forecast-alert-honesty.mjs"
 import "./WorldMapView.css"
 
 // Hub prévision premium « Ma semaine » — lazy (hors budget eager) ; ouvert au tap sur l'encart digest.
@@ -215,12 +217,24 @@ const MQ_RELIEF = [[14.79,-61.10,24],[14.74,-61.10,18],[14.70,-61.07,20],[14.52,
 
 export default function WorldMapView({
   beaches, island, updatedAt, erddapTimestamp, source, lang, onOpenBeach, onPremium, onClose, rootMode, track, initialZone, warm, onCaptureEmail, arrivals, topInset=0, onOpenPro, isPremium=false, forecastByBeach=null, onShare=null, seasonOutlook=null,
+  staleOfferSuppressed=false,
   onAccess=null, onEnableNotif=null, alertsOn=null, dataReady=true, previewBeach=null,
   onFind=null,
+  // SARG-8H-H6 : contrôles migrés du Header (invisible sous cette racine z1020).
+  // null = non transmis (rollback ?mapchrome=0 côté parent) → chrome inchangée.
+  onIslandChange=null, onLangToggle=null, langNext=null, theme=null, onThemeToggle=null,
 }){
   // Fraîcheur satellite (mission #39) : prédicats partagés 12h/36h sur l'observation erddap —
   // plus de prédicat local divergent ; âge affiché = observation satellite uniquement.
   const [wmDecisionAvailable, wmSatColor, wmSatLbl, wmSatAge, wmFreshDelay] = worldMapFreshness(source, erddapTimestamp, lang);
+  // État DATÉ (12–36 h) : la mesure n'est plus courante mais reste réelle. On
+  // garde l'information plage (nom + DERNIER état observé + âge), toujours datée
+  // et jamais présentée comme actuelle. >=36 h / inconnu → null (masquage
+  // historique inchangé : aucun état daté n'est inventé). Rollback : ?datedobs=0.
+  const datedObsOff = (()=>{try{return /[?&]datedobs=0/.test(window.location.search)}catch(_){return false}})();
+  const wmDated = datedObsOff ? null : datedObservationView({ source, erddapTimestamp }, lang);
+  // Scalaire pour les deps de useMemo : wmDated est un objet recréé à chaque rendu.
+  const wmDatedActive = wmDated != null;
   const [, setMapFreshnessTick] = useState(false);
   useEffect(()=>{if(wmFreshDelay!=null){const timer=setTimeout(()=>setMapFreshnessTick(tick=>!tick),wmFreshDelay);return()=>clearTimeout(timer)}},[wmFreshDelay]);
   // V2 est reversible sans redeploy: le holdout conserve la surface historique.
@@ -242,6 +256,15 @@ export default function WorldMapView({
   // hors rootMode le Header réel est visible au-dessus).
   const mapNavOff = (()=>{try{return /[?&]mapnav=0/.test(window.location.search)}catch(_){return false}})()
   const showMapNav = rootMode && !mapNavOff && (onAccess || onEnableNotif)
+  // SARG-8H-H6 : suite de la migration ci-dessus — le Header standard perdait
+  // AUSSI segment îles / langue / thème sous la racine fixed de la carte (même
+  // cause, mesurée en prod 6 domaines : clics réels en timeout). On les rend
+  // dans la chrome carte : segment MQ/GP à gauche de la rangée cluster (zone
+  // libre, même top que le cluster), stickers thème+langue dans le cluster.
+  // rootMode only (même garde que showMapNav) ; props nulles = pas de rendu.
+  const showMapIsland = rootMode && !!onIslandChange
+  const showMapLang = rootMode && !!onLangToggle && !!langNext
+  const showMapTheme = rootMode && !!onThemeToggle
   const notifGranted = (()=>{try{return typeof Notification!=="undefined" && Notification.permission==="granted"}catch(_){return false}})()
   // Cloche = interrupteur ON/OFF : plein si alertes actives (permission + pas opt-out), barré
   // sinon. `alertsOn` (piloté par le parent) prime ; fallback = permission navigateur seule.
@@ -283,7 +306,10 @@ export default function WorldMapView({
   // rendent ce même composant partagé. Quand wmDecisionAvailable=false (observation
   // stale ou inconnue), aucun verdict/prévision n'est publié et un non-Premium voit
   // une entrée vers l'offre EXISTANTE via onPremium. Rollback : ?wmstaleoffer=0.
-  const staleOfferOff = (()=>{try{return /[?&]wmstaleoffer=0/.test(window.location.search)}catch(_){return false}})()
+  // SARG-CRO-PAYWALL-TRIGGER-20261210-01 : en variante value, le bandeau stale
+  // est supprimé APRÈS que l'offre du moment de valeur a réellement été montrée
+  // (sinon il reste la porte de secours). ?wmstaleoffer=0 le coupe toujours.
+  const staleOfferOff = staleOfferSuppressed===true || (()=>{try{return /[?&]wmstaleoffer=0/.test(window.location.search)}catch(_){return false}})()
   // Lisibilité labels carte (grief fondateur 2026-07-02) : le nom blanc + le statut sont posés
   // sur le fond carte (vert/violet/orange) avec un simple glow d'ombre → lavés sur les zones
   // claires. Scrim sombre translucide DERRIÈRE le texte = contraste garanti quelle que soit la
@@ -473,6 +499,21 @@ export default function WorldMapView({
     fetch("/api/copernicus/sargassum-grid.json").then(r=>r.json())
       .then(d=>{if(d&&d.points&&d.points.length)setAfaiGrid(d)}).catch(()=>{})
   },[])
+  // Couche AFAI DATÉE (12–36 h) : la grille porte désormais l'horodatage de
+  // l'observation (erddapTimestamp). En 12–36 h on garde la couche VISIBLE mais
+  // estompée avec une horloge « il y a X h » ; sans horodatage valide elle reste
+  // masquée comme avant (fail-safe). Aucun seuil modifié (12 h/36 h partagés).
+  // Rollback : ?afaigrid=0.
+  const afaiGridOff = (()=>{try{return /[?&]afaigrid=0/.test(window.location.search)}catch(_){return false}})()
+  const afaiGridState = afaiGridDisplayState(afaiGrid, { now: Date.now(), decisionAvailable: wmDecisionAvailable, flagOff: afaiGridOff, lang })
+  const afaiGridVisible = afaiGridState.mode !== "hidden"
+  const [, setAfaiGridTick] = useState(false)
+  useEffect(()=>{
+    if(afaiGridState.nextChangeAt==null) return
+    const delay=Math.max(0, afaiGridState.nextChangeAt - Date.now() + 50)
+    const timer=setTimeout(()=>setAfaiGridTick(tick=>!tick), delay)
+    return ()=>clearTimeout(timer)
+  },[afaiGridState.nextChangeAt])
 
   // toVB(lat,lng) → [vx,vy] dans l'espace viewBox 800×600
   const toVB = useMemo(()=>{
@@ -499,7 +540,10 @@ export default function WorldMapView({
         const[vx,vy]=toVB(b.lat,b.lng)
         const entry=wmDecisionAvailable&&forecastByBeach&&forecastByBeach[b.id]
         const fc=entry&&entry.d // série jour-par-jour [{st,c,date}]
-        const currentStatus=wmDecisionAvailable&&b.status||null
+        // Décision courante (<12 h) OU dernier état DATÉ (12–36 h, wmDated) : le
+        // second n'est jamais un verdict actuel (label = âge, pin daté).
+        const datedStatus=!wmDecisionAvailable&&wmDatedActive
+        const currentStatus=(wmDecisionAvailable||datedStatus)&&b.status||null
         const days=[currentStatus]
         const conf=[null]
         // PERSISTANCE (décision fondateur 2026-06-30) : un jour sans prévision NE reste
@@ -529,7 +573,7 @@ export default function WorldMapView({
           firstHit,
         }
       })
-  },[beaches,island,toVB,forecastByBeach,wmDecisionAvailable])
+  },[beaches,island,toVB,forecastByBeach,wmDecisionAvailable,wmDatedActive])
 
   // Retire le tooltip si le modèle cesse de pouvoir justifier une décision.
   useLayoutEffect(()=>{if(!wmDecisionAvailable)setSelected(null)},[wmDecisionAvailable])
@@ -543,7 +587,7 @@ export default function WorldMapView({
   // Seuil 0.10. Cull SERRÉ-ÎLE : on ne montre QUE le sargasse PROCHE de la côte/île — pas les bancs
   // au large « inutiles » (fondateur 22/06 soir). `near` = LOD détaillé. Cap = anti-clutter.
   const sargCells = useMemo(()=>{
-    if(!wmDecisionAvailable||!toVB||!afaiGrid||!afaiGrid.points) return []
+    if(!afaiGridVisible||!toVB||!afaiGrid||!afaiGrid.points) return []
     const isMQGP=island==="mq"||island==="gp"
     const pts=isMQGP?afaiGrid.points.filter(p=>island==="gp"?p[0]>=15.5:p[0]<15.5):afaiGrid.points
     const out=[]
@@ -555,7 +599,7 @@ export default function WorldMapView({
     }
     out.sort((a,b)=>b.afai-a.afai)
     return out.slice(0,48)
-  },[afaiGrid,island,toVB,wmDecisionAvailable])
+  },[afaiGrid,island,toVB,afaiGridVisible])
 
   // P7 — recherche : plages dont le nom matche la requête (max 6).
   const matches = useMemo(()=>{
@@ -1539,7 +1583,7 @@ export default function WorldMapView({
           {/* Champ de sargasses au large — couche LIVE qui dérive LENTEMENT (peuplée impérativement).
               Clippée à la mer (jamais sur l'île). Sous les effets d'échouage + pins. Reste visible
               pendant le pan/zoom (les masquer au geste = sargasses qui « disparaissent » = raté UX). */}
-          <g ref={fieldRef} clipPath="url(#wmSeaClip)" aria-hidden="true" style={{pointerEvents:"none"}}/>
+          <g ref={fieldRef} clipPath="url(#wmSeaClip)" aria-hidden="true" data-afai-grid-state={afaiGridState.mode} opacity={afaiGridState.opacity} style={{pointerEvents:"none"}}/>
 
           {/* Couche LIVE des effets d'échouage (peuplée impérativement par l'effet beaching).
               Sous les pins → le pin rouge `avoid` de la plage coiffe son dépôt = le verdict.
@@ -1558,16 +1602,23 @@ export default function WorldMapView({
             // hit-zone élargie, pas de label. Tap → ouvre la fiche (funnel préservé).
             if(pinTier[b.id]==="dot"&&!isSel){
               const dotCol=st==="clean"?"#22C55E":st==="moderate"?"#B87A00":st==="avoid"?"#E8522A":"#9aa0a8"
+              // Daté (12–36 h) : anneau pointillé autour du point = dernier état observé,
+              // jamais confondu avec un verdict courant.
+              const datedDot=!wmDecisionAvailable&&st!=null
               return(
                 <g key={b.id} transform={`translate(${b.vx.toFixed(1)} ${b.vy.toFixed(1)})`} style={{cursor:"pointer"}}
                   onClick={e=>{ e.stopPropagation(); selectBeach(b); if(onOpenBeach){ try{track&&track("sg_beach_open",{from:"map_dot"})}catch(_){}; onOpenBeach(b) } }}>
                   <circle r={mapPinHitOff?"8":"12"} fill="transparent"/>
                   <circle r="3.2" fill={dotCol} stroke={INK} strokeWidth="1"/>
+                  {datedDot&&<circle r="5.6" fill="none" stroke={dotCol} strokeWidth="1.2" strokeDasharray="1.8 1.6"/>}
                 </g>
               )
             }
             const fill=st==="clean"?"url(#wmPinClean)":st==="moderate"?"url(#wmPinMod)":st==="avoid"?"url(#wmPinAvoid)":"#9aa0a8"
             const s=isSel?1.18:1
+            // Daté (12–36 h) : le pin garde la teinte du DERNIER état observé mais
+            // se lit comme historique (estompé + contour pointillé + horloge).
+            const dated=!wmDecisionAvailable&&st!=null
             return(
               <g key={b.id}
                 transform={`translate(${b.vx.toFixed(1)} ${b.vy.toFixed(1)})`}
@@ -1588,7 +1639,7 @@ export default function WorldMapView({
                     Groupe SANS attribut transform (le CSS transform écraserait le placement) :
                     le pin sort de dessous le faisceau, léger overshoot comic puis se pose.
                     Quand mapScan est faux : ni classe ni style → rendu historique identique. */}
-                <g className={mapScan?"wmPinPop":undefined}
+                <g className={mapScan?"wmPinPop":undefined} opacity={dated?.62:1}
                    style={mapScan?{animation:`wmPinPop .52s cubic-bezier(.34,1.56,.64,1) ${pinPopDelay(b.id)}s both`}:undefined}>
                 {/* Soft pulsing glow behind alert/moderate markers */}
                 {(st==="avoid"||st==="moderate")&&<circle r="18" cy="-9" fill={st==="avoid"?"#E8522A":"#B87A00"} opacity=".12" className="pulseAnim" style={{transformBox:"fill-box",transformOrigin:"center"}}/>}
@@ -1630,12 +1681,21 @@ export default function WorldMapView({
                   // la semaine propre complète. On ne marque QUE ce qui mérite l'attention (bascule).
                   return null
                 })()}
+                {/* Horloge datée : ce pin est le DERNIER état observé (12–36 h),
+                    pas un verdict actuel — jamais de mot « aujourd'hui ». */}
+                {dated&&(
+                  <g transform="translate(0 -31)" aria-hidden="true">
+                    <circle r="6" fill="#fdf6e3" stroke={INK} strokeWidth="1.4"/>
+                    <path d="M0 -3.2 V0 L2.1 1.5" fill="none" stroke={INK} strokeWidth="1.2" strokeLinecap="round"/>
+                  </g>
+                )}
                 {/* ombre au sol */}
                 <ellipse cx="0" cy="1" rx={5*s} ry={2*s} fill="#062033" opacity=".4"/>
                 {/* corps teardrop : pointe en bas (cy=0), bulbe au-dessus */}
                 <g transform={`scale(${s})`} style={{transition:"transform .16s cubic-bezier(.34,1.56,.64,1)"}}>
                   <path d="M0 0 C-5.4 -7 -8 -10.4 -8 -14.4 A8 8 0 1 1 8 -14.4 C8 -10.4 5.4 -7 0 0 Z"
-                    fill={fill} stroke={INK} strokeWidth="1.6" strokeLinejoin="round"/>
+                    fill={fill} stroke={INK} strokeWidth="1.6" strokeLinejoin="round"
+                    strokeDasharray={dated?"2.6 1.8":undefined}/>
                   {/* reflet lumineux (volume comic) */}
                   <ellipse cx="-2.6" cy="-17" rx="2.4" ry="3.2" fill="#fff" opacity=".5"/>
                   {/* score visible quand sélectionné, sinon trou blanc */}
@@ -1724,6 +1784,9 @@ export default function WorldMapView({
           const st=b.days[day]
           const col=STATUS_C[st]||"#888"
           const li=lang==="en"?1:lang==="es"?2:0
+          // Daté (12–36 h) : le libellé porte l'ÂGE de la mesure, jamais le mot de
+          // verdict (« GO »/« ÉVITER ») qui se lirait comme une recommandation actuelle.
+          const dated=!wmDecisionAvailable&&st!=null
           const openB=e=>{ e.stopPropagation(); selectBeach(b); if(onOpenBeach){ try{track&&track("sg_beach_open",{from:"map_label"})}catch(_){}; onOpenBeach(b) } }
           return(
             <div key={b.id}
@@ -1731,9 +1794,10 @@ export default function WorldMapView({
               data-vx={b.vx}
               data-vy={b.vy}
               data-status={st}
+              data-dated={dated?"1":"0"}
               data-sel={selected?.id===b.id?"1":"0"}
               data-vmui="1"
-              {...(!mapLabelTapOff?{role:"button",tabIndex:0,"aria-label":b.name,onClick:openB,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openB(e)}}}:{})}
+              {...(!mapLabelTapOff?{role:"button",tabIndex:0,"aria-label":dated?`${b.name} · ${wmDated.ageLabel}`:b.name,onClick:openB,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openB(e)}}}:{})}
               style={{
                 position:"absolute",left:0,top:0,
                 // Naît MASQUÉ : declutter() révèle (visibility='visible') le seul
@@ -1761,10 +1825,10 @@ export default function WorldMapView({
                 font:"800 clamp(11px,2.9vw,12px)/1 'Bricolage Grotesque',system-ui,sans-serif",
                 letterSpacing:".05em",
                 textTransform:"uppercase",
-                color:col,
+                color:dated?"#fdf6e3":col,
                 marginTop:2,
                 textShadow:`1px 1px 0 ${INK},0 0 4px ${INK}`,
-              }}>{STATUS_LBL[st]?.[li]}</div>
+              }}>{dated?wmDated.ageLabel:STATUS_LBL[st]?.[li]}</div>
               </div>
             </div>
           )
@@ -1851,6 +1915,24 @@ export default function WorldMapView({
             SOUS la barre (ne compresse pas la recherche). Notifications + compte
             (gérer/résilier). Classe .sg-mapnav (doublé-classe + !important) : bat le
             skin theme-comic dont le var(--sg-card) est inerte sur body (dette tokens). */}
+        {/* SARG-8H-H6 — Segment ÎLES MQ/GP (ex-Header, invisible sous la carte).
+            Rangée du cluster, à gauche : même top (inset+62) pour rester SOUS la
+            barre fraîcheur+recherche sans la compresser. Recette pill carte
+            (#fdf6e3/ink/or actif = sémantique Header « or pleine »), cibles 44px. */}
+        {showMapIsland&&(
+          <div role="group" aria-label={_t(lang,"Région","Region","Región")} style={{position:"absolute",left:16,
+            top:topInset?(topInset+62)+"px":"calc(62px + env(safe-area-inset-top))",
+            display:"inline-flex",alignItems:"center",pointerEvents:"auto",zIndex:3,
+            background:"#fdf6e3",border:`2.5px solid ${INK}`,boxShadow:`3px 3px 0 ${INK}`,borderRadius:999}}>
+            {["mq","gp"].map(id=>(
+              <button key={id} type="button" className="sg-mapisl" aria-pressed={island===id}
+                onClick={()=>{try{track&&track("sg_island_switch",{to:id})}catch(_){}; onIslandChange(id)}}
+                style={{minWidth:44,minHeight:44,padding:"0 10px",border:"none",borderRadius:999,cursor:"pointer",
+                  background:island===id?"#FFC72C":"transparent",color:INK,
+                  font:"800 12px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".04em"}}>{id==="mq"?"MQ":"GP"}</button>
+            ))}
+          </div>
+        )}
         {showMapNav&&(
           <div style={{position:"absolute",right:16,
             top:topInset?(topInset+62)+"px":"calc(62px + env(safe-area-inset-top))",
@@ -1877,6 +1959,27 @@ export default function WorldMapView({
                 </svg>
                 {isPremium&&<span aria-hidden="true" style={{position:"absolute",top:-4,right:-4,width:13,height:13,borderRadius:"50%",background:"#FFC72C",border:`2px solid ${INK}`}}/>}
               </button>
+            )}
+            {/* SARG-8H-H6 — Thème (ex-Header) : picto seul, même gabarit sticker.
+                Masqué ≤360px par CSS (.sg-mapnav-theme) pour laisser la place au
+                segment îles à gauche — à 320px les 4 stickers + segment se
+                chevauchaient de ~8px (mesuré). Le thème reste un réglage
+                cosmétique ; langue/îles (fonctionnels) priment. */}
+            {showMapTheme&&(
+              <button type="button" className="sg-mapnav sg-mapnav-theme" onClick={()=>onThemeToggle()}
+                aria-label={theme==="dark"?"Light mode":"Dark mode"}>
+                {theme==="dark"
+                  ?(<svg viewBox="0 0 24 24" width="21" height="21" fill="none" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 7 7 0 1 0 20 14.5z" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>)
+                  :(<svg viewBox="0 0 24 24" width="21" height="21" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" strokeWidth="2"/><g stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></g></svg>)}
+              </button>
+            )}
+            {/* SARG-8H-H6 — Langue (ex-Header) : label = langue CIBLE (langNext
+                calculé par le parent, même formule que le rail : cycle FR→EN→ES
+                ou primary↔secondary en nouvelle région). */}
+            {showMapLang&&(
+              <button type="button" className="sg-mapnav" onClick={()=>onLangToggle()}
+                aria-label={langNext==="en"?"Switch to English":langNext==="es"?"Cambiar a español":"Passer en français"}
+                style={{font:"800 13px/1 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".03em"}}>{String(langNext).toUpperCase()}</button>
             )}
           </div>
         )}
@@ -2089,6 +2192,20 @@ export default function WorldMapView({
           position:"absolute",left:16,bottom:`calc(${mapPremium&&!mapDecideOff?210:164}px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))`,
           display:"flex",flexDirection:"column",gap:5,pointerEvents:"none",
         }}>
+          {/* Couche AFAI en état DATÉ (12–36 h) : la couche est visible mais
+              estompée, et cette horloge dit SON âge — jamais « actuel ».
+              Masquée hors de la fenêtre (le helper partagé décide, pas ce rendu). */}
+          {afaiGridState.mode==="dated"&&(
+            <div data-testid="wm-afai-dated" style={{display:"flex",alignItems:"center",gap:6,
+              font:"700 10.5px/1 'Bricolage Grotesque',system-ui,sans-serif",
+              color:"#fff",textShadow:`0 1px 0 ${INK},0 0 4px ${INK}`}}>
+              <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" style={{flexShrink:0}}>
+                <circle cx="12" cy="12" r="9.4" fill="#fdf6e3" stroke={INK} strokeWidth="2.4"/>
+                <path d="M12 6.8V12l3.4 2.2" fill="none" stroke={INK} strokeWidth="2.4" strokeLinecap="round"/>
+              </svg>
+              <span>{afaiGridState.layerLabel}</span>
+            </div>
+          )}
           {wmDecisionAvailable && [["#22C55E",_t(lang,"Propre","Clean","Limpia")],
             ["#B87A00",_t(lang,"Modéré","Moderate","Moderado")],
             ["#E8522A",_t(lang,"À éviter","Avoid","Evitar")]].map(([c,l])=>(
@@ -2344,8 +2461,11 @@ export default function WorldMapView({
                   const tier=cf==null?null:(d>=4?"low":cf>=55?"high":cf>=38?"med":"low")
                   const lbl=ti(lang,DAY_LBL[d])
                   const stLbl=ti(lang,STATUS_LBL[st]||["—","—","—"])
+                  /* Alerte à confiance < 40 (justesse mesurée 0 %) : dite incertaine,
+                     jamais supprimée, seuils de statut inchangés. */
+                  const unc=lowConfidenceAlertLabel(st,cf,lang)
                   return(
-                    <div key={d} role="img" aria-label={`${lbl} · ${stLbl}${tier==="low"?" · "+_t(lang,"indicatif","indicative","indicativo"):""}`}
+                    <div key={d} role="img" aria-label={`${lbl} · ${stLbl}${tier==="low"?" · "+_t(lang,"indicatif","indicative","indicativo"):""}${unc?" · "+unc:""}`}
                       style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,width:17,position:"relative"}}>
                       {isHit&&<svg aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#FFC72C" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{position:"absolute",top:-8}}><path d="M5 21V4"/><path d="M5 4.5h11.5l-2.2 4 2.2 4H5"/></svg>}
                       <span style={{font:"800 7px/1 'Bricolage Grotesque',system-ui,sans-serif",color:"#6b6478",marginTop:isHit?3:0}}>{lbl}</span>
@@ -2367,6 +2487,9 @@ export default function WorldMapView({
                     style={{font:"800 12px/1 'Bricolage Grotesque',system-ui,sans-serif",color:selected.drift==="up"?"#E8522A":"#22C55E",marginLeft:2,marginTop:8}}>{selected.drift==="up"?"↗":"↘"}</span>
                 )}
               </div>
+            )}
+            {friseOn&&selected.days&&selected.days.some((st,d)=>lowConfidenceAlertLabel(st,selected.conf?selected.conf[d]:null,lang))&&(
+              <div role="note" style={{font:"700 7.5px/1.25 'Bricolage Grotesque',system-ui,sans-serif",color:"#b5341a",marginTop:4,maxWidth:170}}>⚠ {lowConfidenceAlertText(lang)}</div>
             )}
             {friseOn&&<div style={{font:"700 7.5px/1.25 'Bricolage Grotesque',system-ui,sans-serif",color:"#6b6478",marginTop:5,maxWidth:160,whiteSpace:"normal"}}>{_t(lang,"Confiance forte J0-J2, tendance au-delà — 76 à 79 % de justesse selon la saison.","Strong confidence days 0-2, trend after — 76-79% accuracy by season.","Confianza alta días 0-2, tendencia después — 76-79 % de acierto según temporada.")}</div>}
             {/* Décodeur des pastilles de confiance sous la frise — même grammaire que le hub La Vigie

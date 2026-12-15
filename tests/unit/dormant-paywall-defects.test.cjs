@@ -162,8 +162,8 @@ assert.ok(/<PassStorefront\b/.test(modalCode), 'PassStorefront doit rester rendu
 // `walletAvail()` renvoie une PROMISE quand le cache est froid → les boutons
 // express n'étaient PAS garantis d'être offerts. Le contrat ci-dessous verrouille
 // les deux sens : la prop morte ne revient pas, et le kick reste dans un effet.
-const passOnlyStart = modalCode.indexOf('{passOnly&&<PassStorefront')
-const passOnlyEnd = modalCode.indexOf('{!passOnly&&pwComic', passOnlyStart + 1)
+const passOnlyStart = modalCode.indexOf('{showPassStorefront&&<PassStorefront')
+const passOnlyEnd = modalCode.indexOf('{!showPassStorefront&&pwComic', passOnlyStart + 1)
 assert.ok(passOnlyStart >= 0 && passOnlyEnd > passOnlyStart, 'rendu pass-only introuvable')
 const passOnlyRender = modalCode.slice(passOnlyStart, passOnlyEnd)
 for (const live of ['lang={lang}', 'currency={PAY_CUR}', 'source={source||"unknown"', 'setPayStep={setPayStep}', 'passCtxRef={passCtxRef}', 'highlightedKey={_passFromUrl']) {

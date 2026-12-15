@@ -3,9 +3,9 @@
 
 /**
  * Tests the actual production helpers used by fetch-sargassum-live.cjs.
- * The 1D correction uses the shared 36h public freshness cutoff. The 7D grid
- * requires a valid observation timestamp and preserves its real age. The
- * separate 900 min operational release gate remains unchanged.
+ * The 1D correction uses the shared operational SLA freshness cutoff (900 min).
+ * The 7D grid requires a valid observation timestamp and preserves its real age.
+ * The separate 900 min operational release gate remains unchanged.
  */
 
 const assert = require('node:assert/strict')
@@ -55,7 +55,7 @@ assert.equal(get1DGridFreshness(null, now).fresh, false)
 assert.equal(get1DGridFreshness({ points: [] }, now).reason, 'missing-grid')
 assert.equal(get1DGridFreshness({ points: [{}], erddapTimestamp: null }, now).reason, 'missing-timestamp')
 
-const fresh = get1DGridFreshness(gridAt(35.99), now)
+const fresh = get1DGridFreshness(gridAt(14.99), now)
 assert.equal(fresh.fresh, true)
 assert.equal(fresh.reason, 'fresh')
 

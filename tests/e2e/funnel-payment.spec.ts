@@ -122,14 +122,24 @@ test.describe("Funnel Principal B2C", () => {
     const tracker = setupTrackInterceptor(page)
     await stubFreshSatellite(page)
 
-    // 1. Landing — carte monde
-    await page.goto(BASE_URL + "/", { waitUntil: "load", timeout: 60000 })
+    // 1. Landing — carte monde.
+    // ?maplabelcap=0 = rollback documenté du cap des labels (WorldMapView declutter) :
+    // en vue large, le produit masque volontairement les plages PROPRES (cap aux 5
+    // impactées). Hors saison, toutes les plages sont propres → AUCUN label visible
+    // sans ce flag, et le clic ci-dessous ne pouvait viser qu'un label invisible
+    // (défaut reproduit : .sg-maplabel total=53, visibles=0). Le flag rend le test
+    // déterministe quelle que soit la saison, sans changer le produit.
+    await page.goto(BASE_URL + "/?maplabelcap=0", { waitUntil: "load", timeout: 60000 })
     // Attente BORNÉE : le timeout de 30 s épuisait le budget du test (30 s)
     // et masquait la vraie assertion ci-dessous par un "Test timeout".
     await page.waitForSelector(".sg-maplabel", { timeout: 15000 }).catch(() => {})
     await page.waitForTimeout(1500)
 
-    const mapLabels = await page.locator(".sg-maplabel").count()
+    // Seuls les labels VISIBLES sont cliquables : compter les éléments du DOM
+    // masqués (visibility:hidden) laissait passer le test puis le clic visait rien.
+    const mapLabels = await page.locator(".sg-maplabel").evaluateAll(
+      (els) => els.filter((el) => getComputedStyle(el).visibility !== "hidden").length
+    )
     expect(mapLabels).toBeGreaterThanOrEqual(3)
 
     // 2. Clic sur une plage → fiche détail

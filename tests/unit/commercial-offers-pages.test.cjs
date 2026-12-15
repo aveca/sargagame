@@ -51,13 +51,27 @@ assert.match(miami, /2026/)
 assert.doesNotMatch(miami, /219/)
 assert.doesNotMatch(miami, /Martinique/)
 
-for (const id of ['rivieramaya', 'puntacana', 'tulum']) {
+for (const id of ['rivieramaya', 'tulum']) {
   const html = buildOffersPage(regions[id], iso)
   assert.match(html, /lang="es"/, id)
   assert.match(html, /\$8\.99/, id)
   assert.match(html, /data-sg-lead/, id)
   assert.doesNotMatch(html, /Prévisions sargasses Martinique/, id)
   assert.doesNotMatch(html, /219/, id)
+}
+
+// Punta Cana : le site est en anglais, sa page /offres/ aussi (Agent D,
+// 2026-12-07 — correction de la consigne propriétaire qui la mettait en
+// espagnol ; voir offerLang dans scripts/lib/commercial-catalog.cjs).
+{
+  const html = buildOffersPage(regions.puntacana, iso)
+  assert.match(html, /lang="en"/, 'puntacana')
+  assert.match(html, /Offers for Punta Cana/, 'puntacana')
+  assert.doesNotMatch(html, /Ofertas para Punta Cana|Elegir este pase/, 'puntacana')
+  assert.match(html, /\$8\.99/, 'puntacana')
+  assert.match(html, /data-sg-lead/, 'puntacana')
+  assert.doesNotMatch(html, /Prévisions sargasses Martinique/, 'puntacana')
+  assert.doesNotMatch(html, /219/, 'puntacana')
 }
 
 const home = injectFirstPaint('<div id="root"><div id="sg-boot"></div><noscript><h1>old</h1></noscript></div>', regions.florida, iso)
@@ -67,12 +81,29 @@ assert.match(home, /href="\/offres\/#pro"/)
 assert.match(home, /pass=p30/)
 assert.match(home, /<h1>old<\/h1>/)
 
+// Caisse Mollie : aucune page /offres/ générée n'expose un Payment Link Stripe
+// (CTA B2C comme Pro) ; chaque CTA porte le plan et la devise, le prix restant
+// résolu côté serveur par PASS_PRICES / B2B_PLANS.
+for (const id of ['gp', 'florida', 'rivieramaya', 'tulum', 'puntacana']) {
+  const html = buildOffersPage(regions[id], iso)
+  const cur = regions[id].currency === 'USD' ? 'usd' : 'eur'
+  assert.doesNotMatch(html, /buy\.stripe\.com/, id + ' offres : aucun Payment Link Stripe')
+  for (const pass of ['trip7', 'p30', 'season']) {
+    assert.ok(html.includes(`/api/mollie-pay?plan=${pass}&amp;cur=${cur}`), id + ' offres : CTA ' + pass + ' via Mollie')
+  }
+  assert.ok(html.includes(`/api/mollie-pay?plan=pro_monthly${cur === 'usd' ? '_usd' : ''}`), id + ' offres : CTA Pro mensuel via Mollie')
+  assert.ok(html.includes(`/api/mollie-pay?plan=pro_annual${cur === 'usd' ? '_usd' : ''}`), id + ' offres : CTA Pro annuel via Mollie')
+}
+
 const off = buildOffersPage(regions.florida, iso)
 assert.doesNotMatch(off, /rel="sponsored"/)
 
 const pricing = ['public/pro/pricing/index.html', 'public/pro/en/pricing/index.html', 'public/pro/es/pricing/index.html']
 for (const rel of pricing) {
   const html = fs.readFileSync(path.join(root, rel), 'utf8')
+  assert.doesNotMatch(html, /buy\.stripe\.com/, rel + ' : aucun Payment Link Stripe')
+  assert.match(html, /\/api\/mollie-pay\?plan=pro_monthly(_usd)?/, rel + ' : CTA Pro mensuel via Mollie')
+  assert.match(html, /\/api\/mollie-pay\?plan=pro_annual(_usd)?/, rel + ' : CTA Pro annuel via Mollie')
   assert.doesNotMatch(html, /219/, rel)
   assert.doesNotMatch(html, /2 mois offerts|two months free|dos meses gratis/i, rel)
 }

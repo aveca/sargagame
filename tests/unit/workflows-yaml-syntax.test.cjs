@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // workflows-yaml-syntax.test.cjs — régression des workflows GitHub Actions.
 // Défauts production 2026-10-13 : daily-copernicus.yml (l.324 `with: fetch-depth: 0`
-// inline = YAML invalide, runs échouant sans jobs à chaque push) et agent-handoff.yml
-// (steps dé-dédentés + heredoc Python à la colonne 1 = YAML invalide, cron 4h mort).
+// inline = YAML invalide, runs échouant sans jobs à chaque push) et l'ancien
+// agent-handoff.yml (steps dé-dédentés + heredoc Python à la colonne 1 = YAML
+// invalide, cron 4h mort — workflow supprimé 2026-12-07).
 // Ce test valide TOUT workflow *.yml TRACKED du dépôt via PyYAML (présent sur les
 // runners ubuntu-latest) : toute future régression de syntaxe casse la CI avant merge.
 'use strict'

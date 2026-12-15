@@ -48,8 +48,15 @@ for (const file of ['data-refresh.yml', 'daily-copernicus.yml']) {
     'sans ce token, l\'API dispatch renvoie 403 et rien n\'est déployé');
   record(`${file} : GITHUB_REPOSITORY transmis au step`,
     /GITHUB_REPOSITORY:\s*\$\{\{\s*github\.repository\s*\}\}/.test(block));
-  record(`${file} : dispatch conditionné à la publication vérifiée, au fetch ERDDAP réussi et à main`,
-    /if:\s*steps\.publish\.outcome\s*==\s*'success'\s*&&\s*steps\.publish\.outputs\.changed\s*==\s*'true'\s*&&\s*steps\.publish\.outputs\.branch\s*==\s*'main'\s*&&\s*steps\.verify\.outcome\s*==\s*'success'\s*&&\s*steps\.erddap\.outcome\s*==\s*'success'/.test(block));
+  record(`${file} : dispatch conditionné au merge vérifié de la PR, au fetch ERDDAP réussi et au gate vert`,
+    /if:\s*steps\.publish_pr\.outcome\s*==\s*'success'\s*&&\s*steps\.publish_pr\.outputs\.merged\s*==\s*'true'\s*&&\s*steps\.verify\.outcome\s*==\s*'success'\s*&&\s*steps\.erddap\.outcome\s*==\s*'success'/.test(block),
+    'aucun déploiement avant le merge de la PR protégée');
+  record(`${file} : publication via la branche de données + PR (jamais de push direct sur main)`,
+    /BRANCH="data\/copernicus-\$\{GITHUB_RUN_ID\}/.test(t)
+      && /git push -u origin "HEAD:\$BRANCH"/.test(t)
+      && !/git push origin "HEAD:main"/.test(t)
+      && /id: publish_pr/.test(t)
+      && /run: node scripts\/automation\/publish-data-pr\.cjs/.test(t));
   record(`${file} : permissions actions: write déclarées`,
     /^\s*actions:\s*write\s*$/m.test(t));
 }

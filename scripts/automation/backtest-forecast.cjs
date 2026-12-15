@@ -19,6 +19,7 @@ const fs = require('fs')
 const path = require('path')
 const { buildHonestForecast } = require('../lib/forecast.cjs')
 const { classifyRegime } = require('../lib/confidence.cjs')
+const { loadBanksForOfflineTool } = require('../lib/offline-banks.cjs')
 
 const ARCHIVE_PATH = path.join(__dirname, '../../public/api/copernicus/forecast-archive.json')
 const HISTORY_PATH = path.join(__dirname, '../../public/api/copernicus/history.json')
@@ -436,8 +437,19 @@ function main() {
 function reforecastBacktest() {
   console.log('=== Forecast Backtest — RE-FORECAST mode (current code over historical inputs) ===')
   const history = loadJSON(HISTORY_PATH, { history: [] }).history.slice().sort((a, b) => a.date.localeCompare(b.date))
-  const banks = (loadJSON(BANKS_PATH, { banks: [] }).banks) || []
   if (history.length < 6) { console.log('Not enough history to re-forecast.'); return }
+  // Bancs = positions/dérives flottantes : même contrat de fraîcheur que le
+  // chemin en ligne (#1742). Un fichier illisible ou des bancs d'âge
+  // invérifiable ne produisent pas un chiffre de fiabilité honnête → on
+  // s'abstient plutôt que d'écrire un artefact trompeur.
+  const banksInput = loadBanksForOfflineTool(BANKS_PATH)
+  if (!banksInput.usable) {
+    console.warn(`\n⚠️  BANCS NON UTILISABLES : ${banksInput.message}.`)
+    console.warn('   Re-forecast annulé (aucun artefact écrit) : un chiffre de fiabilité ne se calcule pas sur des positions d’âge invérifiable.')
+    return
+  }
+  if (banksInput.reason === 'empty') console.warn('   bancs : aucun banc flottant (signal d’arrivée vide, pas périmé)')
+  const banks = banksInput.banks
 
   // BEACHED-RATCHET TRIPWIRE (adversarial panel 2026-07-01). The beached-hold prior
   // (BEACHED_HALF_LIFE_DAYS=12) is a NO-OP while history is all-clean and could not

@@ -350,13 +350,13 @@ const VR_CSS=`
 .vr-root button.vr-cta.vr-cta:active{transform:scale(.98)}
 .vr-rebound{display:flex;flex-wrap:wrap;gap:7px;margin:2px 2px 2px}
 .vr-root button.vr-rbtn.vr-rbtn{font:700 12.5px/1 "Bricolage Grotesque",sans-serif;cursor:pointer;background:rgba(255,255,255,.08)!important;
-  color:#eafcf8!important;border:2px solid rgba(255,255,255,.2)!important;border-radius:999px!important;padding:8px 12px;min-height:34px}
+  color:#eafcf8!important;border:2px solid rgba(255,255,255,.2)!important;border-radius:999px!important;padding:8px 12px;min-height:44px}
 .vr-root button.vr-rbtn.vr-rbtn:active{transform:scale(.95)}
 .vr-dock{flex:0 0 auto;padding:10px 12px calc(env(safe-area-inset-bottom,0) + 12px);border-top:2px solid rgba(255,255,255,.08);background:#0a1620}
 .vr-chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
 .vr-chips::-webkit-scrollbar{display:none}
 .vr-root button.vr-chip.vr-chip{white-space:nowrap;background:rgba(255,199,44,.14)!important;border:2px solid rgba(255,199,44,.4)!important;color:#FFE47A!important;
-  border-radius:999px!important;padding:8px 12px;font:700 12.5px/1 "Bricolage Grotesque",sans-serif;cursor:pointer;min-height:34px}
+  border-radius:999px!important;padding:8px 12px;font:700 12.5px/1 "Bricolage Grotesque",sans-serif;cursor:pointer;min-height:44px}
 .vr-root button.vr-chip.vr-chip:active{transform:scale(.95)}
 .vr-inbar{display:flex;gap:8px}
 .vr-inbar input{flex:1 1 auto;font:600 15px/1 "Bricolage Grotesque",sans-serif;color:#fff;background:rgba(255,255,255,.06);

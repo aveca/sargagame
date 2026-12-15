@@ -25,6 +25,23 @@ on:
     # Décalé de +20 min par rapport aux crons de daily-copernicus (0,6,12,18)
     # pour éviter deux jobs de fetch simultanés sur la même branche.
     - cron: '20 0,6,12,18 * * *'
+    # Captage post-dépôt nocturne 01:05Z (SARG-1117, 2026-12-08) : le grid
+    # labellé J-1 12:00Z est déposé par AOML peu après 00:00Z (mesuré capté au
+    # run de 00:50Z le 2026-12-08) — à 01:05 son âge est ~785 min < SLA 900,
+    # fenêtre fraîche réelle que le run de 00:20 (fetch ~00:21-25) peut
+    # manquer si le dépôt tombe après son passage. Sans nouveau grid,
+    # verify-ftp-ready refuse (BLOCKED_STALE_SOURCE) : no-op fail-closed.
+    - cron: '5 1 * * *'
+    # SARG-8H-O9 (2026-12-07) : captage du soir 21:05Z. Preuve mesurée :
+    # à 15:55Z, ERDDAP AOML sert encore le grid de la veille (horodaté
+    # 12:00Z J-1) — le grid du jour n'est pas encore publié, le run de
+    # 12:20 le manque donc et la donnée du jour n'est captée qu'à 00:20
+    # le lendemain (âge servi jusqu'à ~1800 min, SLA 900 dépassé).
+    # Si le grid est disponible en soirée UTC, 21:05 le capte le jour même
+    # (âge ~545 min < SLA) ; sinon verify-ftp-ready refuse
+    # (BLOCKED_STALE_SOURCE) et le run est un no-op sans commit ni
+    # déploiement — gate fail-closed inchangé, SLA jamais assoupli.
+    - cron: '5 21 * * *'
   workflow_dispatch:
 
 permissions:
@@ -34,9 +51,13 @@ permissions:
   # permission, l'appel à l'API `actions/workflows/*/dispatches` est refusé en
   # 403 « Resource not accessible by integration ».
   actions: write
+  # Publication via PR (main protégée) : ouvrir/merger la PR, lire les checks.
+  pull-requests: write
+  checks: read
 
-# Sérialise sur main : deux pushes concurrents sur les mêmes JSONs se
-# contrediraient (le retry-rebase ci-dessous gère l'unicité du push).
+# Sérialise les runs de fetch : deux publications concurrentes sur les mêmes
+# JSONs se contrediraient. Depuis 2026-12-14 chaque run pousse sa propre branche
+# de données puis passe par une PR protégée (aucun push direct sur main).
 concurrency:
   group: data-refresh
   cancel-in-progress: false
@@ -47,7 +68,7 @@ jobs:
       publication_status: ${{ steps.publication_status.outputs.status }}
       gate_outcome: ${{ steps.verify.outcome }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
@@ -118,7 +139,7 @@ jobs:
 
       - name: Commit + push des données Copernicus
         id: publish
-        if: steps.src.outputs.source != 'none' && steps.verify.outcome == 'success'
+        if: steps.src.outputs.source != 'none' && steps.verify.outcome == 'success' && steps.erddap.outcome == 'success'
         run: |
           set -e
           git config user.name "github-actions[bot]"
@@ -162,68 +183,60 @@ jobs:
           git commit -m "chore(data): refresh Copernicus $(date -u +'%Y-%m-%d %H:%M UTC')"
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-          BRANCH="${GITHUB_REF_NAME:-main}"
+          # Branche de données UNIQUE par run : aucune course avec un autre run,
+          # aucun rebase sur une branche partagée. La publication sur `main`
+          # passe exclusivement par une PR (main est protégée : 4 checks requis,
+          # cf. GH006 « 4 of 4 required status checks are expected »).
+          BRANCH="data/copernicus-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           push_ok=0
-          for i in 1 2 3 4 5; do
-            git fetch origin "$BRANCH"
-            if ! git rebase -X theirs "origin/$BRANCH"; then
-              echo "::warning::git rebase -X theirs échoué (tentative $i/5)"
-              git rebase --abort || true
-              sleep 10
-              continue
-            fi
-            # Idempotence (exécutions concurrentes schedule/dispatch/veilleurs) :
-            # si main contient déjà ces données, la publication est acquise —
-            # inutile de pousser un doublon qui échouerait en boucle.
-            if git diff --quiet "origin/$BRANCH" -- public/api/copernicus/sargassum.json public/api/copernicus/history.json public/api/copernicus/sargassum-grid.json public/api/copernicus/sargassum-banks.json; then
-              echo "Données déjà publiées par une exécution concurrente — publication acquise."
+          for i in 1 2 3; do
+            if git push -u origin "HEAD:$BRANCH"; then
               push_ok=1
+              echo "git push OK vers $BRANCH (tentative $i)"
               break
             fi
-            if git push origin "HEAD:$BRANCH"; then
-              push_ok=1
-              echo "git push OK (tentative $i)"
-              break
-            fi
-            echo "::warning::git push échoué (tentative $i/5), pause 20s"
-            sleep 20
+            echo "::warning::git push vers $BRANCH échoué (tentative $i/3), pause 10s"
+            sleep 10
           done
           if [ "$push_ok" != "1" ]; then
-            echo "::error::git push a échoué après 5 tentatives"
+            echo "::error::git push vers la branche de données a échoué après 3 tentatives"
             exit 1
           fi
 
-          # NOTE (2026-10-13, issue #862) — RÉVISÉ (2026-10-20) : la publication
-          # ne déclenche RIEN. Le push ci-dessus est effectué avec le
-          # GITHUB_TOKEN, or GitHub ne déclenche aucun workflow sur un push
-          # GITHUB_TOKEN (seules exceptions : `workflow_dispatch` et
-          # `repository_dispatch`). L'affirmation d'origine — « la publication
-          # est déjà couverte […] par les triggers push du workflow de
-          # production » — était donc FAUSSE : le commit de données était
-          # publié dans `main` mais JAMAIS déployé.
-          #
-          # Mesure : les 6 domaines servaient une donnée de 2068 min (seuil du
-          # Sentinel : 900 min) alors que `main` contenait une donnée de 5 min.
-          # Le chemin `workflow_run` de secours ne compensait pas : 0 run
-          # produit sur 162 exécutions, et la porte de certification aurait de
-          # toute façon refusé (aucun check CI n'existe pour un commit créé
-          # par GITHUB_TOKEN).
-          #
-          # La correction est explicite et en aval (step suivant) : dispatch de
-          # `ci-tests.yml` puis `perf-budget.yml` (pour produire les checks
-          # `test-frontend` et `perf` SUR LE SHA EXACT) puis de
-          # `cloudflare-production.yml` (dont la porte n'autorisera le
-          # déploiement que si ces deux checks sont verts).
+          # NOTE (2026-10-13, issue #862) — RÉVISÉ (2026-10-20 puis 2026-12-14) :
+          # le push ci-dessus est effectué avec le GITHUB_TOKEN, or GitHub ne
+          # déclenche aucun workflow sur un push GITHUB_TOKEN. Et `main` est
+          # PROTÉGÉE : un push direct y est refusé (GH006 « 4 of 4 required
+          # status checks are expected »). La publication passe donc par une PR
+          # (step suivant) : les 4 checks requis sont produits sur le SHA exact,
+          # la PR n'est fusionnée que s'ils sont TOUS verts, puis la chaîne de
+          # déploiement est déclenchée sur `main`.
+
+      # ── Publication via PR protégée (4 checks sur le SHA exact) ───────────
+      # Ce step ne déclenche AUCUN déploiement : il ouvre la PR, dispatche les
+      # workflows des 4 checks requis, attend, puis merge seulement si tout est
+      # vert. Le dispatch production reste l'étape suivante, conditionnée à
+      # `merged == 'true'`.
+      - name: Publie via PR (checks requis sur le SHA exact, merge protégé)
+        id: publish_pr
+        if: steps.publish.outcome == 'success' && steps.publish.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          DATA_BRANCH: ${{ steps.publish.outputs.branch }}
+          EXPECTED_SHA: ${{ steps.publish.outputs.sha }}
+          CHECK_TIMEOUT_MS: '2700000'
+        run: node scripts/automation/publish-data-pr.cjs
 
       # ── Déclenchement de la chaîne CI + déploiement ────────────────────────
-      # Condition : la publication a réussi ET porte sur la branche de
-      # production (`main`). Une publication sur une branche de développement
-      # ne doit jamais déclencher un déploiement de production.
+      # Condition : la PR a été FUSIONNÉE (merge vérifié) et la publication
+      # portait sur une observation fraîche et validée. Une publication non
+      # fusionnée ne déclenche jamais un déploiement de production.
       - name: Déclenche la chaîne CI + déploiement
         id: dispatch
-        if: steps.publish.outcome == 'success' && steps.publish.outputs.changed == 'true' && steps.publish.outputs.branch == 'main' && steps.verify.outcome == 'success' && steps.erddap.outcome == 'success'
+        if: steps.publish_pr.outcome == 'success' && steps.publish_pr.outputs.merged == 'true' && steps.verify.outcome == 'success' && steps.erddap.outcome == 'success'
         env:
           # `GITHUB_TOKEN` n'est PAS une variable d'environnement par défaut
           # dans GitHub Actions : sans elle, l'API dispatch est refusée (le
@@ -236,7 +249,7 @@ jobs:
       - name: Alerte — données non publiées
         if: steps.verify.outcome == 'failure'
         run: |
-          echo "::error title=Data refresh bloquee::verify-ftp-ready a refuse la publication. Aucun commit, aucun deploy - les donnees restent celles deja en prod. Prochain run (4x/j) re-tentera."
+          echo "::error title=Data refresh bloquee::verify-ftp-ready a refuse la publication. Aucun commit, aucun deploy - les donnees restent celles deja en prod. Prochain run (6x/j) re-tentera."
 
       - name: Report publication status
         id: publication_status
@@ -250,6 +263,10 @@ jobs:
           PUBLISH_CHANGED: ${{ steps.publish.outputs.changed }}
           PUBLISH_SHA: ${{ steps.publish.outputs.sha }}
           PUBLISH_BRANCH: ${{ steps.publish.outputs.branch }}
+          PUBLISH_MERGED: ${{ steps.publish_pr.outputs.publication_acquired }}
+          PUBLISH_PR_NUMBER: ${{ steps.publish_pr.outputs.pr_number }}
+          PUBLISH_PR_URL: ${{ steps.publish_pr.outputs.pr_url }}
+          PUBLISH_MERGE_SHA: ${{ steps.publish_pr.outputs.merge_sha }}
           DISPATCH_OUTCOME: ${{ steps.dispatch.outcome }}
         run: |
           node <<'NODE'
@@ -266,6 +283,9 @@ jobs:
           const publishChanged = process.env.PUBLISH_CHANGED === 'true'
             ? true
             : process.env.PUBLISH_CHANGED === 'false' ? false : null;
+          const publishMerged = process.env.PUBLISH_MERGED === 'true'
+            ? true
+            : process.env.PUBLISH_MERGED === 'false' ? false : null;
           const { classifyPublicationStatus } = require('./scripts/lib/copernicus-publication-status.cjs');
           const status = classifyPublicationStatus({
             gateStatus,
@@ -273,7 +293,8 @@ jobs:
             source: process.env.SOURCE,
             gateOutcome: process.env.GATE_OUTCOME,
             publishOutcome: process.env.PUBLISH_OUTCOME,
-            publishChanged
+            publishChanged,
+            publishMerged
           });
           let changedPayloadFiles = [];
           try {
@@ -299,6 +320,10 @@ jobs:
             publishOutcome: process.env.PUBLISH_OUTCOME || null,
             publishChanged,
             publishBranch: process.env.PUBLISH_BRANCH || null,
+            publishMerged,
+            publishPrNumber: process.env.PUBLISH_PR_NUMBER ? Number(process.env.PUBLISH_PR_NUMBER) : null,
+            publishPrUrl: process.env.PUBLISH_PR_URL || null,
+            publishMergeSha: process.env.PUBLISH_MERGE_SHA || null,
             commitSha: process.env.PUBLISH_SHA || null,
             deploymentDispatchOutcome: process.env.DISPATCH_OUTCOME || 'unknown',
             changedPayloadFiles,
