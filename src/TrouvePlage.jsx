@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { beachPageUrl } from './lib/slug-resolver.js'
 import { getBeachRecommendation, matchesRegion } from './lib/trouve-plage-recommendation.js'
 import { formatObservationTimestamp } from './lib/format-freshness.mjs'
@@ -278,6 +278,38 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
     close()
   }
 
+  // Modale accessible (motif APG « dialog ») : le dialogue s'ouvre avec le focus
+  // dedans (titre), Tab reste piégé dans le dialogue, Échap ferme, et le focus est
+  // rendu au déclencheur à la fermeture. Sans ça, aria-modal="true" annonce une
+  // modale au lecteur d'écran alors que le clavier continue de tabuler derrière.
+  const rootRef = useRef(null)
+  const closeRef = useRef(null)
+  closeRef.current = close
+  useEffect(() => {
+    const node = rootRef.current
+    if (!node) return
+    const previous = document.activeElement
+    const focusables = () => Array.from(node.querySelectorAll('a[href],button:not([disabled]),select:not([disabled]),input:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+      .filter(el => el.getClientRects().length > 0)
+    const title = node.querySelector('#sg-tp-title')
+    if (title) { title.setAttribute('tabindex', '-1'); title.focus() }
+    else if (focusables()[0]) focusables()[0].focus()
+    const onKey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); if (closeRef.current) closeRef.current(); return }
+      if (e.key !== 'Tab') return
+      const els = focusables()
+      if (!els.length) return
+      const first = els[0], last = els[els.length - 1], at = document.activeElement
+      if (e.shiftKey && (at === first || at === title || !node.contains(at))) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && (at === last || !node.contains(at))) { e.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      try { if (previous && previous.focus) previous.focus() } catch (_) {}
+    }
+  }, [])
+
   const calculate = (manualSelection = '') => {
     const next = getBeachRecommendation({
       beaches: regionalBeaches,
@@ -332,7 +364,7 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
   const selectedHref = selected ? beachPageUrl(selected) : ''
 
   return (
-    <section className="sg-trouve-plage" role="dialog" aria-modal="true" aria-labelledby="sg-tp-title">
+    <section className="sg-trouve-plage" role="dialog" aria-modal="true" aria-labelledby="sg-tp-title" ref={rootRef} tabIndex={-1}>
       <div className="sg-tp__backdrop" />
       <div className="sg-tp__shell">
         <header className="sg-tp__topbar">
