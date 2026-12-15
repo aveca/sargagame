@@ -21,7 +21,9 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback} from "react"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { beachPageUrl } from "./lib/slug-resolver.js"
-import { chasseMapCtaSummary, isSatelliteFresh12h, isSatelliteStale36h, lcDetailFreshnessLabel, lcLastObservationLabel, lcOfferCtaCopy, satelliteAgeHours } from "./lib/format-freshness.mjs"
+import { chasseMapCtaSummary, datedObservationView, isSatelliteFresh12h, isSatelliteStale36h, lcDetailFreshnessLabel, lcLastObservationLabel, lcOfferCtaCopy, satelliteAgeHours } from "./lib/format-freshness.mjs"
+import { lowConfidenceAlertLabel, lowConfidenceAlertText } from "./lib/forecast-alert-honesty.mjs"
+import { derivePremiumStatus } from "./lib/premium-status.mjs"
 import { resolveBeachPhoto } from "./lib/beach-photo.js"
 
 /* ---- persistance locale (série + collection) ---- */
@@ -587,12 +589,42 @@ function SeasonRepere({beach,sargData,lang,followed,onFollow,track}){
 export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool=[],track,sargData,isPremium=false,favorites=[],onToggleFav,ReportComp,HeroVideoComp,communityReports={}}){
   const v2Enabled=(()=>{try{return !/[?&]sguxv2=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()
   const satelliteDecisionCurrent=sargData?.source==="erddap-live"&&sargData?.stale===false&&isSatelliteFresh12h(sargData)&&["clean","moderate","avoid"].includes(beach?.status)
+  /* Continuité d'information plage (décision fondateur 2026-12-10) : entre 12 et
+     36 h, l'observation n'est plus courante mais reste une mesure réelle. On
+     affiche un état DATÉ explicite (date UTC, âge, confiance, dernier état
+     observé, indice) au lieu de tout masquer — jamais un verdict actuel, jamais
+     un score non daté. >=36 h / inconnu → null : le contrat stale existant
+     (seuil 2160 min) reste inchangé, aucun seuil modifié ici. */
+  const datedObsOff=useMemo(()=>{try{return /[?&]datedobs=0/.test(window.location.search)}catch(_){return false}},[])
+  const dated=useMemo(()=>datedObsOff?null:datedObservationView(sargData,lang),[datedObsOff,sargData,lang])
+  const datedLevel=useMemo(()=>{
+    if(!dated||!sargData)return null
+    const levels=Array.isArray(sargData.levels)?sargData.levels:[]
+    const sid=SARG_BY_BEACH[beach?.id]
+    return levels.find(l=>l&&(l.id===beach?.id||(sid&&l.id===sid)))||null
+  },[dated,sargData,beach?.id])
+  /* Alternatives en état daté : mêmes plages voisines, mêmes chiffres réels,
+     chapeau daté (aucune recommandation « où aller plutôt » tant que la mesure
+     n'est pas courante). Navigation identique onRelated. */
+  const datedRel=useMemo(()=>{
+    if(!dated)return []
+    return (pool||[]).filter(b=>b&&b.id&&b.id!==beach?.id&&["clean","moderate","avoid"].includes(b.status)&&b.score!=null)
+      .sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,3)
+  },[dated,pool,beach?.id])
+  // Fail closed : un statut hors contrat n'est jamais maquillé en « Propre ».
+  const datedStatusObj=["clean","moderate","avoid"].includes(beach?.status)?vof(beach.status):null
   /* BUG-2026-015 — l'OFFRE commerciale est découplée de la FRAÎCHEUR satellite :
      le CTA d'achat reste disponible même quand le verdict est suspendu, avec un
      libellé honnête (pas de promesse de prévision quand la prévision est en pause). */
   const offer=lcOfferCtaCopy(sargData,lang,Date.now(),satelliteDecisionCurrent)
   const rel=satelliteDecisionCurrent?(pool||[]).filter(b=>b&&b.id&&b.id!==beach.id&&b.status&&b.score!=null).slice(0,3):[]
   const planB=useMemo(()=>satelliteDecisionCurrent&&planbOn()?cleanNearby(beach,pool):[],[satelliteDecisionCurrent,beach,pool])
+  /* SARG-GROWTH-AHA-20261210-01 — rangée comparateur sous le score. Les alternatives
+     existaient déjà mais en BAS de fiche (mesuré : y≈1402 px sur un viewport de 844,
+     sous les actions Partager/Fiche complète) → le choix se faisait sans comparatif.
+     Mêmes données réelles que les sections du bas (planB sinon voisines), mêmes
+     handlers onRelated, zéro logique d'offre. Rollback : ?nearbyrow=0. */
+  const nearbyRowOn=useMemo(()=>{try{return !/[?&]nearbyrow=0/.test(window.location.search)}catch(_){return true}},[])
   /* A stale/unknown source cannot authorize a current forecast or recommendation. */
   const fc7=useMemo(()=>satelliteDecisionCurrent&&fc7On()?resolveForecast(beach,sargData):null,[satelliteDecisionCurrent,beach,sargData])
   const fcTrendKey=useMemo(()=>fc7?fcTrend(fc7):"alert",[fc7])
@@ -627,6 +659,16 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
   const r=satelliteDecisionCurrent?rarity(beach.score):{lbl:{fr:"HISTORIQUE",en:"HISTORICAL",es:"HISTÓRICO"},stars:""}
   const sc=satelliteDecisionCurrent&&beach.score!=null?Math.round(beach.score):null
   const openFc=()=>{ if(!satelliteDecisionCurrent)return; if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id,from:"fcstrip",fc:fc7?1:0})}catch(_){}; onPremium&&onPremium("chasse_detail_fc") }
+  /* a11y : la rangée 7 jours est la porte paywall du strip ; en <div onClick> elle
+     n'était ni focusable ni annoncée (clavier/lecteur d'écran sans chemin). Même
+     action (openFc), tap inchangé ; clavier = Entrée/Espace. Premium → rangée
+     muette : aucun rôle, aucun tabIndex (pas de faux bouton). */
+  const fcRowA11y = isPremium ? {} : {
+    role:"button", tabIndex:0,
+    "aria-label":_t({fr:"Voir la prévision des 7 prochains jours",en:"See the next 7 days forecast",es:"Ver el pronóstico de los próximos 7 días"}),
+    onClick:openFc,
+    onKeyDown:(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openFc() } },
+  }
   const pw=satelliteDecisionCurrent?powers(beach,lang):[]
   const head = !satelliteDecisionCurrent ? {fr:"À VÉRIFIER",en:"CHECK REQUIRED",es:"POR VERIFICAR"}
     : beach.status==="avoid" ? {fr:"ÉVITE CE MATIN",en:"AVOID THIS MORNING",es:"EVITA HOY"}
@@ -644,6 +686,13 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
   // Swipe down pour fermer — via le hook commun. guardInput:true = ne ferme PAS en
   // pleine saisie (la note BeachReport a un champ texte) — fix régression (audit UX).
   const lcSwipe=useSwipeClose(()=>onClose&&onClose(),{guardInput:true,threshold:70})
+  /* Changement de plage DANS la fiche (rangée voisines, Plan B, navigation liée) :
+     le composant est réutilisé en place (même instance ChasseDetail, pas de
+     remontage) → sans ce reset, la nouvelle plage s'ouvrait à la position de
+     scroll de l'ancienne (mesuré 390×844 : scrollTop 1196 conservé → verdict à
+     y=-912, hors écran, l'utilisateur atterrit au milieu d'une fiche qu'il n'a
+     pas lue). On remonte la zone scrollable en haut à chaque changement de plage. */
+  useEffect(()=>{ try{ if(lcSwipe.ref.current) lcSwipe.ref.current.scrollTop=0 }catch(_){} },[beach&&beach.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const [shared,setShared]=useState(false)
   const share=useCallback(()=>{
     const origin=(typeof window!=="undefined"&&window.location&&window.location.origin)||""
@@ -666,9 +715,16 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
   },[beach,head,track,satelliteDecisionCurrent,sargData,lang]) // eslint-disable-line
   return (
     <div className="lc-detail" role="dialog" aria-modal="true" aria-label={beach.name}
-      ref={lcSwipe.ref} onTouchStart={lcSwipe.onTouchStart} onTouchMove={lcSwipe.onTouchMove} onTouchEnd={lcSwipe.onTouchEnd}
+      onTouchStart={lcSwipe.onTouchStart} onTouchMove={lcSwipe.onTouchMove} onTouchEnd={lcSwipe.onTouchEnd}
       onClick={e=>{ if(e.target===e.currentTarget){ onClose() } }}>
       <button type="button" ref={closeRef} className="lc-detail-x" onClick={onClose} aria-label={_t({fr:"Fermer",en:"Close",es:"Cerrar"})}><Svg html={SVG_CLOSE} /></button>
+      {/* ZONE SCROLLABLE (SARG-FICHE-FOOTER-OVERLAY-20261213-01) : le pied
+          d'actions n'est plus sticky AU-DESSUS du contenu (à 390×664 il
+          recouvrait 100 % du CTA principal à l'ouverture, taps interceptés) :
+          il est un frère en bas de la colonne flex, et tout le contenu défile
+          dans cette zone. Le ref de swipe reste sur le scroller pour que la
+          garde scrollTop de useSwipeClose lise la bonne position. */}
+      <div className="lc-detail-scroll" ref={lcSwipe.ref}>
       <div className={`lc-detail-illu s-${v.st}`}>
         <Illu st={v.st} score={sc||0} uid={(beach.id||"d")+"-dt"}/>
         {/* Étage 2 — clip d'ambiance hero-loop SUPERPOSÉ à l'illustration comic (le poster
@@ -725,14 +781,82 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
             <span className="lc-hp"><span className={`lc-hpfill s-${v.st}`} style={{width:(sc||0)+"%"}}/></span>
           </div>
         ) : (
-          <div className="lc-detail-score-paused" data-testid="lc-detail-score-paused" role="status" style={{margin:"8px 0 14px",padding:"10px 12px",borderRadius:12,background:"#f3f1f7",fontSize:13,fontWeight:700}}>
-            {_t({fr:"Score masqué : observation non validée.",en:"Score hidden: observation not validated.",es:"Puntuación oculta: observación no validada."})}
+          <div className="lc-detail-score-paused" data-testid="lc-detail-score-paused" role="status" style={{margin:"8px 0 14px",padding:"12px 13px",borderRadius:12,background:"#f3f1f7",fontSize:13,fontWeight:700,lineHeight:1.45}}>
+            {dated ? (
+              /* État DATÉ : la dernière mesure reste citée avec sa date, son âge,
+                 sa confiance et le dernier état observé. Aucun mot « actuel /
+                 aujourd'hui / en direct » : c'est un historique explicite. */
+              <div data-testid="lc-detail-dated" style={{display:"flex",flexDirection:"column",gap:5}}>
+                <span style={{fontSize:11,fontWeight:800,letterSpacing:".04em",textTransform:"uppercase",color:"#5b5566"}}>
+                  {_t({fr:"Dernière mesure satellite",en:"Last satellite reading",es:"Última medición satelital"})} · {dated.dateLabel}
+                </span>
+                <span>
+                  {dated.ageLabel}
+                  {datedLevel&&typeof datedLevel.confidence==="number" ? ` · ${_t({fr:"confiance",en:"confidence",es:"confianza"})} ${datedLevel.confidence} %` : ""}
+                </span>
+                <span>
+                  {beach?._communityOverride
+                    ? _t({fr:`Signalement terrain récent : ${datedStatusObj?_t(datedStatusObj):"non validé"} (il prime sur la mesure satellite)`,en:`Recent on-site report: ${datedStatusObj?_t(datedStatusObj):"not validated"} (it overrides the satellite reading)`,es:`Reporte reciente en playa: ${datedStatusObj?_t(datedStatusObj):"no validado"} (prevalece sobre la medición satelital)`})
+                    : datedStatusObj
+                    ? _t({fr:`Dernier état observé : ${_t(datedStatusObj)}`,en:`Last observed state: ${_t(datedStatusObj)}`,es:`Último estado observado: ${_t(datedStatusObj)}`})
+                    : _t({fr:"Dernier état observé : non validé",en:"Last observed state: not validated",es:"Último estado observado: no validado"})}
+                  {beach?.score!=null ? ` · ${_t({fr:"indice observé",en:"observed score",es:"índice observado"})} ${Math.round(beach.score)}/100` : ""}
+                </span>
+                {(beach?._satBlind||beach?._src==="interpolated")&&(
+                  <span style={{fontWeight:600,fontSize:12}}>{_t({fr:"Estimé depuis les pixels marins voisins : pas une lecture directe du rivage.",en:"Estimated from neighbouring sea pixels: not a direct shoreline reading.",es:"Estimado desde píxeles marinos vecinos: no es una lectura directa de la orilla."})}</span>
+                )}
+                <span style={{fontWeight:800,fontSize:11.5,textTransform:"uppercase",letterSpacing:".03em",color:"#5b5566"}}>
+                  {_t({fr:"Information historique · pas une recommandation",en:"Historical information · not a recommendation",es:"Información histórica · no es una recomendación"})}
+                </span>
+              </div>
+            ) : _t({fr:"Score masqué : observation non validée.",en:"Score hidden: observation not validated.",es:"Puntuación oculta: observación no validada."})}
+          </div>
+        )}
+        {dated&&datedRel.length>0&&(
+          <div className="lc-nearby-row" data-testid="lc-nearby-row-dated">
+            <span className="lc-nr-cap">{_t({fr:"À côté · même mesure",en:"Nearby · same reading",es:"Cerca · misma medición"})} · {dated.dateLabel}</span>
+            <div className="lc-nr-chips">
+              {datedRel.map((b,i)=>{const bv=vof(b.status)
+                return(
+                  <button type="button" key={b.id} className={"lc-nr-chip s-"+bv.st}
+                    aria-label={b.name+" · "+_t(bv)+(b.score!=null?" · "+Math.round(b.score)+"/100":"")+" · "+_t({fr:"mesure datée",en:"dated reading",es:"medición fechada"})}
+                    onClick={()=>{ if(track)try{track("sg_chasse_nearby_pick",{from:beach.id,to:b.id,rank:i,kind:"dated"})}catch(_){}; onRelated&&onRelated(b) }}>
+                    <span className="lc-nr-dot" aria-hidden="true"/>
+                    <span className="lc-nr-name">{b.name}</span>
+                    {b.score!=null&&<b className="lc-nr-score">{Math.round(b.score)}</b>}
+                  </button>
+              )})}
+            </div>
           </div>
         )}
         <div className="lc-detail-facts">
           {pw.map(([e,t],i)=><span className="lc-detail-fact" key={i}><b dangerouslySetInnerHTML={{__html:e}}/> {t}</span>)}
           {beach.commune&&<span className="lc-detail-fact"><Svg html={SVG_COMMUNE} />{beach.commune}</span>}
         </div>
+
+        {/* COMPARER AU MOMENT DE DÉCIDER (SARG-GROWTH-AHA-20261210-01) : rangée compacte
+            sous le score, avant tout le reste. planB (plages propres les plus proches)
+            prime sur les voisines. Purement additive : les sections détaillées du bas
+            restent inchangées. Aucune donnée fabriquée, aucun changement d'offre. */}
+        {satelliteDecisionCurrent&&nearbyRowOn&&(planB.length>0||rel.length>0)&&(
+          <div className="lc-nearby-row" data-testid="lc-nearby-row">
+            <span className="lc-nr-cap">{planB.length>0
+              ? _t({fr:"Mieux à côté",en:"Better nearby",es:"Mejor cerca"})
+              : _t({fr:"À côté",en:"Nearby",es:"Cerca"})}</span>
+            <div className="lc-nr-chips">
+              {(planB.length>0?planB:rel).map((b,i)=>{const bv=vof(b.status)
+                return(
+                  <button type="button" key={b.id} className={"lc-nr-chip s-"+bv.st}
+                    aria-label={b.name+" · "+_t(bv)+(b.score!=null?" · "+Math.round(b.score)+"/100":"")}
+                    onClick={()=>{ if(track)try{track("sg_chasse_nearby_pick",{from:beach.id,to:b.id,rank:i,kind:planB.length>0?"planb":"nearby"})}catch(_){}; onRelated&&onRelated(b) }}>
+                    <span className="lc-nr-dot" aria-hidden="true"/>
+                    <span className="lc-nr-name">{b.name}</span>
+                    {b.score!=null&&<b className="lc-nr-score">{Math.round(b.score)}</b>}
+                  </button>
+              )})}
+            </div>
+          </div>
+        )}
 
         {/* REPÈRE SANTÉ H₂S — n'apparaît que sur les plages à éviter / à surveiller */}
         {v2Enabled&&!isPremium&&<button type="button" className="lc-cta yel lc-v2-early-cta" onClick={()=>{ if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id,from:"early_cta"})}catch(_){}; onPremium&&onPremium("chasse_detail") }}>
@@ -749,7 +873,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
             <div className="lc-fc-cap">{fcConfJ1!=null
               ? _t({fr:`7 jours, sans trou. Plus on s'éloigne, moins on est sûr — on te le dit. ${fcConfJ1}% pour demain.`,en:`7 days, no blanks. The further out, the less sure — and we tell you. ${fcConfJ1}% for tomorrow.`,es:`7 días, sin huecos. Cuanto más lejos, menos seguros — y te lo decimos. ${fcConfJ1}% para mañana.`})
               : _t({fr:"7 jours, sans trou — estimés jour par jour.",en:"7 days, no blanks — estimated day by day.",es:"7 días, sin huecos — estimados día a día."})}</div>
-            <div className="lc-detail-fc-row" onClick={isPremium?undefined:openFc}>
+            <div className="lc-detail-fc-row" {...fcRowA11y}>
               {Array.from({length:7}).map((_,i)=>{
                 const d=fc7[i]
                 if(i===0) return (
@@ -765,18 +889,22 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
                 )
                 const dv=vof(d.status), far=d.type==="horizon"
                 const conf=d.confidence!=null?Math.round(d.confidence):null
+                /* Alerte à confiance < 40 : la justesse mesurée y est 0 %. On ne
+                   supprime pas l'alerte, on la DIT incertaine (« à vérifier »). */
+                const unc=lowConfidenceAlertLabel(d.status,d.confidence,lang)
                 if(isPremium) return (
                   /* PREMIUM : jour débloqué — statut réel coloré, plus de cadenas */
-                  <div key={i} className={`lc-fc-cell s-${dv.st} now${far?" far":""}`}>
+                  <div key={i} className={`lc-fc-cell s-${dv.st} now${far?" far":""}`} title={unc||undefined}>
                     <span className="lc-fc-day">{fcLetter(d,lang)}</span>
                     <span className="lc-fc-dot">{conf!=null?conf:"•"}</span>
+                    {unc&&<span className="lc-fc-unc" aria-hidden="true">?</span>}
                   </div>
                 )
                 return (
-                  <div key={i} className={`lc-fc-cell teaser s-${dv.st}${far?" far":""}`}>
+                  <div key={i} className={`lc-fc-cell teaser s-${dv.st}${far?" far":""}`} title={unc||undefined}>
                     <span className="lc-fc-day">{fcLetter(d,lang)}</span>
                     <span className="lc-fc-dot" aria-hidden="true"><Svg html={SVG_DOT} /></span>
-                    {conf!=null&&<span className="lc-fc-conf">{conf}%</span>}
+                    {conf!=null&&<span className="lc-fc-conf">{conf}%{unc?" ?":""}</span>}
                   </div>
                 )
               })}
@@ -788,6 +916,9 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
               if(off) return null
               return <div className="lc-fc-legend">{_t({fr:"Le chiffre = notre confiance (%) dans l'estimation du jour. Au-delà de J+3, on lit la tendance.",en:"The number = our confidence (%) in that day's estimate. Beyond D+3, we read the trend.",es:"El número = nuestra confianza (%) en la estimación del día. Más allá de D+3, leemos la tendencia."})}</div>
             })()}
+            {fc7.some(d=>d&&lowConfidenceAlertLabel(d.status,d.confidence))&&(
+              <div className="lc-fc-legend lc-fc-uncertain" role="note">⚠ {lowConfidenceAlertText(lang)}</div>
+            )}
             <div className={"lc-fc-line"+(isPremium||fcTrendKey==="allclean"?" ok":fcTrendKey==="worsen"?" warn":fcTrendKey==="improve"?" hope":"")}>{
               isPremium ? _t({fr:"7 jours débloqués. Si ça bascule avant, on te prévient le matin même.",en:"7 days unlocked. If it turns sooner, we warn you that morning.",es:"7 días desbloqueados. Si cambia antes, te avisamos esa mañana."})
               : fcTrendKey==="allclean" ? _t({fr:"Propre toute la semaine — Le Veilleur veille pour toi.",en:"Clean all week — The Watcher watches for you.",es:"Limpia toda la semana — El Vigía vela por ti."})
@@ -798,7 +929,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
         ) : satelliteDecisionCurrent ? (
           <div className="lc-detail-fc">
             <div className="lc-detail-fc-h">{_t({fr:"7 PROCHAINS JOURS",en:"NEXT 7 DAYS",es:"PRÓXIMOS 7 DÍAS"})}</div>
-            <div className="lc-detail-fc-row" onClick={isPremium?undefined:openFc}>
+            <div className="lc-detail-fc-row" {...fcRowA11y}>
               {Array.from({length:7}).map((_,i)=>{
                 const d=new Date(Date.now()+i*864e5)
                 const dayMap={fr:["D","L","M","M","J","V","S"],en:["S","M","T","W","T","F","S"],es:["D","L","M","X","J","V","S"]}
@@ -861,19 +992,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
         {/* Hôtel partenaire (B2B « mise en avant », palier Pro) — encart discret,
             labellisé « Partenaire ». Rend null si aucun partenaire PAYANT sur cette
             plage. Le verdict ci-dessus reste 100% data ERDDAP, jamais influencé. */}
-        <PartnerCard beach={beach} lang={lang} track={track}/>
-        <div className="lc-detail-actions">
-          {onToggleFav&&<button type="button" className={"lc-detail-full lc-detail-fav"+(favorites.includes(beach.id)?" on":"")} aria-pressed={favorites.includes(beach.id)}
-            onClick={()=>{ if(track)try{track(favorites.includes(beach.id)?"sg_chasse_unfav":"sg_chasse_fav",{beach_id:beach.id})}catch(_){}; onToggleFav(beach.id) }}>
-            {favorites.includes(beach.id)?(<span><Svg html={SVG_FAV} />{_t({fr:"Suivie",en:"Saved",es:"Guardada"})}</span>):(<span><Svg html={SVG_FAV_DIM} />{_t({fr:"Suivre",en:"Save",es:"Seguir"})}</span>)}
-          </button>}
-          <button type="button" className="lc-detail-full" onClick={share}>
-            <Svg html={SVG_SHARE} />{shared?_t({fr:"Copié !",en:"Copied!",es:"¡Copiado!"}):_t({fr:"Partager",en:"Share",es:"Compartir"})}
-          </button>
-          <button type="button" className="lc-detail-full lc-detail-go" onClick={onFull}>
-            {_t({fr:"Fiche complète →",en:"Full sheet →",es:"Ficha completa →"})}
-          </button>
-        </div>
+        <PartnerCard beach={beach} lang={lang} track={track} />
 
         {planB.length>0 ? (
           <div className="lc-detail-rel lc-detail-planb">
@@ -906,6 +1025,27 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
             réservation 2-3 sem, muette, repliée. Jamais sur la preview/le verdict. */}
         {satelliteDecisionCurrent&&<SeasonRepere beach={beach} sargData={sargData} lang={lang} track={track}
           followed={favorites.includes(beach.id)} onFollow={onToggleFav}/>}
+      </div>
+      </div>
+      {/* Pied d'actions HORS de la zone scrollable : il ne recouvre plus le
+          contenu (CTA principal inclus) et reste toujours visible en bas. */}
+      <div className="lc-detail-actions">
+        {onToggleFav&&<button type="button" className={"lc-detail-full lc-detail-fav"+(favorites.includes(beach.id)?" on":"")} aria-pressed={favorites.includes(beach.id)}
+          onClick={()=>{ if(track)try{track(favorites.includes(beach.id)?"sg_chasse_unfav":"sg_chasse_fav",{beach_id:beach.id})}catch(_){}; onToggleFav(beach.id) }}>
+          {favorites.includes(beach.id)?(<span><Svg html={SVG_FAV} />{_t({fr:"Suivie",en:"Saved",es:"Guardada"})}</span>):(<span><Svg html={SVG_FAV_DIM} />{_t({fr:"Suivre",en:"Save",es:"Seguir"})}</span>)}
+        </button>}
+        <button type="button" className="lc-detail-full" onClick={share}>
+          <Svg html={SVG_SHARE} />{shared?_t({fr:"Copié !",en:"Copied!",es:"¡Copiado!"}):_t({fr:"Partager",en:"Share",es:"Compartir"})}
+        </button>
+        {/* « Fiche complète » ne se rend QUE si onFull est fourni (garde onFull&&,
+            miroir du CTA premium ci-dessus) : sans handler, onClick={onFull} avec
+            onFull undefined = clic silencieux, bouton mort sans erreur — l'audit
+            navigateur 2026-12-07 l'a observé en conditions réelles, cause runtime
+            non départageable en Playwright (le câblage des 2 chemins connus est
+            prouvé ; cette garde protège tout appelant futur). */}
+        {onFull&&<button type="button" className="lc-detail-full lc-detail-go" onClick={onFull}>
+          {_t({fr:"Fiche complète →",en:"Full sheet →",es:"Ficha completa →"})}
+        </button>}
       </div>
     </div>
   )
@@ -1141,17 +1281,20 @@ function SpaceSheet({favorites=[],beaches=[],isPremium,alertCount=0,lang,track,o
             <div className="lc-space-pro-sub">{_t(SPACE_I18N.proOnSub)}</div>
             {!captureMode&&(()=>{
               // Entrée de gestion AUDIENCE-AWARE (le moat = honnêteté ; loi anti-cul-de-sac).
-              //  · Abonné RÉCURRENT (legacy : sg_premium="1" sans pass_end) → entrée de
-              //    résiliation PERSISTANTE et correctement libellée (?manage=1 → portail/cancel
-              //    provider-aware). Conformité UE « bouton de résiliation », 100% self-serve.
-              //  · PASS one-time (sg_premium_pass_end) → RIEN à résilier : on affiche la date
-              //    d'expiration + la vérité « il expire seul », JAMAIS un portail qui renvoie
-              //    "no subscription" → cul-de-sac "écris-moi". Rollback : ?cancelinfo=0.
+              //  · Abonné RÉCURRENT (sg_premium="1" : droit permanent posé après
+              //    vérification serveur ; un pass_end résiduel/bonus ne retire PAS le
+              //    statut d'abonné) → entrée de résiliation PERSISTANTE et correctement
+              //    libellée (?manage=1 → portail/cancel provider-aware). Conformité UE
+              //    « bouton de résiliation », 100% self-serve.
+              //  · PASS one-time (sg_premium_pass_end sans abonnement) → RIEN à résilier :
+              //    date d'expiration + vérité « il expire seul », JAMAIS un portail qui
+              //    renvoie "no subscription" → cul-de-sac "écris-moi". Rollback : ?cancelinfo=0.
               let cancelOff=false,passEnd=0,recurring=false
               try{
                 cancelOff=/[?&]cancelinfo=0/.test(window.location.search)
-                passEnd=parseInt(localStorage.getItem("sg_premium_pass_end")||"0",10)||0
-                recurring=localStorage.getItem("sg_premium")==="1"&&!passEnd
+                const prem=derivePremiumStatus({premium:localStorage.getItem("sg_premium"),passEnd:localStorage.getItem("sg_premium_pass_end")})
+                passEnd=prem.passEnd
+                recurring=prem.recurring
               }catch(_){}
               if(cancelOff||recurring){
                 return <a className="lc-space-manage" href="/?manage=1"
@@ -2292,7 +2435,17 @@ export const CSS=`
 .lc-grid .lc-card{content-visibility:auto;contain-intrinsic-size:auto 240px}
 
 /* ---- DÉTAIL PLAGE « monde comic » (plein écran, même univers) ---- */
-.lc-detail{position:fixed;inset:0;z-index:1200;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+/* z-index 1430 : AU-DESSUS du bandeau hero HomeHeroV2 (.hh-root, z-index 1425)
+   et SOUS le lecteur d'article (1460), les toasts (1480) et les bandeaux /
+   consentement (1500+). DÉFAUT MESURÉ le 2026-12-13 (production + build local,
+   Playwright iPhone 12, viewport réel 390×664) : la fiche ouverte depuis un pin
+   restait SOUS le bandeau hero encore monté → le ✕ de la fiche (44×44 en haut
+   à droite) était intercepté par le ✕ du hero (elementFromPoint renvoyait
+   button.hh-close) et le haut de la fiche (verdict, nom, score) était masqué.
+   Un dialogue aria-modal doit être la surface du dessus. Le prédicat de rendu
+   du bandeau (Sargasses_PROD.jsx) ne teste pas l'état de cette fiche
+   (comicBeach) ; ce fichier est propriétaire du z-index. */
+.lc-detail{position:fixed;inset:0;z-index:1430;overflow:hidden;display:flex;flex-direction:column;
   font-family:"Bricolage Grotesque","Comic Neue",system-ui,sans-serif;color:var(--ink);
   background:
     radial-gradient(rgba(13,13,13,.12) 1.4px,transparent 1.5px) 0 0/10px 10px,
@@ -2302,6 +2455,11 @@ export const CSS=`
   animation:lc-detail-in .28s cubic-bezier(.22,1,.36,1) both}
 @keyframes lc-detail-in{0%{opacity:0;transform:scale(.88) rotate(-1.2deg)}55%{opacity:1}100%{opacity:1;transform:none}}
 .lc-reduce .lc-detail{animation:none}
+/* Zone scrollable unique de la fiche (le pied d'actions est hors d'elle). */
+.lc-detail-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+/* Le pied est un frère en bas de la colonne : jamais superposé au contenu. */
+.lc-detail > .lc-detail-actions{flex:none;position:static;z-index:auto;margin:0}
+.sg-v2-comic-detail .lc-detail > .lc-detail-actions{margin:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom))}
 /* iOS standalone : inset:0 s'arrête au layout viewport (~852) plus court que l'écran
    réel (896) → bande en bas (le dégradé orange de la fiche ne descend pas au bord).
    On étend la fiche à la hauteur mesurée --sg-vh. (Safari : inchangé, inset:0 correct.) */
@@ -2333,7 +2491,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-detail-body{max-width:520px;margin:0 auto;padding:16px 18px 60px}
 .lc-detail-name{font-family:"AntonLC",system-ui,sans-serif;font-size:30px;line-height:1;margin:6px 0 8px;color:var(--ink);
   text-shadow:2px 2px 0 #fff;letter-spacing:.3px}
-.lc-detail-head{display:inline-block;font-family:"AntonLC",system-ui,sans-serif;font-size:22px;color:#fff;
+.lc-detail-head{display:inline-block;font-family:"AntonLC",system-ui,sans-serif;font-size:22px;color:var(--ink);
   border:2.5px solid var(--ink);border-radius:9px;padding:5px 12px;box-shadow:3px 3px 0 var(--ink);transform:rotate(-1.5deg)}
 .lc-detail-head.s-ok{background:var(--grn)}.lc-detail-head.s-mod{background:var(--org)}.lc-detail-head.s-bad{background:var(--red)}
 .lc-detail-sub{font-size:13px;font-weight:700;margin:11px 0 14px;color:#0d2330}
@@ -2347,6 +2505,23 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
    collision d'affordance mesurée en dead-clicks). pointer-events:none pour tuer les
    dead-clicks sans changer le layout. */
 .lc-detail-fact{font-size:13px;font-weight:800;background:#f3f1f7;border:1.5px solid #c9c3d2;border-radius:20px;padding:6px 12px;pointer-events:none}
+/* Comparateur sous le score (SARG-GROWTH-AHA-20261210-01) : chips tappables,
+   cible 44 px (WCAG 2.5.8 AA en exige 24, AAA/ergonomie tactile 44), couleur de
+   statut jamais seule (point + libellé aria complet). */
+.lc-nearby-row{margin:-6px 0 16px}
+.lc-nr-cap{display:block;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;opacity:.6;margin-bottom:6px}
+.lc-nr-chips{display:flex;flex-wrap:wrap;gap:7px}
+.lc-nr-chip{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;gap:6px;
+  min-height:44px;padding:6px 11px;background:#fff;color:var(--ink);border:2px solid var(--ink);
+  border-radius:20px;box-shadow:2px 2px 0 var(--ink);font-family:inherit;font-size:11.5px;
+  font-weight:800;cursor:pointer;max-width:100%}
+.lc-nr-chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.lc-nr-dot{flex:none;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink)}
+.lc-nr-chip.s-ok .lc-nr-dot{background:var(--grn)}
+.lc-nr-chip.s-mod .lc-nr-dot{background:var(--org)}
+.lc-nr-chip.s-bad .lc-nr-dot{background:var(--red)}
+.lc-nr-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lc-nr-score{flex:none;font-family:"AntonLC",system-ui,sans-serif;font-size:13px;line-height:1}
 .lc-why{margin:0 0 16px}
 .lc-why .lc-season-body a{color:inherit;font-weight:800}
 .lc-why-btn{-webkit-appearance:none;appearance:none;box-sizing:border-box;display:flex;width:fit-content;align-items:center;
@@ -2391,21 +2566,26 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
   font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer}
 .lc-season-follow:disabled{opacity:.6;cursor:default}
 .lc-detail-fc-row{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;cursor:pointer}
+.lc-detail-fc-row[role="button"]:focus-visible{outline:2px solid var(--gold,#FFC72C);outline-offset:2px;border-radius:8px}
 .lc-fc-cell{border:2.5px solid var(--ink);border-radius:9px;padding:7px 2px;text-align:center;background:#fff;box-shadow:2px 2px 0 var(--ink);
   display:flex;flex-direction:column;align-items:center;gap:3px}
 .lc-fc-cell.now.s-ok{background:var(--grn)}.lc-fc-cell.now.s-mod{background:var(--org)}.lc-fc-cell.now.s-bad{background:var(--red)}
-.lc-fc-cell.now{color:#fff}
+.lc-fc-cell.now{color:var(--ink)}
 .lc-fc-cell.lock{background:repeating-linear-gradient(45deg,#eee 0 5px,#fff 5px 10px)}
 .lc-fc-day{font:800 9px/1 "Comic Neue",system-ui,sans-serif;text-transform:uppercase;opacity:.8}
 .lc-fc-dot{font-family:"AntonLC",system-ui,sans-serif;font-size:14px;line-height:1}
 .lc-fc-cell.lock .lc-fc-dot{font-size:11px;filter:grayscale(1);opacity:.7}
-/* PREMIUM estimé (persistance, confiance basse) : couleur du statut MAIS atténuée +
-   liseré pointillé → honnête « estimation, pas certitude », jamais un gris muet. */
-.lc-fc-cell.estimated{opacity:.82;border-style:dashed}
-.lc-fc-cell.estimated .lc-fc-dot{opacity:.85}
+/* PREMIUM estimé (persistance, confiance basse) : couleur du statut + liseré pointillé
+   → honnête « estimation, pas certitude », jamais un gris muet. L'atténuation passe
+   par le liseré, pas par l'opacité (mesuré 2026-12-11 : opacité .82 → contraste AA cassé). */
+.lc-fc-cell.estimated{opacity:1;border-style:dashed}
+.lc-fc-cell.estimated .lc-fc-dot{opacity:1}
 /* Jour PERSISTÉ (horizon) sur le chemin premium réel : même traitement « estimé »
    pointillé que .estimated → un report dégradé ne ressemble JAMAIS à une mesure ferme. */
-.lc-fc-cell.now.far{opacity:.82;border-style:dashed}
+.lc-fc-cell.now.far{opacity:1;border-style:dashed}
+/* Contraste AA du texte des cellules de statut (mesuré 2026-12-11 au pixel :
+   blanc sur vert 2.28:1, libellé du jour à 80 % 1.92:1) : encre plein pot. */
+.lc-fc-cell.now .lc-fc-day,.lc-fc-cell.now .lc-fc-dot{opacity:1}
 /* aperçu prévision réelle (item 09) — teinte du statut (la « forme », estompée) + cadenas + confiance.
    Frontière calquée sur ForecastChart : on laisse SENTIR la couleur du verdict, sans révéler le détail. */
 .lc-fc-cap{font:700 10px/1.3 "Comic Neue",system-ui,sans-serif;color:var(--ink);opacity:.7;margin:-3px 0 7px}
@@ -2413,10 +2593,12 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-fc-cell.teaser.s-ok{background:#dff6e8}
 .lc-fc-cell.teaser.s-mod{background:#ffeccd}
 .lc-fc-cell.teaser.s-bad{background:#f9d9d6}
-.lc-fc-cell.teaser.far{opacity:.62}
+.lc-fc-cell.teaser.far{opacity:1}
 .lc-fc-cell.teaser .lc-fc-dot{font-size:11px;opacity:.78}
 .lc-fc-conf{font:800 8px/1 "Comic Neue",system-ui,sans-serif;opacity:.72}
+.lc-fc-unc{font:800 9px/1 "Comic Neue",system-ui,sans-serif;color:#b5341a}
 .lc-fc-legend{font:700 9.5px/1.3 "Bricolage Grotesque",system-ui,sans-serif;color:var(--ink);opacity:.62;margin-top:7px;text-align:center}
+.lc-fc-uncertain{color:#b5341a;opacity:1;font-weight:800}
 .lc-fc-line{font:800 11px/1.3 "Comic Neue",system-ui,sans-serif;color:var(--ink);margin-top:9px;text-align:center;
   background:#fff;border:2.5px solid var(--ink);border-radius:9px;padding:8px 9px;box-shadow:2px 2px 0 var(--ink)}
 .lc-fc-line.ok{background:#dff6e8}
@@ -2507,7 +2689,10 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
   padding:13px 15px;color:#fff;font-weight:800;font-size:13.5px;box-shadow:2px 2px 0 var(--ink);forced-color-adjust:none}
 .lc-cap-done span{font-size:17px}
 /* RÉCOMPENSE niveau (célébration comic) */
-.lc-levelup{position:fixed;inset:0;z-index:1250;display:flex;align-items:center;justify-content:center;padding:24px;
+/* 1440 : garde l'invariant « célébration AU-DESSUS de la fiche » après le
+   passage de .lc-detail à 1430 (elle était 1250 > 1200), et la place aussi
+   au-dessus du bandeau hero (1425). Reste sous le lecteur (1460) et les toasts. */
+.lc-levelup{position:fixed;inset:0;z-index:1440;display:flex;align-items:center;justify-content:center;padding:24px;
   background:radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 0 0/9px 9px,rgba(13,11,20,.62);
   animation:lc-detail-in .3s cubic-bezier(.2,1.2,.3,1) both}
 .lc-levelup .lc-burst{position:absolute;width:min(112vw,460px);height:min(112vw,460px);opacity:.9}
@@ -2579,7 +2764,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-card.r-leg .lc-rar{background:#c47a12;color:#fff8e0}
 .lc-card.r-leg .lc-ty{background:radial-gradient(circle at 35% 30%,#fff,#ffe08a);box-shadow:0 0 8px rgba(246,183,60,.9)}
 .lc-pow{position:absolute;z-index:3;top:-9px;right:-5px;font-family:"AntonLC",system-ui,sans-serif;font-size:13px;transform:rotate(9deg)}
-.lc-pow b{display:inline-block;border:2.5px solid var(--ink);border-radius:6px;padding:1px 7px;color:#fff;text-shadow:1.5px 1.5px 0 var(--ink)}
+.lc-pow b{display:inline-block;border:2.5px solid var(--ink);border-radius:6px;padding:1px 7px;color:var(--ink)}
 .lc-pow.s-ok b{background:var(--grn)}.lc-pow.s-mod b{background:var(--org)}.lc-pow.s-bad b{background:var(--red)}
 .lc-bd{display:block;padding:6px 8px 8px}
 .lc-atk{display:flex;gap:6px;align-items:baseline;padding:3px 0}
@@ -2595,7 +2780,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
   font-size:13px;background:var(--epc);color:#fff;border:2.5px solid var(--ink);border-radius:20px;padding:3px 12px;
   text-shadow:1.5px 1.5px 0 var(--ink);box-shadow:2px 2px 0 var(--ink)}
 .lc-lock .lc-cta{margin-top:12px}
-.lc-maplink{display:inline-block;margin-top:16px;font-weight:800;font-size:13px;color:#fff;background:none;border:none;
+.lc-maplink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;margin-top:2px;font-weight:800;font-size:13px;color:#fff;background:none;border:none;
   text-decoration:underline;text-shadow:1px 1px 0 rgba(13,11,20,.5);cursor:pointer}
 .lc-veil .lc-iris{transition:fill .6s ease}
 .lc-veil .lc-lid{transform-box:fill-box;transform-origin:top;transform:scaleY(0);animation:lc-blink 5.4s steps(1,end) infinite}

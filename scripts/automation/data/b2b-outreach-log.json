@@ -575,8 +575,52 @@
     "bavaroprincess.com": {
       "date": "2026-12-02T07:46:20.879Z",
       "status": "no-email"
+    },
+    "serenade-punta-cana.com": {
+      "date": "2026-12-08T21:56:55.421Z",
+      "status": "no-email"
+    },
+    "fontainebleau.com": {
+      "date": "2026-12-08T21:56:55.646Z",
+      "status": "no-email"
+    },
+    "eden-roc-miami.com": {
+      "date": "2026-12-08T21:56:55.666Z",
+      "status": "no-email"
+    },
+    "thesetaihotels.com": {
+      "date": "2026-12-08T21:56:59.174Z",
+      "status": "no-email"
+    },
+    "loewshotels.com": {
+      "date": "2026-12-08T21:57:09.425Z",
+      "emailHash": "a7974b719dfb4e0b22c91844836553ed",
+      "emailDomain": "loewshotels.com",
+      "island": "florida",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "1hotels.com": {
+      "date": "2026-12-08T21:57:14.226Z",
+      "emailHash": "ce41d3bc53f8a13d8fbd3772259b48e8",
+      "emailDomain": "1hotels.com",
+      "island": "florida",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "fourseasons.com": {
+      "date": "2026-12-08T21:57:14.381Z",
+      "status": "no-email"
+    },
+    "thebetsyhotel.com": {
+      "date": "2026-12-08T21:57:18.367Z",
+      "emailHash": "0730ff761f548d0b025814d20e870e88",
+      "emailDomain": "thebetsyhotel.com",
+      "island": "florida",
+      "status": "failed",
+      "error": "Invalid login: 535 Incorrect authentication data"
     }
   },
-  "lastRun": "2026-12-02T07:46:20.879Z",
+  "lastRun": "2026-12-08T21:57:18.368Z",
   "totalSent": 11
 }

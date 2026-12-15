@@ -120,7 +120,7 @@ function loadCadence(p) {
 }
 // La relance n°(n+1) est due quand on a dépassé 1er_contact + offset[n]. Renvoie false
 // quand la séquence est terminée (n ≥ 3) ou pas encore l'heure → pas de double-envoi
-// intra-journée (le script tourne 4×/j).
+// intra-journée (le script tourne plusieurs fois par jour).
 function cadenceDue(entry, nowMs) {
   const n = entry ? (entry.n || 0) : 0
   const limit = ONCE ? 1 : CADENCE_OFFSETS_H.length
@@ -140,15 +140,15 @@ function copy(region, kind) {
   const price = region.currency === 'USD' ? '$16.99' : '14,99 €'
   const SHARED = {
     fr: { f1t: 'Carte des plages en direct', f1d: `Vérifie n’importe quelle plage de ${name} en 5 secondes.`,
-          f2t: 'Vraies données satellite', f2d: 'Imagerie satellite actualisée 4 fois par jour.',
+          f2t: 'Vraies données satellite', f2d: 'Imagerie satellite actualisée à chaque observation.',
           f3t: 'Prévision à 7 jours', f3d: 'Planifie tes journées autour des plages propres.',
           unsub: 'Se désabonner' },
     es: { f1t: 'Mapa de playas en vivo', f1d: `Revisa cualquier playa de ${name} en 5 segundos.`,
-          f2t: 'Datos satelitales reales', f2d: 'Imágenes de satélite actualizadas 4 veces al día.',
+          f2t: 'Datos satelitales reales', f2d: 'Imágenes de satélite actualizadas con cada nueva observación.',
           f3t: 'Pronóstico de 7 días', f3d: 'Planifica tus días alrededor de las playas limpias.',
           unsub: 'Darse de baja' },
     en: { f1t: 'Live beach map', f1d: `Check any ${name} beach in 5 seconds.`,
-          f2t: 'Real satellite data', f2d: 'Satellite imagery refreshed 4 times a day.',
+          f2t: 'Real satellite data', f2d: 'Satellite imagery refreshed with each new observation.',
           f3t: '7-day forecast', f3d: 'Plan your days around the clear beaches.',
           unsub: 'Unsubscribe' },
   }

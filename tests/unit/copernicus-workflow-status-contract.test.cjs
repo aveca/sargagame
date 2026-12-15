@@ -33,7 +33,7 @@ assert.ok(daily.includes("needs.fetch-data.outputs.publication_status == 'FRESH_
 // du jour à 15:55Z (probe 2026-12-07, les deux datasets) ; sans 21:05Z, la
 // donnée du jour attend le run de 00:20 (âge servi jusqu'à ~1800 min).
 assert.ok(refresh.includes("- cron: '5 21 * * *'"), 'data-refresh: captage du soir 21:05Z manquant (lag AOML prouvé)');
-assert.ok(refresh.includes('Prochain run (5x/j)'), 'data-refresh: alerte alignée sur 5 runs/jour');
+assert.ok(refresh.includes('Prochain run (6x/j)'), 'data-refresh: alerte alignée sur 6 runs/jour (4 fetch + captage nocturne 01:05 + captage du soir 21:05)');
 
 const yamlCheck = spawnSync('ruby', [
   '-e',

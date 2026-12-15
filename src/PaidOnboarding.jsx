@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react"
+import React, { useEffect, useState, useMemo } from "react"
 
 /**
  * PaidOnboarding — accueil GUIDÉ des nouveaux clients PAYANTS (bras A/B `pw_onboard`).
@@ -18,11 +18,56 @@ import React, { useState, useMemo } from "react"
  *         onDone(), island, userPos.
  * Additif/réversible : control = toast 5s existant (intact). Lazy + Suspense côté monolithe.
  */
+
+// Étape « alertes » isolée (export nommé) pour être verrouillable au RENDU réel
+// (esbuild + react-dom/server), comme welcome-notif-truth : la permission RÉELLE du
+// navigateur pilote badge/message/bouton, jamais le tap. Un refus n'affiche jamais
+// « activé » et garde une sortie ; une demande non aboutie garde « Réessayer ».
+export function AlertsStep({ lang = "fr", perm = "default", asked = false, onEnable, onContinue }) {
+  const t = (fr, en, es) => (lang === "en" ? en : lang === "es" ? es : fr)
+  const INK = "#0d0b14", YEL = "#FFC72C", SUB = "#4a4636"
+  const btn = { width: "100%", maxWidth: 460, padding: "16px 20px", border: `3px solid ${INK}`, borderRadius: 16, cursor: "pointer", font: "800 16px/1 inherit", color: INK, background: YEL, boxShadow: `4px 4px 0 ${INK}` }
+  const ghost = { background: "none", border: "none", color: SUB, font: "700 13px/1 inherit", cursor: "pointer", padding: "12px", marginTop: 10 }
+  const granted = perm === "granted"
+  return (
+    <>
+      {granted && (
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 6, font: "800 12px/1 inherit", color: "#0a7d33", marginBottom: 12 }}>
+          <span aria-hidden="true">✓</span>{t("alertes activées", "alerts on", "alertas activadas")}
+        </div>
+      )}
+      {granted
+        ? <button onClick={() => onContinue && onContinue()} style={btn}>{t("Continuer", "Continue", "Continuar")}</button>
+        : perm === "denied"
+          ? <>
+              <p style={{ font: "600 14px/1.45 inherit", color: INK, margin: "0 0 4px" }}>{t("Notifications bloquées. Réactive-les dans les réglages de ton téléphone/navigateur, puis reviens ici.", "Notifications blocked. Re-enable them in your phone/browser settings, then come back here.", "Notificaciones bloqueadas. Reactívalas en los ajustes de tu teléfono/navegador y vuelve aquí.")}</p>
+              <button onClick={() => onContinue && onContinue()} style={ghost}>{t("Plus tard", "Later", "Más tarde")}</button>
+            </>
+          : <>
+              <button onClick={() => onEnable && onEnable()} style={btn}>{asked ? t("Réessayer", "Try again", "Reintentar") : t("Activer les alertes", "Enable alerts", "Activar alertas")}</button>
+              <button onClick={() => onContinue && onContinue()} style={ghost}>{t("Plus tard", "Later", "Más tarde")}</button>
+            </>}
+    </>
+  )
+}
+
 export default function PaidOnboarding({ lang = "fr", allBeaches = [], favorites = [], onToggleFav, onEnableNotif, onDone, island, userPos, track }) {
   const t = (fr, en, es) => (lang === "en" ? en : lang === "es" ? es : fr)
   const tk = (n, p) => { try { track && track(n, p) } catch (e) {} }
   const [step, setStep] = useState(0)
   const [notifAsked, setNotifAsked] = useState(false)
+  // Permission RÉELLE, jamais l'intention (même vérité que WelcomePoste, #1729) : un tap
+  // sur « Activer » ne prouve rien, le prompt natif est asynchrone et peut être refusé.
+  // Re-lecture après la demande, au focus et au retour de visibilité.
+  const readPerm = () => { try { return (typeof Notification !== "undefined") ? (Notification.permission || "default") : "unsupported" } catch (_) { return "unsupported" } }
+  const [perm, setPerm] = useState(readPerm)
+  useEffect(() => {
+    const sync = () => setPerm(readPerm())
+    let iv = 0
+    try { iv = setInterval(sync, 1200) } catch (_) {}
+    try { window.addEventListener("focus", sync); document.addEventListener("visibilitychange", sync) } catch (_) {}
+    return () => { try { clearInterval(iv); window.removeEventListener("focus", sync); document.removeEventListener("visibilitychange", sync) } catch (_) {} }
+  }, [])
   const reduce = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
   // Page « on publie nos erreurs » (le moat honnêteté), localisée. Ouverte en nouvel
   // onglet à l'étape PREUVE — placée AVANT la demande de notif (preuve avant permission).
@@ -64,6 +109,7 @@ export default function PaidOnboarding({ lang = "fr", allBeaches = [], favorites
 
   const done = (src) => { tk("sg_onboard_done", { step, src, favs: favorites.length }); onDone && onDone() }
   const next = () => { tk("sg_onboard_step", { to: step + 1 }); setStep(s => s + 1) }
+  const askAlerts = () => { setNotifAsked(true); try { onEnableNotif && onEnableNotif() } catch (e) {}; setTimeout(() => setPerm(readPerm()), 1600) }
 
   return (
     <div role="dialog" aria-modal="true" aria-label={t("Bienvenue Premium", "Premium welcome", "Bienvenida Premium")} style={wrap}>
@@ -125,10 +171,7 @@ export default function PaidOnboarding({ lang = "fr", allBeaches = [], favorites
           <>
             <h1 style={h1}>{t("Le matin où ça bascule, tu le sauras", "The morning it turns, you'll know", "La mañana en que cambie, lo sabrás")}</h1>
             <p style={sub}>{t("Le Veilleur veille la mer pendant que tu dors, jamais toi. Une alerte seulement le matin où ta plage bascule — pour décider avant de charger la voiture. Pas de spam : la mer parle, pas nous. Et en saison calme, les sargasses sont rares : on ne te préviendra pas pour rien.", "Le Veilleur watches the sea while you sleep — never you. One alert, only the morning your beach turns — so you decide before loading the car. No spam: the sea talks, not us. And in the calm season sargassum is rare: we won't ping you for nothing.", "Le Veilleur vigila el mar mientras duermes, nunca a ti. Una alerta solo la mañana en que tu playa cambie — para decidir antes de cargar el coche. Sin spam: habla el mar, no nosotros. Y en temporada tranquila el sargazo es raro: no te avisaremos por nada.")}</p>
-            <button onClick={() => { setNotifAsked(true); try { onEnableNotif && onEnableNotif() } catch (e) {}; next() }} style={btnGold}>
-              {t("Activer les alertes", "Enable alerts", "Activar alertas")}
-            </button>
-            <button onClick={next} style={btnGhost}>{t("Plus tard", "Later", "Más tarde")}</button>
+            <AlertsStep lang={lang} perm={perm} asked={notifAsked} onEnable={askAlerts} onContinue={next} />
           </>
         )}
 

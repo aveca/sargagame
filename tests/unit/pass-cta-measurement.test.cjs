@@ -89,9 +89,10 @@ assert.ok(!/track\("sg_pass_cta",\{pass:item\./.test(modal),
     '(doublon : 2 lignes par clic, taux modal→CTA gonfle ×2)')
 assert.ok(!/track\("sg_pass_cta",\{[^}]*item\.(pass|cents|baseCents)/.test(modal),
   'aucune emission sg_pass_cta de PremiumModal ne doit lire le payload PassOffer (item.*)')
-assert.strictEqual((modal.match(/source=\{source\|\|"unknown"\}/g) || []).length, 2,
-  'les deux points de montage de PassStorefront doivent passer source, sinon la ' +
-    'segmentation modale par source dans ?action=funnel perd le CTA')
+assert.strictEqual((modal.match(/source=\{source\|\|"unknown"\}/g) || []).length, 1,
+  'le point de montage unique de PassStorefront doit passer source, sinon la ' +
+    'segmentation modale par source dans ?action=funnel perd le CTA ' +
+    '(2026-12-08 : le 2e montage — rendu classique mort jamais affiché — est supprimé)')
 assert.ok(/copy_variant:\s*copyVariant/.test(modal),
   'l emission sg_pass_cta de PassStorefront doit porter copy_variant (variante A/B)')
 assert.ok(/segment:\s*seg/.test(modal),

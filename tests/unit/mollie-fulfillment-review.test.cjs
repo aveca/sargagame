@@ -326,11 +326,11 @@ const sign = (body) => crypto.createHmac('sha256', WEBHOOK_SECRET).update(body).
         );
         const body = await response.json();
         assert.equal(response.status, 200, c.pass + ' doit rester creatible');
-        assert.equal(state.createCalls.length, 0, c.pass + ' ne crée plus de paiement Mollie');
-        assert.equal(body.provider, 'stripe_link');
+        assert.equal(state.createCalls.length, 1, c.pass + ' crée UN paiement Mollie');
+        assert.equal(body.provider, 'mollie');
         assert.equal(body.amount.value, (c.cents / 100).toFixed(2));
         assert.equal(body.pass, c.pass);
-        assert.ok(String(body.checkoutUrl).startsWith('https://buy.stripe.com/'));
+        assert.ok(String(body.checkoutUrl).startsWith('https://mollie.test/'));
       }
     });
 

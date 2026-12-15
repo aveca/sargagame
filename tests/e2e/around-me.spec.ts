@@ -15,7 +15,11 @@ const BASE_URL =
 // la fonctionnalité n'était donc jamais activée et les 10 tests échouaient
 // systématiquement (avant : « Could not connect to server », puis :
 // « around-me-controller not found »).
-const WORLD_FLAG = "?world_around_me=1"
+// homeherov2=0 : le bandeau hero (z1425) recouvre le panneau AroundMe (z1021)
+// sur main — on le désactive par son paramètre officiel plutôt que de chasser
+// son bouton fermer en DOM (clics/attentes fragiles mesurés 2026-12-07).
+// La fonctionnalité testée (panneau + géoloc) est inchangée par ce paramètre.
+const WORLD_FLAG = "?world_around_me=1&homeherov2=0"
 const WORLD_FLAG_OFF = "?world_around_me=0"
 
 test.describe("Around Me Intelligence (flag gated)", () => {
@@ -47,20 +51,25 @@ test.describe("Around Me Intelligence (flag gated)", () => {
     await expect(locateBtn).toBeVisible()
 
     await context.grantPermissions(["geolocation"])
-    await page.route("**/api/**", route => route.continue())
 
-    let geolocationRequested = false
+    // Compteur côté PAGE (window) : l'ancien harnais posait une variable Node
+    // dans page.evaluate — le wrapper écrivait dans le contexte page, le test
+    // lisait toujours false côté Node. On expose le compteur sur window et on
+    // le relit depuis la page après le clic.
     await page.evaluate(() => {
-      const original = navigator.geolocation.getCurrentPosition
-      navigator.geolocation.getCurrentPosition = (...args) => {
-        geolocationRequested = true
-        original.apply(navigator.geolocation, [{ coords: { latitude: 14.6, longitude: -61.0 } }, args[1], args[2]])
+      const w = window as unknown as { __geoReq?: number }
+      w.__geoReq = 0
+      const original = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation)
+      navigator.geolocation.getCurrentPosition = (...args: Parameters<Geolocation["getCurrentPosition"]>) => {
+        w.__geoReq = (w.__geoReq || 0) + 1
+        return (original as (...a: unknown[]) => void)(...args)
       }
     })
 
     await locateBtn.click()
     await page.waitForTimeout(500)
-    expect(geolocationRequested).toBe(true)
+    const requested = await page.evaluate(() => (window as unknown as { __geoReq?: number }).__geoReq || 0)
+    expect(requested).toBeGreaterThan(0)
   })
 
   test("permission accepted -> sorts by distance (Martinique center)", async ({ page, context }) => {
@@ -83,7 +92,7 @@ test.describe("Around Me Intelligence (flag gated)", () => {
     expect(firstBeach).toBeTruthy()
   })
 
-  test("permission denied -> falls back to region bbox center", async ({ page, context }) => {
+  test("permission denied -> localized honest error, no invented position", async ({ page, context }) => {
     await context.clearPermissions()
 
     await page.evaluate(() => {
@@ -96,8 +105,13 @@ test.describe("Around Me Intelligence (flag gated)", () => {
     await locateBtn.click()
     await page.waitForTimeout(800)
 
-    const fallbackText = page.locator("text=hors zone de couverture")
-    await expect(fallbackText).toBeVisible({ timeout: 5000 })
+    // Refus = refus : l'app affiche le message localisé par raison (FR par
+    // défaut sur MQ) et ne fabrique AUCUNE position de repli — ni centre de
+    // région, ni faux "Localisé". L'ancien libellé "hors zone de couverture"
+    // ne concerne que les positions réelles hors bbox (test Paris ci-dessous).
+    const deniedText = page.locator("text=Localisation refusée")
+    await expect(deniedText).toBeVisible({ timeout: 5000 })
+    await expect(page.locator('[data-testid^="around-me-beach-"]')).toHaveCount(0)
   })
 
   test("Paris coordinates -> honest empty state (outside coverage)", async ({ page, context }) => {

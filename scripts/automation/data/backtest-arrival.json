@@ -1,0 +1,68 @@
+{
+  "computed": "2026-12-14T22:12:03.962Z",
+  "horizonDays": 6,
+  "matchToleranceDays": 1,
+  "rows": 25,
+  "overall": {
+    "episodes": 25,
+    "hit": 1,
+    "falsePositive": 23,
+    "falseNegative": 1,
+    "timingMiss": 0,
+    "unverified": 0,
+    "precisionPct": 4,
+    "recallPct": 50,
+    "maeDays": 0
+  },
+  "byRegion": {
+    "mq": {
+      "episodes": 17,
+      "hit": 1,
+      "falsePositive": 15,
+      "falseNegative": 1,
+      "timingMiss": 0,
+      "unverified": 0,
+      "precisionPct": 6,
+      "recallPct": 50,
+      "maeDays": 0
+    },
+    "gp": {
+      "episodes": 8,
+      "hit": 0,
+      "falsePositive": 8,
+      "falseNegative": 0,
+      "timingMiss": 0,
+      "unverified": 0,
+      "precisionPct": 0,
+      "recallPct": null,
+      "maeDays": null
+    }
+  },
+  "byConfidenceBand": {
+    "0-39": {
+      "episodes": 24,
+      "hit": 1,
+      "falsePositive": 23,
+      "falseNegative": 0,
+      "timingMiss": 0,
+      "unverified": 0,
+      "precisionPct": 4,
+      "recallPct": 100,
+      "maeDays": 0
+    }
+  },
+  "enriched": {
+    "snapshotDays": 0,
+    "rows": 0,
+    "actualArrivalEpisodes": 0,
+    "byWindSpeed": null,
+    "byBanksMass": null,
+    "minEpisodesForSignal": 30,
+    "estimatedDaysForSignal": null,
+    "verdict": "INCONCLUSIF",
+    "observedDays": 65,
+    "actualEpisodesAllPeriod": 1,
+    "daysPerEpisode": 65,
+    "estimatedDaysAtObservedRate": 1950
+  }
+}

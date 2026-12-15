@@ -47,6 +47,12 @@
   --sg-teal-l: #1EC8B0;
   --sg-teal-bg: rgba(0,158,142,.08);
 
+  /* ───── TEXT-ON-LIGHT INK (AA ≥ 4,5:1 on cream/white) ─────
+     Variantes assombries des accents, réservées au TEXTE sur fond clair.
+     Les accents ci-dessus restent pour les fonds, icônes et grands titres. */
+  --sg-teal-on-light: #007A6E;    /* 4,80:1 min on #FFFFFF, 5,10:1 on cream */
+  --sg-gold-on-light: #8F6500;    /* 4,78:1 min on #FFFFFF */
+
   /* ───── DEEP MARINE — paywall modal + dark moments ───── */
   --sg-night: #0D1E1C;       /* deep ocean floor */
   --sg-night-2: #0A1714;     /* even deeper — gradient endpoint */

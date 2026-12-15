@@ -1,406 +1,3 @@
-## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · Confiance shore : la branche manquante coinçait les nouvelles régions au plancher 5 (PR #1664, empilée sur #1660) + revue #1663 postée
-
-### Travail effectué
-- **Résumé 1 ligne** : `confidence` prod uniforme par région (60 MQ/GP, **5** FL/PC/CUN/TUL malgré des scores 75-96) — cause : méthode `shore-*` non reconnue par `satelliteConfidence` (base 8 − pénalité d'âge → clamp 5) ; branche shore ajoutée (famille combined), preuve bout-en-bout par fetch réel en sandbox (60 partout après recalcul).
-- **Détails** :
-  - Sondes prod : champ `confidence` constant par région (MQ/GP=60, nouvelles=5) ; modèle lu dans `scripts/lib/confidence.cjs` (combined 90/82/72, nearby 80/72/62, offshore-only 55/48/40, défaut 8, pénalité −2/h>6h plafonnée −30, clamp [5,95]) et `extractBeachAfai` (method `shore-…` nouvelles régions l.554, `nearLikePts = shore+nearby` l.575 — l'appelant comptait déjà shore comme nearby, seul le scoring l'ignorait).
-  - Correctif : branche `shore` = famille combined (≥10→90, ≥5→82, sinon 72) avant `nearby` ; commentaire de frontière aligné. Aucun seuil SLA touché.
-  - Preuve bout-en-bout : fetch pipeline complet en sandbox (`SARG_OUT_DIR` temporaire, ERDDAP live, S2 off) → confiances recalculées = 60 sur les 6 régions (90 − pénalité plafonnée sur l'obs du 06/12 12:00Z), exactement comme MQ/GP. Le JSON committé ne changera qu'au prochain run planifié post-merge.
-  - Revue PR #1663 (autopilot safety) : diff lue intégralement (safety-guard/gitops/orchestrator/config), suite exécutée en worktree propre (`safety-guard.test.cjs` + 7 tests autopilot = exit 0), CI de la PR verte sur son head — verdict posté en commentaire : direction plus stricte (patterns directs élargis, `PremiumModal.jsx` ajouté au denylist, cert relue sur worktree exact, vérif prod 6/6), exemption « workflow canonique » bornée et couverte par `explicitDirectAction` ; **réserve** : tension de politique entre auto-merge whitelisté `src/**` (AGENTS.md §5) et règle CLAUDE.md « pas de merge sans autorisation » — décision fondatrice, aucun merge de ma part. Commentaire : PR #1663 #issuecomment-7492189927.
-
-### Fichiers modifiés
-- `scripts/lib/confidence.cjs` — branche `shore` dans `satelliteConfidence`
-- `tests/unit/satellite-confidence.test.cjs` (NOUVEAU) — table des branches + régression shore (mutation testée)
-
-### Tests réalisés
-- [x] node tests/unit/satellite-confidence.test.cjs → PASS 10 assertions (mutation branche neutralisée → échec attendu, restauré → vert)
-- [x] Fetch pipeline réel sandbox (`SARG_OUT_DIR` TEMP) → confiances recalculées 60/60/60/60/60/60 (avant : 60/60/5/5/5/5 en prod)
-- [x] node scripts/run-tests.cjs → 243/243 OK
-- [x] git diff --check → exit 0
-- [x] Revue #1663 : diff intégral lu + safety-guard.test + 7 tests autopilot-unit en worktree propre → tous exit 0 ; CI de la PR verte relue (checks pass sur son head)
-
-### Problèmes restants
-- [ ] Lecture `by_source_modal` réelle après merge (fenêtre 28 j) : choisir LA surface d'ouverture à corriger — sévérité haute (conversion)
-- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
-- [ ] O6-suite (BLOQUÉ verrou #1643) : shells MQ/GP /en|es/ sans h1/liens
-- [ ] Marge budget gzip MQ mince (215019/215040 o)
-- [ ] Tension de politique merge à trancher : AGENTS.md (auto-merge certifié) vs CLAUDE.md (autorisation explicite) — décision fondatrice
-
-### Prochaine action recommandée
-1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654/#1655/#1656/#1657/#1658/#1659/#1660/#1664 + #1645/#1663 (HUMAN_GATE) — Rôle : fondateur
-2. Après merge + 1 run funnel : lire `by_source_modal`, choisir LA surface d'ouverture à corriger (une seule) — Rôle : coding/growth
-3. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
-
-### Branche / PR
-- Branche : `agent/coding/SARG-8H-CONFIDENCE-SHORE-20261207`
-- PR : #1664 (base `agent/coding/SARG-8H-TOPBAR-SEARCH-20261207`)
-- Commit code : `8b6c9d6e7d96c0ff8b60eff105c8134690b4d2ef`
-
----
-
-## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · Topbar mobile : recherche carte restaurée (pill fraîcheur plafonnée 170px ≤430px) (PR #1660, empilée sur #1659)
-
-### Travail effectué
-- **Résumé 1 ligne** : à 320px l'input de recherche carte mesurait 0px (40px à 390) — la pill fraîcheur 259px en `flex-shrink:0` monopolisait la rangée ; plafond 170px + label ellipsis ≤430px (âge masqué ≤360px, répété dans la jauge) → recherche 59/99/129/169px à 320/360/390/430.
-- **Détails** :
-  - Diagnostic en deux temps : styles calculés corrects (`flex-shrink:1` appliqué après première passe CSS) mais **aucun effet** — sans plafond, la somme des bases tient dans le conteneur (259+16 < 288 à 320), le flex n'a aucune raison de céder de la place à la recherche en `flex-basis:0`. Le plafond explicite est le mécanisme, pas le shrink seul.
-  - Correctif : classes `sg-freshpill`/`sg-freshlbl`/`sg-freshage` (hooks JSX) + media ≤430px (plafond 170 + label ellipsis, pastille/âge fixes) et ≤360px (âge masqué — répété dans la carte jauge). Desktop >430px inchangé. Choix 170px arbitré à la capture (150px → label « S… » illisible ; 170px → « SATELLITE EN RETA… »).
-  - Bug propre évité cette fois : marge budget MQ à 21 o après hooks (+46c JS) — vérifiée par build à chaque étape.
-
-### Fichiers modifiés
-- `src/WorldMapView.jsx` — classes `sg-freshpill`/`sg-freshlbl`/`sg-freshage` sur la pill fraîcheur
-- `src/app-runtime.css` — media ≤430px (plafond+ellipsis) et ≤360px (âge masqué)
-- `tests/unit/touch-targets-hit-slop.test.cjs` — §4 topbar (mutation testée)
-
-### Tests réalisés
-- [x] Navigateur (preview MQ rebuild) avant/après : input recherche 0/10/40/80px → 59/99/129/169px à 320/360/390/430 ; captures topbar-320 (avant/après : placeholder « Chercher… » lisible, label tronqué proprement)
-- [x] Mutation §4 : pill de nouveau rigide (sans plafond) → échec attendu ; restauré → vert
-- [x] node scripts/run-tests.cjs → 242/242 OK
-- [x] builds ×3 exit 0 — budgets MQ 215019/215040 o (marge 21 o) / FL / TUL verts
-- [x] ux-smoke.mjs → 4 tokens OK
-- [x] git diff --check → exit 0
-
-### Problèmes restants
-- [ ] Lecture de `by_source_modal` réelle après merge (fenêtre 28 j) : choisir LA surface d'ouverture à corriger — sévérité haute (conversion)
-- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
-- [ ] O6-suite (BLOQUÉ verrou #1643) : shells MQ/GP /en|es/ sans h1/liens
-- [ ] Marge budget gzip MQ mince (21 o) : tout ajout eager doit être compensé
-
-### Prochaine action recommandée
-1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654/#1655/#1656/#1657/#1658/#1659/#1660 + #1645 (HUMAN_GATE) — Rôle : fondateur
-2. Après merge + 1 run funnel : lire `by_source_modal`, choisir LA surface d'ouverture à corriger (une seule) — Rôle : coding/growth
-3. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
-
-### Branche / PR
-- Branche : `agent/coding/SARG-8H-TOPBAR-SEARCH-20261207`
-- PR : #1660 (base `agent/coding/SARG-8H-MODAL-SOURCE-20261207`)
-- Commit code : `7700f9756eaa882a13d44e665bf2eace37af9fc5`
-
----
-
-## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · Qualification modale : ventilation par source dans funnel-from-supabase (PR #1659, empilée sur #1658)
-
-### Travail effectué
-- **Résumé 1 ligne** : le dénominateur `premium_modal_open` (~1900/j) mélange exposition auto et intention — l'app émettait déjà `source` aux deux sites mais l'agrégateur la jetait ; `by_source_modal {opens, cta, modal_to_cta}` ajouté (production uniquement), zéro octet eager.
-- **Détails** :
-  - Constat code : `track("sg_premium_modal_open",{source:s})` (openPremium) + `{source:"gate_cb"}` → Supabase `analytics_events.params` via `logAnalyticsEvent` ; `parseEventParams` préserve `source` (merge `{...embedded, ...source}`).
-  - Correctif automation seule : accumulation dans la boucle production de `computeFunnel` pour `premium_modal_open`/`premium_modal_cta`/`pass_cta` (source absente → `"(none)"`), exposition `by_source_modal` + lignes stdout par source dans `main()`. Aucun changement app/UI/prix/paiement.
-  - Preuve navigateur : modale ouverte via CTA gauge ET deep-link `?paywall=1` (deux chemins openPremium distincts), 0 erreur JS — émission distante no-op en local non configuré (preuve payload par tests + sites épinglés).
-
-### Fichiers modifiés
-- `scripts/automation/funnel-from-supabase.cjs` — ventilation `by_source_modal` (production only) + log par source
-- `tests/unit/funnel-from-supabase.test.cjs` — lignes sources synthétiques (gauge_card/forecast_lock/localhost exclu/(none)) + contrat d'émission app aux deux sites (mutation testée)
-
-### Tests réalisés
-- [x] node tests/unit/funnel-from-supabase.test.cjs → PASS (ventilation : gauge_card 2 ouvertures/1 clic/50%, forecast_lock 1/0/0%, localhost exclu, (none) historique ; émission {source} épinglée ×2 sites)
-- [x] Mutation source forcée "(none)" → échec attendu ; restauré → vert
-- [x] node --check scripts/automation/funnel-from-supabase.cjs → 0
-- [x] node scripts/run-tests.cjs → 242/242 OK
-- [x] Navigateur (preview MQ dist pile) : ouvertures modale via gauge + ?paywall=1 OK, 0 erreur JS
-- [x] git diff --check → exit 0
-- [ ] Agrégation réelle : nécessite SUPABASE_SERVICE_KEY (secret CI) — le snapshot `by_source_modal` se remplira au prochain run planifié post-merge
-
-### Problèmes restants
-- [ ] Lecture de la ventilation réelle après merge (fenêtre 28 j glissante) : identifier LA surface qui ouvre sans convertir → prochain correctif conversion ciblé (une seule surface)
-- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
-- [ ] O6-suite (BLOQUÉ verrou #1643) : shells MQ/GP /en|es/ sans h1/liens
-- [ ] Marge budget gzip MQ mince (215001/215040 o)
-
-### Prochaine action recommandée
-1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654/#1655/#1656/#1657/#1658/#1659 + #1645 (HUMAN_GATE) — Rôle : fondateur
-2. Après merge + 1 run funnel : lire `by_source_modal`, choisir LA surface d'ouverture à corriger (une seule) — Rôle : coding/growth
-3. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
-
-### Branche / PR
-- Branche : `agent/coding/SARG-8H-MODAL-SOURCE-20261207`
-- PR : #1659 (base `agent/coding/SARG-8H-MAPTIP-POSITION-20261207`)
-- Commit code : `9ae1803b34b2f5d7392eff856702edad0a5035c3`
-
----
-
-## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O3 (hit-slop) : liens de nav 14-21px portés à ≥24px WCAG 2.5.8 sans déplacement (PR #1652, empilée sur #1651)
-
-### Travail effectué
-- **Résumé 1 ligne** : hit-slop (padding-block compensé par marges négatives) sur les trois surfaces de navigation mesurées sous le plancher AA 24px — footer fiabilité 21→25px (legal 20→24), hero 14→24px, nav article SSR 19→25px — layout inchangé prouvé aux positions Y, exemptions inline préservées.
-- **Détails** :
-  - Mesures AVANT (preview local MQ, 320/390) : `.foot-nav a` h=21, `.foot-nav.legal a` h=20, `.hh-foot a` h=14, `.sg-sr-art nav a` h=19 (routes /conditions/ et /plages/ uniquement — /faq/, /previsions/, /alertes/, /methode-carte/, /carte-sargasses/ n'ont pas de `<nav>` dans l'article remonté).
-  - Correctif : `reliability-page.cjs` (+2/-2px sur `.foot-nav a`, couvre legal), `HomeHeroV2.jsx` (+5/-5px sur `.hh-foot a`), `sg-a11y-boost.css` §5 (+3/-3px sur `.sg-sr-art nav a`). Aucune règle sur `.foot-co a` ni `.sg-sr-art a` hors nav (exemption inline WCAG) — gardes dans le test.
-  - Mesures APRÈS : 25/24/24/25px aux deux largeurs ; ΔY = exactement le padding (boîtes de marge inchangées, zéro déplacement de contenu) ; liens de paragraphes FAQ inchangés (19px, exemptés).
-
-### Fichiers modifiés
-- `scripts/lib/reliability-page.cjs` — hit-slop `.foot-nav a`
-- `src/HomeHeroV2.jsx` — hit-slop `.hh-foot a` (CSS du chunk lazy hero)
-- `src/sg-a11y-boost.css` — hit-slop `.sg-sr-art nav a` (§5)
-- `tests/unit/touch-targets-hit-slop.test.cjs` (NOUVEAU) — valeurs parsées + arithmétique sur bases mesurées + gardes d'exemption (mutation testée)
-
-### Tests réalisés
-- [x] node tests/unit/touch-targets-hit-slop.test.cjs → PASS (mutation 5px→1px → échec attendu, restauré → vert)
-- [x] node scripts/run-tests.cjs → 240/240 OK (preview arrêté pendant la suite)
-- [x] builds ×3 exit 0 (MQ/FL/TUL) + restauration données — budgets 209,9/209,7/209,1 ≤ 210 Ko (inchangés : CSS + chunk lazy uniquement)
-- [x] ux-smoke.mjs → 4 tokens OK
-- [x] git diff --check → exit 0
-- [x] Navigateur réel (preview local MQ) avant/après : hauteurs + positions Y 320/390 sur les 3 surfaces (détail ci-dessus), captures footer fiabilité
-
-### Problèmes restants
-- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
-- [ ] O3 (reste) : autres cibles <44px encore en file (boutons chrome divers déjà ≥44 pour l'essentiel ; liens inline exemptés laissés tels quels) — à re-mesurer par surface si nouveau triage
-- [ ] O6/O7 : maillage + SSR manquant homes EN/ES du MQ — sévérité basse (SEO)
-- [ ] O8 : double `<h1>` `/alertes/` (panneau Veilleur) — préexistant — sévérité basse
-- [ ] Marge budget gzip MQ mince (209,9/210) : tout ajout eager futur doit passer par lazy/CSS
-
-### Prochaine action recommandée
-1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652 (HUMAN_GATE) — Rôle : fondateur
-2. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
-3. O6/O7 : maillage interne homes EN/ES + SSR éditorial des pages /en/* /es/* du domaine MQ — Rôle : coding/seo
-
-### Branche / PR
-- Branche : `agent/coding/SARG-8H-TOUCH-HITSLOP-20261207`
-- PR : #1652 (base `agent/coding/SARG-8H-FRESHNESS-PICKUP-20261207`)
-- Commit code : `6aa9ed806daa15818ffea4fa9413f8c4afed3c3c`
-
----
-
-## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · Pastille onboarding : bottom invalide (env hors calc) la plaquait sur la pill fraîcheur — ancrée en bas via .sg-maptip (PR #1658, empilée sur #1657)
-
-### Travail effectué
-- **Résumé 1 ligne** : la pastille « Tape une plage » (z1400) recouvrait la pill de fraîcheur + la recherche en haut d'écran — cause : `bottom:"max(20px,env(safe-area-inset-bottom,0px)+8px)"` invalide (arithmétique env hors calc) → repli statique en haut. Règle `.sg-maptip` en CSS avec calc() valide, JSX allégé (marge budget 5→39 o).
-- **Détails** :
-  - Diagnostic navigateur (preview MQ 390+1440) : wrapper computed `top=0px, bottom=801px` (masquant la zone 12-56px : pill fraîcheur + recherche) ; pattern vérifié unique dans src (les autres `max(…,env())` sans `+Npx` sont valides ; ceux avec arithmétique passent par calc()).
-  - Correctif : `.sg-maptip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px) + 8px);z-index:1400;pointer-events:none}` (app-runtime.css) ; JSX ne garde que la classe + l'animation keyframe inchangée.
-  - Après : bottom calculé 28px (y773-816 @390, y829-872 @1440), pill fraîcheur entièrement lisible, 0 erreur JS ; le bandeau consentement (z1600) la recouvre toujours quand présent (origine, transitoire, pointer-events none).
-
-### Fichiers modifiés
-- `src/app-runtime.css` — règle `.sg-maptip` (calc valide)
-- `src/Sargasses_PROD.jsx` — wrapper pastille en classe seule (+ commentaire de cause)
-- `tests/unit/touch-targets-hit-slop.test.cjs` — §3 (mutation testée)
-
-### Tests réalisés
-- [x] Navigateur (preview MQ rebuild) avant/après : rects + chaîne de positionnement de la pastille, pill fraîcheur dégagée, capture pastille-m390 finale
-- [x] Mutation §3 : retour à l'inline invalide → échec attendu ; restauré → vert
-- [x] node scripts/run-tests.cjs → 242/242 OK
-- [x] build MQ exit 0 — budget 215001/215040 o (marge 39 o, améliorée)
-- [x] ux-smoke.mjs → 4 tokens OK
-- [x] git diff --check → exit 0
-
-### Problèmes restants
-- [ ] Marge budget gzip MQ mince (39 o) : tout ajout eager doit être compensé
-- [ ] O6-suite (BLOQUÉ verrou #1643) : shells MQ/GP /en|es/ sans h1/liens
-- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
-- [ ] Qualification des `modalOpens` non attribuable (mesure)
-
-### Prochaine action recommandée
-1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654/#1655/#1656/#1657/#1658 + #1645 (HUMAN_GATE) — Rôle : fondateur
-2. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
-3. Qualification des ouvertures modale (lecture des émetteurs d'événements d'abord ; delta eager à compenser) — Rôle : coding
-
-### Branche / PR
-- Branche : `agent/coding/SARG-8H-MAPTIP-POSITION-20261207`
-- PR : #1658 (base `agent/coding/SARG-8H-TOUCH-SWEEP-20261207`)
-- Commit code : `c15bdfbc72caffe63eb493ffb84c4c9d8960c5c9`
-
----
-
-## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O3 (sweep tactiles) : consentement, retour paywall, chip B2B et capture fiabilité à 44px (PR #1657, empilée sur #1656)
-
-### Travail effectué
-- **Résumé 1 ligne** : re-sweep navigateur complet (home/fiche/paywall/fiabilité, 320/390) — 4 motifs de boutons autonomes <44px corrigés en CSS/min-height neutres en octets ; le reste <44px est documenté accepté ou exempté inline avec preuve DOM.
-- **Détails** :
-  - Mesures avant : consentement cookies 40px (inline 40 **écrasé** par `.sg-v2-cookie-banner button{min-height:40px !important}` — calculé 40px malgré inline 44 après première passe), retour paywall `.sg-payplain` 35px, chip B2B `.sg-mapchip` 25-26px, `.capture-btn` fiabilité 39px.
-  - Correctifs : minHeight inline consentement 40→44 (×2, neutre) + règle v2 40→44px !important (la couche qui écrasait) ; `.sg-payplain{min-height:44px!important}` (Themes.css) ; `.sg-mapchip{min-height:44px}` (app-runtime) ; `.capture-btn{min-height:44px}` (reliability-page.cjs).
-  - Acceptés documentés : mute 42px, boutons internes `.sg-seg` 40px (conteneur 44px), liens inline exemptés (cookie 14px, CGV paywall 12px dans sa phrase légale — chaîne DOM prouvée, mailto fiabilité 13px, paragraphes article). Fiche : contrôles internes déjà ≥44px (sweep par pin méthode smoke).
-  - Après : les 4 motifs sortent du re-sweep <44px aux deux largeurs ; consentement calculé 44px des deux côtés.
-
-### Fichiers modifiés
-- `src/Sargasses_PROD.jsx` — minHeight consentement 40→44 (×2, byte-neutral)
-- `src/app-runtime.css` — `.sg-v2-cookie-banner button` 44px !important + `.sg-mapchip` min-height 44px
-- `src/Themes.css` — `.sg-payplain` min-height 44px !important
-- `scripts/lib/reliability-page.cjs` — `.capture-btn` min-height 44px
-- `tests/unit/touch-targets-hit-slop.test.cjs` — §2 sweep (mutation testée)
-
-### Tests réalisés
-- [x] Navigateur (preview MQ rebuild) avant/après : sweep home/fiche/paywall/fiabilité 320+390 — hauteurs avant (40/35/25/39) puis motifs absents du <44px après ; diag consentement (calculé 40→44) ; contexte CGV (chaîne DOM inline)
-- [x] Mutations : minHeight consentement 44→40 → §2 échec attendu ; restauré → vert
-- [x] node scripts/run-tests.cjs → 242/242 OK
-- [x] build MQ exit 0 — budget 215035/215040 o INCHANGÉ (CSS + neutre en octets)
-- [x] ux-smoke.mjs → 4 tokens OK
-- [x] git diff --check → exit 0
-
-### Problèmes restants
-- [ ] O6-suite (BLOQUÉ verrou #1643) : shells MQ/GP /en|es/ sans h1/liens — déverrouillage fondateur requis
-- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
-- [ ] Marge budget gzip MQ critique (5 o)
-- [ ] Qualification des `modalOpens` non attribuable (mesure)
-
-### Prochaine action recommandée
-1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654/#1655/#1656/#1657 + #1645 (HUMAN_GATE) — Rôle : fondateur
-2. Déverrouiller (borné) le plugin SEO de `vite.config.js` pour O6-suite MQ/GP — Rôle : fondateur
-3. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
-
-### Branche / PR
-- Branche : `agent/coding/SARG-8H-TOUCH-SWEEP-20261207`
-- PR : #1657 (base `agent/coding/SARG-8H-SECONDARY-HOME-SEO-20261207`)
-- Commit code : `82e7d7c71bd7804f5be2415d00cb14c8addd45c9`
-
----
-
-## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O6 (périmètre libre) : homes secondaires RM/TUL avec <h1> + liens plages localisés ; shells MQ/GP bloqués par le verrou #1643 (PR #1656, empilée sur #1655)
-
-### Travail effectué
-- **Résumé 1 ligne** : les noscripts des homes secondaires (branche préfixe de `region-seo-pages.cjs`) n'avaient ni `<h1>` ni liens plages — préfixés du h1/intro localisés déjà générés + liste complète des plages dans la langue ; shells MQ/GP prouvés produits par `vite.config.js` verrouillé (expérience marqueur), correctif équivalent tracé en O6-suite.
-- **Détails** :
-  - Mesures avant (builds réels) : RM `dist/en/index.html` h1=0/34 hrefs (racine ES h1=1/48) ; MQ `dist/en|es/index.html` h1=0/17 hrefs (racine FR h1=1/37).
-  - Producteurs identifiés : nouvelles régions → `emitLangPages` branche secondaire (`region-seo-pages.cjs` l.1520-1524, FAQ seule) ; MQ/GP → plugin `vite.config.js` (l.442 copie vers /en/, l.948-964 écrit dist/en/index.html depuis le tpl racine) — **verrouillé #1643**. Expérience marqueur : `<noscript>` injecté dans `public/en/index.html` → absent de `dist/en/index.html` après build (écrasé) ; source restaurée.
-  - Correctif libre : `homeIntro` = `<h1>{homeTitle}</h1><p>{homeDesc}</p>` (chaînes déjà générées ci-dessus, échappées) + liste plages `${prefix}/${t.beachesDir}/${slug}/` (motif existant l.819) préfixant le noscript secondaire. Branche primaire inchangée.
-  - Preuves builds : RM /en/ h1=1, 20 liens plages valides (dirs dist/en/beaches existants), hrefs 34→54, racine inchangée ; TUL /en/ h1=1, 5 liens ; MQ /en|es/ inchangés h1=0 (verrou).
-
-### Fichiers modifiés
-- `scripts/lib/region-seo-pages.cjs` — homeIntro localisé dans le noscript secondaire (+ commentaire de périmètre verrouillé)
-- `tests/unit/secondary-home-noscript.test.cjs` (NOUVEAU) — source + mutation testée
-
-### Tests réalisés
-- [x] node tests/unit/secondary-home-noscript.test.cjs → PASS (mutation retrait homeIntro → échec attendu, restauré → vert)
-- [x] node --check scripts/lib/region-seo-pages.cjs → 0
-- [x] Builds réels RM/TUL/MQ exit 0 + budgets verts (RM 209,6 Ko mesuré ; MQ/TUL budgets 0) + restauration données après chaque build
-- [x] Mesures statiques des shells générés (h1/hrefs/liens plages) RM/TUL/MQ — tableau dans la PR
-- [x] node scripts/run-tests.cjs → 242/242 OK (dist MQ final)
-- [x] ux-smoke.mjs → 4 tokens OK
-- [x] git diff --check → exit 0
-
-### Problèmes restants
-- [ ] O6-suite (BLOQUÉ verrou #1643) : shells MQ/GP /en|es/ sans h1 ni liens plages — producteur `vite.config.js` l.442/948-964 ; appliquer le même enrichissement dès déverrouillage fondateur — sévérité moyenne (SEO FR/EN/ES du domaine historique)
-- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
-- [ ] Marge budget gzip MQ mince (215035/215040 o)
-- [ ] Qualification des `modalOpens` non attribuable (mesure) — instrumentation à concevoir avec preuve
-
-### Prochaine action recommandée
-1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654/#1655/#1656 + #1645 (HUMAN_GATE) — Rôle : fondateur
-2. Déverrouiller (ou autoriser une exception bornée sur) le plugin SEO de `vite.config.js` pour traiter O6-suite MQ/GP — Rôle : fondateur
-3. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
-
-### Branche / PR
-- Branche : `agent/coding/SARG-8H-SECONDARY-HOME-SEO-20261207`
-- PR : #1656 (base `agent/coding/SARG-8H-SRONLY-LOCALE-20261207`)
-- Commit code : `54ce2bc0adae1a21677ec869fc046c3bd06e0501`
-
----
-
-## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O13 : sr-only régional localisé par lang — fini le <h1> FR sur les pages EN/ES (PR #1655, empilée sur #1654)
-
-### Travail effectué
-- **Résumé 1 ligne** : le fallback sr-only MQ/GP ignorait `lang` (mot-clé FR sur les miroirs EN/ES, mesuré navigateur) — sélection désormais pilotée par `lang` avec les templates EN/ES existants, FR rendu inchangé, garde `REGION` null pour les builds legacy.
-- **Détails** :
-  - Reproduction (preview MQ) : `/en/`, `/es/`, `/en/sargassum-alerts/`, `/es/alertas-sargazo/` → sr-only FRANÇAIS sur page EN/ES. `/` FR témoin sain.
-  - Correctif : expression unifiée `(lang==="es" ? ES : lang==="en"||IS_NEW_REGION ? EN : FR)` avec nom calculé une fois (`IS_NEW_REGION ? REGION.name : mq/gp`) — `REGION` vaut `null` sur les builds MQ/GP legacy. **Bug propre du cycle** : première version déréférençant `REGION.name` sans garde → crash blanc EN/ES (`TypeError`, rootLen=0, détecté à la sonde), corrigée par le nom gardé avant tout commit.
-  - Budget : première forme à 215044 o (ÉCHEC 210 Ko de 4 o) → template FR par interpolation du nom (rendu MQ/GP identique) + gardes ArchipelView factorisées (`archOn`) → 215035 o (marge 5 o, déterministe).
-
-### Fichiers modifiés
-- `src/Sargasses_PROD.jsx` — fallback sr-only piloté par `lang` (nom gardé, templates existants), gardes `archOn` factorisées
-- `tests/unit/rendered-dom-h1.test.cjs` — §1/§4/§10 alignés + §12 (garde REGION null, branches lang, FR conservé ; mutation testée)
-
-### Tests réalisés
-- [x] Navigateur (preview MQ rebuild) : FR inchangé, EN « Martinique sargassum by satellite — beach map today », ES « Sargazo en Martinique por satélite — mapa de playas hoy », alertes ×3 langues — h1=1 partout, 0 erreur JS (le crash transitoire de la v1 est documenté ci-dessus)
-- [x] Mutations : retour `primaryLang` → échec §12 attendu ; restauré → vert
-- [x] node scripts/run-tests.cjs → 241/241 OK
-- [x] builds ×3 exit 0 — budgets MQ 215035/215040 o (5 o) / FL / TUL verts
-- [x] ux-smoke.mjs → 4 tokens OK
-- [x] git diff --check → exit 0
-
-### Problèmes restants
-- [ ] Marge budget gzip MQ critique (5 o) : tout ajout eager doit être compensé (lazy/CSS) ou découpé ailleurs en premier
-- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
-- [ ] O6/O7 : maillage + SSR manquant homes EN/ES du MQ — sévérité basse (SEO) — `vite.config.js` verrouillé #1643 à évaluer
-- [ ] Qualification des `modalOpens` (exposition vs intention) non attribuable — instrumentation à concevoir avec preuve
-
-### Prochaine action recommandée
-1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654/#1655 + #1645 (HUMAN_GATE) — Rôle : fondateur
-2. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
-3. O6/O7 : évaluer le périmètre non verrouillé (`region-seo-pages.cjs` vs `vite.config.js` #1643) avant tout code — Rôle : coding/seo
-
-### Branche / PR
-- Branche : `agent/coding/SARG-8H-SRONLY-LOCALE-20261207`
-- PR : #1655 (base `agent/coding/SARG-8H-ALERTES-H1-20261207`)
-- Commit code : `baa5450c1b7f5938233b74638a909a61d16ad6c3`
-
----
-
-## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O8 : un seul <h1> sur /alertes/ — panneau AlertHub déclassé en <h2> (PR #1654, empilée sur #1653)
-
-### Travail effectué
-- **Résumé 1 ligne** : `/alertes/` rendait deux `<h1>` (article SSR ou sr-only + panneau AlertHub) en FR comme en EN ; le heading du panneau passe en `<h2>` — un seul `<h1>` par page dans tous les états, zéro octet de budget.
-- **Détails** :
-  - Reproduction navigateur (preview MQ) : ouvert h1=2 [article « Alertes sargasses Martinique et Guadeloupe — Le Veilleur », panneau « On surveille ta plage pendant que tu dors. »] ; fermé h1=2 [sr-only régional, panneau] ; /en/sargassum-alerts/ h1=2 ; home témoin h1=1.
-  - Correctif : `<h1>` → `<h2>` dans AlertHub (`Sargasses_PROD.jsx` l.10833, styles inchangés). Le `<h1>` de page reste l'article SSR monté ou le sr-only régional fermé (logique H2/H4 inchangée). AlertHub n'a qu'un seul heading interne — pas de collision de hiérarchie.
-  - Observation adjacente tracée (non corrigée) : sur le miroir EN du domaine MQ, le sr-only restant est le mot-clé régional FRANÇAIS sur page anglaise (fallback non localisé des domaines MQ/GP) → candidat O13.
-
-### Fichiers modifiés
-- `src/Sargasses_PROD.jsx` — heading panneau AlertHub `<h1>` → `<h2>` (+ commentaire de cause)
-- `tests/unit/rendered-dom-h1.test.cjs` — §11 (aucun `<h1>` dans AlertHub, commentaires neutralisés ; mutation testée)
-
-### Tests réalisés
-- [x] Navigateur (preview MQ rebuild) : /alertes/ ouvert h1=1, fermé h1=1, /en/ h1=1, home h1=1 ; 0 erreur JS ; captures o8-alertes-avant/ferme
-- [x] Mutation §11 : retour `<h1>` → échec attendu ; restauré → vert
-- [x] node scripts/run-tests.cjs → 241/241 OK
-- [x] builds ×3 exit 0 — budgets 209,9/209,7/209,1 Ko inchangés (déclassement neutre en octets)
-- [x] ux-smoke.mjs → 4 tokens OK (H1 home=1 inclus)
-- [x] git diff --check → exit 0
-
-### Problèmes restants
-- [ ] O13 (nouveau) : sr-only régional non localisé sur les miroirs EN/ES des domaines MQ/GP (h1 FR sur page EN mesuré) — correctif borné candidat
-- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
-- [ ] O6/O7 : maillage + SSR manquant homes EN/ES du MQ — sévérité basse (SEO) — `vite.config.js` verrouillé #1643 à évaluer
-- [ ] Marge budget gzip MQ mince (209,9/210)
-
-### Prochaine action recommandée
-1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653/#1654 + #1645 (HUMAN_GATE) — Rôle : fondateur
-2. O13 : localiser le fallback sr-only par `lang` (MQ/GP) + vérif EN/ES navigateur — Rôle : coding
-3. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
-
-### Branche / PR
-- Branche : `agent/coding/SARG-8H-ALERTES-H1-20261207`
-- PR : #1654 (base `agent/coding/SARG-8H-FUNNEL-RATES-20261207`)
-- Commit code : `2cb4c95190a9ffb2bdfdfcb282f4d1d6f96c91d7`
-
----
-
-## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O9b (mesure) : rates funnel recalculés depuis les comptes — diagnostic conversion honnête, aucun KPI inventé (PR #1653, empilée sur #1652)
-
-### Travail effectué
-- **Résumé 1 ligne** : analyse réelle des 38 snapshots quotidiens (27/07→06/12) — seuls 6 jours funnel uniques sur 31 (25 doublons carry-forward, historique pré-02/12 sans `dataQuality`), `modal_to_cta` réel = 1,13% (4 jours distincts cohérents) contre 0 affiché par les rates entiers de l'endpoint ; le générateur recalcule désormais les rates dérivables depuis les comptes.
-- **Détails** :
-  - Données : déduplication par tuple complet (sessions/open/cta/conv/payReal/revReal/payments/revenue). Jours distincts récents (02-06/12) : ~20,5k sessions/j, ~1900 ouvertures modale (9,3%), 21-22 clics CTA (1,1%), 5 conversions/j ; `paymentsReal=0`/`revenueReal=0` CONTRE conversions=5 — compteur endpoint « menteur connu » (déjà documenté dans le générateur) ; vérité monnaie = blocs stripe (14 actifs, MRR 69,86 EUR, `carry`) / mollie (0 payé 30j, `carry`). GA4 : 34 sessions (2 régionsonly, 05/12) — non comparable au funnel. **Aucun taux ne doit agréger l'historique brut sans déduplication.**
-  - Parcours paywall vérifié au navigateur (preview MQ rebuild, 320/390/1440, état données anciennes) : double CTA « Débloquer → » visible sans scroll (mesuré : y613-659 + sticky y754-800 à 390), réassurance prix fixe/pas d'abonnement, bannière honnêteté satellite — **aucun défaut de présentation prouvé** ; le goulot démontré est la mesure, pas la modale.
-  - Correctif borné (mesure seule) : `daily-stats-check.cjs` recalcule `session_to_lock`, `modal_to_cta`, `modal_to_sample`, `cta_to_redirect`, `redirect_to_payment` depuis les comptes (2 décimales, null si dénominateur nul) ; clés non dérivables conservées de l'endpoint. Format `ab-eval` inchangé (« % »), valeur désormais exacte (ex. 1.13% au lieu de 0).
-
-### Fichiers modifiés
-- `scripts/automation/daily-stats-check.cjs` — recalcul des rates funnel depuis les comptes
-- `tests/unit/daily-stats-funnel-rates.test.cjs` (NOUVEAU) — source + arithmétique sur comptes réels du 05/12 (mutation testée)
-
-### Tests réalisés
-- [x] node tests/unit/daily-stats-funnel-rates.test.cjs → PASS (mutation pct→0 : échec attendu, restauré → vert)
-- [x] node --check scripts/automation/daily-stats-check.cjs → exit 0
-- [x] node scripts/run-tests.cjs → 241/241 OK (dist MQ de la pile, src applicatif inchangé ce cycle)
-- [x] Navigateur réel (preview MQ rebuild pile) : paywall 320/390/1440 — CTA ×2 visibles sans scroll, captures conv-paywall-*.png, 0 erreur JS
-- [x] git diff --check → exit 0
-
-### Problèmes restants
-- [ ] O9-suite (#1117) : chemin metadata-only — arbitrage fondateur — sévérité haute
-- [ ] Mesure : `payments_real` endpoint incohérent (Apps Script externe, hors repo) ; historique pré-02/12 non étiqueté (ne pas agréger sans déduplication) ; qualification des `modalOpens` (exposition vs intention) non attribuable avec les champs actuels
-- [ ] O6/O7 : maillage + SSR manquant homes EN/ES du MQ — sévérité basse (SEO) — attention `vite.config.js` verrouillé #1643
-- [ ] O8 : double `<h1>` `/alertes/` (panneau Veilleur) — préexistant — sévérité basse
-- [ ] Marge budget gzip MQ mince (209,9/210) sur la pile
-
-### Prochaine action recommandée
-1. Revue/merge fondateur de la pile #1644/#1646/#1647/#1648/#1649/#1650/#1651/#1652/#1653 + #1645 débloquée (HUMAN_GATE) — Rôle : fondateur
-2. Arbitrer l'issue #1117 (metadata-only) — Rôle : fondateur + data
-3. O8 (petit, sûr) : double `<h1>` `/alertes/` — Rôle : coding
-
-### Branche / PR
-- Branche : `agent/coding/SARG-8H-FUNNEL-RATES-20261207`
-- PR : #1653 (base `agent/coding/SARG-8H-TOUCH-HITSLOP-20261207`)
-- Commit code : `1da9e8a6c176ac288544ad4c5f4f2ae5ad805dd6`
-
----
-
 ## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · O9 (tranche captage) : le grid ERDDAP du jour n'existe pas à 15:55Z — cron de captage du soir 21:05Z ajouté à data-refresh (PR #1651, empilée sur #1650)
 
 ### Travail effectué
@@ -441,6 +38,46 @@
 - Branche : `agent/coding/SARG-8H-FRESHNESS-PICKUP-20261207`
 - PR : #1651 (base `agent/coding/SARG-8H-CONTROL-CHROME-20261207`)
 - Commit code : `562a847d3dd31af9fd13e2d0e61242b7a9e55761`
+## 2026-12-08 (UTC) · Agent: seo_agent (OpenCode) · Fix sitemap 404 pages légales MQ/GP (branche agent/seo/sitemap-legal-html-20261208, PR #1702)
+
+### Travail effectué
+- **Résumé 1 ligne** : fix SEO sitemap 404 — pages légales MQ/GP passent en .html avec canonicals alignés.
+- **Détails** :
+  - vite.config.js : 4 entrées sitemap passent de /slug à /slug.html (mentions-legales, confidentialite, cgv, remboursement).
+  - public/mentions-legales.html, public/confidentialite.html, public/cgv.html, public/remboursement.html : canonicals alignés sur .html.
+  - tests/legal-canonical-sitemap.test.cjs : attendu mis à jour .html.
+  - Gate de ship : build exit 0, bundle 208.1/210 Ko, seo-sitemap-check 404s=0 (était 6 sur MQ+GP), test régression 24/24 OK.
+
+### Fichiers modifiés
+- `vite.config.js` — sitemap entrées .html (lignes ~1192-1195)
+- `public/mentions-legales.html` — canonical .html
+- `public/confidentialite.html` — canonical .html
+- `public/cgv.html` — canonical .html
+- `public/remboursement.html` — canonical .html
+- `tests/legal-canonical-sitemap.test.cjs` — attendu .html
+- `.ai/current_state.md`, `.ai/changelog.md` — mise à jour du handoff
+
+### Tests réalisés
+- [x] npm run build → exit 0
+- [x] check-bundle-budget → 208.1 Ko ≤ 210 Ko gzip
+- [x] seo-sitemap-check.cjs → sitemapUrls404Count = 0 (était 6)
+- [x] tests/legal-canonical-sitemap.test.cjs → 24/24 OK
+- [x] npx esbuild vite.config.js + test.cjs → syntax OK
+- [ ] php -l → n/a (aucun .php touché)
+- [ ] ux-smoke → n/a (modification SEO uniquement, pas d'impact funnel UI)
+- [ ] Preuve en production (post-deploy) : curl sitemap XML après merge
+
+### Problèmes restants
+- [ ] Preuve en direct sur sitemap-martinique.xml / sitemap-guadeloupe.xml après déploiement
+
+### Prochaine action recommandée
+1. Créer PR sur main, merge si CI vert, déployer — Rôle : release_agent
+2. Vérifier sitemap XML en production
+
+### Branche / PR
+- Branche : `agent/seo/sitemap-legal-html-20261208`
+- PR : #1702 (base main)
+- Commit head : e966c8d43
 
 ---
 
@@ -622,6 +259,273 @@
 - PR : #1647 (OPEN, MERGEABLE, CI 4/4 sur le SHA head)
 - Commit head : `4441c24db8c5c1e26a1e2c0cb17b6c8d0a1f5c3a9`
 - Remarque outillage : ci-tests.yml et perf-budget.yml ne se déclenchent que pour une PR ciblant `main` → preuve CI obtenue par workflow_dispatch sur la branche (mêmes jobs, même SHA head).
+## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-1117-CAPTURE-0105 — captage post-dépôt nocturne 01:05Z (PR sur main)
+
+- **Fait** : cron `5 1 * * *` ajouté à `data-refresh.yml` — le grid J-1 12:00Z déposé après 00:00Z est capté à ~785 min (<900) dans sa fenêtre fraîche, sans toucher au gate ; sans nouveau grid, verify-ftp-ready refuse (no-op). Compatible #1651 (union des crons). Détail + preuves dans la PR.
+- **Reste** : merge si CI verte ; observer le run 01:05Z du 2026-12-09 (fraîcheur réelle + meta à jour) ; #1117 reste ouvert pour la dérive résiduelle et le post-deploy strict.
+
+---
+
+## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-UXDAILY-SUPABASE — source UX daily repointée Supabase (PR sur main)
+
+- **Fait** : `stats.php` mort en 404 (cron 00:50Z logged, sonde) → `ux-daily` lit désormais le funnel Supabase (fenêtre 24 h glissante, sessions distinctes production + taux par région) ; métriques heatmap (rage/dead/bored) passent à `null` explicite — jamais inventées ; diff cross-source signalé sans delta fabriqué ; repli legacy conservé sans clé. Détail + preuves dans la PR.
+- **Reste** : merge si CI verte (règle permanente) ; premier digest réel au prochain run schedule (vérifier step + aucune double émission) ; SMTP 535 = rotation secret opérateur (inchangé).
+
+---
+
+## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-1117-METADATA (#1616) — double lecture concordante avant publication Pages
+
+- **Fait** : `prepare-pages-code-only-payload` lit désormais la normale **puis** la cache-bustée (`_sg_verify`, no-store) ; signatures de données divergentes, HTTP non-2xx ou JSON invalide = échec sans écriture ; la cache-bustée concordante sert de base (seuls `dataAgeMinutes`/`stale` peuvent différer). Prouvé : test unitaire 14 assertions (mutation testée) + double lecture live concordante MQ/Florida (âge réel 1070 min, `stale=false` correct <2160). Suite 252/252. Détail : PR du cycle.
+- **Reste** : merge si CI verte (règle permanente) ; #1117 reste ouvert pour le reliquat (dérive metadata entre déploiements ≤~6 h, post-deploy strict 900 assumé par Muse).
+
+---
+
+## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · CLÔTURE session — relais Muse
+
+- **Livré et mergé cette session** : #1670 ux-daily chemin (ferme #1143), #1677 verdict daté (déployé, post-deploy fraîcheur fail-closed), #1667 superviseur/parser (script seul, suppression workflow upstream acceptée), #1690 gate datetime (déploiements débloqués, empreinte `7c825beb`).
+- **Ouvert restant** : pile SARG-8H #1644→#1664 (1644/1646 en conflit vs main), #1666/#1668 CONFLICTING, #1663 CONFLICTING, #1665 docs MERGEABLE — décisions/merge fondateur ; #1645/#1643 fermées par Muse comme remplacées.
+- **Bloquants machine/opérateur** : bridge Factory :4187 arrêté (runbook `docs/FACTORY-REARM-RUNBOOK.md` mergé) ; source UX daily `stats.php` 404 (repointage Supabase à décider) ; SMTP 535 sur les watches (rotation secret) ; observation satellite hors SLA tant qu'AOML ne republie pas.
+- **Verrous** : aucun actif (paylink-urls expiré basculé done dans cette PR ; gate-datetime et previsions-verdict libérés dans leurs PR).
+- **Reprise** : `node scripts/agent-handoff.cjs --resume` (parser réparé mergé) ; prochaines indépendantes suggérées : réconcilier #1668 (refus géoloc), puis repointage source UX daily si décidé.
+
+---
+
+## 2026-12-08 (UTC) · Agent: coding_agent (OpenCode) · SARG-GATE-DATETIME-20261208 (#1688) — gate predeploy débloqué (PR sur main)
+
+- **Fait** : `formatObservationHtml` (`<time datetime>`) sur first-paint + offres ; gate predeploy PASS en local sur site préparé MQ (`labeledStale=true`) ; suite 248/248. Détail + preuves dans la PR.
+- **Reste** : merge (règle permanente, CI verte SHA exact) puis observer un déploiement Cloudflare vert ; cron UX daily toujours sans source (`stats.php` 404, repointage Supabase = décision produit séparée) ; SMTP 535 = rotation secret opérateur.
+
+---
+
+## 2026-12-07 (soir UTC) · Agent: muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 2 : clôture — verrou previsions libéré, fraîcheur livrée
+
+### Livré ce cycle
+- PR #1676 (gate fraîcheur 900 min exact-ms) mergée 641ac506, 2026-12-07 23:48 UTC, CI 4/4 verte sur fcbe2a60. PR #1678 (fiche plongée, fraîcheur datée de l'observation) mergée ed752461, CI 10/10 verte sur 021d9662. #1630/#1645/#1643 fermées comme remplacées (commentaires + liens).
+- Preuve live du gate : run prod 47947912301 (SHA 641ac506) — déploiements Pages success ; `post-deploy-verify` FAILURE au step « Post-deploy verification (all live domains) » (job 147080154503) : l'observation live (2026-12-06 12:00 UTC, ~2153 min) dépasse le SLA 900 min → le gate fail-closed fonctionne. Attribution par élimination + logique déterministe (seul le gate a changé entre les runs d51a522f success et 641ac506 failure) ; ligne de log exacte non lisible (téléchargement des logs 403 — l'App GitHub n'a pas les droits admin).
+- Verrou 20261207-previsions-landing : status `done` déjà ; cellule résultat mise à jour (agents/locks.md) avec l'issue #1673 (mergée d51a522f, déployée 23:16:28Z, vérifiée en production 23:21–23:28 UTC ; run prod 47942053265 post-deploy-verify success).
+- Règle attestation (PR #1674) : plus d'attestation PRODUCTION_VERIFIED committée — la preuve est l'artefact post-deploy + le run CI, cités par SHA/run. Cette entrée est un journal citant ces artefacts, pas une attestation.
+
+### Corrections consignées
+- Marqueur public `stale` toujours à 2160 min (36 h) ; seul le gate post-déploiement est à 900 min (cf. note de rebase #1676).
+- Landing hero : correctif hors de ce cycle — première opportunité de la mission continue (branche agent/coding/SARG-CONTINUOUS-STALE-VERDICT-20261207, ne pas dupliquer) ; diagnostic détaillé dans la note de travail du cycle 2.
+- Caractères de contrôle pré-existants dans .ai/changelog.md:707 et .ai/current_state.md:3793 (entrées oct. 2026, dans main depuis avant ce cycle) — inertes, non introduits par ce cycle, non modifiés.
+
+### Branche / PR
+- Branche : agent/coding/P0-cycle2-closure-docs-20261207 (docs, depuis main ed752461). Reste : CI verte sur le SHA exact, merge.
+
+---
+
+## 2026-12-07 (soir UTC) · Agent: muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 2 (suite) : fraîcheur — rebase de PR #1643 sur main 641ac506
+
+### Rebase
+- PR #1643 (fiche en plongée : fraîcheur datée de l'OBSERVATION satellite, pas de l'horloge du publish) rebased sur main 641ac506 (post-#1676). Hunks code appliqués tels quels (`git apply` OK — main n'a pas touché ces fichiers depuis la base 8169ebb8) : `vite.config.js` (injection `__SG_BEACH__` : erddapTimestamp/dataAgeMinutes/stale), `design/proto-plage-plongee.html`, `scripts/lib/fiche-dive-assets.cjs`, nouveau test `tests/unit/fiche-dive-observation-freshness.test.cjs`. Entrées .ai préfixées selon la convention e2c6e0b.
+- Portée confirmée : la plongée uniquement. Ni la landing hero (`prevHeroPick`/`ForecastLanding`, sans gate de fraîcheur — voir note cycle 2) ni la fiche comic (`BeachSheetComic`, bandes 12 h/36 h) ne sont touchées par #1643. Le correctif landing hero reste l'opportunité suivante (première opportunité de la mission continue MUSE-SARGAGAME-CONTINUOUS-20261207).
+
+### Branche / PR
+- Branche d'origine : `agent/coding/SG-P1-DIVE-OBS-FRESHNESS-20261206` (PR #1643, head 1d05ea0c). Rebase livré via nouvelle branche propre depuis main 641ac506 (même motif que #1676 : push du contenu résolu sur la vieille base ne lève pas les conflits .ai add/add). Reste : push via API GitHub, CI verte sur le SHA exact, merge (autorisation permanente 18:01), vérif déploiement + live (fiche plongée : âge affiché depuis erddapTimestamp).
+
+---
+
+## 2026-12-06 01:45 UTC · Agent: coding_agent (OpenCode) · SG-P1-DIVE-OBS-FRESHNESS-20261206 : la plongée datait sa fraîcheur de l'horloge du publish, pas de l'observation satellite
+
+### Travail effectué
+- **Résumé 1 ligne** : la fiche en plongée (`#sg-fiche-dive`, 100 % des plages éligibles `SGFD_ELIGIBLE`) affichait « il y a 1 h · PROPRE · BAIGNADE OK CE MATIN » sur une observation satellite vieille de 38 h — corrigé pour piloter toute la fraîcheur sur `erddapTimestamp` + `stale` (contrat `src/observation-freshness.js`, SLA 900 min), avec verrou de test et preuve navigateur MQ + GP.
+- **Détails** : cause racine = l'horloge utilisée était `DATA.updatedAt`, rafraîchi à l'heure du release par `prepare-pages-code-only-payload.cjs` → `refreshSatellitePayload(now)`, alors que `erddapTimestamp` reste celui du dernier passage satellite. Mesuré au build local (01:30Z) : `updatedAt 2026-12-05T20:41:20.681Z` vs `erddapTimestamp 2026-12-04T12:00:00Z`, `dataAgeMinutes 2253`, `stale true`. Le moteur extrait ne contenait aucune référence à `erddap*`/`stale` (`erddap total=0`, `stale total=0`). Contradiction avec la fiche SPA de la même page (`À VÉRIFIER · 38 H · PAS UNE CONFIRMATION ACTUELLE`, `Prévisions suspendues`) — et sur GP, production qui publie `stale:false` sur la même observation (36 h).
+- **Correction** : `vite.config.js` lit `erddapTimestamp` / `dataAgeMinutes` / `stale` du payload dans `_heroLive` et les injecte dans `sgBeachData` (`__SG_BEACH__`, valeurs typées, `null` = inconnu) ; `design/proto-plage-plongee.html` (régénéré via `scripts/build-fiche-dive.cjs` → `scripts/lib/fiche-dive-assets.cjs`, jamais édité à la main) calcule `OBS_AGE`/`OBS_KNOWN`/`OBS_STALE` (`âge = max(maintenant − erddapTimestamp, dataAgeMinutes)`, `périmé si stale===true OU âge > 900 min`, absent/invalide/futur → inconnu) et rend la branche honnête : pastille `À VÉRIFIER` (ambre neutre), verdict `À VÉRIFIER, PAS ACTUEL`, eyebrow `OBSERVATION TROP ANCIENNE · IL Y A 38 H · PLAGE DES SALINES`, soupir `Dernière mesure satellite : il y a 38 h. Le verdict du jour est suspendu — ce n'est pas une confirmation actuelle.`, titre du beat score `SON SCORE DE LA DERNIÈRE MESURE`, fraîcheur `il y a 38 h (périmée)` (pastille + pied de page).
+- **Non touché (périmètre)** : beat prévision 7 jours, beat nearby « DES PLAGES PROPRES TOUT PRÈS », CTA premium `openPremium` (`/?paywall=1&utm_source=fiche_<src>`), `track`, prix/offres, checkout, source scientifique, SLA serveur, déploiement. Rollback : `git revert` du commit de correctif.
+
+### Fichiers modifiés
+- `design/proto-plage-plongee.html` — contrat de fraîcheur d'observation + branche de rendu honnête (FR/EN/ES), +2 overrides de test proto (`?erddap=`, `?obsstale=1`) soumis au même calcul
+- `scripts/lib/fiche-dive-assets.cjs` — régénéré par `node scripts/build-fiche-dive.cjs` (ancres OK)
+- `vite.config.js` — lecture `_heroLive.erddapTimestamp/dataAgeMinutes/stale` + injection `__SG_BEACH__`
+- `tests/unit/fiche-dive-observation-freshness.test.cjs` — **nouveau verrou** (VM + DOM stub, texte réellement rendu : périmé / frais / inconnu / drapeau seul / `dataAgeMinutes` protecteur / contrat d'injection)
+
+### Tests réalisés
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208,0 Ko ≤ 210 Ko gzip (212 982 / 215 040 octets)
+- [x] `node scripts/run-tests.cjs` (suite complète) → exit 0, dont le nouveau verrou `fiche-dive-observation-freshness` (6 scénarios)
+- [x] `node scripts/ux-smoke.mjs` (vite preview :4173, serveur neuf — un serveur résiduel de 19:04 avait servi le premier run, il a été tué puis le smoke rejoué) → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`, `RAW_CSS_TEXT=[]`, `H1={"home":{"h1":1,"h2":2},"expectedHome":1}`
+- [x] Preuve navigateur rendue (iPhone 12, 390 px, captures `dive-mq-stale-390.png` / `dive-gp-stale-390.png` / `dive-mq-fresh-390.png`) : MQ et GP branche périmée → dive **et** fiche SPA disent `il y a 38 h` + `À VÉRIFIER` ; MQ branche fraîche (injection réécrite à la volée) → `PROPRE · BAIGNADE OK CE MATIN · SON SCORE DU MATIN · il y a 5 min` ; `PAGE_ERRORS=[]` sur les 3 pages
+- [x] `git diff --check` → exit 0 (seules alertes CRLF préexistantes)
+
+### Problèmes restants
+- [ ] DIVE-NEARBY-01 : les beats « DES PLAGES PROPRES TOUT PRÈS » (nearby) et « LA SEMAINE, JOUR PAR JOUR » (prévision) reposent sur la même observation sans garde de péremption — Sévérité : moyenne. Action : même contrat `OBS_STALE` à étendre, cycle suivant.
+- [ ] CLEAN-DATA-01 : `public/api/**` et `public/version.json` régénérés par `npm run build` (horodatage pipeline) — restaurés par `git checkout --` avant commit. Sévérité : faible (bruit). Action : aucune.
+
+### Prochaine action recommandée
+1. Étendre la garde `OBS_STALE` aux beats nearby + prévision 7 jours de la plongée — Rôle : coding_agent
+2. Décision fondatrice (merge / report) sur la PR de ce cycle — Rôle : fondateur
+
+### Branche / PR
+- Branche : `agent/coding/SG-P1-DIVE-OBS-FRESHNESS-20261206` (basée sur `origin/main` `8169ebb8d`)
+- PR : **#1643** — https://github.com/aveca/sargagame/pull/1643 (état MERGEABLE)
+- Commit head : `814963dbbce411f7afe0f75f37de5b48b96866a7` - **CI PR #1643 VERTE sur le SHA exact 814963dbbce411f7afe0f75f37de5b48b96866a7** (2026-12-06 01:50-01:53Z) : `test-frontend` (run 47595113551) success · `perf` (run 47595113526) success · `lighthouse-report` success · 6× `Build and package` (mq/gp/florida/puntacana/rivieramaya/tulum, run 47595113546) success · `GitGuardian Security Checks` success. PR https://github.com/aveca/sargagame/pull/1643 ouverte, MERGEABLE — **aucun merge, aucun deploiement sans autorisation fondatrice**.
+
+## 2026-12-07 (soir UTC) · Agent: muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 2 : fraîcheur — rebase de PR #1645 sur main d51a522f
+
+### Véhicule choisi : #1645 (et non #1630)
+- #1645 = sur-ensemble strict de #1630 (ses 7 commits verbatim + résolution de conflit + raffinement). Gate post-déploiement en millisecondes exactes (`operationalSatelliteFreshness` : ≤900 min frais, >900 min ÉCHEC) ; #1630 arrondit aux minutes (`dataAgeMinutes >= 900`) et refuse à tort 899 min 30 s et exactement 900 min. #1645 abandonne aussi le fichier de données périmé (`sargassum.json` 2026-12-03) que #1630 embarquait. Rebase réel : hunks code de la PR appliqués sur main (`git apply` OK, main n'a pas touché ces fichiers depuis la base — vérifié via compare API + `git apply --check`) ; entrées .ai préfixées selon la convention e2c6e0b. `git fetch` des branches PR bloqué dans cette VM (~4 min, tué) — contourné sans fetch, aucun besoin de fetch pour ce rebase.
+- #1630 sera fermée comme remplacée par #1645 après le merge, avec commentaire explicatif. Puis #1643 (rebase sur le nouveau main), puis PR docs de clôture (verrou previsions + attestation #1673).
+
+### Correction au handoff 2026-12-03 ci-dessous (à lire avec)
+- Le marqueur public `stale` ne passe PAS de 900 à 2160 min : il était déjà à 36 h (2160 min) avant la PR et le reste après. Seul le gate `checkSatelliteFreshness` (post-déploiement) passe à 900 min. Preuve : `satellite-freshness-metadata.test.cjs` affirme `SAT_STALE_HOURS === 36` et la borne publique 2160 ; le corps de PR #1630 (« stale maintenant à 900 min ») est inexact sur ce point. Critère de vérification corrigé : gate post-déploiement ÉCHEC si âge ≥900 min ; `stale` public toujours à 36 h.
+- Sécurité : `bf77e691` (« retirer la prévision premium du dépôt PUBLIC ») ne contient en fait que des mises à jour .ai (vérifié via API commits) — aucun .gitignore, aucune suppression dans son diff. Sur main actuel : aucun `forecast-full.json` suivi (`git ls-files` ne trouve que les 8 `.htaccess` _private) ; la règle `public/api/copernicus/*/_private/*.json` existe déjà dans `.gitignore:216`. Rien à réintroduire par ce merge ; l'historique Git ancien reste hors scope de ce cycle.
+- Landing hero : ni #1630/#1645 ni #1643 ne masquent le score « Vas-y · 77/100 » périmé (voir `.cycle2-notes/landing-hero-stale-finding.md` — hors worktree, note de travail). `prevHeroPick` n'a aucun gate de fraîcheur ; correctif proposé pour le cycle suivant (gate 900 min → repli « À vérifier » existant).
+
+### Branche / PR
+- Branche : `factory/job-cl-04e53533d94427fa-1` (PR #1645), base `42ee26d5`, rebase sur main `d51a522f`. Reste : push via API GitHub (push-files), CI verte sur le SHA exact, merge (autorisation permanente 18:01), vérif déploiement + live.
+
+---
+
+## 2026-12-03 ~22:00 UTC · Agent: coding_agent (OpenCode) · SARG-DATA-FRESHNESS-API-RECHECK-20261203 (issue #1117, PR #1630) — TERMINÉ, en attente de review/merge fondateur
+- **Résumé 1 ligne** : champ public `stale` fixé honnêtement à 2160 min (36h, `SAT_STALE_HOURS`) ; gate opérationnel strict conservé à 900 min (`OPERATIONAL_SLA_MINUTES`), jamais abaissé.
+- **Détails** :
+  - `scripts/lib/satellite-freshness.cjs` : `stale` passe de 900 min à 2160 min (`PUBLIC_STALE_MINUTES = SAT_STALE_HOURS * 60`) ; `dataAgeMinutes` calculé depuis `erddapTimestamp` uniquement (jamais `updatedAt`) ; fail closed sur timestamp absent/invalide/futur.
+  - `scripts/autopilot/post-deploy-verify.cjs` : `checkSatelliteFreshness` compare `dataAgeMinutes >= OPERATIONAL_SLA_MINUTES` (900 min) directement, distinct du `stale` public (2160 min).
+  - `scripts/fetch-sargassum-live.cjs` : import `SAT_STALE_HOURS`, messages d'avertissement et commentaire `stale` mis à jour (seuil public 36h / 2160 min).
+  - `scripts/lib/erddap-grid-freshness.cjs` : commentaire 1D mis à jour (seuil public 2160 min, gate opérationnel 900 min indépendant).
+  - `tests/unit/satellite-freshness-metadata.test.cjs` : boundaries 899/900/901 (opérationnel), 2159/2160/2161 (public), timestamps invalides/futurs/absents, six régions, préservation exacte des champs scientifiques.
+- `scripts/lib/satellite-freshness.cjs` — cœur du contrat : stale à 2160 min public, gate 900 min préservé
+- `scripts/autopilot/post-deploy-verify.cjs` — checkSatelliteFreshness gate opérationnel 900 min sur dataAgeMinutes
+- `scripts/fetch-sargassum-live.cjs` — import SAT_STALE_HOURS, messages d'avertissement et commentaire stale à jour
+- `scripts/lib/erddap-grid-freshness.cjs` — commentaire 1D freshness (seuil public 2160 min)
+- `tests/unit/satellite-freshness-metadata.test.cjs` — tests boundary mis à jour (public 2160 min + opérationnel 900 min)
+- [x] `npm run build` → exit 0
+- [x] `node scripts/check-bundle-budget.cjs` → 208,1 Ko ≤ 210 Ko gzip
+- [x] `node scripts/ux-smoke.mjs` → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall, ERRORS=[], WHITE_OR_TRANSPARENT_BUTTONS=[], RM_INFINITE=[])
+- [x] `node tests/unit/satellite-freshness-metadata.test.cjs` → 20 assertions OK
+- [x] `node tests/unit/post-deploy-satellite-freshness.test.cjs` → 16 assertions OK
+- [x] `node tests/unit/erddap-1d-freshness.test.cjs` → PASS
+- [x] Suite complète : 369/371 fichiers OK (2 échecs pré-existants dans `.claude/worktrees/`, hors périmètre)
+- [x] `php -l` → N/A (aucun fichier PHP touché)
+- [ ] PR #1630 en attente de review/merge fondateur (contrat : pas de merge sans autorisation explicite)
+- [ ] Coordination avec PR #1616 (double lecture Pages-only) bloquée tant que double lecture + contrôle de signature non prouvés (règle utilisateur)
+- [ ] Aucun déploiement en production effectué (lecture seule autorisée après autorisation)
+1. Attendre review/merge fondateur de PR #1630 — Rôle : fondateur / release_agent
+2. Après autorisation, coordonner avec PR #1616 (double lecture cache-bustée + comparaison canonique des champs scientifiques) puis vérifier six API + six domaines en lecture seule — Rôle : data_agent / qa_agent
+- Branche : `agent/coding/SARG-DATA-FRESHNESS-API-RECHECK-20261203`
+- PR : #1630 (https://github.com/aveca/sargagame/pull/1630)
+- Commit head : `cf248b2cb` (merge de origin/main c387bdced sur ma branche)
+### Rollback documenté
+- `?flag=0` non applicable (aucun changement conversion/UI) ; `git revert cf248b2cb` restaure le seuil stale à 900 min (défaut précédent, à ne PAS reproduire)
+- Aucun état serveur touché (aucune écriture Cloudflare / FTP / Supabase / DNS)
+
+---
+
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-CONTINUOUS-GROWTH-20261207 · #1143 ux-daily : chemin cron mort corrigé + garde workflows (PR indépendante sur main)
+
+### Travail effectué
+- **Résumé 1 ligne** : le cron quotidien lançait un chemin inexistant (`scripts/automation/ux-daily.cjs`) en échec silencieux depuis des mois — chemin corrigé, garde d'existence sur les 158 références workflows, runbook de réarmement Factory livré.
+- **Détails** :
+  - Reprise vérifiée : `main` 15156cdc2 inchangé ; #1666/#1667/#1668 OPEN/MERGEABLE heads inchangés ; aucun lock tenu ; aucune branche de durcissement `--send` existante ; issue #1143 déjà ouverte pour ce défaut exact → reprise, pas de doublon.
+  - Audit borné des points `--send` du cron quotidien : winback (cadence persistée cross-run par le workflow ✓), revenue/ux/deliverability/factory-heartbeat watches (dry-run défaut, marqueur/après succès ✓), mollie-mrr (rapport seul) — **seule anomalie prouvée : le chemin ux-daily mort + `continue-on-error`** qui le masquait (données gelées 2026-08-05).
+  - Correctif : 1 ligne de workflow (`scripts/ux-daily.cjs`, le déplacement du fichier casserait ses chemins internes) + verrou d'existence généralisé + `docs/FACTORY-REARM-RUNBOOK.md` (bridge :4187, tâches FactoryV3-*, dispatch unique, contrat Muse→Factory sans API inventée).
+
+### Fichiers modifiés
+- `.github/workflows/daily-copernicus.yml` — chemin ux-daily corrigé
+- `tests/unit/workflow-script-paths.test.cjs` (NOUVEAU) — garde 44 workflows / 158 refs
+- `docs/FACTORY-REARM-RUNBOOK.md` (NOUVEAU) — runbook opérateur + contrat Muse
+- `.ai/tasks.md` / `.ai/changelog.md` / `.ai/current_state.md` — mémoire
+
+### Tests réalisés
+- [x] Ancien chemin reproduit : `node scripts/automation/ux-daily.cjs --send` → exit 1 MODULE_NOT_FOUND (aucun envoi possible)
+- [x] `node scripts/ux-daily.cjs --mock …` (dry-run, aucun --send) → exit 0, diff vs 2026-08-05, « pas d'email » ; données restaurées après coup
+- [x] node tests/unit/workflow-script-paths.test.cjs → PASS (mutation chemin mort → échec attendu, restauré → vert)
+- [x] node scripts/run-tests.cjs → 240/240 OK · git diff --check → 0
+
+### Problèmes restants
+- [ ] Merge fondateur de cette PR (+ #1666/#1667/#1668 et la pile) — HUMAN_GATE — sévérité haute
+- [ ] Réarmement machine du bridge Factory :4187 + tâches FactoryV3-* (opérateur, runbook livré) — sévérité haute
+- [ ] Suite §4 durcissement --send (autres points : déjà gardés dry-run/marqueurs ; provision-barbados + emails lifecycle à relire en cycle dédié) — sévérité moyenne
+
+### Prochaine action recommandée
+1. Merge fondateur (cette PR peut passer seule et fermera #1143) — Rôle : fondateur
+2. Exécuter le runbook de réarmement sur la machine — Rôle : opérateur/Factory
+3. Après merge #1659 + run funnel : lire `by_source_modal`, choisir LA surface d'ouverture — Rôle : coding/growth
+
+### Branche / PR
+- Branche : `agent/coding/SARG-P0-67-4-UXDAILY-PATH-20261207` (base `origin/main` 15156cdc2)
+- Issue : #1143 (reprise) · PR : indépendante sur `main`
+
+---
+
+## 2026-12-07 (soir UTC) · Agent: muse-p0 (Muse) · MISSION P0 GROWTH-AUTOMATION-ENGINE-20261207 cycle 1 : /previsions/ affichait la carte brute au lieu de la landing — correctif + verrou livrés, PR à créer
+
+### Travail effectué
+- Audit P0 consolidé (3 volets, lecture seule) : Factory V3 non réutilisable en l'état (runner mort depuis 2026-10-15, `STOP` 2026-10-15, code réutilisable) ; surveillance : scheduler GitHub en dérive (sentinel 2 runs le 07/12 au lieu de ~130), fraîcheur ERDDAP hors SLA 900 min sans alerte (âge 2 033 min, `stale:false` au seuil public 36 h), sales-lifecycle 2 échecs/3 runs, morning-brief structurellement bloqué par la garde 900 min ; GitHub : 91 PR ouvertes sargagame (pas 30), chaîne SARG-8H de 16 PR empilées jusqu'à #1664, #1630 en conflit, #1643 clean 10/10 checks verts. Rapports : `workspace/audit-factory-v3-opencode-2026-12-07.md`, `workspace/surveillance-audit-2026-12-07.md`, `workspace/audit-github-automatisations-2026-12-07.md`.
+- Premier blocage prouvé choisi : **/previsions/ morte** — `isPrevisions` calculé (`Sargasses_PROD.jsx:12458`) mais jamais utilisé ; `prevAZ` retombait sur `false` ; tout visiteur sans `?prev_az=1` voyait la carte brute au lieu de la landing prévisions (ForecastChart + meilleur jour, porte d'entrée du paywall J+2→J+7). Prouvé par test navigateur live 2026-12-07 (page = homepage) et par le code.
+- Correctif minimal : `prevAZ` retombe sur `isPrevisions` ; override `?prev_az=1/0` conservé (`?prev_az=0` = carte brute = rollback produit). Repli explicite « À vérifier » si landing demandée mais aucune plage modèle (données chargées sans weekly utilisable) — plus de retombée silencieuse sur la carte. Aucun prix, paiement, secret, donnée scientifique touchés.
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — câblage `isPrevisions → prevAZ` + bloc repli « à vérifier » (+42/−5)
+- `scripts/test-previsions-landing.cjs` — sonde `default` (/previsions/ sans paramètre, landing exigée)
+- `tests/unit/previsions-landing-wiring.test.cjs` — verrou neuf (pathname-gate + override + repli + ForecastLanding gardé par prevHeroPick)
+- `agents/locks.md` — verrou `20261207-previsions-landing` (scope previsions-landing)
+
+### Tests réalisés
+- [x] `npm run build` → exit 0 (9,98 s, SW `sargasses-v221-2d3242bc`)
+- [x] `node scripts/check-bundle-budget.cjs` → 208,7 Ko ≤ 210 Ko gzip
+- [x] `node scripts/run-tests.cjs` → **240/240 OK** (dont nouveau verrou)
+- [x] esbuild fichiers modifiés → exit 0 ; `git diff --check` → exit 0 ; régions valides
+- [x] `node scripts/test-previsions-landing.cjs` sur build prod (vite preview 8790) : **default hasLanding false→true, hasChart 1 ; variant true/1 ; control false/1** — baseline main vérifiée par stash (default false, exit 1 aussi). Script exit 1 des deux côtés à cause d'erreurs console pré-existantes en environnement preview (ressources externes bloquées `ERR_TUNNEL_CONNECTION_FAILED` + endpoints PHP servis en texte brut → `Unexpected token '<'`) — bruit d'environnement, pas une régression.
+- [ ] `node scripts/ux-smoke.mjs` local PARTIEL : 1er run `FUNNEL_REACHED=map+fiche+paywall`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `ERRORS=[3× tunnel externe]`, `RM_INFINITE=[erreur nav harnais]` ; 2e run `TimeoutError` screenshot en attente des polices web (externes bloquées dans la VM). Gate complet à rejouer en CI (réseau réel).
+- [x] CI PR : créée #1671 (2026-12-07 22:21Z), mergeable_state `unstable` à 22:22Z (checks en cours) — merge après CI verte sur le SHA exact, non fait.
+- [ ] Merge + vérif production : après CI verte (autorisation permanente 2026-12-07 18:01).
+
+### Problèmes restants
+- [ ] Push + PR à créer (branche `agent/coding/P0-previsions-landing-20261207`, commit `278a2dce7cf2a0c5ea25d08359f7034ac46ed302`) — vérifier CI verte sur le SHA exact avant merge (autorisation permanente 2026-12-07 18:01 : merge/deploy si tests+CI verts, rollback `?prev_az=0`).
+- [ ] Collision de clone partagé : la mission MUSE-REPO-INTEGRATION utilise le même `~/workspace/sargagame` (branche `muse/integration-contract-20261207`, PR #1669) — elle a switché de branche pendant ce cycle (mes changements non commités ont survécu via stash, un verrou locks.md a été commité sur sa branche par mégarde puis ré-ajouté ici). Recommandation : un worktree dédié par mission.
+- [ ] Le repli « À vérifier » n'a pas été observé en navigateur (cas limite : données chargées sans weekly) — couvert par le verrou source uniquement ; à constater en production si une fenêtre sans weekly se présente.
+
+### Prochaine action recommandée
+1. Push branche + créer PR (titre `fix(previsions): pathname-gate /previsions/ landing`) — Rôle : coding_agent / Muse
+2. Vérifier CI (`test-frontend` + `perf` + `lighthouse-report` + GitGuardian) verte sur le SHA exact, puis merger (déploiement auto) — Rôle : release_agent
+3. Vérifier en production `sargasses-martinique.com/previsions/` affiche la landing (et `?prev_az=0` la carte) — Rôle : qa_agent
+4. Cycle P0 suivant : fraîcheur SLA (merge #1630 après résolution du conflit, puis #1643) ou « Fiche complète » (page dédiée `/plages/<slug>/`) — Rôle : Muse
+
+### Branche / PR
+- Branche : `agent/coding/P0-previsions-landing-20261207c` (rebase de #1672 sur main 81efc30a ; #1672 dirty sur locks.md, #1671 dirty sur les prépends docs après merges #1670 puis #1669)
+- PR : nouvelle PR à créer (supersède #1672, elle-même rebase de #1671)
+- Commit head : `278a2dce7cf2a0c5ea25d08359f7034ac46ed302` (fix local ; contenus identiques aux commits distants poussés via API)
+
+
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-FACTORY-SYNERGY-20261207 · Superviseur : parser handoff réparé + checkpoint --resume (PR indépendante sur main)
+
+### Travail effectué
+- **Résumé 1 ligne** : cause des sessions sans relance identifiée et réparée côté dépôt — le sélecteur de tâches ne voyait pas le format actuel de tasks.md (« 0 pending » mensonger) ; parser double-format + HUMAN_GATE jamais auto-claimé + `--resume` lecture seule + workflow aligné, prouvés par verrou et bac à sable Git.
+- **Détails** :
+  - Diagnostic Factory réel : superviseur vivant à `C:\factory\...\continuous-loop.js` (cycle #5004) mais dispatches bloqués (bridge :4187 ECONNREFUSED, doublons <7 j, worktrees verrouillés) ; tâches planifiées `FactoryV3-*` du dépôt Désactivé ; workflow agent-handoff planifié en échec série (schedule retiré, manuel seulement) ; picker awk en-têtes ≠ format liste tasks.md.
+  - Correctif dépôt uniquement (aucun second orchestrateur) : `agent-handoff.cjs` (parser 3 formats, tolérance CRLF — le `\r` cassait `(.*)$`, gate regex, claim/complete par ligne exacte CRLF-safe, `--resume/--next-json/--claim-only`, exports) + workflow (pick/claim délégués au script).
+  - Checkpoint humain #1666 (AroundMe, PR indépendante) : mergée = non, déployée = non — isolée par le HUMAN_GATE natif du parser, le travail indépendant continue (cette PR, puis le cycle produit suivant).
+
+### Fichiers modifiés
+- `scripts/agent-handoff.cjs` — parser/reprise/claim réparés
+- `.github/workflows/agent-handoff.yml` — pick/claim via le script du dépôt
+- `tests/unit/agent-handoff-parser.test.cjs` (NOUVEAU) — verrou parser+HUMAN_GATE
+- `.ai/tasks.md` / `.ai/changelog.md` / `.ai/current_state.md` / `.ai/bugs.md` (BUG-2026-024) — mémoire
+
+### Tests réalisés
+- [x] node tests/unit/agent-handoff-parser.test.cjs → PASS 12 assertions (mutation GATED_RE → échec attendu, restauré → vert)
+- [x] Bac à sable Git contrôlé (TEMP, 16 assertions) : resume×2 lecture seule identique après restart simulé, claim=1 commit, double-claim refusé, gate refusé, complete+reprise — PASS
+- [x] node scripts/run-tests.cjs → 240/240 OK
+- [x] node --check agent-handoff.cjs → 0 · YAML agent-handoff.yml parsé OK (python local)
+- [x] --resume réel sur le dépôt : 11 pending (2 HUMAN_GATE), prochaine indépendante P0 §4
+
+### Problèmes restants
+- [ ] Bridge Factory C:\factory :4187 arrêté + tâches FactoryV3-* désactivées (machine/opérateur) — sévérité haute (continuité 24/7 réelle)
+- [ ] Merge fondateur : cette PR + #1666 + pile SARG-8H (HUMAN_GATE) — sévérité haute
+- [ ] Produit suivant : fallback géoloc refusée AroundMe + harnais e2e test45/test86 — sévérité basse
+
+### Prochaine action recommandée
+1. Merge fondateur (cette PR indépendante peut passer seule) — Rôle : fondateur
+2. Réarmement machine du bridge Factory :4187 (opérateur) — Rôle : fondateur/Factory
+3. Cycle produit AroundMe-fallback (voir bugs BUG-2026-024 suites) — Rôle : coding
+
+### Branche / PR
+- Branche : `agent/coding/SARG-FACTORY-RESUME-20261207` (base `origin/main` 15156cdc2)
+- PR : indépendante sur `main`
+
+---
 
 ## 2026-12-06 (nuit UTC) · Agent: coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 · H2 : la fiche plage rendait le <h1> de la home — corrigé et prouvé (PR #1646)
 
@@ -696,6 +600,48 @@
 - PR : #1627 — https://github.com/aveca/sargagame/pull/1627
 - Commit head : `a026b385b49a40c254cd994316b3c4ec3c886e56`
 
+## 2026-12-06 (mission 8h, cycle H1) · Agent: coding_agent (OpenCode) · SARG-8H-COMMUNITY-FRESHNESS-20261206 : le verdict ne s'escalade plus sur un signalement périmé — PR #1644 VERTE (4/4 sur le SHA exact), aucun merge
+
+### Travail effectué
+- **Résumé 1 ligne** : le snapshot communautaire gelé (178 jours) ne peut plus escalader le verdict satellite ; nouveau contrat de fraîcheur 48 h partagé par les 4 surfaces de consensus.
+- **Détails** :
+  - Défaut prod mesuré sur `/plages/plage-des-salines/` (MQ) : pastille SPA « Sargasses modérées » alors que la mesure du jour disait `clean` (afai 0,05).
+  - Cause racine démontrée : `app-reports.json` figé au 2026-06-21 (dernier signalement 2026-06-10), `aggregate-app-reports.cjs` gardant le fichier existant si l'endpoint échoue → les poids pondérés survivent éternellement ; les 4 surfaces ne lisaient que `total`.
+  - Preuve d'isolation navigateur : prod + neutralisation réseau des 2 fichiers communautaires → pastille verte « Sargasses faibles ».
+  - Correctif : `src/lib/community-consensus.mjs` (communityFreshConsensus / communityRecentCount), exige `recent24h + prev24_48h > 0` (fenêtre 48 h = fenêtre terrain), fail-closed sur payload absent/vide/malformé/poids hostiles ; seuils historiques inchangés (≥2 verdict, ≥3 badge + classement) ; aucun adoucissement introduit.
+  - Câblé aux 4 sites : rendu critique (anti-flash), overlay différé 3 s, badge « Consensus » du sheet, classement `rankBeaches` (hero + bandeau du jour).
+  - Preuve finale navigateur : bundle neuf + octets du snapshot gelé → **vert « Sargasses faibles »** ; contrôle même payload + `recent24h` peuplé → **orange « Sargasses modérées »** (escalade intacte, communauté non désactivée).
+
+### Fichiers modifiés
+- `src/lib/community-consensus.mjs` — NOUVEAU (68 l.) — contrat de fraîcheur du consensus
+- `src/Sargasses_PROD.jsx` — +44 / −9 — import + 4 sites de décision + conservation des bacs dans les merges
+- `tests/unit/community-consensus-freshness.test.cjs` — NOUVEAU (117 l., 25 assertions)
+
+### Tests réalisés
+- [x] `node scripts/run-tests.cjs` → 240/240 OK, exit 0
+- [x] `node tests/unit/community-consensus-freshness.test.cjs` → 25 assertions OK
+- [x] `npm run build` → exit 0 (fichiers de données régénérés restaurés par `git checkout`)
+- [x] `node scripts/check-bundle-budget.cjs` → 208,3 ≤ 210 Ko gzip, exit 0
+- [x] `node scripts/ux-smoke.mjs` (dist frais + preview neuf) → `FUNNEL_REACHED=map+fiche+paywall`, `ERRORS=[]`, `WHITE_OR_TRANSPARENT_BUTTONS=[]`, `RM_INFINITE=[]`, `RAW_CSS_TEXT=[]`, exit 0
+- [x] `git diff --check` → exit 0
+- [x] Preuve navigateur iPhone 12 390 px, avant/après (shots/community-freshness-{frozen,fresh}-390.png)
+
+### Problèmes restants
+- [ ] Défaut TOUJOURS ACTIF EN PRODUCTION tant que la PR n'est pas mergée (moat honnêteté : un verdict stale continue d'être affiché chaque jour) — sévérité haute — action : merge fondateur
+- [ ] `stale` booléen public figé à l'heure du release sur les 6 domaines (`prepare-pages-code-only-payload.cjs` → `refreshSatellitePayload(now)`) → diverge avec le temps ; GP a publié `stale:false` sur une observation de 36-37 h — non corrigé, hors périmètre du cycle
+- [ ] Beats nearby + prévision 7 jours du dive sans garde de péremption — cartographiés, attente décision fondatrice (liée au verrou PR #1643)
+- [ ] PR #1641 (SARG-WEATHER-QUALITY, payload météo 429) en attente d'autorisation fondatrice
+
+### Prochaine action recommandée
+1. Merge fondateur de PR #1644 (défaut d'honnêteté quotidien en prod) — Rôle : fondateur
+2. Poursuivre la cadence 8 h : H2 conversion (liens internes crawlables de l'accueil MQ = seulement `/fiabilite/`, `/previsions/`, `/confidentialite.html`) — Rôle : coding_agent
+3. Reprendre la qualification `rankBeaches`/`beachMemory` sur les 6 domaines (au moins une fiche chacun) — Rôle : qa_agent
+
+### Branche / PR
+- Branche : `agent/coding/SARG-8H-COMMUNITY-FRESHNESS-20261206` (base `origin/main` `04be51fb2`)
+- PR : #1644 — https://github.com/aveca/sargagame/pull/1644 — MERGEABLE, `test-frontend`/`perf`/`lighthouse-report`/`GitGuardian` SUCCESS sur `d7fcad255b8ea53c2ebfcabbeb0bd3b268a93bae`
+- Commit head : `d7fcad255b8ea53c2ebfcabbeb0bd3b268a93bae`
+- Rollback : `git revert d7fcad255b8ea53c2ebfcabbeb0bd3b268a93bae` puis push (redeploy auto)
 ## 2026-12-03 19:10 UTC · Agent: coding_agent (OpenCode) · 2 missions livrées, 2 PR ouvertes VERTES, aucun merge
 
 ### Mission 1 — SG-CRO-PREMIUM-BANNER-001 (backlog P0 fondateur : surface d'offre persistante)
@@ -745,6 +691,44 @@ J'ai sondé le **JS réellement servi** par les 6 domaines : le bundle de prod n
 - Aucun état serveur touché (aucune écriture Cloudflare / FTP / Supabase / DNS)
 ---
 
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-REAL-EXECUTION-20261207 · AroundMe : le flag explicite prime sur le bandeau hero (PR indépendante sur main, empilée sur rien)
+
+### Travail effectué
+- **Résumé 1 ligne** : panneau AroundMe monté mais inopérant derrière le bandeau hero (prod mesurée) — précédence `world_around_me=1` > hero dans la dérivation `homeHeroV2`, preuve navigateur avant/après par clics réels.
+- **Détails** :
+  - Diagnostic prod (MQ 390×844, `?world_around_me=1`) : panneau z1021 visible, `elementFromPoint(centre « Me localiser »)` = `.hh-go` du hero (z1425), hitSelf=false ; après fermeture du hero, hitSelf=true. Suite de BUG-2026-014 : le plan d'origine (z≥1021) était appliqué, la promotion hero-bandeau a réintroduit l'interception au-dessus.
+  - Correctif : 1 garde dans la dérivation `homeHeroV2` — `world_around_me=1` → `"control"` avant `homeherov2=1`. Hors flag/`=0` : hero inchangé (vérifié navigateur ×3 états).
+  - E2E `around-me.spec.ts` : 8/10 après correctif (était en échec d'interception avant). Restants préexistants : harnais test45 (variable Node lue côté page), spec test86 (fallback « hors zone » jamais émis sur refus par l'implémentation) — documentés, hors périmètre de ce cycle, non gatés en CI PR.
+
+### Fichiers modifiés
+- `src/Sargasses_PROD.jsx` — précédence world_around_me dans la dérivation homeHeroV2 (+ commentaire de cause)
+- `tests/unit/around-me-hero-precedence.test.cjs` (NOUVEAU) — verrou de précédence (mutation testée)
+- `.ai/bugs.md` / `.ai/tasks.md` / `.ai/changelog.md` / `.ai/current_state.md` — mémoire du cycle
+
+### Tests réalisés
+- [x] node tests/unit/around-me-hero-precedence.test.cjs → PASS (mutation neutralisée → échec attendu, restauré → vert)
+- [x] Navigateur (build local MQ + preview) avant/après : flag ON hero absent + clic « Me localiser » → « Localisé ✓ » + 5 plages ; défaut et flag=0 inchangés
+- [x] node scripts/run-tests.cjs → 240/240 OK
+- [x] npm run build → exit 0 · check-bundle-budget → 212994/215040 o (208,0 Ko ≤ 210)
+- [x] ux-smoke.mjs → 4 tokens OK (FUNNEL_REACHED=map+fiche+paywall · ERRORS=[] · WHITE_OR_TRANSPARENT_BUTTONS=[] · RM_INFINITE=[])
+- [x] npx playwright test tests/e2e/around-me.spec.ts → 8 passed / 2 failed (préexistants harnais/spec, voir ci-dessus)
+
+### Problèmes restants
+- [ ] Merge fondateur de cette PR indépendante + de la pile SARG-8H (HUMAN_GATE) — sévérité haute (livraison)
+- [ ] Harnais e2e around-me test45 (compteur page) + spec test86 (fallback refus) — à corriger dans un cycle harnais dédié — sévérité basse
+- [ ] Lecture `by_source_modal` réelle après merge de #1659 — sévérité haute (conversion)
+- [ ] Issue #1117 metadata-only — arbitrage fondateur — sévérité haute
+
+### Prochaine action recommandée
+1. Décision fondatrice sur la politique de merge (proposition complète au rapport SARG-RELEASE-UNBLOCK) — Rôle : fondateur
+2. Après merge + 1 run funnel : lire `by_source_modal`, choisir LA surface d'ouverture à corriger — Rôle : coding/growth
+
+### Branche / PR
+- Branche : `agent/coding/SARG-AROUNDME-HERO-20261207` (base `origin/main` 15156cdc2)
+- PR : indépendante sur `main`
+
+---
+
 ## 2026-12-03 15:20 UTC · Agent: security_agent (OpenCode) — SG-SECURITY-001: prévision premium J+2→J+7 retirée du dépôt PUBLIC + garde CI (branche `agent/security/SG-SECURITY-001-private-forecast`)
 
 ### Travail effectué
@@ -791,6 +775,44 @@ J'ai sondé le **JS réellement servi** par les 6 domaines : le bundle de prod n
 - Commit head : `56d5362061c6500f23036fb74fbe9898a8417600`
 - CI : 12 checks verts (`test-frontend`, `perf`, 6 × `Build and package`, `lighthouse-report`, `GitGuardian`, `Devin Review`) — l'étape `No private premium payload committed (SG-SECURITY-001)` a tourné et est passée
 - Preuve post-correction : raw.githubusercontent.com sur la BRANCHE → HTTP 404 pour `mq/_private/forecast-full.json` et `_private/forecast-full.json` ; sur `main` → HTTP 200 (53 803 o) tant que la PR n'est pas mergée
+
+---
+
+## 2026-12-07 (UTC) · Agent: coding_agent (OpenCode) · SARG-FACTORY-SYNERGY-20261207 · AroundMe refus géoloc : erreur localisée + e2e 10/10 (PR indépendante sur main)
+
+### Travail effectué
+- **Résumé 1 ligne** : refus de géoloc = message trilingue honnête (plus de `err.message` navigateur brut, aucune position inventée) et harnais e2e AroundMe réparé — spec 10/10 verte sur main.
+- **Détails** :
+  - `useAroundMe.js` : `geoErrorLabel` par raison/langue ; le callback d'erreur ne passe plus le message brut ; refus explicite ≠ fallback (pas de faux « Localisé » sur centre de région — décision documentée en code).
+  - `around-me.spec.ts` : compteur `window.__geoReq` (l'ancien était écrit côté page, lu côté Node : toujours false) ; hero écarté par URL `homeherov2=0` (les clics/attentes DOM sur `.hh-close` ont timeouté les tests — mesuré deux fois) ; attente refus = texte localisé + 0 plage.
+  - Indépendance d'ordre de merge avec #1666 vérifiable par construction du harnais (URL neutre).
+
+### Fichiers modifiés
+- `src/world/useAroundMe.js` — libellés d'erreur localisés
+- `tests/e2e/around-me.spec.ts` — harnais réparé (compteur page, hero par URL, attente refus)
+- `tests/unit/around-me-geo-error.test.cjs` (NOUVEAU) — verrou (mutation testée)
+- `.ai/tasks.md` / `.ai/changelog.md` / `.ai/current_state.md` — mémoire
+
+### Tests réalisés
+- [x] npx playwright test tests/e2e/around-me.spec.ts → **10/10** (16,4 s)
+- [x] node tests/unit/around-me-geo-error.test.cjs → PASS (mutation libellé → échec attendu, restauré → vert)
+- [x] node scripts/run-tests.cjs → 240/240 OK
+- [x] npm run build → exit 0 · budget 213345/215040 o (208,3 Ko ≤ 210)
+- [x] ux-smoke.mjs → 4 tokens OK
+
+### Problèmes restants
+- [ ] Merge fondateur : cette PR + #1666 + #1667 + pile SARG-8H (HUMAN_GATE) — sévérité haute
+- [ ] Bridge Factory C:\factory :4187 + tâches FactoryV3-* désactivées (machine/opérateur) — sévérité haute
+- [ ] Lecture `by_source_modal` réelle après merge de #1659 — sévérité haute (conversion)
+
+### Prochaine action recommandée
+1. Décision fondatrice de merge (chaque PR indépendante peut passer seule) — Rôle : fondateur
+2. Réarmement machine du bridge Factory :4187 — Rôle : fondateur/Factory
+3. Après merge #1659 + 1 run funnel : lire `by_source_modal`, choisir LA surface d'ouverture — Rôle : coding/growth
+
+### Branche / PR
+- Branche : `agent/coding/SARG-AROUNDME-DENIED-20261207` (base `origin/main` 15156cdc2)
+- PR : indépendante sur `main`
 
 ---
 

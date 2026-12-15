@@ -10,10 +10,13 @@ const base = {
   gateOutcome: 'success',
   publishOutcome: 'success',
   publishChanged: true,
+  publishMerged: true,
 };
 
 const cases = [
-  ['fresh data committed', base, STATUSES.FRESH_AND_PUBLISHED],
+  ['fresh data committed and merged', base, STATUSES.FRESH_AND_PUBLISHED],
+  ['commit pushed to a data branch but PR not merged is NOT a publication', { ...base, publishMerged: false }, STATUSES.FAILED_PUBLISH],
+  ['missing merge signal fails closed', { ...base, publishMerged: undefined }, STATUSES.FAILED_PUBLISH],
   ['stale gate wins even if marker commit changed files', { ...base, gateStatus: STATUSES.BLOCKED_STALE_SOURCE }, STATUSES.BLOCKED_STALE_SOURCE],
   ['fetch failure fails closed', { ...base, erddapOutcome: 'failure' }, STATUSES.FAILED_VALIDATION],
   ['unknown source fails closed', { ...base, source: 'reference-fallback' }, STATUSES.FAILED_VALIDATION],
