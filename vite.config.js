@@ -12,6 +12,8 @@ const { renderCleanBeachIndex } = _require('./scripts/lib/seo-clean-beach-index.
 const { stripHomeFaqSchema } = _require('./scripts/lib/home-faq-schema.cjs')
 // SLA opérationnel : source unique scripts/lib/satellite-freshness.cjs (jamais recopié côté navigateur).
 const { OPERATIONAL_SLA_MINUTES } = _require('./scripts/lib/satellite-freshness.cjs')
+// Titres bornés SERP (partagé, testé) : le <title> des fiches plage était le seul non borné.
+const { beachTitle: beachSerpTitle } = _require('./scripts/lib/serp-title.cjs')
 
 // Borne une meta description à la limite d'affichage SERP (~155 ch) SANS couper un mot :
 // garde le maximum de PHRASES complètes qui rentrent ; sinon coupe au dernier mot + « … ».
@@ -1906,8 +1908,9 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             const beachDir = resolve(outDir, beachPath)
             mkdirSync(beachDir, { recursive: true })
             // Data-driven title from seo-enrich-content (e.g. "Plage X: 86% propres sur 7j")
-            // Falls back to static title if enrichment not generated yet.
-            const beachTitle = _enrichments[b.slug]?.metaTitle || `Sargasses ${b.name} aujourd'hui (${island}) — état en temps réel`
+            // Falls back to the bounded SERP title (serp-title.cjs, ≤ 62 ch) instead of
+            // the old free-form template that reached 88 ch (measured 2026-12-15).
+            const beachTitle = beachSerpTitle(b.name, island, _enrichments[b.slug]?.metaTitle)
             const statusTextMap = { clean: 'Plage propre aujourd\u2019hui', moderate: 'Présence modérée de sargasses détectée au large', avoid: 'Alerte sargasses — forte concentration détectée au large' }
             const statusText = statusTextMap[b.status] || statusTextMap.clean
             // Rich unique meta description: beach name + commune + island + coast type + status + amenity
