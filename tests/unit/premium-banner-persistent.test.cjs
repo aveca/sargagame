@@ -224,4 +224,16 @@ assert.ok(!/WebkitLineClamp|-webkit-box|WebkitBoxOrient/.test(render),
 assert.equal((render.match(/overflowWrap:"break-word"/g) || []).length, 2,
   'les 2 blocs de texte doivent couper les mots très longs (overflowWrap:"break-word") au lieu de déborder')
 
+// ── 16. PLANCHER TYPO MOBILE ≥ 14 px (SARG-FRONT-LOOP-20261216-01) ──────────
+// DÉFAUT MESURÉ (build local, Chromium headless 390x844) : la copie de la
+// bannière rendait à 12,5 px (titre), 10,5 px (sous-titre) et 12 px (CTA) —
+// sous le plancher de lisibilité mobile de 14 px du produit.
+// CE VERROU : aucune taille de police du rendu sous 14 px.
+const fontSizes = [...render.matchAll(/font:[^,\n]*?(\d+(?:\.\d+)?)px|fontSize:(\d+(?:\.\d+)?)/g)]
+  .map(m => Number(m[1] || m[2]))
+assert.ok(fontSizes.length >= 3, `tailles de police attendues dans le rendu (trouvées : ${fontSizes.join(', ')})`)
+for (const size of fontSizes) {
+  assert.ok(size >= 14, `aucune taille de police du rendu sous 14 px (reçu ${size} px) : lisibilité mobile`)
+}
+
 console.log('OK — SG-CRO-PREMIUM-BANNER-001 : bannière premium persistante verrouillée (porte canonique unique, zéro prix, zéro urgence, tap targets ≥44px, blocked respecté, rollback ?pbanner=0, dismiss 7 j).')

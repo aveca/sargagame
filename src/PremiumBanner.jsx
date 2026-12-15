@@ -96,17 +96,17 @@ export default function PremiumBanner({lang,isPremium=false,blocked=false,onPrem
         flex:"0 0 auto",width:28,height:28,borderRadius:"50%",
         background:"linear-gradient(180deg,#FFE47A,#FFC72C)",border:`2px solid ${INK}`,
         display:"flex",alignItems:"center",justifyContent:"center",
-        fontSize:13,fontWeight:800,color:INK,
+        fontSize:14,fontWeight:800,color:INK,
       }}>✦</span>
       <div style={{flex:"1 1 160px",minWidth:0}}>
         <div style={{
-          font:`800 12.5px/1.25 ${FONT}`,color:INK,
+          font:`800 14px/1.25 ${FONT}`,color:INK,
           overflowWrap:"break-word",
         }}>
           {_t(lang,"Le Veilleur voit 7 jours d'avance","The Watcher sees 7 days ahead","El Vigía ve 7 días por delante")}
         </div>
         <div style={{
-          marginTop:2,font:`700 10.5px/1.3 ${FONT}`,color:"#5b5566",
+          marginTop:2,font:`500 14px/1.35 ${FONT}`,color:"#5b5566",
           overflowWrap:"break-word",
         }}>
           {_t(lang,"Prévisions 7 jours et alertes personnalisées.","7-day forecasts and personal alerts.","Pronósticos de 7 días y alertas personalizadas.")}
@@ -118,7 +118,7 @@ export default function PremiumBanner({lang,isPremium=false,blocked=false,onPrem
           minHeight:44,padding:"10px 13px",boxSizing:"border-box",
           background:GOLD,color:INK,border:`2.5px solid ${INK}`,borderRadius:10,
           boxShadow:`2px 2px 0 ${INK}`,cursor:"pointer",touchAction:"manipulation",
-          font:`800 12px/1 ${FONT}`,
+          font:`800 14px/1 ${FONT}`,
         }}>
         {_t(lang,"Voir l'offre","See the offer","Ver la oferta")} <span aria-hidden="true">→</span>
       </button>
