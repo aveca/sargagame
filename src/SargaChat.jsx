@@ -284,8 +284,8 @@ export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,o
               </g>
             </svg>
             <div style={{minWidth:0}}>
-              <strong style={{fontSize:13.5,color:"#fff",lineHeight:1.2,display:"block"}}>{t("Le Veilleur","The Watchman","El Vigía")}</strong>
-              <span style={{display:"inline-flex",alignItems:"center",gap:5,marginTop:2,fontSize:10.5,fontWeight:800,letterSpacing:".04em",color:dataFresh12h?"#1EC8B0":"#B87A00",textTransform:"uppercase"}}>
+              <strong style={{fontSize:14,color:"#fff",lineHeight:1.2,display:"block"}}>{t("Le Veilleur","The Watchman","El Vigía")}</strong>
+              <span style={{display:"inline-flex",alignItems:"center",gap:5,marginTop:2,fontSize:14,fontWeight:800,letterSpacing:".04em",color:dataFresh12h?"#1EC8B0":"#B87A00",textTransform:"uppercase"}}>
                 <span style={{width:6,height:6,borderRadius:"50%",background:dataFresh12h?"#009E8E":"#B87A00"}}/>{dataFresh12h?t("En direct","Live","En vivo"):t("Pas de statut actuel","No current status","Sin estado actual")}
               </span>
             </div>
@@ -297,17 +297,17 @@ export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,o
           {msgs.map((m,i)=>(
             <div key={i} style={{alignSelf:m.who==="me"?"flex-end":"flex-start",maxWidth:"86%",
               background:m.who==="me"?"#FFC72C":"rgba(255,255,255,.07)",color:m.who==="me"?"#0D0D0D":"#fff",
-              fontSize:13.5,lineHeight:1.5,padding:"10px 13px",
+              fontSize:14,lineHeight:1.5,padding:"10px 13px",
               borderRadius:m.who==="me"?"16px 16px 4px 16px":"16px 16px 16px 4px"}}>{m.text}</div>
           ))}
           {typing&&<div style={{alignSelf:"flex-start",background:"rgba(255,255,255,.07)",color:"rgba(255,255,255,.7)",
-            fontSize:13.5,padding:"10px 14px",borderRadius:"16px 16px 16px 4px",letterSpacing:2}}>•••</div>}
+            fontSize:14,padding:"10px 14px",borderRadius:"16px 16px 16px 4px",letterSpacing:2}}>•••</div>}
           {!typing&&last?.who==="bot"&&last.chips&&(
             <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:2}}>
               {last.chips.map((c,i)=>(
                 <button key={i} onClick={()=>onChip(c)} style={{background:"rgba(255,199,44,.1)",
                   border:"1px solid rgba(255,199,44,.45)",color:"#FFC72C",fontFamily:"inherit",fontWeight:700,
-                  fontSize:12.5,padding:"9px 13px",minHeight:44,borderRadius:999,cursor:"pointer",textAlign:"left"}}>{c.label}</button>
+                  fontSize:14,padding:"9px 13px",minHeight:44,borderRadius:999,cursor:"pointer",textAlign:"left"}}>{c.label}</button>
               ))}
             </div>
           )}
@@ -333,9 +333,8 @@ export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,o
                 borderRadius:12,
                 padding:"10px 14px",
                 color:"#fff",
-                fontSize:13.5,
-                fontFamily:"inherit",
-                outline:"none"
+                fontSize:16,
+                fontFamily:"inherit"
               }}
             />
             <button 
@@ -348,7 +347,7 @@ export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,o
                 minHeight:44,
                 color:"#0D0D0D",
                 fontWeight:700,
-                fontSize:13.5,
+                fontSize:14,
                 cursor:"pointer",
                 fontFamily:"inherit"
               }}
