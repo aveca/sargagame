@@ -29,9 +29,12 @@ const fs = require('fs')
 const path = require('path')
 const { satelliteConfidence, memoryConfidence } = require('./lib/confidence.cjs')
 const { satelliteFreshness, OPERATIONAL_SLA_MINUTES, SAT_STALE_HOURS } = require('./lib/satellite-freshness.cjs')
+const { banksFreshnessFields, banksUsableForArrival } = require('./lib/banks-freshness.cjs')
 const { extractFirstErddapTimestamp, getErddapGridAge, get1DGridFreshness } = require('./lib/erddap-grid-freshness.cjs')
+const { buildAfaiGridPayload } = require('./lib/afai-grid-payload.cjs')
 const { buildHonestForecast, statusFromAfai: statusFromAfaiForecast, DAYS: FDAYS } = require('./lib/forecast.cjs')
 const { gateWeekly, assertPrivateComplete } = require('./lib/forecast-gate.cjs')
+const { MODEL_VERSION, writeForecastSnapshot, enrichForecastSnapshot } = require('./lib/forecast-archive.cjs')
 
 // Guard fail-loud : n'écrit le privé QUE s'il couvre chaque sentinelle (levels) avec
 // 7 jours. Sinon → erreur visible + run rouge (process.exitCode=1), SANS écrire un
@@ -1208,10 +1211,10 @@ function clipHullToWater(hull, refPoint, isWater) {
 // island/vent/plages menacées résolus par région au lieu du split lat MQ/GP.
 // regionCtx absent → comportement MQ/GP historique strictement inchangé.
 // grids (optionnel) = grilles ERDDAP complètes pour le masque eau/terre.
-async function buildSargassumBanks(gridPoints, dir, wind, marineData, regionCtx = null, grids = null) {
+async function buildSargassumBanks(gridPoints, dir, wind, marineData, regionCtx = null, grids = null, erddapTimestamp = null) {
   if (!gridPoints || gridPoints.length < 3) {
     console.log('  Skipping banks: not enough grid points')
-    return
+    return null
   }
 
   // 1. Cluster
@@ -1311,7 +1314,10 @@ async function buildSargassumBanks(gridPoints, dir, wind, marineData, regionCtx 
   banks2.forEach((b, i) => { b.id = i + 1 }) // re-index
 
   console.log(`  Filtered: ${banks.length} raw → ${banks2.length} significant banks`)
+  // Même contrat d'horodatage que sargassum.json : l'observation satellite est
+  // la référence, updatedAt n'est que l'heure de génération.
   const payload = {
+    ...banksFreshnessFields(erddapTimestamp),
     updatedAt: new Date().toISOString(),
     wind,
     bankCount: banks2.length,
@@ -1332,6 +1338,7 @@ async function buildSargassumBanks(gridPoints, dir, wind, marineData, regionCtx 
       console.log(`    Bank #${b.id} (mass=${b.mass}): ${times}`)
     }
   }
+  return banks2
 }
 
 // ── Niveaux par plage (partage racine MQ/GP + regions) ────────────
@@ -1451,9 +1458,11 @@ async function runRegionPipeline(region, shared) {
     windForecast = shared.windForecast
     marineData = shared.marineData
     // Bancs fraichement recalcules par la racine (signal d'arrivee du forecast)
+    // — réutilisés seulement si leur âge est vérifiable et frais.
     try {
       const banksData = JSON.parse(fs.readFileSync(path.join(OUT_PUBLIC, 'api', 'copernicus', 'sargassum-banks.json'), 'utf-8'))
-      banks = Array.isArray(banksData.banks) ? banksData.banks : []
+      const usable = banksUsableForArrival(banksData)
+      banks = usable.usable && Array.isArray(banksData.banks) ? banksData.banks : []
     } catch (_) { banks = [] }
   } else {
     const bbox = dataBboxFor(region)
@@ -1465,12 +1474,16 @@ async function runRegionPipeline(region, shared) {
       fetchRegionalWind(center, region.timezone || 'America/Martinique'),
       fetchMarineData(center),
     ])
-    // Bancs du run précédent (max ~3-6h) pour le signal d'arrivée du forecast —
-    // même approche que la racine MQ/GP; recalculés en fin de pipeline région.
+    // Bancs du run précédent pour le signal d'arrivée du forecast — même
+    // approche que la racine MQ/GP, mais réutilisés UNIQUEMENT si leur âge est
+    // vérifiable et frais (un fichier de plusieurs jours annoncerait une
+    // « arrivée » depuis des positions périmées). Recalculés en fin de pipeline.
     try {
       const banksData = JSON.parse(fs.readFileSync(path.join(regionDir, 'sargassum-banks.json'), 'utf-8'))
-      banks = Array.isArray(banksData.banks) ? banksData.banks : []
+      const usable = banksUsableForArrival(banksData)
+      banks = usable.usable && Array.isArray(banksData.banks) ? banksData.banks : []
       if (banks.length) console.log(`  [${region.id}] ${banks.length} bancs du run précédent (signal d'arrivée)`)
+      else if (Array.isArray(banksData.banks) && banksData.banks.length) console.log(`  [${region.id}] bancs précédents ignorés (${usable.reason})`)
     } catch (_) { banks = [] }
   }
 
@@ -1596,13 +1609,16 @@ async function runRegionPipeline(region, shared) {
         Math.round(norm * 100) / 100,
       ])
     }
+    // erddapTimestamp = horodatage de l'OBSERVATION (jamais updatedAt, qui n'est
+    // que l'heure de republication) : la carte peut afficher la couche en état
+    // daté 12–36 h sans jamais la présenter comme actuelle (SARG-AFAI-DATED-LAYER).
     fs.writeFileSync(
       path.join(regionDir, 'sargassum-grid.json'),
-      JSON.stringify({ updatedAt, count: gridPoints.length, points: gridPoints }),
+      JSON.stringify(buildAfaiGridPayload(gridPoints, { updatedAt, erddapTimestamp })),
       'utf-8'
     )
     console.log(`  [${region.id}] grid: ${gridPoints.length} points (AFAI > 0)`)
-    await buildSargassumBanks(gridPoints, regionDir, windForecast, marineData, { id: region.id, beaches }, [grid])
+    await buildSargassumBanks(gridPoints, regionDir, windForecast, marineData, { id: region.id, beaches }, [grid], erddapTimestamp)
   }
 
   const clean = levels.filter(l => l.status === 'clean').length
@@ -1699,13 +1715,17 @@ async function main() {
   ])
 
   // v3: Load previous run's banks for arrival signal (forecast needs them)
-  // Banks are recomputed later in step [5]; previous run's data is max 3h old.
+  // Bancs recalculés plus tard à l'étape [5] ; on ne réutilise ceux du run
+  // précédent QUE si leur âge est vérifiable et frais (contrat d'horodatage).
   let previousBanks = []
   try {
     const banksPath = path.join(dir, 'sargassum-banks.json')
     const banksData = JSON.parse(fs.readFileSync(banksPath, 'utf-8'))
-    if (Array.isArray(banksData.banks)) previousBanks = banksData.banks
-    console.log(`  Loaded ${previousBanks.length} banks from previous run for arrival signal`)
+    const usable = banksUsableForArrival(banksData)
+    if (usable.usable && Array.isArray(banksData.banks)) previousBanks = banksData.banks
+    console.log(usable.usable
+      ? `  Loaded ${previousBanks.length} banks from previous run for arrival signal`
+      : `  Previous banks not used (${usable.reason}) — forecast without arrival signal`)
   } catch (_) {
     console.log(`  No previous banks file (first run or missing) — forecast without arrival signal`)
   }
@@ -1830,16 +1850,18 @@ async function main() {
   // jour d'actif perdu à jamais (c'était le bug : .slice(-30) jetait l'historique,
   // d'où "le moat a 0 jour de capital accumulé"). 1 snapshot/jour, le dernier run
   // du jour gagne, accumulation perpétuelle.
+  // Capture NON CHROMATIQUE bornée par snapshot (vent, version modèle, observation
+  // vs publication) via scripts/lib/forecast-archive.cjs : append-only, refus sans
+  // invention si données invalides, archive corrompue jamais écrasée. Les bancs,
+  // calculés plus loin, enrichissent le MÊME snapshot après coup (aucun jour ajouté).
   const archivePath = path.join(dir, 'forecast-archive.json')
   const todayDate = updatedAt.slice(0, 10)
-  let archive = { snapshots: [] }
-  try { archive = JSON.parse(fs.readFileSync(archivePath, 'utf-8')) } catch {}
-  const _priorCount = (archive.snapshots || []).length
-  // Remplace le snapshot du jour s'il existe (dernier run gagne), GARDE tout le reste.
-  archive.snapshots = (archive.snapshots || []).filter(s => s.date !== todayDate)
-  archive.snapshots.push({
+  const archiveResult = writeForecastSnapshot(archivePath, {
     date: todayDate,
     updatedAt,
+    observationAt: erddapTimestamp,
+    modelVersion: MODEL_VERSION,
+    wind: windForecast,
     forecasts: Object.fromEntries(
       Object.entries(weekly).map(([id, w]) => [id, {
         forecast: w.forecast,
@@ -1847,14 +1869,10 @@ async function main() {
       }])
     ),
   })
-  archive.snapshots.sort((a, b) => a.date.localeCompare(b.date))
-  // GARDE-FOU append-only : on n'écrit JAMAIS moins de jours qu'avant (anti-troncature
-  // accidentelle). Le merge ne peut que conserver (ou +1 jour neuf), jamais réduire.
-  if (archive.snapshots.length >= _priorCount) {
-    fs.writeFileSync(archivePath, JSON.stringify(archive), 'utf-8')
-    console.log(`Forecast archive (append-only): ${archive.snapshots.length} jours cumulés`)
+  if (archiveResult.written) {
+    console.log(`Forecast archive (append-only): ${archiveResult.days} jours cumulés`)
   } else {
-    console.warn(`⚠ Forecast archive: refus d'écrire ${archive.snapshots.length} < ${_priorCount} jours (garde append-only)`)
+    console.warn(`⚠ Forecast archive non écrite (historique préservé) : ${archiveResult.reason}`)
   }
 
   // 4. Export AFAI grid for client-side heatmap
@@ -1877,7 +1895,9 @@ async function main() {
       ])
     }
   }
-  const gridPayload = { updatedAt, count: gridPoints.length, points: gridPoints }
+  // erddapTimestamp = horodatage de l'OBSERVATION (pas updatedAt) : la carte
+  // peut afficher la couche en état daté 12–36 h sans jamais la dire actuelle.
+  const gridPayload = buildAfaiGridPayload(gridPoints, { updatedAt, erddapTimestamp })
   const gridPath = path.join(dir, 'sargassum-grid.json')
   fs.writeFileSync(gridPath, JSON.stringify(gridPayload), 'utf-8')
   console.log(`Grid: ${gridPath} | ${gridPoints.length} points (AFAI > 0)`)
@@ -1885,7 +1905,17 @@ async function main() {
   // 5. Cluster AFAI grid points into sargassum BANKS + drift predictions
   console.log('')
   console.log('[5/6] Clustering sargassum banks + drift predictions...')
-  await buildSargassumBanks(gridPoints, dir, windForecast, marineData, null, [mqGrid, gpGrid])
+  const significantBanks = await buildSargassumBanks(gridPoints, dir, windForecast, marineData, null, [mqGrid, gpGrid], erddapTimestamp)
+  // Enrichit le snapshot du jour avec le résumé agrégé des bancs (disponible
+  // seulement maintenant). Même jour remplacé, jamais un jour de plus.
+  if (Array.isArray(significantBanks)) {
+    const bankArchive = enrichForecastSnapshot(archivePath, todayDate, { banks: significantBanks })
+    if (bankArchive.written) {
+      console.log(`Forecast archive: résumé bancs capturé (${bankArchive.banks.count} bancs, mass ${bankArchive.banks.mass})`)
+    } else {
+      console.warn(`⚠ Forecast archive: résumé bancs non écrit : ${bankArchive.reason}`)
+    }
+  }
 
   // History — store RAW satellite values (not accumulated) to prevent compounding
   const changes = updateHistory(dir, rawLevels)

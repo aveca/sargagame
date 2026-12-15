@@ -16,8 +16,11 @@
  * servi sur le domaine GP). Centraliser ici rend le garde-fou serveur
  * authoritatif et évite une 3e copie.
  *
- * ⚠️ vite.config.js garde encore sa propre copie inline (ESM, build) — garder
- * les trois en phase tant qu'elle n'est pas dédupliquée.
+ * ⚠️ Consommateurs : vite.config.js (réécriture des liens cross-island au
+ * build), prepare-ftp.cjs (drop de dist/) et purge-cross-domain-residues.cjs
+ * (purge serveur). Aucune copie inline ne doit être réintroduite ailleurs :
+ * une liste qui divergerait rouvrirait un 404 de lien interne ou un résidu
+ * indexable.
  */
 
 // Pages 100% Martinique : interdites sur le domaine Guadeloupe.

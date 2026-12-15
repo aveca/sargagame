@@ -178,7 +178,14 @@
       :root{--sg-header-offset:108px}
       .sg-carib-btn{padding:8px 10px !important;gap:0 !important}
       .sg-carib-label{display:none !important}
-      .sg-header-row{padding-right:52px}
+      /* SARG-8H-H5 (2026-12-07) : réservation morte SUPPRIMÉE. Les 52px dataient du
+         commit a60fee456 (« header/Caribbean button collision ») alors que le
+         .sg-carib-btn existait ENCORE dans le rail. Ce bouton n'est plus rendu
+         (grep : .sg-carib-btn n'existe que dans ce fichier) et le cluster .sg-mapnav
+         est passé SOUS la barre (top:inset+62, mesuré y=62..106 aux 4 largeurs) :
+         la réserve ne protégeait plus rien et volait 52px au rail, écrasant la pill
+         fraîcheur .sg-live à 22px de large (label rogné, invisible en production).
+         Rollback : rétablir cette ligne. */
     }
   </style>
   <link rel="preload" href="/api/copernicus/sargassum.json" as="fetch" crossorigin />

@@ -60,8 +60,10 @@
  *   `/public/…` émise dans le DOM (404 garanti en prod).
  */
 import React, { useEffect, useMemo } from "react"
-import { lcLastObservationLabel } from "./lib/format-freshness.mjs"
-import beaches from "../public/data/beaches-list.json"
+import { formatFreshnessAge, lcLastObservationLabel } from "./lib/format-freshness.mjs"
+import { rankBeachesForHero } from "./lib/hero-ranked-beaches.mjs"
+import { heroBestBeach } from "./lib/hero-best-beach.mjs"
+import { worldMapFreshness } from "./lib/world-map-freshness.mjs"
 
 const INK = "#0D0D0D"
 const PAPER = "#FDFCF7"
@@ -71,17 +73,9 @@ const STATUS = { clean: "#22C55E", moderate: "#B87A00", avoid: "#E8522A" }
 /* Photo hero : AUCUNE image scene-atlas — voir l'en-tête (#1602). Le cadre
    `.hh-hero-frame` (teal + halftone + badge île) porte seul le visuel. */
 
-/* Données plage réelles depuis sargData.levels (erddap) + beaches-list.json.
-   Retourne le tableau trié par score desc, limité à 4, avec N°1 sur le meilleur. */
-const rankedBeaches = (sargData, island) => {
-  if (!sargData?.levels) return []
-  const byId = Object.fromEntries(beaches.map((b) => [b.id, b]))
-  return sargData.levels
-    .filter((l) => byId[l.id]?.island === island)
-    .map((l) => ({ ...l, ...byId[l.id] }))
-    .sort((a, b) => (b.score || 0) - (a.score || 0))
-    .slice(0, 4)
-}
+/* Données plage réelles : la liste `allBeaches` DÉJÀ mappée du parent (prop
+   `beaches`, cf. hero-ranked-beaches.mjs) — jamais une re-jointure locale des
+   levels erddap par id (ids slugs ≠ ids beaches-list : rangées vides à 100 %). */
 
 /* Statut lisible pour une puce. */
 const statusChip = (status) =>
@@ -109,7 +103,7 @@ const HH_CSS = `
 .hh-brand-sub{margin-top:4px;font-size:9.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.62)}
 .hh-top-right{display:flex;align-items:center;gap:10px}
 .hh-stamp{font-family:Anton,sans-serif;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:${PAPER};background:${INK};padding:5px 9px;border-radius:4px;transform:rotate(-2.5deg);box-shadow:2px 2px 0 rgba(13,13,13,.28);white-space:nowrap}
-.hh-close{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 auto;padding:0;background:#fff;border:2.5px solid ${INK};border-radius:10px;color:${INK};cursor:pointer;box-shadow:3px 3px 0 ${INK}}
+.hh-close{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 auto;padding:0;background:#fff;border:2.5px solid ${INK};border-radius:10px;color:${INK};cursor:pointer;box-shadow:3px 3px 0 ${INK}}
 .hh-close:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
 /* Taille EXPLICITE (le titre était un <h1> qui héritait de .sg-screen-1-hero h1
    dans sg-ctr-responsive.css ; il est désormais un <h2> — voir BUG-2026-021 :
@@ -125,6 +119,24 @@ const HH_CSS = `
 .hh-ghost{display:block;width:100%;max-width:360px;margin:0 auto;background:${PAPER};color:${INK};border:2.5px solid ${INK};border-radius:12px;padding:12px 18px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:3px 3px 0 ${INK};min-height:44px}
 .hh-ghost:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
 .hh-fresh{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:500;color:rgba(13,13,13,.70);margin:0 0 18px;line-height:1.35}
+/* ── SYNTHÈSE AHA (SARG-AHA-FOR-ALL-20261214-01) ─────────────────────────────
+   Plage nommée + état + âge réel, AU-DESSUS du CTA : le premier écran du
+   bandeau répond « où me baigner » sans scroll. L'âge est toujours affiché
+   (état daté explicite, préfixé « mesuré » hors fenêtre 12 h) ; aucun verdict
+   n'est présenté comme actuel au-delà de la fenêtre de décision. */
+.hh-now{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;color:${INK};border:2.5px solid ${INK};border-radius:12px;box-shadow:3px 3px 0 ${INK};padding:6px 9px;margin:0 0 11px;font-family:inherit;cursor:pointer}
+.hh-now:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
+.hh-now:focus-visible{outline:3px solid #1EC8B0;outline-offset:2px}
+.hh-now-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:900;line-height:1.25}
+.hh-now-chip{flex:0 0 auto;font-size:9.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#fff;padding:3px 7px;border-radius:7px;box-shadow:2px 2px 0 rgba(0,0,0,.2)}
+.hh-now-chip.clean{background:#22C55E}
+.hh-now-chip.moderate{background:#B87A00}
+.hh-now-chip.avoid{background:#E8522A}
+.hh-now-age{flex:0 0 auto;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;font-weight:700;letter-spacing:0;color:rgba(13,13,13,.62);white-space:nowrap}
+/* Neutralisation du skin global theme-comic (button !important) : mêmes props
+   que .hh-close/.hh-ghost ci-dessous, spécificité supérieure. */
+.hh-root .hh-now{font-family:inherit!important;border:2.5px solid ${INK}!important;border-radius:12px!important;box-shadow:3px 3px 0 ${INK}!important;color:${INK}!important;background:#fff!important;text-shadow:none!important}
+.hh-root .hh-now:active{box-shadow:2px 2px 0 ${INK}!important;transform:translate(1px,1px)!important}
 .hh-pulse{position:relative;width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:#1EC8B0;box-shadow:0 0 0 2.5px rgba(30,200,176,.22)}
 .hh-legend{margin:0 0 18px}
 .hh-legend-t{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.60);margin:0 0 9px}
@@ -210,6 +222,7 @@ const HH_CSS = `
   display:flex;align-items:center;gap:10px;margin:22px 0 10px;
 }
 .hh-rail-title .n1{color:#FFC72C;font-size:15px}
+.hh-dated{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;font-weight:700;letter-spacing:.02em;text-transform:none;color:rgba(13,13,13,.62);margin-left:auto}
 .hh-rails{
   display:flex;gap:12px;overflow-x:auto;padding-bottom:16px;
   margin-bottom:10px;scrollbar-width:none;
@@ -220,9 +233,11 @@ const HH_CSS = `
   background:${PAPER};border:3px solid ${INK};border-radius:14px;
   box-shadow:7px 7px 0 ${INK};
   transition:transform .1s,box-shadow .1s;
+  cursor:pointer;
 }
 .hh-rail-card:hover{transform:translate(-3px,-3px);box-shadow:10px 10px 0 ${INK}}
 .hh-rail-card:active{transform:translate(2px,2px);box-shadow:4px 4px 0 ${INK}}
+.hh-rail-card:focus-visible{outline:3px solid #1EC8B0;outline-offset:3px}
 .hh-rail-card .frame{
   width:100%;height:100px;border-bottom:3px solid ${INK};
   background:#1EC8B0;overflow:hidden;position:relative;
@@ -241,11 +256,15 @@ const HH_CSS = `
   font-size:10px;font-weight:900;padding:3px 7px;border-radius:8px;
   letter-spacing:.04em;text-transform:uppercase;box-shadow:2px 2px 0 rgba(0,0,0,.2)
 }
-.hh-rail-card .chip.clean{background:#22C55E;color:#fff}
-.hh-rail-card .chip.moderate{background:#B87A00;color:#fff}
-.hh-rail-card .chip.avoid{background:#E8522A;color:#fff}
+/* Contraste AA (mesuré Chromium 390x844, 2026-12-14) : blanc sur ces trois
+   fonds tombait à 2.28 (vert) / 3.61 (ocre) / 3.70 (orange) ; l'encre garde les
+   couleurs de statut intactes et passe 8.53 / 5.39 / 5.25. Le teal clair
+   #1EC8B0 en texte plafonnait à 2.11 sur blanc → teal encre #00786C (5.45). */
+.hh-rail-card .chip.clean{background:#22C55E;color:${INK}}
+.hh-rail-card .chip.moderate{background:#B87A00;color:${INK}}
+.hh-rail-card .chip.avoid{background:#E8522A;color:${INK}}
 .hh-rail-card .meta{font-size:10px;color:${INK};display:flex;gap:8px;margin-top:6px}
-.hh-rail-card .meta b{color:#1EC8B0}
+.hh-rail-card .meta b{color:#00786C}
 
 /* Desktop : rangées en grille (le panneau destination reste compact, piloté par son contenu). */
 @media (min-width: 768px){
@@ -258,6 +277,15 @@ const HH_CSS = `
   .hh-rail-card .meta{font-size:11px}
   .hh-rail-card .badge-n1{font-size:11px;padding:4px 10px}
 }
+
+/* Écran court (ex. 360x640) : le panneau destination cède la place à la
+   synthèse AHA (l'identité de la région reste dans le tampon d'en-tête) pour
+   que la plage nommée ET le CTA tiennent au premier écran sans scroll.
+   Actif seulement quand la synthèse est rendue (.hh-aha) : ?aha=0 restaure
+   exactement l'ancien bandeau. */
+@media (max-width:640px) and (max-height:700px){
+  .hh-aha .hh-hero-frame{display:none}
+}
 `
 
 const T = {
@@ -269,6 +297,9 @@ const T = {
     ctaSub: "Alerte la veille · Prévision 7 j · Meilleur jour de la semaine",
     prices: "7,99 € (7 j) · 14,99 € (30 j) · 24,99 € (saison)",
     mapCta: "Voir l'état des plages →",
+    measured: "mesuré",
+    seeBeach: "Voir la fiche",
+    ageUnknown: "âge inconnu",
     legendTitle: "Comment lire la carte",
     legend: [
       { k: "clean", key: "Propre", desc: "L'eau est dégagée : tu peux y aller." },
@@ -291,6 +322,9 @@ const T = {
     ctaSub: "Alert the day before · 7-day forecast · Best day of the week",
     prices: "$8.99 (7 d) · $16.99 (30 d) · $27.99 (season)",
     mapCta: "See beach status →",
+    measured: "measured",
+    seeBeach: "See beach",
+    ageUnknown: "age unknown",
     legendTitle: "How to read the map",
     legend: [
       { k: "clean", key: "Clean", desc: "The water is clear: you can go." },
@@ -313,6 +347,9 @@ const T = {
     ctaSub: "Alerta la víspera · Pronóstico 7 d · Mejor día de la semana",
     prices: "$8.99 (7 d) · $16.99 (30 d) · $27.99 (temporada)",
     mapCta: "Ver estado de las playas →",
+    measured: "medido",
+    seeBeach: "Ver ficha",
+    ageUnknown: "antigüedad desconocida",
     legendTitle: "Cómo leer el mapa",
     legend: [
       { k: "clean", key: "Limpia", desc: "El agua está despejada: puedes ir." },
@@ -363,7 +400,30 @@ function Glyph({ name, size = 20, color = INK, className, style }) {
   )
 }
 
-export default function HomeHeroV2({ lang, sargData, island, beachCount, onPremium, onShowMap, track }) {
+/* Carte plage du hero. La CSS promettait déjà hover/active (la carte « bouge »
+   au doigt) mais l'<article> n'avait AUCUN handler ni rôle : tap mort.
+   Maintenant : cible tactile réelle (role=button + clavier) qui ouvre la fiche
+   de la plage, exactement comme un pin de la carte. */
+function HeroBeachCard({ beach: b, regionName, badge, onOpen }) {
+  const open = () => { onOpen && onOpen(b) }
+  return (
+    <article className="hh-rail-card" role="button" tabIndex={0}
+      aria-label={`${b.name} · ${statusChip(b.status)}${b.score != null ? ` · ${Math.round(b.score)}/100` : ""}`}
+      onClick={open}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open() } }}>
+      {badge && <div className="badge-n1">{badge}</div>}
+      <div className="frame" aria-hidden="true" />
+      <div className="info">
+        <div className="name">{b.name}</div>
+        <div className="commune">{b.commune} · {regionName}</div>
+        <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
+        <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {Math.round(b.score)}</b></div>
+      </div>
+    </article>
+  )
+}
+
+export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches, onPremium, onShowMap, onOpenBeach, track }) {
   const t = T[lang] || T.fr
   const l = lang === "en" ? "en" : lang === "es" ? "es" : "fr"
   // Nom + pays de la destination RÉELLE (prop `island`), jamais un repli Martinique.
@@ -429,9 +489,26 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, onPremi
   // Fraîcheur HONNÊTE : lib existante, fail-closed (jamais de date inventée).
   const freshLabel = lcLastObservationLabel(sargData, l)
 
-  // Plages de l'île triées par score (N°1 en tête) — données réelles sargData + beaches-list.
-  const ranked = useMemo(() => rankedBeaches(sargData, island), [sargData, island])
-  const top1 = ranked[0]
+  // Plages de l'île triées par score (N°1 en tête) — liste `allBeaches` déjà
+  // mappée du parent (prop `beaches`), jamais une re-jointure locale d'ids.
+  const ranked = useMemo(() => rankBeachesForHero(beaches), [beaches])
+  // Fraîcheur du verdict : MÊME prédicat que la carte (source unique). En état
+  // daté (12–36 h ou plus), les rangées restent visibles mais qualifiées d'un
+  // âge réel : jamais un statut périmé présenté comme actuel.
+  const [decisionAvailable, , wmSatLbl, wmSatAge] = worldMapFreshness(sargData?.source, sargData?.erddapTimestamp, l)
+  const avoidList = useMemo(() => ranked.filter(b => b.status === "avoid").slice(0, 2), [ranked])
+
+  // SYNTHÈSE AHA (SARG-AHA-FOR-ALL-20261214-01) : la plage la mieux notée de
+  // l'île, son état et l'âge RÉEL de l'observation, visibles au premier écran
+  // SANS scroll (au-dessus du CTA). Rollback ?aha=0 : la synthèse disparaît et
+  // le bandeau destination revient (les règles de hauteur sont sous .hh-aha).
+  const ahaOn = useMemo(() => {
+    try { return typeof window === "undefined" || new URLSearchParams(window.location.search).get("aha") !== "0" } catch (_) { return true }
+  }, [])
+  // Âge : libellé partagé (erddapTimestamp), jamais dataAgeMinutes. "···" =
+  // source non live => libellé honnête de la lib ("âge inconnu", fail-closed).
+  const bestAge = wmSatAge && wmSatAge !== "···" ? wmSatAge : formatFreshnessAge(sargData?.erddapTimestamp, l)
+  const best = useMemo(() => heroBestBeach(ranked[0], decisionAvailable, bestAge), [ranked, decisionAvailable, bestAge])
 
   const handleCta = () => {
     try { track && track("sg_home_hero_cta_click", { section: "hero" }) } catch (_) {}
@@ -445,7 +522,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, onPremi
   const handleDismiss = handleMap
 
   return (
-    <div className="hh-root">
+    <div className={"hh-root" + (ahaOn ? " hh-aha" : "")}>
       <style>{HH_CSS}</style>
       <div className="hh-bg" aria-hidden="true" />
 
@@ -483,6 +560,18 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, onPremi
         <h2 className="hh-title hh-in">{t.title}</h2>
         <p className="hh-sub hh-in">{t.sub}</p>
 
+        {/* Synthèse AHA : une plage NOMMÉE, son état, l'âge réel de la mesure.
+            Tap = même sortie que les cartes (fiche de la plage). Hors fenêtre
+            12 h, l'âge est préfixé « mesuré » : jamais un verdict muet. */}
+        {ahaOn && best && (
+          <button className="hh-now hh-in" onClick={() => onOpenBeach && onOpenBeach(ranked[0])}
+            aria-label={`${t.seeBeach} : ${best.name} · ${statusChip(best.status)} · ${best.current ? "" : t.measured + " "}${best.age || t.ageUnknown}`}>
+            <span className="hh-now-name">{best.name}</span>
+            <span className={`hh-now-chip ${best.status}`}>{statusChip(best.status)}</span>
+            <span className="hh-now-age">{best.current ? "" : t.measured + " "}{best.age || t.ageUnknown}</span>
+          </button>
+        )}
+
         <div className="hh-acts hh-in">
           <button className="gbtn hh-go" onClick={handleCta}>
             {t.cta}
@@ -497,25 +586,18 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, onPremi
           <span>{freshLabel}</span>
         </div>
 
-        {/* Acte 2 — Rangées horizontales de plages réelles (scroll mobile / grille desktop). */}
+        {/* Acte 2 — Rangées horizontales de plages réelles (scroll mobile / grille desktop).
+            Chaque carte est un bouton : tap → fiche de la plage (même sortie que la carte).
+            En état daté, le titre porte l'âge réel (source carte) au lieu d'un verdict muet. */}
         {ranked.length > 0 && (
           <>
             <section className="hh-rail-title hh-in">
               Vos plages suivies
+              {!decisionAvailable && <span className="hh-dated">{wmSatLbl} · {wmSatAge}</span>}
             </section>
             <div className="hh-rails hh-in">
-              {ranked.map((b) => (
-                <article className="hh-rail-card" key={b.id}>
-                  <div className="frame" aria-hidden="true">
-                    {/* Vignette : cadre teal encré, PAS d'image scene-atlas (#1602). */}
-                  </div>
-                  <div className="info">
-                    <div className="name">{b.name}</div>
-                    <div className="commune">{b.commune} · {regionName}</div>
-                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
-                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
-                  </div>
-                </article>
+              {ranked.slice(0, 4).map((b) => (
+                <HeroBeachCard key={b.id} beach={b} regionName={regionName} onOpen={onOpenBeach} />
               ))}
             </div>
 
@@ -524,39 +606,23 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, onPremi
             </section>
             <div className="hh-rails hh-in">
               {ranked.slice(0, 4).map((b, i) => (
-                <article className="hh-rail-card" key={`top-${b.id}`}>
-                  {i === 0 && <div className="badge-n1">N°1</div>}
-                  <div className="frame" aria-hidden="true">
-                    {/* Vignette : cadre teal encré, PAS d'image scene-atlas (#1602). */}
-                  </div>
-                  <div className="info">
-                    <div className="name">{b.name}</div>
-                    <div className="commune">{b.commune} · {regionName}</div>
-                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
-                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
-                  </div>
-                </article>
+                <HeroBeachCard key={`top-${b.id}`} beach={b} regionName={regionName}
+                  badge={i === 0 ? "N°1" : null} onOpen={onOpenBeach} />
               ))}
             </div>
 
-            <section className="hh-rail-title hh-in">
-              À éviter aujourd'hui
-            </section>
-            <div className="hh-rails hh-in">
-              {[...ranked].reverse().slice(0, 2).map((b) => (
-                <article className="hh-rail-card" key={`avoid-${b.id}`}>
-                  <div className="frame" aria-hidden="true">
-                    {/* Vignette : cadre teal encré, PAS d'image scene-atlas (#1602). */}
-                  </div>
-                  <div className="info">
-                    <div className="name">{b.name}</div>
-                    <div className="commune">{b.commune} · {regionName}</div>
-                    <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
-                    <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {b.score}</b></div>
-                  </div>
-                </article>
-              ))}
-            </div>
+            {avoidList.length > 0 && (
+              <>
+                <section className="hh-rail-title hh-in">
+                  À éviter aujourd'hui
+                </section>
+                <div className="hh-rails hh-in">
+                  {avoidList.map((b) => (
+                    <HeroBeachCard key={`avoid-${b.id}`} beach={b} regionName={regionName} onOpen={onOpenBeach} />
+                  ))}
+                </div>
+              </>
+            )}
           </>
         )}
 

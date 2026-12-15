@@ -1,23 +1,23 @@
 #!/usr/bin/env node
-// tests/unit/data-publish-idempotence.test.cjs — régression publication données
-// (sessions 13/10/2026 : daily-copernicus schedule échouait à "Commit + push des
-// données" et Data Freshness échouait systématiquement en fin de run ALORS QUE
-// le push des données avait réussi). Causes prouvées par les logs :
-//   1. `gh workflow run cloudflare-production.yml` => HTTP 403 systématique
-//      (GITHUB_TOKEN sans actions:write) APRÈS un push réussi — échec garanti.
-//   2. Exécutions concurrentes (schedule + dispatch + veilleurs) : le même
-//      refresh est commité/poussé par plusieurs runs ; le perdant de la course
-//      échouait au lieu de reconnaître que les données étaient publiées.
-// Ce test verrouille :
-//   1. Aucun dispatch `gh workflow run cloudflare-production` dans data-refresh.yml
-//      ni dans daily-copernicus.yml (le GITHUB_TOKEN ne peut pas le faire ; la
-//      publication est couverte par le cron et les triggers du workflow de prod).
-//   2. La garde d'idempotence existe dans les 4 boucles de push concernées
-//      (fetch-data x2 fichiers, email state, data-refresh) : après rebase réussi,
-//      si les données sont déjà sur main, le run est vert (publication acquise).
-//   3. Aucune logique de publication supprimée par erreur : garde « rien à commit »
-//      (exit 0), boucle de push avec rebase -X theirs, échec après 5 tentatives
-//      UNIQUEMENT si divergence réelle non poussable, alerte conservée.
+// tests/unit/data-publish-idempotence.test.cjs — régression publication données.
+//
+// HISTORIQUE (conservé) : sessions 13/10/2026, daily-copernicus échouait à
+// « Commit + push des données » et Data Freshness échouait en fin de run ALORS
+// QUE le push avait réussi (dispatch 403 sans actions:write ; courses entre runs
+// concurrents sur la même branche).
+//
+// RÉVISÉ le 2026-12-14 (mission #1777) : `main` est PROTÉGÉE (4 checks requis),
+// un `git push origin HEAD:main` est donc refusé par GitHub
+// (`GH006: 4 of 4 required status checks are expected`). La course entre runs
+// est éliminée par construction : chaque run pousse une branche de données
+// UNIQUE puis passe par une PR protégée. Ce test verrouille :
+//   1. Aucun push direct sur `main` dans les blocs de publication Copernicus.
+//   2. La branche de données est unique par run et le push est explicite.
+//   3. La PR protégée est le seul chemin de publication, et le déploiement
+//      n'est déclenché qu'après un merge vérifié.
+//   4. Les gardes historiques restantes (rien à commit, échec explicite si le
+//      push échoue) et la boucle de l'état email (encore poussée sur main,
+//      hors périmètre satellite) ne sont pas supprimées par erreur.
 'use strict'
 const fs = require('fs')
 const path = require('path')
@@ -30,21 +30,47 @@ const t = (cond, label) => { n++; assert.ok(cond, label); console.log('OK  ' + l
 const dr = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'data-refresh.yml'), 'utf8')
 const dc = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'daily-copernicus.yml'), 'utf8')
 
-// 1. Dispatch interdit absent des deux fichiers.
-t(!/gh workflow run\s+cloudflare-production(\.yml)?/.test(dr), 'data-refresh : aucun dispatch cloudflare-production (échec 403 garanti supprimé)')
-t(!/gh workflow run\s+cloudflare-production(\.yml)?/.test(dc), 'daily-copernicus : aucun dispatch cloudflare-production (échec 403 garanti supprimé)')
-
-// 2. Garde d'idempotence présente dans les 4 boucles.
-t(/Donn[ée]es d[ée]j[àa] publi[ée]es par une ex[ée]cution concurrente/.test(dr), 'data-refresh : garde idempotence (publication acquise en cas de doublon)')
-t((dc.match(/Donn[ée]es d[ée]j[àa] publi[ée]es par une ex[ée]cution concurrente/g) || []).length >= 1, 'daily-copernicus (fetch-data) : garde idempotence')
-t(/[ÉE]tat email d[ée]j[àa] publi[ée] par une ex[ée]cution concurrente/.test(dc), 'daily-copernicus (email state) : garde idempotence')
-
-// 3. Logique de publication préservée (rien d'autre n'a été retiré).
+// 1-3. Contrat de publication : branche de données → PR → merge → deploy.
 for (const [name, src] of [['data-refresh', dr], ['daily-copernicus', dc]]) {
-  t(/git diff --cached --quiet/.test(src), `${name} : garde « rien à commit » conservée`)
-  t(/git rebase -X theirs/.test(src), `${name} : rebase -X theirs conservé`)
-  t(/git push a [ée]chou[ée] apr[èe]s 5 tentatives/.test(src), `${name} : échec après 5 tentatives conservé (divergence réelle)`)
+  const start = src.indexOf('id: publish')
+  const end = src.indexOf('id: publish_pr')
+  t(start > 0 && end > start, `${name} : bloc publication → PR présent`)
+  const block = src.slice(start, end)
+  t(!/HEAD:main/.test(block), `${name} : aucun push direct sur main`)
+  t(/data\/copernicus-\$\{GITHUB_RUN_ID\}/.test(block), `${name} : branche de données unique par run`)
+  t(/git push -u origin "HEAD:\$BRANCH"/.test(block), `${name} : push de la branche de données explicite`)
+  t(/git diff --cached --quiet/.test(block), `${name} : garde « rien à commit » conservée`)
+  t(/git push vers la branche de données a échoué après 3 tentatives/.test(block),
+    `${name} : échec explicite si le push de la branche échoue`)
+  t(/run: node scripts\/automation\/publish-data-pr\.cjs/.test(src),
+    `${name} : publication par la PR protégée`)
+  t(/if: steps\.publish_pr\.outcome == 'success' && steps\.publish_pr\.outputs\.merged == 'true'/.test(src),
+    `${name} : déploiement conditionné au merge vérifié`)
+  // Un fetch en échec (continue-on-error) ne doit jamais être mergé comme donnée.
+  if (name === 'data-refresh') {
+    t(/if: steps\.src\.outputs\.source != 'none' && steps\.verify\.outcome == 'success' && steps\.erddap\.outcome == 'success'/.test(src),
+      `${name} : publication refusée si le fetch ERDDAP a échoué`)
+  } else {
+    t(/\(steps\.erddap\.outcome == 'success' \|\| steps\.verify\.outcome == 'failure'\)/.test(src),
+      `${name} : merge refusé si le fetch a échoué (sauf marqueur stale en gate-failure)`)
+  }
 }
+
+// 2b. L'ancien dispatch `gh workflow run cloudflare-production` reste interdit
+// (403 garanti) : le dispatch passe par trigger-production-deploy.cjs.
+t(!/gh workflow run\s+cloudflare-production(\.yml)?/.test(dr),
+  'data-refresh : aucun dispatch shell cloudflare-production')
+t(!/gh workflow run\s+cloudflare-production(\.yml)?/.test(dc),
+  'daily-copernicus : aucun dispatch shell cloudflare-production')
+
+// 2c. Idempotence de l'état email (hors périmètre satellite) préservée : sa
+// boucle rebase/push existante n'est pas supprimée par ce changement.
+t(/État email déjà publié par une exécution concurrente/.test(dc),
+  'daily-copernicus (email state) : garde idempotence conservée')
+t(/git rebase -X theirs/.test(dc),
+  'daily-copernicus (email state) : boucle rebase conservée')
+
+// 3b. L'alerte de publication bloquée reste présente.
 t(/Alerte/.test(dr), 'data-refresh : étape d alerte conservée')
 t(/Alerte/.test(dc), 'daily-copernicus : étape d alerte conservée')
 

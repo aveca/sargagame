@@ -9,6 +9,9 @@ import { conditionPages } from './src/lib/conditions-filters.js'
 const _require = createRequire(import.meta.url)
 const { evaluateConditionsFreshness, suspendConditionTitle } = _require('./scripts/lib/conditions-freshness.cjs')
 const { renderCleanBeachIndex } = _require('./scripts/lib/seo-clean-beach-index.cjs')
+const { stripHomeFaqSchema } = _require('./scripts/lib/home-faq-schema.cjs')
+// SLA opérationnel : source unique scripts/lib/satellite-freshness.cjs (jamais recopié côté navigateur).
+const { OPERATIONAL_SLA_MINUTES } = _require('./scripts/lib/satellite-freshness.cjs')
 
 // Borne une meta description à la limite d'affichage SERP (~155 ch) SANS couper un mot :
 // garde le maximum de PHRASES complètes qui rentrent ; sinon coupe au dernier mot + « … ».
@@ -526,7 +529,11 @@ export default defineConfig({
           // conditions) appends its own page-specific noscript. Leaving the root version
           // duplicates content AND, on the GP build, ships hardcoded MQ beach links that
           // 404 on guadeloupe — exactly the phantom-href bug surfaced by seo-link-graph.
-          const htmlSubpage = html.replace(/<noscript>\s*<h1>[\s\S]*?<\/noscript>/, '')
+          // Même logique pour la FAQPage de la home : ses Q/R ne sont visibles que sur
+          // la home (noscript ci-dessus retiré). Héritée, elle annonçait sur chaque
+          // sous-page une FAQ absente de la page (schema invalide) et faisait doublon
+          // avec la FAQPage propre à la page (30 pages MQ/GP mesurées avec 2 FAQPage).
+          const htmlSubpage = stripHomeFaqSchema(html.replace(/<noscript>\s*<h1>[\s\S]*?<\/noscript>/, ''))
             // Perf cold-start : retire les 4 preloads de données du PREMIER ÉCRAN des sous-pages.
             // Une landing SEO /plages/<plage>/ (entrée Google) n'a PAS besoin de sargassum.json /
             // beaches-list / images AVANT que la carte ne monte — ces preloads partaient en
@@ -590,8 +597,11 @@ export default defineConfig({
             { path: 'meteo-sargasses-martinique', enPath: null, title: 'Météo des sargasses Martinique — état du jour et prévision 7 jours', desc: 'La météo des sargasses en Martinique, mise à jour chaque jour : plages propres ou à éviter aujourd\'hui, prévision 7 jours par plage, côte Caraïbe vs Atlantique. Données satellite Copernicus.', isFaq: true },
             { path: 'meteo-sargasses-guadeloupe', enPath: null, title: 'Météo des sargasses Guadeloupe — état du jour et prévision 7 jours', desc: 'La météo des sargasses en Guadeloupe, mise à jour chaque jour : plages propres ou à éviter aujourd\'hui, prévision 7 jours par plage, Grande-Terre, Basse-Terre, Marie-Galante. Données satellite.', isFaq: true },
             // Phase 2 SEO — intention "aujourd'hui" + "près de moi" (haute fréquence, non couvertes)
-            { path: 'sargasses-aujourdhui', enPath: 'en/sargassum-today', esPath: 'es/sargazo-hoy', title: 'Sargasses aujourd\'hui en Martinique et Guadeloupe — État des plages en direct', desc: 'L\'état des sargasses aujourd\'hui sur toutes les plages de Martinique et Guadeloupe. Carte satellite en temps réel, mise à jour quotidienne. Plages propres, à éviter, prévision demain.' },
-            { path: 'sargasses-pres-de-moi', enPath: 'en/sargassum-near-me', esPath: 'es/sargazo-cerca-de-mi', title: 'Sargasses près de moi — Plages propres autour de ma position', desc: 'Trouvez les plages sans sargasses les plus proches de vous en Martinique ou Guadeloupe. Géolocalisation automatique, carte en temps réel, prévision 7 jours.' },
+            // enPath/esPath : uniquement vers des pages RÉELLEMENT générées par
+            // enPages/esPages (plus bas) — sinon hreflang → 404 sur MQ ET GP
+            // (cibles en/sargassum-today, es/sargazo-hoy… jamais émises).
+            { path: 'sargasses-aujourdhui', enPath: null, esPath: null, title: 'Sargasses aujourd\'hui en Martinique et Guadeloupe — État des plages en direct', desc: 'L\'état des sargasses aujourd\'hui sur toutes les plages de Martinique et Guadeloupe. Carte satellite en temps réel, mise à jour quotidienne. Plages propres, à éviter, prévision demain.' },
+            { path: 'sargasses-pres-de-moi', enPath: null, esPath: null, title: 'Sargasses près de moi — Plages propres autour de ma position', desc: 'Trouvez les plages sans sargasses les plus proches de vous en Martinique ou Guadeloupe. Géolocalisation automatique, carte en temps réel, prévision 7 jours.' },
             // Cluster Bulletin — capte "bulletin sargasses martinique/guadeloupe" (intention quotidienne dédiée)
             { path: 'bulletin-sargasses-martinique', enPath: null, title: 'Bulletin sargasses Martinique du jour — état des plages aujourd\'hui', desc: 'Le bulletin sargasses de la Martinique : état du jour de plus de 50 plages (propre, modéré, à éviter), prévision 7 jours, mis à jour plusieurs fois par jour par satellite. Côte Caraïbe vs Atlantique.' },
             { path: 'bulletin-sargasses-guadeloupe', enPath: null, title: 'Bulletin sargasses Guadeloupe du jour — état des plages aujourd\'hui', desc: 'Le bulletin sargasses de la Guadeloupe : état du jour de plus de 80 plages de l\'archipel (Grande-Terre, Basse-Terre, Marie-Galante), prévision 7 jours, mis à jour plusieurs fois par jour par satellite.' },
@@ -811,25 +821,32 @@ export default defineConfig({
               { q: "Comment être prévenu quand ma plage change ?", a: "Activez les alertes gratuites sur votre plage favorite pour recevoir l'état du jour avant de partir, sans vérification manuelle." },
             ],
           }
-          // Per-island slug allowlists — used to rewrite cross-island beach
-          // refs in editorials. A /plages/{slug}/ link to a slug that lives
-          // on the partner island becomes an absolute https://partner/ URL
-          // (good for SEO, fixes phantoms). A slug missing from both islands
-          // is dead — strip the <a> wrapper, keep the text.
+          // Per-island slug allowlists — used to rewrite cross-island links in
+          // editorials (fiches plage ET pages SEO mono-île). Logique partagée,
+          // testée dans scripts/lib/cross-island-links.cjs : une cible de
+          // l'autre île devient une URL absolue vers le domaine qui la sert,
+          // une cible morte perd son ancre (jamais de page vide inventée).
           const mqSlugs = new Set(ALL_BEACHES.filter(b => b.island === 'mq').map(b => slugify(b.name)))
           const gpSlugs = new Set(ALL_BEACHES.filter(b => b.island === 'gp').map(b => slugify(b.name)))
-          const rewriteCrossIsland = (html, isMQ) => {
-            const ownSlugs = isMQ ? mqSlugs : gpSlugs
-            const otherSlugs = isMQ ? gpSlugs : mqSlugs
-            const otherDomain = isMQ ? 'sargasses-guadeloupe.com' : 'sargasses-martinique.com'
-            return html.replace(/<a([^>]*)href="\/plages\/([a-z0-9-]+)\/?"([^>]*)>([^<]*)<\/a>/gi, (m, pre, slug, post, text) => {
-              if (ownSlugs.has(slug)) return m
-              if (otherSlugs.has(slug)) {
-                return `<a${pre}href="https://${otherDomain}/plages/${slug}/"${post}>${text}</a>`
-              }
-              return text
-            })
-          }
+          // Pages servies UNIQUEMENT sur une île (prepare-ftp supprime la copie
+          // de l'autre domaine) : un lien relatif vers elles y serait un 404.
+          // Source unique = scripts/lib/cross-domain-drops.cjs, partagée avec
+          // prepare-ftp (drop dist/) et la purge serveur : aucune copie inline.
+          const _crossDomainDrops = _require('./scripts/lib/cross-domain-drops.cjs')
+          const MQ_ONLY = new Set(_crossDomainDrops.MQ_ONLY)
+          const GP_ONLY = new Set(_crossDomainDrops.GP_ONLY)
+          const rewriteCrossIsland = (html, isMQ) => _require('./scripts/lib/cross-island-links.cjs')
+            .rewriteCrossIslandLinks(html, { isMQ, mqBeachSlugs: mqSlugs, gpBeachSlugs: gpSlugs, mqOnlyPages: MQ_ONLY, gpOnlyPages: GP_ONLY })
+          // ── Rail éditorial par île : grappes déclarées UNE fois dans
+          // scripts/lib/editorial-rail.cjs, rail injecté sur chaque membre
+          // (jamais vers soi-même, MQ et GP séparés). L'ancre réutilise le H1
+          // rédigé de la page quand il existe.
+          const _rail = _require('./scripts/lib/editorial-rail.cjs')
+          const railFor = (island, p) => _rail.railFor(island, p, x => {
+            const h1 = ((editorialContent[x] || '').match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1]
+            return h1 ? h1.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').split(' — ')[0].trim() : x
+          })
+          const injectRail = _rail.injectRail
           // datePublished honnête par slug (date git du 1er commit) — remplace la
           // constante '2026-03-01' antidatée (les clusters de juin n'existaient pas
           // en mars). dateModified reste = build. Défaut conservateur 2026-04-01
@@ -901,10 +918,7 @@ export default defineConfig({
             }
             // MQ variant: rewrite GP-only beach refs to absolute partner URLs
             const mqPageHtml = rewriteCrossIsland(pageHtml, true)
-            writeFileSync(resolve(dir, 'index.html'), mqPageHtml)
-            
-            const MQ_ONLY = new Set(['saison-sargasses-martinique', 'sargasses-martinique-cette-semaine', 'meteo-sargasses-martinique', 'meilleures-plages-martinique-sargasses', 'en/best-beaches-martinique', 'bulletin-sargasses-martinique', 'sargasses-le-diamant', 'sargasses-sainte-luce', 'sargasses-sainte-anne-martinique', 'sargasses-les-trois-ilets', 'que-faire-sargasses-martinique', 'en/what-to-do-sargassum-martinique', ...COMMUNE_SLUGS.mq])
-            const GP_ONLY = new Set(['saison-sargasses-guadeloupe', 'sargasses-guadeloupe-cette-semaine', 'meteo-sargasses-guadeloupe', 'meilleures-plages-guadeloupe-sargasses', 'en/best-beaches-guadeloupe', 'bulletin-sargasses-guadeloupe', 'que-faire-sargasses-guadeloupe', 'en/what-to-do-sargassum-guadeloupe', 'sargasses-deshaies', 'sargasses-sainte-anne-guadeloupe', 'sargasses-gosier', 'sargasses-saint-francois', 'sargasses-bouillante', 'sargasses-les-saintes', 'sargasses-marie-galante', 'algues-guadeloupe', ...COMMUNE_SLUGS.gp])
+            writeFileSync(resolve(dir, 'index.html'), injectRail(mqPageHtml, railFor('mq', p)))
             
             // Skip mirroring to GP if this is an MQ-only page
             if (MQ_ONLY.has(p) || (enPath && MQ_ONLY.has(enPath))) continue
@@ -985,12 +999,12 @@ export default defineConfig({
               .replace(/\u0000MQ_AND_GP\u0000/g, 'Martinique and Guadeloupe')
             const gpMirrorEditorialDir = resolve(outDir, '_gp', p)
             mkdirSync(gpMirrorEditorialDir, { recursive: true })
-            writeFileSync(resolve(gpMirrorEditorialDir, 'index.html'), gpPageHtml)
+            writeFileSync(resolve(gpMirrorEditorialDir, 'index.html'), injectRail(gpPageHtml, railFor('gp', p)))
           }
           // Page EN : app en anglais (pathname /en/ → getLang() = 'en'), SEO EN, script depuis racine
           const enDir = resolve(outDir, 'en')
           mkdirSync(enDir, { recursive: true })
-          const enIndex = htmlSubpage
+          let enIndex = htmlSubpage
             .replace(/<html lang="fr">/, '<html lang="en">')
             .replace(/<title>[^<]*<\/title>/, '<title>Sargassum observations in Martinique | Satellite beach map</title>')
             .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Explore the latest published satellite observations for Martinique beaches. Satellite passes are intermittent; check the observation time and confidence before choosing a beach." />')
@@ -1002,6 +1016,14 @@ export default defineConfig({
             .replace(/<meta name="twitter:title"[^>]*>/, '<meta name="twitter:title" content="Sargassum observations in Martinique" />')
             .replace(/<meta name="twitter:description"[^>]*>/, '<meta name="twitter:description" content="Latest published satellite observations for Martinique beaches. Check observation time and confidence; satellite passes are intermittent." />')
             .replace(/src="assets\//, 'src="/assets/')
+          // Premier peint localisé EN : htmlSubpage porte le bloc #sg-first FR injecté
+          // par first-paint-offer (langue primaire de la région). Sur /en/ et toutes ses
+          // sous-pages (dérivées de enIndex), il doit parler anglais sous peine
+          // d'afficher « Hôtels et clubs de plage » en français à un visiteur anglophone.
+          {
+            const homeFirst = _require('./scripts/lib/home-first.cjs')
+            enIndex = homeFirst.injectFirstPaint(enIndex, REGION, homeFirst.readObservationIso(__dirname, REGION && REGION.id), 'en')
+          }
           const enJsonLd = '<script type="application/ld+json">\n    {"@context":"https://schema.org","@type":"WebApplication","name":"Sargassum observations in Martinique","description":"Latest published satellite observations for Martinique beaches. Check observation time and confidence; satellite passes are intermittent.","url":"https://sargasses-martinique.com/en/","applicationCategory":"EnvironmentApplication","operatingSystem":"Web","inLanguage":"en","dateModified":"' + new Date().toISOString().slice(0, 10) + '","publisher":{"@type":"Organization","name":"Sargasses Martinique"}}\n    </script>'
           writeFileSync(resolve(enDir, 'index.html'), enIndex.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, enJsonLd))
 
@@ -1073,10 +1095,24 @@ export default defineConfig({
           }
           console.log(`   → ${enPages.length} pages EN supplémentaires générées`)
 
+          // Maillage du hub EN : /en/ ne listait aucune de ses sous-pages.
+          // Le hub ET chaque sous-page listent leurs sœurs (source unique :
+          // scripts/lib/editorial-rail.cjs). Les pages servies sur une seule
+          // île (MQ_ONLY/GP_ONLY) sont exclues du hub PARTAGÉ : elles sont
+          // maillées depuis le rail éditorial de leur propre île.
+          {
+            const enFiles = [{ path: null, file: resolve(enDir, 'index.html') }]
+              .concat(enPages.map(ep => ({ path: ep.path, file: resolve(outDir, ep.path, 'index.html') })))
+            for (const { path: self, file } of enFiles) {
+              const nav = _rail.languageHubNav('en', self, x => !MQ_ONLY.has(x) && !GP_ONLY.has(x))
+              writeFileSync(file, _rail.injectBeforeBodyEnd(readFileSync(file, 'utf-8'), nav))
+            }
+          }
+
           // Page ES : app en español (pathname /es/ → getLang() = 'es'), SEO ES, script depuis racine
           const esDir = resolve(outDir, 'es')
           mkdirSync(esDir, { recursive: true })
-          const esIndex = htmlSubpage
+          let esIndex = htmlSubpage
             .replace(/<html lang="fr">/, '<html lang="es">')
             .replace(/<title>[^<]*<\/title>/, '<title>Sargazo Martinica en tiempo real · Mapa y playas hoy (2026)</title>')
             .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Mapa de sargazo en tiempo real en Martinica. Qué playas están limpias o evitar, pronóstico de 7 días. Para viajeros y residentes." />')
@@ -1088,6 +1124,12 @@ export default defineConfig({
             .replace(/<meta name="twitter:title"[^>]*>/, '<meta name="twitter:title" content="Sargazo Martinica en tiempo real · Mapa y playas hoy" />')
             .replace(/<meta name="twitter:description"[^>]*>/, '<meta name="twitter:description" content="Mapa de sargazo en tiempo real en Martinica. Playas limpias o a evitar, pronóstico de 7 días." />')
             .replace(/src="assets\//, 'src="/assets/')
+          // Même défaut que /en/ : le bloc #sg-first hérité de la home FR restait
+          // en français sur /es/ et ses sous-pages (toutes dérivées de esIndex).
+          {
+            const homeFirst = _require('./scripts/lib/home-first.cjs')
+            esIndex = homeFirst.injectFirstPaint(esIndex, REGION, homeFirst.readObservationIso(__dirname, REGION && REGION.id), 'es')
+          }
           const esJsonLd = '<script type="application/ld+json">\n    {"@context":"https://schema.org","@type":"WebApplication","name":"Sargazo Martinica en tiempo real","description":"Mapa de sargazo en tiempo real y estado de playas en Martinica. Limpias o a evitar, pronóstico de 7 días.","url":"https://sargasses-martinique.com/es/","applicationCategory":"EnvironmentApplication","operatingSystem":"Web","inLanguage":"es","dateModified":"' + new Date().toISOString().slice(0, 10) + '","publisher":{"@type":"Organization","name":"Sargasses Martinique"}}\n    </script>'
           writeFileSync(resolve(esDir, 'index.html'), esIndex.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, esJsonLd))
 
@@ -1117,6 +1159,17 @@ export default defineConfig({
             writeFileSync(resolve(epDir, 'index.html'), epHtml.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, esJsonLd))
           }
           console.log(`   → ${esPages.length} pages ES supplémentaires générées`)
+
+          // Maillage du hub ES : même contrat que /en/ (sommaire statique
+          // hub ↔ sous-pages, jamais de lien vers soi-même). /investigacion/
+          // est la page ES de recherche : rattachée à son hub de langue.
+          {
+            const esFiles = [{ path: null, file: resolve(esDir, 'index.html') }]
+              .concat(esPages.map(ep => ({ path: ep.path, file: resolve(outDir, ep.path, 'index.html') })))
+            for (const { path: self, file } of esFiles) {
+              writeFileSync(file, _rail.injectBeforeBodyEnd(readFileSync(file, 'utf-8'), _rail.languageHubNav('es', self)))
+            }
+          }
 
           // ── Page Fiabilité /fiabilite/ — méthode + précision backtest réelle +
           //    fraîcheur. dist/fiabilite/ (canonical MQ) + dist/_gp/fiabilite/
@@ -1289,7 +1342,11 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
           } catch (e) { console.warn('   ⚠ landing B2B FR:', e.message) }
 
           const sitemapMQ = buildSitemap('sargasses-martinique.com', false)
-          const sitemapGP = buildSitemap('sargasses-guadeloupe.com', true)
+          // Sitemap == canonical : sur GP, les pages EN/ES génériques sont
+          // consolidées vers MQ par prepare-ftp (GENERIC_INTL) → ne pas les
+          // annoncer dans le sitemap GP (source unique du Set : scripts/lib/generic-intl-pages.cjs).
+          const sitemapGP = _require('./scripts/lib/generic-intl-pages.cjs')
+            .filterForeignCanonicalEntries(buildSitemap('sargasses-guadeloupe.com', true), 'gp')
           writeFileSync(resolve(outDir, 'sitemap-martinique.xml'), sitemapMQ)
           writeFileSync(resolve(outDir, 'sitemap-guadeloupe.xml'), sitemapGP)
           console.log('   → Sitemaps générés avec lastmod:', today)
@@ -2064,9 +2121,14 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
                 const _fline = heroForecastLine(b)
                 const _statusFR = _statusWordFR[_lv.status] || _lv.status
                 const _scoreTxt = typeof _lv.score === 'number' ? ` · <span class="sg-stat">${_lv.score}/100</span>` : ''
-                const _liveHHMM = _heroLive.updatedAt ? (() => { try { const d = new Date(_heroLive.updatedAt); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') } catch (_) { return '' } })() : ''
+                // Heure du bandeau « LIVE · satellite » : l'OBSERVATION (erddapTimestamp), jamais
+                // updatedAt (heure de republication) ; silencieuse au-delà de 12 h. Même doctrine
+                // que la pill SPA (Sargasses_PROD.jsx:7701-7704). Verrou : tests/unit/satellite-live-label.test.cjs.
+                const _liveHHMM = (() => { try { return _require('./scripts/lib/satellite-live-label.cjs').satelliteLiveLabel(_heroLive.erddapTimestamp) } catch (_) { return '' } })()
                 const _liveTxt = _liveHHMM ? `<div class="sg-live">LIVE · satellite ${_liveHHMM} UTC</div>` : ''
-                const _verdict = `<div class="sg-verdict"><h1>${b.name}</h1>`
+                // Un SEUL <h1> par page (BUG-2026-021) : le bandeau verdict est une
+                // légende visuelle, pas le titre du document → <p>, pas <h1>.
+                const _verdict = `<div class="sg-verdict"><p class="sg-verdict-name">${b.name}</p>`
                   + `<div class="sg-stat">Sargasses aujourd'hui : ${_statusFR}${_scoreTxt}</div>`
                   + (_fline ? `<p class="sg-line">Prévision 7 j — ${_fline}</p>` : '')
                   + _liveTxt
@@ -2473,7 +2535,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
                     }).join('')
                   : `<li style="padding:10px 0;color:#686868">${page.fallback}</li>`
                 const pageResultsHeading = isConditionsFresh ? `Plages correspondantes (${matching.length})` : 'Sélection suspendue'
-                const pageNoscript = `<article style="max-width:720px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif"><nav style="font-size:13px;color:#686868;margin-bottom:12px"><a href="/" style="color:#686868">Accueil</a> \u203a <a href="/plages/" style="color:#686868">Plages</a> \u203a Conditions</nav><h1 style="font-size:26px;margin-bottom:8px">${pageH1}</h1><p style="color:#444;margin-bottom:12px;font-size:15px">${pageIntro}</p><p style="color:#686868;font-size:13px;margin-bottom:20px">${conditionsFreshness.satelliteLabel}. ${conditionsFreshness.weatherLabel}. Sources\u00a0: Copernicus Sentinel-3 (sargasses) + Open-Meteo Marine (vagues, temp\u00e9rature, UV).</p><h2 style="font-size:18px;margin:24px 0 12px">${pageResultsHeading}</h2><ul style="list-style:none;padding:0;margin:0">${beachListHtml}</ul><nav style="margin-top:32px;padding-top:16px;border-top:1px solid #eee;font-size:14px"><a href="/conditions/baignade-ideale/" style="color:#E8A800;font-weight:600;margin-right:16px">Baignade id\u00e9ale</a><a href="/conditions/mer-calme/" style="color:#E8A800;font-weight:600;margin-right:16px">Mer calme</a><a href="/conditions/mer-agitee/" style="color:#E8A800;font-weight:600;margin-right:16px">Mer agit\u00e9e</a><a href="/conditions/uv-fort/" style="color:#E8A800;font-weight:600;margin-right:16px">UV fort</a><a href="/carte-sargasses/" style="color:#E8A800;font-weight:600">Carte</a></nav></article>`
+                const pageNoscript = `<article style="max-width:720px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif"><nav style="font-size:13px;color:#686868;margin-bottom:12px"><a href="/" style="color:#686868">Accueil</a> \u203a <a href="/plages/" style="color:#686868">Plages</a> \u203a <a href="/conditions/" style="color:#686868">Conditions</a></nav><h1 style="font-size:26px;margin-bottom:8px">${pageH1}</h1><p style="color:#444;margin-bottom:12px;font-size:15px">${pageIntro}</p><p style="color:#686868;font-size:13px;margin-bottom:20px">${conditionsFreshness.satelliteLabel}. ${conditionsFreshness.weatherLabel}. Sources\u00a0: Copernicus Sentinel-3 (sargasses) + Open-Meteo Marine (vagues, temp\u00e9rature, UV).</p><h2 style="font-size:18px;margin:24px 0 12px">${pageResultsHeading}</h2><ul style="list-style:none;padding:0;margin:0">${beachListHtml}</ul><nav style="margin-top:32px;padding-top:16px;border-top:1px solid #eee;font-size:14px"><a href="/conditions/baignade-ideale/" style="color:#E8A800;font-weight:600;margin-right:16px">Baignade id\u00e9ale</a><a href="/conditions/mer-calme/" style="color:#E8A800;font-weight:600;margin-right:16px">Mer calme</a><a href="/conditions/mer-agitee/" style="color:#E8A800;font-weight:600;margin-right:16px">Mer agit\u00e9e</a><a href="/conditions/uv-fort/" style="color:#E8A800;font-weight:600;margin-right:16px">UV fort</a><a href="/carte-sargasses/" style="color:#E8A800;font-weight:600">Carte</a></nav></article>`
                 const pageSchema = JSON.stringify({"@context":"https://schema.org","@type":"CollectionPage","name":pageTitle,"description":pageDesc,"url":pageUrl,"isPartOf":{"@type":"WebApplication","name":`Sargasses ${island}`,"url":`https://${domain}/`},"dateModified":today})
                 const breadcrumbCond = JSON.stringify({"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":`https://${domain}/`},{"@type":"ListItem","position":2,"name":"Plages","item":`https://${domain}/plages/`},{"@type":"ListItem","position":3,"name":"Conditions","item":`https://${domain}/conditions/`},{"@type":"ListItem","position":4,"name":pageH1,"item":pageUrl}]})
                 const condDir = resolve(outDir, 'conditions', page.slug)
@@ -2643,6 +2705,8 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
     __COMMUNITY__: JSON.stringify(COMMUNITY),
     // Pages légales réellement livrées par région/langue (cf. bloc LEGAL_LINKS).
     __LEGAL_LINKS__: JSON.stringify(LEGAL_LINKS),
+    // SLA opérationnel (minutes) injecté depuis scripts/lib/satellite-freshness.cjs.
+    __SG_OPERATIONAL_SLA_MINUTES__: JSON.stringify(OPERATIONAL_SLA_MINUTES),
     // Drapeau région à la COMPILATION (littéral vrai/faux). Pourquoi : dériver
     // IS_NEW_REGION de __REGION__ (= JSON inline) n'est PAS plié par le bundler,
     // donc les blocs `IS_NEW_REGION ? [] : [données MQ/GP]` embarquaient quand

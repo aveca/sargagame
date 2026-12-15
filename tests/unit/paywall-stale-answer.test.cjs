@@ -43,6 +43,10 @@
  *      directement au paiement) → inventer l'événement serait mentir sur la
  *      mesure ;
  *   9. les deux points de rendu du storefront reçoivent la donnée réelle.
+ *  10. ORDRE (SARG-ACQUISITION-CONVERSION-20261213-01) : la réponse est
+ *      rendue APRÈS les passes par défaut (le clic « Voir l'offre » atterrit
+ *      sur l'offre) ; ?pwstaleorder=0 restaure l'ancienne position. Défaut
+ *      mesuré : source map_stale_offer = 1 223 ouvertures → 1 CTA (0,08 %).
  *
  * Note de méthode : ce verrou lit le SOURCE BRUT (pas de strippeur de
  * commentaires) car l'objet du test est de la COPIE (chaînes) et du câblage ;
@@ -98,18 +102,39 @@ assert.match(code, /const staleCtx=pwStale&&source==="map_stale_offer"&&satAge!=
   'le bloc doit être gaté sur la source réelle ET l\'âge satellite ≥ 12 h (condition EXACTE du bandeau carte)')
 assert.match(code, /\/\[\?&\]pwstale=0\(\?:&\|\$\)\/\.test\(SG_QS\(\)\)/,
   'rollback ?pwstale=0 manquant (même pattern SG_QS que les autres flags du paywall)')
+// SARG-ACQUISITION-CONVERSION-20261213-01 : l'ordre est désormais l'offre
+// d'abord, la réponse ensuite ; ?pwstaleorder=0 restaure l'ancienne position.
+assert.match(code, /\/\[\?&\]pwstaleorder=0\(\?:&\|\$\)\/\.test\(SG_QS\(\)\)/,
+  'rollback ?pwstaleorder=0 manquant (ancienne position de la réponse, avant les prix)')
 assert.ok(code.includes('const satAge=(()=>{try{return satelliteAgeHours(sargData)}catch(_){return null}})()'),
   'l\'âge doit être calculé depuis la donnée réelle (satelliteAgeHours), jamais figé')
 assert.match(code, /import \{ formatObservationTimestamp, satelliteAgeHours \} from "\.\/lib\/format-freshness\.mjs"/,
   'la fraîcheur doit venir du helper PARTAGÉ avec la carte (src/lib/format-freshness.mjs)')
 
 // ── 2. Extraction du bloc RENDU (bornes réelles, pas de regex globale) ──────
-const iBlock = code.indexOf('{staleCtx && (')
+const iBlock = code.indexOf('const staleAnswer = staleCtx && (')
 assert.ok(iBlock > 0, 'bloc de réponse (data-testid="pass-stale-answer") absent du rendu')
-const iBlockEnd = code.indexOf('\n      )}\n', iBlock)
+const iBlockEnd = code.indexOf('\n  )\n', iBlock)
 assert.ok(iBlockEnd > iBlock, 'borne de fin du bloc de réponse introuvable')
 const block = code.slice(iBlock, iBlockEnd)
 assert.ok(block.includes('data-testid="pass-stale-answer"'), 'le bloc rendu doit porter son data-testid (mesure Playwright)')
+
+// ── 2b. ORDRE rendu : l'offre d'abord, la réponse ensuite (défaut) ──────────
+// Le bloc est défini UNE fois (source unique) et rendu à UNE des deux
+// positions selon le flag : au-dessus des passes seulement en rollback
+// (?pwstaleorder=0), après les passes par défaut.
+const iV2 = code.indexOf('// ── V2 ──')
+assert.ok(iV2 > 0, 'section V2 du storefront introuvable')
+const iCards = code.indexOf('{PASS_KEYS.map((key) => {', iV2)
+const iAbove = code.indexOf('{staleAnswerAbove && staleAnswer}')
+const iBelow = code.indexOf('{!staleAnswerAbove && staleAnswer}')
+assert.ok(iCards > iV2, 'liste des passes V2 introuvable')
+assert.ok(iAbove > iV2 && iAbove < iCards,
+  'en position legacy (?pwstaleorder=0) la réponse doit être rendue AVANT les passes')
+assert.ok(iBelow > iCards,
+  'par défaut la réponse doit être rendue APRÈS les passes (le clic « Voir l\'offre » atterrit sur l\'offre)')
+assert.equal(code.split('const staleAnswer = staleCtx && (').length - 1, 1,
+  'le bloc doit être défini UNE seule fois (pas de duplication du JSX entre les deux positions)')
 
 // ── 3. Date RÉELLE, jamais fabriquée ───────────────────────────────────────
 assert.ok(code.includes('formatObservationTimestamp(sat,"fr")') &&

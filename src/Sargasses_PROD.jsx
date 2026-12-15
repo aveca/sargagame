@@ -11,6 +11,7 @@ import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { getCanonicalSlug, beachPageUrl } from "./lib/slug-resolver.js"
 import { legalHref, legalLinks } from "./lib/legal-links.js"
 import { formatObservationTimestamp, isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours, satelliteFreshnessStatus, satelliteVerdictFreshness } from "./lib/format-freshness.mjs"
+import { VALUE_MOMENT_DELAY_MS, VALUE_MOMENT_SHOWN_KEY, VALUE_MOMENT_SOURCE, VALUE_MOMENT_TEST, VALUE_MOMENT_VARIANTS, VALUE_MOMENT_WEIGHTS, decideValueMomentTrigger, shouldSuppressStaleOffer, valueMomentOverride } from "./lib/paywall-value-moment.mjs"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // ⚠️ NE PAS réimporter PassOffer ici : l'import était MORT (aucun `<PassOffer` dans
@@ -18,8 +19,9 @@ import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // (chemin critique) — +0,6 Ko gzip au-dessus du budget CI de 210 Ko. PassOffer
 // n'est chargé que par PremiumModal.jsx (LAZY).
 import { communityFreshConsensus, communityRecentCount } from "./lib/community-consensus.mjs"
+import { derivePremiumStatus } from "./lib/premium-status.mjs"
+import { withPageAttribution } from "./lib/page-attribution.mjs"
 import { submitBeachReport, fetchApprovedReports, supabaseConfigured, logAnalyticsEvent, isRemoteAnalyticsEnabled } from "./supabasePhotos.js"
-import { AroundMeController } from "./world/AroundMeController"
 import "./Themes.css"
 import "./app-runtime.css"
 import "./sg-ux-2026.css"
@@ -95,7 +97,7 @@ const VEILLE_OFF=(()=>{try{return /[?&]veille=0/.test(window.location.search)}ca
 // Rollback immédiat ?planb=0 (éteint l'exposition sur les 6 domaines sans redeploy) ;
 // ?planb=1 force (QA).
 const PLANB_ON=(()=>{try{const q=window.location.search;if(/[?&]planb=0/.test(q))return false;if(/[?&]planb=1/.test(q))return true;return true}catch(_){return true}})()
-// ── H1 DE LA FICHE PLAGE — reprendre le heading SSR déjà livré par la coquille ──
+// ── H1 DE LA FICHE PLAGE ET DES HUBS — reprendre le heading SSR de la coquille ──
 // DÉFAUT PRODUCTION MESURÉ (2026-12-06, Playwright Chromium 390×844, UA iPhone,
 // réseau réel, 6 domaines) : la fiche plage rendait le MÊME <h1> que la home —
 // `/beaches/south-beach/` affichait « Florida sargassum by satellite — beach map
@@ -106,21 +108,36 @@ const PLANB_ON=(()=>{try{const q=window.location.search;if(/[?&]planb=0/.test(q)
 // (childElementCount=0, hors #root) → jamais monté comme heading → le shell
 // rendait son mot-clé régional à la place. Écran et no-JS divergeaient donc sur
 // l'entité ET sur l'honnêteté (le retard satellite du générateur disparaissait).
-// Correctif : sur une route FICHE, on réutilise EXACTEMENT le heading SSR de la
-// page — zéro copie inventée, JS == no-JS, et la mention de retard reste celle
-// du générateur (aucune reconstitution, aucune promesse de prévision). Ailleurs
-// (home, hubs, zones côtières → écran carte monté), on garde le mot-clé régional.
+// Correctif : sur une route à heading SSR (FICHE ou HUB), on réutilise
+// EXACTEMENT le heading SSR de la page — zéro copie inventée, JS == no-JS, et la
+// mention de retard reste celle du générateur (aucune reconstitution, aucune
+// promesse de prévision). Ailleurs (home et écrans sans heading SSR), on garde le
+// mot-clé régional.
 // NB home : son <noscript> est DANS #root → createRoot le supprime au montage
 // (mesuré : aucun h1 SSR résiduel) → fallback inchangé, aucun effet home.
+// H3 — MÊME DÉFAUT SUR LES HUBS (mesuré 2026-12-06, campagne 6 domaines, Playwright
+// Chromium 390×844 UA iPhone, réseau réel) : /plages/ rendait « Sargasses
+// Martinique par satellite — carte et plages aujourd'hui » alors que son <noscript>
+// SSR porte « Toutes les plages de Martinique » (identique au <title> de la page).
+// 8 pages mesurées : 6 hubs plage (/plages/, /beaches/, /playas/) + les 2
+// /previsions/ réellement publiés (MQ, GP — 404 sur MIA/PC/CUN/TUL, hors sujet).
+// Remède identique : la route hub est reconnue et son heading SSR relu. La home
+// (« / ») n'entre dans AUCUNE des deux regex → son fallback est inchangé.
 const BEACH_ROUTE_RE=/^\/(?:plages|beaches|playas)\/([^/]+)\/?$/
+// Hubs SEO SSR : /plages/ /beaches/ /playas/ (« toutes les plages » de la région)
+// et /previsions/ (prévisions 7 j — publié sur MQ/GP seulement). Route EXACTE,
+// sans slug : /plages/plages-<zone>/ reste une route fiche → exclusion inchangée.
+const HUB_ROUTE_RE=/^\/(?:plages|beaches|playas|previsions)\/?$/
 const BEACH_PAGE_H1=(()=>{try{
   if(typeof window==="undefined"||typeof document==="undefined")return ""
-  const _m=BEACH_ROUTE_RE.exec(window.location.pathname||"")
-  if(!_m)return ""
-  const _slug=_m[1]
+  const _path=window.location.pathname||""
+  const _m=BEACH_ROUTE_RE.exec(_path)
+  const _isHub=HUB_ROUTE_RE.test(_path)
+  if(!_m&&!_isHub)return ""
+  const _slug=_m?_m[1]:""
   // Zones côtières (/plages/plages-<zone>/) = écran carte monté, pas une fiche →
   // on exclut les slugs de zone (même test que le deep-link du shell).
-  if(Object.values(COAST_ZONES).flat().some(z=>z.slug===_slug))return ""
+  if(_slug&&Object.values(COAST_ZONES).flat().some(z=>z.slug===_slug))return ""
   const blocks=document.querySelectorAll("noscript")
   for(let i=0;i<blocks.length;i++){
     const h=/>\s*<h1[^>]*>([\s\S]*?)<\/h1>/.exec(blocks[i].textContent||"")
@@ -133,10 +150,73 @@ const BEACH_PAGE_H1=(()=>{try{
   }
 }catch(_){}
 return ""})()
+// ── ARTICLE ÉDITORIAL SSR — remonter le contenu livré HORS #root (H4) ──
+// DÉFAUT PRODUCTION MESURÉ (2026-12-06, campagne 6 domaines, 53 routes, Playwright
+// Chromium 390×844 UA iPhone, réseau réel) : chaque page éditoriale SSR (/faq/,
+// /conditions/, /alertes/, /sargasses-<commune>/, /bilan-sargasses-2025/,
+// /methode-carte/, /nettoyer-sargasses/, /plages/, /previsions/,
+// /carte-sargasses/, /beaches/, /playas/, /mapa-sargazo/, /methodology/,
+// /is-there-sargassum-…/, /que-es-el-sargazo/, /porque-hay-tanto-sargazo-tulum/…)
+// livre son article — <article><h1>…</h1><p>…<a>…</h2>…</article>, HTML
+// sémantique, 4→85 liens internes — dans un <noscript> HORS #root, en fin de
+// <body>. JS actif : ce bloc reste du TEXTE brut (jamais monté), React remplace
+// #root et le shell affiche la HOME. Mesuré : 44/44 routes à noscript éditorial
+// rendaient la HOME (rootTextLen ≈ 1360–1490 = coquille carte, h1 = mot-clé
+// régional) alors que document.title était correct → l'utilisateur arrivé de
+// Google sur « FAQ sargasses Martinique » voyait une carte, jamais la réponse.
+// Correctif : on remonte EXACTEMENT le <article> SSR de la page dans #root —
+// zéro copie inventée, JS == no-JS, et l'honnêteté du générateur (« sélection
+// suspendue », « observation delayed », heures d'observation) est conservée
+// telle quelle.
+// Exclusions MESURÉES :
+//  (1) route fiche /plages/<slug>/ (et /en/ /es/ préfixés) : le shell ouvre déjà
+//      la feuille de la plage (UX SPA réelle — nom lisible dans #root) → monter
+//      l'article doublerait le contenu. NB /es/playas/<slug> et /en/beaches/<slug>
+//      n'ouvrent PAS la feuille aujourd'hui (le deep-link du shell ne connaît pas
+//      le préfixe de langue, cf. L12963) : défaut distinct, traité séparément.
+//  (2) homes « / », « /en/ », « /es/ » : leur noscript est DANS #root →
+//      createRoot le supprime au montage → rien à remonter, mot-clé régional
+//      inchangé.
+// Pages standalone (/pro/, /fiabilite/, /mentions-legales, /hoteles/…) : pas de
+// coquille React (rootTextLen=0 mesuré) → hors sujet, leur <h1> reste le leur.
+// Rollback immédiat ?ssrart=0 (rend l'ancien comportement sans redeploy) ; ?ssrart=1 force.
+const SSR_ART_ON=(()=>{try{const q=window.location.search;if(/[?&]ssrart=0/.test(q))return false;if(/[?&]ssrart=1/.test(q))return true;return true}catch(_){return true}})()
+// Route fiche, préfixe de langue optionnel (/plages/x/, /es/playas/x/, /en/beaches/x/).
+const SSR_ARTICLE_FICHE_RE=/^\/(?:(?:en|es)\/)?(?:plages|beaches|playas)\/[^/]+\/?$/
+const SSR_EDITORIAL_ARTICLE=(()=>{try{
+  if(!SSR_ART_ON)return ""
+  if(typeof window==="undefined"||typeof document==="undefined")return ""
+  const _path=window.location.pathname||""
+  if(SSR_ARTICLE_FICHE_RE.test(_path))return "" // (1) fiche = feuille SPA, pas l'article
+  if(/^\/(?:en|es)?\/?$/.test(_path))return "" // (2) homes : noscript DANS #root
+  const _root=document.getElementById("root")
+  const _blocks=document.querySelectorAll("noscript")
+  for(let i=0;i<_blocks.length;i++){
+    const _b=_blocks[i]
+    if(_root&&_root.contains(_b))continue // contenu monté par React (home) → pas le défaut
+    const _raw=_b.textContent||""
+    if(!/<h1[\s>]/.test(_raw))continue // garde : bloc sans heading = pas un article
+    const _tpl=document.createElement("template")// parse hors document, zéro effet de bord
+    _tpl.innerHTML=_raw
+    const _art=_tpl.content.querySelector("article")
+    const _html=_art?(_art.innerHTML||""):_raw
+    if(_html&&/<h1[\s>]/.test(_html))return _html
+  }
+}catch(_){}
+return ""})()
 // Accueil « LA CHASSE » (bras A/B `arena_loop`) — boucle de jeu TCG comic.
 const LazyChasse=lazyWithRetry(()=>import("./ChasseHome"))
 // Carte SVG monde golden-hour (bras A/B `map_world`) — port proto-map-v2, region-aware.
 const LazyWorldMapView=lazyWithRetry(()=>import("./WorldMapView"))
+// AroundMe (panneau géolocalisation) : monté UNIQUEMENT avec ?world_around_me=1
+// (off par défaut, cf. useAroundMe.js). Lazy → hors bundle eager : sans le flag,
+// le chunk n'est même pas téléchargé. Même sémantique de flag que useAroundMe
+// (URLSearchParams.get === "1"), rollback ?world_around_me=0 inchangé.
+const AROUND_ME_ON=(()=>{try{return new URLSearchParams(window.location.search).get("world_around_me")==="1"}catch(_){return false}})()
+const LazyAroundMeController=lazyWithRetry(()=>import("./world/AroundMeController").then(m=>({default:m.AroundMeController})))
+// SARG-8H-O12 : chrome du mode contrôle en chunk LAZY (montée uniquement via
+// ?map_world=0 ⇒ hors chemin critique ; l'inline dépassait le budget gzip).
+const LazyArchipelChromeControls=lazyWithRetry(()=>import("./ArchipelChromeControls"))
 const LazyHomeHeroV2=lazyWithRetry(()=>import("./HomeHeroV2"))
 const LazyWorldView3D=lazyWithRetry(()=>import("./WorldView3D"))
 // Détail plage « monde comic » (ChasseDetail) ouvert au tap d'un pin carte — garde le
@@ -156,6 +236,14 @@ const POSTE_OFF=(()=>{try{return /[?&]poste=0/.test(window.location.search)}catc
 // (fin du re-prompt à chaque clic) + gère les notifications (fin de la cloche Header inerte).
 // Rollback ?account=0 → retombe sur le toast/prompt d'avant + cloche toujours visible.
 const LazyAccountSheet=lazyWithRetry(()=>import("./AccountSheet"))
+// BANNIÈRE PREMIUM PERSISTANTE — offre toujours visible pour les non-premium, sur
+// TOUTES les surfaces (backlog P0 fondateur). Patron déjà prouvé dans le produit :
+// `map_stale_offer` = 640 des 1 907 ouvertures de paywall depuis UNE entrée
+// (funnel LIVE 2026-12-02). Lazy = ZÉRO octet sur le chemin critique eager ;
+// seule porte = openPremium("banner_persistent") (même tracking funnel que les
+// autres entrées) ; ZÉRO prix inventé (les prix restent dans PremiumModal).
+// Rollback : ?pbanner=0 (géré dans le composant).
+const LazyPremiumBanner=lazyWithRetry(()=>import("./PremiumBanner.jsx"))
 const ACCOUNT_OFF=(()=>{try{return /[?&]account=0/.test(window.location.search)}catch(_){return false}})()
 // CleanList — /plages-sans-sargasses/ A/B `clean_list` (port proto-planb-clean-nearby)
 const LazyCleanList=lazyWithRetry(()=>import("./CleanList"))
@@ -220,7 +308,11 @@ export const IS_NEW_REGION = typeof __IS_NEW_REGION__ !== "undefined"
   : !!(__R && __R.id !== "mq" && __R.id !== "gp")
 export const REGION = IS_NEW_REGION ? __R : null
 // Email support région-aware (MQ/GP : littéral historique inchangé)
-export const SUPPORT_EMAIL = IS_NEW_REGION ? (REGION.emails?.support || ("support@" + REGION.domain)) : "alerte@sargasses-martinique.com"
+// SARG-SINGLE-EMAIL-20261209 : UNE seule adresse publique sur tout le site.
+// alerte@sargasses-martinique.com = la boîte réellement existante et relevée
+// (SMTP d'envoi, inbox support IMAP, reply-to). Créer une nouvelle boîte
+// dédiée exigerait un accès hébergeur + identifiants SMTP/DNS (human gate).
+export const SUPPORT_EMAIL = "alerte@sargasses-martinique.com"
 // Unités impériales pour les régions US (Floride) — MQ/GP et régions métriques inchangées
 const US_UNITS = !!(IS_NEW_REGION && REGION.countryCode === "US")
 const fmtTemp=c=>US_UNITS?`${Math.round(c*9/5+32)}°F`:`${c}°C`
@@ -1936,6 +2028,13 @@ const AB_FREEZE_MAP = {
   // sans que personne ne le sache. Sans entrée, un futur tirage retombe sur
   // variants[0] (control) = défaut SÛR. Verrouillé par le test dormant.
   "pass_copy": null,          // PassOffer CTA/transparency copy — 85% benefit / 15% control
+  // SARG-CRO-PAYWALL-TRIGGER-20261210-01 : déclencheur de l'offre. `null` = test
+  // ACTIF ; les poids [.9,.1] du tirage donnent 10 % de variante « value » (offre
+  // au moment de valeur de la fiche) et 90 % de control (bandeau stale carte,
+  // comportement actuel). Rollback : ?pwmoment=0. Toute mesure = événements
+  // EXISTANTS (sg_pass_offer_view → sg_pass_cta) + attribution ab_pw_value_moment
+  // ajoutée par track().
+  "pw_value_moment": null,
 
   // TOUT LE RESTE → gelé sur control (index 0) sauf si promu (variante dominante)
   "dataviz": "control",
@@ -2074,7 +2173,9 @@ function sgCorrelation(){
 }
 export function track(event,params={}){
   const ab=g("sg_ab",{})
-  const p={...params}
+  // Attribution page (SARG-1533) : chemin de la page émettrice (jamais le query),
+  // sans écraser une valeur explicite de l'appelant.
+  const p=withPageAttribution(params,(typeof window!=="undefined"&&window.location)?window.location.pathname:null)
   const remoteEnabled=isRemoteAnalyticsEnabled()
   for(const[k,v]of Object.entries(ab))p["ab_"+k]=v
   // Funnel → Supabase (fire-and-forget, no-op si non configuré). Île déduite comme
@@ -7651,7 +7752,13 @@ const Header = React.memo(function Header({island,onIslandChange,lang,onLangTogg
           </button>)
         })()}
         {showAccess&&(
-          <button onClick={onAccess} aria-label={_t(lang,"Mon accès","My access","Mi acceso")}
+          /* className="sg-util-acct" : doublon EXACT du bouton compte du cluster
+             .sg-mapnav sous la barre (WorldMapView l.1869, même prop onAccess). À ≤360px
+             le rail déborde de 20px même sans la pill (home+iso+util = 308 > 288) : on
+             retire CE doublon du rail pour que le bouton langue reste dans l'écran,
+             cf. app-runtime.css @media(max-width:500px) (b). Rollback : supprimer la
+             classe. SARG-8H-H5 2026-12-07. */
+          <button className="sg-util-acct" onClick={onAccess} aria-label={_t(lang,"Mon accès","My access","Mi acceso")}
             title={_t(lang,"Mon accès","My access","Mi acceso")}>
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="8" r="3.4" stroke="currentColor" strokeWidth="2"/>
@@ -7890,7 +7997,7 @@ function ScoreReveal({beach,lang}){
         ))}
       </div>
       <div style={{fontSize:10,color:"var(--sg-mid,#999)",fontStyle:"italic"}}>
-        {T3("Mis à jour 4×/jour · MODIS NASA + Copernicus ESA","Updated 4×/day · MODIS NASA + Copernicus ESA","Actualizado 4×/día · MODIS NASA + Copernicus ESA")}
+        {T3("Mis à jour à chaque image satellite · MODIS NASA + Copernicus ESA","Updated with each satellite image · MODIS NASA + Copernicus ESA","Actualizado con cada imagen satelital · MODIS NASA + Copernicus ESA")}
       </div>
     </div>
   )
@@ -11251,7 +11358,13 @@ function WorldFeed({beaches,lang,onPremium,onClose,island}){
 // immediate (on atterrit MID-zoom sur SA cote, verdict <1s), l'exploration est un
 // bonus libre par-dessus. v0 = pan + zoom (wheel/pinch/double-tap) + atterrissage +
 // tap->BeachSheet existante (funnel INTACT). Pas de dive/momentum/LOD (slices 2-4).
-function ArchipelView({beaches,island,userPos,lang,onOpenBeach,onClose,onSolutions,onPremium,rootMode,updatedAt,initialZone,onRequestGeo,dataReady=true}){
+function ArchipelView({beaches,island,userPos,lang,onOpenBeach,onClose,onSolutions,onPremium,rootMode,updatedAt,initialZone,onRequestGeo,dataReady=true,
+  // SARG-8H-O12 : contrôles migrés du Header (invisible sous cette racine z1006
+  // opaque) — mêmes props/handlers que WorldMapView. null = non transmis
+  // (rollback ?mapchrome=0 côté parent) → chrome inchangée.
+  onIslandChange,onLangToggle,langNext,theme,onThemeToggle,isPremium=false,onAccess,onEnableNotif,alertsOn}){
+  // SARG-8H-O12 : état de la cloche calculé dans ArchipelChromeControls (lazy).
+  // Les gardes showArch* sont déclarées juste avant le return (tour y est défini).
   const wrapRef=useRef(null),gRef=useRef(null),camRef=useRef({cx:0,cy:0,cz:0.8}),rafRef=useRef(0)
   const pendingCenterRef=useRef(false) // P6 « Près de moi » : centrer dès que la géoloc arrive
   const ptrs=useRef(new Map()),movedRef=useRef(false),pinchRef=useRef(null),lastTap=useRef(0)
@@ -11490,6 +11603,13 @@ function ArchipelView({beaches,island,userPos,lang,onOpenBeach,onClose,onSolutio
   // et invite le tap → on la rend tapable (plonge dans la plage). Additif. Rollback : ?lecturetap=0.
   const lectureTapOn=(()=>{try{return !/[?&]lecturetap=0/.test(window.location.search)}catch(_){return true}})()
   const markConsulted=id=>{if(id&&!consultedRef.current.has(id)){consultedRef.current.add(id);try{localStorage.setItem("sg_consulted",JSON.stringify([...consultedRef.current].slice(-400)))}catch(_){};setFogTick(v=>v+1)}}
+  // SARG-8H-O12 : gardes des contrôles migrés (même pattern que showMapIsland/
+  // showMapTheme/showMapLang de WorldMapView) ; masqués pendant le tour guidé
+  // (la carte guide y est déjà cachée et l'île ne doit pas changer en visite).
+  const showArchIsland=rootMode&&tour==null&&!!onIslandChange
+  const showArchTheme=rootMode&&tour==null&&!!onThemeToggle
+  const showArchLang=rootMode&&tour==null&&!!onLangToggle&&!!langNext
+  const showArchCluster=rootMode&&tour==null&&(!!onAccess||!!onEnableNotif||showArchTheme||showArchLang)
   return(
     <div ref={wrapRef} role="region" aria-label={_t(lang,"Archipel du Veilleur","The Watcher's Archipelago","Archipiélago del Vigía")} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onClick={onTap}
       style={{position:"fixed",inset:0,zIndex:1006,background:"#04090B",touchAction:"none",overflow:"hidden",cursor:satGrab?"grabbing":"grab"}}>
@@ -11598,6 +11718,19 @@ function ArchipelView({beaches,island,userPos,lang,onOpenBeach,onClose,onSolutio
         <span style={{fontSize:13.5,fontWeight:800,color:"#FFD884",whiteSpace:"nowrap"}}>🔥 {veille.streak}</span>
         {proj.length>0&&<span style={{fontSize:9.5,fontWeight:700,color:"rgba(255,255,255,.55)",whiteSpace:"nowrap"}}>{consultedRef.current.size}/{proj.length}</span>}
       </div>}
+      {/* SARG-8H-O12 — Contrôles migrés du Header (invisible sous cette racine
+          z1006 opaque) : segment îles à gauche + cluster cloche/compte/thème/
+          langue à droite, rangée SOUS la carte guide (top 13px + hauteur carte
+          ~54px + marge ⇒ 79px, mesuré à la capture). Recette verre sombre de cette chrome (guide/streak/
+          dock) ; boutons forcés en triple-classe .sg-arch-btn car le skin
+          .theme-comic button{...!important} écraserait le style inline.
+          stopPropagation : le pan racine ne doit pas voler le tap. */}
+      {(showArchIsland||showArchCluster)&&(
+        <Suspense fallback={null}><LazyArchipelChromeControls lang={lang} island={island} track={track}
+          showIsland={showArchIsland} showCluster={showArchCluster} showTheme={showArchTheme} showLang={showArchLang}
+          onIslandChange={onIslandChange} onLangToggle={onLangToggle} langNext={langNext} theme={theme} onThemeToggle={onThemeToggle}
+          isPremium={isPremium} onAccess={onAccess} onEnableNotif={onEnableNotif} alertsOn={alertsOn}/></Suspense>
+      )}
       {/* Indice éphémère « touche une plage » (dead-click mer vide). pointerEvents:none = ne capte rien. */}
       {tapHint&&tour==null&&<div aria-hidden="true" style={{position:"absolute",bottom:"calc(84px + env(safe-area-inset-bottom))",left:0,right:0,zIndex:31,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
         <div style={{padding:"8px 14px",borderRadius:999,background:"rgba(4,9,11,.72)",border:"1px solid rgba(95,211,201,.34)",color:"#EAF7F4",fontSize:12.5,fontWeight:700,backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)",boxShadow:"0 6px 20px rgba(0,0,0,.4)"}}>📍 {_t(lang,"Touche une plage pour son verdict","Tap a beach for its verdict","Toca una playa para su veredicto")}</div>
@@ -11704,6 +11837,21 @@ export default function App(){
   // Ancien coachmark désactivé : remplacé par ArenaOnboarding (flow 3 étapes plein cadre).
   const[showOnboarding,setShowOnboarding]=useState(false)
   const[showPremium,setShowPremium]=useState(false)
+  // SARG-CRO-PAYWALL-TRIGGER-20261210-01 : A/B du DÉCLENCHEUR de l'offre.
+  // control = comportement actuel (bandeau stale de la carte) ; value = l'offre
+  // est proposée 2 s après l'ouverture d'une fiche (verdict affiché : courant,
+  // daté ou « à vérifier »), une fois par session, puis le bandeau stale est
+  // supprimé. ?pwmoment=0/1 force le bras.
+  const valueMomentVariant=useMemo(()=>{
+    try{
+      const forced=valueMomentOverride(window.location.search)
+      if(forced)return forced
+      return abVariant(VALUE_MOMENT_TEST,VALUE_MOMENT_VARIANTS,VALUE_MOMENT_WEIGHTS)
+    }catch(_){return "control"}
+  },[])
+  const[valueMomentShown,setValueMomentShown]=useState(false)
+  const valueMomentAlreadyShown=useMemo(()=>{try{return sessionStorage.getItem(VALUE_MOMENT_SHOWN_KEY)==="1"}catch(_){return false}},[])
+  const valueMomentPaywallSeen=useRef(false)
   // Parcours « Trouve ta plage » (TrouvePlage) ouvert IN-APP depuis le CTA primaire de la carte —
   // plus besoin du deep-link ?recommend=1 (conservé pour rétro-compatibilité des liens sortants).
   const[showRecommend,setShowRecommend]=useState(RECOMMEND_MODE)
@@ -11818,10 +11966,16 @@ export default function App(){
         const clean=()=>{try{sessionStorage.removeItem("sg_mollie_pending")}catch(_){}try{localStorage.removeItem("sg_mollie_pending")}catch(_){}try{window.location.replace(window.location.pathname)}catch(_){}}
         if(ctx&&ctx.paymentId){try{if(localStorage.getItem("sg_mollie_done_"+ctx.paymentId)==="1"){clean();return}}catch(_){}}
         if(!ctx||!ctx.paymentId){
-          if(ctx&&ctx.email){try{const v=await sgVerifySub(ctx.email);if(v&&v.active){localStorage.setItem("sg_premium","1");localStorage.setItem("sg_premium_email",ctx.email);localStorage.setItem("sg_premium_welcome","1");track("sg_conversion",{session_id:ctx.email,method:"email_fallback"})}}catch(_){}clean();return}
+          if(ctx&&ctx.email){try{const v=await sgVerifySub(ctx.email);if(v&&v.active){
+            // Pass one-time : accès TIME-BOXÉ (passEnd) → jamais le flag permanent.
+            if(v.kind==="pass"&&v.passEnd)localStorage.setItem("sg_premium_pass_end",String(v.passEnd));
+            else localStorage.setItem("sg_premium","1");
+            localStorage.setItem("sg_premium_email",ctx.email);localStorage.setItem("sg_premium_welcome","1");track("sg_conversion",{session_id:ctx.email,method:"email_fallback"})}}catch(_){}clean();return}
           clean();return
         }
         let paid=null
+        let granted=false
+        let passEnd=0
         for(let attempt=0;attempt<3;attempt++){
           if(signal.aborted)break
           try{const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:ctx.paymentId,email:ctx.email||""}),signal});const d=await r.json()
@@ -11831,19 +11985,32 @@ export default function App(){
               const failUrl="/?payment_failed=1"+(ctx.email?"&email="+encodeURIComponent(ctx.email):"")+(ctx.plan?"&plan="+encodeURIComponent(ctx.plan):"")+(d.status?"&status="+encodeURIComponent(d.status):"")+(terminalMsg[d.status]||"")
               try{window.location.replace(failUrl);return}catch(_){}
             }
-            if(d&&d.paid){paid=true;break}
-            if(d&&d.status==="paid"){paid=true;break}
+            if(d&&d.paid){
+              // `paid` seul ne prouve PAS le droit : la source de vérité est le
+              // grant serveur (`granted`). Un paiement encaissé sans activation
+              // confirmée ne débloque RIEN (l'ancien code posait Premium quand
+              // même = faux succès). On retente : le webhook peut arriver.
+              paid=true;granted=d.granted===true;passEnd=Number(d.passEnd)||0
+              if(granted)break
+              if(attempt<2){await new Promise(r=>setTimeout(r,2000));continue}
+              break
+            }
             paid=false;if(attempt<2)await new Promise(r=>setTimeout(r,2000))
           }catch(_){paid=false}
         }
         if(signal.aborted)return
-        if(paid===true){
+        if(paid===true&&granted===true){
           try{localStorage.setItem("sg_email",ctx.email||"")
-            if(ctx.pass){localStorage.setItem("sg_premium_pass_end",String(Date.now()+((ctx.days||7)*86400000)))}
-            else{localStorage.setItem("sg_premium","1");if(ctx.email)localStorage.setItem("sg_premium_email",ctx.email)}
+            if(ctx.pass){if(passEnd)localStorage.setItem("sg_premium_pass_end",String(passEnd))}
+            else{localStorage.setItem("sg_premium","1");if(passEnd)localStorage.setItem("sg_premium_pass_end",String(passEnd));if(ctx.email)localStorage.setItem("sg_premium_email",ctx.email)}
             localStorage.setItem("sg_premium_welcome","1")
             localStorage.setItem("sg_mollie_done_"+ctx.paymentId,"1")}catch(_){}
           track("sg_conversion",{session_id:ctx.paymentId,method:ctx.pass?"mollie_pass":"mollie_plan",plan:ctx.pass||ctx.plan})
+        } else if(paid===true){
+          // Paiement reçu, activation serveur NON confirmée : aucun droit local.
+          try{localStorage.setItem("sg_email",ctx.email||"")}catch(_){}
+          try{sgToast({tone:"info",title:_t("Paiement reçu","Payment received","Pago recibido"),msg:_t("Activation en cours. Vérifie ton accès dans un instant.","Activation in progress. Check your access in a moment.","Activación en curso. Verifica tu acceso en un momento.")})}catch(_){}
+          track("sg_payment_received_activation_pending",{session_id:ctx.paymentId,plan:ctx.pass||ctx.plan})
         } else {
           try{sessionStorage.removeItem("sg_mollie_pending");const failUrl="/?payment_failed=1"+(ctx.email?"&email="+encodeURIComponent(ctx.email):"")+(ctx.plan?"&plan="+encodeURIComponent(ctx.plan):"");window.location.replace(failUrl);return}catch(_){}
         }
@@ -11956,7 +12123,7 @@ export default function App(){
         if(d.active){
           // Pass one-time : accès TIME-BOXÉ (passEnd en ms) → sg_premium_pass_end, pas
           // le flag permanent sg_premium. isPremium dérive du pass_end → setIsPremium(true) OK.
-          if(d.passEnd&&d.kind==="pass"){
+          if(d.passEnd&&(d.kind==="pass"||d.kind==="b2b_pro")){
             localStorage.setItem("sg_premium_pass_end",String(d.passEnd))
             localStorage.setItem("sg_premium_email",pEmail)
             localStorage.setItem("sg_email",pEmail)
@@ -11992,7 +12159,9 @@ export default function App(){
       // factures). Rollback ?manageaccess=0 → ancien comportement « restaurer » partout.
       const manageOff=/[?&]manageaccess=0/.test(window.location.search)
       const subEmail=localStorage.getItem("sg_premium_email")||localStorage.getItem("sg_email")||""
-      const isRecurringSub=localStorage.getItem("sg_premium")==="1"&&!localStorage.getItem("sg_premium_pass_end")
+      // sg_premium="1" = droit d'abonnement permanent (vérifié serveur) : un pass_end
+      // résiduel (ancien Pass, bonus parrainage/photo) ne doit pas masquer Gérer/résilier.
+      const isRecurringSub=derivePremiumStatus({premium:localStorage.getItem("sg_premium"),passEnd:localStorage.getItem("sg_premium_pass_end")}).recurring
       if(!manageOff&&isRecurringSub&&subEmail.includes("@")){
         track("sg_manage_open_from_access",{src:src||"header"})
         const u=new URL(window.location.href)
@@ -12005,7 +12174,7 @@ export default function App(){
         const addr=em.trim()
         sgVerifySub(addr).then(d=>{
           if(d.active){
-            if(d.passEnd&&d.kind==="pass"){
+            if(d.passEnd&&(d.kind==="pass"||d.kind==="b2b_pro")){
               localStorage.setItem("sg_premium_pass_end",String(d.passEnd))
               localStorage.setItem("sg_premium_email",addr);localStorage.setItem("sg_email",addr)
             }else{
@@ -12687,6 +12856,27 @@ export default function App(){
   const mapWorld=useMemo(()=>{try{return /[?&]map_world=0/.test(window.location.search)?"control":"world"}catch(_){return"world"}},[])
   // Flag rollback ?view3d=0 — scène 3D immersive (Three.js, lazy chunk). Default OFF.
   const view3d=useMemo(()=>{try{return /[?&]view3d=1/.test(window.location.search)}catch(_){return false}},[])
+  // SARG-8H-H6 (2026-12-07) — RAIL HEADER MORT EN MODE WORLD (P0, prouvé en prod
+  // 6 domaines) : la racine WorldMapView est `position:fixed;zIndex:1020;inset:0`
+  // (background OPAQUE) ⇒ le wrapper Header z700 ET le panneau recherche bas z700
+  // sont peints DESSOUS : invisibles et incliquables (clics réels Playwright en
+  // timeout, elementFromPoint = svg/carte). Seuls cloche+compte avaient un doublon
+  // visible (.sg-mapnav) ; home, MQ/GP, langue, thème et la pill .sg-live étaient
+  // perdus pour le pointeur (et pièges à Tab invisibles au clavier). Correctif :
+  // en mode world, la chrome CARTE fait foi — on masque les deux wrappers z700
+  // et on passe les contrôles manquants à WorldMapView (segment MQ/GP + stickers
+  // thème/langue dans le cluster, cf. WorldMapView showMapIsland/showMapTheme/
+  // showMapLang). Rollback : ?mapchrome=0 → état antérieur exact (wrappers
+  // affichés, props carte non transmises). Verrou : test §9 rendered-dom-h1.
+  const MAPCHROME_OFF=useMemo(()=>{try{return /[?&]mapchrome=0/.test(window.location.search)}catch(_){return false}},[])
+  const worldMapLive=showArchipel&&mapWorld==="world"&&!view3d
+  // SARG-8H-O12 (2026-12-07) — MÊME DÉFAUT EN MODE CONTRÔLE : l'ArchipelView
+  // interne (l.11574) est `fixed;inset:0;zIndex:1006` à fond opaque ⇒ le rail
+  // z700 y est tout aussi invisible/incliquable (mesuré). Même traitement que
+  // H6 : wrappers masqués en mode contrôle et contrôles migrés dans la chrome
+  // de l'ArchipelView interne (segment îles + cluster cloche/compte/thème/
+  // langue, cf. showArchIsland/showArchCluster). Même rollback ?mapchrome=0.
+  const archipelLive=showArchipel&&mapWorld!=="world"&&!view3d
   // Carte monde RÉCHAUFFÉE golden-hour pour TOUS (décision produit 19/06 : un seul
   // monde comic cohérent, fin de la base teal froide). Override debug ?mapwarm=0.
   const mapWarm=useMemo(()=>{try{return /[?&]mapwarm=0/.test(window.location.search)?"control":"warm"}catch(_){return"warm"}},[])
@@ -13573,6 +13763,19 @@ export default function App(){
 
   const toggleTheme=useCallback(()=>setTheme(t=>t==="dark"?"light":"dark"),[])
   const toggleLang=useCallback(()=>setLang(l=>IS_NEW_REGION?(l===REGION.primaryLang?(REGION.secondaryLangs?.[0]||"en"):REGION.primaryLang):(l==="fr"?"en":l==="en"?"es":"fr")),[])
+  // SARG-8H-O12 : props chrome partagées monde/contrôle — UN seul câblage des
+  // handlers migrés (avant : dupliqué aux deux sites de montage, ≈ +1,2 Ko
+  // eager gzip et budget 210 Ko dépassé à 210,9). Rollback ?mapchrome=0 →
+  // objet vide (les deux cartes retombent sur leurs défauts null).
+  const mapChromeProps=MAPCHROME_OFF?{}:{
+    onIslandChange:IS_NEW_REGION?undefined:(id)=>{setIsland(id);setSelectedBeach(null)},
+    onLangToggle:toggleLang,
+    langNext:IS_NEW_REGION?(lang===REGION.primaryLang?(REGION.secondaryLangs?.[0]||"en"):REGION.primaryLang):(lang==="fr"?"en":lang==="en"?"es":"fr"),
+    theme,onThemeToggle:toggleTheme,isPremium,
+    onAccess:()=>{if(!ACCOUNT_OFF){openAccount("map");return}openAccessCheck("map")},
+    onEnableNotif:()=>{if(!ACCOUNT_OFF){toggleAlerts("map");return}loadPushNow("map")},
+    alertsOn:!ACCOUNT_OFF?alertsOn:null,
+  }
   // Sync document.documentElement.lang when lang changes (SEO + a11y)
   useEffect(()=>{try{if(typeof document!=="undefined")document.documentElement.lang=lang}catch{}},[lang])
 
@@ -13746,6 +13949,40 @@ export default function App(){
     document.addEventListener("sg_open_paywall",handler)
     return()=>{document.removeEventListener("sg_open_paywall",handler)}
   },[openPremium])
+
+  // ── SARG-CRO-PAYWALL-TRIGGER-20261210-01 : offre au MOMENT DE VALEUR ──────
+  // Mesure 2026-12-10 : 98,5 % des expositions paywall = bandeau stale carte
+  // (978/993), pas une intention ; une session paywall pèse ~9-11× plus qu'une
+  // session fiche en checkout. Variante `value` : fiche ouverte (verdict affiché)
+  // → l'offre EXISTANTE s'ouvre après VALUE_MOMENT_DELAY_MS, une fois par session.
+  // Control : rien ne change. Porte de secours : si la variante ne peut pas
+  // s'afficher (pas de fiche, paywall déjà vu, déjà montrée), le bandeau stale
+  // reste. Aucun prix/offre/checkout/paiement touché, fermeture du paywall
+  // inchangée, aucun événement nouveau.
+  useEffect(()=>{
+    const beach=comicBeach||selectedBeach
+    // Aperçu partenaire B2B (/pro/espace/) : jamais d'offre B2C par-dessus la démo.
+    if(previewBeachObj)return
+    if(showPremium){ if(beach)valueMomentPaywallSeen.current=true; return }
+    const decision=decideValueMomentTrigger({
+      variant:valueMomentVariant,
+      isPremium,
+      ficheOpen:!!(beach&&beach.id),
+      alreadyShown:valueMomentShown||valueMomentAlreadyShown||valueMomentPaywallSeen.current,
+      paywallOpen:showPremium,
+    })
+    if(!decision.arm)return
+    const timer=setTimeout(()=>{
+      // Le détail comic est z1200, AU-DESSUS du paywall (z1100) : on le ferme
+      // AVANT d'ouvrir l'offre, comme son CTA onPremium existant. La fiche data
+      // (z1050) reste dessous, le paywall s'y superpose.
+      if(comicBeach)setComicBeach(null)
+      setValueMomentShown(true)
+      try{sessionStorage.setItem(VALUE_MOMENT_SHOWN_KEY,"1")}catch(_){}
+      openPremium(VALUE_MOMENT_SOURCE)
+    },VALUE_MOMENT_DELAY_MS)
+    return()=>clearTimeout(timer)
+  },[valueMomentVariant,valueMomentShown,valueMomentAlreadyShown,comicBeach,selectedBeach,showPremium,isPremium,openPremium,previewBeachObj])
 
   // ════════ MENU CLIC-DROIT « LE VEILLEUR » (desktop souris) ════════════════════
   // Le clic droit sur la SCÈNE/CARTE montrait le menu navigateur = cul-de-sac hors-
@@ -14006,6 +14243,10 @@ export default function App(){
   // Le Veilleur te répond — assistant visuel zéro-LLM. Deep-link ?veille=1 (surface
   // push/PWA/email/context-menu future), comme BriefMatin ; ?veille=0 coupe (VEILLE_OFF).
   const [showVeille,setShowVeille]=useState(()=>{try{const q=window.location.search||"";return /[?&]veille=1/.test(q)&&!/[?&]veille=0/.test(q)}catch(_){return false}})
+  // H4 — article éditorial SSR : fermeture par l'utilisateur (✕ → retour carte).
+  // L'état ne change RIEN au contenu monté (il est lu depuis le <noscript> SSR,
+  // jamais recopié) : il ne fait que rendre la main sur la carte.
+  const[ssrArticleClosed,setSsrArticleClosed]=useState(false)
   const demoSrc=useMemo(()=>{try{const m=(window.location.search||"").match(/[?&]src=([^&]+)/);return m?decodeURIComponent(m[1]):"lobby"}catch(_){return "lobby"}},[])
   const demoPartner=useMemo(()=>{try{const m=(window.location.search||"").match(/[?&]partner=([^&]+)/);return m?decodeURIComponent(m[1]):null}catch(_){return null}},[])
   // Atterrissage d'un scan QR de hall (?utm_medium=qr) → event de conversion display→app.
@@ -14014,6 +14255,10 @@ export default function App(){
   // Kiosk isolé : quand ?demo=1, on ne rend QUE la vitrine (aucun rendu de l'app
   // derrière → perf + zéro interférence funnel). Tous les hooks ci-dessus ont déjà
   // tourné (pas de hook conditionnel) → early-return sûr.
+  // H4 : HTML de l'article SSR de la page ("" = route sans article → rien ne change).
+  const _ssrArticle=ssrArticleClosed?"":SSR_EDITORIAL_ARTICLE
+  // Libellé du ✕ : même arbitre de langue que le mot-clé régional (3 langues).
+  const _ssrArtCloseLabel=IS_NEW_REGION?(REGION.primaryLang==="es"?"Cerrar y volver al mapa":"Close and return to the map"):"Fermer et revenir à la carte"
   if(showDemo){
     return(
       <LangCtx.Provider value={lang}>
@@ -14050,6 +14295,26 @@ export default function App(){
           (carte → fiche → alerte). Code dormant conservé, joignable seulement via ?hero=1
           pour une éventuelle réintroduction ; aucun bouton « Jouer » en prod. */}
       <AbDebug/>
+      {/* ── H4 — ARTICLE ÉDITORIAL SSR MONTÉ (contenu livré hors #root, cf. helper
+          en tête). Sans ce montage, 44/44 routes éditoriales mesurées rendaient la
+          HOME : l'utilisateur arrivé de Google sur /faq/, /conditions/, /plages/…
+          voyait une carte à la place de la page. L'article est le HTML SSR EXACT
+          de la page (dangerouslySetInnerHTML sur du contenu généré au build —
+          aucune entrée utilisateur, aucune copie) → JS == no-JS.
+          z = 1460, CALIBRÉ PAR SONDE NAVIGATEUR (2026-12-06, cycle H4) : --z-hero
+          (1050) était SOUS le bandeau hero HomeHeroV2 (.hh-root, z-index:1425,
+          calibré 2026-11-28) → l'en-tête du hero peignait PAR-DESSUS le lecteur et
+          INTERCEPTAIT le ✕ (elementFromPoint au centre du bouton renvoyait
+          HEADER.hh-top, le clic Playwright ne passait pas). 1460 reste donc
+          AU-DESSUS du hero (1425) — le lecteur est pleinement tactile — et SOUS le
+          bandeau de consentement (1500, obligation légale) et les toasts (1480) :
+          aucune de ces surfaces n'est prisonnière du lecteur.
+          ✕ 44×44 = fermeture explicite (retour carte), pas de piège. ?ssrart=0. */}
+      {_ssrArticle&&<div className="sg-sr-art" style={{position:"fixed",inset:0,zIndex:1460,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch",background:"var(--sg-bg,#FDFCF7)",color:"var(--sg-ink,#0D0D0D)",fontFamily:"'Bricolage Grotesque',system-ui,sans-serif",fontSize:16,lineHeight:1.55,padding:"calc(12px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))"}}>
+        <button type="button" aria-label={_ssrArtCloseLabel} onClick={()=>setSsrArticleClosed(true)} style={{position:"fixed",top:"calc(6px + env(safe-area-inset-top))",right:6,width:44,height:44,borderRadius:22,display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(13,13,13,.07)",color:"#0D0D0D",fontSize:20,lineHeight:1,fontFamily:"inherit",zIndex:2}}>{'\u2715'}</button>
+        <div style={{maxWidth:720,margin:"0 auto"}} dangerouslySetInnerHTML={{__html:_ssrArticle}}/>
+        <style dangerouslySetInnerHTML={{__html:".sg-sr-art h1{font-size:27px;line-height:1.15;font-weight:800;margin:0 0 12px;letter-spacing:-.01em}.sg-sr-art h2{font-size:19px;line-height:1.25;font-weight:700;margin:22px 0 8px}.sg-sr-art h3{font-size:16px;line-height:1.3;font-weight:700;margin:18px 0 6px}.sg-sr-art p{margin:0 0 12px}.sg-sr-art ul,.sg-sr-art ol{margin:0 0 12px;padding-left:20px}.sg-sr-art li{margin:0 0 6px}.sg-sr-art a{color:#0F7D72;text-decoration:underline;-webkit-user-select:text;user-select:text}.sg-sr-art small{font-size:13px;opacity:.72}.sg-sr-art hr{border:0;border-top:1px solid rgba(13,13,13,.12);margin:20px 0}"}}/>
+      </div>}
       {/* Mot-clé SEO sr-only — <h1> (était <p>, voir correctif) : la scène/route visible
           ne fournit AUCUN <h1> dans le DOM rendu (mesuré sur les 6 domaines : home et
           fiche plage, h1 absent). Le commentaire précédent supposait un <h1> visible qui
@@ -14059,8 +14324,12 @@ export default function App(){
           2026-12-06 : sur une route FICHE, ce h1 reprend le heading SSR de la page
           (BEACH_PAGE_H1) — sinon la fiche plage affichait le <h1> de la home et
           perdait son entité (8/8 pages mesurées). Le mot-clé régional reste le
-          fallback des écrans sans heading SSR (home, hubs) — cf. helper en tête. */}
-      <h1 style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{BEACH_PAGE_H1||(IS_NEW_REGION?(REGION.primaryLang==="es"?`Sargazo en ${REGION.name} por satélite — mapa de playas hoy`:`${REGION.name} sargassum by satellite — beach map today`):island==="mq"?"Sargasses Martinique par satellite — carte et plages aujourd'hui":"Sargasses Guadeloupe par satellite — carte et plages aujourd'hui")}</h1>
+          fallback des écrans sans heading SSR (home, hubs) — cf. helper en tête.
+          2026-12-06 (H4) : quand l'article SSR est monté (routes éditoriales ET
+          hubs, ex. /plages/), il porte DÉJÀ son <h1> visible — le même texte que
+          BEACH_PAGE_H1 y puisait. On saute donc ce sr-only sur ces routes : un seul
+          <h1> par page, et il est lisible (le sr-only restait invisible). */}
+      {_ssrArticle?null:<h1 style={{position:"absolute",width:"1px",height:"1px",overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"}}>{BEACH_PAGE_H1||(IS_NEW_REGION?(REGION.primaryLang==="es"?`Sargazo en ${REGION.name} por satélite — mapa de playas hoy`:`${REGION.name} sargassum by satellite — beach map today`):island==="mq"?"Sargasses Martinique par satellite — carte et plages aujourd'hui":"Sargasses Guadeloupe par satellite — carte et plages aujourd'hui")}</h1>}
       {/* contentVisibility:hidden pendant l'attract → la carte (WorldMapView, statique au
           repos) n'est plus peinte/composée sous le reel opaque (perf bas de gamme). No-op si
           non supporté ; "visible" par défaut → zéro impact hors attract (smoke inchangé). */}
@@ -14181,6 +14450,8 @@ export default function App(){
           }>
             <LazyHomeHeroV2 lang={lang} sargData={sargData} island={island}
               beachCount={(allBeaches||[]).filter(b=>IS_NEW_REGION||b.island===island).length}
+              beaches={(allBeaches||[]).filter(b=>IS_NEW_REGION||b.island===island)}
+              onOpenBeach={(b)=>{ setSelectedBeach(b); try{track("sg_beach_open",{beach_id:b.id,status:b.status,source:"home_hero_v2"})}catch(_){} }}
               onPremium={(src)=>{try{track("sg_home_hero_cta_click",{source:src})}catch(_){};openPremium(src)}}
               onShowMap={()=>{setHeroDismissed(true);setView("map");try{track("sg_home_hero_map_click",{})}catch(_){}}}
               track={track}/>
@@ -14203,15 +14474,6 @@ export default function App(){
               (WorldMapView/ArchipelView) est montée plus bas via showArchipel. Plus de
               fallback ?nav=map, plus de chunk leaflet. */}
         </div>
-        <div className="sg-screen-2-map" style={{position:"absolute",inset:0,opacity:view==="list"?1:0,
-          transform:view==="list"?"translateY(0)":"translateY(14px)",
-          pointerEvents:view==="list"?"auto":"none",transition:"opacity .28s ease, transform .42s cubic-bezier(.34,1.56,.64,1)"}}>
-          {view==="list"&&<BeachListView beaches={filtered} onBeachClick={onBeachClick}
-            favorites={favorites} lang={lang} imageMap={imageMap}
-            sargData={sargData} onPremiumClick={openPremium} isPremium={isPremium} userPos={userPos}
-            onRequestGeo={requestGeo}/>}
-        </div>
-
         {/* HERO VERDICT — premier écran au-dessus de la carte (z 1050 : couvre
             header z700 + contrôles MapView z1000 ["Toute l'île"/Caraïbe],
             sous paywall z1100+). La carte charge derrière pendant la
@@ -14247,13 +14509,13 @@ export default function App(){
             onOpen={()=>{
               dismissHero("home_juicy_cta")
               setSelectedBeach(heroPick)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:heroPick.id,status:heroPick.status,source:"home_juicy"})
             }}
             onOpenBeach={b=>{
               dismissHero("home_juicy_card")
               setSelectedBeach(b)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:b.id,status:b.status,source:"home_juicy_grid"})
             }}
             onPremium={src=>{dismissHero("home_juicy_premium");openPremium(src||"home_juicy")}}
@@ -14275,13 +14537,13 @@ export default function App(){
             onOpen={()=>{
               dismissHero("chasse_cta")
               setSelectedBeach(heroPick)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:heroPick.id,status:heroPick.status,source:"chasse"})
             }}
             onOpenBeach={b=>{
               dismissHero("chasse_card")
               setSelectedBeach(b)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:b.id,status:b.status,source:"chasse_coll"})
             }}
             onPremium={src=>{dismissHero("chasse_premium");openPremium(src||"chasse")}}
@@ -14305,13 +14567,13 @@ export default function App(){
             onOpen={()=>{
               dismissHero("home_az_cta")
               setSelectedBeach(heroPick)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:heroPick.id,status:heroPick.status,source:"home_az"})
             }}
             onOpenBeach={b=>{
               dismissHero("home_az_card")
               setSelectedBeach(b)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:b.id,status:b.status,source:"home_az_top3"})
             }}
             onPremium={src=>{dismissHero("home_az_premium");openPremium(src||"landing")}}
@@ -14328,7 +14590,7 @@ export default function App(){
             onOpenBeach={b=>{
               dismissHero("funnel_pick")
               setSelectedBeach(b)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:b.id,status:b.status,source:"funnel"})
             }}
             onShowMap={()=>{
@@ -14349,13 +14611,13 @@ export default function App(){
             onOpen={()=>{
               dismissHero("cta")
               setSelectedBeach(heroPick)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:heroPick.id,status:heroPick.status,source:"hero"})
             }}
             onOpenBeach={b=>{
               dismissHero("landing_card")
               setSelectedBeach(b)
-              fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+              fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
               track("sg_beach_open",{beach_id:b.id,status:b.status,source:"landing_top3"})
             }}
             onPremium={()=>{dismissHero("premium");openPremium("landing")}}
@@ -14541,7 +14803,11 @@ export default function App(){
           padding:`${(showRecoveryBanner||showPassExpired)?((bannerH||96)+8)+"px":"calc(max(12px, env(safe-area-inset-top)) + "+(showPushPrimer?58:0)+"px)"} 16px 0`,
           pointerEvents:"none",
           transition:"padding-top .25s ease",
-          display:showPremium?"none":undefined,
+          /* SARG-8H-H6 : masqué aussi quand la carte-monde est montée (wrapper z700
+             sous la racine carte z1020 opaque = chrome invisible/incliquable).
+             Rollback ?mapchrome=0. Hors mode world (vues sans carte), le Header
+             reste rendu tel qu'avant — la pill H5 y garde tout son effet. */
+          display:(showPremium||((worldMapLive||archipelLive)&&!MAPCHROME_OFF))?"none":undefined,
         }}>
           {/* Header chrome follows the same pattern as sg-map-chrome:
               wrapper pe:none so the empty band between pill-items passes
@@ -14598,8 +14864,12 @@ export default function App(){
             (2) Inner container max-width 460px instead of 600 so the invisible
                 pointerEvents:auto hitbox doesn't eat clicks on beach pins
                 flanking the search zone (user screenshot confirmed pins beneath
-                the search card were unclickable in some zones). */}
-        {view==="map"&&(
+                the search card were unclickable in some zones).
+            SARG-8H-H6 : en mode world ce panneau z700 était lui aussi SOUS la
+            racine carte opaque (recherche bas invisible/incliquable, doublon de
+            la recherche carte visible en barre haute) → masqué avec le Header.
+            Rollback ?mapchrome=0. */}
+        {view==="map"&&!((worldMapLive||archipelLive)&&!MAPCHROME_OFF)&&(
           <div style={{
             position:"absolute",left:0,right:0,zIndex:700,
             bottom:"calc(90px + max(12px, env(safe-area-inset-bottom,0px)) + 8px)",
@@ -14660,7 +14930,11 @@ export default function App(){
         {/* NEXT BEACH SUGGESTION — browse loop after closing a beach sheet.
             Same bottom-offset fix as the search stack (2026-04-17): 60→90 so
             this pill clears the floating nav pill with a visible gap. */}
-        {nextSuggestion&&!selectedBeach&&view==="map"&&(
+        {/* SARG-8H-O12 : pill z710 SOUS les deux cartes opaques (world z1020 /
+            contrôle z1006) = bouton « Voir » mort et ✕ invisible en mode carte.
+            Masquée dans les mêmes conditions que les wrappers z700 (les cartes
+            ont leur propre couche « où aller plutôt »). Rollback ?mapchrome=0. */}
+        {nextSuggestion&&!selectedBeach&&view==="map"&&!((worldMapLive||archipelLive)&&!MAPCHROME_OFF)&&(
           <div style={{position:"fixed",
             bottom:"calc(90px + max(12px, env(safe-area-inset-bottom,0px)) + 8px)",
             left:"max(12px, 3vw)",right:"max(12px, 3vw)",zIndex:710,
@@ -14705,9 +14979,6 @@ export default function App(){
             </button>
           </div>
         )}
-
-        {/* LEARN VIEW — educational tunnel */}
-        {view==="learn"&&<LearnView lang={lang} onBack={()=>setView("map")} onGoMap={()=>setView("map")}/>}
 
         {/* BOTTOM NAV RETIRÉE (décision fondateur) — la barre Carte/Liste/Premium
             faisait doublon avec le dock carte (Près de moi/Toutes/Veilleur) et alourdissait
@@ -14882,6 +15153,7 @@ export default function App(){
           </button>
         )}
         {showChat&&<ErrBound><Suspense fallback={null}><SargaChat lang={lang} allBeaches={allBeaches} island={island} sargData={sargData}
+          onLead={(em)=>{try{submitLead(em,"chat")}catch(_){}}}
           onOpenBeach={onBeachClick} onPremium={()=>openPremium("chat")} onClose={()=>{setShowChat(false);setFrustrationContext(null)}} frustrationContext={frustrationContext}/></Suspense></ErrBound>}
 
         {/* DÉCOUVERTE — moteur StoryEngine (éducatif SVG). Entrée chip + overlay. */}
@@ -14989,7 +15261,7 @@ export default function App(){
           onOpenBeach={b=>{
             setShowVeille(false)
             setSelectedBeach(b)
-            fireWipe(_t(lang,"Score 0-100 · mis à jour 4×/jour","0-100 score · updated 4×/day","Score 0-100 · actualizado 4×/día"))
+            fireWipe(_t(lang,"Score 0-100 · dernière image satellite","0-100 score · latest satellite image","Score 0-100 · última imagen satelital"))
             track("sg_beach_open",{beach_id:b.id,status:b.status,source:"veille"})
           }}
           onPremium={(src,ctx)=>{setShowVeille(false);if(ctx&&ctx.beach){setSelectedBeach(ctx.beach)};openPremium(src||"veille")}}
@@ -15021,21 +15293,32 @@ export default function App(){
 :mapWorld==="world"
           ?<ErrBound><Suspense fallback={<div aria-hidden="true" style={{position:"fixed",inset:0,zIndex:1020,background:"#0d1117"}}/>}>
               <>
-                <AroundMeController
-                  beaches={allBeaches}
-                  region={IS_NEW_REGION ? REGION : null}
-                  island={island}
-                  lang={lang}
-                  onOpenBeach={onMapBeach}
-                  track={track}
-                  isPremium={isPremium}
-                  locked={!isPremium}
-                  openPremium={openPremium}
-                />
-                <LazyWorldMapView
+                {/* Suspense LOCAL (fallback null) : le chunk AroundMe ne bloque
+                    jamais la carte du first paint (le Suspense parent couvre la
+                    carte entière). Sans le flag, rien n'est rendu ni chargé. */}
+                {AROUND_ME_ON&&<Suspense fallback={null}>
+                  <LazyAroundMeController
+                    beaches={allBeaches}
+                    region={IS_NEW_REGION ? REGION : null}
+                    island={island}
+                    lang={lang}
+                    onOpenBeach={onMapBeach}
+                    track={track}
+                    isPremium={isPremium}
+                    locked={!isPremium}
+                    openPremium={openPremium}
+                  />
+                </Suspense>}
+                {/* SARG-8H-H6 : contrôles du Header migrés dans la chrome carte
+                    (segment MQ/GP hors nouvelles régions + langue + thème,
+                    props ci-dessous). Même handler onIslandChange que le Header
+                    (track sg_island_switch dans la carte, comme le bouton rail).
+                    Rollback ?mapchrome=0 → props non transmises, carte inchangée. */}
+                <LazyWorldMapView {...mapChromeProps}
                   beaches={allBeaches} island={island} updatedAt={sargData?.updatedAt}
                   erddapTimestamp={sargData?.erddapTimestamp} source={sargData?.source}
-                  lang={lang} onOpenBeach={onMapBeach} onPremium={openPremium} isPremium={isPremium}
+                  staleOfferSuppressed={shouldSuppressStaleOffer({variant:valueMomentVariant,valueMomentShown})}
+                  lang={lang} onOpenBeach={onMapBeach} onPremium={openPremium}
                   rootMode={navWorld} track={track} initialZone={initialZone} warm={mapWarm==="warm"} dataReady={dataReady}
                   arrivals={mapArrivals}
                   forecastByBeach={mapForecastByBeach}
@@ -15046,11 +15329,10 @@ export default function App(){
                   topInset={(showRecoveryBanner||showPassExpired)?(bannerH||96):0}
                   onOpenPro={()=>{try{track("sg_b2b_open",{source:"map"})}catch(_){}; proB2BSrc.current="map_legend"; setShowProB2B(true)}}
                   previewBeach={previewBeachObj}
-                  onAccess={()=>{ if(!ACCOUNT_OFF){openAccount("map");return} openAccessCheck("map") }} onEnableNotif={()=>{ if(!ACCOUNT_OFF){toggleAlerts("map");return} loadPushNow("map") }} alertsOn={!ACCOUNT_OFF?alertsOn:null}
                   onClose={()=>{setShowArchipel(false);track("sg_archipel_close",{source:"map_world"})}}/>
               </>
             </Suspense></ErrBound>
-          :<ArchipelView beaches={allBeaches} island={island} userPos={userPos} lang={lang} onOpenBeach={onMapBeach} onSolutions={()=>{setShowSolutions(true);track("sg_archipel_to_solutions",{})}} onPremium={()=>openPremium("archipel")} rootMode={navWorld} updatedAt={sargData?.erddapTimestamp||sargData?.updatedAt||null} onClose={()=>{setShowArchipel(false);track("sg_archipel_close",{})}} initialZone={initialZone} onRequestGeo={requestGeo} dataReady={dataReady}/>
+          :<ArchipelView beaches={allBeaches} island={island} userPos={userPos} lang={lang} onOpenBeach={onMapBeach} onSolutions={()=>{setShowSolutions(true);track("sg_archipel_to_solutions",{})}} onPremium={()=>openPremium("archipel")} rootMode={navWorld} updatedAt={sargData?.erddapTimestamp||sargData?.updatedAt||null} onClose={()=>{setShowArchipel(false);track("sg_archipel_close",{})}} initialZone={initialZone} onRequestGeo={requestGeo} dataReady={dataReady} {...mapChromeProps}/>
 
         )}
 
@@ -15124,6 +15406,18 @@ export default function App(){
               cursor:"pointer",fontSize:16,marginLeft:8}}>✕</button>
           </div>
         )}
+
+        {/* BANNIÈRE PREMIUM PERSISTANTE — offre always-on pour les non-premium
+            (mission backlog P0). `blocked` = elle CÈDE la place, jamais elle
+            n'empile : paywall/capture-gate (modales), surfaces plein écran
+            (hero/landing/onboarding/welcome/journal), fiche ouverte (sheet /
+            monde comic / plongée / WorldFeed) et la bannière referral
+            (transitoire, 8 s — priorité au contexte). */}
+        <ErrBound fallback={null}><Suspense fallback={null}>
+          <LazyPremiumBanner lang={lang} isPremium={isPremium}
+            blocked={showPremium||showCaptureGate||showOnboarding||showHero||showPrevLanding||showWelcome||showWorld||showStation||!!diveBeach||!!comicBeach||!!selectedBeach||!!whatsNew||showReferralBanner}
+            onPremium={openPremium} track={track}/>
+        </Suspense></ErrBound>
 
         {/* PREMIUM WELCOME TOAST */}
         {/* Onboarding payant guidé (A/B pw_onboard) — remplace le toast. Lazy sous Suspense+ErrBound,

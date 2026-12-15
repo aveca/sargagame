@@ -67,6 +67,25 @@ check(!workflowSource.includes('--sampling-rate=1'), 'Sentinel never passes the 
     check(structural.operationalFreshness.cause === 'STRUCTURAL_CADENCE', 'overnight age is classified STRUCTURAL_CADENCE (one composite per day)');
     check(structural.ok === true, 'a domain serving the latest source publication is healthy');
 
+    // (c) Fenêtre d'atterrissage (04:00Z) + observation de plusieurs jours : le
+    //     libellé de la veille n'est pas encore dû, mais celui d'avant-hier l'est
+    //     depuis 20 h. Une panne réelle ne doit JAMAIS être excusée
+    //     STRUCTURAL_CADENCE avant 08:00Z (régression : PENDING par construction).
+    const WINDOW_NOW_MS = Date.parse('2026-12-01T04:00:00.000Z');
+    payload.updatedAt = new Date(WINDOW_NOW_MS - 2 * 60 * 1000).toISOString();
+    payload.erddapTimestamp = '2026-11-26T12:00:00.000Z'; // plusieurs libellés de retard
+    const windowGap = await sentinel.checkDomain('example.test', { nowMs: WINDOW_NOW_MS });
+    check(windowGap.operationalFreshness.status === 'OPERATIONAL_SLA_BREACHED', 'the 900-minute SLA stays breached inside the landing window');
+    check(windowGap.operationalFreshness.cause === 'PUBLICATION_OVERDUE', 'a multi-day gap is never excused as structural inside the landing window');
+    check(windowGap.ok === false, 'a domain missing several daily publications is unhealthy even before 08:00Z');
+
+    // (c2) Même fenêtre, retard structurel d'un seul libellé : PENDING reste
+    //      structurel et n'alerte pas avant la deadline 08:00Z.
+    payload.erddapTimestamp = LABEL_TODAY;
+    const windowStructural = await sentinel.checkDomain('example.test', { nowMs: WINDOW_NOW_MS });
+    check(windowStructural.operationalFreshness.cause === 'STRUCTURAL_CADENCE', 'the single overnight lag stays structural inside the landing window');
+    check(windowStructural.ok === true, 'the landing window still does not raise a false alert');
+
     payload.updatedAt = new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString();
     payload.erddapTimestamp = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
     const fresh = await sentinel.checkDomain('example.test');

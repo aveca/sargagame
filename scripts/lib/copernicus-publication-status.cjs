@@ -16,6 +16,7 @@ function classifyPublicationStatus(input = {}) {
     gateOutcome,
     publishOutcome,
     publishChanged,
+    publishMerged,
   } = input;
 
   if (gateStatus === STATUSES.BLOCKED_STALE_SOURCE) {
@@ -42,6 +43,11 @@ function classifyPublicationStatus(input = {}) {
   }
   if (publishChanged !== true) {
     return STATUSES.FAILED_VALIDATION;
+  }
+  // Un commit poussé sur une branche de données n'est PAS une publication :
+  // tant que la PR n'est pas fusionnée (merge), rien n'est servi en production.
+  if (publishMerged !== true) {
+    return STATUSES.FAILED_PUBLISH;
   }
   return STATUSES.FRESH_AND_PUBLISHED;
 }

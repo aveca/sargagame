@@ -42,7 +42,7 @@
     animation:sunBreath 12s ease-in-out infinite}
   @keyframes sunBreath{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
   .veilleur{position:absolute;top:14px;right:14px;width:78px;height:78px;z-index:3;opacity:.96}
-  .eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#3fd07f;margin:0 0 14px}
+  .eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#7CEBA8;margin:0 0 14px}
   h1{font-family:var(--sg-font-display);font-weight:400;font-size:clamp(30px,8vw,46px);
     line-height:1.02;letter-spacing:-.02em;margin:0 0 16px;max-width:18ch}
   .hero h1 em{font-style:normal;color:var(--sg-gold-l)}
@@ -65,7 +65,7 @@
 
   /* ---------- SECTIONS ---------- */
   section{padding:46px 0}
-  .sec-eyebrow{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--sg-teal);margin:0 0 10px}
+  .sec-eyebrow{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--sg-teal-on-light);margin:0 0 10px}
   h2{font-family:var(--sg-font-display);font-weight:400;font-size:clamp(24px,5.4vw,32px);line-height:1.08;letter-spacing:-.015em;margin:0 0 14px}
   .sub{font-size:15px;line-height:1.62;color:var(--sg-mid);margin:0 0 26px;max-width:58ch}
   .prose p{font-size:15px;line-height:1.68;color:var(--sg-ink);margin:0 0 16px;max-width:62ch}
@@ -77,13 +77,13 @@
   .demowrap iframe{width:100%;max-width:520px;border:0;background:transparent}
   .seg{display:inline-flex;gap:4px;background:var(--sg-bg);border:1px solid var(--sg-border-m);border-radius:999px;padding:4px;margin:16px 0 6px}
   .seg button{border:0;background:transparent;color:var(--sg-mid);font:inherit;font-size:13px;font-weight:700;padding:7px 15px;border-radius:999px;cursor:pointer}
-  .seg button[aria-pressed=true]{background:var(--sg-teal);color:#fff}
+  .seg button[aria-pressed=true]{background:#007A6E;color:#fff}
   .codewrap{position:relative;margin-top:8px}
   pre{background:#0B1A16;color:#e6f2ee;padding:16px 16px 14px;border-radius:var(--sg-r-lg);overflow-x:auto;font-size:13px;line-height:1.5;margin:0;border:1px solid rgba(255,255,255,.06)}
   pre code{font-family:var(--sg-font-mono);white-space:pre}
   .copy{margin-top:12px;background:var(--sg-gold);color:#08251F;border:0;padding:11px 22px;border-radius:999px;font-weight:800;font-size:14px;cursor:pointer;font-family:var(--sg-font-sans)}
   .copy:hover{background:var(--sg-gold-l)}
-  .customlink{display:inline-block;margin-top:14px;margin-left:12px;font-size:14px;font-weight:700;color:var(--sg-teal);text-decoration:none}
+  .customlink{display:inline-block;margin-top:14px;margin-left:12px;font-size:14px;font-weight:700;color:#007A6E;text-decoration:none}
   .customlink:hover{text-decoration:underline}
 
   /* benefits */
@@ -97,7 +97,7 @@
   /* steps */
   .steps{display:grid;grid-template-columns:1fr;gap:14px;counter-reset:s}
   .step{display:flex;gap:16px;align-items:flex-start;background:var(--sg-card);border:1px solid var(--sg-border-m);border-radius:var(--sg-r-lg);padding:18px 20px;box-shadow:var(--sg-shadow-sm)}
-  .step .num{counter-increment:s;flex-shrink:0;width:34px;height:34px;border-radius:50%;background:var(--sg-teal);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--sg-font-display);font-size:18px}
+  .step .num{counter-increment:s;flex-shrink:0;width:34px;height:34px;border-radius:50%;background:#007A6E;color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--sg-font-display);font-size:18px}
   .step .num::before{content:counter(s)}
   .step h3{font-size:15px;font-weight:800;margin:2px 0 5px}
   .step p{font-size:13.5px;line-height:1.55;color:var(--sg-mid);margin:0}
@@ -105,10 +105,10 @@
   /* proof / moat */
   .proof{background:linear-gradient(168deg,#0B2230,#0B2230 62%,#0d0b14);color:#fff}
   .proof h2{color:#fff}
-  .proof .sec-eyebrow{color:#3fd07f}
+  .proof .sec-eyebrow{color:#7CEBA8}
   .proof .sub{color:rgba(255,255,255,.78)}
   .gauge{margin:6px 0 8px}
-  .gauge .big{font-family:var(--sg-font-display);font-size:54px;line-height:1;color:var(--sg-clean)}
+  .gauge .big{font-family:var(--sg-font-display);font-size:54px;line-height:1;color:#7CEBA8}
   .gauge .cap{font-size:13px;color:rgba(255,255,255,.78);margin-top:6px;max-width:48ch;line-height:1.5}
   .bench{font-size:12px;color:rgba(255,255,255,.6);margin-top:16px;line-height:1.5}
   .proof a.link{color:var(--sg-gold-l);font-weight:700;text-decoration:none;border-bottom:1px solid rgba(255,199,44,.4)}
@@ -117,7 +117,7 @@
   .related{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .rl{display:block;background:var(--sg-card);border:1px solid var(--sg-border-m);border-radius:var(--sg-r-lg);padding:16px 18px;text-decoration:none;box-shadow:var(--sg-shadow-sm)}
   .rl:hover{border-color:var(--sg-teal)}
-  .rl .k{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--sg-teal);margin-bottom:6px}
+  .rl .k{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#007A6E;margin-bottom:6px}
   .rl .h{font-size:14px;font-weight:800;color:var(--sg-ink);line-height:1.35}
   @media (max-width:560px){.related{grid-template-columns:1fr}}
 
@@ -199,7 +199,7 @@
   <h2>Trois étapes, deux minutes, aucun développeur.</h2>
   <p class="sub">Si vous savez coller un bloc dans WordPress, Wix, Squarespace ou n'importe quel CMS, vous savez installer le widget.</p>
   <div class="steps">
-    <div class="step"><div class="num"></div><div><h3>Choisissez votre plage et le format</h3><p>Sur le <a href="https://sargasses-martinique.com/widget/" style="color:var(--sg-teal);font-weight:700">générateur</a>, sélectionnez la plage la plus proche de votre établissement, la langue, le format (complet ou compact) et votre couleur. L'aperçu se met à jour en direct.</p></div></div>
+    <div class="step"><div class="num"></div><div><h3>Choisissez votre plage et le format</h3><p>Sur le <a href="https://sargasses-martinique.com/widget/" style="color:#007A6E;font-weight:700">générateur</a>, sélectionnez la plage la plus proche de votre établissement, la langue, le format (complet ou compact) et votre couleur. L'aperçu se met à jour en direct.</p></div></div>
     <div class="step"><div class="num"></div><div><h3>Copiez le code</h3><p>Un seul bloc <code>&lt;iframe&gt;</code> à copier — celui affiché ci-dessus. Aucun compte, aucune inscription, aucun script à installer.</p></div></div>
     <div class="step"><div class="num"></div><div><h3>Collez-le dans votre page</h3><p>Insérez le code dans un bloc HTML / « code embed » de votre site (page d'accueil, page « la plage », confirmation de réservation…). C'est en ligne. Le widget vit ensuite sa vie et se rafraîchit tout seul.</p></div></div>
   </div>
@@ -237,7 +237,7 @@
 
 <!-- CTA FINAL FORT -->
 <section class="cta-band px"><div class="wrap">
-  <p class="sec-eyebrow" style="color:#3fd07f">Gratuit, en deux minutes</p>
+  <p class="sec-eyebrow" style="color:#7CEBA8">Gratuit, en deux minutes</p>
   <h2>Commencez par le widget gratuit. Passez en Pro quand vous voulez veiller plus loin.</h2>
   <p>Choisissez votre plage, vos couleurs, copiez le code. Le widget est actuellement proposé gratuitement et aide vos clients à consulter la dernière observation disponible en toute transparence. Si vous souhaitez des alertes et une prévision 7 jours pour votre équipe, découvrez l'offre Pro.</p>
   <div class="ctas">

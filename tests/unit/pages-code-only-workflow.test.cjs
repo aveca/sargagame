@@ -49,6 +49,7 @@ const {
 } = require('../../scripts/automation/verify-pages-code-only-change.cjs')
 const conversionSurfaces = [
   "src/WorldMapView.jsx",
+  "src/world/AroundMeController.jsx",
   "src/PremiumModal.jsx",
   "src/Sargasses_PROD.jsx",
   "src/BeachSheet.jsx",
@@ -158,7 +159,7 @@ assert.ok(production.includes('TRIGGER_EVENT: ${{ github.event.workflow_run.even
 assert.ok(production.includes('if [ "$TRIGGER_EVENT" = "schedule" ] || [ "$TRIGGER_EVENT" = "workflow_dispatch" ]; then'),
   'only scheduled or manually dispatched Daily Copernicus runs may unlock production')
 
-for (const p of ["scripts/lib/hotel-landing-fr.cjs","scripts/lib/region-seo-pages.cjs","scripts/automation/prepare-pages-code-only-payload.cjs","src/ChasseHome.jsx","src/lib/format-freshness.mjs","tests/unit/b2b-hotel-form-contract.test.cjs","tests/unit/bug-2026-015-offer-decoupling.test.cjs"]) {
+for (const p of ["scripts/lib/hotel-landing-fr.cjs","scripts/lib/region-seo-pages.cjs","scripts/automation/prepare-pages-code-only-payload.cjs","src/ChasseHome.jsx","src/world/AroundMeController.jsx","src/lib/format-freshness.mjs","tests/unit/b2b-hotel-form-contract.test.cjs","tests/unit/bug-2026-015-offer-decoupling.test.cjs"]) {
   assert.ok(productionPathsIgnore.includes(p), "full Worker production workflow must ignore Pages-only path " + p)
 }
 assert.match(payloadScript, /refreshSatellitePayload/)

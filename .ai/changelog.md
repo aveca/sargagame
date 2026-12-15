@@ -1,3 +1,95 @@
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O9 (captage) : le grid ERDDAP du jour n'existe pas à 15:55Z — cron 21:05Z ajouté (PR #1651, empilée sur #1650)
+
+### DIAGNOSTIC MESURÉ (2026-12-07T15:55Z, 6 domaines)
+- API prod ×6 : observation `2026-12-06T12:00:00Z`, âge **1675 min > SLA 900**, `dataAgeMinutes=1235` figé au fetch (dérive ensuite), `stale=false`.
+- ERDDAP AOML direct (AFAI_7D + AFAI_1D) : dernier timestamp servi = **veille 12:00Z à 15:55Z** — lag de publication ≥ 4 h après l'horodatage nominal. Le run de 12:20 le manque par construction ; captage à 00:20 le lendemain (âge servi jusqu'à ~1800 min). Runs planifiés GitHub en retard de ~2 h observé.
+- Affichage visiteur honnête vérifié au navigateur sur les 6 domaines (verdicts suspendus, date réelle, aucun « EN DIRECT ») ; gates/sentinel recalculent depuis `erddapTimestamp`.
+
+### CORRECTIF
+Cron `5 21 * * *` dans `data-refresh.yml` (+ alerte 5×/j) : capte le grid du jour en soirée UTC s'il est publié (âge ~545 min < SLA), sinon no-op gaté `BLOCKED_STALE_SOURCE` sans commit ni déploiement. SLA 900 et seuil 2160 inchangés ; le chemin metadata-only de l'issue #1117 reste à arbitrer (non contourné). Verrou contrat workflow (+ mutation). Reste : merge fondateur (HUMAN_GATE).
+## 2026-12-08 - seo_agent (OpenCode) · branche agent/seo/sitemap-legal-html-20261208 · fix SEO sitemap 404 pages légales MQ/GP
+
+**Fix SEO sitemap 404 : pages légales MQ/GP en .html (canonicals alignés).**
+
+- Sitemap : 4 URLs légales passent de /slug à /slug.html dans vite.config.js pour matcher les fichiers réels sur disque (cgv et remboursement étaient 404 en prod — aucune règle .htaccess sur ces formes ; mentions-legales/confidentialite 301).
+- Canonicals : 4 pages statiques publiques passent de /slug à /slug.html (cohérence sitemap ↔ canonical, plus de hop inutile).
+- Test régression : tests/legal-canonical-sitemap.test.cjs mis à jour pour attendre .html.
+- Gate de ship : build exit 0, bundle 208.1/210 Ko gzip, seo-sitemap-check 404s=0 (était 6 sur MQ+GP).
+- Prix, paiement, checkout, emails : non touchés. Zone libre, non money-path, non réservée.
+
+---
+
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 O12 : même rail mort en mode contrôle — contrôles migrés (lazy), pill z710 masquée, stub mort supprimé (PR #1650, empilée sur #1649)
+
+### MÊME CAUSE RACINE QUE H6, SURFACE CONTRÔLE
+L'`ArchipelView` interne du mode contrôle (`Sargasses_PROD.jsx`, racine `fixed inset:0 zIndex:1006` fond opaque) enterrait le rail z700 : mesuré au navigateur (clics bloqués, carte guide `right:64` sur la bande haute). Son dock bas (Près de moi/Toutes/Veilleur) ne contenait ni cloche, ni compte, ni îles, ni langue, ni thème. La pill `nextSuggestion` (z710) était morte sous les deux cartes opaques.
+
+### CORRECTIF
+- `archipelLive` masque Header + recherche basse en mode contrôle (même rollback `?mapchrome=0` que H6).
+- Contrôles rendus dans la chrome contrôle sous la carte guide (rangée mesurée à la capture, top 79px) : segment MQ/GP + cluster verre cloche/compte/thème/langue, `stopPropagation` anti-pan, gatés `rootMode && hors tour guidé`, thème masqué ≤360px.
+- Extraction en chunk **lazy** `ArchipelChromeControls.jsx` +props factorisées `mapChromeProps` (un seul câblage monde+contrôle) : l'inline dépassait le budget eager (210,9 > 210 Ko mesuré) ; après extraction 209,9 Ko sans rogner de fonction.
+- Pill z710 masquée sous les deux cartes. Suppression de `src/ArchipelView.jsx` (stub sans `return`, **jamais importé** — vérifié repo entier ; le mode contrôle rend l'ArchipelView interne).
+
+### PREUVE APRÈS (navigateur réel, build MQ local)
+Lazy chargé ×5 largeurs, `headerDisp=none`, segment (14,79) `MQ=true`, `overlaps=[]`, `overflowX=0`, 0 erreur JS ; clics réels thème/langue/GP OK, **compte → dialog « My access »** ; rollback restauré ; régression world OK. Gate : tests 239/239 (dist MQ ; `sitemap-guard` prouvé dépendant de l'état dist) · builds ×3 · budgets 209,9/209,7/209,1 ≤ 210 Ko · ux-smoke 4 tokens · verrous §9+§10 mutations testées. Reste : merge fondateur (HUMAN_GATE).
+
+---
+
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 H5/H6 : rail Header mort en mode world (P0) — contrôles migrés dans la chrome carte, pill fraîcheur dé-rognée (PR #1649, empilée sur #1648)
+
+### DÉFAUT P0 MESURÉ EN PRODUCTION (6 domaines, clics réels Playwright, mobile 390 + desktop 1440)
+La racine `WorldMapView` (`fixed`, `zIndex:1020`, fond opaque) se peint **par-dessus** les wrappers z700 du Header et de la recherche basse : les 8 contrôles du rail (Accueil, MQ, GP, pill fraîcheur Copernicus, cloche, compte, thème, langue) étaient **invisibles ET incliquables** — clics réels en timeout, `elementFromPoint` = éléments de la carte, 12/12 mesures (6 domaines × 2 viewports). Seuls cloche+compte avaient un doublon visible (`.sg-mapnav`, migration partielle documentée l.236 de `WorldMapView.jsx`) ; segment îles, langue et thème n'avaient **aucun** chemin alternatif (sondes `altIsland=[]`/`altLang=[]`). Bonus a11y : contrôles focusables invisibles au Tab.
+
+### CAUSE RACINE
+Migration ArchipelView → WorldMapView par défaut (`map_world=world`) : le shell continue de rendre sa chrome z700 (conçue pour ArchipelView) sous une carte opaque z1020 qui possède déjà la sienne. Le commentaire « hors rootMode le Header réel est visible au-dessus » est mort (`navWorld=true` constant ⇒ `rootMode` toujours vrai quand la carte est montée).
+
+### CORRECTIF
+- En mode world (`worldMapLive` = showArchipel + monde + hors view3d) : wrappers Header et recherche basse masqués (`display:none`), props transmises à `LazyWorldMapView` (mêmes handlers que le rail : île, langue, thème ; `langNext` = même formule que le rail), rendus gatés `rootMode && prop` dans la chrome carte : segment MQ/GP (44px, `aria-pressed`, track `sg_island_switch`, or actif re-forcé `.sg-mapisl` triple-classe car le skin `.sg-onink-scope` strippe le fond inline des boutons — trouvé à la capture), stickers thème/langue dans le cluster (thème masqué ≤360px : chevauchement mesuré à 320px).
+- H5 conservé : pill `.sg-live` hors flux, doublon compte ≤360px, réserve 52px morte supprimée — effet visible dans les vues sans carte (portée énoncée honnêtement : H5 seul n'avait aucun effet visible en mode world).
+- Rollback `?mapchrome=0` → état antérieur exact, vérifié au navigateur sur 3 régions.
+
+### PREUVE APRÈS (navigateur réel, builds locaux MQ/FL/TUL, clics réels)
+MQ 320/360/390/430/1440 : `headerDisp=none`, segment présent (`MQ=true`), `overlaps=[]`, `overflowX=0`, `h1=1`, 0 erreur JS ; clic GP → titre « Guadeloupe needs checking » ; clic langue EN→ES ; clic thème Dark→Light. FL : segment absent, langue ES→EN. TUL : segment absent, langue EN→ES. Gate : tests 239/239 · builds ×3 exit 0 · budgets 209,7/209,4/208,9 ≤ 210 Ko · ux-smoke 4 tokens · `git diff --check` exit 0 · verrous §8+§9 mutations testées. Reste : merge fondateur (HUMAN_GATE). Opportunité O12 ouverte : rail également mort en mode contrôle (ArchipelView interne fixed z1006 opaque) + pill `nextSuggestion` z710 sous la carte en mode world + stub mort `src/ArchipelView.jsx` jamais importé.
+
+---
+
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 H4 : 44 pages éditoriales SSR rendaient la HOME — l'article du `<noscript>` hors `#root` est monté (PR #1648, empilée sur #1647)
+
+### DÉFAUT P0 MESURÉ EN PRODUCTION (6 domaines, 53 routes, Playwright Chromium 390×844 UA iPhone, réseau réel)
+Chaque page éditoriale SSR livrée dans un `<noscript>` **hors `#root`** (`<article><h1>…</h1><p>…<a>…</h2>…</article>`, HTML sémantique, 4→85 liens internes, zéro image/SVG/`<style>`) était **invisible pour l'utilisateur JavaScript** : le bloc restait du texte brut, React remplaçait `#root` et montait la HOME.
+**44/44 routes mesurées rendaient la coquille carte** (`rootTextLen` ≈ 1360–1490, `<h1>` = mot-clé régional type « Sargasses Martinique par satellite — carte et plages aujourd'hui ») alors que `document.title` était correct. Exemple mesuré : `/alertes/` → `renderedH1 = [home, Veilleur]`, `rootTextLen 1723`.
+
+### CAUSE RACINE
+`vite.config.js` (l.331-347, **VERROUILLÉ PR #1643**) remplace le premier `<noscript>` de l'index built par le `<noscript>` SSR régional. Pour les pages générées par `generateRegionSeoPages()`, ce bloc est écrit **hors `#root`** — position variable selon le build : fin de `<body>` en MQ/GP, **début de `<body>` avant `#root`** en régions EN/ES (mesuré : FL `dist/methodology/index.html`, noscript à 15078 < `#root` à 25498). Il survit donc à `createRoot` mais n'est jamais interprété. Aucun code applicatif ne le lisait : le contenu no-JS n'avait pas d'équivalent JS.
+
+### CORRECTIF (shell uniquement, aucun fichier verrouillé)
+- `SSR_EDITORIAL_ARTICLE` au scope module (comme `BEACH_PAGE_H1` de H2) : premier `<noscript>` hors `#root` (`!root.contains`) dont le `textContent` matche `/<h1[\s>]/`, parsé via `<template>` hors document (zéro effet de bord), monté **tel quel** → zéro copie inventée, JS == no-JS.
+- `SSR_ART_ON` : kill-switch `?ssrart=0` (rollback immédiat, sans redeploy).
+- `SSR_ARTICLE_FICHE_RE` : fiches (vraie UX SPA, feuille dans `#root`) et homes `^\/?(?:en|es)?\/?$` exclus → aucun doublon, mot-clé régional intact.
+- Panneau `.sg-sr-art` styles inline scopés → **aucune modification de CSS ni de `vite.config.js`** ; fermeture ✕ 44×44.
+- Le `<h1>` sr-only est sauté quand l'article est monté (un seul `<h1>` ajouté par page).
+- **BUG PROPRE TROUVÉ AU NAVIGATEUR ET CORRIGÉ** : le ✕ était intercepté par `HEADER.hh-top` du hero (`elementFromPoint` → `BUTTON.hh-close`, `.hh-root` z-index **1425** vs lecteur 1050) → lecteur calé à **1460** (sous toasts 1480, bannière consentement 1500).
+
+### PREUVE APRÈS (navigateur réel, builds locaux, mobile 390×844 UA iPhone + desktop 1440×900)
+| Région | Mobile | Desktop |
+|---|---|---|
+| MQ | 15/15 OK | 17/18 (`/alertes/` = double `<h1>` NON-RÉGRESSION prouvée) |
+| FL | 23/23 OK | 11/11 OK |
+| TUL | 20/20 OK | 13/13 OK |
+
+`overflowX=0`, **0 erreur JS** sur les 8 passes ; fermeture ✕ `hitIsSelfOrDesc:true` (retour carte, `rootLen` 13409–14883) ; hygiène du HTML injecté : **147 articles SSR inspectés, 0 `<script>`, 0 `on*`, 0 `<embed>`, 0 `javascript:`**. Pages honnêteté conservées telles quelles (FL « Weekly forecast unavailable in Florida », « Current beach status unavailable » ; TUL « Estado actual de playas no disponible »).
+
+### Gate
+tests 239/239 · builds ×3 (mq, florida, tulum) exit 0 · budgets gzip **209,1 / 208,9 / 208,3 Ko ≤ 210 Ko** · ux-smoke 4 tokens OK · `git diff --check` exit 0 · CI (workflow_dispatch, SHA head `e9963b8bc`) `test-frontend` ✓, `perf` ✓, `lighthouse-report` ✓.
+
+### Limite documentée (NON-RÉGRESSION)
+`/alertes/` rend 2 `<h1>` (article + panneau Veilleur `Sargasses_PROD.jsx` l.10825). Mesure **avant** = déjà 2 `<h1>` (home + Veilleur) → nombre identique, contenu du premier désormais correct. Capturé comme opportunité O8.
+
+### RESTE
+- Merge fondateur (HUMAN_GATE) — aucune fusion, aucun déploiement.
+- Opportunités ouvertes : O8 (double `<h1>` Veilleur), O3 (cibles < 44 px sur 6 domaines), O6 (maillage interne homes EN/ES), O7 (pages `/en/*` `/es/*` du domaine MQ sans SSR éditorial), O9 (source observation stagnante, `erddapTimestamp` 2026-12-05T12:00Z > SLA 900 min — cause amont hors code).
+- Aucun prix, paiement, source scientifique, secret ou seuil touché. Rollback : `?ssrart=0` (sans redeploy) / `git revert 87e82be69`.
+## 2026-12-07 - coding_agent (OpenCode) · SARG-8H-CONTINUOUS-GROWTH-20261206 H3 : les HUBS rendaient le <h1> de la home — heading SSR réutilisé (PR #1647, empilée sur #1646)
 ## 2026-12-08 - coding_agent (OpenCode) · SARG-1117-CAPTURE-0105 Captage post-dépôt nocturne 01:05Z (data-refresh)
 
 Ajout du cron `5 1 * * *` à `data-refresh.yml` : le dépôt AOML du grid labellé J-1 12:00Z tombe peu après 00:00Z (mesuré au run de 00:50Z du 2026-12-08) ; à 01:05 son âge est ~785 min < 900 — la fenêtre fraîche réelle du jour, que le fetch de 00:20 peut manquer selon l'heure exacte du dépôt. Sans nouveau grid, `verify-ftp-ready` refuse la publication (fail-closed inchangé, aucun assouplissement). Compatible avec #1651 (captage du soir) : union des crons au merge de la pile. Verrou `data-refresh-captage-cron` (mutation testée), suite 254/254. Détail : PR du cycle.

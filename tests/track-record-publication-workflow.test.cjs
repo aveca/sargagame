@@ -40,47 +40,24 @@ assert.ok(!integrityFailurePublish.includes("git add public/api/copernicus/sarga
   "failed integrity gate must not publish untrusted satellite data");
 assert.ok(integritySuccessPublish.includes("git add public/api/copernicus/sargassum.json"),
   "validated data is still published normally");
-assert.match(fetchJob, /if git diff --quiet "origin\/\$BRANCH" HEAD --; then/,
-  "idempotence compares the entire rebased tree so track-record-only changes are published");
-assert.doesNotMatch(fetchJob, /git diff --quiet "origin\/\$BRANCH" -- public\/api\/copernicus\/sargassum\.json/,
-  "idempotence must not ignore changes to secondary published artifacts");
 assert.doesNotMatch(emailJob, /run: node scripts\/automation\/backtest-forecast\.cjs/,
   "backtest no longer runs only in the non-publishing email job");
 assert.doesNotMatch(emailJob, /run: node scripts\/automation\/build-track-record\.cjs/,
   "track-record is no longer built only in the non-publishing email job");
 
-const hasStashStep = fetchJob.includes("git stash --include-untracked");
-assert.ok(hasStashStep, "workflow includes git stash --include-untracked before rebase");
-
-// Invariant réel : `git fetch origin "$BRANCH"` ne fait QUE mettre à jour les
-// remote-tracking refs — il ne touche JAMAIS le working tree. La seule
-// opération de la boucle qui MUTE le working tree est `git rebase -X theirs`,
-// lequel échoue (« untracked working tree files would be overwritten ») ou
-// écrase les artefacts régénérés par le pipeline si le working tree n'est pas
-// stashé. Exiger `stash` AVANT `fetch` ne protège donc rien et ne reflète pas
-// l'ordre du workflow (fetch → stash → rebase). Ce qui protège : le stash est
-// dans la boucle, APRÈS le fetch et AVANT le rebase.
-const fetchIdx = fetchJob.indexOf('git fetch origin "$BRANCH"');
-const stashIdx = fetchJob.indexOf("git stash --include-untracked");
-const rebaseIdx = fetchJob.indexOf('git rebase -X theirs "origin/$BRANCH"');
-assert.ok(fetchIdx >= 0, "publish loop fetches the remote branch");
-assert.ok(rebaseIdx >= 0, "publish loop rebases onto the remote branch");
-assert.ok(stashIdx >= 0, "publish loop stashes the working tree");
-// Le vrai garde-fou : le stash est AVANT le rebase (sinon le rebase casse).
-assert.ok(stashIdx < rebaseIdx,
-  "the worktree must be stashed BEFORE git rebase — rebase is the operation that mutates the worktree");
-// Ordre nominal de la boucle : fetch, puis stash, puis rebase (rebase sur origin/).
-assert.ok(fetchIdx < stashIdx,
-  "nominal loop order is fetch → stash → rebase (fetch only updates remote-tracking refs)");
-// Contre-régression : aucun rebase ne doit précéder le stash.
-const stashInPublishStep = publishStep.indexOf("git stash --include-untracked");
-assert.ok(stashInPublishStep >= 0, "publish loop includes the stash command");
-const preStashPublish = publishStep.slice(0, stashInPublishStep);
-assert.doesNotMatch(preStashPublish, /\bgit\s+rebase\b/,
-  "no git rebase may run before the working tree is stashed");
-// Le stash est bien bordé par deux `git stash pop` (chemins de sortie) pour
-// qu'un échec de boucle ne laisse pas le working tree vidé.
-assert.ok((fetchJob.match(/git stash pop/g) || []).length >= 2,
-  "both loop exit paths restore the stash (concurrent-run and push-failure paths)");
+// Depuis 2026-12-14 (#1777), main est protégée (4 checks requis) : le commit de
+// données part sur une branche dédiée puis une PR, jamais par push direct.
+assert.doesNotMatch(fetchJob, /HEAD:main/, "fetch-data never pushes directly to main");
+assert.match(fetchJob, /data\/copernicus-\$\{GITHUB_RUN_ID\}/,
+  "fetch-data pushes a unique data branch per run (no concurrent-run race)");
+assert.match(fetchJob, /git push -u origin "HEAD:\$BRANCH"/,
+  "fetch-data pushes the data branch explicitly");
+assert.match(fetchJob, /id: publish_pr/, "fetch-data publishes through the protected PR path");
+assert.match(fetchJob, /run: node scripts\/automation\/publish-data-pr\.cjs/,
+  "fetch-data uses the tested PR publication script");
+assert.match(fetchJob, /if: steps\.publish_pr\.outcome == 'success' && steps\.publish_pr\.outputs\.merged == 'true'/,
+  "deployment dispatch requires a verified merge");
+const prIdx = fetchJob.indexOf("id: publish_pr");
+assert.ok(prIdx > publish, "the protected PR runs after the track-record publish step");
 
 console.log("OK — B2B track-record is generated or marked stale before publication");

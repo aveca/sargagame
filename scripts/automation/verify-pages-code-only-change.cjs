@@ -47,6 +47,7 @@ const ALLOWED_PAGES_ONLY_PATHS = Object.freeze([
   'scripts/automation/prepare-pages-code-only-payload.cjs',
   'src/ChasseHome.jsx',
   'src/WorldMapView.jsx',
+  'src/world/AroundMeController.jsx',
   'src/PremiumModal.jsx',
   'src/Sargasses_PROD.jsx',
   'src/BeachSheet.jsx',

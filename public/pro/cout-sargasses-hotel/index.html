@@ -43,7 +43,7 @@
     animation:sunBreath 12s ease-in-out infinite}
   @keyframes sunBreath{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
   .veilleur{position:absolute;top:14px;right:14px;width:78px;height:78px;z-index:3;opacity:.96}
-  .eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#3fd07f;margin:0 0 14px}
+  .eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#7CEBA8;margin:0 0 14px}
   h1{font-family:var(--sg-font-display);font-weight:400;font-size:clamp(30px,8vw,46px);
     line-height:1.02;letter-spacing:-.02em;margin:0 0 16px;max-width:17ch}
   .hero h1 em{font-style:normal;color:var(--sg-gold-l)}
@@ -64,7 +64,7 @@
 
   /* ---------- SECTIONS ---------- */
   section{padding:46px 0}
-  .sec-eyebrow{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--sg-teal);margin:0 0 10px}
+  .sec-eyebrow{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--sg-teal-on-light);margin:0 0 10px}
   h2{font-family:var(--sg-font-display);font-weight:400;font-size:clamp(24px,5.4vw,32px);line-height:1.08;letter-spacing:-.015em;margin:0 0 14px}
   .sub{font-size:15px;line-height:1.62;color:var(--sg-mid);margin:0 0 26px;max-width:58ch}
   .prose p{font-size:15px;line-height:1.68;color:var(--sg-ink);margin:0 0 16px;max-width:62ch}
@@ -91,23 +91,23 @@
   .col.bad{background:var(--sg-avoid-bg);border-color:var(--sg-avoid)}
   .col.good{background:var(--sg-clean-bg);border-color:var(--sg-clean)}
   .col h3{font-family:var(--sg-font-display);font-weight:400;font-size:18px;margin:0 0 12px;letter-spacing:-.01em}
-  .col.bad h3{color:var(--sg-avoid-l,#C53D1A)}
-  .col.good h3{color:var(--sg-clean-l)}
+  .col.bad h3{color:#A82F0C}
+  .col.good h3{color:#1F7A46}
   .col ul{margin:0;padding:0;list-style:none}
   .col li{font-size:13px;line-height:1.5;color:var(--sg-mid);padding:8px 0 8px 22px;position:relative;border-top:1px solid var(--sg-border-m)}
   .col li:first-child{border-top:0}
   .col li::before{position:absolute;left:0;top:8px;font-weight:800}
   .col.bad li::before{content:"×";color:var(--sg-avoid)}
-  .col.good li::before{content:"✓";color:var(--sg-clean)}
+  .col.good li::before{content:"✓";color:#1F7A46}
   @media (max-width:560px){.compare{grid-template-columns:1fr}}
 
   /* proof / moat */
   .proof{background:linear-gradient(168deg,#0B2230,#0B2230 62%,#0d0b14);color:#fff}
   .proof h2{color:#fff}
-  .proof .sec-eyebrow{color:#3fd07f}
+  .proof .sec-eyebrow{color:#7CEBA8}
   .proof .sub{color:rgba(255,255,255,.78)}
   .gauge{margin:6px 0 8px}
-  .gauge .big{font-family:var(--sg-font-display);font-size:54px;line-height:1;color:var(--sg-clean)}
+  .gauge .big{font-family:var(--sg-font-display);font-size:54px;line-height:1;color:#7CEBA8}
   .gauge .cap{font-size:13px;color:rgba(255,255,255,.78);margin-top:6px;max-width:48ch;line-height:1.5}
   .trtable{width:100%;border-collapse:collapse;margin-top:18px;font-size:13px}
   .trtable th,.trtable td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.1)}
@@ -120,7 +120,7 @@
   .related{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .rl{display:block;background:var(--sg-card);border:1px solid var(--sg-border-m);border-radius:var(--sg-r-lg);padding:16px 18px;text-decoration:none;box-shadow:var(--sg-shadow-sm)}
   .rl:hover{border-color:var(--sg-teal)}
-  .rl .k{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--sg-teal);margin-bottom:6px}
+  .rl .k{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#007A6E;margin-bottom:6px}
   .rl .h{font-size:14px;font-weight:800;color:var(--sg-ink);line-height:1.35}
   @media (max-width:560px){.related{grid-template-columns:1fr}}
 
@@ -254,7 +254,7 @@
 
 <!-- CTA FINAL FORT -->
 <section class="cta-band px"><div class="wrap">
-  <p class="sec-eyebrow" style="color:#3fd07f">Réduire la facture</p>
+  <p class="sec-eyebrow" style="color:#7CEBA8">Réduire la facture</p>
   <h2>La prévision coûte une fraction de la saison qu'elle vous évite.</h2>
   <p>Recevez le brief quotidien de votre plage, vos alertes au changement d'état, et un encart « conditions en direct » pour rassurer vos clients en toute transparence.</p>
   <div class="ctas">

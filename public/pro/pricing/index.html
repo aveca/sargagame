@@ -39,15 +39,15 @@
     background:radial-gradient(closest-side,rgba(255,243,214,.40),rgba(255,216,132,.16) 46%,transparent 72%);animation:sunBreath 12s ease-in-out infinite}
   @keyframes sunBreath{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
   @media (prefers-reduced-motion:reduce){.sun{animation:none}}
-  .eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#3fd07f;margin:0 0 14px}
+  .eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#7CEBA8;margin:0 0 14px}
   h1{font-family:var(--sg-font-display);font-weight:400;font-size:clamp(30px,8vw,46px);line-height:1.02;letter-spacing:-.02em;margin:0 0 16px;max-width:18ch}
   .lede{font-size:16px;line-height:1.6;color:rgba(255,255,255,.84);margin:0 0 8px;max-width:56ch}
   .proofline{margin-top:22px;font-size:13px;color:rgba(255,255,255,.9)}
-  .proofline b{font-family:var(--sg-font-display);color:var(--sg-clean);font-size:18px}
+  .proofline b{font-family:var(--sg-font-display);color:#7CEBA8;font-size:18px}
   .proofline a{color:var(--sg-gold-l);font-weight:700;text-decoration:none;border-bottom:1px solid rgba(255,199,44,.4)}
   .proofline.is-stale b{color:#ffd166}
   section{padding:40px 0}
-  .sec-eyebrow{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--sg-teal);margin:0 0 10px}
+  .sec-eyebrow{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#007A6E;margin:0 0 10px}
   h2{font-family:var(--sg-font-display);font-weight:400;font-size:clamp(24px,5.4vw,32px);line-height:1.08;letter-spacing:-.015em;margin:0 0 14px}
   .sub{font-size:15px;line-height:1.62;color:var(--sg-mid);margin:0 0 26px;max-width:58ch}
   .plans{display:grid;grid-template-columns:1fr;gap:16px}
@@ -62,7 +62,7 @@
   .plan .pnote{font-size:11.5px;color:var(--sg-mute);margin:0 0 16px}
   .plan ul{list-style:none;padding:0;margin:0 0 20px;flex:1}
   .plan li{font-size:13.5px;line-height:1.5;color:var(--sg-mid);padding:6px 0 6px 24px;position:relative}
-  .plan li::before{content:"✓";position:absolute;left:0;top:6px;color:var(--sg-clean);font-weight:800}
+  .plan li::before{content:"✓";position:absolute;left:0;top:6px;color:#1F7A46;font-weight:800}
   .cta{display:block;text-align:center;text-decoration:none;font-weight:800;font-size:14px;padding:13px 16px;border-radius:14px}
   .cta.gold{background:linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E89400);color:#0D0D0D}
   .cta.ghost{background:transparent;color:var(--sg-ink);border:1.5px solid var(--sg-border-m)}
@@ -125,8 +125,8 @@
         <li>Palmarès daté, périmètre et fraîcheur affichés — alertes de saison calme étiquetées faible confiance</li>
       </ul>
       <div class="payrow">
-        <a class="cta gold" data-eur="https://buy.stripe.com/4gM28rcQCeox7kd6Z2ebu06" data-usd="https://buy.stripe.com/cNi4gzdUGbcl1ZTcjmebu07" data-key-eur="pro_monthly_eur" data-key-usd="pro_monthly_usd" href="https://buy.stripe.com/4gM28rcQCeox7kd6Z2ebu06">Mensuel</a>
-        <a class="cta gold" data-eur="https://buy.stripe.com/cNifZhcQC1BL1ZTbfiebu08" data-usd="https://buy.stripe.com/cNi8wP4k6gwF33X4QUebu09" data-key-eur="pro_annual_eur" data-key-usd="pro_annual_usd" href="https://buy.stripe.com/cNifZhcQC1BL1ZTbfiebu08">Annuel</a>
+        <a class="cta gold" data-eur="/api/mollie-pay?plan=pro_monthly" data-usd="/api/mollie-pay?plan=pro_monthly_usd" data-key-eur="pro_monthly_eur" data-key-usd="pro_monthly_usd" href="/api/mollie-pay?plan=pro_monthly">Mensuel</a>
+        <a class="cta gold" data-eur="/api/mollie-pay?plan=pro_annual" data-usd="/api/mollie-pay?plan=pro_annual_usd" data-key-eur="pro_annual_eur" data-key-usd="pro_annual_usd" href="/api/mollie-pay?plan=pro_annual">Annuel</a>
       </div>
       <p class="delivery">Après confirmation du paiement, un e-mail envoie le lien d'accès Pro, le code du widget à coller sur le site, et le moyen de résilier. Support uniquement par e-mail : <a data-support href="mailto:support@sargasses-martinique.com">support@sargasses-martinique.com</a>.</p>
     </div>
