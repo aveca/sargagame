@@ -57,3 +57,14 @@
 /* Plancher dur : AUCUNE animation d'entrÃ©e (balayage, pop-in, iris, chrome) ne doit
    vivre en reduced-motion â€” les Ã©lÃ©ments restent peints Ã  l'arrivÃ©e, sans mouvement. */
 .wmScanWipe,.wmScanBeam,.wmScanBeamTicks,.wmPinPop,.wmIrisScan,.wmScanRing,.wmChromeIn{animation:none!important}}
+
+/* -- Plancher de lisibilité mobile (SARG-MAP-CHROME-20261216-01) -------------
+   À 390 px, la barre haute contient la pastille de fraîcheur + la recherche.
+   Mesuré : « MESURE SATELLITE » était tronqué à 44 px (contenu réel 116 px)
+   quand le libellé restait sur une ligne. La pastille garde le point coloré,
+   l'âge réel et son aria-label (« Voir notre fiabilité ») ; le libellé long,
+   redondant avec l'âge, est masqué sur mobile. Tous les textes restants de la
+   chrome carte sont >= 14 px. */
+@media (max-width:640px){
+  .sg-freshlbl{display:none}
+}
