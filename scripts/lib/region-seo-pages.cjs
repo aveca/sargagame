@@ -27,6 +27,8 @@ try { _heroLib = require('./scene-svg.cjs') } catch (e) { /* hero optionnel */ }
 const ROOT = path.resolve(__dirname, '..', '..')
 const { getCanonicalSlug } = require('./slug-resolver.cjs')
 const { resolvePublicAccuracy } = require('./regional-track-record.cjs')
+// Bornage SERP : même contrat que les fiches plage MQ/GP (serp-title.cjs).
+const { SERP_TITLE_MAX, firstBounded, trimAtWord } = require('./serp-title.cjs')
 // SLA opérationnel : source unique scripts/lib/satellite-freshness.cjs (jamais 900 en dur).
 const { OPERATIONAL_SLA_MINUTES } = require('./satellite-freshness.cjs')
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -324,9 +326,33 @@ function pageShell(tpl, { title, desc, pathname, domain, lang, noscript, jsonLd,
 }
 
 function writePage(outDir, urlPath, html) {
+  html = boundHtmlTitle(html)
   const dir = path.join(outDir, ...urlPath.split('/').filter(Boolean))
   fs.mkdirSync(dir, { recursive: true })
   fs.writeFileSync(path.join(dir, 'index.html'), html, 'utf-8')
+}
+
+// Le <title> est la seule chaîne que Google tronque à l'affichage : on borne
+// TOUTE page écrite par ce générateur (serp-title.cjs, ≤ 62 ch), et on aligne
+// og:title / twitter:title sur la même valeur. Idempotent si déjà court.
+// Les entités sont décodées AVANT la mesure (Google mesure le texte rendu,
+// pas « &amp; » = 5 caractères) puis ré-encodées pour le HTML.
+function decodeTitleEntities(s) {
+  return String(s ?? '')
+    .replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+}
+function boundHtmlTitle(html) {
+  const m = html.match(/<title>([\s\S]*?)<\/title>/)
+  if (!m) return html
+  const raw = decodeTitleEntities(m[1])
+  const bounded = trimAtWord(raw, SERP_TITLE_MAX)
+  if (!bounded || bounded === raw) return html
+  const enc = esc(bounded)
+  return html
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${enc}</title>`)
+    .replace(/(<meta property="og:title" content=)"[^"]*"/, `$1"${enc}"`)
+    .replace(/(<meta name="twitter:title" content=)"[^"]*"/, `$1"${enc}"`)
 }
 
 // Coupe au dernier espace ≤ max — jamais en plein mot ni avec un '&'/tiret
@@ -1422,19 +1448,25 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
     let intro
     let desc
     if (beachDecision.available) {
-      title = (content.resortPageTpl?.titlePattern || (lang === 'es' ? 'Sargazo en {resort} — última observación y pronóstico' : 'Sargassum at {resort} — Latest Satellite Status & Forecast')).replace('{resort}', r.name)
-      if (title.length > 70) title = lang === 'es' ? `Sargazo en ${r.name} — pronóstico` : `Sargassum at ${r.name} — Forecast`
-      if (title.length > 70) title = lang === 'es' ? `Sargazo en ${r.name} — última observación` : `${r.name} Sargassum — Latest Status`
-      if (title.length > 70) title = smartTrim(title, 70)
+      const prefixT = lang === 'es' ? 'Sargazo en ' : 'Sargassum at '
+      // Dégradation du suffixe AVANT le nom : le nom de l'hôtel identifie la
+      // page, le suffixe (« Today », « Forecast ») est remplaçable. La borne
+      // finale (writePage) reste le garde-fou absolu.
+      title = firstBounded([
+        (content.resortPageTpl?.titlePattern || (lang === 'es' ? 'Sargazo en {resort} — última observación y pronóstico' : 'Sargassum at {resort} — Latest Satellite Status & Forecast')).replace('{resort}', r.name),
+        lang === 'es' ? `Sargazo en ${r.name} Hoy` : `Sargassum at ${r.name} Today`,
+        lang === 'es' ? `Sargazo en ${r.name}` : `Sargassum at ${r.name}`,
+      ], SERP_TITLE_MAX) || trimAtWord(prefixT + r.name, SERP_TITLE_MAX)
       intro = (content.resortPageTpl?.introPattern || '').replace(/\{resort\}/g, r.name).replace(/\{beach\}/g, b.name)
     } else {
       const delayed = beachDecision.freshness.state === 'delayed'
       const unavailableTitle = lang === 'es'
         ? (delayed ? 'observación satelital retrasada' : 'estado no disponible')
         : (delayed ? 'satellite observation delayed' : 'status unavailable')
-      title = smartTrim(lang === 'es'
-        ? `Sargazo en ${r.name} — ${unavailableTitle}`
-        : `Sargassum at ${r.name} — ${unavailableTitle}`, 68)
+      title = firstBounded([
+        lang === 'es' ? `Sargazo en ${r.name} — ${unavailableTitle}` : `Sargassum at ${r.name} — ${unavailableTitle}`,
+        lang === 'es' ? `Sargazo en ${r.name}` : `Sargassum at ${r.name}`,
+      ], SERP_TITLE_MAX)
       intro = beachDecision.freshness.state === 'fresh'
         ? (lang === 'es'
             ? 'No hay un estado de playa válido disponible para esta propiedad. La ficha permanece suspendida hasta que se pueda publicar una decisión verificable.'
@@ -1519,7 +1551,7 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
 <nav>${hubLinks(null)}${networkFooter(region, t, lang)}</nav>`
       home = home.includes('</noscript>') ? home.replace('</noscript>', `${faqHtml}</noscript>`) : home.replace('<div id="root">', `<noscript>${faqHtml}</noscript><div id="root">`)
     }
-    fs.writeFileSync(path.join(distDir, 'index.html'), home, 'utf-8')
+    fs.writeFileSync(path.join(distDir, 'index.html'), boundHtmlTitle(home), 'utf-8')
   } else {
     // Home secondaire : on repart du shell SPA (tpl, langue primaire) et on le
     // re-pointe langue. L'app honore le path /<lang>/ (getLang) → rendu EN côté JS.
