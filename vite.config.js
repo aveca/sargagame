@@ -1027,7 +1027,9 @@ export default defineConfig({
             enIndex = homeFirst.injectFirstPaint(enIndex, REGION, homeFirst.readObservationIso(__dirname, REGION && REGION.id), 'en')
           }
           const enJsonLd = '<script type="application/ld+json">\n    {"@context":"https://schema.org","@type":"WebApplication","name":"Sargassum observations in Martinique","description":"Latest published satellite observations for Martinique beaches. Check observation time and confidence; satellite passes are intermittent.","url":"https://sargasses-martinique.com/en/","applicationCategory":"EnvironmentApplication","operatingSystem":"Web","inLanguage":"en","dateModified":"' + new Date().toISOString().slice(0, 10) + '","publisher":{"@type":"Organization","name":"Sargasses Martinique"}}\n    </script>'
-          writeFileSync(resolve(enDir, 'index.html'), enIndex.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, enJsonLd))
+          // h1=0 mesuré sur /en/ : htmlSubpage a retiré le noscript FR et rien
+          // ne le remplace. On réinjecte un noscript localisé DANS #root.
+          writeFileSync(resolve(enDir, 'index.html'), _require('./scripts/lib/ssr-noscript-h1.cjs').injectNoscriptHeading(enIndex, 'Sargassum observations in Martinique', 'Latest published satellite observations for Martinique beaches. Check observation time and confidence; satellite passes are intermittent.').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, enJsonLd))
 
           // Mappings inverses fr↔en↔es — source unique : pages[].enPath/esPath.
           // Servent à reconstruire le cluster hreflang complet (self-reference +
@@ -1093,6 +1095,10 @@ export default defineConfig({
                 .replace('</head>', `${ogArticleTags}\n    <script type="application/ld+json">\n    ${articleSchema}\n    </script>${faqSchemaTag}${medicalSchemaTag}\n</head>`)
                 .replace('</body>', `\n    <noscript>${editorialContent[ep.path]}</noscript>\n</body>`)
             }
+            // Une page = un <h1> : les pages éditoriales portent le leur (noscript
+            // hors #root remonté par l'app), les autres reçoivent un noscript
+            // localisé DANS #root (h1=0 mesuré sans lui).
+            if (!editorialContent[ep.path]) epOut = _require('./scripts/lib/ssr-noscript-h1.cjs').injectNoscriptHeading(epOut, ep.title, ep.desc || '')
             writeFileSync(resolve(epDir, 'index.html'), epOut)
           }
           console.log(`   → ${enPages.length} pages EN supplémentaires générées`)
@@ -1133,7 +1139,8 @@ export default defineConfig({
             esIndex = homeFirst.injectFirstPaint(esIndex, REGION, homeFirst.readObservationIso(__dirname, REGION && REGION.id), 'es')
           }
           const esJsonLd = '<script type="application/ld+json">\n    {"@context":"https://schema.org","@type":"WebApplication","name":"Sargazo Martinica en tiempo real","description":"Mapa de sargazo en tiempo real y estado de playas en Martinica. Limpias o a evitar, pronóstico de 7 días.","url":"https://sargasses-martinique.com/es/","applicationCategory":"EnvironmentApplication","operatingSystem":"Web","inLanguage":"es","dateModified":"' + new Date().toISOString().slice(0, 10) + '","publisher":{"@type":"Organization","name":"Sargasses Martinique"}}\n    </script>'
-          writeFileSync(resolve(esDir, 'index.html'), esIndex.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, esJsonLd))
+          // h1=0 mesuré sur /es/ : même défaut que /en/, même remède.
+          writeFileSync(resolve(esDir, 'index.html'), _require('./scripts/lib/ssr-noscript-h1.cjs').injectNoscriptHeading(esIndex, 'Sargazo Martinica en tiempo real', 'Mapa de sargazo en tiempo real en Martinica. Playas limpias o a evitar, pronóstico de 7 días.').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, esJsonLd))
 
           // ES subpages for international SEO (Mexique, RD, Puerto Rico, Caraïbes hispanophones)
           const esPages = [
@@ -1158,7 +1165,7 @@ export default defineConfig({
               en: epEn ? `https://sargasses-martinique.com/${epEn}/` : null,
               es: `https://sargasses-martinique.com/${ep.path}/`,
             })
-            writeFileSync(resolve(epDir, 'index.html'), epHtml.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, esJsonLd))
+            writeFileSync(resolve(epDir, 'index.html'), _require('./scripts/lib/ssr-noscript-h1.cjs').injectNoscriptHeading(epHtml.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, esJsonLd), ep.title, ep.desc || ''))
           }
           console.log(`   → ${esPages.length} pages ES supplémentaires générées`)
 
