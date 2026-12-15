@@ -5,6 +5,8 @@
 const SAT_STALE_HOURS = 36;
 const OPERATIONAL_SLA_MINUTES = 900;
 
+const { evaluatePublicationCadence } = require('./publication-cadence.cjs');
+
 function satelliteFreshness(erddapTimestamp, now = Date.now()) {
   const timestamp = typeof erddapTimestamp === 'number'
     ? erddapTimestamp
@@ -19,11 +21,16 @@ function satelliteFreshness(erddapTimestamp, now = Date.now()) {
 
   const ageMs = now - timestamp;
   const dataAgeMinutes = Math.round(ageMs / 60_000);
+  // PUBLIC_STALE_MINUTES = SAT_STALE_HOURS * 60 = 2160 min (36h). Ce seuil
+  // publie le metadonnee stale honnete : une observation ancienne (>=36h) est
+  // marquee stale, mais rien n'est invente ni republie.
+  // OPERATIONAL_SLA_MINUTES (900) reste le gate strict de publication, verifie
+  // par operationalSatelliteFreshness et checkSatelliteFreshness : il ne sert
+  // PAS a la marque stale publique.
+  const PUBLIC_STALE_MINUTES = SAT_STALE_HOURS * 60;
   return {
     dataAgeMinutes,
-    // The public contract is stale at >=36h. Decide from exact elapsed time;
-    // rounded display minutes must never move an observation across the boundary.
-    stale: ageMs >= SAT_STALE_HOURS * 60 * 60 * 1000,
+    stale: ageMs >= PUBLIC_STALE_MINUTES * 60 * 1000,
   };
 }
 
@@ -45,7 +52,7 @@ function refreshSatellitePayload(payload, now = Date.now()) {
  */
 function operationalSatelliteFreshness(payload, now = Date.now()) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload) || payload.source !== 'erddap-live') {
-    return { fresh: false, ageMinutes: null, reason: 'non-live-source' };
+    return { fresh: false, ageMinutes: null, reason: 'non-live-source', cadence: null };
   }
 
   const timestamp = typeof payload.erddapTimestamp === 'number'
@@ -59,17 +66,30 @@ function operationalSatelliteFreshness(payload, now = Date.now()) {
       reason: payload.erddapTimestamp == null
         ? 'missing-observation-timestamp'
         : 'invalid-or-future-observation-timestamp',
+      cadence: null,
     };
   }
 
   const ageMs = now - timestamp;
   const ageMinutes = Math.floor(ageMs / 60_000);
+  // Gate operationnel strict a 900 min : décision sur l'âge EXACT en ms
+  // (<= 900 min = frais, > 900 min = hors SLA) — frontiere canonique unique,
+  // partagee par checkSatelliteFreshness (post-deploy) ; jamais sur un âge
+  // arrondi en minutes (899min30s et 900min exact sont frais).
   const fresh = ageMs <= OPERATIONAL_SLA_MINUTES * 60_000;
+  // Cadence de la source : ON_CADENCE / PENDING (structurel, fenêtre d'attente
+  // ou dernière publication prouvée) / PUBLICATION_OVERDUE (au moins une
+  // publication quotidienne manquante) / UNKNOWN (jamais ici : timestamp déjà
+  // validé ci-dessus). Permet aux appelants de distinguer un âge hors SLA dû au
+  // rythme 1x/jour de la source d'un véritable retard de publication — sans
+  // modifier le booleen `fresh` ni le SLA 900 min.
+  const cadence = evaluatePublicationCadence(timestamp, now).status;
 
   return {
     fresh,
     ageMinutes,
     reason: fresh ? 'within-operational-sla' : 'observation-outside-operational-sla',
+    cadence,
   };
 }
 

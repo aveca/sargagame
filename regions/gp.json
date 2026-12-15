@@ -8,13 +8,11 @@
   "secondaryLangs": ["en", "es"],
   "currency": "EUR",
   "pricing": {
-    "monthly": "4,99 €",
-    "yearly": "49 €",
-    "tripPass": "7,99 €"
+    "tripPass": "7,99 €",
+    "p30": "14,99 €",
+    "season": "24,99 €"
   },
   "stripeProducts": {
-    "monthly": "price_existing_EUR_mo",
-    "yearly": "price_existing_EUR_yr",
     "tripPass": "price_REPLACE_ME_STRIPE_EUR_trippass_7d"
   },
   "timezone": "America/Guadeloupe",
@@ -26,9 +24,10 @@
     "accent": "#FBBF24"
   },
   "onesignalAppId": "f9adee80-8909-48d3-8517-95f9f311d164",
+  "ga4Id": "G-Q31VV3LLM9",
   "emails": {
     "alerts": "alerte@sargasses-guadeloupe.com",
-    "support": "support@sargasses-guadeloupe.com"
+    "support": "alerte@sargasses-martinique.com"
   },
   "beachFilter": { "island": "gp" },
   "routes": {

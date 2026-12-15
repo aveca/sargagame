@@ -50,6 +50,13 @@ export default function WelcomePoste({ lang="fr", allBeaches=[], favorites=[], o
   // Convention UX mobile (loi du repo) : feuille plein écran fermable par swipe-down depuis le haut.
   const swipe = useSwipeClose(()=>{ try{ track&&track("sg_onboard_done",{src:"swipe"}) }catch(_){}; onDone&&onDone() })
   const setPanel = useCallback((el)=>{ panelRef.current=el; swipe.ref.current=el },[swipe])
+  // Permission RÉELLE, jamais l'intention : le badge « alertes activées » ne s'affiche
+  // que si le navigateur a réellement accordé la permission. Un tap sur « Activer » ne
+  // prouve rien (la demande native est asynchrone et peut être refusée) → re-lecture
+  // après la demande, au focus et au retour de visibilité.
+  const readPerm = ()=>{ try{ return (typeof Notification!=="undefined") ? (Notification.permission||"default") : "unsupported" }catch(_){ return "unsupported" } }
+  const [perm, setPerm] = useState(readPerm)
+  const alertsGranted = perm === "granted"
   const [notifAsked, setNotifAsked] = useState(false)
   const [weekAck, setWeekAck] = useState(false)
   const [email, setEmail] = useState(()=>{ try{ return localStorage.getItem("sg_premium_email")||"" }catch(_){ return "" } })
@@ -60,6 +67,15 @@ export default function WelcomePoste({ lang="fr", allBeaches=[], favorites=[], o
   const relPath = lang === "en" ? "/reliability/" : lang === "es" ? "/fiabilidad/" : "/fiabilite/"
 
   useEffect(()=>{ try{ reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches }catch(_){} },[])
+
+  // Re-lecture de la permission de notifications (le prompt natif est rendu hors React).
+  useEffect(()=>{
+    const sync = ()=>setPerm(readPerm())
+    let iv = 0
+    try{ iv = setInterval(sync, 1200) }catch(_){}
+    try{ window.addEventListener("focus", sync); document.addEventListener("visibilitychange", sync) }catch(_){}
+    return ()=>{ try{ clearInterval(iv); window.removeEventListener("focus", sync); document.removeEventListener("visibilitychange", sync) }catch(_){} }
+  },[])
 
   // Suggestions : meme ile, propres d'abord, plus proches si geo sinon meilleur score (repris PaidOnboarding).
   const suggestions = useMemo(()=>{
@@ -103,7 +119,7 @@ export default function WelcomePoste({ lang="fr", allBeaches=[], favorites=[], o
   const favSet = new Set(favorites)
   const picked = (favorites||[]).length
   const exit = (src)=>{ tk("sg_onboard_done",{favs:picked, src}); onDone && onDone() }
-  const enableAlerts = ()=>{ act("alert"); setNotifAsked(true); try{ onEnableNotif && onEnableNotif() }catch(_){} }
+  const enableAlerts = ()=>{ act("alert"); setNotifAsked(true); try{ onEnableNotif && onEnableNotif() }catch(_){}; setTimeout(()=>setPerm(readPerm()), 1600) }
   const openProof = ()=>{ act("proof"); tk("sg_onboard_proof",{}); try{ window.open(relPath,"_blank","noopener") }catch(_){} }
   const saveEmail = ()=>{ const e=(email||"").trim(); if(!e||!e.includes("@")||!e.includes(".")) return; act("email"); try{ localStorage.setItem("sg_premium_email",e) }catch(_){}; try{ onSaveEmail&&onSaveEmail(e) }catch(_){}; setEmailSaved(true) }
 
@@ -205,10 +221,14 @@ export default function WelcomePoste({ lang="fr", allBeaches=[], favorites=[], o
           <div style={card}>
             <div style={{display:"flex", alignItems:"baseline", justifyContent:"space-between", gap:8}}>
               <span style={h2}>{_t(lang,"Le matin où ça bascule","The morning it turns","La mañana en que cambia")}</span>
-              {notifAsked && okBadge(_t(lang,"alertes activées","alerts on","alertas activadas"))}
+              {alertsGranted && okBadge(_t(lang,"alertes activées","alerts on","alertas activadas"))}
             </div>
             <div style={{...subTxt, margin:"5px 0 10px"}}>{_t(lang,"Une alerte le matin où ta plage tourne — jamais toi. La mer parle, pas nous ; en saison calme, on ne te ping pas pour rien.","One alert the morning your beach turns — never you. The sea talks, not us; in calm season we won't ping you for nothing.","Una alerta la mañana en que tu playa cambia — nunca tú. El mar habla, no nosotros; en temporada calma no te molestamos.")}</div>
-            {!notifAsked && <button onClick={enableAlerts} style={goldBtn}>{_t(lang,"Activer les alertes","Enable alerts","Activar alertas")}</button>}
+            {alertsGranted
+              ? <div style={{font:"700 12px/1.4 'Bricolage Grotesque',system-ui,sans-serif", color:"#0a7d33"}}>{_t(lang,"C'est bon, Le Veilleur t'écrira le matin où ça bascule.","You're set, Le Veilleur will write you the morning it turns.","Listo, El Vigía te escribirá la mañana en que cambie.")}</div>
+              : perm === "denied"
+                ? <div style={{...subTxt, color:INK}}>{_t(lang,"Notifications bloquées. Réactive-les dans les réglages de ton téléphone/navigateur.","Notifications blocked. Re-enable them in your phone/browser settings.","Notificaciones bloqueadas. Reactívalas en los ajustes de tu teléfono/navegador.")}</div>
+                : <button onClick={enableAlerts} style={goldBtn}>{notifAsked ? _t(lang,"Réessayer","Try again","Reintentar") : _t(lang,"Activer les alertes","Enable alerts","Activar alertas")}</button>}
           </div>
 
           {/* [D] PREUVE — 1 ligne + lien, encart sobre */}

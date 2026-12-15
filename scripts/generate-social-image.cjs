@@ -81,7 +81,7 @@ function buildSVG(island, stats, islandName) {
   <!-- Bottom bar -->
   <rect x="0" y="560" width="1200" height="70" fill="rgba(0,0,0,0.3)"/>
   <text x="60" y="603" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="rgba(255,255,255,0.6)">sargasses-${islandName.toLowerCase()}.com</text>
-  <text x="560" y="603" font-family="system-ui,sans-serif" font-size="14" fill="rgba(255,255,255,0.35)">Donnees satellite NOAA · Mis a jour 4x/jour · Bulletin gratuit chaque vendredi</text>
+  <text x="560" y="603" font-family="system-ui,sans-serif" font-size="14" fill="rgba(255,255,255,0.35)">Donnees satellite NOAA · Mis a jour à chaque observation · Bulletin gratuit chaque vendredi</text>
 </svg>`
 }
 

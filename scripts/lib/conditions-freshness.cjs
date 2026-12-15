@@ -2,7 +2,11 @@
 
 // Freshness contract for static /conditions/ aggregations.
 // Satellite observation time and marine-weather update time are independent sources.
-const SATELLITE_SLA_MS = 900 * 60_000;
+// The operational satellite SLA has ONE owner (scripts/lib/satellite-freshness.cjs):
+// never recopy the 900-minute literal here, or this surface could call an
+// observation fresh while another surface calls the same observation stale.
+const { OPERATIONAL_SLA_MINUTES } = require('./satellite-freshness.cjs');
+const SATELLITE_SLA_MS = OPERATIONAL_SLA_MINUTES * 60_000;
 const WEATHER_SLA_MS = 12 * 60 * 60_000;
 
 function parseTimestamp(value) {

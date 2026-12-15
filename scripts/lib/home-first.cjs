@@ -3,6 +3,9 @@
 const fs = require('fs')
 const path = require('path')
 const { B2C, PRO, offerLang, currencyOf } = require('./commercial-catalog.cjs')
+// SLA opérationnel : source unique scripts/lib/satellite-freshness.cjs. Ne jamais
+// recopier 900 ici — une copie peut dériver en silence d'une surface à l'autre.
+const { OPERATIONAL_SLA_MINUTES } = require('./satellite-freshness.cjs')
 
 function readObservationIso(root, regionId) {
   const files = []
@@ -31,11 +34,15 @@ function formatObservation(iso, lang) {
     dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC',
   }).format(new Date(iso))
   const ageMin = (Date.now() - new Date(iso).getTime()) / 60000
-  const notice = !(ageMin > 900) ? '' : lang === 'es'
-    ? ` ${iso}. Dato satelital no actualizado.`
+  // Avis de péremption SANS l'horodatage ISO brut : la date formatée (« when »
+  // + « UTC ») est déjà dans la phrase principale ; l'ISO ne doit jamais être
+  // affiché à l'utilisateur (audit 2026-12-07 : « 2026-12-06T12:00:00.000Z »
+  // sur les /offres/ des six domaines).
+  const notice = !(ageMin > OPERATIONAL_SLA_MINUTES) ? '' : lang === 'es'
+    ? ' Dato satelital no actualizado.'
     : lang === 'en'
-      ? ` ${iso}. Satellite data not updated.`
-      : ` ${iso}. Donnée satellite non actualisée.`
+      ? ' Satellite data not updated.'
+      : ' Donnée satellite non actualisée.'
   return (lang === 'es'
     ? `Última observación satelital: ${when} UTC.`
     : lang === 'en'
@@ -43,17 +50,46 @@ function formatObservation(iso, lang) {
       : `Dernière observation satellite : ${when} UTC.`) + notice
 }
 
+// Variante HTML de formatObservation : même texte visible (jamais d'ISO brut
+// affiché), mais la date formatée est enveloppée dans <time datetime="ISO">.
+// Le gate predeploy (scripts/autopilot/check-predeploy-satellite-freshness.cjs)
+// exige le jour ISO dans le site préparé pour autoriser le stale étiqueté ;
+// l'attribut machine-readable satisfait le gate sans réafficher l'horodatage
+// brut aux utilisateurs. À utiliser aux points d'injection HTML (first-paint,
+// offres) — NE PAS passer le résultat dans escapeHtml().
+function formatObservationHtml(iso, lang) {
+  if (!iso) return escapeHtml(formatObservation(iso, lang))
+  const when = new Intl.DateTimeFormat(lang === 'es' ? 'es' : lang === 'en' ? 'en-GB' : 'fr-FR', {
+    dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC',
+  }).format(new Date(iso))
+  const ageMin = (Date.now() - new Date(iso).getTime()) / 60000
+  const notice = !(ageMin > OPERATIONAL_SLA_MINUTES) ? '' : lang === 'es'
+    ? ' Dato satelital no actualizado.'
+    : lang === 'en'
+      ? ' Satellite data not updated.'
+      : ' Donnée satellite non actualisée.'
+  const timeHtml = `<time datetime="${escapeHtml(iso)}">${escapeHtml(when)}</time>`
+  return (lang === 'es'
+    ? `Última observación satelital: ${timeHtml} UTC.`
+    : lang === 'en'
+      ? `Latest satellite observation: ${timeHtml} UTC.`
+      : `Dernière observation satellite : ${timeHtml} UTC.`) + escapeHtml(notice)
+}
+
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-function firstPaintInner(region, iso) {
-  const lang = offerLang(region || { id: 'mq' })
+// langOverride : force la langue du premier peint quand la page servie n'est pas
+// dans la langue primaire de la région (hubs /en/ et /es/ d'un domaine MQ/GP).
+// Sans override, la langue vient de la région (comportement historique).
+function firstPaintInner(region, iso, langOverride) {
+  const lang = langOverride || offerLang(region || { id: 'mq' })
   const cur = currencyOf(region || { currency: 'EUR' })
   const name = (region && region.name) || 'Martinique'
   const pro = PRO[cur]
   const stay = B2C[cur].find((o) => o.pass === 'p30')
-  const obs = escapeHtml(formatObservation(iso, lang))
+  const obs = formatObservationHtml(iso, lang)
   const place = escapeHtml(name)
   // ── CONTRAT DE PLAN DU DOCUMENT (SG-P1-002) ───────────────────────────────
   // Ce premier peint (#sg-first) est un écran de chargement : React le retire
@@ -89,8 +125,8 @@ function firstPaintInner(region, iso) {
 </p>`
 }
 
-function injectFirstPaint(html, region, iso) {
-  const inner = firstPaintInner(region, iso)
+function injectFirstPaint(html, region, iso, langOverride) {
+  const inner = firstPaintInner(region, iso, langOverride)
   const boot = `<div id="sg-first" style="position:fixed;inset:0;z-index:2;overflow:auto;background:#14110e;padding:28px 16px 24px;text-align:center">${inner}</div>`
   let out = String(html)
   if (out.includes('id="sg-first"')) {
@@ -101,4 +137,4 @@ function injectFirstPaint(html, region, iso) {
   return out
 }
 
-module.exports = { readObservationIso, formatObservation, firstPaintInner, injectFirstPaint }
+module.exports = { readObservationIso, formatObservation, formatObservationHtml, firstPaintInner, injectFirstPaint }

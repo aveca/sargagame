@@ -1,6 +1,8 @@
 /**
- * Playwright smoke — /previsions/ A/B prev_az (variant + control).
+ * Playwright smoke — /previsions/ (pathname-gated landing + override ?prev_az).
  * Usage: npx vite preview --port 8790 --strictPort & node scripts/test-previsions-landing.cjs
+ * Probes: default (/previsions/ sans paramètre → landing), variant (?prev_az=1 → landing),
+ * control (?prev_az=0 → carte brute, pas de landing).
  */
 const { chromium } = require("playwright")
 
@@ -24,12 +26,16 @@ async function probe(url, label) {
 
 ;(async () => {
   const base = "http://127.0.0.1:8790/previsions/"
+  const deflt = await probe(base, "default")
   const variant = await probe(base + "?prev_az=1", "variant")
   const control = await probe(base + "?prev_az=0", "control")
-  console.log(JSON.stringify({ variant, control }, null, 2))
+  console.log(JSON.stringify({ default: deflt, variant, control }, null, 2))
   const fail =
+    deflt.errors.length ||
     variant.errors.length ||
     control.errors.length ||
+    !deflt.hasLanding ||
+    deflt.hasChart < 1 ||
     !variant.hasLanding ||
     variant.hasChart < 1 ||
     control.hasLanding
@@ -37,5 +43,5 @@ async function probe(url, label) {
     console.error("FAIL")
     process.exit(1)
   }
-  console.log("PASS — variant shows landing+chart, control shows map only")
+  console.log("PASS — default+variant show landing+chart, control shows map only")
 })()

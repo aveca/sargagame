@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-01T00:19:22.955Z",
+  "generatedAt": "2026-12-08T00:42:30.622Z",
   "sites": {
     "mq": {
-      "pageCount": 368,
-      "noIncomingCount": 199,
-      "fewIncomingCount": 44,
+      "pageCount": 369,
+      "noIncomingCount": 198,
+      "fewIncomingCount": 46,
       "phantomCount": 16,
       "noIncoming": [
         {
@@ -138,11 +138,6 @@
           "out": 11
         },
         {
-          "url": "/sargasses-novembre-2026/",
-          "in": 0,
-          "out": 2
-        },
-        {
           "url": "/sargasses-pour-hotels/",
           "in": 0,
           "out": 2
@@ -256,6 +251,11 @@
           "url": "/widget/embed/anse-a-la-gourde/",
           "in": 0,
           "out": 0
+        },
+        {
+          "url": "/widget/embed/anse-a-sable/",
+          "in": 0,
+          "out": 0
         }
       ],
       "fewIncoming": [
@@ -305,9 +305,19 @@
           "out": 14
         },
         {
+          "url": "/sargasses-decembre-2026/",
+          "in": 1,
+          "out": 3
+        },
+        {
           "url": "/sargasses-martinique-cette-semaine/",
           "in": 1,
           "out": 12
+        },
+        {
+          "url": "/sargasses-novembre-2026/",
+          "in": 1,
+          "out": 3
         },
         {
           "url": "/veilleur-mvp/anse-mitan/",
@@ -398,22 +408,12 @@
           "url": "/es/mejores-playas-sin-sargazo/",
           "in": 2,
           "out": 4
-        },
-        {
-          "url": "/es/temporada-sargazo/",
-          "in": 2,
-          "out": 4
-        },
-        {
-          "url": "/faq/",
-          "in": 2,
-          "out": 8
         }
       ],
       "topTargets": [
         {
           "url": "/",
-          "in": 234,
+          "in": 235,
           "out": 18
         },
         {
@@ -443,7 +443,7 @@
         },
         {
           "url": "/fiabilite/",
-          "in": 46,
+          "in": 47,
           "out": 8
         },
         {
@@ -495,7 +495,7 @@
         },
         {
           "url": "/",
-          "in": 234,
+          "in": 235,
           "out": 18
         },
         {
@@ -618,9 +618,9 @@
       ]
     },
     "gp": {
-      "pageCount": 407,
-      "noIncomingCount": 205,
-      "fewIncomingCount": 44,
+      "pageCount": 408,
+      "noIncomingCount": 204,
+      "fewIncomingCount": 46,
       "phantomCount": 20,
       "noIncoming": [
         {
@@ -784,11 +784,6 @@
           "out": 14
         },
         {
-          "url": "/sargasses-novembre-2026/",
-          "in": 0,
-          "out": 2
-        },
-        {
           "url": "/sargasses-pour-hotels/",
           "in": 0,
           "out": 2
@@ -872,6 +867,11 @@
           "url": "/weekend.html",
           "in": 0,
           "out": 1
+        },
+        {
+          "url": "/widget/embed/",
+          "in": 0,
+          "out": 0
         }
       ],
       "fewIncoming": [
@@ -941,9 +941,19 @@
           "out": 12
         },
         {
+          "url": "/sargasses-decembre-2026/",
+          "in": 1,
+          "out": 3
+        },
+        {
           "url": "/sargasses-guadeloupe-cette-semaine/",
           "in": 1,
           "out": 12
+        },
+        {
+          "url": "/sargasses-novembre-2026/",
+          "in": 1,
+          "out": 3
         },
         {
           "url": "/sargasses-saint-francois/",
@@ -1014,22 +1024,12 @@
           "url": "/en/best-beaches-guadeloupe/",
           "in": 2,
           "out": 3
-        },
-        {
-          "url": "/en/understanding-sargassum/",
-          "in": 2,
-          "out": 2
-        },
-        {
-          "url": "/es/mapa-sargazo/",
-          "in": 2,
-          "out": 2
         }
       ],
       "topTargets": [
         {
           "url": "/",
-          "in": 368,
+          "in": 369,
           "out": 16
         },
         {
@@ -1059,7 +1059,7 @@
         },
         {
           "url": "/fiabilite/",
-          "in": 46,
+          "in": 47,
           "out": 8
         },
         {
@@ -1121,7 +1121,7 @@
         },
         {
           "url": "/",
-          "in": 368,
+          "in": 369,
           "out": 16
         },
         {

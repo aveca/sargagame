@@ -49,7 +49,7 @@
     animation:sunBreath 12s ease-in-out infinite}
   @keyframes sunBreath{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
   .veilleur{position:absolute;top:14px;right:14px;width:78px;height:78px;z-index:3;opacity:.96}
-  .eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#3fd07f;margin:0 0 14px}
+  .eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#7CEBA8;margin:0 0 14px}
   h1{font-family:var(--sg-font-display);font-weight:400;font-size:clamp(30px,8vw,46px);
     line-height:1.02;letter-spacing:-.02em;margin:0 0 16px;max-width:15ch}
   .hero h1 em{font-style:normal;color:var(--sg-gold-l)}
@@ -68,12 +68,12 @@
   .freshpill.is-stale .pulse{background:#F59E0B;box-shadow:none;animation:none}.freshpill.is-unknown .pulse{background:#9CA3AF;box-shadow:none;animation:none}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(106,193,90,.55)}70%{box-shadow:0 0 0 7px rgba(106,193,90,0)}100%{box-shadow:0 0 0 0 rgba(106,193,90,0)}}
   @media (prefers-reduced-motion:reduce){.sun,.freshpill .pulse{animation:none}}
-  .perso{display:none;margin-top:18px;background:rgba(255,199,44,.14);border:1px solid rgba(255,199,44,.4);border-radius:var(--sg-r-lg);padding:12px 16px;font-size:14px;font-weight:700;color:#fff}
-  .perso b{color:var(--sg-gold-l)}
+  .perso{display:none;margin-top:18px;background:rgba(255,199,44,.14);border:1px solid rgba(255,199,44,.4);border-radius:var(--sg-r-lg);padding:12px 16px;font-size:14px;font-weight:700;color:#08251F}
+  .perso b{color:#8F6500}
 
   /* ---------- SECTIONS ---------- */
   section{padding:46px 0}
-  .sec-eyebrow{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--sg-teal);margin:0 0 10px}
+  .sec-eyebrow{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--sg-teal-on-light);margin:0 0 10px}
   h2{font-family:var(--sg-font-display);font-weight:400;font-size:clamp(24px,5.4vw,32px);line-height:1.08;letter-spacing:-.015em;margin:0 0 14px}
   .sub{font-size:15px;line-height:1.62;color:var(--sg-mid);margin:0 0 26px;max-width:56ch}
 
@@ -95,10 +95,10 @@
   /* proof / moat */
   .proof{background:linear-gradient(168deg,#0B2230,#0B2230 62%,#0d0b14);color:#fff}
   .proof h2{color:#fff}
-  .proof .sec-eyebrow{color:#3fd07f}
+  .proof .sec-eyebrow{color:#7CEBA8}
   .proof .sub{color:rgba(255,255,255,.78)}
   .gauge{margin:6px 0 8px}
-  .gauge .big{font-family:var(--sg-font-display);font-size:54px;line-height:1;color:var(--sg-clean)}
+  .gauge .big{font-family:var(--sg-font-display);font-size:54px;line-height:1;color:#7CEBA8}
   .gauge .cap{font-size:13px;color:rgba(255,255,255,.78);margin-top:6px;max-width:48ch;line-height:1.5}
   .trtable{width:100%;border-collapse:collapse;margin-top:18px;font-size:13px}
   .trtable th,.trtable td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.1)}
@@ -109,7 +109,7 @@
 
   /* demo */
   .demo-frame{margin-top:8px;border-radius:var(--sg-r-lg);overflow:hidden;border:1px solid var(--sg-border-m);box-shadow:var(--sg-shadow-md);
-    background:linear-gradient(135deg,#0B2230 0%,#155A5A 60%,#C97E3A 100%);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:13px;min-height:96px}
+    background:linear-gradient(135deg,#0B2230 0%,#155A5A 60%,#6B4423 100%);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:13px;min-height:96px}
   .demo-frame .vc{width:46px;height:46px;flex-shrink:0}
   .demo-frame .bn{font-size:13.5px;font-weight:800;margin-bottom:2px}
   .demo-frame .vd{font-family:var(--sg-font-display);font-size:20px;line-height:1.05;text-transform:uppercase}
@@ -120,7 +120,7 @@
   /* steps */
   .steps{display:grid;grid-template-columns:1fr;gap:14px;counter-reset:s}
   .step{display:flex;gap:14px;align-items:flex-start}
-  .step .num{counter-increment:s;flex-shrink:0;width:32px;height:32px;border-radius:50%;background:var(--sg-teal);color:#fff;
+  .step .num{counter-increment:s;flex-shrink:0;width:32px;height:32px;border-radius:50%;background:#007A6E;color:#fff;
     font-family:var(--sg-font-display);font-size:16px;display:flex;align-items:center;justify-content:center}
   .step .num::before{content:counter(s)}
   .step h3{font-size:15px;font-weight:800;margin:0 0 4px}
@@ -141,8 +141,8 @@
   input,select,textarea{width:100%;padding:12px 13px;border:1px solid var(--sg-border-m);border-radius:var(--sg-r-sm);
     font-family:var(--sg-font-sans);font-size:14px;background:var(--sg-card);color:var(--sg-ink)}
   textarea{resize:vertical;min-height:64px}
-  .form-ok{display:none;background:var(--sg-clean-bg);border:1px solid var(--sg-clean);border-radius:var(--sg-r-lg);padding:18px;font-weight:700;color:var(--sg-clean-l)}
-  .form-ok a{color:var(--sg-clean-l)}
+  .form-ok{display:none;background:var(--sg-clean-bg);border:1px solid var(--sg-clean);border-radius:var(--sg-r-lg);padding:18px;font-weight:700;color:#1F7A46}
+  .form-ok a{color:#1F7A46}
   .trust-row{font-size:11.5px;color:var(--sg-mute);margin-top:10px}
 
   /* lead magnet — brief gratuit par email (capture bas-friction) */
@@ -260,7 +260,7 @@
     </svg>
     <div style="flex-grow:1;min-width:0">
       <div class="bn" id="d-name">—</div>
-      <div><span class="vd" id="d-verdict" style="color:#22C55E">—</span><span class="sc" id="d-score"></span></div>
+      <div><span class="vd" id="d-verdict" style="color:#7CEBA8">—</span><span class="sc" id="d-score"></span></div>
       <div class="fr" id="d-fresh"></div>
     </div>
   </div>
@@ -270,9 +270,9 @@
     <div style="font-weight:800;font-size:15px">Passez en Pro — votre marque, vos alertes, votre mise en avant</div>
     <p style="font-size:13px;color:#555;margin:6px 0 13px;line-height:1.5">Widget à vos couleurs (sans lien « Sargasses ») + alerte quand l'observation de votre plage change + prévision 7 j. <b>79 €/mois</b> ou <b>690 € pour 12 mois</b>, en un paiement. <b>30 jours d'essai gratuit, sans carte.</b></p>
     <a class="btn btn-gold" href="/pro/espace/">Activer mon essai 30 j — voir mon espace Pro →</a>
-    <div style="margin-top:9px"><a href="/pro/pricing/" style="color:var(--sg-teal);font-weight:700;font-size:12.5px;text-decoration:none">Voir tous les paliers →</a></div>
+    <div style="margin-top:9px"><a href="/pro/pricing/" style="color:#007A6E;font-weight:700;font-size:12.5px;text-decoration:none">Voir tous les paliers →</a></div>
   </div>
-  <p class="demo-note" style="text-align:center"><a href="https://sargasses-martinique.com/pro/widget-sargasses-hotel/" style="color:var(--sg-teal);font-weight:700;text-decoration:none">Comment installer le widget sargasses sur votre site →</a></p>
+  <p class="demo-note" style="text-align:center"><a href="https://sargasses-martinique.com/pro/widget-sargasses-hotel/" style="color:#007A6E;font-weight:700;text-decoration:none">Comment installer le widget sargasses sur votre site →</a></p>
 </div></section>
 
 <!-- LEAD MAGNET : brief gratuit par email -->
@@ -280,7 +280,7 @@
   <div class="magnet">
     <div class="magnet-ic">📩</div>
     <div class="magnet-body">
-      <p class="sec-eyebrow" style="color:var(--sg-gold)">Gratuit · par email</p>
+      <p class="sec-eyebrow" style="color:var(--sg-gold-on-light)">Gratuit · par email</p>
       <h2 id="m-title">Recevez chaque matin le brief sargasses de votre plage.</h2>
       <p class="sub">Laissez votre email : on vous envoie la prévision 7 jours et l'état réel de votre front de mer, données satellite par plage. Gratuit, sans carte, sans démo à caler — juste la donnée qui vous sert.</p>
       <form id="magnet-form" class="magnet-form" novalidate>
@@ -345,7 +345,7 @@
 (function(){
   var ENDPOINT='https://script.google.com/macros/s/AKfycbwkV1tQSEmrZ_zFPcIHBXh1EidFy16z72lx6ztABtVp4Ae3AikFHeGwN6JFMccbpoU07w/exec';
   var STATUS_WORD={clean:'PROPRE',moderate:'MODÉRÉ',avoid:'À ÉVITER',unknown:'À VÉRIFIER'};
-  var STATUS_COLOR={clean:'#22C55E',moderate:'#FFC72C',avoid:'#E8522A',unknown:'#9CA3AF'};
+  var STATUS_COLOR={clean:'#7CEBA8',moderate:'#FFC72C',avoid:'#FFB59E',unknown:'#C9CFD6'};
 
   // --- Personnalisation prospect : ?beach=<id sarg> & ?hotel=<nom> ---
   // Un commercial envoie /pro/hotels/?beach=diamant&hotel=Hôtel%20X → l'hôtel voit

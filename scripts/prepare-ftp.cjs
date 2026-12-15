@@ -92,6 +92,16 @@ function beachSlugsFor(region) {
   return new Set(list.map(b => slugify(b.name)))
 }
 
+// Domaine propriétaire de chaque fiche plage MQ/GP : une fiche plage n'est
+// livrée que sur son île, donc un lien absolu /plages/<slug>/ ne doit jamais
+// pointer l'autre domaine.
+const { repointBeachLinksToOwner } = require('./lib/cross-island-links.cjs')
+const BEACH_DOMAIN_BY_SLUG = new Map()
+for (const b of BEACHES_LIST) {
+  if (b.island === 'mq') BEACH_DOMAIN_BY_SLUG.set(slugify(b.name), 'sargasses-martinique.com')
+  else if (b.island === 'gp') BEACH_DOMAIN_BY_SLUG.set(slugify(b.name), 'sargasses-guadeloupe.com')
+}
+
 // Régions historiques produites ensemble par le build partagé (défaut) — leur
 // sortie doit rester byte-identique à l'ancien script mono-MQ/GP.
 const SHARED_LEGACY_IDS = ['mq', 'gp']
@@ -278,13 +288,10 @@ for (const region of legacyRegions) {
   // l'identique sur les DEUX domaines. Sans traitement, le swap GP plus bas les
   // re-canonise en self-GP → 2 copies self-canonical se cannibalisent (Google en
   // drop une). On les consolide vers MQ (canonical/hreflang/og → martinique.com,
-  // GA4 GP intact). Exclut les EN/ES île-spécifiques (best-beaches-*, what-to-do-*)
-  // déjà routées par MQ_ONLY/GP_ONLY. Clés = chemins sans /index.html.
-  const GENERIC_INTL = new Set([
-    'en/best-beaches-no-sargassum', 'en/sargassum-season', 'en/sargassum-alerts', 'en/understanding-sargassum', 'en/satellite-sargassum-detection', 'en/sargassum-health',
-    'es/mapa-sargazo', 'es/mejores-playas-sin-sargazo', 'es/temporada-sargazo', 'es/alertas-sargazo',
-  ])
-  // P0.7 (2026-10-22) : 'en/sargassum-map' SORT de GENERIC_INTL -> self-canonical GP.
+  // GA4 GP intact). Set partagé avec la génération des sitemaps (même source) :
+  // le sitemap GP n'annonce pas une URL dont le canonical est MQ.
+  const GENERIC_INTL = require('./lib/generic-intl-pages.cjs').GENERIC_INTL_PATHS
+  // P0.7 (2026-10-22) : 'en/sargassum-map' n'est PAS dans le Set -> self-canonical GP.
   // Preuve GSC (28j vs 28j précédents) : la consolidation MQ faisait perdre -21 clics
   // (-67,7 %) sur la page GP, exclue de l'index GP ; "sargassum map today" = 235 impr,
   // pos 9.6, +20 clics potentiels non captés. Titres déjà différenciés GP-first via le
@@ -385,6 +392,10 @@ Sitemap: https://${domain}/sitemap.xml
       // 1. Domain: sargasses-martinique.com → sargasses-guadeloupe.com (canonicals, OG urls, hreflang, JSON-LD, breadcrumbs, sitemaps)
       //    Les énumérations des deux sites (pages légales) sont préservées telles quelles.
       content = require('./lib/gp-domain-swap.cjs').swapMqDomainToGp(content)
+      // Le swap a aussi réécrit les liens vers des fiches plage MQ (ex.
+      // /veilleur-mvp/anse-mitan/) en URL GP → 404, la fiche n'est livrée qu'en
+      // Martinique. On repointe chaque fiche vers son domaine propriétaire.
+      content = repointBeachLinksToOwner(content, 'sargasses-guadeloupe.com', BEACH_DOMAIN_BY_SLUG)
 
       // 2. GA4 + Clarity IDs
       content = content.replace(/G-V8JGMDZZ2Y/g, 'G-Q31VV3LLM9')
@@ -897,6 +908,10 @@ function prepareNewRegion(region) {
     'sarg_carte_satellite_app.html', 'sarg_carte_satellite_standalone.html',
     'og-image.svg', 'islands.svg', 'social-share.png',
     'mentions-legales.html', 'confidentialite.html', 'cgv.html', 'remboursement.html',
+    // /confidentialite/ = doublon dossier du meme contenu FR : ses cibles et sa
+    // charte (legal.css) sont purgees ci-dessous -> page non stylee + liens 404
+    // mesures en prod (2026-12-11). On purge les DEUX formes, pas juste le .html.
+    'confidentialite',
     'legal.css', // charte partagée des pages légales FR (MQ/GP) — orpheline sur USD
     'en', // landing /en/ « Sargassum Monitoring Martinique »
     'a-propos', // page confiance 100% FR

@@ -17,6 +17,13 @@ const os = require('node:os')
  *
  * Preuve réelle : on bundle le module avec Vite (JSX résolu), puis on EXÉCUTE
  * le bloc verdict extrait de la source avec chacun des trois états.
+ *
+ * Mise à jour 2026-12-07 (OPENCODE-SARGAGAME-CONTINUOUS §3) : en état daté
+ * sans terrain, la TÊTE du verdict bascule sur « À vérifier » (l'ancien
+ * comportement « verdict daté en tête » présentait un statut de 35 h comme
+ * une recommandation actuelle — badge « Vas-y » + score 77/100). Le statut
+ * daté reste citable en mention historique (« Dernier statut observé »),
+ * le score et les recos chiffrées sont réservés à l'état current (<12 h).
  */
 
 const ROOT = path.join(__dirname, '..', '..')
@@ -88,14 +95,16 @@ function check(name, cond, detail) {
       return fn(...names.map(n => ctx[n]))
     }
 
-    // (a) dated, sans terrain → mention historique attendue
+    // (a) dated, sans terrain → tête « À vérifier » + mention historique :
+    // un statut daté ne se présente JAMAIS comme une recommandation actuelle
+    // (mission OPENCODE-SARGAGAME-CONTINUOUS §3 — aligné sur ChasseDetail).
     try {
       const r = run({ status: 'moderate', _t: (l, fr) => fr, lang: 'fr',
         satLabel: 'Derniere observation satellite il y a 18 h',
         comicVerdict: () => ({ big: 'verdict' }), daypart: 'matin',
-        c: false, d: true, _terrainStatus: null })
-      check('dated sans terrain : le verdict garde sa mention historique',
-        typeof r === 'object' && /Dernier statut observé/.test(String(r.when)), JSON.stringify(r))
+        c: false, d: true, _terrainStatus: null, datedNoTerrain: true })
+      check('dated sans terrain : titre À vérifier, mention historique conservée',
+        typeof r === 'object' && /vérifier/.test(String(r.big)) && /Dernier statut observé/.test(String(r.when)), JSON.stringify(r))
     } catch (e) {
       check('dated sans terrain : le bloc verdict s Evalue sans ReferenceError', false, String(e && e.message))
     }
@@ -105,7 +114,7 @@ function check(name, cond, detail) {
       const r = run({ status: 'clean', _t: (l, fr) => fr, lang: 'fr',
         satLabel: 'Derniere observation satellite il y a 18 h',
         comicVerdict: () => ({ big: 'verdict' }), daypart: 'matin',
-        c: false, d: true, _terrainStatus: 'clean' })
+        c: false, d: true, _terrainStatus: 'clean', datedNoTerrain: false })
       check('dated avec un signalement terrain : l attribution reste le terrain',
         typeof r === 'object' && /signalement terrain/.test(String(r.when)), JSON.stringify(r))
     } catch (e) {
@@ -117,7 +126,7 @@ function check(name, cond, detail) {
       const r = run({ status: 'moderate', _t: (l, fr) => fr, lang: 'fr',
         satLabel: 'Derniere observation satellite il y a 3 h',
         comicVerdict: () => ({ big: 'verdict', when: 'maintenant' }), daypart: 'matin',
-        c: true, d: false, _terrainStatus: null })
+        c: true, d: false, _terrainStatus: null, datedNoTerrain: false })
       check('current sans terrain : le verdict courant est inchange',
         typeof r === 'object' && String(r.when) === 'maintenant', JSON.stringify(r))
     } catch (e) {
@@ -129,7 +138,7 @@ function check(name, cond, detail) {
       const r = run({ status: '_loading', _t: (l, fr) => fr, lang: 'fr',
         satLabel: 'observation trop ancienne',
         comicVerdict: () => ({ big: 'verdict' }), daypart: 'matin',
-        c: false, d: false, _terrainStatus: null })
+        c: false, d: false, _terrainStatus: null, datedNoTerrain: false })
       check('stale : la branche « À vérifier » est prise (pas un verdict peint actuel)',
         typeof r === 'object' && /vérifier/.test(String(r.big)) && String(r.when) === 'observation trop ancienne',
         JSON.stringify(r))
@@ -148,9 +157,12 @@ function check(name, cond, detail) {
   const stale = at(48)
 
   check('current <12h montre le verdict', cur.state === 'current' && cur.showVerdict === true, JSON.stringify(cur))
-  check('dated 12-36h montre AUSSI le verdict (defaut corrige)', dated.state === 'dated' && dated.showVerdict === true,
-    'a 18h le verdict etait masque — defaut BUG-2026-015 non corrige')
-  check('dated 12-36h na montre PAS les previsions', dated.showForecast === false, 'les previsions besoin de current')
+  // Le helper partagé autorise le statut daté comme information HISTORIQUE
+  // (showVerdict) mais pas les prévisions ; la présentation fiche/reco ne
+  // doit jamais le hisser en recommandation actuelle (voir §3 ci-dessus :
+  // titre daté = « À vérifier », score masqué, recos hero/strip coupées).
+  check('dated 12-36h : helper en etat date (historique), previsions coupees', dated.state === 'dated' && dated.showVerdict === true && dated.showForecast === false,
+    JSON.stringify(dated))
   check('stale >=36h masque le verdict', stale.state === 'stale' && stale.showVerdict === false, JSON.stringify(stale))
 
   // ── verdict ──────────────────────────────────────────────────────────────
