@@ -22,7 +22,6 @@ import { communityFreshConsensus, communityRecentCount } from "./lib/community-c
 import { derivePremiumStatus } from "./lib/premium-status.mjs"
 import { withPageAttribution } from "./lib/page-attribution.mjs"
 import { submitBeachReport, fetchApprovedReports, supabaseConfigured, logAnalyticsEvent, isRemoteAnalyticsEnabled } from "./supabasePhotos.js"
-import { AroundMeController } from "./world/AroundMeController"
 import "./Themes.css"
 import "./app-runtime.css"
 import "./sg-ux-2026.css"
@@ -209,6 +208,12 @@ return ""})()
 const LazyChasse=lazyWithRetry(()=>import("./ChasseHome"))
 // Carte SVG monde golden-hour (bras A/B `map_world`) — port proto-map-v2, region-aware.
 const LazyWorldMapView=lazyWithRetry(()=>import("./WorldMapView"))
+// AroundMe (panneau géolocalisation) : monté UNIQUEMENT avec ?world_around_me=1
+// (off par défaut, cf. useAroundMe.js). Lazy → hors bundle eager : sans le flag,
+// le chunk n'est même pas téléchargé. Même sémantique de flag que useAroundMe
+// (URLSearchParams.get === "1"), rollback ?world_around_me=0 inchangé.
+const AROUND_ME_ON=(()=>{try{return new URLSearchParams(window.location.search).get("world_around_me")==="1"}catch(_){return false}})()
+const LazyAroundMeController=lazyWithRetry(()=>import("./world/AroundMeController").then(m=>({default:m.AroundMeController})))
 // SARG-8H-O12 : chrome du mode contrôle en chunk LAZY (montée uniquement via
 // ?map_world=0 ⇒ hors chemin critique ; l'inline dépassait le budget gzip).
 const LazyArchipelChromeControls=lazyWithRetry(()=>import("./ArchipelChromeControls"))
@@ -15288,17 +15293,22 @@ export default function App(){
 :mapWorld==="world"
           ?<ErrBound><Suspense fallback={<div aria-hidden="true" style={{position:"fixed",inset:0,zIndex:1020,background:"#0d1117"}}/>}>
               <>
-                <AroundMeController
-                  beaches={allBeaches}
-                  region={IS_NEW_REGION ? REGION : null}
-                  island={island}
-                  lang={lang}
-                  onOpenBeach={onMapBeach}
-                  track={track}
-                  isPremium={isPremium}
-                  locked={!isPremium}
-                  openPremium={openPremium}
-                />
+                {/* Suspense LOCAL (fallback null) : le chunk AroundMe ne bloque
+                    jamais la carte du first paint (le Suspense parent couvre la
+                    carte entière). Sans le flag, rien n'est rendu ni chargé. */}
+                {AROUND_ME_ON&&<Suspense fallback={null}>
+                  <LazyAroundMeController
+                    beaches={allBeaches}
+                    region={IS_NEW_REGION ? REGION : null}
+                    island={island}
+                    lang={lang}
+                    onOpenBeach={onMapBeach}
+                    track={track}
+                    isPremium={isPremium}
+                    locked={!isPremium}
+                    openPremium={openPremium}
+                  />
+                </Suspense>}
                 {/* SARG-8H-H6 : contrôles du Header migrés dans la chrome carte
                     (segment MQ/GP hors nouvelles régions + langue + thème,
                     props ci-dessous). Même handler onIslandChange que le Header
