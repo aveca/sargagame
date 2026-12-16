@@ -36,6 +36,12 @@ const branch = process.env.FACTORY_BRANCH || '(inconnu)';
 const task = process.env.FACTORY_TASK || '';
 const ctxFile = process.env.FACTORY_CTX_FILE || path.join(STATE_DIR, `${jobId}-agent-ctx.json`);
 
+// Contrat de mission : préfixé à chaque tâche pour forcer un livrable concret
+// (code + tests + commit) au lieu d'un rapport d'exploration.
+let contract = '';
+try { contract = fs.readFileSync(path.join(STATE_DIR, 'mission-contract.md'), 'utf8'); } catch (_) {}
+const fullTask = contract && !task.includes('MISSION CONTRACT') ? `${contract}\n\n# TÂCHE\n\n${task}` : task;
+
 const INACTIVITY_TIMEOUT_MS = Number(process.env.FACTORY_V3_INACTIVITY_MS) || 10 * 60 * 1000;
 const HEARTBEAT_INTERVAL_MS = Number(process.env.FACTORY_V3_HEARTBEAT_MS) || 30 * 1000;
 
@@ -89,7 +95,7 @@ function runOpencode(sessionIdOpt) {
   return new Promise((resolve) => {
     const args = ['run', '--format', 'json'];
     if (sessionIdOpt) args.push('--session', sessionIdOpt);
-    args.push(task);
+    args.push(fullTask);
 
     const child = spawn('opencode', args, {
       cwd: process.cwd(),

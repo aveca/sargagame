@@ -40,6 +40,14 @@ factory.registerRepo({
 
 const AGENT_CMD = `node "${path.resolve(STATE_DIR, 'agent-executor.cjs')}"`;
 
+// Autorisations par le chemin OFFICIEL (parseArgs + applyCli) : même porte que la
+// CLI, aucun backdoor. Exemple : FACTORY_V3_GRANT_FLAGS="--allow-publish --allow-pr --allow-ci-wait"
+const grantFlags = (process.env.FACTORY_V3_GRANT_FLAGS || '').split(/\s+/).filter(Boolean);
+if (grantFlags.length) {
+  factory.applyCli(factory.parseArgs(grantFlags));
+  console.log(`[run-cycle] autorisations accordées : ${factory.grantedSummary().join(' | ') || '(aucune)'}`);
+}
+
 async function main() {
   // Cycle 1 : première mission en attente
   console.log('=== CYCLE 1 ===');
