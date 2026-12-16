@@ -1,0 +1,47 @@
+/* Veilleur vintage — animation façon GIF : FRAMES DISCRÈTES uniquement.
+   Tout est en paliers (steps(1)) : jamais d'interpolation fluide.
+   prefers-reduced-motion : frame figée (état neutre). */
+
+.vv { display: block; overflow: visible; }
+
+/* flottement 2 positions (GIF 2 frames) */
+.vv-float { animation: vvFloat 1.4s steps(1, end) infinite; }
+@keyframes vvFloat {
+  0%, 49% { transform: translateY(0); }
+  50%, 100% { transform: translateY(-2px); }
+}
+
+/* clignement : iris écrasé 2 frames toutes les 4,4 s */
+.vv-blink {
+  animation: vvBlink 4.4s steps(1, end) infinite;
+  transform-box: view-box;
+  transform-origin: 60px 66px;
+}
+@keyframes vvBlink {
+  0%, 89% { transform: scaleY(1); }
+  90%, 93% { transform: scaleY(.06); }
+  94%, 100% { transform: scaleY(1); }
+}
+
+/* regard qui saute : centre → gauche → centre → droite (4 positions) */
+.vv-look { animation: vvLook 6s steps(1, end) infinite; }
+@keyframes vvLook {
+  0%, 24% { transform: translateX(0); }
+  25%, 44% { transform: translateX(-2.6px); }
+  45%, 69% { transform: translateX(0); }
+  70%, 89% { transform: translateX(2.6px); }
+  90%, 100% { transform: translateX(0); }
+}
+
+/* signal d'antenne : une arche à la fois, 3 positions */
+.vv-sig { animation: vvSig 1.5s steps(1, end) infinite; }
+.vv-sig2 { animation-delay: .5s; }
+.vv-sig3 { animation-delay: 1s; }
+@keyframes vvSig {
+  0%, 32% { opacity: 1; }
+  33%, 100% { opacity: .18; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vv-float, .vv-blink, .vv-look, .vv-sig { animation: none; }
+}
