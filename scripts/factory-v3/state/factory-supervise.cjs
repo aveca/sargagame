@@ -29,6 +29,21 @@ const REPO_ROOT = path.resolve(STATE_DIR, '..', '..', '..');
 const STALE_AFTER_MS = Number(process.env.FACTORY_V3_STALE_MS) || 5 * 60 * 1000; // 5 min
 const WATCH_INTERVAL_MS = Number(process.env.FACTORY_V3_WATCH_MS) || 60 * 1000; // 1 min
 const RESTART_COOLDOWN_MS = Number(process.env.FACTORY_V3_RESTART_COOLDOWN_MS) || 10 * 60 * 1000; // 10 min
+const LOCK_FILE = path.join(STATE_DIR, 'factory.lock');
+const lockLib = require(path.join(STATE_DIR, '..', 'lib', 'lock.cjs'));
+
+/**
+ * Nettoie un verrou global périmé quand le runner est mort.
+ * `acquire` fait lui-même les contrôles de sécurité (PID vivant ? recyclé ?
+ * fail-closed si doute) : si on l'obtient, le détenteur était réellement mort
+ * et on relâche immédiatement. Un détenteur vivant n'est JAMAIS préempté.
+ */
+function clearStaleLock() {
+  const r = lockLib.acquire({ lockFile: LOCK_FILE, label: 'supervisor-probe', staleAfterMs: 10 * 60 * 1000 });
+  if (r.ok) { r.release(); log('Verrou global périmé nettoyé (détenteur mort)'); return true; }
+  log(`Verrou global non nettoyé : ${r.reason}`);
+  return false;
+}
 
 function readJson(file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return null; }
@@ -119,6 +134,7 @@ function check() {
     if (!alive) {
       report.issues.push({ severity: 'CRITICAL', type: 'RUNNER_DEAD', pid: hb.pid, reason: `PID ${hb.pid} introuvable` });
       log(`CRITIQUE: Runner PID ${hb.pid} mort`);
+      clearStaleLock();
       report.restartPid = maybeRestart(`runner mort (PID ${hb.pid})`, queue);
     } else if (hbStale) {
       report.issues.push({ severity: 'WARNING', type: 'RUNNER_STALE', pid: hb.pid, reason: `Heartbeat âgé de ${Math.round(hbAge / 1000)}s` });
@@ -129,6 +145,7 @@ function check() {
   } else {
     report.issues.push({ severity: 'CRITICAL', type: 'NO_HEARTBEAT', reason: 'Aucun heartbeat trouvé' });
     log('CRITIQUE: Aucun heartbeat — Factory V3 ne tourne pas');
+    clearStaleLock();
     report.restartPid = maybeRestart('aucun heartbeat', queue);
   }
 

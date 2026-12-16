@@ -49,14 +49,19 @@ if (grantFlags.length) {
 }
 
 async function main() {
-  // Cycle 1 : première mission en attente
-  console.log('=== CYCLE 1 ===');
-  const r1 = await factory.runOnce({ agentCmd: AGENT_CMD });
+  // Concurrence bornée : N missions en parallèle dans UN SEUL runner.
+  // Défaut 2 (aligné sur config.json maxConcurrentSessions), réglable par env.
+  const maxConcurrentSessions = Number(process.env.FACTORY_V3_MAX_CONCURRENT) || 2;
+  const runOpts = { agentCmd: AGENT_CMD, maxConcurrentSessions };
+
+  // Cycle 1 : récupère jusqu'à N missions en attente et les traite en parallèle
+  console.log(`=== CYCLE 1 (concurrence max ${maxConcurrentSessions}) ===`);
+  const r1 = await factory.runOnce(runOpts);
   console.log('Résultat cycle 1:', JSON.stringify(r1, null, 2));
 
-  // Cycle 2 : seconde mission en attente
+  // Cycle 2 : reprise de ce qui reste (retry/backoff/quota)
   console.log('\n=== CYCLE 2 ===');
-  const r2 = await factory.runOnce({ agentCmd: AGENT_CMD });
+  const r2 = await factory.runOnce(runOpts);
   console.log('Résultat cycle 2:', JSON.stringify(r2, null, 2));
 
   // Status final

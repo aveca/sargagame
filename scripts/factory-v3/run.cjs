@@ -85,7 +85,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { spawnSync, spawn } = require('child_process');
 
 const atomic = require('./lib/atomic.cjs');
 const lockLib = require('./lib/lock.cjs');
@@ -276,6 +276,53 @@ function runCmd(cmd, opts = {}) {
 }
 
 // ============================================================
+// Exécution ASYNCHRONE (pour la concurrence multi-missions)
+// ============================================================
+/**
+ * Même contrat que runCmd, mais NON bloquant : deux missions peuvent
+ * exécuter leur agent en parallèle dans le même runner. Indispensable car
+ * `spawnSync` bloque l'event loop : avec lui, Promise.all sérialiserait tout.
+ */
+function runCmdAsync(cmd, opts = {}) {
+  return new Promise((resolve) => {
+    const startedAt = atomic.nowIso();
+    const t0 = Date.now();
+    const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : 120000;
+    let stdout = '';
+    let stderr = '';
+    let timedOut = false;
+    let settled = false;
+    const child = spawn(cmd, {
+      cwd: opts.cwd || process.cwd(),
+      shell: true,
+      windowsHide: true,
+      env: opts.env && typeof opts.env === 'object' ? { ...process.env, ...opts.env } : process.env,
+    });
+    const timer = setTimeout(() => { timedOut = true; try { child.kill('SIGTERM'); } catch (_) {} }, timeoutMs);
+    child.stdout.on('data', (d) => { stdout += d.toString(); });
+    child.stderr.on('data', (d) => { stderr += d.toString(); });
+    const done = (status, error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({
+        cmd, cwd: opts.cwd || process.cwd(),
+        status: typeof status === 'number' ? status : null,
+        signal: null,
+        timedOut,
+        spawned: !error,
+        error: error ? (error.code || error.message) : null,
+        stdout, stderr, startedAt,
+        durationMs: Date.now() - t0,
+        ok: status === 0 && !error,
+      });
+    };
+    child.on('error', (e) => done(null, e));
+    child.on('close', (code) => done(code, null));
+  });
+}
+
+// ============================================================
 // Preuves (evidence) — schéma stable + traçabilité des étapes
 // ============================================================
 /**
@@ -444,7 +491,7 @@ async function executeAgentTask(repoPath, repo, taskType, agent, job, opts = {})
       severity: job.severity, taskType, routedAgent: agent, repoPath,
     });
   } catch (_) {}
-  const r = runCmd(cmd, {
+  const r = await runCmdAsync(cmd, {
     cwd: repoPath,
     timeoutMs: Number(process.env.FACTORY_V3_AGENT_TIMEOUT_MS) > 0 ? Number(process.env.FACTORY_V3_AGENT_TIMEOUT_MS) : 4 * 60 * 60 * 1000,
     env: {
@@ -794,6 +841,10 @@ async function step(evidence, name, fn) {
   // Le heartbeat avance à chaque étape : une mission longue (agent, CI) laisse
   // donc une trace de vie, et un runner figé devient détectable.
   writeHeartbeat({ jobId: evidence.job_id, phase: `step:${name}`, lastStepOk: rec.ok });
+  // Le verrou global est rafraîchi en même temps : un run long (agent de
+  // plusieurs heures) garde un heartbeat de verrou frais, et un verrou laissé
+  // par un processus mort est distinguable d'un verrou réellement utilisé.
+  try { lockLib.heartbeat(LOCK_FILE); } catch (_) {}
   return out;
 }
 
@@ -1226,18 +1277,38 @@ async function runOnce(runOpts = {}) {
       }
     }
 
-    const claimed = queueLib.claim({ queueFile: QUEUE_FILE, pid: process.pid, staleAfterMs: DEFAULTS.staleAfterMs });
-    if (!claimed) {
+    // ── CONCURRENCE MULTI-MISSIONS (un seul runner, N missions) ─────────────
+    // Claim répété : chaque claim marque atomiquement une mission `started`
+    // avec le pid + token, donc deux appels ne prennent jamais la même.
+    // Le verrou global reste tenu par CE processus : aucune duplication
+    // possible entre runners, et chaque mission garde son verrou dédié.
+    const maxConcurrent = Math.max(1, Number(runOpts.maxConcurrentSessions) || 1);
+    const claimedList = [];
+    for (let i = 0; i < maxConcurrent; i++) {
+      const c = queueLib.claim({ queueFile: QUEUE_FILE, pid: process.pid, staleAfterMs: DEFAULTS.staleAfterMs });
+      if (!c) break;
+      claimedList.push(c);
+    }
+    if (!claimedList.length) {
       writeStatusSnapshot({ note: 'file vide — rien à exécuter' });
       logEvent({ event: 'cycle.idle' });
       console.log('[factory] File vide — aucune mission à exécuter.');
       return { status: 'IDLE', code: 0 };
     }
-    cycleCount += 1;
-    queueLib.beat(claimed.job.jobId, QUEUE_FILE);
-    const result = await processJob(claimed.job, { ...runOpts, resumed: !!claimed.resumed });
-    logEvent({ event: 'cycle.finished', jobId: claimed.job.jobId, status: result.status, resumed: !!claimed.resumed });
-    return { status: result.status, code: result.status === 'FAILED' ? 1 : 0, verdict: result.verdict, code2: result.code, reason: result.reason };
+    cycleCount += claimedList.length;
+    for (const c of claimedList) queueLib.beat(c.job.jobId, QUEUE_FILE);
+    console.log(`[factory] ${claimedList.length} mission(s) prise(s) en charge (concurrence max ${maxConcurrent}).`);
+    const results = await Promise.all(claimedList.map(async (c) => {
+      const result = await processJob(c.job, { ...runOpts, resumed: !!c.resumed });
+      logEvent({ event: 'cycle.finished', jobId: c.job.jobId, status: result.status, resumed: !!c.resumed });
+      return result;
+    }));
+    const first = results[0];
+    return {
+      status: results.length === 1 ? first.status : `MULTI(${results.map(r => r.status).join(',')})`,
+      code: results.some(r => r.status === 'FAILED') ? 1 : 0,
+      verdict: first.verdict, code2: first.code, reason: first.reason, results,
+    };
   } finally {
     global.release();
   }

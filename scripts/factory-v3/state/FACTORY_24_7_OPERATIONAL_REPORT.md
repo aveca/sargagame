@@ -190,6 +190,9 @@ Trois passes exécutées après correctif du build :
 | Contrat de mission strict | `state/mission-contract.md` | Force un livrable concret (lire l'état → choisir UNE tâche → coder → tester → commit) au lieu d'un rapport d'exploration |
 | Opt-ins publish/PR officiels | `state/run-cycle.cjs` | `FACTORY_V3_GRANT_FLAGS="--allow-publish --allow-pr --allow-ci-wait"` appliqué via `parseArgs` + `applyCli` (même porte que la CLI, aucun backdoor). Merge/deploy restent refusés : review PR obligatoire |
 | Automations mises à jour | OpenCode + tâche Windows | Les deux exécutent désormais le cycle avec ces autorisations |
+| Concurrence multi-missions (un seul runner) | `run.cjs` `runCmdAsync` + `runOnce` | Claim répété jusqu'à N missions (défaut 2), agent exécuté en asynchrone pour un vrai parallélisme ; verrou global conservé (anti-doublon) et verrou par mission |
+| Attente des quotas | `run.cjs` + `queue.cjs` | `AGENT_QUOTA` → mission conservée en `pending` avec `quotaBackoffUntil`, reprise automatique |
+| Watchdog qui redémarre | `factory-supervise.cjs` | Redémarrage réel du runner (détaché) + cooldown 10 min |
 
 ## 11. LIMITES RESTANTES
 
