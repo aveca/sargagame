@@ -826,5 +826,4 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Fleet coherence + SEO guards (live)
-        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         run: node scripts/verify-live-fleet.cjs --regions ${{ github.event.inputs.region || 'mq,gp,florida,puntacana,rivieramaya,tulum' }}
