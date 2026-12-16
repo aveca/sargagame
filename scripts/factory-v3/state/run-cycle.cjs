@@ -30,7 +30,10 @@ factory.registerRepo({
   repo: 'aveca/sargagame',
   local: WORKTREE_B,
   defaultBranch: 'main',
-  testCmd: 'npm test',
+  // `npm test` échoue sur un worktree neuf : tests/sitemap-guard-beach-pages
+  // exige dist/ (vite build). Le Gate de ship exige le build de toute façon,
+  // donc la commande de test réelle inclut le build.
+  testCmd: 'npm run build && npm test',
   deployCmd: null,
   liveTargets: [],
 });
