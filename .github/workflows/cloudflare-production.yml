@@ -27,6 +27,11 @@ name: Cloudflare Production
 
 on:
   workflow_dispatch:
+    inputs:
+      region:
+        description: 'Région(s) à déployer (séparées par des virgules, vide = toutes les 6)'
+        required: false
+        default: ''
   push:
     branches:
       - main
@@ -285,20 +290,41 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # Résout la liste des régions cibles depuis l'input `region` (workflow_dispatch)
+  # ou la défaut à toutes les 6 (push sur main, workflow_run). Alimente les
+  # matrices build / deploy / deploy-pages pour un déploiement régional ciblé.
+  resolve-regions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
+      regions: ${{ steps.set.outputs.regions }}
+    steps:
+      - id: set
+        run: |
+          R="${{ github.event.inputs.region }}"
+          if [ -z "$R" ]; then R="mq,gp,florida,puntacana,rivieramaya,tulum"; fi
+          echo "regions=$R" >> $GITHUB_OUTPUT
+          # Matrice JSON [{region, project}] pour deploy-pages ; {region} pour build/deploy
+          MATRIX='['
+          FIRST=true
+          for REG in $(echo "$R" | tr ',' ' '); do
+            if [ "$FIRST" = true ]; then FIRST=false; else MATRIX+=','; fi
+            if [ "$REG" = "mq" ]; then PROJECT="sargagame"; else PROJECT="sargagame-$REG"; fi
+            MATRIX+="{\"region\":\"$REG\",\"project\":\"$PROJECT\"}"
+          done
+          MATRIX+=']'
+          echo "matrix=$MATRIX" >> $GITHUB_OUTPUT
+          echo "Régions cibles: $R"
+
   build:
+    needs: [resolve-regions]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       # Une région hors SLA ne doit pas annuler les builds des autres.
       fail-fast: false
-      matrix:
-        include:
-          - id: mq
-          - id: gp
-          - id: florida
-          - id: puntacana
-          - id: rivieramaya
-          - id: tulum
+      matrix: ${{ fromJson(needs.resolve-regions.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -309,36 +335,36 @@ jobs:
       - run: node -e "require('./regions/index.cjs').assertAllRegionsValid()"
       - name: Build region
         env:
-          VITE_REGION: ${{ matrix.id }}
+          VITE_REGION: ${{ matrix.region }}
         run: npm run build
       # Garde-fou : prepare-ftp doit réussir AVANT tout deploy. C'est lui qui
       # crée sitemap.xml, le robots.txt par domaine, l'overlay _gp/, réécrit les
       # canonicals et swap les données Copernicus par région.
       - name: Verify prepare-ftp produces a deployable site
         env:
-          VITE_REGION: ${{ matrix.id }}
+          VITE_REGION: ${{ matrix.region }}
         run: |
           set -euo pipefail
           node scripts/prepare-ftp.cjs
           node -e "const fs=require('fs');const d=require('./regions/index.cjs').getRegion(process.env.VITE_REGION).ftpDir;for(const f of ['index.html','sitemap.xml','robots.txt','version.json','api/copernicus/sargassum.json']){if(!fs.existsSync(d+'/'+f)){console.error('missing: '+d+'/'+f);process.exit(1)}}console.log('prepare-ftp OK -> '+d)"
       - name: Verify localized beach indexes in prepared package
         env:
-          VITE_REGION: ${{ matrix.id }}
+          VITE_REGION: ${{ matrix.region }}
         run: node scripts/verify-regional-beach-index.cjs
       - name: Pre-deploy satellite freshness gate (all six regions)
         if: github.ref == 'refs/heads/main'
         env:
-          VITE_REGION: ${{ matrix.id }}
+          VITE_REGION: ${{ matrix.region }}
         run: node scripts/autopilot/check-predeploy-satellite-freshness.cjs
       - name: Validate prepared HTML CSP and bundle references
         env:
-          VITE_REGION: ${{ matrix.id }}
+          VITE_REGION: ${{ matrix.region }}
         run: node scripts/autopilot/check-prepared-html.cjs
       # Garde P0 MQ/GP : l'artefact préparé ne doit contenir aucune plage
       # d'une autre île (bloque le déploiement via `needs: [build, ...]`).
       - name: Guard regional data separation (no foreign beaches)
         env:
-          VITE_REGION: ${{ matrix.id }}
+          VITE_REGION: ${{ matrix.region }}
         run: node scripts/check-regional-artifact.cjs --region "$VITE_REGION"
 
   # VERROU GOUVERNANCE — certification stricte AVANT toute mise en production.
@@ -431,26 +457,13 @@ jobs:
         run: npx --yes wrangler@latest deploy --keep-vars
 
   deploy:
-    needs: [build, certification-gate, scope, mollie-live-gate]
+    needs: [build, certification-gate, scope, mollie-live-gate, resolve-regions]
     if: always() && needs.scope.result == 'success' && needs.scope.outputs.production == 'true' && needs.certification-gate.result == 'success' && needs.mollie-live-gate.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - id: mq
-            domain: sargasses-martinique.com
-          - id: gp
-            domain: sargasses-guadeloupe.com
-          - id: florida
-            domain: sargassummiami.com
-          - id: puntacana
-            domain: sargassumpuntacana.com
-          - id: rivieramaya
-            domain: sargassumcancun.com
-          - id: tulum
-            domain: sargazotulum.com
+      matrix: ${{ fromJson(needs.resolve-regions.outputs.matrix) }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -467,14 +480,14 @@ jobs:
       - run: node -e "require('./regions/index.cjs').assertAllRegionsValid()"
       - name: Build region
         env:
-          VITE_REGION: ${{ matrix.id }}
+          VITE_REGION: ${{ matrix.region }}
         run: npm run build
       # Le Worker sert ce dossier, pas dist/. prepare-ftp = transformation
       # domaine (canonicals, robots, sitemap.xml, overlay _gp/, données
       # Copernicus de la région). Sans elle chaque domaine reçoit le build brut.
       - name: Prepare domain site (prepare-ftp)
         env:
-          VITE_REGION: ${{ matrix.id }}
+          VITE_REGION: ${{ matrix.region }}
         run: |
           set -euo pipefail
           node scripts/prepare-ftp.cjs
@@ -486,23 +499,30 @@ jobs:
         run: node scripts/write-mollie-config.cjs
       - name: Validate deploy HTML CSP and bundle references
         env:
-          VITE_REGION: ${{ matrix.id }}
+          VITE_REGION: ${{ matrix.region }}
         run: node scripts/autopilot/check-prepared-html.cjs
       # Garde P0 MQ/GP (2e rideau) : revérifie l'artefact du job deploy lui-même
       # avant génération wrangler/envoi Cloudflare.
       - name: Guard regional data separation (no foreign beaches)
         env:
-          VITE_REGION: ${{ matrix.id }}
+          VITE_REGION: ${{ matrix.region }}
         run: node scripts/check-regional-artifact.cjs --region "$VITE_REGION"
+      - name: Resolve domain for region
+        id: resolve-domain
+        run: |
+          DOMAIN=$(node -e "console.log(require('./regions/index.cjs').getRegion('${{ matrix.region }}').domain)")
+          echo "domain=$DOMAIN" >> $GITHUB_OUTPUT
+          echo "DOMAIN=$DOMAIN" >> $GITHUB_ENV
+          echo "Déploiement ciblé: ${{ matrix.region }} → $DOMAIN"
       - name: Generate Wrangler config
         env:
-          REGION: ${{ matrix.id }}
-          DOMAIN: ${{ matrix.domain }}
+          REGION: ${{ matrix.region }}
+          DOMAIN: ${{ steps.resolve-domain.outputs.domain }}
         run: |
           node -e "const fs=require('fs');const ftp=String(require('./regions/index.cjs').getRegion(process.env.REGION).ftpDir).replace(/^.\//,'');if(!fs.existsSync(ftp+'/index.html')){console.error('assets dir missing '+ftp);process.exit(1)};let s=fs.readFileSync('wrangler.template.jsonc','utf8').replaceAll('__REGION__',process.env.REGION).replaceAll('__DOMAIN__',process.env.DOMAIN).replaceAll('__ASSETS_DIR__','./'+ftp);fs.writeFileSync('wrangler.jsonc',s)"
       - name: Recheck satellite freshness immediately before Worker deploy
         env:
-          VITE_REGION: ${{ matrix.id }}
+          VITE_REGION: ${{ matrix.region }}
         run: node scripts/autopilot/check-predeploy-satellite-freshness.cjs
       - name: Deploy Worker
         # `--strict` abandonne le déploiement dès que le Worker a été modifié
@@ -517,8 +537,6 @@ jobs:
           printf '%s' "$SUPABASE_SERVICE_KEY" | npx --yes wrangler@latest secret put SUPABASE_SERVICE_KEY --config wrangler.jsonc
           printf '%s' "$MOLLIE_WEBHOOK_SECRET" | npx --yes wrangler@latest secret put MOLLIE_WEBHOOK_SECRET --config wrangler.jsonc
       - name: Smoke test
-        env:
-          DOMAIN: ${{ matrix.domain }}
         run: |
           for i in 1 2 3 4 5; do
             code=$(curl -sL -o /dev/null -w "%{http_code}" --max-time 20 -A "Mozilla/5.0" "https://$DOMAIN/?cfdeploy=$GITHUB_SHA" || true)
@@ -531,8 +549,7 @@ jobs:
       # détecte ni un dossier obsolète ni un Worker pas encore mis à jour.
       - name: Verify deploy fingerprint
         env:
-          REGION: ${{ matrix.id }}
-          DOMAIN: ${{ matrix.domain }}
+          REGION: ${{ matrix.region }}
         run: |
           set -euo pipefail
           FTP_DIR=$(node -e "console.log(require('./regions/index.cjs').getRegion(process.env.REGION).ftpDir)")
@@ -650,7 +667,7 @@ jobs:
           node -e "const fs=require('fs');const files=fs.readdirSync('fingerprints').filter(f=>f.endsWith('.json'));if(!files.length){console.error('no fingerprint artifacts');process.exit(1)}const vs=new Set(),bs=new Set();for(const f of files){const j=JSON.parse(fs.readFileSync('fingerprints/'+f,'utf8'));vs.add(j.v);bs.add(j.b)}if(vs.size!==1||bs.size!==1){console.error('fingerprints disagree: v='+[...vs]+' b='+[...bs]);process.exit(1)}fs.appendFileSync(process.env.GITHUB_OUTPUT,'v='+[...vs][0]+'\n');fs.appendFileSync(process.env.GITHUB_OUTPUT,'b='+[...bs][0]+'\n');console.log('expect v='+[...vs][0]+' b='+[...bs][0])"
       - name: Post-deploy verification (all live domains)
         id: pdv
-        run: node scripts/autopilot/post-deploy-verify.cjs --all --sos-test --job "$JOB_TRACE_ID" --report post-deploy-report.json --expect-v "${{ steps.fp.outputs.v }}" --expect-b "${{ steps.fp.outputs.b }}" --fingerprint-dir fingerprints/
+        run: node scripts/autopilot/post-deploy-verify.cjs --regions ${{ github.event.inputs.region || 'mq,gp,florida,puntacana,rivieramaya,tulum' }} --sos-test --job "$JOB_TRACE_ID" --report post-deploy-report.json --expect-v "${{ steps.fp.outputs.v }}" --expect-b "${{ steps.fp.outputs.b }}" --fingerprint-dir fingerprints/
       - name: Upload post-deploy report + job trace
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -667,7 +684,7 @@ jobs:
           node -e "const fs=require('fs');if(fs.existsSync('post-deploy-report.json')){const r=JSON.parse(fs.readFileSync('post-deploy-report.json','utf8'));let s='## Post-deploy verification\n\nJob trace: '+r.jobId+'\n\nSTAGE: **'+r.stage+'**\n\n| Région | Domaine | Stade |\n|---|---|---|\n';for(const d of r.domains)s+='| '+d.region+' | '+d.domain+' | '+d.stage+' |\n';fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,s)}"
 
   deploy-pages:
-    needs: [build, certification-gate, scope, mollie-live-gate]
+    needs: [build, certification-gate, scope, mollie-live-gate, resolve-regions]
     if: always() && needs.scope.result == 'success' && needs.scope.outputs.production == 'true' && needs.certification-gate.result == 'success' && needs.mollie-live-gate.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -676,20 +693,7 @@ jobs:
       deployments: write
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - region: mq
-            project: sargagame
-          - region: gp
-            project: sargagame-gp
-          - region: florida
-            project: sargagame-florida
-          - region: puntacana
-            project: sargagame-puntacana
-          - region: rivieramaya
-            project: sargagame-rivieramaya
-          - region: tulum
-            project: sargagame-tulum
+      matrix: ${{ fromJson(needs.resolve-regions.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -748,4 +752,4 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Fleet coherence + SEO guards (live)
-        run: node scripts/verify-live-fleet.cjs --regions mq,gp,florida,puntacana,rivieramaya,tulum
+        run: node scripts/verify-live-fleet.cjs --regions ${{ github.event.inputs.region || 'mq,gp,florida,puntacana,rivieramaya,tulum' }}
