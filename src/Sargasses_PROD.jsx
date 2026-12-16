@@ -22,6 +22,7 @@ import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // n'est chargé que par PremiumModal.jsx (LAZY).
 import { submitBeachReport, fetchApprovedReports, supabaseConfigured, logAnalyticsEvent, isRemoteAnalyticsEnabled } from "./supabasePhotos.js"
 import { AroundMeController } from "./world/AroundMeController"
+import PremiumNudgeBanner from "./PremiumNudgeBanner.jsx"
 import "./Themes.css"
 import "./app-runtime.css"
 import "./sg-ux-2026.css"
@@ -2001,6 +2002,9 @@ const SG_FUNNEL_EVENTS=new Set(["sg_session_start","sg_forecast_lock_click","sg_
   "sg_price_mismatch",
   // Engagement verdict (2026-08-04) : expansion methodology + forecast view.
   "sg_verdict_expand","sg_forecast_view","sg_paywall_view","sg_payment_failed","sg_premium_feature_click",
+  // Bandeau premium persistant (P0 tasks.md, 2026-12-16) : impression / clic / dismiss
+  // mesurés comme le reste du funnel (aucune action de paiement).
+  "sg_premium_nudge_view","sg_premium_nudge_click","sg_premium_nudge_dismiss",
   // HomeHeroV2 A/B (2026-11-27) : tracking du nouveau hero (10% rollout).
   "sg_home_hero_cta_click","sg_home_hero_map_click","sg_home_hero_dismiss",
   // Funnel B2B séquentiel (2026-07-02) : view→step→intent→activated par écran/cohorte.
@@ -15056,6 +15060,14 @@ export default function App(){
               cursor:"pointer",fontSize:16,marginLeft:8}}>✕</button>
           </div>
         )}
+
+        {/* BANDEAU PREMIUM PERSISTANT (P0 tasks.md) : sticky bas, non-premium seulement,
+            dismissible (localStorage), JAMAIS par-dessus le paywall / le B2B / l'onboarding
+            post-paiement. Aucun prix ici : le paywall ouvert affiche la grille exacte, et
+            src/lib/pricing.js reste hors du chunk eager. Rollback ?pnudge=0 (ou ?pnudge=1 en QA). */}
+        <PremiumNudgeBanner lang={lang} isPremium={isPremium}
+          hidden={showPremium||showProB2B||showWelcome}
+          onPremium={src=>openPremium(src)} track={track}/>
 
         {/* PREMIUM WELCOME TOAST */}
         {/* Onboarding payant guidé (A/B pw_onboard) — remplace le toast. Lazy sous Suspense+ErrBound,

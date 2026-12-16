@@ -1,3 +1,13 @@
+## 2026-12-16 — PREMIUM-NUDGE-BANNER : bandeau premium persistant (P0 tasks.md), aucun franc touché
+
+- **Tâche** : premier P0 non réclamé de `.ai/tasks.md` (« Bannière premium persistante »), réalisable sans réseau. Les autres P0/P1 sont déjà faits (`/alertes/` a déjà capture email gratuite + CTA premium, `/previsions/` est intégralement gaté par `ForecastChart`) ou hors périmètre sans réseau/paiement (TASK-P0-007/008/001, auto-skip email, réduction PremiumModal).
+- **Livré** : `src/PremiumNudgeBanner.jsx` (bandeau sticky bas, CTA or `.sg-paygold` + fermeture 44×44) et `src/lib/premium-nudge.mjs` (matrice de visibilité PURE) montés dans `Sargasses_PROD.jsx`.
+- **Règles** : jamais pour un premium · jamais sous paywall / B2B / onboarding post-paiement · dismiss persisté (`sg_premium_nudge_dismissed`) · rollback `?pnudge=0` · force QA/démo `?pnudge=1` · jamais `?demo=1` sans force.
+- **Prix** : AUCUN prix affiché. Importer `src/lib/pricing.js` dans le chunk eager est explicitement interdit par la note d'import de `Sargasses_PROD.jsx:19-22` (+0,6 Ko gzip vs ~1,1 Ko de marge, non mesurable ici sans build) ; le paywall ouvert affiche déjà la grille exacte.
+- **Mesure** : `sg_premium_nudge_view|click|dismiss` ajoutés à `SG_FUNNEL_EVENTS` (aucune action de paiement).
+- **Preuves** : `node tests/unit/premium-nudge-banner.test.cjs` → 32 assertions PASS · `npm test` → **221/221 fichiers OK**. Build/budget/ux-smoke NON exécutés dans ce worktree (pas de `node_modules`, installation = réseau) → à passer en CI.
+- **Périmètre** : aucun fichier de prix, paiement, checkout, secret, donnée scientifique ni Worker touché.
+
 ## 2026-11-29 — PAYWALL-V3-POLISH-20261129 : 3 défauts visuels mesurés du storefront corrigés, aucun franc touché (branche `agent/ui/paywall-v3-polish-20261129`)
 
 - **Mandat fondateur** : « améliore en local avec plusieurs agents et fait les tests et déploie quand c'est beau ou mieux ou meilleur, fait des screen à chaque étape pour comparer ». Les 3 défauts établis par investigation restaient le point de départ (sa critique détaillée n'est jamais arrivée) : bloc noir 48×44 en haut, coupure « Prévision 7 » / « j », incohérence de placement du €/jour.

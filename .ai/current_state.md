@@ -1,3 +1,38 @@
+## 2026-12-16 · PREMIUM-NUDGE-BANNER : bandeau premium persistant (P0 tasks.md) · Agent: coding_agent (OpenCode)
+
+### Travail effectué
+- **Résumé 1 ligne** : bandeau sticky bas « Découvrir Premium » pour les non-premium, dismissible (localStorage), CTA branché sur le paywall existant (`openPremium`), zéro prix en dur, zéro chemin de paiement nouveau.
+- **Détails** :
+  - Tâche choisie : premier P0 non réclamé de `.ai/tasks.md` (« Bannière premium persistante »). Les autres P0/P1 restants sont déjà faits (`/alertes/` a déjà capture email gratuite + CTA premium ; `/previsions/` est intégralement gaté par `ForecastChart`) ou hors périmètre sans réseau/paiement (TASK-P0-007/008/001, auto-skip email, réduction PremiumModal = providers de paiement).
+  - Matrice de visibilité PURE (`src/lib/premium-nudge.mjs`) : jamais premium · jamais sous paywall/B2B/onboarding post-paiement · jamais après dismiss sauf `?pnudge=1` · jamais `?demo=1` sauf force · rollback `?pnudge=0`.
+  - Aucun prix affiché : importer `src/lib/pricing.js` dans le chunk eager est explicitement interdit par la note d'import de `Sargasses_PROD.jsx:19-22` (+0,6 Ko gzip vs ~1,1 Ko de marge, non mesurable ici sans build) ; le paywall ouvert affiche déjà la grille exacte.
+  - Mesure : `sg_premium_nudge_view|click|dismiss` ajoutés à `SG_FUNNEL_EVENTS` (aucune action de paiement).
+  - Périmètre : aucun fichier de prix, paiement, checkout, secret, donnée scientifique ni Worker touché.
+
+### Fichiers modifiés
+- `src/PremiumNudgeBanner.jsx` — NOUVEAU (bandeau, CTA `.sg-paygold`, fermeture 44×44, dismiss persisté)
+- `src/lib/premium-nudge.mjs` — NOUVEAU (matrice de visibilité pure + clé de dismiss)
+- `src/Sargasses_PROD.jsx` — import, 3 événements funnel, montage `hidden={showPremium||showProB2B||showWelcome}`
+- `tests/unit/premium-nudge-banner.test.cjs` — NOUVEAU, 32 assertions
+- `.ai/tasks.md`, `.ai/changelog.md`, `.ai/current_state.md` — mémoire de session
+
+### Tests réalisés
+- [x] `node tests/unit/premium-nudge-banner.test.cjs` → 32 assertions PASS
+- [x] `npm test` → 221/221 fichiers OK
+- [ ] `npm run build` / budget bundle / `ux-smoke` : NON exécutés dans ce worktree (pas de `node_modules`, installation = réseau) → à passer en CI
+- [ ] PHP lint : aucun `.php` touché (hors périmètre)
+
+### Problèmes restants
+- [ ] Gate de ship complet (build + budget ≤ 210 Ko + smoke 4 tokens) à repasser en CI avant merge.
+
+### Prochaine action recommandée
+1. Passer le Gate de ship en CI puis merger sous verrou de certification. — Rôle : devops_agent
+2. Relever `sg_premium_nudge_view|click|dismiss` après déploiement (AVANT/APRÈS sur les mêmes cohortes). — Rôle : growth_agent
+
+### Branche / PR
+- Branche : `agent/coding/SG-1899-1900-page-access-plage-purchase` (worktree de session)
+- PR : non créée (mission locale : commit uniquement, aucun push)
+
 ## 2026-11-29 — PAYWALL-V3-POLISH-20261129 : 3 défauts visuels mesurés du storefront corrigés + 2 bugs globaux documentés, aucun franc touché — Agent: ui_agent + devops_agent (OpenCode)
 
 ### Travail effectué
