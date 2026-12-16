@@ -49,15 +49,33 @@ function headers(extra) {
 }
 
 /**
+ * Consentement mesure d'audience (RGPD) : « granted » (bandeau actuel) et
+ * « accepted » (alias historique) valent acceptation. Même normalisation que
+ * `sgAnalyticsGranted()` du shell (window.sgConsent d'abord, puis la clé
+ * persistée). Aucun puits analytics ne reçoit d'événement sans ce consentement.
+ */
+function analyticsConsentGranted() {
+  try {
+    if (typeof window !== "undefined" && window.sgConsent && window.sgConsent.granted) {
+      return !!window.sgConsent.granted()
+    }
+    return localStorage.sg_cookie_consent === "granted" || localStorage.sg_cookie_consent === "accepted"
+  } catch (_) {
+    return false
+  }
+}
+
+/**
  * logAnalyticsEvent — sink funnel/télémétrie WRITE-ONLY sur Supabase (migration
  * Apps Script → Supabase, 2026-07). Le front insère (anon, RLS insert-only), et
  * l'agrégation lit avec la service key (funnel-from-supabase.cjs) → plus AUCUN
  * `clasp push` pour corriger le compteur funnel (ex. sg_pass_cta). Fire-and-forget,
  * ne throw JAMAIS, no-op si Supabase non configuré. `keepalive` pour survivre à
  * l'unload (comme un sendBeacon). Pas de PII (event + params non-nominatifs).
+ * RGPD : no-op sans consentement mesure d'audience explicite.
  */
 export function logAnalyticsEvent(event, params, island) {
-  if (!isRemoteAnalyticsEnabled() || !supabaseConfigured() || !event) return
+  if (!isRemoteAnalyticsEnabled() || !supabaseConfigured() || !event || !analyticsConsentGranted()) return
   try {
     const payloadParams = params && typeof params === "object" && !Array.isArray(params) ? { ...params } : {}
     // Hostname is a public, non-PII dimension needed to separate regional domains

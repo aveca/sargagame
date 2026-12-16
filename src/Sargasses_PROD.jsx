@@ -2087,20 +2087,28 @@ export function track(event,params={}){
     ||event==="sg_push_accept"||event==="sg_push_primer_accept"||event==="sg_push_primer_dismiss"
     ||event==="sg_referral_share"
   if(remoteEnabled&&critical){
-    const entry={e:event,p,t:Date.now(),island:IS_NEW_REGION?REGION.id.toUpperCase():window.location.hostname.includes("guadeloupe")?"GP":"MQ"}
-    try{
-      const q=JSON.parse(localStorage.getItem(TRACK_QUEUE_KEY)||"[]")
-      q.push(entry)
-      if(q.length>200)q.splice(0,q.length-200) // cap
-      localStorage.setItem(TRACK_QUEUE_KEY,JSON.stringify(q))
-    }catch{}
-    // Fire-and-forget beacon to Apps Script as backup
-    try{navigator.sendBeacon&&navigator.sendBeacon(APPS_SCRIPT_URL,
-      JSON.stringify({type:"analytics_event",...entry}))}catch{}
+    // RGPD : la même garde que GA4 protège TOUS les puits analytics. Sans
+    // consentement mesure d'audience, ni la file locale ni la beacon Apps Script
+    // ne reçoivent l'événement (sinon les events partiraient à l'acceptation =
+    // mesure rétroactive sans consentement, interdite).
+    if(sgAnalyticsGranted()){
+      const entry={e:event,p,t:Date.now(),island:IS_NEW_REGION?REGION.id.toUpperCase():window.location.hostname.includes("guadeloupe")?"GP":"MQ"}
+      try{
+        const q=JSON.parse(localStorage.getItem(TRACK_QUEUE_KEY)||"[]")
+        q.push(entry)
+        if(q.length>200)q.splice(0,q.length-200) // cap
+        localStorage.setItem(TRACK_QUEUE_KEY,JSON.stringify(q))
+      }catch{}
+      // Fire-and-forget beacon to Apps Script as backup
+      try{navigator.sendBeacon&&navigator.sendBeacon(APPS_SCRIPT_URL,
+        JSON.stringify({type:"analytics_event",...entry}))}catch{}
+    }
   }
   // Tracking FIRST-PARTY indépendant (sans GA/Sheets) : capture l'event dans le résumé de session.
   try{sgCollectEvent(event,p)}catch(e){}
-  if(remoteEnabled&&SG_FUNNEL_EVENTS.has(event)){try{logAnalyticsEvent(event,p,IS_NEW_REGION?REGION.id.toUpperCase():(typeof window!=="undefined"&&window.location.hostname.includes("guadeloupe")?"GP":"MQ"))}catch(_){}}
+  // RGPD : le sink Supabase est lui aussi conditionné au consentement mesure
+  // d'audience (double garde : ici et dans logAnalyticsEvent).
+  if(remoteEnabled&&SG_FUNNEL_EVENTS.has(event)){try{if(sgAnalyticsGranted())logAnalyticsEvent(event,p,IS_NEW_REGION?REGION.id.toUpperCase():(typeof window!=="undefined"&&window.location.hostname.includes("guadeloupe")?"GP":"MQ"))}catch(_){}}
 }
 // Flush queued events on next session if GA4 is available
 function flushTrackQueue(){
