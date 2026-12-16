@@ -456,6 +456,19 @@ async function executeAgentTask(repoPath, repo, taskType, agent, job, opts = {})
     },
   });
   if (!r.ok) {
+    // Quota du modèle atteint : ce n'est PAS un échec de mission. La mission
+    // reste en file (pending) avec un backoff, son contexte et son worktree
+    // intacts, et sera reprise automatiquement à la prochaine disponibilité.
+    const blob = `${r.stdout || ''}\n${r.stderr || ''}`;
+    const quotaHit = /\b(429|rate.?limit|quota|usage limit|too many requests)\b/i.test(blob);
+    if (quotaHit || r.status === 3) {
+      return {
+        ok: false,
+        code: 'AGENT_QUOTA',
+        reason: 'quota du modele atteint - mission conservee en file, reprise differee',
+        proof: { cmd: r.cmd, status: r.status, outputTail: blob.slice(-300) },
+      };
+    }
     return {
       ok: false,
       code: r.timedOut ? 'AGENT_TIMEOUT' : 'AGENT_FAILURE',
@@ -911,6 +924,14 @@ async function processJob(job, opts = {}) {
     if (!agentRes.ok) {
       evidence.verdict = 'BLOCKED';
       generateEvidence(jobId, evidence);
+      if (agentRes.code === 'AGENT_QUOTA') {
+        const until = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+        queueLib.patch(jobId, { status: 'pending', reason: `quota modele atteint - reprise apres ${until}`, quotaBackoffUntil: until }, QUEUE_FILE);
+        journalLib.upsertMission(STATUS_FILE, { jobId, state: 'waiting_quota', verdict: 'PARKED', code: 'AGENT_QUOTA', reason: agentRes.reason, finishedAt: atomic.nowIso() });
+        logEvent({ event: 'job.quota_wait', jobId, until });
+        missionLock.release();
+        return { status: 'PARKED', jobId, verdict: 'PARKED', code: 'AGENT_QUOTA', reason: agentRes.reason };
+      }
       return finish('BLOCKED', agentRes.code || 'AGENT_FAILURE', agentRes.reason || "exécution de l'agent impossible", { status: 'blocked' });
     }
     evidence.commit = agentRes.commitSha || '';

@@ -157,6 +157,8 @@ function claim(opts = {}) {
   const candidates = q.jobs.filter(j => {
     if (opts.jobId) return j.jobId === String(opts.jobId);
     if (TERMINAL.includes(j.status)) return false;
+    // Quota modèle atteint : la mission attend sans être consommée.
+    if (j.quotaBackoffUntil && Date.parse(j.quotaBackoffUntil) > now) return false;
     if (j.status !== 'pending') {
       // Mission en cours : prenable UNIQUEMENT si son porteur est mort ou
       // muet (heartbeat expiré) — c'est la reprise après crash.
