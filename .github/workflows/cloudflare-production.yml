@@ -329,7 +329,6 @@ jobs:
 
   build:
     needs: [resolve-regions]
-    if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -359,6 +358,7 @@ jobs:
       - run: npm ci
       - run: node -e "require('./regions/index.cjs').assertAllRegionsValid()"
       - name: Build region
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: npm run build
@@ -366,6 +366,7 @@ jobs:
       # crée sitemap.xml, le robots.txt par domaine, l'overlay _gp/, réécrit les
       # canonicals et swap les données Copernicus par région.
       - name: Verify prepare-ftp produces a deployable site
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: |
@@ -373,21 +374,24 @@ jobs:
           node scripts/prepare-ftp.cjs
           node -e "const fs=require('fs');const d=require('./regions/index.cjs').getRegion(process.env.VITE_REGION).ftpDir;for(const f of ['index.html','sitemap.xml','robots.txt','version.json','api/copernicus/sargassum.json']){if(!fs.existsSync(d+'/'+f)){console.error('missing: '+d+'/'+f);process.exit(1)}}console.log('prepare-ftp OK -> '+d)"
       - name: Verify localized beach indexes in prepared package
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: node scripts/verify-regional-beach-index.cjs
       - name: Pre-deploy satellite freshness gate (all six regions)
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: node scripts/autopilot/check-predeploy-satellite-freshness.cjs
       - name: Validate prepared HTML CSP and bundle references
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: node scripts/autopilot/check-prepared-html.cjs
       # Garde P0 MQ/GP : l'artefact préparé ne doit contenir aucune plage
       # d'une autre île (bloque le déploiement via `needs: [build, ...]`).
       - name: Guard regional data separation (no foreign beaches)
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: node scripts/check-regional-artifact.cjs --region "$VITE_REGION"
@@ -483,7 +487,7 @@ jobs:
 
   deploy:
     needs: [build, certification-gate, scope, mollie-live-gate, resolve-regions]
-    if: always() && needs.scope.result == 'success' && needs.scope.outputs.production == 'true' && needs.certification-gate.result == 'success' && needs.mollie-live-gate.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true' && contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
+    if: always() && needs.scope.result == 'success' && needs.scope.outputs.production == 'true' && needs.certification-gate.result == 'success' && needs.mollie-live-gate.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -518,6 +522,7 @@ jobs:
       - run: npm ci
       - run: node -e "require('./regions/index.cjs').assertAllRegionsValid()"
       - name: Build region
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: npm run build
@@ -525,6 +530,7 @@ jobs:
       # domaine (canonicals, robots, sitemap.xml, overlay _gp/, données
       # Copernicus de la région). Sans elle chaque domaine reçoit le build brut.
       - name: Prepare domain site (prepare-ftp)
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: |
@@ -535,18 +541,22 @@ jobs:
       # MOLLIE_WEBHOOK_SECRET est fail-closed : si absent, le job échoue (exit 1)
       # et aucun déploiement ne se fait sans signature webhook vérifiée.
       - name: Inject Mollie config (webhook secret) into ftp api/
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         run: node scripts/write-mollie-config.cjs
       - name: Validate deploy HTML CSP and bundle references
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: node scripts/autopilot/check-prepared-html.cjs
       # Garde P0 MQ/GP (2e rideau) : revérifie l'artefact du job deploy lui-même
       # avant génération wrangler/envoi Cloudflare.
       - name: Guard regional data separation (no foreign beaches)
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: node scripts/check-regional-artifact.cjs --region "$VITE_REGION"
       - name: Resolve domain for region
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         id: resolve-domain
         run: |
           DOMAIN=$(node -e "console.log(require('./regions/index.cjs').getRegion('${{ matrix.region }}').domain)")
@@ -554,16 +564,19 @@ jobs:
           echo "DOMAIN=$DOMAIN" >> $GITHUB_ENV
           echo "Déploiement ciblé: ${{ matrix.region }} → $DOMAIN"
       - name: Generate Wrangler config
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           REGION: ${{ matrix.region }}
           DOMAIN: ${{ steps.resolve-domain.outputs.domain }}
         run: |
           node -e "const fs=require('fs');const ftp=String(require('./regions/index.cjs').getRegion(process.env.REGION).ftpDir).replace(/^.\//,'');if(!fs.existsSync(ftp+'/index.html')){console.error('assets dir missing '+ftp);process.exit(1)};let s=fs.readFileSync('wrangler.template.jsonc','utf8').replaceAll('__REGION__',process.env.REGION).replaceAll('__DOMAIN__',process.env.DOMAIN).replaceAll('__ASSETS_DIR__','./'+ftp);fs.writeFileSync('wrangler.jsonc',s)"
       - name: Recheck satellite freshness immediately before Worker deploy
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: node scripts/autopilot/check-predeploy-satellite-freshness.cjs
       - name: Deploy Worker
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         # `--strict` abandonne le déploiement dès que le Worker a été modifié
         # via l'API script (le `secret put` de l'étape suivante, ou un réglage
         # dashboard). Depuis ce blocage, aucun asset ne part, y compris le JSON
@@ -571,11 +584,13 @@ jobs:
         # workers/sg-payments n'est pas ce Worker et n'est pas modifié ici.
         run: npx --yes wrangler@latest deploy --config wrangler.jsonc
       - name: Configure Worker secrets
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         run: |
           printf '%s' "$MOLLIE_API_KEY" | npx --yes wrangler@latest secret put MOLLIE_API_KEY --config wrangler.jsonc
           printf '%s' "$SUPABASE_SERVICE_KEY" | npx --yes wrangler@latest secret put SUPABASE_SERVICE_KEY --config wrangler.jsonc
           printf '%s' "$MOLLIE_WEBHOOK_SECRET" | npx --yes wrangler@latest secret put MOLLIE_WEBHOOK_SECRET --config wrangler.jsonc
       - name: Smoke test
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         run: |
           for i in 1 2 3 4 5; do
             code=$(curl -sL -o /dev/null -w "%{http_code}" --max-time 20 -A "Mozilla/5.0" "https://$DOMAIN/?cfdeploy=$GITHUB_SHA" || true)
@@ -587,6 +602,7 @@ jobs:
       # a RÉELLEMENT été servi au (v, b) servi en ligne. Un "curl / → 200" ne
       # détecte ni un dossier obsolète ni un Worker pas encore mis à jour.
       - name: Verify deploy fingerprint
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           REGION: ${{ matrix.region }}
         run: |
@@ -643,7 +659,7 @@ jobs:
             sleep $((i*5))
           done
       - name: Upload fingerprint
-        if: always()
+        if: always() && contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fingerprint-${{ matrix.region }}
@@ -651,6 +667,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Payment API smoke
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         run: |
           code=$(curl -sS -o /tmp/mollie-smoke.json -w "%{http_code}" --max-time 20 \
             -X POST -H "Content-Type: application/json" \
@@ -722,7 +739,7 @@ jobs:
 
   deploy-pages:
     needs: [build, certification-gate, scope, mollie-live-gate, resolve-regions]
-    if: always() && needs.scope.result == 'success' && needs.scope.outputs.production == 'true' && needs.certification-gate.result == 'success' && needs.mollie-live-gate.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true' && contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
+    if: always() && needs.scope.result == 'success' && needs.scope.outputs.production == 'true' && needs.certification-gate.result == 'success' && needs.mollie-live-gate.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -754,12 +771,14 @@ jobs:
       - run: npm ci
       - run: node -e "require('./regions/index.cjs').assertAllRegionsValid()"
       - name: Build region
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: npm run build
       # Pages doit recevoir le même artefact que le Worker, sinon *.pages.dev
       # et le domaine divergent (source de faux diagnostics en audit).
       - name: Prepare domain site (prepare-ftp)
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         id: prep
         env:
           VITE_REGION: ${{ matrix.region }}
@@ -768,19 +787,23 @@ jobs:
           node scripts/prepare-ftp.cjs
           node -e "const fs=require('fs');const d=require('./regions/index.cjs').getRegion(process.env.VITE_REGION).ftpDir;if(!fs.existsSync(d+'/index.html')){console.error('missing '+d+'/index.html');process.exit(1)};require('fs').appendFileSync(process.env.GITHUB_OUTPUT,'dir='+d+'\n')"
       - name: Validate Pages HTML CSP and bundle references
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: node scripts/autopilot/check-prepared-html.cjs
       # Garde P0 MQ/GP : idem deploy-pages (avant envoi Cloudflare).
       - name: Guard regional data separation (no foreign beaches)
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: node scripts/check-regional-artifact.cjs --region "$VITE_REGION"
       - name: Recheck satellite freshness immediately before Pages deploy
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         env:
           VITE_REGION: ${{ matrix.region }}
         run: node scripts/autopilot/check-predeploy-satellite-freshness.cjs
       - name: Deploy Pages
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -803,4 +826,5 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Fleet coherence + SEO guards (live)
+        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         run: node scripts/verify-live-fleet.cjs --regions ${{ github.event.inputs.region || 'mq,gp,florida,puntacana,rivieramaya,tulum' }}
