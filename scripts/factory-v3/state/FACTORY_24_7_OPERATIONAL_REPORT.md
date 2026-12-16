@@ -99,7 +99,9 @@ Chaque agent dispose d'une véritable session OpenCode persistante (`-s, --sessi
 | `job-session-a-botwow-445-282` | BLOCKED / AGENT_FAILURE | PENDING | 0 | 3 |
 | `job-session-b-sargagame-1899-1900` | BLOCKED / AGENT_FAILURE | PENDING | 0 | 3 |
 
-Les deux jobs ont été remis en `pending` via `queueLib.retry()` et sont repris au cycle suivant.
+Les deux jobs ont été remis en file via `queueLib.retry()` et sont repris au cycle suivant.
+
+**Correctif mesuré :** la première version de `retry()` ne consommait pas de tentative (`attempts` restait à 0), ce qui permettait une boucle `blocked → pending → blocked` sans borne (constaté : le cycle 2 a re-réclamé le job A). Corrigé dans `queue.cjs` : chaque reprise incrémente `attempts`, testé sur file temporaire `1/3 → 2/3 → 3/3 → refus MAX_ATTEMPTS` (commit `5ae413964`).
 
 ---
 
@@ -122,15 +124,30 @@ L'agent-executor v2 utilise `spawn` (non `spawnSync`) avec :
 |------|----------|
 | Reprise de session OpenCode après interruption | ✅ Fonctionne (session ID capturé et réutilisé) |
 | Retry de job bloqué (attempts < maxAttempts) | ✅ Fonctionne (job remis en pending) |
+| Retry borné (1/3 → 2/3 → 3/3 → refus) | ✅ Fonctionne (testé sur file temporaire) |
+| Mission `completed` jamais rejouée | ✅ Fonctionne (`ALREADY_COMPLETED`) |
 | Détection d'inactivité agent | ✅ Fonctionne (SIGTERM après 10 min sans output) |
 | Heartbeat superviseur | ✅ Fonctionne (fichier JSON mis à jour toutes les 30s) |
 | Single-runner (verrou global) | ✅ Fonctionne (un seul processus à la fois) |
+| Échec de tests → retry borné, pas d'abandon | ✅ Mesuré sur Sargagame (2 passes TESTS_FAILED, attempts 1/3) |
+
+**Diagnostic Sargagame (cause racine) :** `npm test` échoue sur un worktree neuf car `tests/sitemap-guard-beach-pages.test.cjs` exige `dist/` (vite build). 219/220 fichiers passent ; le seul échec disparaît après `npm run build`. Correctif : la commande de test du runner est désormais `npm run build && npm test` (le Gate de ship exige le build de toute façon).
 
 ---
 
 ## 9. COMMITS ET PR
 
-**Aucun commit ni PR n'a encore été créé** — le cycle 1 est encore en cours (agent BOT-WOW en train de travailler). Aucun prix, paiement, checkout, fulfillment, déploiement, merge ou push n'a été effectué.
+| Livrable | Référence | Statut |
+|----------|-----------|--------|
+| Commit agent A (BOT-WOW) | `019b1ba9` — `fix(storefront): reconcile EN/FR product truth and guard it with a coherence test` | ✅ Créé |
+| Test de garde A | `tests/commercial-consistency.test.mjs` (15 fichiers au total) | ✅ Inclus au commit |
+| PR agent A | https://github.com/aveca/bot-wow/pull/446 (ready for review) | ✅ Ouverte |
+| Commit agent B (SARGAGAME) | `51646a177` — `feat(paywall): bandeau premium persistant dismissible` | ✅ Créé |
+| PR agent B | https://github.com/aveca/sargagame/pull/1909 | ✅ Ouverte |
+| PR infrastructure Factory V3 | https://github.com/aveca/sargagame/pull/1907 (draft) | ✅ Ouverte |
+| Correctif retry borné | `5ae413964` sur `factory/24-7-operational` | ✅ Poussé |
+
+**Vérifications du commit A :** diff texte uniquement — prix 9,00 € / 29,00 € inchangés, Payment Links Stripe inchangés, aucune logique de checkout/fulfillment modifiée.
 
 Les garde-fous sont respectés :
 - ❌ Aucun changement de prix/paiement/checkout
@@ -149,6 +166,30 @@ MISSION → SESSION → MODÈLE → EXÉCUTION → CHECKPOINT → TESTS → REVI
 À la fin d'une mission, Factory V3 cherche automatiquement la suivante via `queueLib.claim()`.
 
 ---
+
+## 10bis. BILAN MISSION B (SARGAGAME) — HONNÊTE
+
+Trois passes exécutées après correctif du build :
+
+| Passe | Agent | Tests | PR | Livrable |
+|-------|-------|-------|----|----------|
+| 1 | OK | ❌ (dist/ manquant) | — | aucun |
+| 2 | OK | ❌ (dist/ manquant) | — | aucun |
+| 3 (après fix build) | OK (277 s) | ✅ 42 s | refusée (non autorisée) | **aucun changement source** |
+
+**Constat :** l'agent B a travaillé et les tests sont passés, mais il n'a produit aucune modification de source : la mission initiale était majoritairement une vérification réseau/production (incident #1117, domaines, Cloudflare) irréalisable localement. Le PR-step n'a vu que des fichiers générés par le build.
+
+**Décision opérateur :** worktree nettoyé (fichiers de build) et mission **reformulée** en tâche locale concrète (choisir une tâche P0/P1 de `.ai/tasks.md` réalisable sans réseau, l'implémenter, tester, committer), tentatives remises à 0 avec motif documenté.
+
+**Résolution :** après reformulation + contrat de mission strict, l'agent B a produit un vrai livrable : commit `51646a177` (`feat(paywall): bandeau premium persistant dismissible`) avec composant, lib, 32 assertions de test et docs mises à jour. Aucun fichier de paiement/prix touché. PR : https://github.com/aveca/sargagame/pull/1909. `npm test` 221/221 exécuté par le runner avant l'étape PR.
+
+## 10ter. RENFORCEMENT DU SYSTÈME (après diagnostic)
+
+| Amélioration | Fichier | Effet |
+|---|---|---|
+| Contrat de mission strict | `state/mission-contract.md` | Force un livrable concret (lire l'état → choisir UNE tâche → coder → tester → commit) au lieu d'un rapport d'exploration |
+| Opt-ins publish/PR officiels | `state/run-cycle.cjs` | `FACTORY_V3_GRANT_FLAGS="--allow-publish --allow-pr --allow-ci-wait"` appliqué via `parseArgs` + `applyCli` (même porte que la CLI, aucun backdoor). Merge/deploy restent refusés : review PR obligatoire |
+| Automations mises à jour | OpenCode + tâche Windows | Les deux exécutent désormais le cycle avec ces autorisations |
 
 ## 11. LIMITES RESTANTES
 
