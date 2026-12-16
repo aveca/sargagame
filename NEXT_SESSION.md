@@ -2,6 +2,21 @@
 
 ---
 
+> **🎯 2026-12-16 — DÉPLOIEMENT GUADELOUPE (GP) TERMINÉ ✅**
+>
+> **Mission SG-P1-001 — Fix CI/CD matrix + redéploiement GP** : workflow `cloudflare-production.yml` corrigé.
+> - Cause racine : job `verify-fleet` n'avait ni `strategy.matrix` (donc `matrix.region` indéfini) ni `resolve-regions` dans ses `needs` → `fromJson(needs.resolve-regions.outputs.regionsJson)` recevait une chaîne vide → `Newtonsoft.Json.JsonReaderException` → job rouge.
+> - Fix : supprimé l'`if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)` de l'étape verify-fleet (job-level `if` gère déjà le gating production/deploy).
+> - PR #1896 (branche `agent/coding/SARG-FIX-PRODUCTION-MATRIX`, commit `d6d0fde7a`) : CI 5/5 verte, mergeée sur `main`.
+> - `workflow_dispatch region=gp` → run #49730643836 : **TOUS LES JOBS VERTS** dont `verify-fleet`, `deploy (gp)`, `deploy-pages (gp)`, `post-deploy-verify`, `certification-gate`.
+> - Contrôle live : `https://sargasses-guadeloupe.com/` → HTTP 200 ; `version.json` → `v221`, `worker: "gp"`.
+> - Les 5 autres régions (mq, florida, puntacana, rivieramaya, tulum) : builds skippés, aucun deploy, non touchées (conforme contrainte issue #1889).
+> - Aucun prix, checkout, paiement, secret, PII, donnée de prod modifié. Aucune nouvelle dépendance.
+>
+> **Prochaine action recommandée** : lancer le cycle gamification (Carnet du Veilleur, holdout `?gamif=0`, mesure J7/J30).
+>
+---
+
 > **🎯 2026-12-02 — ÉTAT COURANT (reprendre ICI avant tout le reste)**
 >
 > **Handoff complet et détaillé : `.ai/current_state.md`** (entrée en tête datée du 2026-12-02) + `.ai/bugs.md` + `.ai/changelog.md` + `.ai/tasks.md` (TASK-P1-014 SUITE 6). Cette section n'est qu'un pointeur ; ne pas coder sans lire les 4 fichiers.
