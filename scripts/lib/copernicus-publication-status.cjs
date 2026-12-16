@@ -17,6 +17,7 @@ function classifyPublicationStatus(input = {}) {
     publishOutcome,
     publishChanged,
     publishMerged,
+    publishMergeSha,
   } = input;
 
   if (gateStatus === STATUSES.BLOCKED_STALE_SOURCE) {
@@ -44,9 +45,18 @@ function classifyPublicationStatus(input = {}) {
   if (publishChanged !== true) {
     return STATUSES.FAILED_VALIDATION;
   }
-  // Un commit poussé sur une branche de données n'est PAS une publication :
-  // tant que la PR n'est pas fusionnée (merge), rien n'est servi en production.
+  // Le script expose false lorsque main porte déjà une observation >= candidate :
+  // c'est un no-op scientifique, pas un échec. Une valeur absente reste ambiguë.
+  if (publishMerged === false) {
+    return STATUSES.NO_NEW_OBSERVATION;
+  }
   if (publishMerged !== true) {
+    return STATUSES.FAILED_PUBLISH;
+  }
+  // Un booléen seul ne prouve pas une fusion : exiger le SHA retourné par
+  // l'API GitHub après le merge réel. La nouveauté du timestamp est contrôlée
+  // en amont par decideAgainstLive avant l'appel de merge.
+  if (typeof publishMergeSha !== 'string' || !/^[a-f0-9]{40}$/i.test(publishMergeSha)) {
     return STATUSES.FAILED_PUBLISH;
   }
   return STATUSES.FRESH_AND_PUBLISHED;
