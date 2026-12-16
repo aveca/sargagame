@@ -22,6 +22,34 @@ const path = require('path');
 const os = require('os');
 const { execSync, execFileSync, spawn } = require('child_process');
 const { withPreviewServer, stopAllServers, killProcessTree, runBounded } = require('../lib/process-runner.cjs');
+const { SessionRegistry } = require('./session-registry.cjs');
+
+// Registre persistant des sessions OpenCode (single-flight par mission).
+const sessions = new SessionRegistry();
+
+function printSessionReport() {
+  const report = sessions.getReport();
+  console.log('\n=== Factory V3 — Session observability report ===');
+  console.log(`Generated at: ${report.generated_at}`);
+  console.log(`Session TTL: ${report.session_ttl_min} min | Max attempts: ${report.max_session_attempts}`);
+  console.log(`Total sessions: ${report.total_sessions}`);
+  console.log(`Active sessions: ${report.active_sessions}`);
+  console.log(`Completed sessions: ${report.completed_sessions}`);
+  console.log(`Failed sessions: ${report.failed_sessions}`);
+  console.log(`Orphaned sessions: ${report.orphaned_sessions}`);
+  console.log('\nCounters:');
+  console.log(`  sessions_created_total:            ${report.counters.sessions_created_total}`);
+  console.log(`  sessions_reused_total:             ${report.counters.sessions_reused_total}`);
+  console.log(`  duplicate_session_prevented_total: ${report.counters.duplicate_session_prevented_total}`);
+  console.log(`  orphan_sessions_total:             ${report.counters.orphan_sessions_total}`);
+  console.log(`  recovery_attempts_total:           ${report.counters.recovery_attempts_total}`);
+  console.log(`  recovery_failures_total:           ${report.counters.recovery_failures_total}`);
+  console.log('\nSessions by mission (key = repository::task_id::job_id):');
+  for (const s of report.sessions_by_mission) {
+    console.log(`  ${s.key} → status=${s.status}, attempts=${s.attempt_count}, pid=${s.pid}, session=${s.session_id}`);
+  }
+  console.log('====================================================\n');
+}
 
 // Get repo root by walking up from script location
 const SCRIPT_DIR = __dirname;
@@ -456,12 +484,36 @@ async function executeCodeTask(task, worker) {
   // Execute locally via OpenCode + Ollama (autonomous, no GitHub issue)
   // The task payload contains the full UX task from autopilot queue
   const taskId = task.payload?.id || task.payload?.taskId || task.id.replace(/^task-/, '');
-  log('code_task.local_execution', { taskId, type: task.payload?.type || 'unknown' });
+  const jobId = task.id;
+  const repository = task.payload?.repository || 'sargagame';
+  log('code_task.local_execution', { taskId, jobId, repository, type: task.payload?.type || 'unknown' });
+  
+  // === SINGLE-FLIGHT : réutiliser une session existante si valide ===
+  // Une mission ne doit jamais provoquer plusieurs sessions OpenCode concurrentes.
+  const existing = sessions.findExistingSession(repository, taskId, jobId);
+  if (existing.session) {
+    sessions.incrementCounter('duplicate_session_prevented_total');
+    log('code_task.single_flight_reuse', { taskId, jobId, repository, session_id: existing.session.session_id, status: existing.session.status });
+    return { 
+      reused: true, 
+      reason: 'session_exists', 
+      session_id: existing.session.session_id,
+      status: existing.session.status,
+    };
+  }
+  
+  // Identifiant de session pour cette mission (clé = repository + task_id + job_id).
+  const sessionId = `sess-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  
+  // Enregistrer la session avant tout travail. Persisté pour survivre aux crashes.
+  sessions.registerSession({ repository, taskId, jobId, sessionId, worktree: '', pid: process.pid, status: 'created' });
   
   // Acquire semaphore for OpenCode concurrency control
   const acquired = acquireOpenCodeSemaphore(taskId);
   if (!acquired) {
+    sessions.incrementCounter('duplicate_session_prevented_total');
     log('code_task.semaphore_wait', { taskId, reason: 'max concurrent OpenCode reached' });
+    sessions.closeSession(sessionId, 'failed');
     // Requeue with backoff
     const backoff = Math.min(10000 + Math.random() * 5000, 60000);
     task.nextRetryAt = new Date(Date.now() + backoff).toISOString();
@@ -477,11 +529,21 @@ async function executeCodeTask(task, worker) {
       throw new Error(`Invalid UX task payload: missing required fields (title, files, evidence)`);
     }
     
-    const result = await executeLocalAgentTask(uxTask, autopilotConfig, (msg) => log('code_task', { taskId, msg }));
+    // Marquer la session active + heartbeat initial.
+    sessions.registerSession({ repository, taskId, jobId, sessionId, worktree: '', pid: process.pid, status: 'active' });
+    sessions.updateHeartbeat(sessionId);
+    
+    const result = await executeLocalAgentTask(uxTask, autopilotConfig, (msg) => {
+      log('code_task', { taskId, msg });
+      sessions.updateHeartbeat(sessionId); // heartbeat pendant l'exécution
+    });
     
     if (!result.success) {
       throw new Error(result.error || 'Local agent execution failed');
     }
+    
+    // Fermer la session avec succès.
+    sessions.closeSession(sessionId, 'completed');
     
     return { 
       taskId, 
@@ -490,8 +552,13 @@ async function executeCodeTask(task, worker) {
       prNumber: result.prNumber,
       commitSha: result.commitSha,
       duration: result.duration,
+      session_id: sessionId,
       validation: { before: result.beforeValidation, after: result.afterValidation }
     };
+  } catch (e) {
+    sessions.closeSession(sessionId, 'failed');
+    sessions.incrementCounter('recovery_failures_total');
+    throw e;
   } finally {
     releaseOpenCodeSemaphore(taskId);
   }
@@ -540,29 +607,65 @@ async function executeDeployTask(task, worker) {
 async function executeGenericTask(task, worker) {
   // Generic implementation via local agent executor
   const taskId = task.payload?.taskId || task.id.replace(/^task-/, '');
-  log('generic_task.local_execution', { taskId });
+  const jobId = task.id;
+  const repository = task.payload?.repository || 'sargagame';
+  log('generic_task.local_execution', { taskId, jobId, repository });
   
-  // For generic tasks, we still use local agent but with coding persona
-  const genericTask = {
-    ...task,
-    payload: {
-      ...task.payload,
+  // === SINGLE-FLIGHT : réutiliser une session existante si valide ===
+  const existing = sessions.findExistingSession(repository, taskId, jobId);
+  if (existing.session) {
+    sessions.incrementCounter('duplicate_session_prevented_total');
+    log('generic_task.single_flight_reuse', { taskId, jobId, repository, session_id: existing.session.session_id, status: existing.session.status });
+    return { 
+      reused: true, 
+      reason: 'session_exists', 
+      session_id: existing.session.session_id,
+      status: existing.session.status,
       taskId,
-      persona: 'coding'
+      prNumber: existing.session.pr_number || null,
+      prUrl: existing.session.pr_url || null,
+    };
+  }
+  
+  const sessionId = `sess-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  sessions.registerSession({ repository, taskId, jobId, sessionId, worktree: '', pid: process.pid, status: 'created' });
+  
+  try {
+    sessions.registerSession({ repository, taskId, jobId, sessionId, worktree: '', pid: process.pid, status: 'active' });
+    sessions.updateHeartbeat(sessionId);
+    
+    // For generic tasks, we still use local agent but with coding persona
+    const genericTask = {
+      ...task,
+      payload: {
+        ...task.payload,
+        taskId,
+        persona: 'coding'
+      }
+    };
+    
+    const result = await executeCodeTaskLocal(genericTask, autopilotConfig, (msg) => {
+      log('generic_task', { taskId, msg });
+      sessions.updateHeartbeat(sessionId);
+    });
+    
+    if (!result.success) {
+      throw new Error(result.error || 'Local agent execution failed');
     }
-  };
-  
-  const result = await executeCodeTaskLocal(genericTask, autopilotConfig, (msg) => log('generic_task', { taskId, msg }));
-  
-  if (!result.success) {
-    throw new Error(result.error || 'Local agent execution failed');
+    
+    if (!result.prNumber) {
+      throw new Error(`No PR created for task ${taskId}`);
+    }
+    
+    sessions.closeSession(sessionId, 'completed');
+    sessions.registerSession({ repository, taskId, jobId, sessionId, worktree: '', pid: process.pid, status: 'completed', pr_number: result.prNumber, pr_url: result.prUrl });
+    
+    return { taskId, prNumber: result.prNumber, completed: true, prUrl: result.prUrl, session_id: sessionId };
+  } catch (e) {
+    sessions.closeSession(sessionId, 'failed');
+    sessions.incrementCounter('recovery_failures_total');
+    throw e;
   }
-  
-  if (!result.prNumber) {
-    throw new Error(`No PR created for task ${taskId}`);
-  }
-  
-  return { taskId, prNumber: result.prNumber, completed: true, prUrl: result.prUrl };
 }
 
 async function waitForPR(taskId) {
@@ -795,11 +898,16 @@ async function recoverStaleTasks() {
     // Stale if no update for 30 min and retryCount > 0
     const lastUpdate = task.lastRetryAt ? new Date(task.lastRetryAt).getTime() : new Date(task.createdAt).getTime();
     if (now - lastUpdate > 30 * 60 * 1000 && task.retryCount > 0) {
+      const maxRetries = task.maxRetries || 3;
+      // Ne pas relancer indéfiniment : respecter le budget de tentatives.
+      if (task.retryCount >= maxRetries) {
+        continue; // Laissez processQueue parquer si le budget est épuisé
+      }
       log('recovery.stale', { id: task.id, staleMinutes: (now - lastUpdate) / 60000 });
-      task.retryCount = 0; // Reset for immediate retry
       task.lastError = 'Recovered from stale state';
       task.nextRetryAt = null;
       saveQueueItem(task);
+      sessions.incrementCounter('recovery_attempts_total');
     }
   }
 }
@@ -885,6 +993,10 @@ async function runCycle() {
   await recoverStaleTasks();
   await recoverFailedWorkers();
   
+  // Detect and mark orphaned sessions (no heartbeat / dead owner).
+  const orphaned = sessions.cleanupOrphans();
+  if (orphaned > 0) log('recovery.orphan_sessions', { count: orphaned });
+  
   // Process queue
   const processed = await processQueue();
   
@@ -934,6 +1046,11 @@ async function main() {
     console.log(`Queue depth: ${queue.length}`);
     console.log(`Circuit breakers: ${Object.keys(cb).length}`);
     console.log(`Tasks:`, t.tasks);
+    return;
+  }
+  
+  if (args.includes('--session-report')) {
+    printSessionReport();
     return;
   }
   
