@@ -17,8 +17,8 @@ const WORKTREE_B = path.resolve(STATE_DIR, '..', '..', 'factory-v3-worktrees', '
 
 // Enregistrer les repos avec les VRAIS chemins de worktree isolés
 factory.registerRepo({
-  id: 'casinobabe',
-  repo: 'aveca/Casinobabe',
+  id: 'botwow',
+  repo: 'aveca/bot-wow',
   local: WORKTREE_A,
   defaultBranch: 'main',
   testCmd: 'git diff --check',
