@@ -1,0 +1,429 @@
+{
+  "base": "http://127.0.0.1:64740",
+  "viewports": {
+    "390x844": {
+      "theme": "dark(default)",
+      "overflowX": 0,
+      "h1": {
+        "sel": ".oi-hub .oi-h1",
+        "text": "Toutes les plages de Guadeloupe",
+        "color": "rgb(234, 247, 244)",
+        "bg": "rgb(6, 19, 27)",
+        "ratio": 17.11,
+        "fontSize": "27px",
+        "fontWeight": "400"
+      },
+      "lead": {
+        "sel": ".oi-hub .oi-lead",
+        "text": "83 plages suivies par satellite. Statuts",
+        "color": "rgb(185, 210, 214)",
+        "bg": "rgb(6, 19, 27)",
+        "ratio": 11.87,
+        "fontSize": "17px",
+        "fontWeight": "400"
+      },
+      "beachLink": {
+        "sel": ".oi-hub li a",
+        "text": "Porte d'Enfer",
+        "color": "rgb(234, 247, 244)",
+        "bg": "rgb(13, 39, 51)",
+        "ratio": 14.1,
+        "fontSize": "15px",
+        "fontWeight": "600"
+      },
+      "commune": {
+        "sel": ".oi-hub .oi-h3",
+        "text": "Anse-Bertrand",
+        "color": "rgb(234, 247, 244)",
+        "bg": "rgb(13, 39, 51)",
+        "ratio": 14.1,
+        "fontSize": "19px",
+        "fontWeight": "700"
+      },
+      "nav": {
+        "sel": ".oi-hub__nav .oi-btn",
+        "text": "Carte des sargasses",
+        "color": "rgb(234, 247, 244)",
+        "bg": "rgb(6, 19, 27)",
+        "ratio": 17.11,
+        "fontSize": "13.5px",
+        "fontWeight": "800"
+      },
+      "pills": [
+        {
+          "sel": ".oi-pill--neutral",
+          "text": "À vérifier",
+          "color": "rgb(185, 210, 214)",
+          "bg": "rgb(18, 52, 65)",
+          "ratio": 8.32,
+          "fontSize": "12px",
+          "fontWeight": "800"
+        }
+      ]
+    },
+    "768x1024": {
+      "theme": "dark(default)",
+      "overflowX": 0,
+      "h1": {
+        "sel": ".oi-hub .oi-h1",
+        "text": "Toutes les plages de Guadeloupe",
+        "color": "rgb(234, 247, 244)",
+        "bg": "rgb(6, 19, 27)",
+        "ratio": 17.11,
+        "fontSize": "27px",
+        "fontWeight": "400"
+      },
+      "lead": {
+        "sel": ".oi-hub .oi-lead",
+        "text": "83 plages suivies par satellite. Statuts",
+        "color": "rgb(185, 210, 214)",
+        "bg": "rgb(6, 19, 27)",
+        "ratio": 11.87,
+        "fontSize": "17px",
+        "fontWeight": "400"
+      },
+      "beachLink": {
+        "sel": ".oi-hub li a",
+        "text": "Porte d'Enfer",
+        "color": "rgb(234, 247, 244)",
+        "bg": "rgb(13, 39, 51)",
+        "ratio": 14.1,
+        "fontSize": "15px",
+        "fontWeight": "600"
+      },
+      "commune": {
+        "sel": ".oi-hub .oi-h3",
+        "text": "Anse-Bertrand",
+        "color": "rgb(234, 247, 244)",
+        "bg": "rgb(13, 39, 51)",
+        "ratio": 14.1,
+        "fontSize": "19px",
+        "fontWeight": "700"
+      },
+      "nav": {
+        "sel": ".oi-hub__nav .oi-btn",
+        "text": "Carte des sargasses",
+        "color": "rgb(234, 247, 244)",
+        "bg": "rgb(6, 19, 27)",
+        "ratio": 17.11,
+        "fontSize": "13.5px",
+        "fontWeight": "800"
+      },
+      "pills": [
+        {
+          "sel": ".oi-pill--neutral",
+          "text": "À vérifier",
+          "color": "rgb(185, 210, 214)",
+          "bg": "rgb(18, 52, 65)",
+          "ratio": 8.32,
+          "fontSize": "12px",
+          "fontWeight": "800"
+        }
+      ]
+    },
+    "1440x900": {
+      "theme": "dark(default)",
+      "overflowX": 0,
+      "h1": {
+        "sel": ".oi-hub .oi-h1",
+        "text": "Toutes les plages de Guadeloupe",
+        "color": "rgb(234, 247, 244)",
+        "bg": "rgb(6, 19, 27)",
+        "ratio": 17.11,
+        "fontSize": "27px",
+        "fontWeight": "400"
+      },
+      "lead": {
+        "sel": ".oi-hub .oi-lead",
+        "text": "83 plages suivies par satellite. Statuts",
+        "color": "rgb(185, 210, 214)",
+        "bg": "rgb(6, 19, 27)",
+        "ratio": 11.87,
+        "fontSize": "17px",
+        "fontWeight": "400"
+      },
+      "beachLink": {
+        "sel": ".oi-hub li a",
+        "text": "Porte d'Enfer",
+        "color": "rgb(234, 247, 244)",
+        "bg": "rgb(13, 39, 51)",
+        "ratio": 14.1,
+        "fontSize": "15px",
+        "fontWeight": "600"
+      },
+      "commune": {
+        "sel": ".oi-hub .oi-h3",
+        "text": "Anse-Bertrand",
+        "color": "rgb(234, 247, 244)",
+        "bg": "rgb(13, 39, 51)",
+        "ratio": 14.1,
+        "fontSize": "19px",
+        "fontWeight": "700"
+      },
+      "nav": {
+        "sel": ".oi-hub__nav .oi-btn",
+        "text": "Carte des sargasses",
+        "color": "rgb(234, 247, 244)",
+        "bg": "rgb(6, 19, 27)",
+        "ratio": 17.11,
+        "fontSize": "13.5px",
+        "fontWeight": "800"
+      },
+      "pills": [
+        {
+          "sel": ".oi-pill--neutral",
+          "text": "À vérifier",
+          "color": "rgb(185, 210, 214)",
+          "bg": "rgb(18, 52, 65)",
+          "ratio": 8.32,
+          "fontSize": "12px",
+          "fontWeight": "800"
+        }
+      ]
+    }
+  },
+  "keyboard": {
+    "390x844": {
+      "reached": [
+        "Carte des sargasses",
+        "Alertes sargasses",
+        "",
+        "Grande Anse du CarbetPropre · ",
+        "Découvrir Premium",
+        "Voir l'état des plages →"
+      ],
+      "ring": [
+        {
+          "tag": "A",
+          "text": "Carte des sargasses",
+          "href": "/carte-sargasses/",
+          "focusVisible": true,
+          "outline": "solid 3px rgb(59, 217, 197)",
+          "outlineWidth": 3
+        },
+        {
+          "tag": "A",
+          "text": "Alertes sargasses",
+          "href": "/alertes/",
+          "focusVisible": true,
+          "outline": "solid 3px rgb(59, 217, 197)",
+          "outlineWidth": 3
+        },
+        {
+          "tag": "BUTTON",
+          "text": "",
+          "href": null,
+          "focusVisible": true,
+          "outline": "solid 3px rgb(255, 199, 44)",
+          "outlineWidth": 3
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Grande Anse du CarbetPropre · ",
+          "href": null,
+          "focusVisible": true,
+          "outline": "solid 3px rgb(30, 200, 176)",
+          "outlineWidth": 3
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Découvrir Premium",
+          "href": null,
+          "focusVisible": true,
+          "outline": "solid 4px rgb(255, 199, 44)",
+          "outlineWidth": 4
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Voir l'état des plages →",
+          "href": null,
+          "focusVisible": true,
+          "outline": "solid 3px rgb(255, 199, 44)",
+          "outlineWidth": 3
+        }
+      ]
+    },
+    "768x1024": {
+      "reached": [
+        "Carte des sargasses",
+        "Alertes sargasses",
+        "",
+        "Grande Anse du CarbetPropre · ",
+        "Découvrir Premium",
+        "Voir l'état des plages →"
+      ],
+      "ring": [
+        {
+          "tag": "A",
+          "text": "Carte des sargasses",
+          "href": "/carte-sargasses/",
+          "focusVisible": true,
+          "outline": "solid 3px rgb(59, 217, 197)",
+          "outlineWidth": 3
+        },
+        {
+          "tag": "A",
+          "text": "Alertes sargasses",
+          "href": "/alertes/",
+          "focusVisible": true,
+          "outline": "solid 3px rgb(59, 217, 197)",
+          "outlineWidth": 3
+        },
+        {
+          "tag": "BUTTON",
+          "text": "",
+          "href": null,
+          "focusVisible": true,
+          "outline": "solid 3px rgb(255, 199, 44)",
+          "outlineWidth": 3
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Grande Anse du CarbetPropre · ",
+          "href": null,
+          "focusVisible": true,
+          "outline": "solid 3px rgb(30, 200, 176)",
+          "outlineWidth": 3
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Découvrir Premium",
+          "href": null,
+          "focusVisible": true,
+          "outline": "solid 4px rgb(255, 199, 44)",
+          "outlineWidth": 4
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Voir l'état des plages →",
+          "href": null,
+          "focusVisible": true,
+          "outline": "solid 3px rgb(255, 199, 44)",
+          "outlineWidth": 3
+        }
+      ]
+    },
+    "1440x900": {
+      "reached": [
+        "Carte des sargasses",
+        "Alertes sargasses",
+        "",
+        "Grande Anse du CarbetPropre · ",
+        "Découvrir Premium",
+        "Voir l'état des plages →"
+      ],
+      "ring": [
+        {
+          "tag": "A",
+          "text": "Carte des sargasses",
+          "href": "/carte-sargasses/",
+          "focusVisible": true,
+          "outline": "solid 3px rgb(59, 217, 197)",
+          "outlineWidth": 3
+        },
+        {
+          "tag": "A",
+          "text": "Alertes sargasses",
+          "href": "/alertes/",
+          "focusVisible": true,
+          "outline": "solid 3px rgb(59, 217, 197)",
+          "outlineWidth": 3
+        },
+        {
+          "tag": "BUTTON",
+          "text": "",
+          "href": null,
+          "focusVisible": true,
+          "outline": "solid 3px rgb(255, 199, 44)",
+          "outlineWidth": 3
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Grande Anse du CarbetPropre · ",
+          "href": null,
+          "focusVisible": true,
+          "outline": "solid 3px rgb(30, 200, 176)",
+          "outlineWidth": 3
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Découvrir Premium",
+          "href": null,
+          "focusVisible": true,
+          "outline": "solid 4px rgb(255, 199, 44)",
+          "outlineWidth": 4
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Voir l'état des plages →",
+          "href": null,
+          "focusVisible": true,
+          "outline": "solid 3px rgb(255, 199, 44)",
+          "outlineWidth": 3
+        }
+      ]
+    }
+  },
+  "light": {
+    "390x844": {
+      "theme": "light",
+      "overflowX": 0,
+      "h1": {
+        "sel": ".oi-hub .oi-h1",
+        "text": "Toutes les plages de Guadeloupe",
+        "color": "rgb(14, 36, 48)",
+        "bg": "rgb(250, 248, 241)",
+        "ratio": 15.04,
+        "fontSize": "27px",
+        "fontWeight": "400"
+      },
+      "lead": {
+        "sel": ".oi-hub .oi-lead",
+        "text": "83 plages suivies par satellite. Statuts",
+        "color": "rgb(62, 88, 99)",
+        "bg": "rgb(250, 248, 241)",
+        "ratio": 7.11,
+        "fontSize": "18px",
+        "fontWeight": "400"
+      },
+      "beachLink": {
+        "sel": ".oi-hub li a",
+        "text": "Porte d'Enfer",
+        "color": "rgb(14, 36, 48)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 15.99,
+        "fontSize": "16px",
+        "fontWeight": "600"
+      },
+      "commune": {
+        "sel": ".oi-hub .oi-h3",
+        "text": "Anse-Bertrand",
+        "color": "rgb(14, 36, 48)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 15.99,
+        "fontSize": "19px",
+        "fontWeight": "700"
+      },
+      "nav": {
+        "sel": ".oi-hub__nav .oi-btn",
+        "text": "Carte des sargasses",
+        "color": "rgb(14, 36, 48)",
+        "bg": "rgb(250, 248, 241)",
+        "ratio": 15.04,
+        "fontSize": "13.5px",
+        "fontWeight": "800"
+      },
+      "pills": [
+        {
+          "sel": ".oi-pill--neutral",
+          "text": "À vérifier",
+          "color": "rgb(62, 88, 99)",
+          "bg": "rgb(247, 244, 236)",
+          "ratio": 6.87,
+          "fontSize": "12px",
+          "fontWeight": "800"
+        }
+      ]
+    }
+  }
+}

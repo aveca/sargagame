@@ -89,9 +89,10 @@ const IS_NEW_REGION = !!(REGION && REGION.id !== 'mq' && REGION.id !== 'gp')
 // pointer vers une page absente du déploiement (bannière cookies, paywall, pied
 // de page). Même module que les tests → build et déploiement ne divergent plus.
 const LEGAL_LINKS = _require('./scripts/lib/legal-links-table.cjs').buildLegalLinks(REGION)
-// Hub /plages/ sous Ocean Intelligence (D7) : seule la Martinique est migrée ;
-// la branche historique reste à l'octet près pour les autres régions.
-const { renderPlagesHubArticle, OI_HUB_CSS } = _require('./scripts/lib/oi-plages-hub.cjs')
+// Hub /plages/ sous Ocean Intelligence (D7) : seules les régions listées dans
+// OI_MIGRATED_REGIONS (MQ puis GP) sont migrées ; la branche historique reste
+// à l'octet près pour les autres régions.
+const { renderPlagesHubArticle, OI_MIGRATED_REGIONS, OI_HUB_CSS } = _require('./scripts/lib/oi-plages-hub.cjs')
 
 // FIABILITÉ HONNÊTE — injectée au runtime via __RELIABILITY__ pour que le badge in-app
 // consomme la MÊME source que /fiabilite/ (backtest-results.json) et ne sur-claime/dérive
@@ -2395,10 +2396,10 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             const plagesTitle = `Toutes les plages \u2014 Sargasses ${island}`
             const plagesDesc = clampDesc(`Liste complète des ${islandBeaches.length} plages suivies en ${island}. ${indexStatusSummary} ${indexObservationLabel}.`, 155)
             const plagesUrl = `https://${domain}/plages/`
-            // D7 : hub MQ migré sous Ocean Intelligence ; GP et les autres régions gardent
-            // le gabarit historique À L'OCTET PRÈS (verrou tests/unit/oi-plages-hub.test.cjs).
+            // D7 : hubs MQ et GP migrés sous Ocean Intelligence ; les autres régions
+            // gardent le gabarit historique À L'OCTET PRÈS (verrou tests/unit/oi-plages-hub.test.cjs).
             const plagesNoscript = renderPlagesHubArticle({
-              isMQ,
+              regionId: islandCode,
               island,
               beachCount: islandBeaches.length,
               communeGroups,
@@ -2426,8 +2427,9 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
               .replace(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${plagesDesc}" />`)
               .replace('</head>', `\n    <script type="application/ld+json">\n    ${plagesSchema}\n    </script>\n    <script type="application/ld+json">\n    ${breadcrumbPlages}\n    </script>\n</head>`)
               .replace('</body>', `\n    <noscript>${plagesNoscript}</noscript>\n</body>`)
-            // D7 : la composition OI du hub n'est injectée QUE sur la Martinique.
-            if (isMQ) plagesHtml = plagesHtml.replace('</head>', `\n    <style id="oi-hub-mq">${OI_HUB_CSS}</style>\n</head>`)
+            // D7 : la composition OI du hub n'est injectée QUE sur les régions migrées.
+            // L'id reste par région : la sortie MQ demeure identique à l'octet (D7-MQ LIVE).
+            if (OI_MIGRATED_REGIONS.has(islandCode)) plagesHtml = plagesHtml.replace('</head>', `\n    <style id="oi-hub-${islandCode}">${OI_HUB_CSS}</style>\n</head>`)
             writeFileSync(resolve(plagesDir, 'index.html'), plagesHtml)
             // Stash the GP-flavored version in the _gp/ mirror so prepare-ftp.cjs
             // can stamp it onto guadeloupe-ftp/ after the MQ iteration overwrites

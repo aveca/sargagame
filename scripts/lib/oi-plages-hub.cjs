@@ -2,12 +2,14 @@
 
 /**
  * oi-plages-hub.cjs
- * SARG-PE2027-D7-MQ-01 (Phase D, cycle D7) — première surface régionale
- * migrée sous Ocean Intelligence : le hub /plages/ de la Martinique.
+ * SARG-PE2027-D7-MQ-01 puis SARG-PE2027-D7-GP-01 (Phase D, cycle D7) — le hub
+ * /plages/ migre région par région sous Ocean Intelligence : Martinique (D7-MQ),
+ * puis Guadeloupe (D7-GP).
  *
  * Contrat verrouillé :
- *  - la branche historique (isMQ=false) reproduit À L'OCTET le gabarit
- *    d'origine de vite.config.js : aucun autre domaine ne change ;
+ *  - la branche historique (région non listée dans OI_MIGRATED_REGIONS)
+ *    reproduit À L'OCTET le gabarit d'origine de vite.config.js : aucun autre
+ *    domaine ne change ;
  *  - la branche Ocean Intelligence ne consomme QUE des primitives et des
  *    tokens --oi-* existants (var() uniquement, aucune redéfinition) ;
  *  - aucun contenu scientifique n'est inventé ni modifié : mêmes liens de
@@ -18,6 +20,14 @@
  * remonté dans #root (SSR_EDITORIAL_ARTICLE), donc le scope `.oi` est porté
  * par un conteneur INTÉRIEUR à <article> (l'innerHTML seul est remonté).
  */
+
+// ── Régions migrées (D7) ───────────────────────────────────────────────────
+// Une région n'entre ici qu'avec sa preuve d'isolation build (seule sa sortie
+// change), ses captures réelles et ses contrastes mesurés. Verrouillé par
+// tests/unit/oi-plages-hub.test.cjs : toute extension exige de mettre à jour
+// ce test (mutation GP-only).
+const OI_MIGRATED_REGIONS = new Set(['mq', 'gp'])
+
 
 // ── Branche historique : gabarit EXACT de vite.config.js avant D7 ──────────
 const LEGACY_STATUS_BADGE = (st) => {
@@ -95,7 +105,8 @@ function renderOiArticle({ island, beachCount, communeGroups, statusById, status
 /**
  * Rend l'article du hub /plages/.
  * @param {object} opts
- * @param {boolean} opts.isMQ  seule la Martinique est migrée en D7
+ * @param {string} opts.regionId  id de région ('mq' | 'gp' | 'florida' | …) ;
+ *   seule une région de OI_MIGRATED_REGIONS reçoit le rendu Ocean Intelligence
  * @param {string} opts.island 'Martinique' | 'Guadeloupe'
  * @param {number} opts.beachCount nombre de plages de la région
  * @param {Array<{commune:string, beaches:Array<{id:string,slug:string,name:string}>}>} opts.communeGroups
@@ -104,12 +115,13 @@ function renderOiArticle({ island, beachCount, communeGroups, statusById, status
  * @param {string} opts.observationLabel horodatage de l'observation
  */
 function renderPlagesHubArticle(opts) {
-  return opts.isMQ ? renderOiArticle(opts) : renderLegacyArticle(opts)
+  return OI_MIGRATED_REGIONS.has(opts.regionId) ? renderOiArticle(opts) : renderLegacyArticle(opts)
 }
 
 module.exports = {
   renderPlagesHubArticle,
   renderLegacyArticle,
   renderOiArticle,
+  OI_MIGRATED_REGIONS,
   OI_HUB_CSS,
 }
