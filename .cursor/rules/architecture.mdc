@@ -88,7 +88,7 @@ Auto au push sur `main` via `daily-copernicus.yml` :
 
 1. **Monolithe** : tout dans `Sargasses_PROD.jsx` sauf features lazy-loadées
 2. **Pas de nouveau framework** : React + Vite uniquement
-3. **Budget** : ≤ 210 Ko JS eager gzip (CI bloquant)
+3. **Budget** : ≤ 1024 Ko JS eager gzip (garde-fou, CI bloquant) — plafond 210 Ko levé par décision fondateur 2026-12-08 (`scripts/check-bundle-budget.cjs`, défaut 1024)
 4. **CSS hors bundle** : `app-runtime.css` importé statiquement (avant mount)
 5. **Lazy chunks** : PremiumModal, SargaChat, WeekHub, etc.
 6. **SVG = carte primaire** : WorldMapView, jamais de refacto sans screenshot
