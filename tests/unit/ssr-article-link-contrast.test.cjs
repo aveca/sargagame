@@ -22,7 +22,15 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const root = path.resolve(__dirname, '..', '..')
-const src = fs.readFileSync(path.join(root, 'vite.config.js'), 'utf8')
+// SARG-PE2027-D7-MQ-01 : le hub /plages/ (article SSR) est rendu par
+// scripts/lib/oi-plages-hub.cjs. La branche historique (GP + autres régions)
+// garde ses couleurs inline : elles doivent rester scannées, comme avant.
+// La branche Ocean Intelligence (MQ) n'a AUCUNE couleur inline : sa lisibilité
+// est verrouillée sur les tokens réels par tests/unit/oi-plages-hub.test.cjs.
+const sources = [
+  fs.readFileSync(path.join(root, 'vite.config.js'), 'utf8'),
+  fs.readFileSync(path.join(root, 'scripts', 'lib', 'oi-plages-hub.cjs'), 'utf8'),
+]
 
 const hex = (h) => {
   h = h.slice(1)
@@ -38,7 +46,7 @@ const contrast = (a, b) => {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
 }
 
-const articles = [...src.matchAll(/<article[\s\S]*?<\/article>/g)].map((m) => m[0])
+const articles = sources.flatMap((src) => [...src.matchAll(/<article[\s\S]*?<\/article>/g)].map((m) => m[0]))
 assert.ok(articles.length >= 20, 'articles SSR attendus dans vite.config.js (trouvés : ' + articles.length + ')')
 
 let checked = 0

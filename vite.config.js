@@ -89,6 +89,9 @@ const IS_NEW_REGION = !!(REGION && REGION.id !== 'mq' && REGION.id !== 'gp')
 // pointer vers une page absente du déploiement (bannière cookies, paywall, pied
 // de page). Même module que les tests → build et déploiement ne divergent plus.
 const LEGAL_LINKS = _require('./scripts/lib/legal-links-table.cjs').buildLegalLinks(REGION)
+// Hub /plages/ sous Ocean Intelligence (D7) : seule la Martinique est migrée ;
+// la branche historique reste à l'octet près pour les autres régions.
+const { renderPlagesHubArticle, OI_HUB_CSS } = _require('./scripts/lib/oi-plages-hub.cjs')
 
 // FIABILITÉ HONNÊTE — injectée au runtime via __RELIABILITY__ pour que le badge in-app
 // consomme la MÊME source que /fiabilite/ (backtest-results.json) et ne sur-claime/dérive
@@ -2388,24 +2391,26 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
               if (st === 'avoid') return '<span style="display:inline-block;padding:1px 8px;border-radius:8px;background:#fee2e2;color:#e8522a;font-size:12px;font-weight:600">À éviter</span>'
               return '<span style="display:inline-block;padding:1px 8px;border-radius:8px;background:#f1f5f9;color:#475569;font-size:12px;font-weight:600">À vérifier</span>'
             }
-            let communeListHtml = ''
-            for (const commune of communeNames) {
-              const cBeaches = communes[commune]
-              const beachLinks = cBeaches.map(b => {
-                const st = statusById[b.id] || null
-                return `<li style="padding:6px 0"><a href="/plages/${b.slug}/" style="color:#0D0D0D;text-decoration:none;font-weight:500">${b.name}</a> ${statusBadge(st)}</li>`
-              }).join('')
-              communeListHtml += `<h2 style="margin:28px 0 8px;font-size:18px;color:#0D0D0D">${commune}</h2><ul style="list-style:none;padding:0">${beachLinks}</ul>`
-            }
+            const communeGroups = communeNames.map((commune) => ({ commune, beaches: communes[commune] }))
             const plagesTitle = `Toutes les plages \u2014 Sargasses ${island}`
             const plagesDesc = clampDesc(`Liste complète des ${islandBeaches.length} plages suivies en ${island}. ${indexStatusSummary} ${indexObservationLabel}.`, 155)
             const plagesUrl = `https://${domain}/plages/`
-            const plagesNoscript = `<article style="max-width:700px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif"><h1 style="font-size:26px;margin-bottom:8px">Toutes les plages de ${island}</h1><p style="color:#686868;margin-bottom:24px">${islandBeaches.length} plages suivies par satellite. ${indexStatusSummary} ${indexObservationLabel}</p>${communeListHtml}<nav style="margin-top:32px;padding-top:16px;border-top:1px solid #eee"><a href="/carte-sargasses/" style="color:#8A6A00;font-weight:600;margin-right:16px">Carte des sargasses</a><a href="/alertes/" style="color:#8A6A00;font-weight:600">Alertes sargasses</a></nav></article>`
+            // D7 : hub MQ migré sous Ocean Intelligence ; GP et les autres régions gardent
+            // le gabarit historique À L'OCTET PRÈS (verrou tests/unit/oi-plages-hub.test.cjs).
+            const plagesNoscript = renderPlagesHubArticle({
+              isMQ,
+              island,
+              beachCount: islandBeaches.length,
+              communeGroups,
+              statusById,
+              statusSummary: indexStatusSummary,
+              observationLabel: indexObservationLabel,
+            })
             const plagesSchema = JSON.stringify({"@context":"https://schema.org","@type":"CollectionPage","name":plagesTitle,"description":plagesDesc,"url":plagesUrl,"isPartOf":{"@type":"WebApplication","name":`Sargasses ${island}`,"url":`https://${domain}/`},"dateModified":today})
             const breadcrumbPlages = JSON.stringify({"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":`https://${domain}/`},{"@type":"ListItem","position":2,"name":"Plages","item":plagesUrl}]})
             const plagesDir = resolve(outDir, 'plages')
             mkdirSync(plagesDir, { recursive: true })
-            const plagesHtml = htmlSubpage
+            let plagesHtml = htmlSubpage
               .replace(/<title>[^<]*<\/title>/, `<title>${serpTrim(plagesTitle)}</title>`)
               .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${plagesDesc}" />`)
               .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${plagesUrl}" />`)
@@ -2421,6 +2426,8 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
               .replace(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${plagesDesc}" />`)
               .replace('</head>', `\n    <script type="application/ld+json">\n    ${plagesSchema}\n    </script>\n    <script type="application/ld+json">\n    ${breadcrumbPlages}\n    </script>\n</head>`)
               .replace('</body>', `\n    <noscript>${plagesNoscript}</noscript>\n</body>`)
+            // D7 : la composition OI du hub n'est injectée QUE sur la Martinique.
+            if (isMQ) plagesHtml = plagesHtml.replace('</head>', `\n    <style id="oi-hub-mq">${OI_HUB_CSS}</style>\n</head>`)
             writeFileSync(resolve(plagesDir, 'index.html'), plagesHtml)
             // Stash the GP-flavored version in the _gp/ mirror so prepare-ftp.cjs
             // can stamp it onto guadeloupe-ftp/ after the MQ iteration overwrites
