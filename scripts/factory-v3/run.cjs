@@ -872,7 +872,7 @@ async function processJob(job, opts = {}) {
     queueLib.fail(jobId, 'UNKNOWN_REPO', reason, QUEUE_FILE);
     return { status: 'FAILED', jobId, verdict: 'FAILED', code: 'UNKNOWN_REPO', reason };
   }
-  const repoPath = repoConfig.local;
+  const repoPath = job.worktree && fs.existsSync(job.worktree) ? job.worktree : repoConfig.local;
 
   // ── Verrou de mission : une mission n'est JAMAIS exécutée deux fois ────────
   const missionLock = lockLib.acquire({ lockFile: path.join(STATE_DIR, 'missions', `${jobId}.lock`), label: jobId });
