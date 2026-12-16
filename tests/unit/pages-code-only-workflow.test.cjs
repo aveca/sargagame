@@ -37,10 +37,16 @@ assert.match(workflow, /PAGES_CODE_ONLY_AFTER: \$\{\{ github\.sha \}\}/)
 assert.match(production, /^ {2}push:/m)
 assert.match(production, /branches:\s*\n\s*- main/)
 assert.match(production, /pages deploy \$\{\{ steps\.prep\.outputs\.dir \}\}/)
-// Les six projets Cloudflare Pages sont publies par la voie canonique.
-for (const p of ["sargagame","sargagame-gp","sargagame-florida","sargagame-puntacana","sargagame-rivieramaya","sargagame-tulum"]) {
-  assert.ok(production.includes("project: " + p), "canonical production workflow must publish " + p)
-}
+// Les six projets Cloudflare Pages sont publies par la voie canonique
+// via le job resolve-regions qui construit la matrice dynamiquement.
+const rs = production.indexOf('\n  resolve-regions:');
+const rb = production.indexOf('\n  build:', rs);
+const resolve = production.slice(rs, rb);
+assert.ok(rs >= 0 && rb > rs, 'resolve-regions section found before build');
+assert.ok(resolve.includes('mq,gp,florida,puntacana,rivieramaya,tulum'), 'resolve-regions defaults to all six regions');
+assert.ok(resolve.includes('PROJECT="sargagame"'), 'resolve-regions maps mq to sargagame project');
+assert.ok(resolve.includes('PROJECT="sargagame-$REG"'), 'resolve-regions maps other regions to sargagame-<region> projects');
+assert.ok(production.includes('--project-name=${{ matrix.project }}'), 'deploy-pages uses matrix.project for project name');
 // La meme surface doit etre dans l'allowlist du verificateur de perimetre,
 // sinon une release declenchee par ces fichiers serait refusee par
 // verify-pages-code-only-change.cjs (refus de release, pas un bug silencieux).
