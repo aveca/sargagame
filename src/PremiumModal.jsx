@@ -2,8 +2,9 @@
  * EXTRAIT de Sargasses_PROD.jsx (perf #173) pour sortir ~215 Ko de JS du chemin
  * critique : ce module est chargé en LAZY (lazyWithRetry) à l'ouverture du paywall.
  * ⚠️ CHEMIN DE L'ARGENT — code déplacé À L'IDENTIQUE. Les helpers/constantes partagés
- * (track, _t, C, T, abVariant, loadMollieJs/Stripe, pricing…)
- * sont importés depuis Sargasses_PROD.jsx via exports nommés (mêmes singletons).
+ * (track, _t, C, T, abVariant, pricing…) sont importés depuis Sargasses_PROD.jsx
+ * via exports nommés (mêmes singletons). loadStripeJs est chargé en lazy depuis
+ * ./lib/pay/stripe-setup.js au rendu du step paiement (P1 : réduire le chunk critique).
  * 2026-12-08 — PAIEMENT UNIQUE : l'abonnement 4,99 €/49 € est retiré (aucun
  * checkout fonctionnel, diagnostic sargagame-paywall). Seule offre : les passes. */
 import React,{useState,useEffect,useMemo,useRef,useCallback,memo,Component} from "react"
@@ -30,8 +31,7 @@ const {
   MOLLIE_PROFILE, MOLLIE_TESTMODE, MOL_FIELD,
   PAY_CAPTURE_ONLY, PAY_CUR, PAY_LABEL, PAY_PROVIDER, PRICE_TRIP, PRICE_TRIP_EUR,
   REGION, SARG_TO_BEACH, STRIPE_PK, SUPPORT_EMAIL, T, TRIP_CENTS,
-  VEILLEUR_MOOD, __COMM, __REL, _t, abVariant, fmtPassPrice, loadMollieJs,
-  loadStripeJs, miVeil, moodFromStatus, sgMyReferralCode, sgReferredBy, sgToast, sgVerifySub, submitLead,
+  VEILLEUR_MOOD, __COMM, __REL, _t, abVariant, fmtPassPrice, miVeil, moodFromStatus, sgMyReferralCode, sgReferredBy, sgToast, sgVerifySub, submitLead,
   track, walletAvail
 } = SG
 
@@ -2237,54 +2237,60 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
     payMountedRef.current=true
   },[payStep,lang])
 
-  // Stripe prewarm : charge SetupIntent + Elements + Payment Element DANS l'overlay caché
-  // (toujours rendu). Budget 20s : prewarm→ready→user clique→pas d'attente.
+  // Chargement LAZY de Stripe.js au premier affichage du step paiement
+  // (P1 : réduire le chunk critique du paywall — Stripe.js n'est plus chargé
+  // à l'ouverture du modal, seulement quand l'utilisateur atteint l'écran carte).
   useEffect(()=>{
-    if(PAY_CAPTURE_ONLY||PAY_PROVIDER!=="stripe")return
-    const prewarm=async()=>{
-      const[r]=await Promise.all([
-        fetch("/api/create-checkout.php",{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({action:"setup"})}),
-        loadStripeJs(),
-      ])
-      if(!r.ok)throw new Error("http "+r.status)
-      const{clientSecret}=await r.json()
-      if(!clientSecret)throw new Error("no clientSecret")
-      setupSecretRef.current=clientSecret
-      stripeRef.current=window.Stripe(STRIPE_PK)
-      elementsRef.current=stripeRef.current.elements({
-        clientSecret,
-        locale:lang,
-        appearance:{theme:"night",variables:{
-          colorPrimary:"#FFC72C",colorBackground:"#13261F",colorText:"#e6edf3",
-          colorDanger:"#E8522A",borderRadius:"12px",fontSizeBase:"15px",
-        }},
-      })
-      // Pré-mount dans l'overlay caché (toujours rendu) — ready pendant la lecture
-      if(!payMountedRef.current&&payDivRef.current){
-        const brandName=IS_NEW_REGION
-          ?((lang==="es"?"Sargazo ":"Sargassum ")+String(REGION.name||""))
-          :"Sargasses Martinique"
-        const pe=elementsRef.current.create("payment",{layout:"tabs",
-          business:{name:brandName},
-          ...(IS_NEW_REGION?{defaultValues:{billingDetails:{address:{country:REGION.countryCode||"US"}}}}:{}),
+    if(PAY_CAPTURE_ONLY||PAY_PROVIDER!=="stripe"||!payStep||payReadyRef.current)return
+    let cancelled=false
+    const setup=async()=>{
+      try{
+        const {loadStripeJs: _loadStripeJs}=await import("./lib/pay/stripe-setup.js")
+        await _loadStripeJs()
+        if(cancelled)return
+        const fetchSetup=await fetch("/api/create-checkout.php",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({action:"setup"})})
+        if(!fetchSetup.ok)throw new Error("http "+fetchSetup.status)
+        const{clientSecret}=await fetchSetup.json()
+        if(!clientSecret)throw new Error("no clientSecret")
+        setupSecretRef.current=clientSecret
+        stripeRef.current=window.Stripe(STRIPE_PK)
+        elementsRef.current=stripeRef.current.elements({
+          clientSecret,
+          locale:lang,
+          appearance:{theme:"night",variables:{
+            colorPrimary:"#FFC72C",colorBackground:"#13261F",colorText:"#e6edf3",
+            colorDanger:"#E8522A",borderRadius:"12px",fontSizeBase:"15px",
+          }},
         })
-        pe.mount(payDivRef.current)
-        pe.on("ready",()=>{payReadyRef.current=true;setPayReady(true)})
-        try{
-          const ece=elementsRef.current.create("expressCheckout")
-          ece.mount(expressDivRef.current)
-          ece.on("confirm",(ev)=>{
-            try{const em=ev?.billingDetails?.email;if(em&&payEmailRef.current&&!payEmailRef.current.value)payEmailRef.current.value=em}catch(_){}
-            doSubscribeRef.current()
+        if(!payMountedRef.current&&payDivRef.current){
+          const brandName=IS_NEW_REGION
+            ?((lang==="es"?"Sargazo ":"Sargassum ")+String(REGION.name||""))
+            :"Sargasses Martinique"
+          const pe=elementsRef.current.create("payment",{layout:"tabs",
+            business:{name:brandName},
+            ...(IS_NEW_REGION?{defaultValues:{billingDetails:{address:{country:REGION.countryCode||"US"}}}}:{}),
           })
-        }catch(_){/* wallets indisponibles : la carte suffit */}
-        payMountedRef.current=true
+          pe.mount(payDivRef.current)
+          pe.on("ready",()=>{payReadyRef.current=true;setPayReady(true)})
+          try{
+            const ece=elementsRef.current.create("expressCheckout")
+            ece.mount(expressDivRef.current)
+            ece.on("confirm",(ev)=>{
+              try{const em=ev?.billingDetails?.email;if(em&&payEmailRef.current&&!payEmailRef.current.value)payEmailRef.current.value=em}catch(_){}
+              doSubscribeRef.current()
+            })
+          }catch(_){/* wallets indisponibles : la carte suffit */}
+          payMountedRef.current=true
+        }
+      }catch(_){
+        // Échec silencieux : l'utilisateur verra le spinner jusqu'au retry manuel
       }
     }
-    payPrewarmPromiseRef.current=prewarm()
-    payPrewarmPromiseRef.current.catch(()=>{})
-  },[])
+    setup()
+    return()=>{cancelled=true}
+  },[payStep,PAY_PROVIDER,lang,IS_NEW_REGION,REGION])
+
   // Reduced motion media query
   const [reduceMotion, setReduceMotion] = useState(false)
   useEffect(()=>{

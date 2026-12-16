@@ -336,36 +336,13 @@ export function fmtPassPrice(cents,cur,lang){
   if(cur==="usd")return "$"+(cents/100).toFixed(2)
   return lang==="en"?"€"+(cents/100).toFixed(2):(cents/100).toFixed(2).replace(".",",")+" €"
 }
-/* stripe.js partagé — chargé à l'idle de l'app (recommandation Stripe : inclure
-   Stripe.js sur toutes les pages) car ce réseau (Caraïbe → CDN Stripe) le charge
-   en ~15s : au moment du paywall il doit déjà être en cache. */
-let _stripeJsPromise=null
-export function loadStripeJs(){
-  if(typeof window!=="undefined"&&window.Stripe)return Promise.resolve()
-  if(_stripeJsPromise)return _stripeJsPromise
-  _stripeJsPromise=new Promise((res,rej)=>{
-    const sc=document.createElement("script")
-    sc.src="https://js.stripe.com/v3"
-    sc.onload=res
-    sc.onerror=(e)=>{_stripeJsPromise=null;rej(e)}
-    document.head.appendChild(sc)
-  })
-  return _stripeJsPromise
-}
-// Pont paiement Mollie : charge js.mollie.com/v1/mollie.js (Components on-site).
-let _mollieJsPromise=null
-export function loadMollieJs(){
-  if(typeof window!=="undefined"&&window.Mollie)return Promise.resolve()
-  if(_mollieJsPromise)return _mollieJsPromise
-  _mollieJsPromise=new Promise((res,rej)=>{
-    const sc=document.createElement("script")
-    sc.src="https://js.mollie.com/v1/mollie.js"
-    sc.onload=res
-    sc.onerror=(e)=>{_mollieJsPromise=null;rej(e)}
-    document.head.appendChild(sc)
-  })
-  return _mollieJsPromise
-}
+/* Providers de paiement — lazy-loading (P1 : réduire le chunk critique du paywall).
+   Les implémentations vivent dans src/lib/pay/ et sont réexportées ici pour
+   conserver l'API statique utilisée par Sargasses_PROD.jsx (idle prewarm à l.12259
+   via loadStripeJs) et par tout autre importateur. Chaque module met en cache sa
+   promesse pour éviter tout rechargement. */
+export { loadStripeJs } from "./lib/pay/stripe-setup.js"
+export { loadMollieJs } from "./lib/pay/mollie-setup.js"
 // Disponibilité wallets (Apple Pay / Google Pay) — feature detection standard
 // Web Payments API (PaymentRequest.canMakePayment). Apple Pay : https://apple.com/apple-pay
 // Google Pay : https://google.com/pay. Cache 5 min en sessionStorage (clé sg_wallet_avail).
@@ -407,22 +384,7 @@ export const MOL_FIELD={width:"100%",boxSizing:"border-box",minHeight:46,padding
   // l'input opaque tue le blanc d'autofill iOS sans laisser de couture de teinte.
   background:"#0B2230",display:"flex",alignItems:"center"}
 export const MOL_LABEL={display:"block",fontSize:11.5,fontWeight:600,color:"rgba(255,255,255,.62)",marginBottom:6,letterSpacing:".01em"}
-// PayPal SDK (bouton abo) : vault + intent=subscription. Le client-id détermine
-// l'environnement (sandbox vs live) — pas de flag séparé.
-let _ppSdkPromise=null
-export function loadPayPalSdk(clientId){
-  if(typeof window!=="undefined"&&window.paypal)return Promise.resolve()
-  if(_ppSdkPromise)return _ppSdkPromise
-  _ppSdkPromise=new Promise((res,rej)=>{
-    const sc=document.createElement("script")
-    // intent=subscription : PAS de &currency (défini par le plan) — l'ajouter peut casser le bouton d'abo.
-    sc.src="https://www.paypal.com/sdk/js?client-id="+encodeURIComponent(clientId)+"&vault=true&intent=subscription&components=buttons"
-    sc.onload=res
-    sc.onerror=(e)=>{_ppSdkPromise=null;rej(e)}
-    document.head.appendChild(sc)
-  })
-  return _ppSdkPromise
-}
+export { loadPayPalSdk } from "./lib/pay/paypal-setup.js"
 /* Labels jours du forecast : le pipeline émet du FR ('Auj.','Dem.','Ven'…) dans
    le JSON — remap au rendu pour en/es (MQ/GP fr : passthrough inchangé). */
 const FC_DAY_MAP={
