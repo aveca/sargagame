@@ -252,6 +252,11 @@ function retry(jobId, queueFile) {
   if (!TERMINAL.includes(status)) {
     return { blocked: { reason: `mission non terminale (« ${status} »)`, code: 'NOT_TERMINAL' } };
   }
+  // Une mission COMPLETED a livré son résultat : elle n'est JAMAIS rejouée.
+  // Seuls un blocage ou un échec sont repris (dans la limite des tentatives).
+  if (status === 'completed') {
+    return { blocked: { reason: 'mission déjà terminée (completed) — jamais rejouée', code: 'ALREADY_COMPLETED' } };
+  }
   const attempts = Number(job.attempts || 0);
   const maxAttempts = Number(job.maxAttempts || 3);
   if (attempts >= maxAttempts) {

@@ -1191,9 +1191,10 @@ async function runOnce(runOpts = {}) {
     // inactivité, fournisseur indisponible, etc.). Aucune duplication :
     // retry ne touche qu'un job existant, jamais un nouveau.
     const qBefore = queueLib.loadFile(QUEUE_FILE);
+    const RETRYABLE = ['blocked', 'failed'];
     const toRetry = qBefore.jobs.filter(j => {
       const s = j.status || 'pending';
-      return queueLib.TERMINAL.includes(s)
+      return RETRYABLE.includes(s)
         && (j.attempts || 0) < (j.maxAttempts || 3);
     });
     for (const j of toRetry) {
