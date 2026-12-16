@@ -1,36 +1,6 @@
 {
   "history": [
     {
-      "date": "2026-11-15",
-      "levels": [
-        {
-          "id": "tu001",
-          "afai": 0.16,
-          "status": "moderate"
-        },
-        {
-          "id": "tu002",
-          "afai": 0.16,
-          "status": "moderate"
-        },
-        {
-          "id": "tu003",
-          "afai": 0.16,
-          "status": "moderate"
-        },
-        {
-          "id": "tu004",
-          "afai": 0.18,
-          "status": "moderate"
-        },
-        {
-          "id": "tu005",
-          "afai": 0.1,
-          "status": "clean"
-        }
-      ]
-    },
-    {
       "date": "2026-11-16",
       "levels": [
         {
@@ -869,44 +839,39 @@
           "status": "clean"
         }
       ]
+    },
+    {
+      "date": "2026-12-16",
+      "levels": [
+        {
+          "id": "tu001",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "tu002",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "tu003",
+          "afai": 0.08,
+          "status": "clean"
+        },
+        {
+          "id": "tu004",
+          "afai": 0.07,
+          "status": "clean"
+        },
+        {
+          "id": "tu005",
+          "afai": 0.07,
+          "status": "clean"
+        }
+      ]
     }
   ],
   "changes": [
-    {
-      "date": "2026-11-15",
-      "beach": "tu001",
-      "from": "clean",
-      "to": "moderate",
-      "afai": 0.16
-    },
-    {
-      "date": "2026-11-15",
-      "beach": "tu002",
-      "from": "clean",
-      "to": "moderate",
-      "afai": 0.16
-    },
-    {
-      "date": "2026-11-15",
-      "beach": "tu003",
-      "from": "clean",
-      "to": "moderate",
-      "afai": 0.16
-    },
-    {
-      "date": "2026-11-15",
-      "beach": "tu004",
-      "from": "clean",
-      "to": "moderate",
-      "afai": 0.18
-    },
-    {
-      "date": "2026-11-15",
-      "beach": "tu005",
-      "from": "moderate",
-      "to": "clean",
-      "afai": 0.1
-    },
     {
       "date": "2026-11-16",
       "beach": "tu001",
