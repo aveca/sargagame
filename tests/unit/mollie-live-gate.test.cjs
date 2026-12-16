@@ -20,6 +20,6 @@ assert.ok(gate.includes("live_*"));
 assert.ok(gate.includes("SUPABASE_SERVICE_KEY"));
 assert.ok(gate.includes("MOLLIE_WEBHOOK_SECRET"));
 assert.ok(!/echo[^\n]*\$MOLLIE_API_KEY/.test(gate), "secret value must never be echoed");
-assert.ok(workflow.includes("deploy:\n    needs: [build, certification-gate, scope, mollie-live-gate]"));
-assert.ok(workflow.includes("deploy-pages:\n    needs: [build, certification-gate, scope, mollie-live-gate]"));
+assert.ok(workflow.includes("deploy:\n    needs: [build, certification-gate, scope, mollie-live-gate, resolve-regions]"));
+assert.ok(workflow.includes("deploy-pages:\n    needs: [build, certification-gate, scope, mollie-live-gate, resolve-regions]"));
 console.log("PASS: Mollie production gate is fail-closed and wired to Worker + Pages deploy jobs");
