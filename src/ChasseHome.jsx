@@ -25,6 +25,7 @@ import { chasseMapCtaSummary, datedObservationView, isSatelliteFresh12h, isSatel
 import { lowConfidenceAlertLabel, lowConfidenceAlertText } from "./lib/forecast-alert-honesty.mjs"
 import { derivePremiumStatus } from "./lib/premium-status.mjs"
 import { resolveBeachPhoto } from "./lib/beach-photo.js"
+import VeilleurVintage from "./VeilleurVintage.jsx"
 
 /* ---- persistance locale (série + collection) ---- */
 
@@ -235,6 +236,17 @@ function Veilleur({mood,size=64}){
       <path d="M50 86 Q60 92 70 86" fill="none" stroke="#0d0b14" strokeWidth="3" strokeLinecap="round"/>
     </svg>
   )
+}
+
+/* Mascotte VINTAGE animée (SVG façon GIF, frames en paliers) sur la barre
+   haute — rollback ?mascotvintage=0. Query d'ORIGINE (snapshot main.jsx) :
+   un deep-link nettoie l'URL avant le mount lazy de ce chunk, donc
+   location.search seul ignorerait le rollback. */
+function mascotVintageOn(){
+  try{
+    const q=(typeof window!=="undefined"&&window.__SG_INITIAL_QS!==undefined?window.__SG_INITIAL_QS:window.location.search)||""
+    return !/[?&]mascotvintage=0(?:&|$)/.test(q)
+  }catch(_){ return true }
 }
 
 /* ---- photos de plage : cache partagé, fallback illustré si image absente ---- */
@@ -1988,7 +2000,7 @@ function ChasseHomeFresh(props){
 
       {/* ---- barre haute : Veilleur + EN DIRECT + série ---- */}
       <div className="lc-top">
-        <div className="lc-veilwrap" {...(spaceEnabled&&veilTapOn?{role:"button",tabIndex:0,"aria-label":_t({fr:"Ouvrir mon espace",en:"Open my space",es:"Abrir mi espacio"}),onClick:()=>_openSpaceTap("sg_veiltap"),onKeyDown:_kd(()=>_openSpaceTap("sg_veiltap"))}:{})}><Veilleur mood={mood} size={52}/></div>
+        <div className="lc-veilwrap" {...(spaceEnabled&&veilTapOn?{role:"button",tabIndex:0,"aria-label":_t({fr:"Ouvrir mon espace",en:"Open my space",es:"Abrir mi espacio"}),onClick:()=>_openSpaceTap("sg_veiltap"),onKeyDown:_kd(()=>_openSpaceTap("sg_veiltap"))}:{})}>{mascotVintageOn()?<VeilleurVintage mood={mood} size={52}/>:<Veilleur mood={mood} size={52}/>}</div>
         <div className="lc-live">
           <span className="lc-eyebrow">{fresh?_t(I18N.eyebrow):_t({fr:"LA CHASSE · VÉRIFICATION EN COURS",en:"THE HUNT · VERIFYING",es:"LA CAZA · VERIFICANDO"})}</span>
           <span className="lc-date">{dateLbl}{fresh?" · maj "+fresh:""}</span>
