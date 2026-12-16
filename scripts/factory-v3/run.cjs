@@ -446,7 +446,7 @@ async function executeAgentTask(repoPath, repo, taskType, agent, job, opts = {})
   } catch (_) {}
   const r = runCmd(cmd, {
     cwd: repoPath,
-    timeoutMs: Number(process.env.FACTORY_V3_AGENT_TIMEOUT_MS) > 0 ? Number(process.env.FACTORY_V3_AGENT_TIMEOUT_MS) : 30 * 60 * 1000,
+    timeoutMs: Number(process.env.FACTORY_V3_AGENT_TIMEOUT_MS) > 0 ? Number(process.env.FACTORY_V3_AGENT_TIMEOUT_MS) : 4 * 60 * 60 * 1000,
     env: {
       FACTORY_JOB_ID: job.jobId,
       FACTORY_REPO: repo,
@@ -1184,6 +1184,26 @@ async function runOnce(runOpts = {}) {
   logEvent({ event: 'runner.started', pid: process.pid, mode: 'once', granted: grantedSummary() });
   try {
     recoverStale();
+
+    // ── RETRY des missions bloquées/échec avant claim ───────────────────────
+    // Remet en `pending` les jobs terminales dont attempts < maxAttempts,
+    // pour qu'elles soient reprises au cycle suivant (agent interrompu par
+    // inactivité, fournisseur indisponible, etc.). Aucune duplication :
+    // retry ne touche qu'un job existant, jamais un nouveau.
+    const qBefore = queueLib.loadFile(QUEUE_FILE);
+    const toRetry = qBefore.jobs.filter(j => {
+      const s = j.status || 'pending';
+      return queueLib.TERMINAL.includes(s)
+        && (j.attempts || 0) < (j.maxAttempts || 3);
+    });
+    for (const j of toRetry) {
+      const r = queueLib.retry(j.jobId, QUEUE_FILE);
+      if (r.job) {
+        logEvent({ event: 'job.retry', jobId: j.jobId, from: j.status, attempts: (j.attempts || 0) + 1 });
+        console.log(`[factory] Retry programmé : ${j.jobId} (tentative ${(j.attempts || 0) + 1}/${j.maxAttempts || 3})`);
+      }
+    }
+
     const claimed = queueLib.claim({ queueFile: QUEUE_FILE, pid: process.pid, staleAfterMs: DEFAULTS.staleAfterMs });
     if (!claimed) {
       writeStatusSnapshot({ note: 'file vide — rien à exécuter' });

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Date>2026-12-16T00:00:00</Date>
+    <Author>Factory V3</Author>
+    <Description>Démarrage automatique de Factory V3 au démarrage Windows - orchestrateur autonome 24/7 pour BOT-WOW et SARGAGAME.</Description>
+    <URI>\Factory V3\Autostart</URI>
+  </RegistrationInfo>
+  <Triggers>
+    <BootTrigger>
+      <Enabled>true</Enabled>
+      <Delay>PT2M</Delay>
+    </BootTrigger>
+    <!-- Redémarrage toutes les 4 heures si le processus est mort -->
+    <TimeTrigger>
+      <Enabled>true</Enabled>
+      <StartBoundary>2026-12-16T04:00:00</StartBoundary>
+      <Repetition>
+        <Interval>PT4H</Interval>
+        <Duration>P1D</Duration>
+        <StopAtDurationEnd>false</StopAtDurationEnd>
+      </Repetition>
+    </TimeTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <UserId>$(CurrentUser)</UserId>
+      <LogonType>InteractiveToken</LogonType>
+      <RunLevel>LeastPrivilege</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <AllowHardTerminate>true</AllowHardTerminate>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <IdleSettings>
+      <StopOnIdleEnd>false</StopOnIdleEnd>
+      <RestartOnIdle>false</RestartOnIdle>
+    </IdleSettings>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <Hidden>false</Hidden>
+    <RunOnlyIfIdle>false</RunOnlyIfIdle>
+    <WakeToRun>false</WakeToRun>
+    <ExecutionTimeLimit>P3D</ExecutionTimeLimit>
+    <Priority>7</Priority>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>cmd.exe</Command>
+      <Arguments>/c "set FACTORY_V3_AGENT_CMD=node C:\Users\user\Documents\GitHub\sargagame\scripts\factory-v3\state\agent-executor.cjs &amp;&amp; cd /d "C:\Users\user\Documents\GitHub\sargagame" &amp;&amp; node scripts/factory-v3\state\run-cycle.cjs &gt; C:\Users\user\Documents\GitHub\sargagame\scripts\factory-v3\state\factory-autostart.log 2&gt;&amp;1"</Arguments>
+      <WorkingDirectory>C:\Users\user\Documents\GitHub\sargagame</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>

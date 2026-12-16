@@ -237,11 +237,38 @@ function stats(queueFile) {
   return { total: q.jobs.length, byStatus: by, updatedAt: q.updatedAt || null };
 }
 
+/**
+ * Retry : remet une mission `blocked` (ou `failed`) en `pending` si
+ * `attempts < maxAttempts`. Permet de reprendre un job après un blocage
+ * (ex. agent interrompu par inactivité) sans recréer la session ni perdre
+ * le travail déjà effectué dans le worktree.
+ * Retourne {job} si remis en file, ou {blocked:{reason,code}} si non éligible.
+ */
+function retry(jobId, queueFile) {
+  const q = loadFile(queueFile);
+  const job = q.jobs.find(j => j.jobId === String(jobId));
+  if (!job) return { blocked: { reason: 'job introuvable', code: 'JOB_NOT_FOUND' } };
+  const status = job.status || 'pending';
+  if (!TERMINAL.includes(status)) {
+    return { blocked: { reason: `mission non terminale (« ${status} »)`, code: 'NOT_TERMINAL' } };
+  }
+  const attempts = Number(job.attempts || 0);
+  const maxAttempts = Number(job.maxAttempts || 3);
+  if (attempts >= maxAttempts) {
+    return { blocked: { reason: `nombre de tentatives épuisé (${attempts}/${maxAttempts})`, code: 'MAX_ATTEMPTS' } };
+  }
+  job.status = 'pending';
+  job.reason = `reprise programmée (tentative ${attempts + 1}/${maxAttempts})`;
+  job.updatedAt = nowIso();
+  saveFile(q, queueFile);
+  return { job };
+}
+
 function list(queueFile) {
   return loadFile(queueFile).jobs.slice().sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
 }
 
 module.exports = {
   HISTORY_MAX, TERMINAL, dedupeKey, newJobId, normalize,
-  loadFile, saveFile, enqueue, find, claim, beat, patch, complete, fail, block, stats, list,
+  loadFile, saveFile, enqueue, find, claim, beat, patch, complete, fail, block, retry, stats, list,
 };

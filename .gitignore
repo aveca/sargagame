@@ -196,3 +196,17 @@ scripts/automation/data/fulfillment-diagnosis.json
 
 # Pass B2C (Stripe test) runtime state — ephemeral, never commit
 tests/pass-stripe/state/
+
+# Factory V3 runtime state (ephemeral: heartbeat, queue, journal, evidence, sessions)
+scripts/factory-v3/state/heartbeat.json
+scripts/factory-v3/state/queue.json
+scripts/factory-v3/state/status.json
+scripts/factory-v3/state/sessions.json
+scripts/factory-v3/state/config.json
+scripts/factory-v3/state/journal.jsonl
+scripts/factory-v3/state/logs/
+scripts/factory-v3/state/missions/
+scripts/factory-v3/state/evidence/
+scripts/factory-v3/state/*.lock
+# Worktrees isoles des sessions Factory V3
+scripts/factory-v3-worktrees/
