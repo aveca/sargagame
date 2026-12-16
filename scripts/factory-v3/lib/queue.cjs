@@ -257,7 +257,11 @@ function retry(jobId, queueFile) {
   if (attempts >= maxAttempts) {
     return { blocked: { reason: `nombre de tentatives épuisé (${attempts}/${maxAttempts})`, code: 'MAX_ATTEMPTS' } };
   }
+  // La reprise CONSOMME une tentative : sans cela, blocked → pending → blocked
+  // → pending boucherait sans borne (attempts resterait à 0 et maxAttempts ne
+  // protégerait plus). Même règle que la reprise après crash dans claim().
   job.status = 'pending';
+  job.attempts = attempts + 1;
   job.reason = `reprise programmée (tentative ${attempts + 1}/${maxAttempts})`;
   job.updatedAt = nowIso();
   saveFile(q, queueFile);
