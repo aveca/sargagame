@@ -1,4 +1,4 @@
-﻿'use strict'
+'use strict'
 
 const { B2C, PRO, offerLang, cu
 rrencyOf } = require('./commercial-catalog.cj
