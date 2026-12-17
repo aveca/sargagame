@@ -18,6 +18,11 @@
  * Le mois COURANT a une page « en cours » avec les jours déjà observés
  * + un verdict live re-fetché côté client (même mécanique que /fiabilite/).
  *
+ * Liens entrants : les pages mois se maillent entre elles (autres mois) et
+ * pointent vers la page fiabilité ; la réciproque — indispensable dès que le
+ * mois précédent n'est plus éligible — est fournie par reliability-page.cjs,
+ * qui liste via publishedMonthPages() les pages mois réellement publiées.
+ *
  * Design aligné sur reliability-page.cjs (encre #0A1714, or #FFC72C, cards #10231E).
  */
 const fs = require('fs')
@@ -469,20 +474,63 @@ function appendToSitemap(sitemapPath, domain, entries) {
 /* ─────────────────────────────── Entrée unique ─────────────────────────────── */
 
 /**
+ * Mois éligibles d'un réseau — liste { ym, slug, label, current, days } SANS rien écrire.
+ *
+ * Source de vérité unique, partagée avec generateForNetwork (qui écrit les pages)
+ * et reliability-page.cjs (section « Archives mensuelles » qui les liste) : toute
+ * URL de sitemap doit avoir un lien entrant. Le mois courant en avait perdu le
+ * sien dès que le mois précédent devenait inéligible — ce qui arrive par
+ * construction en milieu de mois, history.json ne gardant qu'une fenêtre
+ * glissante (~30 jours) des observations, soit < MIN_DAYS_PAST_MONTH jours du
+ * mois précédent (rouge CI : /sargasses-decembre-2026/ orphelin, 2026-12-17).
+ *
+ * RÈGLE D'OR inchangée : un mois PASSÉ n'a sa page QUE s'il compte
+ * ≥ MIN_DAYS_PAST_MONTH jours de données réelles ; le mois COURANT, dès 1 jour.
+ */
+function publishedMonths({ lang, idFilterRx, history }) {
+  const rx = new RegExp(idFilterRx)
+  const byMonth = computeMonthlyStats(history, id => rx.test(id))
+  const currentYm = new Date().toISOString().slice(0, 7)
+  const months = [...byMonth.keys()].sort().filter(ym =>
+    ym === currentYm ? byMonth.get(ym).days >= 1 : (ym < currentYm && byMonth.get(ym).days >= MIN_DAYS_PAST_MONTH))
+  return months.map(ym => ({
+    ym,
+    slug: monthSlug(lang, ym),
+    label: monthLabel(lang, ym),
+    current: ym === currentYm,
+    days: byMonth.get(ym).days,
+  }))
+}
+
+/**
+ * Mois publiés d'un domaine, lus dans public/api/copernicus, sans build.
+ * region = null (ou mq/gp) → réseau MQ/GP (history racine, plages MQ, FR) ;
+ * sinon build mono-région (history/<région>, langue primaire de la région).
+ * Utilisé par reliability-page.cjs pour lister les bilans mensuels publiés —
+ * la liste des pages réellement écrites, jamais une intention.
+ */
+function publishedMonthPages(region) {
+  const isNewRegion = !!(region && region.id !== 'mq' && region.id !== 'gp')
+  const lang = isNewRegion ? (region.primaryLang === 'es' ? 'es' : 'en') : 'fr'
+  const idFilterRx = isNewRegion ? '' : '^(?!gp)'
+  const histPath = path.join(ROOT, 'public', 'api', 'copernicus', ...(isNewRegion ? [region.id] : []), 'history.json')
+  const hist = loadJSON(histPath, null)
+  const history = hist && Array.isArray(hist.history) ? hist.history : []
+  if (!history.length) return []
+  return publishedMonths({ lang, idFilterRx, history })
+}
+
+/**
  * Génère les pages d'un réseau (une langue, un domaine, un history filtré).
- * Retourne la liste { slug, ym, current } réellement écrite.
+ * Retourne la liste des pages réellement écrites.
  */
 function generateForNetwork({ lang, domain, siteName, regionLabel, distDir, history, live, idFilterRx, beachName, relSlug }) {
   const rx = new RegExp(idFilterRx)
   const byMonth = computeMonthlyStats(history, id => rx.test(id))
-  const currentYm = new Date().toISOString().slice(0, 7)
+  // Éligibilité : même règle que publishedMonthPages (source de vérité unique).
+  const pages = publishedMonths({ lang, idFilterRx, history })
+  if (!pages.length) return []
 
-  // Mois éligibles : passés ≥ MIN_DAYS_PAST_MONTH, courant dès 1 jour réel.
-  const months = [...byMonth.keys()].sort().filter(ym =>
-    ym === currentYm ? byMonth.get(ym).days >= 1 : (ym < currentYm && byMonth.get(ym).days >= MIN_DAYS_PAST_MONTH))
-  if (!months.length) return []
-
-  const pages = months.map(ym => ({ ym, slug: monthSlug(lang, ym), label: monthLabel(lang, ym), current: ym === currentYm }))
   const labelOf = { name: beachName, match: id => rx.test(id), rxSource: idFilterRx, regionLabel }
 
   for (const p of pages) {
@@ -558,4 +606,4 @@ function generateMonthPages(region, distDir) {
   console.log(`   → pages mois (${region.id}) : ${pages.map(p => '/' + p.slug + '/').join(', ') || 'aucune'}${inSitemap ? ' + sitemap' : ' (sitemap absent)'}`)
 }
 
-module.exports = { generateMonthPages }
+module.exports = { generateMonthPages, publishedMonthPages }
