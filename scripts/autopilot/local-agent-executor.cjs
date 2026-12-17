@@ -115,17 +115,20 @@ async function runOpenCodeAgent(worktreePath, prompt, cfg, log, excludeModels = 
       // Re-run model router with current exclude list to get a different model
       const { routeModel } = require('./local-model-router.cjs');
       const routeResult = await routeModel('coding', { exclude: currentExcludeModels });
-      
-      if (!routeResult.ok) {
-        if (liveMode) log(`[LIVE] No local model available after exclusions`);
-        else log(`No local model available after exclusions`);
-        return resolve({ ok: false, code: -1, err: 'No local model available', excludedModels: currentExcludeModels });
+
+      // Ollama n'est plus le fournisseur par defaut : si le routeur local ne
+      // trouve aucun modele (Ollama arrete ou sans modele), on bascule sur le
+      // modele OpenCode/SubQ (cloud) au lieu d'abandonner.
+      let runModel;
+      if (routeResult.ok) {
+        runModel = 'ollama/' + routeResult.model;
+      } else {
+        runModel = process.env.SARGA_AGENT_MODEL || 'opencode/subq-savant-1.4-free';
+        log(`No local model available: fallback ${runModel}`);
       }
+      log(`Agent attempt ${attempt}/${maxRetries} with model: ${runModel}`);
 
-      const selectedModel = routeResult.model;
-      log(`Agent attempt ${attempt}/${maxRetries} with model: ${selectedModel}`);
-
-      const child = spawn(process.execPath, [OPENCODE_AUTO, 'run', '--model', 'ollama/' + selectedModel, prompt], {
+      const child = spawn(process.execPath, [OPENCODE_AUTO, 'run', '--model', runModel, prompt], {
         cwd: worktreePath,
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
