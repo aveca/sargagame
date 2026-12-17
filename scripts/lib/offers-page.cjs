@@ -9,8 +9,8 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-// Prix par jour : arithm├®tique sur le prix affich├® (aucun prix invent├®, aucun
-// changement de montant). Aide ├á comparer 7 j / 30 j / saison d'un coup d'┼ôil.
+// Prix par jour : arithmétique sur le prix affiché (aucun prix inventé, aucun
+// changement de montant). Aide à comparer 7 j / 30 j / saison d'un coup d'œil.
 function perDayLabel(o, lang) {
   const m = String(o.price || '').match(/([0-9]+(?:[.,][0-9]+)?)/)
   if (!m || !o.days) return ''
@@ -19,8 +19,8 @@ function perDayLabel(o, lang) {
   const isUsd = String(o.price).indexOf('$') >= 0
   const day = amount / o.days
   const num = lang === 'en' ? day.toFixed(2) : day.toFixed(2).replace('.', ',')
-  const unit = isUsd ? `$${num}` : `${num} Ôé¼`
-  if (lang === 'es') return `es decir ${unit} al d├¡a`
+  const unit = isUsd ? `$${num}` : `${num} €`
+  if (lang === 'es') return `es decir ${unit} al día`
   if (lang === 'en') return `that is ${unit}/day`
   return `soit ${unit}/jour`
 }
@@ -35,7 +35,7 @@ function affiliateHtml(lang) {
   }
   const live = slots.filter((s) => s && typeof s.url === 'string' && /^https:\/\//.test(s.url) && s.label)
   if (!live.length) return ''
-  const title = lang === 'es' ? 'Actividades' : lang === 'en' ? 'Activities' : 'Activit├®s'
+  const title = lang === 'es' ? 'Actividades' : lang === 'en' ? 'Activities' : 'Activités'
   const items = live.map((s) => `<li><a href="${escapeHtml(s.url)}" rel="sponsored noopener">${escapeHtml(s.label)}</a></li>`).join('')
   return `<section class="oi-section"><h2>${title}</h2><ul>${items}</ul></section>`
 }
@@ -50,15 +50,15 @@ function buildOffersPage(region, iso) {
   const obs = formatObservationHtml(iso, lang)
   const support = (region.emails && region.emails.support) || `support@${domain}`
   const copy = lang === 'es' ? {
-    title: `Ofertas de sargazo ÔÇö ${name}`,
-    desc: `Qu├® es gratis y qu├® es de pago en ${name}. Pases de un solo pago y Pro para hoteles, con la hora de la observaci├│n satelital.`,
+    title: `Ofertas de sargazo — ${name}`,
+    desc: `Qué es gratis y qué es de pago en ${name}. Pases de un solo pago y Pro para hoteles, con la hora de la observación satelital.`,
     h1: `Ofertas para ${name}`,
     freeH: 'Gratis',
-    freeP: 'El mapa y el veredicto del d├¡a, cuando la observaci├│n satelital es v├ílida. Si la observaci├│n es antigua, el veredicto se suspende: no se inventa ning├║n estado.',
-    paidH: 'De pago ÔÇö viajeros',
-    paidP: 'Un pase es un pago ├║nico, sin renovaci├│n. Abre el pron├│stico de los d├¡as siguientes y las alertas en las playas cubiertas de esta regi├│n.',
+    freeP: 'El mapa y el veredicto del día, cuando la observación satelital es válida. Si la observación es antigua, el veredicto se suspende: no se inventa ningún estado.',
+    paidH: 'De pago — viajeros',
+    paidP: 'Un pase es un pago único, sin renovación. Abre el pronóstico de los días siguientes y las alertas en las playas cubiertas de esta región.',
     proH: 'Hoteles, alquileres, clubs de playa',
-    proP: `Despu├®s de la confirmaci├│n del pago, un correo env├¡a el enlace de acceso Pro, el c├│digo del widget para pegar en el sitio y la forma de cancelar. Soporte solo por correo.`,
+    proP: `Después de la confirmación del pago, un correo envía el enlace de acceso Pro, el código del widget para pegar en el sitio y la forma de cancelar. Soporte solo por correo.`,
     ctaMonth: 'Mensual',
     ctaYear: 'Anual',
     formH: 'Una pregunta antes de pagar (opcional)',
@@ -67,25 +67,25 @@ function buildOffersPage(region, iso) {
     beach: 'Playa (opcional)',
     send: 'Enviar la solicitud',
     legal: 'La solicitud solo se confirma si el servidor la registra. Sin llamada.',
-    same: 'Los tres pases abren exactamente las mismas funciones ÔÇö solo cambia la duraci├│n.',
-    ctaPremium: 'Ver los 3 pases y pagar en l├¡nea',
-    howH: 'C├│mo funciona, en la pr├íctica',
-    how1: 'Elige tu pase: 7 d├¡as, 30 d├¡as o la temporada (210 d├¡as).',
-    how2: 'Pagas una sola vez con tarjeta. Sin suscripci├│n, sin renovaci├│n autom├ítica.',
-    how3: 'Tu acceso se abre con el email introducido al pagar: mapa satelital, previsiones 7 d├¡as, alertas.',
-    termsL: 'T├®rminos',
+    same: 'Los tres pases abren exactamente las mismas funciones — solo cambia la duración.',
+    ctaPremium: 'Ver los 3 pases y pagar en línea',
+    howH: 'Cómo funciona, en la práctica',
+    how1: 'Elige tu pase: 7 días, 30 días o la temporada (210 días).',
+    how2: 'Pagas una sola vez con tarjeta. Sin suscripción, sin renovación automática.',
+    how3: 'Tu acceso se abre con el email introducido al pagar: mapa satelital, previsiones 7 días, alertas.',
+    termsL: 'Términos',
     refundL: 'Reembolso',
     privacyL: 'Privacidad',
     mapL: 'Mapa',
     passL: 'Pases',
     skipL: 'Ir al contenido',
   } : lang === 'en' ? {
-    title: `Sargassum offers ÔÇö ${name}`,
+    title: `Sargassum offers — ${name}`,
     desc: `What is free and what is paid in ${name}. One-time passes and Pro for hotels, with the satellite observation time.`,
     h1: `Offers for ${name}`,
     freeH: 'Free',
     freeP: 'The map and today\'s verdict, when the satellite observation is valid. If the observation is old, the verdict is paused: no status is invented.',
-    paidH: 'Paid ÔÇö travelers',
+    paidH: 'Paid — travelers',
     paidP: 'A pass is a one-time payment, with no renewal. It opens the forecast for the following days and alerts for the beaches covered in this region.',
     proH: 'Hotels, rentals, beach clubs',
     proP: `After the payment is confirmed, an email sends the Pro access link, the widget code to paste on the site, and how to cancel. Support is by email only.`,
@@ -97,7 +97,7 @@ function buildOffersPage(region, iso) {
     beach: 'Beach (optional)',
     send: 'Send the request',
     legal: 'The request is confirmed only after the server stores it. No call.',
-    same: 'All three passes unlock exactly the same features ÔÇö only the duration changes.',
+    same: 'All three passes unlock exactly the same features — only the duration changes.',
     ctaPremium: 'See all 3 passes and pay online',
     howH: 'How it works, in practice',
     how1: 'Pick your pass: 7 days, 30 days, or the season (210 days).',
@@ -110,50 +110,50 @@ function buildOffersPage(region, iso) {
     passL: 'Passes',
     skipL: 'Skip to content',
   } : {
-    title: `Offres sargasses ÔÇö ${name}`,
-    desc: `Ce qui est gratuit et ce qui est payant ├á ${name}. Pass ├á paiement unique et Pro pour les h├┤tels, avec l'heure de l'observation satellite.`,
+    title: `Offres sargasses — ${name}`,
+    desc: `Ce qui est gratuit et ce qui est payant à ${name}. Pass à paiement unique et Pro pour les hôtels, avec l'heure de l'observation satellite.`,
     h1: `Offres pour ${name}`,
     freeH: 'Gratuit',
-    freeP: 'La carte et le verdict du jour, quand l\'observation satellite est valide. Si l\'observation est ancienne, le verdict est suspendu : aucun ├®tat n\'est invent├®.',
-    paidH: 'Payant ÔÇö voyageurs',
-    paidP: 'Un pass est un paiement unique, sans reconduction. Il ouvre la pr├®vision des jours suivants et les alertes sur les plages couvertes de cette r├®gion.',
-    proH: 'H├┤tels, locations, clubs de plage',
-    proP: `Apr├¿s confirmation du paiement, un e-mail envoie le lien d'acc├¿s Pro, le code du widget ├á coller sur le site, et le moyen de r├®silier. Support uniquement par e-mail.`,
+    freeP: 'La carte et le verdict du jour, quand l\'observation satellite est valide. Si l\'observation est ancienne, le verdict est suspendu : aucun état n\'est inventé.',
+    paidH: 'Payant — voyageurs',
+    paidP: 'Un pass est un paiement unique, sans reconduction. Il ouvre la prévision des jours suivants et les alertes sur les plages couvertes de cette région.',
+    proH: 'Hôtels, locations, clubs de plage',
+    proP: `Après confirmation du paiement, un e-mail envoie le lien d'accès Pro, le code du widget à coller sur le site, et le moyen de résilier. Support uniquement par e-mail.`,
     ctaMonth: 'Mensuel',
     ctaYear: 'Annuel',
     formH: 'Une question avant de payer (facultatif)',
-    hotel: 'Nom de l\'h├┤tel ou de l\'activit├®',
+    hotel: 'Nom de l\'hôtel ou de l\'activité',
     email: 'Email',
     beach: 'Plage (facultatif)',
     send: 'Envoyer la demande',
-    legal: 'La demande n\'est confirm├®e que si le serveur l\'enregistre. Aucun appel.',
-    same: 'Les trois passes ouvrent exactement les m├¬mes fonctions ÔÇö seule la dur├®e change.',
+    legal: 'La demande n\'est confirmée que si le serveur l\'enregistre. Aucun appel.',
+    same: 'Les trois passes ouvrent exactement les mêmes fonctions — seule la durée change.',
     ctaPremium: 'Voir les 3 passes et payer en ligne',
-    howH: 'Comment ├ºa marche, concr├¿tement',
+    howH: 'Comment ça marche, concrètement',
     how1: 'Tu choisis ton pass : 7 jours, 30 jours ou la saison (210 jours).',
     how2: 'Tu paies une seule fois par carte. Aucun abonnement, aucun renouvellement automatique.',
-    how3: 'Ton acc├¿s s\'ouvre avec l\'email saisi au paiement : carte satellite, pr├®visions 7 jours, alertes.',
+    how3: 'Ton accès s\'ouvre avec l\'email saisi au paiement : carte satellite, prévisions 7 jours, alertes.',
     termsL: 'CGV',
     refundL: 'Remboursement',
-    privacyL: 'Confidentialit├®',
+    privacyL: 'Confidentialité',
     mapL: 'Carte',
     passL: 'Pass',
     skipL: 'Aller au contenu',
   }
-  // Pied de page localis├® : libell├®s dans la langue de la page, lien CGV vers
-  // la page l├®gale r├®ellement livr├®e pour cette langue (table unique
+  // Pied de page localisé : libellés dans la langue de la page, lien CGV vers
+  // la page légale réellement livrée pour cette langue (table unique
   // legal-links-table.cjs) ; repli /cgv.html pour MQ/GP (page FR historique).
   const legalPages = buildLegalLinks(region)?.pages?.[lang] || {}
   const termsHref = lang === 'fr' ? '/cgv.html' : (legalPages.terms || '/cgv.html')
   // La page vend des passes ET collecte un email (formulaire Pro) : le pied de
-  // page doit donner acc├¿s aux pages l├®gales R├ëELLEMENT livr├®es, pas seulement
-  // aux CGV. Liens conditionn├®s ├á leur existence (table legal-links-table.cjs)
+  // page doit donner accès aux pages légales RÉELLEMENT livrées, pas seulement
+  // aux CGV. Liens conditionnés à leur existence (table legal-links-table.cjs)
   // pour ne jamais pointer un 404 sur un domaine sans page.
   const legalLink = (href, label) => href ? `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>` : ''
   const choose = lang === 'es' ? 'Elegir este pase' : lang === 'en' ? 'Choose this pass' : 'Choisir ce pass'
-  const reassure = lang === 'es' ? 'Pago ├║nico ┬À sin suscripci├│n ┬À nada que cancelar.' : lang === 'en' ? 'One-time payment ┬À no subscription ┬À nothing to cancel.' : 'Paiement unique ┬À sans abonnement ┬À rien ├á annuler.'
+  const reassure = lang === 'es' ? 'Pago único · sin suscripción · nada que cancelar.' : lang === 'en' ? 'One-time payment · no subscription · nothing to cancel.' : 'Paiement unique · sans abonnement · rien à annuler.'
   const cards = passes.map((o) => {
-    const days = lang === 'es' ? `${o.days} d├¡as` : lang === 'en' ? `${o.days} days` : `${o.days} jours`
+    const days = lang === 'es' ? `${o.days} días` : lang === 'en' ? `${o.days} days` : `${o.days} jours`
     const href = `/api/mollie-pay?plan=${o.pass}&cur=${cur}`
     const perDay = perDayLabel(o, lang)
     return `<article><h3>${escapeHtml(o.price)}</h3><p>${days}</p>${perDay ? `<p class="perday">${escapeHtml(perDay)}</p>` : ''}<a class="oi-btn oi-btn--gold oi-btn--block" href="${escapeHtml(href)}">${escapeHtml(choose)}</a></article>`
@@ -216,7 +216,7 @@ ${JSON.stringify({
 <link rel="stylesheet" href="${oiStylesheetHref()}">
 <style>
 ${COMMERCIAL_CSS}
-/* ÔöÇÔöÇ /offres/ : composition de la page (tokens --oi-*, aucun prix ici) ÔöÇÔöÇ */
+/* ── /offres/ : composition de la page (tokens --oi-*, aucun prix ici) ── */
 .oi-alert{margin:var(--oi-s-4) 0}
 .obs{margin:0;font-weight:700;font-size:14px;color:var(--oi-ink)}
 .grid{display:grid;gap:var(--oi-s-3);margin:var(--oi-s-4) 0}
@@ -263,10 +263,10 @@ ${COMMERCIAL_CSS}
 <section class="oi-section">
   <h2>${escapeHtml(copy.paidH)}</h2>
   <p>${escapeHtml(copy.paidP)}</p>
-  <!-- anchor cible des liens de r├®cup├®ration de panier : la grille des passes B2C -->
+  <!-- anchor cible des liens de récupération de panier : la grille des passes B2C -->
   <div class="grid" id="pass">${cards}</div>
-  <!-- Entr├®e /premium/ : page d'achat des passes (s├®lection + email + Mollie),
-       instrument├®e (sg_pass_offer_view ÔåÆ sg_pass_cta ÔåÆ sg_checkout_started).
+  <!-- Entrée /premium/ : page d'achat des passes (sélection + email + Mollie),
+       instrumentée (sg_pass_offer_view → sg_pass_cta → sg_checkout_started).
        Sans ce lien, /premium/ n'avait AUCUN lien entrant (link-graph in=0). -->
   <p class="oi-cta"><a class="oi-btn oi-btn--primary oi-btn--block" href="/premium/">${escapeHtml(copy.ctaPremium)}</a></p>
   <p class="note">${escapeHtml(copy.same)}</p>
@@ -283,8 +283,8 @@ ${COMMERCIAL_CSS}
 <section id="pro">
   <h2>${escapeHtml(copy.proH)}</h2>
   <p>${escapeHtml(copy.proP)}</p>
-  <p><a class="oi-btn oi-btn--ghost oi-btn--block" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_monthly_usd' : 'pro_monthly'}">${escapeHtml(copy.ctaMonth)} ┬À ${escapeHtml(pro.month)}${lang === 'en' ? '/month' : lang === 'es' ? '/mes' : '/mois'}</a></p>
-  <p><a class="oi-btn oi-btn--ghost oi-btn--block" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_annual_usd' : 'pro_annual'}">${escapeHtml(copy.ctaYear)} ┬À ${escapeHtml(pro.year)}${lang === 'en' ? '/year' : lang === 'es' ? '/a├▒o' : '/an'}</a></p>
+  <p><a class="oi-btn oi-btn--ghost oi-btn--block" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_monthly_usd' : 'pro_monthly'}">${escapeHtml(copy.ctaMonth)} · ${escapeHtml(pro.month)}${lang === 'en' ? '/month' : lang === 'es' ? '/mes' : '/mois'}</a></p>
+  <p><a class="oi-btn oi-btn--ghost oi-btn--block" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_annual_usd' : 'pro_annual'}">${escapeHtml(copy.ctaYear)} · ${escapeHtml(pro.year)}${lang === 'en' ? '/year' : lang === 'es' ? '/año' : '/an'}</a></p>
   <h3>${escapeHtml(copy.formH)}</h3>
   <form class="lead-form" data-sg-lead data-region="${escapeHtml(region.id || 'mq')}" data-lang="${lang}">
     <label>${escapeHtml(copy.hotel)}<input class="oi-input" name="organization" required maxlength="120"></label>
