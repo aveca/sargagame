@@ -1,1 +1,1 @@
-{"source":"erddap-live","erddapTimestamp":"2026-12-16T12:00:00Z","dataAgeMinutes":1451,"stale":false,"updatedAt":"2026-12-17T12:10:33.288Z","wind":{"barbados":{"speed":15,"dir":75,"hourly":null,"cloud_cover":40,"temperature":28,"precipitation":0,"uv_index":7}},"bankCount":0,"banks":[]}
+{"source":"erddap-live","erddapTimestamp":"2026-12-16T12:00:00Z","dataAgeMinutes":1762,"stale":false,"updatedAt":"2026-12-17T17:22:28.569Z","wind":{"barbados":{"speed":15,"dir":75,"hourly":null,"cloud_cover":40,"temperature":28,"precipitation":0,"uv_index":7}},"bankCount":0,"banks":[]}
