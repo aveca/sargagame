@@ -18,6 +18,7 @@
  */
 const fs = require('fs')
 const { icon: brandIcon } = require('./brand-icons.cjs')
+const { publishedMonthPages } = require('./month-pages.cjs')
 const { resolvePublicAccuracy } = require('./regional-track-record.cjs')
 const { HALF_LIFE_DAYS } = require('./confidence.cjs') // demi-vie des bancs flottants (5,0 j), pas des échouages
 const { trimAtWord: serpTrim } = require('./serp-title.cjs')
@@ -106,6 +107,9 @@ const I18N = {
     missIntro: (good, total) => `${good} plages sur ${total} dépassent 90 % de réussite. Les plus difficiles à prévoir — publiées quand même :`,
     missWhy: "Les plages exposées dont l'état oscille autour d'un seuil (propre / modéré) restent les plus dures à prévoir.",
     l3: 'Fraîcheur', h2f: 'La donnée que vous regardez',
+    l4: 'Archives', h2a: 'Bilans mensuels mesurés',
+    aIntro: 'Chaque mois publié est un bilan calculé depuis les observations satellite du mois — jamais une estimation.',
+    monthCur: 'en cours',
     fUpd: 'Dernière mesure satellite',
     agoLt1: "il y a moins d'1 h", agoTpl: 'il y a {h} h',
     fPoints: n => `${n} points de mesure suivis · horodatage de l'observation satellite affiché ci-dessus.`,
@@ -148,6 +152,9 @@ const I18N = {
     missIntro: (good, total) => `${good} of ${total} beaches score above 90%. The hardest ones to predict — published anyway:`,
     missWhy: 'Exposed beaches whose state hovers around a threshold (clean / moderate) remain the hardest to predict.',
     l3: 'Freshness', h2f: 'The data you are looking at',
+    l4: 'Archive', h2a: 'Measured monthly reviews',
+    aIntro: 'Every published month is a review computed from that month’s satellite observations — never an estimate.',
+    monthCur: 'in progress',
     fUpd: 'Latest satellite measurement',
     agoLt1: 'less than 1 h ago', agoTpl: '{h} h ago',
     fPoints: n => `${n} monitored sampling points · the satellite observation timestamp is shown above.`,
@@ -190,6 +197,9 @@ const I18N = {
     missIntro: (good, total) => `${good} de ${total} playas superan el 90% de acierto. Las más difíciles de predecir — publicadas igualmente:`,
     missWhy: 'Las playas expuestas cuyo estado oscila alrededor de un umbral (limpia / moderada) siguen siendo las más difíciles de predecir.',
     l3: 'Frescura', h2f: 'El dato que estás viendo',
+    l4: 'Archivo', h2a: 'Resúmenes mensuales medidos',
+    aIntro: 'Cada mes publicado es un resumen calculado desde las observaciones satelitales de ese mes — nunca una estimación.',
+    monthCur: 'en curso',
     fUpd: 'Última medición satelital',
     agoLt1: 'hace menos de 1 h', agoTpl: 'hace {h} h',
     fPoints: n => `${n} puntos de medición monitoreados · la hora de la observación satelital se muestra arriba.`,
@@ -363,7 +373,29 @@ function freshnessSection(lang, data, slug) {
   </section>`
 }
 
-function renderPage({ lang, domain, siteName, slug, title, desc, data, bt, regionName, alternates, islandCode }) {
+/**
+ * Section « Archives mensuelles » — liste des pages mois RÉELLEMENT publiées
+ * (publishedMonthPages lit history.json, aucune page inventée). C'est le lien
+ * entrant qui rend toute page mois non orpheline : les pages mois se maillent
+ * entre elles, or le mois précédent peut ne pas être éligible (< 15 jours réels
+ * dans la fenêtre glissante de history.json), ce qui laissait le mois courant
+ * annoncé au sitemap sans aucun lien entrant.
+ */
+function monthlyArchiveSection(lang, months) {
+  if (!Array.isArray(months) || !months.length) return ''
+  const t = I18N[lang]
+  const links = months
+    .map(m => `<a href="/${esc(m.slug)}/">${esc(m.label)}${m.current ? ` <span class="arch-cur">(${esc(t.monthCur)})</span>` : ''}</a>`)
+    .join(' · ')
+  return `<section>
+    <div class="lbl">${esc(t.l4)}</div>
+    <h2>${esc(t.h2a)}</h2>
+    <p>${esc(t.aIntro)}</p>
+    <div class="arch">${links}</div>
+  </section>`
+}
+
+function renderPage({ lang, domain, siteName, slug, title, desc, data, bt, regionName, alternates, islandCode, months }) {
   const t = I18N[lang]
   const canonical = `https://${domain}/${slug}/`
   // hreflang : régions bilingues — chaque variante de langue (/reliability/ EN,
@@ -620,6 +652,11 @@ if (capForm) {
   .miss ul{list-style:none;display:flex;flex-direction:column;gap:5px;margin:8px 0}
   .miss li{font-size:13.5px;color:var(--mut)}
   .miss li strong{color:var(--ink);font-weight:700}
+  /* Archives mensuelles : liens vers les bilans mois réellement publiés. */
+  .arch{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:16px;font-size:14px}
+  .arch a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:1.5px solid var(--gold-d);padding-bottom:1px}
+  .arch a:hover{color:var(--gold-d)}
+  .arch-cur{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
   .fresh{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
   .fresh b{color:var(--ink);font-size:14.5px;display:block;margin-bottom:2px}
   .fresh span{color:var(--mut);font-size:13.5px}
@@ -804,6 +841,8 @@ if (capForm) {
 
   ${freshnessSection(lang, data, slug)}
 
+  ${monthlyArchiveSection(lang, months)}
+
   <div class="v2 capture-card">
     <div class="capture-title">${esc(t.capTitle)}</div>
     <div class="capture-desc">${esc(t.capDesc)}</div>
@@ -888,21 +927,24 @@ function generateReliabilityPages(region, distDir) {
 
   if (!isNewRegion) {
     const data = loadJSON(path.join(ROOT, 'public', 'api', 'copernicus', 'sargassum.json'), null)
+    // Pages mois réellement publiées (source de vérité partagée avec month-pages.cjs) :
+    // leur lien entrant, indispensable dès que le mois précédent n'est plus éligible.
+    const months = publishedMonthPages(null)
     // MQ — canonical Martinique : métrique uniquement si le registre couvre MQ seul.
     const mqBt = readBacktest('mq')
     const mqMeta = buildMeta('fr', mqBt, 'Martinique')
     writePage(distDir, 'fiabilite', renderPage({
       lang: 'fr', domain: 'sargasses-martinique.com', siteName: 'Sargasses Martinique',
-      slug: 'fiabilite', title: serpTrim(mqMeta.title), desc: mqMeta.desc, data, bt: mqBt, islandCode: 'MQ'
+      slug: 'fiabilite', title: serpTrim(mqMeta.title), desc: mqMeta.desc, data, bt: mqBt, islandCode: 'MQ', months
     }))
     // GP — miroir dist/_gp/ : métrique uniquement si le registre couvre GP seul.
     const gpBt = readBacktest('gp')
     const gpMeta = buildMeta('fr', gpBt, 'Guadeloupe')
     writePage(path.join(distDir, '_gp'), 'fiabilite', renderPage({
       lang: 'fr', domain: 'sargasses-guadeloupe.com', siteName: 'Sargasses Guadeloupe',
-      slug: 'fiabilite', title: serpTrim(gpMeta.title), desc: gpMeta.desc, data, bt: gpBt, islandCode: 'GP'
+      slug: 'fiabilite', title: serpTrim(gpMeta.title), desc: gpMeta.desc, data, bt: gpBt, islandCode: 'GP', months
     }))
-    console.log(`   → /fiabilite/ générée (MQ + miroir GP) · précision régionale ${mqBt || gpBt ? 'disponible selon le registre' : 'masquée (registre absent, périmé ou multi-régions)'}`)
+    console.log(`   → /fiabilite/ générée (MQ + miroir GP) · ${months.length} bilan(s) mensuel(s) listé(s) · précision régionale ${mqBt || gpBt ? 'disponible selon le registre' : 'masquée (registre absent, périmé ou multi-régions)'}`)
     return
   }
 
@@ -920,6 +962,10 @@ function generateReliabilityPages(region, distDir) {
   const data = loadJSON(path.join(ROOT, 'public', 'api', 'copernicus', region.id, 'sargassum.json'), null)
   const bt = readBacktest(region.id)
   const alternates = langs.map(l => ({ lang: l, href: `https://${region.domain}/${SLUG[l]}/`, xDefault: l === primary }))
+  // Pages mois réellement publiées (source de vérité partagée avec month-pages.cjs) :
+  // leur lien entrant, indispensable dès que le mois précédent n'est plus éligible.
+  // Les slugs sont ceux de la langue primaire — les seules pages mois écrites.
+  const months = publishedMonthPages(region)
   const done = []
   for (const l of langs) {
     const slug = SLUG[l]
@@ -928,7 +974,7 @@ function generateReliabilityPages(region, distDir) {
     const title = serpTrim(meta.title)
     writePage(distDir, slug, renderPage({
       lang: l, domain: region.domain, siteName, slug, title, desc: meta.desc,
-      data, bt, regionName: region.name, alternates, islandCode: region.id.toUpperCase()
+      data, bt, regionName: region.name, alternates, islandCode: region.id.toUpperCase(), months
     }))
     const inSitemap = appendToRegionSitemap(distDir, region.domain, slug)
     done.push(`/${slug}/${inSitemap ? '' : ' (sitemap absent)'}`)
@@ -953,7 +999,7 @@ function generateReliabilityPages(region, distDir) {
 `
   writePage(distDir, 'fiabilite', legacyHtml)
   done.push(`/fiabilite/ (redirect → ${legacyTarget})`)
-  console.log(`   → ${done.join(' + ')} générée(s) (${region.id}) · précision régionale ${bt ? 'disponible selon le registre' : 'masquée (registre absent, périmètre invalide ou périmé)'}`)
+  console.log(`   → ${done.join(' + ')} générée(s) (${region.id}) · ${months.length} bilan(s) mensuel(s) listé(s) · précision régionale ${bt ? 'disponible selon le registre' : 'masquée (registre absent, périmètre invalide ou périmé)'}`)
 }
 
 module.exports = { generateReliabilityPages, readBacktest }
