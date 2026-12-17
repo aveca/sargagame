@@ -57,6 +57,12 @@ const FUNNEL_KEYS = [
   // Ces clés + les 2 taux ci-dessous ferment le trou. Mesure pure.
   'pay_wallet_start', 'pay_email_captured', 'pay_onsite_open', 'pay_onsite_back',
   'pay_onsite_3ds', 'pay_onsite_error', 'pay_onsite_fail',
+  // 2026-12-17 — RETOUR DE PAIEMENT. Les clients qui reviennent d'un paiement
+  // annulé / expiré / échoué / non confirmé voyaient un paywall MUET : aucune
+  // trace de cette étape n'existait. `payment_retry_view` compte les bannières
+  // de relance affichées (statut + pass) = la mesure du correctif de retour.
+  // Miroir exact de SG_FUNNEL_EVENTS (contrat : les deux moitiés synchronisées).
+  'payment_retry_view',
 ]
 
 async function fetchAll(cutoffIso) {

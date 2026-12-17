@@ -166,7 +166,9 @@ const aggregatorKeys = new Set(
   (keysBlock.match(/'([a-z0-9_]+)'/g) || []).map((s) => s.slice(1, -1))
 );
 for (const step of ['pay_wallet_start', 'pay_email_captured', 'pay_onsite_open',
-  'pay_onsite_back', 'pay_onsite_3ds', 'pay_onsite_error', 'pay_onsite_fail']) {
+  'pay_onsite_back', 'pay_onsite_3ds', 'pay_onsite_error', 'pay_onsite_fail',
+  // 2026-12-17 — retour de paiement : même obligation de synchronisation.
+  'payment_retry_view']) {
   assert.ok(allowlisted.has('sg_' + step),
     `\`sg_${step}\` est emis par PremiumModal mais absent de SG_FUNNEL_EVENTS ` +
     `(moitie front du correctif manquante)`);
