@@ -1881,7 +1881,48 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
    </>)
  }
 
-function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach}){
+function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach,retryCtx}){
+  // ── Bannière de relance après paiement NON abouti (2026-12-17) ────────────
+  // CONTRAT RÉPARÉ. Avant ce correctif, trois défauts se combinaient et le
+  // client qui revenait d'un paiement annulé / expiré / échoué / non confirmé
+  // voyait un paywall MUET : (1) le message d'échec était collé sans clé à la
+  // fin de l'URL dans Sargasses_PROD (`&status=canceledPaiement annulé`), donc
+  // indécodable ; (2) il était produit par `_t()` avec une signature inversée →
+  // texte EN dans une UI FR ; (3) personne ne lisait `sg_payment_retry` malgré
+  // le commentaire qui l'affirmait.
+  // Ici : Sargasses_PROD transmet le contexte (prop `retryCtx`) et pose le
+  // marqueur durable `sg_payment_retry` dans sessionStorage. On le relit en
+  // repli (ouverture directe après un retour d'échec). Le statut porte un CODE ;
+  // le libellé est localisé avec la langue RÉELLE du paywall.
+  // HONNÊTETÉ : dans les 4 cas, aucun débit n'a abouti — aucune promesse
+  // inventée, aucune garantie commerciale ajoutée. Rollback : ?payretry=0.
+  const retryCtxResolved=(retryCtx&&retryCtx.status)?retryCtx:(()=>{try{
+    const c=JSON.parse(sessionStorage.getItem("sg_payment_retry")||"null")
+    if(c&&c.status)return c
+  }catch(_){}return null})()
+  const RETRY_OFF=(()=>{try{return /[?&]payretry=0/.test(SG_QS())}catch(_){return true}})()
+  const retryStatus=retryCtxResolved?(retryCtxResolved.status||"unconfirmed"):""
+  const retryEmail=(retryCtxResolved&&retryCtxResolved.email)||""
+  const showRetryBanner=!!retryCtxResolved&&!RETRY_OFF&&!PAY_CAPTURE_ONLY
+  const retryTrackedRef=useRef(false)
+  useEffect(()=>{
+    if(!showRetryBanner||retryTrackedRef.current)return
+    retryTrackedRef.current=true
+    // L'email connu est réinjecté pour que le champ du paywall soit pré-rempli
+    // (reçu d'accès + relance panier abandonné) — l'utilisateur ne le retape pas.
+    if(retryEmail)try{localStorage.setItem("sg_email",retryEmail)}catch(_){}
+    try{track("sg_payment_retry_view",{status:retryStatus,plan:retryCtxResolved?.plan||"",source:source||"unknown"})}catch(_){}
+  },[showRetryBanner,retryStatus,retryEmail])
+  const retryCopy=(()=>{
+    if(retryStatus==="canceled")return{title:_t(lang,"Paiement annulé","Payment canceled","Pago cancelado"),
+      body:_t(lang,"Tu as quitté la page de paiement — rien n'a été débité.","You left the payment page — nothing was charged.","Saliste de la página de pago — no se cobró nada.")}
+    if(retryStatus==="expired")return{title:_t(lang,"Paiement expiré","Payment expired","Pago expirado"),
+      body:_t(lang,"Le lien de paiement a expiré — rien n'a été débité.","The payment link expired — nothing was charged.","El enlace de pago expiró — no se cobró nada.")}
+    if(retryStatus==="failed")return{title:_t(lang,"Paiement échoué","Payment failed","Pago fallido"),
+      body:_t(lang,"Le paiement n'a pas abouti — rien n'a été débité. Réessaie, ou écris-nous si ça persiste.","The payment did not go through — nothing was charged. Try again, or contact us if it persists.","El pago no se concretó — no se cobró nada. Reintenta, o escríbenos si persiste.")}
+    return{title:_t(lang,"Paiement non confirmé","Payment not confirmed","Pago no confirmado"),
+      body:_t(lang,"Ta banque n'a pas encore répondu — rien n'a été débité. Réessaie : ton accès s'ouvrira dès la validation.","Your bank hasn't answered yet — nothing was charged. Try again: your access opens on confirmation.","Tu banco aún no respondió — no se cobró nada. Reintenta: tu acceso se abre al confirmarse.")}
+  })()
   const v2Enabled=(()=>{try{return !/[?&]sguxv2=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
   const LL=T[lang]||T.fr
   // Capture B2B (hôtels/collectivités) — porte discrète vers le drip B2B existant.
@@ -2982,6 +3023,26 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             color:(pwComic&&!passOnly)?"#0d0b14":"rgba(255,255,255,.7)",fontSize:18,cursor:"pointer",lineHeight:1,fontWeight:(pwComic&&!passOnly)?800:400,
             boxShadow:(pwComic&&!passOnly)?"2px 2px 0 #0d0b14":"none",forcedColorAdjust:"none",
             zIndex:6,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
+        {/* BANNIÈRE DE RELANCE (retour paiement non abouti) — contrat réparé
+            2026-12-17. Visible UNIQUEMENT si un échec réel précède l'ouverture
+            (retryCtx), jamais en mode capture (sans caisse), désactivable
+            ?payretry=0. Ton carte autonome : lisible sur le panneau sombre
+            (constellation, par défaut) COMME sur le golden-hour (skin BD). */}
+        {showRetryBanner&&<div className="pww-retry" role="status" aria-live="polite" style={{
+          margin:"-2px 0 14px",padding:"12px 14px",borderRadius:14,textAlign:"left",
+          background:"rgba(8,24,20,.94)",border:"1px solid rgba(255,210,90,.45)",
+          color:"#eaf2ee"}}>
+          <div style={{display:"flex",alignItems:"center",gap:7,fontFamily:"'Bricolage Grotesque',system-ui,sans-serif",fontSize:13.5,fontWeight:800,letterSpacing:".2px",color:"#ffd23f"}}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffd23f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+            {retryCopy.title}
+          </div>
+          <div style={{marginTop:5,fontSize:12,lineHeight:1.45,color:"rgba(234,242,238,.88)",fontFamily:"inherit",fontWeight:600}}>
+            {retryCopy.body}
+          </div>
+          <div style={{marginTop:6,fontSize:11.5,lineHeight:1.4,color:"rgba(255,210,90,.92)",fontFamily:"inherit",fontWeight:700}}>
+            {_t(lang,"Ton accès premium s'active dès la validation du paiement.","Your premium access activates as soon as the payment is confirmed.","Tu acceso premium se activa en cuanto se confirma el pago.")}
+          </div>
+        </div>}
         {/* ── PASS-ONLY : seul storefront affiché (sombre, design A). onBuy → Mollie on-site :
             wallet (Apple/Google Pay) = paiement direct ; carte = écran de paiement (email+carte). ── */}
         {showPassStorefront&&<PassStorefront lang={lang} currency={PAY_CUR} source={source||"unknown"} setPayStep={setPayStep} passCtxRef={passCtxRef} highlightedKey={_passFromUrl} sargData={sargData} onAlready={verifyExistingSub}/>}
@@ -3784,10 +3845,10 @@ function PremiumRenderError({lang,source,retries,maxRetries,onRetry}){
     </div>
   )
 }
-function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
+function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach,retryCtx}){
   return(
     <PremiumRenderGuard lang={lang} source={source} maxRetries={1}>
-      <PremiumModalBody onClose={onClose} lang={lang} source={source} onActivated={onActivated} sargData={sargData} island={island} beach={beach}/>
+      <PremiumModalBody onClose={onClose} lang={lang} source={source} onActivated={onActivated} sargData={sargData} island={island} beach={beach} retryCtx={retryCtx}/>
     </PremiumRenderGuard>
   )
 }

@@ -230,9 +230,13 @@ test("(c) retour Mollie NON vérifié : aucun droit accordé + redirection payme
   // 3 tentatives de vérification (2 s d'espace) puis redirection d'échec vers
   // /?payment_failed=1. L'URL est nettoyée aussitôt par l'effet retry : on attend
   // le marqueur durable (sessionStorage sg_payment_retry), pas l'URL transitoire.
-  await expect
-    .poll(() => page.evaluate(() => sessionStorage.getItem("sg_payment_retry")), { timeout: 30000 })
-    .not.toBeNull()
+  // NB : l'app NAVIGUE pendant cette attente (?mollie_return=1 → /?payment_failed=1
+  // → URL nettoyée). Un `page.evaluate` qui tombe pendant la navigation lève
+  // « Execution context was destroyed » — l'évaluation est donc protégée (retour
+  // null) pour que le poll survive aux navigations au lieu d'échouer au hasard.
+  const readRetryMarker = () =>
+    page.evaluate(() => sessionStorage.getItem("sg_payment_retry")).catch(() => null)
+  await expect.poll(readRetryMarker, { timeout: 30000 }).not.toBeNull()
   expect(statusCalls, "le retour doit avoir interrogé payment_status").toBeGreaterThan(0)
 
   const st = await page.evaluate(() => ({
@@ -244,6 +248,121 @@ test("(c) retour Mollie NON vérifié : aucun droit accordé + redirection payme
   expect(st.passEnd, "un retour non payé ne pose jamais sg_premium_pass_end").toBeNull()
   expect(st.welcome, "un retour non payé ne pose jamais sg_premium_welcome").toBeNull()
   await assertNoSplash(page)
+
+  // ── 2026-12-17 — CONTRAT DE RELANCE (retour de paiement échoué) ──────────
+  // Avant le correctif, le client qui revenait d'un paiement non abouti voyait
+  // un paywall MUET : le message d'échec était collé SANS CLÉ à la fin de l'URL
+  // (`&status=canceledPaiement annulé`, espaces non encodés) et produit par un
+  // `_t()` à signature inversée → rien ne s'affichait, et en anglais qui plus est.
+  // Le paywall doit EXPLIQUER l'échec et pré-remplir l'email déjà saisi.
+  const retry = await page.evaluate(() => {
+    try { return JSON.parse(sessionStorage.getItem("sg_payment_retry") || "null") } catch (_) { return null }
+  })
+  expect(retry, "le contexte de relance doit être durable (sessionStorage)").not.toBeNull()
+  expect(retry.status, "le code de statut doit être conservé pour la bannière").toBe("unconfirmed")
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("sg_email")), { timeout: 15000 })
+    .toBe("test-unpaid@example.com")
+  await expect
+    .poll(
+      () =>
+        page
+          .getByText(/Paiement non confirmé|Payment not confirmed|Pago no confirmado/)
+          .first()
+          .isVisible()
+          .catch(() => false),
+      { timeout: 30000 }
+    )
+    .toBe(true)
+  // Le message doit rester HONNÊTE : aucun débit abouti (aucune promesse inventée).
+  await expect(
+    page.getByText(/rien n'a été débité|nothing was charged|no se cobró nada/).first()
+  ).toBeVisible()
+})
+
+// ── 2026-12-17 — Retour d'un paiement ANNULE (statut terminal Mollie) ──────────
+// Le cas le plus fréquent de l'abandon : le client ferme la page Mollie. Il
+// revient avec un statut terminal `canceled` → bannière localisée + aucun droit.
+test("(e) retour Mollie annulé (terminal) : bannière honnête, aucun droit accordé", async ({ page }) => {
+  const paymentId = "test-mollie-canceled-" + Date.now().toString(36)
+
+  await page.addInitScript(({ pid }: { pid: string }) => {
+    try {
+      if (window.location.search.includes("mollie_return=1")) {
+        const ctx = { paymentId: pid, email: "test-canceled@example.com", pass: "p30", days: 30, plan: "p30" }
+        sessionStorage.setItem("sg_mollie_pending", JSON.stringify(ctx))
+        localStorage.setItem("sg_mollie_pending", JSON.stringify(ctx))
+      }
+    } catch (_) {}
+  }, { pid: paymentId })
+
+  await page.route("**/api/mollie.php", async (route) => {
+    const body = route.request().postData() || ""
+    if (body.includes("payment_status")) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ paid: false, status: "canceled", terminal: true }),
+      })
+    } else {
+      await route.continue()
+    }
+  })
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(BASE_URL + "/?mollie_return=1", { waitUntil: "load", timeout: 60000 })
+
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("sg_payment_retry")), { timeout: 30000 })
+    .not.toBeNull()
+
+  const retry = await page.evaluate(() => {
+    try { return JSON.parse(sessionStorage.getItem("sg_payment_retry") || "null") } catch (_) { return null }
+  })
+  expect(retry.status, "le statut terminal doit traverser l'URL nettoyée").toBe("canceled")
+
+  await expect
+    .poll(
+      () =>
+        page.getByText(/Paiement annulé|Payment canceled|Pago cancelado/).first()
+          .isVisible().catch(() => false),
+      { timeout: 30000 }
+    )
+    .toBe(true)
+  await expect(
+    page.getByText(/rien n'a été débité|nothing was charged|no se cobró nada/).first()
+  ).toBeVisible()
+
+  const st = await page.evaluate(() => ({
+    premium: localStorage.getItem("sg_premium"),
+    passEnd: localStorage.getItem("sg_premium_pass_end"),
+    welcome: localStorage.getItem("sg_premium_welcome"),
+  }))
+  expect(st.premium, "un paiement annulé n'accorde jamais le premium").toBeNull()
+  expect(st.passEnd, "un paiement annulé n'accorde jamais de pass").toBeNull()
+  expect(st.welcome, "un paiement annulé n'affiche jamais « Paiement validé »").toBeNull()
+})
+
+// ── 2026-12-17 — ROLLBACK de la bannière de relance (?payretry=0) ──────────────
+// La bannière est additive et réversible : `?payretry=0` doit la faire
+// disparaître SANS fermer le parcours commercial (le paywall s'ouvre toujours).
+test("(f) ?payretry=0 : parcours commercial intact, bannière de relance absente", async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem(
+        "sg_payment_retry",
+        JSON.stringify({ email: "test-rollback@example.com", plan: "p30", status: "canceled", ts: Date.now() })
+      )
+    } catch (_) {}
+  })
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(BASE_URL + "/?payment_failed=1&payretry=0", { waitUntil: "load", timeout: 60000 })
+  await page.waitForTimeout(5000)
+
+  await expect(page.getByText(/Paiement annulé|Payment canceled|Pago cancelado/)).toHaveCount(0)
+  // Le paywall reste ouvert : seules les nouvelles surfaces sont désactivables.
+  await expect(page.locator('[role="dialog"]')).toHaveCount(1)
 })
 
 test("(d) paramètres d'URL falsifiés : aucun droit accordé", async ({ page }) => {

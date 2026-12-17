@@ -212,6 +212,13 @@ const NAMES = new Set([
   'sg_prelude_back', 'sg_prelude_opened', 'sg_premium_already_click', 'sg_premium_already_failed',
   'sg_premium_already_success', 'sg_premium_feature_click', 'sg_premium_modal_close',
   'sg_premium_modal_cta', 'sg_price_mismatch', 'sg_referral_convert', 'sg_reliability_open',
+  // 2026-12-17 — CONTRAT DE RELANCE RÉPARÉ. Ajout VOULU et mesuré (pas une
+  // fabrication) : le client qui revient d'un paiement annulé/expiré/échoué
+  // voyait un paywall MUET et cette étape du parcours n'était comptée nulle
+  // part. `sg_payment_retry_view` compte les bannières de relance affichées.
+  // Synchronisé sur les 3 moitiés du verrou : SG_FUNNEL_EVENTS (Sargasses_PROD),
+  // FUNNEL_KEYS (scripts/automation/funnel-from-supabase.cjs) et cette allowlist.
+  'sg_payment_retry_view',
 ])
 const emitted = [...code.matchAll(/track\("([a-zA-Z_0-9]+)"/g)].map(m => m[1])
 for (const name of new Set(emitted)) {

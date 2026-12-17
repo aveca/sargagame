@@ -2164,7 +2164,14 @@ const SG_FUNNEL_EVENTS=new Set(["sg_session_start","sg_forecast_lock_click","sg_
   "sg_pay_onsite_back",      // sortie de l'écran de paiement sans payer (abandon)
   "sg_pay_onsite_3ds",       // étape 3DS atteinte
   "sg_pay_onsite_error",     // erreur technique (doublure détaillée de sg_payment_failed)
-  "sg_pay_onsite_fail"])     // échec de confirmation
+  "sg_pay_onsite_fail",      // échec de confirmation
+  // 2026-12-17 — TROU DE MESURE DU RETOUR DE PAIEMENT. Les 14 échecs réels du
+  // 09/12 étaient INVISIBLES côté produit : aucun évènement ne disait qu'un
+  // client était revenu d'un paiement annulé/expiré/échoué, ni combien
+  // repartaient après avoir vu l'explication. `sg_payment_retry_view` compte
+  // les bannières de relance affichées (statut + pass) : c'est la mesure du
+  // correctif « retour de paiement muet ». Mesure pure, aucun effet paiement.
+  "sg_payment_retry_view"])  // bannière de relance affichée après retour échoué
 function sgCorrelation(){
   try{
     let id=sessionStorage.getItem("sg_corr")
@@ -11875,6 +11882,11 @@ export default function App(){
   const[premiumSource,setPremiumSource]=useState(null)
   const[showCaptureGate,setShowCaptureGate]=useState(false)
   const[captureGateSrc,setCaptureGateSrc]=useState("")
+  // Contexte de relance après paiement NON abouti (retour Mollie annulé / expiré /
+  // échoué / non confirmé). null = aucun échec en cours → aucune bannière.
+  // Alimenté par le listener sg_open_paywall ci-dessous, remis à null à la
+  // fermeture du modal (une relance n'est pas un état permanent de session).
+  const[payRetryCtx,setPayRetryCtx]=useState(null)
   // Journal du Veilleur (nouveautés pour visiteurs qui reviennent) : null OU
   // {v,date,title,items}. Rempli par l'effet release-notes (gated A/B wn1) ci-dessous.
   const[whatsNew,setWhatsNew]=useState(null)
@@ -11994,8 +12006,17 @@ export default function App(){
           try{const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:ctx.paymentId,email:ctx.email||""}),signal});const d=await r.json()
             if(d&&d.terminal&&d.status){
               // Handle terminal failure status immediately (canceled, expired, failed)
-              const terminalMsg={canceled:_t("Paiement annulé","Payment canceled","Pago cancelado"),expired:_t("Paiement expiré","Payment expired","Pago expirado"),failed:_t("Paiement échoué","Payment failed","Pago fallido")}
-              const failUrl="/?payment_failed=1"+(ctx.email?"&email="+encodeURIComponent(ctx.email):"")+(ctx.plan?"&plan="+encodeURIComponent(ctx.plan):"")+(d.status?"&status="+encodeURIComponent(d.status):"")+(terminalMsg[d.status]||"")
+              // 2026-12-17 — CONTRAT CASSÉ, corrigé. Deux défauts prouvés sur cette
+              // unique ligne, tous deux invisibles côté client :
+              //   (1) `terminalMsg` était appelé avec une signature _t INVERSÉE
+              //       (`_t(fr,en,es)` sans `lang`) → message EN dans une UI FR ;
+              //   (2) le message était collé SANS CLÉ à la fin de l'URL
+              //       (`&status=canceledPaiement annulé`), donc non décodable
+              //       (espaces non encodés inclus). Aucun écran ne pouvait l'afficher.
+              // Correctif : l'URL ne transporte plus QUE le CODE de statut
+              // (canceled|expired|failed|unconfirmed). Le libellé localisé est
+              // produit par l'UI (PremiumModal) qui connaît la langue réelle.
+              const failUrl="/?payment_failed=1"+(ctx.email?"&email="+encodeURIComponent(ctx.email):"")+(ctx.plan?"&plan="+encodeURIComponent(ctx.plan):"")+(d.status?"&status="+encodeURIComponent(d.status):"")
               try{window.location.replace(failUrl);return}catch(_){}
             }
             if(d&&d.paid){
@@ -12025,7 +12046,7 @@ export default function App(){
           try{sgToast({tone:"info",title:_t("Paiement reçu","Payment received","Pago recibido"),msg:_t("Activation en cours. Vérifie ton accès dans un instant.","Activation in progress. Check your access in a moment.","Activación en curso. Verifica tu acceso en un momento.")})}catch(_){}
           track("sg_payment_received_activation_pending",{session_id:ctx.paymentId,plan:ctx.pass||ctx.plan})
         } else {
-          try{sessionStorage.removeItem("sg_mollie_pending");const failUrl="/?payment_failed=1"+(ctx.email?"&email="+encodeURIComponent(ctx.email):"")+(ctx.plan?"&plan="+encodeURIComponent(ctx.plan):"");window.location.replace(failUrl);return}catch(_){}
+          try{sessionStorage.removeItem("sg_mollie_pending");const failUrl="/?payment_failed=1"+(ctx.email?"&email="+encodeURIComponent(ctx.email):"")+(ctx.plan?"&plan="+encodeURIComponent(ctx.plan):"")+"&status="+encodeURIComponent("unconfirmed");window.location.replace(failUrl);return}catch(_){}
         }
         clean()
       }catch(_){}
@@ -12044,9 +12065,19 @@ export default function App(){
       const params=new URLSearchParams(q)
       const failedEmail=params.get("email")||""
       const failedPlan=params.get("plan")||""
+      // Code de statut (canceled|expired|failed|unconfirmed) — porté par l'URL
+      // AVANT son nettoyage : sessionStorage reste le seul marqueur durable.
+      const failedStatus=params.get("status")||"unconfirmed"
+      // Pré-remplissage de l'email du paywall : sans lui, le client qui revient
+      // retape son adresse pour un reçu qu'il croyait déjà saisi (friction mesurée
+      // juste avant le second abandon). L'email vient de NOTRE propre pending
+      // (sg_mollie_pending), jamais d'une source cliente non vérifiée.
+      if(failedEmail&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(failedEmail)){
+        try{localStorage.setItem("sg_email",failedEmail)}catch(_){}
+      }
       // Stocke le contexte d'échec pour le paywall (retry mode)
       try{
-        sessionStorage.setItem("sg_payment_retry",JSON.stringify({email:failedEmail,plan:failedPlan,ts:Date.now()}))
+        sessionStorage.setItem("sg_payment_retry",JSON.stringify({email:failedEmail,plan:failedPlan,status:failedStatus,ts:Date.now()}))
       }catch(_){}
       // Nettoie l'URL puis ouvre le paywall
       const cleanUrl=window.location.pathname+(window.location.hash||"")
@@ -13978,7 +14009,21 @@ export default function App(){
   // en mode retry. PremiumModal lit sg_payment_retry depuis sessionStorage pour
   // pré-remplir l'email et afficher le message d'erreur explicatif.
   useEffect(()=>{
-    const handler=(e)=>{try{openPremium(e?.detail?.retry?"payment_retry":"nav")}catch(_){}}
+    // 2026-12-17 — CONTRAT CASSÉ, corrigé : l'évènement retry était émis mais son
+    // contexte (email / pass / statut d'échec) n'était transmis à RIEN — le
+    // paywall s'ouvrait MUET, sans expliquer au client que son paiement n'avait
+    // pas abouti. Le contexte est maintenant matérialisé en state et passé à
+    // PremiumModal, qui affiche une bannière de relance localisée (?payretry=0).
+    const handler=(e)=>{try{
+      const d=e?.detail||{}
+      let ctx=null
+      try{ctx=JSON.parse(sessionStorage.getItem("sg_payment_retry")||"null")}catch(_){}
+      if(d?.retry||ctx){
+        const em=String(d.email||ctx?.email||"").trim()
+        setPayRetryCtx({email:em,plan:String(d.plan||ctx?.plan||""),status:String(d.status||ctx?.status||"unconfirmed"),ts:Date.now()})
+      }
+      openPremium(d?.retry?"payment_retry":"nav")
+    }catch(_){}}
     document.addEventListener("sg_open_paywall",handler)
     return()=>{document.removeEventListener("sg_open_paywall",handler)}
   },[openPremium])
@@ -15087,8 +15132,9 @@ export default function App(){
           }}/>}
 
         {/* PREMIUM MODAL */}
-        {showPremium&&<div className="sg-screen-3-sheet"><ErrBound><Suspense fallback={null}><PremiumModal onClose={()=>{
+        {showPremium&&<div className="sg-screen-3-sheet"><ErrBound><Suspense fallback={null}><PremiumModal retryCtx={payRetryCtx} onClose={()=>{
           setShowPremium(false)
+          setPayRetryCtx(null)
           // EXIT-INTENT NUDGE — paywall fermé SANS payer → toast CTA de rattrapage.
           // Honnête (aucune pression fabriquée : le pic saisonnier est réel), 1×/session,
           // jamais si premium/pass actif. Rollback ?exitnudge=0.
