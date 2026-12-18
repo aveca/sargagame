@@ -84,6 +84,17 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      # Liste d'abonnés (Sheet via service account) → data/subscribers.json (GITIGNORED,
+      # RGPD : jamais committé ; la liste est déjà filtrée des désabonnés/bounces).
+      # REQUIS AVANT la relance : sans ce fichier, les leads email-only
+      # (onsite_checkout / pay_intent) n'ont aucun destinataire et la relance
+      # sortait « Leads à relancer : 0 » même avec 11 + 9 captures en 21 jours.
+      # Non bloquant : si la Sheet est injoignable, les sources Mollie/Stripe tournent quand même.
+      - name: Fetch subscriber list (email-only checkout leads)
+        continue-on-error: true
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: node scripts/automation/fetch-subscribers.cjs
       - name: Recover abandoned checkouts (once per payment)
         id: cart
         continue-on-error: true

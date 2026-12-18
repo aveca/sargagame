@@ -313,10 +313,19 @@ async function main() {
   // paid vs abandonné = statut Mollie (autoritatif). On exclut tout email ayant un
   // paiement 'paid' (jamais relancer un acheteur), + actifs/bounces/dédup existants.
   const MOLLIE_SEND = process.env.MOLLIE_CART_RECOVERY === '1'
+  // PORTÉE HAUTE — `paidH` doit être visible des DEUX blocs ci-dessous : le bloc
+  // Subscribers exclut lui aussi les payeurs (jamais relancer un acheteur).
+  // DÉFAUT RÉEL (reproduit) : déclarer `paidH` DANS le try du bloc Mollie faisait
+  // lever `ReferenceError: paidH is not defined` au bloc Subscribers dès que
+  // l'appel Mollie échouait (fail-open) ou que MOLLIE_KEY était absent → toute la
+  // relance email-only était perdue en silence (le catch avalait l'erreur).
+  // null = statut payeur inconnu → `paidH?.has(h)` = faux → on n'exclut personne
+  // (comportement fail-open d'origine, inchangé).
+  let paidH = null
   if (MOLLIE_KEY) {
     try {
       const pays = await listAllMollie(600)
-      const paidH = new Set(pays.filter(p => p.status === 'paid').map(p => ((p.metadata || {}).email || '').trim().toLowerCase()).filter(e => e.includes('@')).map(emailHash))
+      paidH = new Set(pays.filter(p => p.status === 'paid').map(p => ((p.metadata || {}).email || '').trim().toLowerCase()).filter(e => e.includes('@')).map(emailHash))
       const ABANDON = { expired: 'abandoned', canceled: 'abandoned', failed: 'declined' } // 'open'/'pending' encore payables → on ne relance PAS
       const mollieCands = []
       for (const p of pays) {
