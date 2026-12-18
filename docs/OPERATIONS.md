@@ -29,7 +29,7 @@
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Clé JSON du service account Google : GSC API, GA4 API, Sheets (subscribers), Indexing API | console.cloud.google.com → IAM → Service Accounts → Keys (révoquer l'ancienne, en générer une nouvelle, coller le JSON entier) |
 | `GSC_HUMAN_OWNER` | Email du propriétaire humain GSC — `provision-gsc.yml` le délègue sur les nouvelles propriétés | Valeur = adresse Google de l'utilisateur (pas de dashboard) |
 | `ONESIGNAL_API_KEY_MQ` / `_GP` / `_PUNTACANA` / `_FLORIDA` / `_RIVIERAMAYA` | Push notifications (daily, morning brief, push-debug) — clé REST nommée `github-actions` dans chaque app | onesignal.com → app de la région → Settings → Keys & IDs → REST API key |
-| `SMTP_PASS` | Tous les emails (welcome, drip, weekend, outreach, alertes failure, health-check) — envoi via SMTP de la boîte `alerte@sargasses-martinique.com` (cPanel `premium115.web-hosting.com:465`). Host/user/port ont des defaults dans `scripts/automation/lib/email-send.cjs` ; seul ce mot de passe est secret. **Plus de Resend.** | cPanel → Email Accounts → `alerte@` → mot de passe |
+| `SMTP_PASS` | Tous les emails (welcome, drip, weekend, outreach, alertes failure, health-check) — envoi via SMTP Outlook de la boîte `botwow@outlook.com` (`smtp-mail.outlook.com:587`). Host/user/port ont des defaults dans `scripts/automation/lib/email-send.cjs` ; seul ce mot de passe est secret (mot de passe d'application Outlook). **Plus de cPanel.** | Compte Microsoft `botwow@outlook.com` → Sécurité → Options de sécurité avancées → Mots de passe d'application |
 
 > Les `onesignalAppId`, `ga4Id`, `clarityProjectId` (IDs **publics**, pas des secrets) vivent dans `regions/<id>.json`.
 

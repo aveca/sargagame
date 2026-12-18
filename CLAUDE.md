@@ -316,7 +316,7 @@ Pour paywall, onboarding, objets/corps d'email outreach, headline de page pro :
 - **Changer un prix ANNUEL** : `mollie-paylinks.cjs` **auto-répare** (#212) — il re-frappe le lien quand le `value` stocké diffère du TIERS (un même montant reste idempotent/skippé). Puis grep les `B2B_*.md`. **État : l'entrée `pro_annual` 790 € a été retirée de `b2b-paylinks.json` (#211 + #212) → le lien 690 € est minté au prochain run planifié du pipeline ; **validé par un vrai paiement test fondateur (2026-07-01).**
 - **Funnel 100 % self-serve** : email (template) → `/pro/espace/?beach&name&partner` → essai instantané (`/api/b2b-trial.php` émet le token Pro via `widget-token.php`/`sg_widget_sign`) → paiement Mollie.
 - **Outreach AUTOMATISÉ** : `scripts/automation/b2b-cold-outreach.cjs` (ramp `CAP_NEW`, HOLD/dry-run). Payeurs : `fetch-payers.cjs` / `relance-payers.cjs`. Suivi : `send-b2b-followup.cjs` (outbox, HOLD). Encart Partenaire : `gen-b2b-partners.cjs` (gate `active:true`).
-- **Goulot de scale = délivrabilité** de `alerte@sargasses-martinique.com` (partagé clients) → domaine d'envoi dédié + SPF/DKIM/DMARC + secret `B2B_FROM`.
+- **Goulot de scale = délivrabilité** de `botwow@outlook.com` (boîte Outlook partagée) → domaine d'envoi dédié + SPF/DKIM/DMARC + secret `B2B_FROM`.
 - **Garde-fou DUR** : verdict reste **100 % data ERDDAP** ; encart Partenaire `sponsored` ne l'influence JAMAIS.
 
 ### Supabase = la voie pour tout nouvel état serveur
