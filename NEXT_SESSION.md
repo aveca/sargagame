@@ -2,6 +2,17 @@
 
 ---
 
+> **🎯 2026-12-18 — ALERTE ÉCHECS DE PAIEMENT (traçés, jamais lus → email fondateur) ✅**
+>
+> **Les 14 échecs de paiement du 2026-12-09 (HTTP 400 Mollie) étaient écrits dans `analytics_events` et lus par PERSONNE.** Livré : `scripts/automation/payment-failure-watch.cjs` + étape dans `daily-copernicus.yml` (4 runs/jour, fenêtre 12 h, `--send` en planifié, DRY-RUN sur dispatch) + verrou `tests/unit/payment-failure-watch.test.cjs` (80 assertions).
+> - **Lecture seule** : SELECT PostgREST sur `analytics_events` (fenêtre `--hours`, limite de lignes). Aucune clé de caisse dans l'étape (`MOLLIE_API_KEY` / `STRIPE_SECRET_KEY` absents) → le script ne peut ni débiter, ni créer un paiement, ni révoquer un accès. Aucun prix, aucun secret, aucune donnée de prod versionnée.
+> - **RGPD by design** : dédup par empreinte SHA-256 (16 hex) de l'`id` d'événement (état = empreintes + horodatages seulement) ; liste blanche de champs (`plan`, `provider`, `method`, `http_status`, `reason`) — `sid` / `hostname` / `source` / `message` / `email` jetés avant tout rendu, `reason` assaini (email et longs numéros masqués).
+> - **1er run = ligne de base** (grâce d'installation) : les échecs déjà dans la fenêtre sont comptés, pas envoyés. **Échec bruyant** sans clé Supabase (exit 1) ; l'état n'avance qu'après un envoi SMTP réussi.
+> - **Preuves** : 9 mutations appliquées au script ET au workflow, toutes détectées par le test ; suite 394/397 (les 3 échecs sont les préexistants, reproduits sur `origin/main` vierge) ; GitGuardian OK.
+> - **Prochaine action** : au premier run planifié, confirmer l'arrivée de l'email fondateur (`[Sargasses] Paiement : …`) et l'écriture de `data/payment-failure-watch-seen.json` (gitignoré). Vérifier aussi qu'aucun doublon ne part au run suivant.
+
+---
+
 > **🎯 2026-12-18 — RELANCE CHECKOUT REMISE EN MARCHE (0 destinataire → 20) ✅**
 >
 > **Mission « Confiance + relance au checkout » — 2 défauts prouvés par reproduction, réparés, vérifiés en dry-run live.**
