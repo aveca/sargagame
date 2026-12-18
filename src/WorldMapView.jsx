@@ -447,6 +447,8 @@ export default function WorldMapView({
   const [bakedUrl, setBakedUrl] = useState(null)  // PNG data-URL du monde statique baké (GPU-composité)
   const [pinTier,  setPinTier]  = useState({})    // id→'dot'|'full' : déclutter des pins denses (zoom-aware)
   const [loadErr, setLoadErr]   = useState(false)
+  const [outlineRetry, setOutlineRetry] = useState(0) // relance manuelle du contour (bouton « Réessayer » du repli)
+  const [outlineDismissed, setOutlineDismissed] = useState(false) // repli refermé par l'utilisateur (✕)
   const [day,     setDay]       = useState(0)
   const [selected, setSelected] = useState(null)  // beach object enrichi
   const [tagPos,  setTagPos]    = useState(null)  // {x,y} screen pixels
@@ -496,13 +498,29 @@ export default function WorldMapView({
     return ()=>clearTimeout(t)
   },[mapScanOff,rmSync,scanPlayed,outline,dataReady,island,lang,track])
 
-  // Charge le contour côtier régional
+  // Charge le contour côtier régional — avec reprise : un échec réseau
+  // transitoire ne doit PAS tuer la carte pour la session. Avant, un seul
+  // échec → loadErr → `return null` = carte noire vide, sans recours
+  // (constaté en direct 2026-12-10 : aucun contour, aucun marqueur).
+  // Reprise : timeout 8 s + 2 relances auto à 1,2 s, puis repli visible
+  // avec bouton « Réessayer » (outlineRetry). Aucun verdict/score inventé :
+  // le repli dit seulement que le contour est indisponible.
+  const OUTLINE_TIMEOUT_MS=8000, OUTLINE_RETRIES=2, OUTLINE_RETRY_DELAY_MS=1200
   useEffect(()=>{
-    setOutline(null); setLoadErr(false); setSelected(null); setTagPos(null)
-    fetch(`/data/region-outlines/${island}.json`)
-      .then(r=>r.json()).then(setOutline)
-      .catch(()=>setLoadErr(true))
-  },[island])
+    setOutline(null); setLoadErr(false); setOutlineDismissed(false); setSelected(null); setTagPos(null)
+    let cancelled=false, timer=null, ctrl=null
+    const load=(attempt)=>{
+      ctrl=new AbortController()
+      const to=setTimeout(()=>{ try{ctrl.abort()}catch(_){} },OUTLINE_TIMEOUT_MS)
+      fetch(`/data/region-outlines/${island}.json`,{signal:ctrl.signal})
+        .then(r=>{ if(!r.ok) throw new Error("outline "+r.status); return r.json() })
+        .then(d=>{ if(!cancelled) setOutline(d) })
+        .catch(()=>{ if(cancelled) return; if(attempt<OUTLINE_RETRIES){ timer=setTimeout(()=>load(attempt+1),OUTLINE_RETRY_DELAY_MS) } else { try{track&&track("sg_map_outline_error",{island})}catch(_){}; setLoadErr(true) } })
+        .finally(()=>{ try{clearTimeout(to)}catch(_){} })
+    }
+    load(0)
+    return ()=>{ cancelled=true; if(timer) clearTimeout(timer); try{ctrl&&ctrl.abort()}catch(_){} }
+  },[island,outlineRetry])
 
   // Grille satellite AFAI (la matière sur l'eau) — pour la dessiner sur la carte SVG.
   const[afaiGrid,setAfaiGrid]=useState(null)
@@ -1376,7 +1394,8 @@ export default function WorldMapView({
   },[beachList,dataReady])
   const pinPopDelay = id => (0.34 + (pinPopOrder[id]||0)*0.055).toFixed(3)
 
-  if(loadErr) return null  // laisse l'ArchipelView control se montrer (ErrBound parent)
+  // (loadErr ne retourne plus null ici : le repli visible est rendu juste
+  // avant le `return` principal, après MAP_BG_* — voir ci-dessous.)
 
   const noAnim   = reduceRef.current
   // ── Entrée « Le Veilleur scanne » ────────────────────────────────────────────────────────
@@ -1506,6 +1525,60 @@ export default function WorldMapView({
       </g>
     </>
   )
+
+  // REPLI CONTOUR INDISPONIBLE — avant, loadErr → `return null` : la carte
+  // disparaissait entièrement (fond noir vide, sans recours). Le repli garde
+  // le cadre carte (même fond mer, z1020 comme la carte) et dit honnêtement
+  // ce qui manque, avec un bouton « Réessayer » (relance le fetch via
+  // outlineRetry). La carte message est un second calque fixe (z1450,
+  // au-dessus de la bannière premium z1040 et de la pastille z1400) : ancrée
+  // en bas de la zone visible, elle serait sinon masquée par le hero (centrée)
+  // ou par la bannière (bas). Un ✕ permet de la refermer (la mer seule reste,
+  // choix explicite — utile si le paywall s'ouvre par-dessus). Aucun
+  // verdict/score/plage inventé : les plages restent joignables par la liste
+  // (hors carte). Rollback : git revert.
+  if(loadErr && !outlineDismissed){
+    return(
+      <>
+        <div ref={wrapRef} className="sg-onink-scope" aria-hidden="true"
+          style={{position:"fixed",zIndex:1020,overflow:"hidden",inset:0,
+            background:warm?MAP_BG_WARM:MAP_BG_COLD}} />
+        <div data-testid="wm-outline-error" role="status"
+          style={{position:"fixed",zIndex:1450,left:"50%",bottom:170,transform:"translateX(-50%)",
+            width:"calc(100% - 32px)",maxWidth:360,boxSizing:"border-box",textAlign:"left",
+            background:"#fff7ed",color:INK,
+            border:`2.5px solid ${INK}`,boxShadow:`3px 3px 0 ${INK}`,borderRadius:12,padding:"14px 16px"}}>
+          <button type="button" data-testid="wm-outline-dismiss"
+            aria-label={_t(lang,"Fermer le message d'erreur de la carte","Close the map error message","Cerrar el mensaje de error del mapa")}
+            onClick={()=>{ try{track&&track("sg_map_outline_dismiss",{island})}catch(_){}; setOutlineDismissed(true) }}
+            style={{position:"absolute",top:5,right:5,width:44,height:44,borderRadius:10,
+              background:"rgba(13,11,20,.06)",border:"1.5px solid rgba(13,11,20,.18)",
+              color:INK,fontSize:15,lineHeight:1,cursor:"pointer",touchAction:"manipulation",
+              display:"flex",alignItems:"center",justifyContent:"center",padding:0}}>✕</button>
+          <div style={{font:"800 14px/1.3 'Bricolage Grotesque',system-ui,sans-serif",paddingRight:40}}>
+            {_t(lang,"La carte n'a pas pu se charger","The map couldn't load","No se pudo cargar el mapa")}
+          </div>
+          <div style={{marginTop:6,font:"700 12px/1.4 'Bricolage Grotesque',system-ui,sans-serif",color:"#5b5566"}}>
+            {_t(lang,"Le contour de l'île est indisponible pour le moment — les plages restent accessibles depuis la liste.","The island outline is unavailable right now — beaches are still reachable from the list.","El contorno de la isla no está disponible por ahora; las playas siguen accesibles desde la lista.")}
+          </div>
+          <button type="button" data-testid="wm-outline-retry"
+            onClick={()=>{ try{track&&track("sg_map_outline_retry",{island})}catch(_){}; setLoadErr(false); setOutlineRetry(c=>c+1) }}
+            style={{marginTop:12,display:"inline-flex",alignItems:"center",gap:7,pointerEvents:"auto",cursor:"pointer",touchAction:"manipulation",background:"#ffd23f",color:INK,border:`2.5px solid ${INK}`,boxShadow:`3px 3px 0 ${INK}`,borderRadius:10,padding:"9px 14px",minHeight:44,boxSizing:"border-box",font:"800 12.5px/1 'Bricolage Grotesque',system-ui,sans-serif"}}>
+            {_t(lang,"Réessayer","Retry","Reintentar")}
+          </button>
+        </div>
+      </>
+    )
+  }
+  if(loadErr){
+    // Repli refermé par l'utilisateur : mer seule (choix explicite, pas un
+    // vide silencieux subi — le message a été lu, la liste reste utilisable).
+    return(
+      <div ref={wrapRef} className="sg-onink-scope" aria-hidden="true"
+        style={{position:"fixed",zIndex:1020,overflow:"hidden",inset:0,
+          background:warm?MAP_BG_WARM:MAP_BG_COLD}} />
+    )
+  }
 
   return(
     <div ref={wrapRef} className="sg-onink-scope" data-sg-live="1"
