@@ -2,6 +2,18 @@
 
 ---
 
+> **🎯 2026-12-18 — RELANCE CHECKOUT REMISE EN MARCHE (0 destinataire → 20) ✅**
+>
+> **Mission « Confiance + relance au checkout » — 2 défauts prouvés par reproduction, réparés, vérifiés en dry-run live.**
+> - **PR #1929** (branche `agent/growth/cart-recovery-subscriber-scope`, commit `a2ec173b4`) : CI 5/5 verte sur le SHA, mergée auto sur `main` (`23be67fef`). 3 fichiers : `scripts/automation/recover-abandoned-cart.cjs`, `.github/workflows/sales-lifecycle-emails.yml`, `tests/unit/cart-recovery-subscriber-scope.test.cjs`.
+> - **Défaut 1 — `ReferenceError: paidH is not defined`** : `paidH` (emails AYANT payé) était déclaré dans le `try` du bloc Mollie puis lu dans le bloc SUBSCRIBERS → la relance email-only entière était perdue en silence dès que Mollie échouait. Portée remontée hors du `try` ; fail-open inchangé.
+> - **Défaut 2 — 0 destinataire en CI** : `data/subscribers.json` est gitignoré (RGPD) et AUCUN workflow ne le remplissait → les 3 sources de relance ne trouvaient personne (log du run du 2026-12-17, mode SEND : `Leads à relancer : 0`). Step `fetch-subscribers.cjs` ajouté AVANT la relance (secret `GOOGLE_SERVICE_ACCOUNT_JSON` déjà au dépôt, `continue-on-error`).
+> - **Preuve live (run `50193286979`, dispatch manuel `job=checkout send=false` → DRY-RUN, 0 email envoyé)** : `Saved 375 unique subscribers (658 total rows)` puis `Subscribers email-only abandonnés : 19` + `Mollie paniers abandonnés : 1` → **`Leads à relancer : 20 { abandoned: 20 }`**.
+> - **Gate** : suite unitaire 393/396 OK ; les 3 échecs (`home-faq-schema-not-inherited`, `reliability-page-capture-email-contract`, `sitemap-gp-canonical`) **reproduits sur `origin/main` vierge via `git stash`** → préexistants (`dist/` + encodage `sg_email`), hors périmètre.
+> - **Prochaine action** : surveiller le PREMIER envoi réel au run planifié (cron `30 14 * * *`, `--send` automatique) → `data/cart-recovery-sent.json` qui se remplit + 1re ligne de conversion dans Supabase/D1. Aucun prix, chemin argent, `dist/`, secret ou PII touché.
+>
+---
+
 > **🎯 2026-12-16 — DÉPLOIEMENT GUADELOUPE (GP) TERMINÉ ✅**
 >
 > **Mission SG-P1-001 — Fix CI/CD matrix + redéploiement GP** : workflow `cloudflare-production.yml` corrigé.
