@@ -353,8 +353,17 @@ jobs:
         if: steps.cert_gate.outcome != 'success'
         run: echo "::error title=Deploy FTP bloqué::Certification NOT_PROVEN pour le commit produit — publication sautée (voir job log, étape Certification gate)."
 
-      - name: Deploy FTPS Martinique + Guadeloupe
+      - name: Generate fail-closed Mollie config for FTP staging
+        id: mollie_config
         if: (steps.day.outputs.task == 'monday' || steps.day.outputs.task == 'friday') && steps.cert_gate.outcome == 'success'
+        env:
+          MOLLIE_API_KEY: ${{ secrets.MOLLIE_API_KEY }}
+          MOLLIE_WEBHOOK_SECRET: ${{ secrets.MOLLIE_WEBHOOK_SECRET }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: node scripts/write-mollie-config.cjs
+
+      - name: Deploy FTPS Martinique + Guadeloupe
+        if: (steps.day.outputs.task == 'monday' || steps.day.outputs.task == 'friday') && steps.cert_gate.outcome == 'success' && steps.mollie_config.outcome == 'success'
         continue-on-error: true
         # Timeout PROPRE au step : une session FTPS morte pendait jusqu'au timeout
         # du job → run "cancelled" cosmétique (la donnée est déjà commitée + le push
