@@ -419,6 +419,7 @@ const T = {
     close: "Fermer",
     links: ["Notre méthode", "Comment ça marche"],
     followed: "plages suivies par satellite",
+    offres: "Offres",
   },
   en: {
     title: "Know where to swim",
@@ -445,6 +446,7 @@ const T = {
     close: "Close",
     links: ["Our method", "How it works"],
     followed: "beaches monitored by satellite",
+    offres: "Offers",
   },
   es: {
     title: "Sabe dónde bañarte",
@@ -471,6 +473,7 @@ const T = {
     close: "Cerrar",
     links: ["Nuestro método", "Cómo funciona"],
     followed: "playas monitoreadas por satélite",
+    offres: "Ofertas",
   },
 }
 
@@ -642,6 +645,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
           <div className="hh-top-right">
             {/* Tampon comic : l'île réelle (REGION_LABELS), pas une invention. */}
             <span className="hh-stamp">{regionName}</span>
+            <a href="/offres/" className="hh-offres" style={{color:"rgba(255,255,255,.38)", textDecoration:"none", borderBottom:"1.5px solid rgba(255,255,255,.22)", paddingBlock:"5px", marginBlock:"-5px"}}>{t.offres}</a>
             <button className="hh-close" onClick={handleDismiss} aria-label={t.close}>
               <Glyph name="close" size={16} />
             </button>
@@ -769,6 +773,8 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
         <p className="hh-prices hh-in">{t.prices}</p>
 
         <div className="hh-foot hh-in">
+          <a href="/offres/">{t.offres}</a>
+          <span aria-hidden="true">·</span>
           <a href="/fiabilite/">{t.links[0]}</a>
           <span aria-hidden="true">·</span>
           <a href="/previsions/">{t.links[1]}</a>
