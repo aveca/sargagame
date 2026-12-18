@@ -7782,6 +7782,14 @@ const Header = React.memo(function Header({island,onIslandChange,lang,onLangTogg
             </svg>
           </button>
         )}
+        {/* Lien Offres — visible pour toutes les régions, i18n via _t */}
+        <a href="/offres/" className="sg-util-acct" aria-label={_t(lang,"Offres","Offers","Ofertas")}
+          title={_t(lang,"Offres","Offers","Ofertas")} style={{padding:"0 6px",display:"flex",alignItems:"center",color:"currentColor",textDecoration:"none"}}>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{width:20,height:20}}>
+            <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="2"/>
+            <path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+          </svg>
+        </a>
         <button onClick={onThemeToggle} aria-label={theme==="dark"?"Light mode":"Dark mode"}>
           {theme==="dark"
             ?<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
