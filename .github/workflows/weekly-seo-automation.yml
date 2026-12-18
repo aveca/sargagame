@@ -239,8 +239,17 @@ jobs:
         if: steps.cert_gate.outcome != 'success'
         run: echo "::error title=Deploy FTP bloqué::Certification NOT_PROVEN pour le commit produit — publication sautée."
 
-      - name: Deploy FTPS Martinique + Guadeloupe
+      - name: Generate fail-closed Mollie config for FTP staging
+        id: mollie_config
         if: steps.cert_gate.outcome == 'success'
+        env:
+          MOLLIE_API_KEY: ${{ secrets.MOLLIE_API_KEY }}
+          MOLLIE_WEBHOOK_SECRET: ${{ secrets.MOLLIE_WEBHOOK_SECRET }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: node scripts/write-mollie-config.cjs
+
+      - name: Deploy FTPS Martinique + Guadeloupe
+        if: steps.cert_gate.outcome == 'success' && steps.mollie_config.outcome == 'success'
         continue-on-error: true
         env:
           FTP_SERVER_MQ: ${{ secrets.FTP_SERVER_MQ }}
