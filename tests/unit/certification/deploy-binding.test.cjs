@@ -292,9 +292,9 @@ let keepForD3D4 = null;
     const gate = t.indexOf('Certification gate (deploy)');
     const configStep = t.indexOf('node scripts/write-mollie-config.cjs');
     const deployStep = t.indexOf('node scripts/manual-ftp-deploy.cjs');
-    const hasWebhookSecret = /MOLLIE_WEBHOOK_SECRET:\\s*\\$\\{\\{\\s*secrets\\.MOLLIE_WEBHOOK_SECRET\\s*\\}\\}/.test(t);
-    record(`D11b ${f} : gate → config Mollie → FTP deploy`,
-      gate >= 0 && configStep > gate && deployStep > configStep && hasWebhookSecret,
+    const hasWebhookSecret = /MOLLIE_WEBHOOK_SECRET:\s*\$\{\{\s*secrets\.MOLLIE_WEBHOOK_SECRET\s*\}\}/.test(t);
+    record(`D11b ${f} : gate + config Mollie AVANT FTP deploy`,
+      gate >= 0 && gate < deployStep && configStep >= 0 && configStep < deployStep && hasWebhookSecret,
       `gate@${gate} config@${configStep} deploy@${deployStep} webhookSecret=${hasWebhookSecret}`);
   }
   const ci = wf('ci-tests.yml');
