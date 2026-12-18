@@ -526,6 +526,26 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: node scripts/automation/factory-heartbeat-watch.cjs --send
 
+      # Les 14 échecs de paiement du 2026-12-09 (HTTP 400 Mollie) étaient TRACÉS
+      # par le front (sg_payment_failed / sg_pay_onsite_error) et lus par PERSONNE :
+      # chaque échec est un panier perdu. Lecture seule d'analytics_events (aucune
+      # clé de caisse ici), dédup par empreinte d'id, liste blanche de champs
+      # (jamais de sid ni de donnée de paiement dans l'email fondateur).
+      # Dispatch manuel = DRY-RUN (rien envoyé) pour vérifier le chemin de lecture.
+      - name: Payment failure watch (alerte échecs de paiement)
+        if: github.event_name != 'push'
+        continue-on-error: true
+        env:
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            node scripts/automation/payment-failure-watch.cjs --hours=12 --send
+          else
+            node scripts/automation/payment-failure-watch.cjs --hours=12
+          fi
+
+
       - name: Purge analytics_events (> 90j)
         if: github.event_name == 'schedule'
         continue-on-error: true
