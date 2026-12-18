@@ -290,8 +290,12 @@ let keepForD3D4 = null;
   for (const f of ['weekly-optimize.yml', 'weekly-seo-automation.yml', 'provision-barbados.yml']) {
     const t = wf(f);
     const gate = t.indexOf('Certification gate (deploy)');
+    const configStep = t.indexOf('node scripts/write-mollie-config.cjs');
     const deployStep = t.indexOf('node scripts/manual-ftp-deploy.cjs');
-    record(`D11b ${f} : étape gate AVANT manual-ftp-deploy`, gate >= 0 && deployStep > gate);
+    const hasWebhookSecret = /MOLLIE_WEBHOOK_SECRET:\\s*\\$\\{\\{\\s*secrets\\.MOLLIE_WEBHOOK_SECRET\\s*\\}\\}/.test(t);
+    record(`D11b ${f} : gate → config Mollie → FTP deploy`,
+      gate >= 0 && configStep > gate && deployStep > configStep && hasWebhookSecret,
+      `gate@${gate} config@${configStep} deploy@${deployStep} webhookSecret=${hasWebhookSecret}`);
   }
   const ci = wf('ci-tests.yml');
   record('D11c ci-tests.yml : Contrôle A (--mode pr) présent', /--mode pr/.test(ci));
