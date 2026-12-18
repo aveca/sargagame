@@ -39,6 +39,7 @@ jobs:
       - name: Inject Mollie config into staging api/
         env:
           MOLLIE_API_KEY: ${{ secrets.MOLLIE_API_KEY }}
+          MOLLIE_WEBHOOK_SECRET: ${{ secrets.MOLLIE_WEBHOOK_SECRET }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}  # BUG-2026-011
         run: node scripts/write-mollie-config.cjs
 
