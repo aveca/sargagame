@@ -107,6 +107,7 @@ function render(m, i) {
   const repl = {
     SLUG: m.slug,
     LANG: m.lang,
+    LOCALE: ({ fr: 'fr_FR', en: 'en_US', es: 'es_ES' })[m.lang] || 'fr_FR',
     TITLE: esc(c.title(m)),
     META_DESC: esc(c.desc(m)),
     STRAP_COMICS: esc(c.strap),
