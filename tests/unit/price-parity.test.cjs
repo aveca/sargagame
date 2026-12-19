@@ -367,5 +367,16 @@ check(configExample.includes("'cents' => 2499"), 'le template de config document
 check(!/'monthly'\s*=>\s*\[\s*'amount'\s*=>\s*'4\.99'/.test(configExample),
   'le template de config ne documente plus l’abonnement B2C fantôme 4,99 €/mois');
 
+// Le générateur au déploiement (write-mollie-config.cjs) doit produire la MÊME
+// grille que le template : sinon mollie-config.php embarquait trip7 4,99 € et
+// saison 19,99 € (clés legacy) en contradiction avec l'offre facturée.
+const configWriter = read('scripts/write-mollie-config.cjs');
+check(!/'\s*p7'\s*=>/.test(configWriter), 'write-mollie-config.cjs ne génère plus le pass legacy « p7 »');
+check(!/'\s*saison'\s*=>/.test(configWriter), 'write-mollie-config.cjs n’utilise plus la clé legacy « saison »');
+check(/'trip7'\s*=>\s*\['cents'\s*=>\s*799,\s*'days'\s*=>\s*7/.test(configWriter), 'write-mollie-config.cjs génère trip7 = 799¢ / 7 j');
+check(/'season'\s*=>\s*\['cents'\s*=>\s*2499,\s*'days'\s*=>\s*210/.test(configWriter), 'write-mollie-config.cjs génère season = 2499¢ / 210 j');
+check(/'p30'\s*=>\s*\['cents'\s*=>\s*1499,\s*'days'\s*=>\s*30/.test(configWriter), 'write-mollie-config.cjs génère p30 = 1499¢ / 30 j');
+check(!/'cents'\s*=>\s*(499|1999)\b/.test(configWriter), 'write-mollie-config.cjs n’embarque plus les anciens tarifs 499/1999');
+
 console.log('\nPRICE_PARITY_TESTS', failures === 0 ? 'PASS' : 'FAIL');
 process.exit(failures ? 1 : 0);
