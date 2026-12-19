@@ -78,6 +78,35 @@ function validateDataBranch(branch) {
   return { ok: true, reason: 'branche de publication dédiée' };
 }
 
+/**
+ * Refuse toute branche qui n'est pas une branche de publication dédiée.
+ * Utilisé par les workflows d'automatisation (hebdomadaires) qui publient
+ * leurs commits via PR et jamais par push direct sur `main`.
+ * `prefixes` est une liste de préfixes autorisés (ex. `chore/weekly-`).
+ */
+function validatePublishBranch(branch, prefixes) {
+  const name = String(branch ?? '');
+  if (!name) return { ok: false, reason: 'branche absente' };
+  if (name === PRODUCTION_BRANCH) {
+    return { ok: false, reason: 'refus : une publication ne pousse jamais directement sur main' };
+  }
+  if (name.includes('..') || name.startsWith('/') || name.endsWith('/') || /\s/.test(name)) {
+    return { ok: false, reason: `refus : nom de branche invalide "${name}"` };
+  }
+  if (!/^[A-Za-z0-9._/-]+$/.test(name)) {
+    return { ok: false, reason: `refus : caractères interdits dans "${name}"` };
+  }
+  const list = (Array.isArray(prefixes) ? prefixes : String(prefixes ?? '').split(','))
+    .map((p) => String(p).trim())
+    .filter(Boolean);
+  if (!list.length) return { ok: false, reason: 'refus : aucun préfixe de branche autorisé' };
+  const matched = list.some((p) => /^[A-Za-z0-9._/-]+$/.test(p) && p !== PRODUCTION_BRANCH && !p.includes('..') && name.startsWith(p) && name.length > p.length);
+  if (!matched) {
+    return { ok: false, reason: `refus : "${name}" n'est pas une branche de publication autorisée (${list.join(', ')})` };
+  }
+  return { ok: true, reason: 'branche de publication dédiée' };
+}
+
 /** Plus la clé est grande, plus le check-run est récent. */
 function checkRunOrder(run) {
   const started = Date.parse(String(run.started_at || run.completed_at || ''));
@@ -180,6 +209,7 @@ module.exports = {
   REQUIRED_CHECKS,
   REQUIRED_WORKFLOWS,
   validateDataBranch,
+  validatePublishBranch,
   selectPendingApprovalRuns,
   latestCheckRunsByName,
   evaluateRequiredChecks,

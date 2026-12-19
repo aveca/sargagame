@@ -11,6 +11,10 @@ on:
 
 permissions:
   contents: write
+  # Publication via PR protégée (main protégé : 4 checks requis sur le SHA exact).
+  pull-requests: write
+  actions: write
+  checks: read
 
 concurrency:
   group: weekly-seo-automation-${{ github.ref }}
@@ -26,7 +30,7 @@ jobs:
     # 6 analyzers avals) PUIS le job entier se faisait couper par SON plafond pendant
     # le déploiement FTP. Même bug déjà résolu sur weekly-ux-report.yml (PR #429) —
     # portée ici. Repo public = minutes GH illimitées, donc large.
-    timeout-minutes: 50
+    timeout-minutes: 60
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -216,16 +220,41 @@ jobs:
           [ -f scripts/automation/data/ab-results.json ] && git add scripts/automation/data/ab-results.json
           [ -f scripts/automation/ab-results.json ] && git add scripts/automation/ab-results.json
           git diff --cached --quiet || git commit -m "seo: weekly automation $(date -u +'%Y-%m-%d')"
+          # Publication via branche dédiée + PR protégée (main protégé : jamais de push direct).
           git stash push -u -m "actions-pre-rebase" || true
-          BRANCH="${GITHUB_REF_NAME:-main}"
+          BRANCH="chore/weekly-seo-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
           push_ok=0
           for i in 1 2 3 4 5; do
-            git fetch origin "$BRANCH"
-            git rebase -X theirs "origin/$BRANCH" || { echo "::warning::rebase failed ($i/5)"; git rebase --abort || true; sleep 10; continue; }
-            if git push origin "HEAD:$BRANCH"; then push_ok=1; break; fi
+            git fetch origin main || { echo "::warning::git fetch failed ($i/5)"; sleep 10; continue; }
+            git rebase -X theirs origin/main || { echo "::warning::rebase failed ($i/5)"; git rebase --abort || true; sleep 10; continue; }
+            if git push -u origin "HEAD:refs/heads/$BRANCH"; then push_ok=1; break; fi
             echo "::warning::git push failed ($i/5), sleep 20s"; sleep 20
           done
           [ "$push_ok" = "1" ] || { echo "::error::git push failed after 5 attempts"; exit 1; }
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+            echo "Aucun changement à publier."
+            exit 0
+          fi
+          echo "PUBLISH_BRANCH=$BRANCH" >> "$GITHUB_ENV"
+          echo "PUBLISH_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "PUBLISH_TITLE=seo: weekly automation $(date -u +'%Y-%m-%d')" >> "$GITHUB_ENV"
+
+      # ── 8b. Publication via PR protégée (4 checks requis sur le SHA exact) ──
+      - name: Publish changes via protected PR
+        id: publish_pr
+        if: env.PUBLISH_BRANCH != '' && env.PUBLISH_SHA != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          DATA_BRANCH: ${{ env.PUBLISH_BRANCH }}
+          EXPECTED_SHA: ${{ env.PUBLISH_SHA }}
+          PUBLISH_BRANCH_PREFIXES: 'chore/weekly-seo-'
+          SKIP_LIVE_GUARD: '1'
+          PR_TITLE: ${{ env.PUBLISH_TITLE }}
+          PR_BODY: 'Publication automatique du workflow Weekly SEO Automation via PR protégée (4 checks requis sur le SHA exact). Rollback : git revert du commit de merge.'
+          CHECK_TIMEOUT_MS: '1500000'
+          CHECK_POLL_MS: '20000'
+        run: node scripts/automation/publish-data-pr.cjs
 
       # ── 9. FTPS sessions fragmentées (même logique que daily-copernicus)
       # VERROU GOUVERNANCE : pas de publication FTP sans certification PASS du
@@ -233,6 +262,9 @@ jobs:
       - name: Certification gate (deploy)
         id: cert_gate
         continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: node scripts/CHECK_certification_status.cjs --mode deploy
 
       - name: Annonce si deploy bloqué par certification

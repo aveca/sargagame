@@ -40,6 +40,7 @@ const {
   REQUIRED_CHECKS,
   REQUIRED_WORKFLOWS,
   validateDataBranch,
+  validatePublishBranch,
   selectPendingApprovalRuns,
   evaluateRequiredChecks,
   decideMerge,
@@ -173,7 +174,14 @@ async function main() {
   if (!repo) { console.error('GITHUB_REPOSITORY absent : dépôt inconnu (refus).'); process.exit(1); }
   if (!token) { console.error('GITHUB_TOKEN absent : PR/dispatch impossibles (refus).'); process.exit(1); }
 
-  const branchCheck = validateDataBranch(dataBranch);
+  // Branche de données Copernicus par défaut ; certains workflows
+  // d'automatisation (hebdomadaires) publient leurs commits via le même
+  // chemin PR protégée avec un préfixe dédié explicite (jamais `main`).
+  let branchCheck = validateDataBranch(dataBranch);
+  if (!branchCheck.ok) {
+    const prefixes = env('PUBLISH_BRANCH_PREFIXES', '');
+    if (prefixes) branchCheck = validatePublishBranch(dataBranch, prefixes);
+  }
   if (!branchCheck.ok) { console.error(branchCheck.reason); process.exit(1); }
   if (baseBranch !== 'main') { console.error(`BASE_BRANCH "${baseBranch}" refusée : seul main est déployable.`); process.exit(1); }
 
@@ -294,27 +302,33 @@ async function main() {
 
   // 4b. Garde anti-régression : main peut avoir avancé depuis la création de la
   // branche. Ne JAMAIS écraser une observation plus récente déjà en ligne.
-  const candidateTs = readLocalErddapTimestamp();
-  const mainTs = await readMainErddapTimestamp(repo, token, baseBranch);
-  const liveDecision = decideAgainstLive({ candidateTimestamp: candidateTs, mainTimestamp: mainTs });
-  if (!liveDecision.allowed && liveDecision.alreadyPublished) {
-    note(`${liveDecision.reason} : rien de plus récent à publier, merge inutile.`);
-    output('merged', 'false');
-    // Le workflow consomme ce signal comme preuve de merge : false ici.
-    // Le candidat est déjà couvert par main, mais sa PR n'a PAS été fusionnée.
-    output('publication_acquired', 'false');
-    try {
-      await request('DELETE', `/repos/${repo}/git/refs/heads/${encodeURIComponent(dataBranch)}`, token);
-    } catch (e) {
-      note(`Branche ${dataBranch} non supprimée (non bloquant) : ${e.message.slice(0, 160)}`);
+  // Pour les publications non-Copernicus (workflows hebdomadaires), la garde
+  // temporelle ne s'applique pas : SKIP_LIVE_GUARD=1.
+  if (env('SKIP_LIVE_GUARD') !== '1') {
+    const candidateTs = readLocalErddapTimestamp();
+    const mainTs = await readMainErddapTimestamp(repo, token, baseBranch);
+    const liveDecision = decideAgainstLive({ candidateTimestamp: candidateTs, mainTimestamp: mainTs });
+    if (!liveDecision.allowed && liveDecision.alreadyPublished) {
+      note(`${liveDecision.reason} : rien de plus récent à publier, merge inutile.`);
+      output('merged', 'false');
+      // Le workflow consomme ce signal comme preuve de merge : false ici.
+      // Le candidat est déjà couvert par main, mais sa PR n'a PAS été fusionnée.
+      output('publication_acquired', 'false');
+      try {
+        await request('DELETE', `/repos/${repo}/git/refs/heads/${encodeURIComponent(dataBranch)}`, token);
+      } catch (e) {
+        note(`Branche ${dataBranch} non supprimée (non bloquant) : ${e.message.slice(0, 160)}`);
+      }
+      return;
     }
-    return;
+    if (!liveDecision.allowed) {
+      console.error(`Merge refusé : ${liveDecision.reason}`);
+      process.exit(1);
+    }
+    note(liveDecision.reason);
+  } else {
+    note('Garde anti-régression temporelle ignorée (SKIP_LIVE_GUARD=1, publication non-Copernicus).');
   }
-  if (!liveDecision.allowed) {
-    console.error(`Merge refusé : ${liveDecision.reason}`);
-    process.exit(1);
-  }
-  note(liveDecision.reason);
 
   const mergeRes = await request('PUT', `/repos/${repo}/pulls/${prNumber}/merge`, token, {
     sha: prHeadSha,

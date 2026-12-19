@@ -17,6 +17,10 @@ on:
 
 permissions:
   contents: write
+  # Publication via PR protégée (main protégé : 4 checks requis sur le SHA exact).
+  pull-requests: write
+  actions: write
+  checks: read
 
 concurrency:
   group: weekly-optimize-${{ github.ref }}
@@ -29,7 +33,7 @@ jobs:
     # timeout de JOB doit laisser assez de marge pour que le timeout DU STEP tape
     # en premier — un timeout de JOB = run "cancelled" ; un timeout de STEP
     # continue-on-error = toléré → "success". build+commit ≪ 15 min.
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -165,16 +169,24 @@ jobs:
           git diff --cached --quiet || git commit -m "chore: wednesday data quality check $(date -u +'%Y-%m-%d')"
           # Push racé par les crons concurrents → rebase+retry ; échec final = run
           # ROUGE (un || true avalerait le commit en silence, rapport perdu).
+          # Publication via branche dédiée + PR protégée (main protégé : jamais de push direct).
           git stash push -u -m "actions-pre-rebase" || true
-          BRANCH="${GITHUB_REF_NAME:-main}"
+          BRANCH="chore/weekly-optimize-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
           push_ok=0
           for i in 1 2 3 4 5; do
-            git fetch origin "$BRANCH" || { echo "::warning::git fetch failed ($i/5)"; sleep 10; continue; }
-            git rebase -X theirs "origin/$BRANCH" || { echo "::warning::rebase failed ($i/5)"; git rebase --abort || true; sleep 10; continue; }
-            if git push origin "HEAD:$BRANCH"; then push_ok=1; break; fi
+            git fetch origin main || { echo "::warning::git fetch failed ($i/5)"; sleep 10; continue; }
+            git rebase -X theirs origin/main || { echo "::warning::rebase failed ($i/5)"; git rebase --abort || true; sleep 10; continue; }
+            if git push -u origin "HEAD:refs/heads/$BRANCH"; then push_ok=1; break; fi
             echo "::warning::git push failed ($i/5), sleep 20s"; sleep 20
           done
           [ "$push_ok" = "1" ] || { echo "::error::git push failed after 5 attempts"; exit 1; }
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+            echo "Aucun changement à publier."
+            exit 0
+          fi
+          echo "PUBLISH_BRANCH=$BRANCH" >> "$GITHUB_ENV"
+          echo "PUBLISH_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "PUBLISH_TITLE=chore: weekly ${{ steps.day.outputs.task }} update $(date -u +'%Y-%m-%d')" >> "$GITHUB_ENV"
 
       # ── JEUDI: A/B mid-week check + email stats ──
       - name: "[Thursday] Fetch A/B data from GA4 (mid-week)"
@@ -212,16 +224,24 @@ jobs:
           [ -f scripts/automation/data/ab-results.json ] && git add scripts/automation/data/ab-results.json
           git diff --cached --quiet || git commit -m "chore: thursday A/B mid-week check $(date -u +'%Y-%m-%d')"
           # Push racé par les crons concurrents → rebase+retry ; échec final = run ROUGE.
+          # Publication via branche dédiée + PR protégée (main protégé : jamais de push direct).
           git stash push -u -m "actions-pre-rebase" || true
-          BRANCH="${GITHUB_REF_NAME:-main}"
+          BRANCH="chore/weekly-optimize-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
           push_ok=0
           for i in 1 2 3 4 5; do
-            git fetch origin "$BRANCH" || { echo "::warning::git fetch failed ($i/5)"; sleep 10; continue; }
-            git rebase -X theirs "origin/$BRANCH" || { echo "::warning::rebase failed ($i/5)"; git rebase --abort || true; sleep 10; continue; }
-            if git push origin "HEAD:$BRANCH"; then push_ok=1; break; fi
+            git fetch origin main || { echo "::warning::git fetch failed ($i/5)"; sleep 10; continue; }
+            git rebase -X theirs origin/main || { echo "::warning::rebase failed ($i/5)"; git rebase --abort || true; sleep 10; continue; }
+            if git push -u origin "HEAD:refs/heads/$BRANCH"; then push_ok=1; break; fi
             echo "::warning::git push failed ($i/5), sleep 20s"; sleep 20
           done
           [ "$push_ok" = "1" ] || { echo "::error::git push failed after 5 attempts"; exit 1; }
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+            echo "Aucun changement à publier."
+            exit 0
+          fi
+          echo "PUBLISH_BRANCH=$BRANCH" >> "$GITHUB_ENV"
+          echo "PUBLISH_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "PUBLISH_TITLE=chore: weekly ${{ steps.day.outputs.task }} update $(date -u +'%Y-%m-%d')" >> "$GITHUB_ENV"
 
       # ── VENDREDI: Weekend prep ──
       - name: "[Friday] Fetch fresh data"
@@ -271,16 +291,24 @@ jobs:
           git add scripts/automation/data/backtest-results.json || true
           git diff --cached --quiet || git commit -m "chore: saturday monitoring $(date -u +'%Y-%m-%d')"
           # Push racé par les crons concurrents → rebase+retry ; échec final = run ROUGE.
+          # Publication via branche dédiée + PR protégée (main protégé : jamais de push direct).
           git stash push -u -m "actions-pre-rebase" || true
-          BRANCH="${GITHUB_REF_NAME:-main}"
+          BRANCH="chore/weekly-optimize-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
           push_ok=0
           for i in 1 2 3 4 5; do
-            git fetch origin "$BRANCH" || { echo "::warning::git fetch failed ($i/5)"; sleep 10; continue; }
-            git rebase -X theirs "origin/$BRANCH" || { echo "::warning::rebase failed ($i/5)"; git rebase --abort || true; sleep 10; continue; }
-            if git push origin "HEAD:$BRANCH"; then push_ok=1; break; fi
+            git fetch origin main || { echo "::warning::git fetch failed ($i/5)"; sleep 10; continue; }
+            git rebase -X theirs origin/main || { echo "::warning::rebase failed ($i/5)"; git rebase --abort || true; sleep 10; continue; }
+            if git push -u origin "HEAD:refs/heads/$BRANCH"; then push_ok=1; break; fi
             echo "::warning::git push failed ($i/5), sleep 20s"; sleep 20
           done
           [ "$push_ok" = "1" ] || { echo "::error::git push failed after 5 attempts"; exit 1; }
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+            echo "Aucun changement à publier."
+            exit 0
+          fi
+          echo "PUBLISH_BRANCH=$BRANCH" >> "$GITHUB_ENV"
+          echo "PUBLISH_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "PUBLISH_TITLE=chore: weekly ${{ steps.day.outputs.task }} update $(date -u +'%Y-%m-%d')" >> "$GITHUB_ENV"
 
       # ── DIMANCHE: Pre-Monday prep (données fraîches pour SEO lundi) ──
       - name: "[Sunday] Health check"
@@ -308,16 +336,24 @@ jobs:
           git add scripts/automation/data/backtest-results.json || true
           git diff --cached --quiet || git commit -m "chore: sunday pre-monday prep $(date -u +'%Y-%m-%d')"
           # Push racé par les crons concurrents → rebase+retry ; échec final = run ROUGE.
+          # Publication via branche dédiée + PR protégée (main protégé : jamais de push direct).
           git stash push -u -m "actions-pre-rebase" || true
-          BRANCH="${GITHUB_REF_NAME:-main}"
+          BRANCH="chore/weekly-optimize-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
           push_ok=0
           for i in 1 2 3 4 5; do
-            git fetch origin "$BRANCH" || { echo "::warning::git fetch failed ($i/5)"; sleep 10; continue; }
-            git rebase -X theirs "origin/$BRANCH" || { echo "::warning::rebase failed ($i/5)"; git rebase --abort || true; sleep 10; continue; }
-            if git push origin "HEAD:$BRANCH"; then push_ok=1; break; fi
+            git fetch origin main || { echo "::warning::git fetch failed ($i/5)"; sleep 10; continue; }
+            git rebase -X theirs origin/main || { echo "::warning::rebase failed ($i/5)"; git rebase --abort || true; sleep 10; continue; }
+            if git push -u origin "HEAD:refs/heads/$BRANCH"; then push_ok=1; break; fi
             echo "::warning::git push failed ($i/5), sleep 20s"; sleep 20
           done
           [ "$push_ok" = "1" ] || { echo "::error::git push failed after 5 attempts"; exit 1; }
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+            echo "Aucun changement à publier."
+            exit 0
+          fi
+          echo "PUBLISH_BRANCH=$BRANCH" >> "$GITHUB_ENV"
+          echo "PUBLISH_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "PUBLISH_TITLE=chore: weekly ${{ steps.day.outputs.task }} update $(date -u +'%Y-%m-%d')" >> "$GITHUB_ENV"
 
       # ── Deploy (Monday + Friday) ──
       - name: Commit changes
@@ -329,16 +365,43 @@ jobs:
           # The canonical daily-metrics snapshot is published by daily-copernicus.yml at 18:00 UTC only.
           git reset -q -- scripts/automation/data/daily-metrics.json || true
           git diff --cached --quiet || git commit -m "chore: weekly ${{ steps.day.outputs.task }} optimization $(date -u +'%Y-%m-%d')"
+          # Publication via branche dédiée + PR protégée (main protégé : jamais de push direct).
           git stash push -u -m "actions-pre-rebase" || true
-          BRANCH="${GITHUB_REF_NAME:-main}"
+          BRANCH="chore/weekly-optimize-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
           push_ok=0
           for i in 1 2 3 4 5; do
-            git fetch origin "$BRANCH" || { echo "::warning::git fetch failed ($i/5)"; sleep 10; continue; }
-            git rebase -X theirs "origin/$BRANCH" || { echo "::warning::rebase failed ($i/5)"; git rebase --abort || true; sleep 10; continue; }
-            if git push origin "HEAD:$BRANCH"; then push_ok=1; break; fi
+            git fetch origin main || { echo "::warning::git fetch failed ($i/5)"; sleep 10; continue; }
+            git rebase -X theirs origin/main || { echo "::warning::rebase failed ($i/5)"; git rebase --abort || true; sleep 10; continue; }
+            if git push -u origin "HEAD:refs/heads/$BRANCH"; then push_ok=1; break; fi
             echo "::warning::git push failed ($i/5), sleep 20s"; sleep 20
           done
           [ "$push_ok" = "1" ] || { echo "::error::git push failed after 5 attempts"; exit 1; }
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+            echo "Aucun changement à publier."
+            exit 0
+          fi
+          echo "PUBLISH_BRANCH=$BRANCH" >> "$GITHUB_ENV"
+          echo "PUBLISH_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "PUBLISH_TITLE=chore: weekly ${{ steps.day.outputs.task }} update $(date -u +'%Y-%m-%d')" >> "$GITHUB_ENV"
+
+      # ── Publication via PR protégée (main protégé : 4 checks requis sur le SHA exact) ──
+      # Remplace l'ancien push direct, refusé par GitHub (GH006) et qui faisait
+      # échouer le job avant la certification et le déploiement.
+      - name: Publish changes via protected PR
+        id: publish_pr
+        if: env.PUBLISH_BRANCH != '' && env.PUBLISH_SHA != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          DATA_BRANCH: ${{ env.PUBLISH_BRANCH }}
+          EXPECTED_SHA: ${{ env.PUBLISH_SHA }}
+          PUBLISH_BRANCH_PREFIXES: 'chore/weekly-optimize-'
+          SKIP_LIVE_GUARD: '1'
+          PR_TITLE: ${{ env.PUBLISH_TITLE }}
+          PR_BODY: 'Publication automatique du workflow Weekly Optimization via PR protégée (4 checks requis sur le SHA exact). Rollback : git revert du commit de merge.'
+          CHECK_TIMEOUT_MS: '1500000'
+          CHECK_POLL_MS: '20000'
+        run: node scripts/automation/publish-data-pr.cjs
 
       # VERROU GOUVERNANCE — certification stricte avant toute publication FTP.
       # NOT_PROVEN / preuve absente / SHA non attesté => gate rouge => étape
@@ -347,6 +410,9 @@ jobs:
       - name: Certification gate (deploy)
         id: cert_gate
         continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: node scripts/CHECK_certification_status.cjs --mode deploy
 
       - name: Annonce si deploy bloqué par certification
