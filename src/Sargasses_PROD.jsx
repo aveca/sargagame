@@ -1931,11 +1931,12 @@ export const MOLLIE_TESTMODE=(()=>{try{return /[?&]mollie_test=1/.test(window.lo
 // un vrai provider via ?pay=paypal|mollie|stripe DÉSACTIVE la capture (test/go-live).
 // Go-live PayPal = passer ce défaut à false (+ creds live + plans live).
 // Régions avec une caisse Mollie ACTIVE (miroir du backend $CUR_BY_ISLAND). USD
-// touristes vérifiés (Floride/Punta Cana/Cancún — test paiement réel OK 2026-06-26).
+// touristes vérifiés (Floride/Punta Cana/Cancún — test paiement réel OK 2026-06-26 ;
+// Tulum ajouté au go-live fondateur 2026-12, backend Mollie déjà câblé USD/es_ES).
 // Barbados (sargassumbarbados.com) N'EST PAS câblé côté Mollie → reste en capture.
-const MOLLIE_LIVE_USD=new Set(["florida","puntacana","rivieramaya"])
+const MOLLIE_LIVE_USD=new Set(["florida","puntacana","rivieramaya","tulum"])
 // GO-LIVE Mollie : paiements RÉELS ouverts sur EUR (MQ/GP) ET USD câblés (Floride/
-// Punta Cana/Cancún, 2026-06-26 après validation d'un vrai paiement USD). défaut =
+// Punta Cana/Cancún/Tulum). défaut =
 // false (live) partout SAUF les régions USD sans caisse (barbados) qui restent en
 // capture. Kill-switch : ?pay_capture=1 force la capture ; ?pay_capture=0 / ?pay=... force le live (QA).
 export const PAY_CAPTURE_ONLY=(()=>{try{const q=window.location.search;
