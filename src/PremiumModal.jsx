@@ -2166,7 +2166,16 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
       return p?resolvePass(p,PAY_CUR):"p30"
     }catch(_){return "p30"}
   })()
-  const setPayStep=useCallback(v=>{payStepRef.current=v;_setPayStep(v)},[])
+  // 2026-12-20 : sg_pay_onsite_open etait allowliste (SG_FUNNEL_EVENTS +
+  // FUNNEL_KEYS) mais plus aucun track() ne l'emettait depuis le retrait de
+  // l'abonnement → l'etape « ecran de paiement atteint » etait invisible en
+  // metrique. Emission a l'ouverture reelle de l'ecran (transition false→true),
+  // mesure pure, aucun effet sur le paiement.
+  const setPayStep=useCallback(v=>{
+    const was=payStepRef.current
+    payStepRef.current=v;_setPayStep(v)
+    if(v&&!was){try{track("sg_pay_onsite_open",{plan:passCtxRef.current?passCtxRef.current.pass:"capture",source:source||"unknown",provider:PAY_PROVIDER,ready:!!payReadyRef.current,ms:Math.max(0,Date.now()-modalOpenedAt.current)})}catch(_){}}
+  },[source])
   // Entrée CAPTURE (région sans caisse) : email offert 7 j, sans paiement.
   // Ex-startCheckout(), branche capture — le reste de startCheckout (entrée
   // abonnement) est supprimé avec l'abonnement (2026-12-08).
@@ -2440,6 +2449,10 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
     // sécurisé et gère elle-même le 3DS/les wallets.
     if(PAY_PROVIDER==="mollie"){
       setPayBusy(true);setPayError("")
+      // 2026-12-20 : diagnostic structure NON-PII des echecs (http_status +
+      // reason courts) pour que payment-failure-watch distingue une reponse
+      // serveur (400/500) d'une erreur reseau ou d'un refus de paiement.
+      let _diagStage="create_payment",_diagHttp=null,_diagReason=null
       try{
         const _pc=passCtxRef.current
         // Parrainage (Mollie) : transmet le code parrain + le mien (attribution
@@ -2449,6 +2462,7 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
         // Paiement unique : create_payment (pass) uniquement.
         const body={action:"create_payment",pass:_pc.pass,cents:_pc.cents,cur:_pc.cur,email,source:source||"unknown",lang,referredBy:_refBy,myReferralCode:_myRef,consent:{accepted:true,v:"2026-06-29",lang}}
          const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+         _diagHttp=r.status
          const d=await r.json().catch(()=>({}))
          // ── CONTRÔLE affichage = débit ────────────────────────────────────────
          // Le serveur renvoie le montant EFFECTIF qu'il va débiter (champ
@@ -2480,6 +2494,7 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
               // quoi faire + qui joindre (aucun statut de débit inventé).
               userMsg=errMsg||paymentErrorCopy("",lang,SUPPORT_EMAIL)
            }
+           _diagReason="create_payment:http_"+r.status+":"+String(d.code||d.error_code||d.status||(errMsg?"server_error":"empty_error")).replace(/[^A-Za-z0-9_.-]/g,"_").slice(0,30)
            throw new Error(userMsg)
          }
           if(d.checkoutUrl){ // redirection caisse : le navigateur ne confirme pas le paiement
@@ -2490,15 +2505,18 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
             setTimeout(()=>window.location.href=d.checkoutUrl,50);return
           }
         // Pas de 3DS : confirme côté serveur (source de vérité) puis débloque.
+        _diagStage="payment_status";_diagHttp=null
         const cr=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:d.paymentId,email})})
+        _diagHttp=cr.status
         const cd=await cr.json().catch(()=>({}))
         if(cd.terminal&&cd.status){
+          _diagReason="payment_status:terminal_"+String(cd.status).replace(/[^a-z_]/gi,"_").slice(0,16)
           const statusMsg={canceled:_t(lang,"Paiement annulé","Payment canceled","Pago cancelado"),expired:_t(lang,"Paiement expiré","Payment expired","Pago expirado"),failed:_t(lang,"Paiement échoué","Payment failed","Pago fallido")}
           throw new Error(statusMsg[cd.status]||_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
         }
-        if(!cd.paid)throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
+        if(!cd.paid){_diagReason="payment_status:http_"+cr.status+":unpaid";throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))}
         // `paid` seul ne prouve pas le DROIT : exiger le grant serveur.
-        if(cd.granted!==true)throw new Error(_t(lang,"Paiement reçu. Activation en cours : reviens dans un instant.","Payment received. Activation in progress: come back in a moment.","Pago recibido. Activación en curso: vuelve en un momento."))
+        if(cd.granted!==true){_diagReason="payment_status:http_"+cr.status+":activation_pending";throw new Error(_t(lang,"Paiement reçu. Activation en cours : reviens dans un instant.","Payment received. Activation in progress: come back in a moment.","Pago recibido. Activación en curso: vuelve en un momento."))}
         localStorage.setItem("sg_email",email)
         if(cd.passEnd)localStorage.setItem("sg_premium_pass_end",String(cd.passEnd));track("sg_conversion",{session_id:d.paymentId,method:"mollie_pass",plan:_pc.pass,pass_days:_pc.days})
         setPayBusy(false)
@@ -2510,8 +2528,9 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
         // Erreur SDK brute (« Components are not yet loaded ») → message clair,
         // jamais de jargon technique devant l'utilisateur.
         setPayError(paymentErrorCopy(msg,lang,SUPPORT_EMAIL))
-        track("sg_pay_onsite_error",{plan,provider:"mollie",message:msg.slice(0,90)})
-        track("sg_payment_failed",{plan,source:source||"unknown",provider:"mollie",reason:msg.slice(0,50)})
+        const _reason=_diagReason||(_diagStage+":network_or_client")
+        track("sg_pay_onsite_error",{plan,provider:"mollie",message:msg.slice(0,90),http_status:_diagHttp,reason:_reason})
+        track("sg_payment_failed",{plan,source:source||"unknown",provider:"mollie",http_status:_diagHttp,reason:_reason})
         return
       }
     }
@@ -2584,11 +2603,14 @@ const walletRedirect=useCallback(async(method)=>{
       // Paiement unique (2026-12-08) : le wallet ne paie qu'un pass.
       if(!_pc){setPayBusy(false);setPayError(_t(lang,"Choisis d'abord un pass.","Choose a pass first.","Elige primero un pase."));return}
       if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){try{submitLead(email,"onsite_wallet")}catch(_){}try{localStorage.setItem("sg_email",email)}catch(_){}}
+      // 2026-12-20 : diagnostic structure NON-PII (http_status + reason court).
+      let _wStage="create_payment",_wHttp=null,_wReason=null
       try{
         const _refBy=sgReferredBy(),_myRef=sgMyReferralCode()
        // Paiement unique : create_payment (pass) uniquement.
        const body={action:"create_payment",paymentMethod:method,pass:_pc.pass,cents:_pc.cents,cur:_pc.cur,email,source:source||"unknown",lang,referredBy:_refBy,myReferralCode:_myRef,consent:{accepted:true,v:"2026-06-29",lang}}
        const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+       _wHttp=r.status
        const d=await r.json().catch(()=>({}))
        if(!r.ok||d.error||(!d.paymentId&&!d.subscriptionId)){
          const errMsg=d.error||""
@@ -2602,6 +2624,7 @@ const walletRedirect=useCallback(async(method)=>{
          }else{
            userMsg=d.error||_t(lang,"Paiement impossible. Réessaie.","Payment failed. Retry.","Pago imposible. Reintenta.")
          }
+         _wReason="create_payment:http_"+r.status+":"+String(d.code||d.error_code||d.status||(errMsg?"server_error":"empty_error")).replace(/[^A-Za-z0-9_.-]/g,"_").slice(0,30)
          throw new Error(userMsg)
        }
         track("sg_pay_wallet_start",{plan,provider:d.provider||"mollie",method,pass:_pc?_pc.pass:null})
@@ -2616,15 +2639,18 @@ const walletRedirect=useCallback(async(method)=>{
         // `email` est transmis pour que le serveur applique le CONTRÔLE
         // PROPRIÉTAIRE (payment_owner_mismatch) : l'email de la commande est
         // exactement celui stocké dans metadata.email par create_payment.
+        _wStage="payment_status";_wHttp=null
         const cr=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"payment_status",paymentId:d.paymentId,email})})
+        _wHttp=cr.status
         const cd=await cr.json().catch(()=>({}))
         if(cd.terminal&&cd.status){
+          _wReason="payment_status:terminal_"+String(cd.status).replace(/[^a-z_]/gi,"_").slice(0,16)
           const statusMsg={canceled:_t(lang,"Paiement annulé","Payment canceled","Pago cancelado"),expired:_t(lang,"Paiement expiré","Payment expired","Pago expirado"),failed:_t(lang,"Paiement échoué","Payment failed","Pago fallido")}
           throw new Error(statusMsg[cd.status]||_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
         }
-        if(!cd.paid)throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))
+        if(!cd.paid){_wReason="payment_status:http_"+cr.status+":unpaid";throw new Error(_t(lang,"Paiement non confirmé. Réessaie.","Payment not confirmed. Retry.","Pago no confirmado. Reintenta."))}
         // `paid` seul ne prouve pas le DROIT : exiger le grant serveur.
-        if(cd.granted!==true)throw new Error(_t(lang,"Paiement reçu. Activation en cours : reviens dans un instant.","Payment received. Activation in progress: come back in a moment.","Pago recibido. Activación en curso: vuelve en un momento."))
+        if(cd.granted!==true){_wReason="payment_status:http_"+cr.status+":activation_pending";throw new Error(_t(lang,"Paiement reçu. Activation en cours : reviens dans un instant.","Payment received. Activation in progress: come back in a moment.","Pago recibido. Activación en curso: vuelve en un momento."))}
         if(cd.passEnd)localStorage.setItem("sg_premium_pass_end",String(cd.passEnd))
         setPayBusy(false)
         setPaySuccess(true)
@@ -2634,8 +2660,9 @@ const walletRedirect=useCallback(async(method)=>{
        const msg=(e&&e.message)?String(e.message):""
        setPayError(msg||_t(lang,"Paiement impossible. Réessaie.","Payment failed. Retry.","Pago imposible. Reintenta."))
        try{setPayStep(true)}catch(_){}
-       track("sg_pay_onsite_error",{plan,provider:"mollie",method,message:msg.slice(0,90)})
-       track("sg_payment_failed",{plan,source:source||"unknown",provider:"mollie",reason:msg.slice(0,50)})
+       const _reason=_wReason||(_wStage+":network_or_client")
+       track("sg_pay_onsite_error",{plan,provider:"mollie",method,message:msg.slice(0,90),http_status:_wHttp,reason:_reason})
+       track("sg_payment_failed",{plan,source:source||"unknown",provider:"mollie",method,http_status:_wHttp,reason:_reason})
      }
    },[lang,source,onActivated,onClose])
   // Apple Pay ON-SITE direct + fallback redirect. Pas async : new ApplePaySession()+begin()
