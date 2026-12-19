@@ -4004,7 +4004,7 @@ function VerdictRadarScan({beach,lang,onDisagree}){
         @media(prefers-reduced-motion:reduce){.sgvrs-dot{animation:none!important;opacity:0!important}.sgvrs-pulsed{animation:none!important}}
       `}</style>
       <div style={{fontSize:14,fontWeight:800,color:"var(--sg-ink,#1d2b3a)"}}>
-        {_t(lang,`Le Veilleur vient de mesurer ${beach.name}`,`The Watcher just measured ${beach.name}`,`El Vigía acaba de medir ${beach.name}`)}
+        {_t(lang,`Comment Le Veilleur mesure ${beach.name}`,`How the Watcher measures ${beach.name}`,`Cómo mide el Vigía ${beach.name}`)}
       </div>
       <svg viewBox="0 0 300 96" aria-hidden="true" style={{display:"block",width:"100%",height:"auto",marginTop:8}}>
         <circle cx="38" cy="48" r="15" fill="#FDFCF7" stroke="#0D0D0D" strokeWidth="2"/>
@@ -8354,7 +8354,7 @@ function ExitVeilleurCard({lang,pick,forecast,onClose,trigger="exit"}){
               <div style={{display:"flex",alignItems:"center",gap:9,background:"#fff",border:"1.6px solid "+INK,borderRadius:11,padding:"8px 11px",marginBottom:13}}>
                 <span style={{width:11,height:11,borderRadius:"50%",background:STC[pick.status]||"#9aa0a8",border:"1.5px solid "+INK,flexShrink:0}}/>
                 <span style={{flex:1,fontFamily:"'Bricolage Grotesque',sans-serif",fontSize:13,color:"#3a2f1a",lineHeight:1.2,minWidth:0}}>
-                  {_t(lang,"Aujourd'hui la plus propre","Today's cleanest","La más limpia hoy")} : <b>{pick.name}</b>
+                  {_t(lang,"La plus propre à la dernière mesure","Cleanest at the last measurement","La más limpia en la última medición")} : <b>{pick.name}</b>
                 </span>
                 <span style={{fontFamily:"'JetBrains Mono',monospace",fontWeight:700,fontSize:16,color:STC[pick.status]||INK,whiteSpace:"nowrap"}}>{pick.score}<span style={{fontSize:10,color:"#6b6478"}}>/100</span></span>
               </div>
