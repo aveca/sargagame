@@ -27,7 +27,8 @@ const EN_MARKERS = [
   'Even the satellite', 'See the sargassum map', "today's map",
   '7-day forecast', 'lang="en"'
 ]
-const HREFS = ['href="/"', 'href="/previsions/"', 'href="/mentions-legales.html"', 'href="/confidentialite.html"']
+const HREFS_EN = ['href="/"', 'href="/sargassum-forecast/"', 'href="/terms/"', 'href="/privacy/"']
+const HREFS_ES = ['href="/"', 'href="/pronostico-sargazo-tulum/"', 'href="/terminos/"', 'href="/privacidad/"']
 
 let n = 0
 function test(name, fn) {
@@ -51,7 +52,8 @@ test('EN (florida) : zéro résidu français, liens/SEO intacts', () => {
   assert.ok(out.includes('Even the satellite lost this one'), 'h1 EN')
   assert.ok(out.includes('See the sargassum map'), 'CTA EN')
   assert.ok(out.includes('Sargassum Florida'), 'brand EN')
-  for (const h of HREFS) assert.ok(out.includes(h), `lien conservé: ${h}`)
+  for (const h of HREFS_EN) assert.ok(out.includes(h), `lien EN valide: ${h}`)
+  assert.ok(!out.includes('href="/previsions/"'), 'pas de lien prévisions FR cassé')
   assert.ok(out.includes('noindex, follow'), 'robots conservé')
 })
 
@@ -63,7 +65,8 @@ test('ES (tulum) : espagnol complet, ni FR ni EN', () => {
   assert.ok(out.includes('Hasta el satélite perdió esta'), 'h1 ES')
   assert.ok(out.includes('Ver el mapa de sargazo'), 'CTA ES')
   assert.ok(out.includes('Sargazo Tulum'), 'brand ES')
-  for (const h of HREFS) assert.ok(out.includes(h), `lien conservé: ${h}`)
+  for (const h of HREFS_ES) assert.ok(out.includes(h), `lien ES valide: ${h}`)
+  assert.ok(!out.includes('href="/previsions/"'), 'pas de lien prévisions FR cassé')
 })
 
 test('les 7 régions réelles passent, lang attr conforme à primaryLang', () => {

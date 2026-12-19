@@ -57,6 +57,17 @@ const ES = {
   privacyLink: '>Privacidad<'
 }
 
+/* Liens 404 valides par région (2026-12-18) : /previsions/ + mentions FR
+   n'existent que sur MQ/GP — sur EN/ES ils renvoient 404 (vérifié live
+   Miami/Tulum). Slugs prévisions = REGIONAL_FORECAST_PATHS (Sargasses_PROD). */
+const FORECAST_HREF = {
+  florida: '/sargassum-forecast/',
+  puntacana: '/sargassum-forecast/',
+  rivieramaya: '/pronostico-sargazo/',
+  tulum: '/pronostico-sargazo-tulum/'
+}
+const LEGAL_HREF = { en: ['/terms/', '/privacy/'], es: ['/terminos/', '/privacidad/'] }
+
 function replaceHtmlLang(html, value, lang) {
   // HTML minifiers/build plugins may reorder attributes or add attributes.
   // Match the actual lang attribute rather than requiring the exact literal
@@ -127,7 +138,14 @@ function localize404(html, region, title) {
   ]
   out = replaceHtmlLang(out, lang, lang)
   for (const [anchor, value] of pairs) out = replaceOnce(out, anchor, value, lang)
+  const forecastHref = FORECAST_HREF[region && region.id]
+  if (forecastHref) out = replaceOnce(out, 'href="/previsions/"', `href="${forecastHref}"`, lang)
+  const [legalHref, privacyHref] = LEGAL_HREF[lang] || []
+  if (legalHref) {
+    out = replaceOnce(out, 'href="/mentions-legales.html"', `href="${legalHref}"`, lang)
+    out = replaceOnce(out, 'href="/confidentialite.html"', `href="${privacyHref}"`, lang)
+  }
   return out
 }
 
-module.exports = { localize404, FR, EN, ES }
+module.exports = { localize404, FR, EN, ES, FORECAST_HREF, LEGAL_HREF }
