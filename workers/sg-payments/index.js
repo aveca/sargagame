@@ -18,6 +18,19 @@ var ALLOWED_HOSTS = [
   "sargassumcancun.com",
   "sargazotulum.com"
 ];
+// Decision fondateur 2026-12-19 : expediteur transactionnel unique depuis le
+// domaine verifie chez Resend, pour les 6 sites. Seul sargasses-martinique.com
+// est verifie chez Resend (DKIM/SPF constates le 2026-12-19) ; les 5 autres
+// domaines n'ont aucun enregistrement Resend, donc un expediteur
+// alerte@<domaine d'achat> serait refuse. N'ajouter un domaine ici qu'apres
+// verification Resend effective. Le reply-to reste la boite support reelle.
+var RESEND_VERIFIED_DOMAINS = ["sargasses-martinique.com"];
+var TRANSACTIONAL_FROM_ADDRESS = "noreply@sargasses-martinique.com";
+var TRANSACTIONAL_REPLY_TO = "alerte@sargasses-martinique.com";
+function transactionalFrom(name) {
+  return name + " <" + TRANSACTIONAL_FROM_ADDRESS + ">";
+}
+__name(transactionalFrom, "transactionalFrom");
 // Grille de CRÉATION — les passes commercialement ouverts.
 // OFFRE VALIDÉE 2026-11-09 (miroir EXACT du serveur live et de
 // public/api/mollie.php $passPrices) :
@@ -614,7 +627,7 @@ async function resendEmail(env, from, to, subject, html) {
   await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { "Authorization": `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to, subject, html })
+    body: JSON.stringify({ from, to, subject, html, reply_to: TRANSACTIONAL_REPLY_TO })
   });
 }
 __name(resendEmail, "resendEmail");
@@ -653,7 +666,7 @@ async function sendViaNamecheap(to, subject, html, domain, env) {
   const res = await sendProviderRequest(`https://${domain}/send-email.php`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-    body: JSON.stringify({ to, subject, html, from: `alerte@${domain}`, fromName: "SargaGame" })
+    body: JSON.stringify({ to, subject, html, from: TRANSACTIONAL_FROM_ADDRESS, fromName: "SargaGame", replyTo: TRANSACTIONAL_REPLY_TO })
   }, "Namecheap");
   let data;
   try {
@@ -692,7 +705,7 @@ async function sendViaSendPulse(to, subject, html, domain, env) {
   await sendProviderRequest("https://api.sendpulse.com/smtp/emails", {
     method: "POST",
     headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ email: { from: { name: "SargaGame", email: `alerte@${domain}` }, to: [{ email: to }], subject, html } })
+    body: JSON.stringify({ email: { from: { name: "SargaGame", email: TRANSACTIONAL_FROM_ADDRESS }, to: [{ email: to }], subject, html } })
   }, "SendPulse");
   return true;
 }
@@ -702,7 +715,7 @@ async function sendViaBrevo(to, subject, html, domain, env) {
   await sendProviderRequest("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ sender: { name: "SargaGame", email: `alerte@${domain}` }, to: [{ email: to }], subject, htmlContent: html })
+    body: JSON.stringify({ sender: { name: "SargaGame", email: TRANSACTIONAL_FROM_ADDRESS }, replyTo: { email: TRANSACTIONAL_REPLY_TO }, to: [{ email: to }], subject, htmlContent: html })
   }, "Brevo");
   return true;
 }
@@ -712,7 +725,7 @@ async function sendViaResend(to, subject, html, domain, env) {
   await sendProviderRequest("https://api.resend.com/emails", {
     method: "POST",
     headers: { "Authorization": `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: `SargaGame <alerte@${domain}>`, to: [to], subject, html })
+    body: JSON.stringify({ from: transactionalFrom("SargaGame"), to: [to], subject, html, reply_to: TRANSACTIONAL_REPLY_TO })
   }, "Resend");
   return true;
 }
@@ -1175,7 +1188,7 @@ var index_default = {
       const html = `<div style="font-family:system-ui;max-width:520px;margin:0 auto;padding:20px;font-size:15px;color:#1a1a1a"><h2 style="margin:0 0 12px;color:#0D1E1C">${title}</h2><p>${bodyText}</p><p><a href="${accessUrl}" style="display:inline-block;background:linear-gradient(135deg,#FFC72C,#E8A800);color:#0D1E1C;font-weight:700;padding:14px 32px;border-radius:999px;text-decoration:none;font-size:16px">${cta} &rarr;</a></p></div>`;
       // Email TRANSACTIONNEL + télémétrie : best-effort (ce ne sont pas la
       // preuve de persistance — c'est l'écriture du lead ci-dessus qui l'est).
-      ctx.waitUntil(resendEmail(env, `Sargasses Pro <alerte@${domain}>`, [email], title, html).catch(() => {
+      ctx.waitUntil(resendEmail(env, transactionalFrom("Sargasses Pro"), [email], title, html).catch(() => {
       }));
       ctx.waitUntil(supa(env, "analytics_events", "POST", { event: "b2b_trial_started", params: { org: name, beach }, island: islandNorm }).catch(() => {
       }));
@@ -1197,7 +1210,7 @@ var index_default = {
       const phone = (input.phone || "").replace(/[^0-9 +().-]/g, "").slice(0, 30);
       const island = (input.island || "").replace(/[^A-Za-z]/g, "").toUpperCase();
       const html = `<div style="font-family:system-ui;max-width:520px;margin:0 auto;padding:20px;font-size:15px;color:#1a1a1a"><h2>Nouvelle demande B2B \u2014 ${org}</h2><table style="width:100%;border-collapse:collapse"><tr><td style="padding:6px 0;font-weight:700;width:100px">Email</td><td>${email}</td></tr><tr><td style="padding:6px 0;font-weight:700">Organisation</td><td>${org}</td></tr><tr><td style="padding:6px 0;font-weight:700">Littoral</td><td>${littoral}</td></tr><tr><td style="padding:6px 0;font-weight:700">T\xE9l\xE9phone</td><td>${phone}</td></tr><tr><td style="padding:6px 0;font-weight:700">\xCEle</td><td>${island}</td></tr></table></div>`;
-      ctx.waitUntil(resendEmail(env, "Sargasses B2B <alerte@sargasses-martinique.com>", ["contact@sargasses-martinique.com"], `Nouvelle demande B2B \u2014 ${org}`, html).catch(() => {
+      ctx.waitUntil(resendEmail(env, transactionalFrom("Sargasses B2B"), ["contact@sargasses-martinique.com"], `Nouvelle demande B2B \u2014 ${org}`, html).catch(() => {
       }));
       // PERSISTANCE ATTENDUE : la demande de RDV doit être enregistrée dans le
       // sink AVANT d'accuser réception (sinon `{ok:true}` = faux succès et le
@@ -2483,7 +2496,7 @@ async function sendStripeProEmail(env, options) {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: "Sargasses Pro <alerte@" + host + ">", to: [email], subject, html })
+    body: JSON.stringify({ from: transactionalFrom("Sargasses Pro"), to: [email], subject, html, reply_to: TRANSACTIONAL_REPLY_TO })
   });
   if (!response.ok) throw new Error("resend_http_" + response.status);
   await kv(env).put(markerKey, "sent", { expirationTtl: 400 * 86400 });
