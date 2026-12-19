@@ -16,6 +16,7 @@ const {
   REQUIRED_CHECKS,
   REQUIRED_WORKFLOWS,
   validateDataBranch,
+  validatePublishBranch,
   selectPendingApprovalRuns,
   evaluateRequiredChecks,
   decideMerge,
@@ -34,6 +35,15 @@ for (const bad of ['main', 'master', '', null, 'agent/coding/x', 'data/other-1',
   assert.equal(validateDataBranch(bad).ok, false, `branche refusée attendue : ${bad}`);
 }
 assert.match(validateDataBranch('main').reason, /jamais directement sur main/);
+
+// 2b. Branches de publication des workflows hebdomadaires (jamais main).
+assert.equal(validatePublishBranch('chore/weekly-optimize-123-1', ['chore/weekly-optimize-']).ok, true);
+assert.equal(validatePublishBranch('chore/weekly-seo-456-1', 'chore/weekly-seo-').ok, true);
+for (const bad of ['main', 'master', '', null, 'chore/weekly-optimize-', 'chore/weekly-optimize-1; rm -rf /', 'chore/weekly-optimize-../main', 'agent/coding/x', '/chore/weekly-optimize-1']) {
+  assert.equal(validatePublishBranch(bad, ['chore/weekly-optimize-']).ok, false, `branche hebdo refusée attendue : ${bad}`);
+}
+assert.equal(validatePublishBranch('chore/weekly-optimize-1', []).ok, false, 'aucun préfixe => refus');
+assert.match(validatePublishBranch('main', ['chore/weekly-optimize-']).reason, /jamais directement sur main/);
 
 // ── 3. Évaluation des checks ──────────────────────────────────────────────
 const run = (name, status, conclusion, started) => ({
@@ -148,6 +158,20 @@ for (const file of ['data-refresh.yml', 'daily-copernicus.yml']) {
   assert.match(publishBlock, /git push -u origin "HEAD:\$BRANCH"/, `${file} doit pousser la branche de données`);
   assert.match(publishBlock, /data\/copernicus-\$\{GITHUB_RUN_ID\}/, `${file} doit nommer une branche de données unique`);
   assert.match(text, /run: node scripts\/automation\/publish-data-pr\.cjs/, `${file} doit passer par la PR protégée`);
+}
+
+// 6b. Contrat des workflows hebdomadaires : jamais de push direct sur main,
+// publication via branche dédiée + PR protégée, certification authentifiée.
+for (const [file, prefix] of [['weekly-optimize.yml', 'chore/weekly-optimize-'], ['weekly-seo-automation.yml', 'chore/weekly-seo-']]) {
+  const text = fs.readFileSync(path.join(root, '.github/workflows', file), 'utf8');
+  assert.equal(/git push origin "HEAD:\$BRANCH"/.test(text), false, `${file} ne doit plus pousser sur main via HEAD:$BRANCH`);
+  assert.equal(/git push origin "HEAD:main"/.test(text), false, `${file} ne doit jamais pousser sur main`);
+  assert.equal(/if git push origin "HEAD:\$BRANCH"/.test(text), false, `${file} ne doit plus avoir de boucle de push direct`);
+  assert.ok(text.includes('git push -u origin "HEAD:refs/heads/$BRANCH"'), `${file} doit pousser une branche dédiée`);
+  assert.ok(text.includes(prefix), `${file} doit nommer une branche ${prefix}*`);
+  assert.match(text, /run: node scripts\/automation\/publish-data-pr\.cjs/, `${file} doit passer par la PR protégée`);
+  assert.match(text, new RegExp(`PUBLISH_BRANCH_PREFIXES:\\s*'${prefix.replace(/\//g, '\\/')}'`), `${file} doit déclarer son préfixe autorisé`);
+  assert.match(text, /Certification gate \(deploy\)[\s\S]{0,400}GITHUB_TOKEN:\s*\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}/, `${file} doit fournir GITHUB_TOKEN au gate de certification`);
 }
 
 console.log('DATA_PUBLICATION_PR_CONTRACT PASS');
