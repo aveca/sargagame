@@ -279,6 +279,7 @@ const HH_CSS = `
 .hh-rail-card .chip.clean{background:#22C55E;color:${INK}}
 .hh-rail-card .chip.moderate{background:#B87A00;color:${INK}}
 .hh-rail-card .chip.avoid{background:#E8522A;color:${INK}}
+.hh-rail-card .chip.aged{background:#E7E3D8!important;color:${INK};border:1.5px solid ${INK}}
 .hh-rail-card .meta{font-size:10px;color:${INK};display:flex;gap:8px;margin-top:6px}
 .hh-rail-card .meta b{color:#00786C}
 
@@ -514,7 +515,7 @@ function Glyph({ name, size = 20, color = INK, className, style }) {
    au doigt) mais l'<article> n'avait AUCUN handler ni rôle : tap mort.
    Maintenant : cible tactile réelle (role=button + clavier) qui ouvre la fiche
    de la plage, exactement comme un pin de la carte. */
-function HeroBeachCard({ beach: b, regionName, badge, onOpen }) {
+function HeroBeachCard({ beach: b, regionName, badge, onOpen, dated = false }) {
   const open = () => { onOpen && onOpen(b) }
   return (
     <article className="hh-rail-card" role="button" tabIndex={0}
@@ -526,8 +527,8 @@ function HeroBeachCard({ beach: b, regionName, badge, onOpen }) {
       <div className="info">
         <div className="name">{b.name}</div>
         <div className="commune">{b.commune} · {regionName}</div>
-        <div className={`chip ${b.status}`}>{statusChip(b.status)}</div>
-        <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>score {Math.round(b.score)}</b></div>
+        <div className={`chip ${b.status}${dated ? " aged" : ""}`}>{statusChip(b.status)}{dated ? " · daté" : ""}</div>
+        <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>{dated ? "score daté " : "score "}{Math.round(b.score)}</b></div>
       </div>
     </article>
   )
@@ -714,28 +715,30 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
             </section>
             <div className="hh-rails hh-in">
               {ranked.slice(0, 4).map((b) => (
-                <HeroBeachCard key={b.id} beach={b} regionName={regionName} onOpen={onOpenBeach} />
+                <HeroBeachCard key={b.id} beach={b} regionName={regionName} onOpen={onOpenBeach} dated={!decisionAvailable} />
               ))}
             </div>
 
             <section className="hh-rail-title hh-in">
-              <span className="n1">N°1</span> Les plus propres aujourd'hui
+              {decisionAvailable
+                ? <><span className="n1">N°1</span> Les plus propres aujourd'hui</>
+                : <><span className="n1">N°1</span> Les plus propres à la dernière mesure <span className="hh-dated">{wmSatLbl} · {wmSatAge}</span></>}
             </section>
             <div className="hh-rails hh-in">
               {ranked.slice(0, 4).map((b, i) => (
                 <HeroBeachCard key={`top-${b.id}`} beach={b} regionName={regionName}
-                  badge={i === 0 ? "N°1" : null} onOpen={onOpenBeach} />
+                  badge={i === 0 ? "N°1" : null} onOpen={onOpenBeach} dated={!decisionAvailable} />
               ))}
             </div>
 
             {avoidList.length > 0 && (
               <>
                 <section className="hh-rail-title hh-in">
-                  À éviter aujourd'hui
+                  {decisionAvailable ? "À éviter aujourd'hui" : <>À éviter à la dernière mesure <span className="hh-dated">{wmSatLbl} · {wmSatAge}</span></>}
                 </section>
                 <div className="hh-rails hh-in">
                   {avoidList.map((b) => (
-                    <HeroBeachCard key={`avoid-${b.id}`} beach={b} regionName={regionName} onOpen={onOpenBeach} />
+                    <HeroBeachCard key={`avoid-${b.id}`} beach={b} regionName={regionName} onOpen={onOpenBeach} dated={!decisionAvailable} />
                   ))}
                 </div>
               </>
