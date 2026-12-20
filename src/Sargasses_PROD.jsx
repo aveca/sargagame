@@ -2710,6 +2710,19 @@ function AbDebug(){
  * Sources: NOAA/AOML SIR v1.4, Wang & Hu 2016 (USF MODIS).
  */
 function statusFromAfai(afai){return afai<.15?"clean":afai<.40?"moderate":"avoid"}
+// Statut satellite RÉEL d'une plage, ou null si aucun statut validé n'existe.
+// Un objet plage capturé avant l'hydratation (BEACHES_FALLBACK, sans
+// status/afai) ou un statut inconnu ne doit JAMAIS se rendre « Chargement… »
+// en permanence dans la fiche (défaut mesuré 2026-12-19, Salines/Bois Jolan :
+// « DERNIER STATUT OBSERVÉ : CHARGEMENT… » durable quand l'observation
+// dépassait 36 h). Si l'AFAI est là, le statut en dérive (mêmes seuils que
+// la fusion des données) ; sinon l'appelant affiche un état vide honnête.
+function validBeachStatus(beach){
+  if(!beach)return null
+  if(beach.status==="clean"||beach.status==="moderate"||beach.status==="avoid")return beach.status
+  if(typeof beach.afai==="number"&&Number.isFinite(beach.afai))return statusFromAfai(beach.afai)
+  return null
+}
 
 function generateForecast(afai,lang="fr"){
   const LL=T[lang]||T.fr,now=new Date()
@@ -4630,8 +4643,9 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
     return (sargId&&sargData?.weekly?.[sargId])||sargData?._enrichedWeekly?.[`_interp_${beach.id}`]||null
   },[beach?.id,sargData])
 
-  const _satStatus=beach?.status||"_loading"
-  const _terrainStatus=terrainDisplayStatus(beach?.status,terrainEvents)
+  const _validSatStatus=validBeachStatus(beach)
+  const _satStatus=_validSatStatus||"_loading"
+  const _terrainStatus=terrainDisplayStatus(_validSatStatus,terrainEvents)
   const h=satelliteAgeHours(sargData),c=h!=null&&h<12,d=h!=null&&h>=12&&h<36
   const status=_terrainStatus||((c||d)?_satStatus:"_loading")
   // État daté (12-36 h, sans signalement terrain) : le dernier statut observé
@@ -4663,7 +4677,11 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
     : satAge < 1
       ? _t(lang,"Dernière observation satellite il y a <1 h","Last satellite observation <1h ago","Última observación satelital hace <1 h")
       : _t(lang,`Dernière observation satellite il y a ${Math.round(satAge)} h`,`Last satellite observation ${Math.round(satAge)}h ago`,`Última observación satelital hace ${Math.round(satAge)} h`)
-  const lastObservedStatusLabel = (ST[_satStatus] || ST._loading)[lang === "en" ? "le" : lang === "es" ? "les" : "l"]
+  // Jamais « Chargement… » comme dernier statut : statut réel daté si on l'a,
+  // sinon état vide honnête explicite (même copie que ChasseDetail).
+  const lastObservedStatusLabel = _validSatStatus
+    ? ST[_validSatStatus][lang === "en" ? "le" : lang === "es" ? "les" : "l"]
+    : _t(lang,"non validé","not validated","no validado")
   const V = status === "_loading" || datedNoTerrain
     ? { big: _t(lang,"À vérifier","Check before deciding","Verificar antes de decidir"), when: datedNoTerrain ? _t(lang,"Dernier statut observé","Last observed status","Último estatus observado") + " · " + satLabel : satLabel, hl: _t(lang,"À vérifier","Check","Verificar") }
     : _terrainStatus && !c
@@ -4890,8 +4908,14 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         </div>
 
         {/* Preuve fraîcheur satellite */}
-        <div style={{display:"flex",alignItems:"center",gap:7,font:"700 11.5px/1 'Bricolage Grotesque'",color:COMIC.sub,margin:"0 2px 14px"}}>
+        {/* + lien permanent réel vers la fiche canonique (URL stable/
+            partageable/indexable, pas seulement la modale : vrai <a href>,
+            copiable, ouvrable en nouvel onglet). */}
+        <div style={{display:"flex",alignItems:"center",gap:7,font:"700 11.5px/1 'Bricolage Grotesque'",color:COMIC.sub,margin:"0 2px 6px"}}>
           <span style={{width:7,height:7,borderRadius:"50%",background:satFresh?COMIC.clean:COMIC.orange,boxShadow:`0 0 0 3px ${(satFresh?COMIC.clean:COMIC.orange)}33`}}/>{satLabel}
+        </div>
+        <div style={{font:"700 11.5px/1 'Bricolage Grotesque'",margin:"0 2px 14px"}}>
+          <a href={_fichePageUrl(beach)} data-testid="beach-sheet-permanent-link" style={{color:COMIC.blue,textDecoration:"underline",textUnderlineOffset:2}}>{_t(lang,"Lien permanent de cette plage","Permanent link to this beach","Enlace permanente de esta playa")}</a>
         </div>
 
         {/* Les prévisions dépendent de la fraîcheur de l'observation source. */}
@@ -5223,7 +5247,7 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
               boxShadow:`0 0 8px ${(ST[beach.status]||ST._loading).c}`,
               animation:beach.status==="clean"?"none":"pulse 2s ease-in-out 2"}}/>
             <span style={{fontSize:13,fontWeight:700,color:"#fff",letterSpacing:".01em"}}>
-              {lang==="es"?(ST[beach.status]||ST._loading).les:lang==="en"?(ST[beach.status]||ST._loading).le:(ST[beach.status]||ST._loading).l}
+              {validBeachStatus(beach)?(lang==="es"?ST[validBeachStatus(beach)].les:lang==="en"?ST[validBeachStatus(beach)].le:ST[validBeachStatus(beach)].l):_t(lang,"À vérifier","Check first","Verificar")}
             </span>
           </div>
           {/* Tap-to-scan HUD overlay */}
@@ -14001,6 +14025,46 @@ export default function App(){
       }
     }
   },[selectedBeach,allBeaches])
+
+  // Fiche ouverte = snapshot : si elle a été ouverte avant l'hydratation des
+  // données (objet BEACHES_FALLBACK sans status/afai, ou statut périmé), elle
+  // ne se rafraîchissait JAMAIS (défaut 2026-12-19 : « Dernier statut observé :
+  // Chargement… » durable). Quand allBeaches se ré-hydrate, on remplace
+  // l'objet affiché par sa version fusionnée (même id, sans ré-ouvrir une
+  // fiche fermée — même logique que le deep-link /plages/:slug et la preview).
+  useEffect(()=>{
+    if(!allBeaches.length)return
+    const refresh=(cur,set)=>{
+      if(!cur||!cur.id)return
+      const fresh=allBeaches.find(b=>b.id===cur.id)
+      if(fresh&&fresh!==cur&&(fresh.status!==cur.status||fresh.score!==cur.score||fresh.afai!==cur.afai))set(fresh)
+    }
+    refresh(selectedBeach,setSelectedBeach)
+    refresh(comicBeach,setComicBeach)
+  },[allBeaches]) // eslint-disable-line react-hooks/exhaustive-deps -- snapshot volontaire, pas de boucle sur selectedBeach/comicBeach
+
+  // URL partageable de la fiche ouverte : la modale ne changeait pas l'URL
+  // (copier l'adresse = accueil, pas la plage). replaceState vers l'URL
+  // canonique same-origin à l'ouverture, retour à « / » à la fermeture —
+  // uniquement si c'est nous qui l'avons posée (arrivée directe sur
+  // /plages/<slug>/ : l'URL reste la fiche après fermeture). Aucune entrée
+  // d'historique ajoutée. Rollback : ?beachurl=0.
+  const beachUrlSyncedRef=useRef(false)
+  useEffect(()=>{
+    try{
+      if(/[?&]beachurl=0/.test(window.location.search))return
+      if(selectedBeach){
+        const u=new URL(_fichePageUrl(selectedBeach))
+        if(u.origin===window.location.origin&&window.location.pathname!==u.pathname){
+          window.history.replaceState(window.history.state,"",u.pathname+window.location.search+window.location.hash)
+          beachUrlSyncedRef.current=true
+        }
+      }else if(beachUrlSyncedRef.current){
+        beachUrlSyncedRef.current=false
+        window.history.replaceState(window.history.state,"","/"+window.location.search+window.location.hash)
+      }
+    }catch(_){}
+  },[selectedBeach])
 
   const FORECAST_GATE_SRCS=["forecast_lock","forecast_cta","forecast_scrub","forecast_beat","forecast_scrub_premium","whisper_veilleur"]
   const openPremium=useCallback((src)=>{

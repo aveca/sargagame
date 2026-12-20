@@ -523,6 +523,22 @@ export default defineConfig({
             writeFileSync(target404, localize404(source404, REGION, REGION.name), 'utf-8')
             console.log(`   → /404.html localisée (${REGION.id}, langue ${REGION.primaryLang})`)
           } catch (e) { console.warn('   ⚠ 404 localisée région:', e.message) }
+          // Alias 301 des fiches plage (dist/_redirects, Cloudflare Pages) :
+          // /beach/<slug>/, /playa/<slug>/ et formes courtes → canonical unique.
+          // .htaccess est inerte sur Cloudflare Pages (mesuré live 2026-12-19).
+          try {
+            const { beachAliasEntries, buildAliasRedirects } = _require('./scripts/lib/beach-alias-redirects.cjs')
+            const RL = _require('./scripts/lib/region-langs.cjs')
+            const dirs = RL.emittedLangs(REGION).map(l => ({
+              prefix: RL.langPrefix(REGION, l),
+              plural: l === 'es' ? 'playas' : 'beaches',
+              singular: l === 'es' ? 'playa' : 'beach',
+            }))
+            const regionBeaches = (REGION.beaches || []).map(b => ({ slug: b.slug || slugify(b.name) }))
+            const redirects = buildAliasRedirects(beachAliasEntries(regionBeaches, dirs))
+            if (redirects) writeFileSync(resolve(outDir, '_redirects'), redirects, 'utf-8')
+            console.log(`   → _redirects alias fiches (${REGION.id}) : ${redirects ? redirects.trim().split('\n').length : 0} règles 301`)
+          } catch (e) { console.warn('   ⚠ _redirects alias fiches région:', e.message) }
           return
         }
         const indexPath = resolve(outDir, 'index.html')
@@ -2675,6 +2691,28 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             const { generateMonthPages } = _require('./scripts/lib/month-pages.cjs')
             generateMonthPages(null, outDir)
           } catch (e) { console.warn('   ⚠ pages mois:', e.message) }
+          // Alias 301 des fiches plage (Cloudflare Pages _redirects) : formes
+          // /plage/<slug>/, /plage/<court>/, /plages/<court>/ + alias .htaccess
+          // historiques ciblant une fiche du domaine (.htaccess inerte sur
+          // Cloudflare Pages, mesuré live 2026-12-19 : /plage/salines/ = 404).
+          // MQ → dist/_redirects ; GP → dist/_gp/_redirects (overlay
+          // prepare-ftp sur guadeloupe-ftp/, comme les autres miroirs _gp).
+          try {
+            const { beachAliasEntries, buildAliasRedirects, parseLegacyHtaccessBeachRedirects } = _require('./scripts/lib/beach-alias-redirects.cjs')
+            const { COAST_ZONES: _CZ } = _require('./scripts/lib/coast-zones.cjs')
+            const htaccess = readFileSync(resolve(__dirname, 'public/.htaccess'), 'utf-8')
+            for (const island of ['mq', 'gp']) {
+              const islandBeaches = ALL_BEACHES.filter(b => b.island === island).map(b => ({ slug: slugify(b.name) }))
+              const entries = beachAliasEntries(islandBeaches, [{ prefix: '', plural: 'plages', singular: 'plage' }])
+              const legacy = parseLegacyHtaccessBeachRedirects(htaccess, entries.map(e => e.canonical))
+              const reserved = ['/plages/', ...(_CZ[island] || []).map(z => `/plages/${z.slug}/`)]
+              const redirects = buildAliasRedirects([...entries, ...legacy], reserved)
+              const target = island === 'gp' ? resolve(outDir, '_gp', '_redirects') : resolve(outDir, '_redirects')
+              mkdirSync(resolve(target, '..'), { recursive: true })
+              writeFileSync(target, redirects, 'utf-8')
+              console.log(`   → _redirects alias fiches (${island}) : ${redirects ? redirects.trim().split('\n').length : 0} règles 301`)
+            }
+          } catch (e) { console.warn('   ⚠ _redirects alias fiches MQ/GP:', e.message) }
         } catch (e) {
           console.warn('SEO pages:', e.message)
         }
