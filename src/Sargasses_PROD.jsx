@@ -14610,6 +14610,7 @@ export default function App(){
               onOpenBeach={(b)=>{ setSelectedBeach(b); try{track("sg_beach_open",{beach_id:b.id,status:b.status,source:"home_hero_v2"})}catch(_){} }}
               onPremium={(src)=>{try{track("sg_home_hero_cta_click",{source:src})}catch(_){};openPremium(src)}}
               onShowMap={()=>{setHeroDismissed(true);setView("map");try{track("sg_home_hero_map_click",{})}catch(_){}}}
+              isPremium={isPremium}
               track={track}/>
           </Suspense></ErrBound>
         )}

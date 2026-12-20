@@ -127,6 +127,23 @@ const HH_CSS = `
 .hh-root .hh-go.gbtn{width:100%!important;max-width:360px!important;margin:0 auto!important;padding:15px 22px!important;font-family:Anton,"Bricolage Grotesque",sans-serif!important;font-size:15px!important;font-weight:400!important;letter-spacing:.05em!important;text-transform:uppercase!important;color:${INK}!important;background:linear-gradient(180deg,#FFE47A 0%,#FFC72C 55%,#E8A800 100%)!important;border:2.5px solid ${INK}!important;border-radius:14px!important;box-shadow:4px 4px 0 ${INK}!important}
 .hh-root .hh-go.gbtn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 ${INK}!important}
 .hh-hint{text-align:center;font-size:11px;font-weight:500;color:rgba(13,13,13,.68);margin:0}
+/* S2 (2026-12-20) — offre périmée VISIBLE dans le hero : le bandeau hero
+   (z 1425) recouvre la carte stale de WorldMapView sur mobile ; le bénéfice
+   + le prix vivent donc ici, au-dessus du CTA, en état périmé seulement. */
+.hh-stale{background:#fff7ed;border:2.5px solid ${INK};border-radius:12px;box-shadow:3px 3px 0 ${INK};padding:10px 12px;margin:0 0 11px;text-align:left}
+.hh-stale-t{font-size:14px;font-weight:800;line-height:1.3;color:${INK}}
+.hh-stale-s{font-size:13px;font-weight:600;line-height:1.35;color:rgba(13,13,13,.72);margin-top:3px}
+@media (max-width:640px){
+  /* État périmé : le sous-titre générique cède la place au bloc bénéfice
+     (même information, datée) pour que le CTA reste visible et cliquable
+     dans le bandeau 40svh sans scroll — mesuré : sinon CTA bottom 404 px
+     pour un bandeau de 338 px, centre recouvert par la carte. */
+  .hh-root.hh-stale-on .hh-sub{display:none}
+  .hh-stale{padding:7px 10px;margin:0 0 8px}
+  .hh-stale-t{font-size:13.5px}
+  .hh-stale-s{font-size:12.5px}
+  .hh-root.hh-stale-on .hh-now{margin-bottom:7px}
+}
 .hh-ghost{display:block;width:100%;max-width:360px;margin:0 auto;background:${PAPER};color:${INK};border:2.5px solid ${INK};border-radius:12px;padding:12px 18px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:3px 3px 0 ${INK};min-height:44px}
 .hh-ghost:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
 .hh-fresh{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:500;color:rgba(13,13,13,.70);margin:0 0 18px;line-height:1.35}
@@ -405,6 +422,9 @@ const T = {
     title: "Sache où te baigner",
     sub: "Observation satellite + prévision 7 jours, plage par plage. Mesuré, pas deviné.",
     cta: "Découvrir Premium",
+    staleTitle: "Observation en retard — être alerté dès la prochaine mesure",
+    staleSub: "Le pass ne crée pas de verdict actuel : prévision 7 jours + alerte dès la prochaine mesure publiée.",
+    staleCta: "Être alerté dès la prochaine mesure — dès 7,99 €",
     ctaSub: "Alerte la veille · Prévision 7 j · Meilleur jour de la semaine",
     prices: "7,99 € (7 j) · 14,99 € (30 j) · 24,99 € (saison)",
     mapCta: "Voir l'état des plages →",
@@ -438,6 +458,9 @@ const T = {
     title: "Know where to swim",
     sub: "Satellite observation + 7-day forecast, beach by beach. Measured, not guessed.",
     cta: "Discover Premium",
+    staleTitle: "Observation delayed — get alerted at the next reading",
+    staleSub: "A pass doesn't create a current verdict: 7-day forecast + alert as soon as the next reading is published.",
+    staleCta: "Get alerted at the next reading — from $8.99",
     ctaSub: "Alert the day before · 7-day forecast · Best day of the week",
     prices: "$8.99 (7 d) · $16.99 (30 d) · $27.99 (season)",
     mapCta: "See beach status →",
@@ -471,6 +494,9 @@ const T = {
     title: "Sabe dónde bañarte",
     sub: "Observación satelital + pronóstico 7 días, playa por playa. Medido, no adivinado.",
     cta: "Descubrir Premium",
+    staleTitle: "Observación atrasada — recibe la alerta en la próxima medición",
+    staleSub: "El pase no crea un veredicto actual: pronóstico de 7 días + alerta en cuanto se publique la próxima medición.",
+    staleCta: "Recibir la alerta en la próxima medición — desde $8.99",
     ctaSub: "Alerta la víspera · Pronóstico 7 d · Mejor día de la semana",
     prices: "$8.99 (7 d) · $16.99 (30 d) · $27.99 (temporada)",
     mapCta: "Ver estado de las playas →",
@@ -558,7 +584,7 @@ function HeroBeachCard({ beach: b, regionName, badge, onOpen, dated = false, lan
   )
 }
 
-export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches, onPremium, onShowMap, onOpenBeach, track }) {
+export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches, onPremium, onShowMap, onOpenBeach, track, isPremium = false }) {
   const t = T[lang] || T.fr
   const l = lang === "en" ? "en" : lang === "es" ? "es" : "fr"
   // Nom + pays de la destination RÉELLE (prop `island`), jamais un repli Martinique.
@@ -649,6 +675,20 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
     try { track && track("sg_home_hero_cta_click", { section: "hero" }) } catch (_) {}
     onPremium && onPremium("home_hero_v2")
   }
+  // S2 — offre périmée dans le hero (baseline 2026-12-19 : map_stale_offer =
+  // 75 % des ouvertures paywall, modal→CTA 0,45 % ; la carte stale de la
+  // carte monde est recouverte par ce bandeau sur mobile). Même source
+  // `map_stale_offer` que la carte WorldMapView pour garder le taux
+  // comparable à J+7 ; `surface:"hero"` distingue l'entrée. Rollback
+  // ?herostale=0 : bloc + libellé CTA historiques restaurés.
+  const heroStaleOff = useMemo(() => {
+    try { return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("herostale") === "0" } catch (_) { return false }
+  }, [])
+  const showStaleOffer = !decisionAvailable && !isPremium && !heroStaleOff
+  const handleStaleCta = () => {
+    try { track && track("sg_map_stale_offer_cta", { island, surface: "hero" }) } catch (_) {}
+    onPremium && onPremium("map_stale_offer")
+  }
   const handleMap = () => {
     try { track && track("sg_home_hero_map_click", {}) } catch (_) {}
     onShowMap && onShowMap()
@@ -657,7 +697,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
   const handleDismiss = handleMap
 
   return (
-    <div className={"hh-root" + (ahaOn ? " hh-aha" : "")}>
+    <div className={"hh-root" + (ahaOn ? " hh-aha" : "") + (showStaleOffer ? " hh-stale-on" : "")}>
       <style>{HH_CSS}</style>
       <div className="hh-bg" aria-hidden="true" />
 
@@ -714,9 +754,16 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
           </button>
         )}
 
+        {showStaleOffer && (
+          <div className="hh-stale hh-in" data-testid="hh-stale-offer" role="status">
+            <div className="hh-stale-t" data-testid="hh-stale-offer-title">{t.staleTitle}</div>
+            <div className="hh-stale-s" data-testid="hh-stale-offer-sub">{t.staleSub}</div>
+          </div>
+        )}
+
         <div className="hh-acts hh-in">
-          <button className="gbtn hh-go" onClick={handleCta}>
-            {t.cta}
+          <button className="gbtn hh-go" data-testid={showStaleOffer ? "hh-stale-offer-cta" : undefined} onClick={showStaleOffer ? handleStaleCta : handleCta}>
+            {showStaleOffer ? t.staleCta : t.cta}
             <Glyph name="arrow" size={17} color={INK} style={{ marginLeft: 2 }} />
           </button>
           <p className="hh-hint">{t.ctaSub}</p>
