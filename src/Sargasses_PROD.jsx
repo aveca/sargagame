@@ -4911,9 +4911,11 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         {/* + lien permanent réel vers la fiche canonique (URL stable/
             partageable/indexable, pas seulement la modale : vrai <a href>,
             copiable, ouvrable en nouvel onglet). */}
-        <div style={{display:"flex",alignItems:"center",gap:7,font:"700 11.5px/1 'Bricolage Grotesque'",color:COMIC.sub,margin:"0 2px 14px",flexWrap:"wrap"}}>
+        <div style={{display:"flex",alignItems:"center",gap:7,font:"700 11.5px/1 'Bricolage Grotesque'",color:COMIC.sub,margin:"0 2px 6px"}}>
           <span style={{width:7,height:7,borderRadius:"50%",background:satFresh?COMIC.clean:COMIC.orange,boxShadow:`0 0 0 3px ${(satFresh?COMIC.clean:COMIC.orange)}33`}}/>{satLabel}
-          <a href={_fichePageUrl(beach)} data-testid="beach-sheet-permanent-link" style={{color:COMIC.blue,textDecoration:"underline",textUnderlineOffset:2,marginLeft:"auto"}}>{_t(lang,"Lien permanent de cette plage","Permanent link to this beach","Enlace permanente de esta playa")}</a>
+        </div>
+        <div style={{font:"700 11.5px/1 'Bricolage Grotesque'",margin:"0 2px 14px"}}>
+          <a href={_fichePageUrl(beach)} data-testid="beach-sheet-permanent-link" style={{color:COMIC.blue,textDecoration:"underline",textUnderlineOffset:2}}>{_t(lang,"Lien permanent de cette plage","Permanent link to this beach","Enlace permanente de esta playa")}</a>
         </div>
 
         {/* Les prévisions dépendent de la fraîcheur de l'observation source. */}
