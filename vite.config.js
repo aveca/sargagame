@@ -1562,10 +1562,11 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
           try { _widgetRenderer = _require('./scripts/lib/widget-embed.cjs') } catch (e) { console.warn('   ⚠ widget-embed non chargé:', e.message) }
           // Backtest reader for fiche-dive reliability data
           const readBacktestFD = () => { try { return JSON.parse(readFileSync(resolve(__dirname, 'scripts/automation/data/backtest-results.json'), 'utf-8')) } catch { return null } }
-          let _heroLive = { updatedAt: null, erddapTimestamp: null, dataAgeMinutes: null, stale: null,
+          let _heroLive = { source: null, updatedAt: null, erddapTimestamp: null, dataAgeMinutes: null, stale: null,
                             levelsBySlug: {}, weeklyBySlug: {}, scoresBySarg: {} }
           try {
             const _lj = JSON.parse(readFileSync(resolve(__dirname, 'public/api/copernicus/sargassum.json'), 'utf-8'))
+            _heroLive.source = _lj.source || null
             _heroLive.updatedAt = _lj.updatedAt || null
             // Horodatage + fraîcheur de l'OBSERVATION satellite : au release, le
             // payload est régénéré (updatedAt = heure du build) alors que
@@ -1605,6 +1606,19 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
               afai: lvLive && typeof lvLive.afai === 'number' ? lvLive.afai : (typeof b.afai === 'number' ? b.afai : 0.2),
             }
           }
+          // Verdict publiable de la fiche FR : MÊME prédicat que les fiches EN/ES
+          // (getPublishableBeachDecision via fr-beach-hero-verdict.cjs). Sans
+          // observation fraîche ou sans statut live valide pour la plage, le
+          // verdict est suspendu et daté — jamais le fallback statique de
+          // beaches-list ni « clean » par défaut présentés comme actuels.
+          const _frVerdictLib = (() => { try { return _require('./scripts/lib/fr-beach-hero-verdict.cjs') } catch (e) { console.warn('   → fr-beach-hero-verdict non chargé:', e.message); return null } })()
+          const heroLevelLive = (b) => {
+            const sargId = BEACH_TO_SARG[b.id] || slugify(b.name)
+            return _heroLive.levelsBySlug[sargId] || _heroLive.levelsBySlug[b.id] || null
+          }
+          const heroDecision = (b) => _frVerdictLib
+            ? _frVerdictLib.buildFrBeachHeroVerdict({ beach: b, data: _heroLive, level: heroLevelLive(b), forecastLine: heroForecastLine(b) })
+            : { available: false, decision: { available: false, status: null, score: null }, observationLabel: null, svgLv: { status: null }, svgData: { updatedAt: null }, svgLabel: null, verdictHtml: '' }
           // Score RÉEL complet (score + breakdown 7 facteurs + forces) depuis la map
           // scores de sargassum.json, ou null si la plage n'est pas couverte (~20/136).
           // C'est la SEULE source honnête du beat « 7 facteurs » de la plongée.
@@ -1945,22 +1959,32 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             // Falls back to the bounded SERP title (serp-title.cjs, ≤ 62 ch) instead of
             // the old free-form template that reached 88 ch (measured 2026-12-15).
             const beachTitle = beachSerpTitle(b.name, island, _enrichments[b.slug]?.metaTitle)
-            const statusTextMap = { clean: 'Plage propre aujourd\u2019hui', moderate: 'Présence modérée de sargasses détectée au large', avoid: 'Alerte sargasses — forte concentration détectée au large' }
-            const statusText = statusTextMap[b.status] || statusTextMap.clean
+            // Décision publiable (prédicat EN/ES) : pilote hero, desc, FAQ et
+            // conditions de CETTE fiche. Non publiable → aucun verdict actuel.
+            const _decision = heroDecision(b)
+            const _pubStatus = _decision.available ? _decision.decision.status : null
             // Rich unique meta description: beach name + commune + island + coast type + status + amenity
             const _isAtl = isMQ ? b.lng > -61.0 : b.lng > -61.3
             const _isCarib = isMQ ? b.lng < -61.1 : b.lng < -61.6
             const _cote = _isAtl ? 'côte Atlantique' : _isCarib ? (isMQ ? 'côte Caraïbe' : 'côte sous-le-vent') : 'côte centrale'
             const _amenity = b.snorkel ? 'Snorkeling. ' : b.kids ? 'Idéal familles. ' : ''
-            // Priority: enrichment metaDesc (data-driven from history) > manual overrides > status-based fallback
-            const _baseBeachDesc = _enrichments[b.slug]?.metaDesc || BEACH_DESC_OVERRIDES[b.name]?.[b.status] || (b.status === 'clean'
-              ? `${b.name} à ${b.commune} (${island}) — plage propre en temps réel. ${_cote}${_isAtl ? ', peu de sargasses actuellement' : ', généralement protégée des sargasses'}. ${_amenity}Carte sargasses et prévisions 7 jours.`
-              : b.status === 'moderate'
-              ? `Sargasses à ${b.name} (${b.commune}, ${island}) — présence modérée détectée en temps réel. ${_cote}. ${_amenity}Carte et prévisions 7 jours.`
-              : `Alerte sargasses à ${b.name} (${b.commune}, ${island}) — forte concentration détectée en temps réel. ${_cote}. Voir les plages propres à proximité.`)
+            // Priority: enrichment metaDesc (historique daté, déjà honnête) >
+            // overrides manuels > fallback — ces deux derniers UNIQUEMENT si le
+            // verdict est publiable, clé = statut live publiable (jamais le
+            // statut statique beaches-list), et « temps réel » réécrit en
+            // modèle daté à l'émission. Non publiable sans enrichissement :
+            // description suspendue/datée, aucun statut présenté comme actuel.
+            const _datedDesc = (txt) => String(txt).replace(/en temps réel/g, 'selon la dernière observation satellite datée')
+            const _baseBeachDesc = _enrichments[b.slug]?.metaDesc || (_pubStatus
+              ? _datedDesc(BEACH_DESC_OVERRIDES[b.name]?.[_pubStatus] || (_pubStatus === 'clean'
+                ? `${b.name} à ${b.commune} (${island}) — plage propre selon la dernière observation satellite datée. ${_cote}${_isAtl ? ', peu de sargasses à la dernière mesure' : ', généralement protégée des sargasses'}. ${_amenity}Carte sargasses datée et prévisions 7 jours.`
+                : _pubStatus === 'moderate'
+                ? `Sargasses à ${b.name} (${b.commune}, ${island}) — présence modérée à la dernière observation satellite datée. ${_cote}. ${_amenity}Carte datée et prévisions 7 jours.`
+                : `Alerte sargasses à ${b.name} (${b.commune}, ${island}) — forte concentration à la dernière observation satellite datée. ${_cote}. Voir les plages propres à proximité.`))
+              : `${b.name} à ${b.commune} (${island}) — verdict sargasses suspendu${_decision.observationLabel ? `, dernière observation satellite : ${_decision.observationLabel}` : ''}. ${_cote}. ${_amenity}Carte sargasses datée, plage par plage.`)
             // Append today's weather line when we have room under Google's ~170-char soft limit.
-            // Only for clean status: rough weather doesn't belong next to an alert metaDesc.
-            const _wline = b.status === 'clean' ? weatherLine(b.id) : ''
+            // Only for a publishable clean verdict.
+            const _wline = _pubStatus === 'clean' ? weatherLine(b.id) : ''
             const _beachDescRaw = _wline && (_baseBeachDesc.length + _wline.length + 1) <= 175
               ? `${_baseBeachDesc} ${_wline}`
               : _baseBeachDesc
@@ -1974,7 +1998,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             // PAS d'aggregateRating : une note dérivée du statut sargasses (sans avis réel) =
             // données de revue fabriquées = violation règles Google (risque d'action manuelle
             // domain-wide) + viole la doctrine no-MOCK. Le schema Beach reste valide sans rating.
-            const beachSchemaObj = {"@context":"https://schema.org","@type":"Beach","name":b.name,"description":`Fiche sargasses ${b.name}, ${b.commune} (${island}). État en temps réel et prévisions.`,"url":beachUrl,"address":{"@type":"PostalAddress","addressLocality":b.commune,"addressRegion":island,"addressCountry":isMQ?"MQ":"GP"},"geo":{"@type":"GeoCoordinates","latitude":b.lat,"longitude":b.lng},"isPartOf":{"@type":"WebApplication","name":`Sargasses ${island}`,"url":`https://${domain}/`}}
+            const beachSchemaObj = {"@context":"https://schema.org","@type":"Beach","name":b.name,"description":`Fiche sargasses ${b.name}, ${b.commune} (${island}). État daté par observation satellite et prévisions.`,"url":beachUrl,"address":{"@type":"PostalAddress","addressLocality":b.commune,"addressRegion":island,"addressCountry":isMQ?"MQ":"GP"},"geo":{"@type":"GeoCoordinates","latitude":b.lat,"longitude":b.lng},"isPartOf":{"@type":"WebApplication","name":`Sargasses ${island}`,"url":`https://${domain}/`}}
             if (amenities.length > 0) beachSchemaObj.amenityFeature = amenities
             const beachSchema = JSON.stringify(beachSchemaObj)
             const breadcrumbBeach = JSON.stringify({"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":`https://${domain}/`},{"@type":"ListItem","position":2,"name":"Plages","item":`https://${domain}/plages/`},{"@type":"ListItem","position":3,"name":b.name,"item":beachUrl}]})
@@ -1992,19 +2016,22 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             }
             // Build unique FAQ questions pool — pick 3 most relevant per beach
             const faqQuestions = []
-            // Q1: Always include status question (unique per status)
-            if (b.status === 'clean') {
-              faqQuestions.push({"@type":"Question","name":`${b.name} est-elle une plage sans sargasses ?`,"acceptedAnswer":{"@type":"Answer","text":`Actuellement, ${b.name} à ${b.commune} présente peu ou pas de sargasses. Cette plage de la ${coastType} est ${coastExposure}. L'état peut changer rapidement — consultez notre carte mise à jour quotidiennement par satellite Copernicus.`}})
-            } else if (b.status === 'moderate') {
-              faqQuestions.push({"@type":"Question","name":`Quel est l'état des sargasses à ${b.name} aujourd'hui ?`,"acceptedAnswer":{"@type":"Answer","text":`${b.name} (${b.commune}) présente une présence modérée de sargasses. Située sur la ${coastType}, cette plage est ${coastExposure}. Vérifiez l'état en temps réel sur notre carte avant de vous déplacer.`}})
+            // Q1: status question — seulement si verdict publiable ; sinon
+            // réponse suspendue/datée (aucun statut actuel inventé).
+            if (!_pubStatus) {
+              faqQuestions.push({"@type":"Question","name":`Quel est l'état des sargasses à ${b.name} ?`,"acceptedAnswer":{"@type":"Answer","text":`Verdict suspendu pour ${b.name} (${b.commune})${_decision.observationLabel ? ` : dernière observation satellite le ${_decision.observationLabel}` : ''}. Aucun statut, score ou prévision n'est présenté comme actuel tant qu'une observation récente n'est pas disponible. Consultez notre carte datée avant de vous déplacer.`}})
+            } else if (_pubStatus === 'clean') {
+              faqQuestions.push({"@type":"Question","name":`${b.name} est-elle une plage sans sargasses ?`,"acceptedAnswer":{"@type":"Answer","text":`À la dernière observation satellite datée, ${b.name} à ${b.commune} présente peu ou pas de sargasses. Cette plage de la ${coastType} est ${coastExposure}. L'état peut changer rapidement — consultez notre carte datée, mise à jour par satellite Copernicus.`}})
+            } else if (_pubStatus === 'moderate') {
+              faqQuestions.push({"@type":"Question","name":`Quel est l'état des sargasses à ${b.name} aujourd'hui ?`,"acceptedAnswer":{"@type":"Answer","text":`${b.name} (${b.commune}) présente une présence modérée de sargasses à la dernière observation satellite datée. Située sur la ${coastType}, cette plage est ${coastExposure}. Vérifiez l'état daté sur notre carte avant de vous déplacer.`}})
             } else {
-              faqQuestions.push({"@type":"Question","name":`Pourquoi éviter ${b.name} en ce moment ?`,"acceptedAnswer":{"@type":"Answer","text":`Une forte concentration de sargasses est détectée par satellite au large de ${b.name} (${b.commune}). Les sargasses en décomposition libèrent du H₂S, un gaz irritant. Consultez les plages propres à proximité sur notre carte en temps réel.`}})
+              faqQuestions.push({"@type":"Question","name":`Pourquoi éviter ${b.name} en ce moment ?`,"acceptedAnswer":{"@type":"Answer","text":`Une forte concentration de sargasses est détectée par satellite au large de ${b.name} (${b.commune}) à la dernière observation datée. Les sargasses en décomposition libèrent du H₂S, un gaz irritant. Consultez les plages propres à proximité sur notre carte datée.`}})
             }
             // Q2: Contextual question based on amenities
             if (b.kids) {
               faqQuestions.push({"@type":"Question","name":`${b.name} est-elle adaptée aux enfants ?`,"acceptedAnswer":{"@type":"Answer","text":`Oui, ${b.name} à ${b.commune} est adaptée aux familles${b.parking ? ' et dispose d\'un parking' : ''}. En période de sargasses (avril-septembre), vérifiez l'état de la plage sur notre carte avant de vous y rendre avec des enfants, le H₂S pouvant être irritant.`}})
             } else if (b.snorkel) {
-              faqQuestions.push({"@type":"Question","name":`Peut-on faire du snorkeling à ${b.name} ?`,"acceptedAnswer":{"@type":"Answer","text":`${b.name} à ${b.commune} offre de bonnes conditions de snorkeling. La présence de sargasses en surface peut gêner la visibilité et l'accès à l'eau. Consultez l'état en temps réel avant votre sortie.`}})
+              faqQuestions.push({"@type":"Question","name":`Peut-on faire du snorkeling à ${b.name} ?`,"acceptedAnswer":{"@type":"Answer","text":`${b.name} à ${b.commune} offre de bonnes conditions de snorkeling. La présence de sargasses en surface peut gêner la visibilité et l'accès à l'eau. Consultez l'état daté avant votre sortie.`}})
             } else {
               const driveMin = parseInt(b.drive, 10) || 30
               faqQuestions.push({"@type":"Question","name":`Comment se rendre à ${b.name} depuis ${mainCity} ?`,"acceptedAnswer":{"@type":"Answer","text":`${b.name} se trouve à ${b.commune}, à environ ${b.drive} minutes en voiture depuis ${mainCity}. ${driveMin < 20 ? 'Facilement accessible pour une sortie rapide.' : driveMin < 40 ? 'Prévoyez le trajet, surtout le week-end.' : 'Excursion à la journée recommandée.'}`}})
@@ -2025,7 +2052,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             // reste 100% ERDDAP, au-dessus, dans le DOM. Rollback build : VITE_NO_SEOVIDEO=1.
             const _heroIds = (globalThis.__heroIds ||= (() => { try { return new Set(JSON.parse(readFileSync(resolve(__dirname, 'public/videos/hero/manifest.json'), 'utf-8')).ids || []) } catch { return new Set() } })())
             const heroClip = (process.env.VITE_NO_SEOVIDEO !== '1' && _heroIds.has(b.id)) ? { mp4: `https://${domain}/videos/hero/${b.id}.mp4`, poster: `https://${domain}/images/og/${b.slug}.png` } : null
-            const videoObjectLd = heroClip ? JSON.stringify({ "@context": "https://schema.org", "@type": "VideoObject", name: `${b.name} — ambiance golden-hour`, description: "Scène d'ambiance golden-hour, une illustration — pas une image satellite ni une mesure temps réel. Le statut réel, mesuré au satellite (ERDDAP), est affiché sur la page.", thumbnailUrl: heroClip.poster, contentUrl: heroClip.mp4, uploadDate: "2026-07-03", duration: "PT8S" }) : ''
+            const videoObjectLd = heroClip ? JSON.stringify({ "@context": "https://schema.org", "@type": "VideoObject", name: `${b.name} — ambiance golden-hour`, description: "Scène d'ambiance golden-hour, une illustration — pas une image satellite ni une mesure temps réel. Le statut daté, mesuré au satellite (ERDDAP), est affiché sur la page quand il est publiable.", thumbnailUrl: heroClip.poster, contentUrl: heroClip.mp4, uploadDate: "2026-07-03", duration: "PT8S" }) : ''
             const videoHead = heroClip ? `\n    <meta property="og:video" content="${heroClip.mp4}" />\n    <meta property="og:video:secure_url" content="${heroClip.mp4}" />\n    <meta property="og:video:type" content="video/mp4" />\n    <meta property="og:video:width" content="1080" />\n    <meta property="og:video:height" content="1080" />\n    <script type="application/ld+json">\n    ${videoObjectLd}\n    </script>` : ''
             const beachHtml = htmlSubpage
               .replace(/<title>[^<]*<\/title>/, `<title>${beachTitle}</title>`)
@@ -2050,7 +2077,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
               .replace('</head>', `${videoHead}\n    <script type="application/ld+json">\n    ${beachSchema}\n    </script>\n    <script type="application/ld+json">\n    ${breadcrumbBeach}\n    </script>\n    <script type="application/ld+json">\n    ${faqSchema}\n    </script>\n</head>`)
             // Build noscript with nearby beaches (same commune first, then same island), nav links
             // Extra SEO sections appended to ALL beaches (enriched or not)
-            const condBaignade = b.status === 'clean' ? `<h2>Conditions</h2><p>Peu ou pas de sargasses détectées par satellite (Copernicus AFAI) au large de ${b.name} — mesuré, pas deviné. La côte est complexe baie par baie et l'état peut basculer en quelques heures avec le vent : vérifiez toujours sur place avant de vous baigner.</p>` : b.status === 'moderate' ? `<h2>Conditions</h2><p>Présence modérée de sargasses détectée par satellite au large de ${b.name}. Vérifiez l'état de la plage sur place.</p>` : `<h2>Conditions</h2><p>Forte concentration de sargasses détectée par satellite au large de ${b.name}. Échouages probables. Si des sargasses sont en décomposition sur place, éloignez-vous (risque H₂S — source HCSP). Consultez les <a href="/">plages propres à proximité</a>.</p>`
+            const condBaignade = !_pubStatus ? `<h2>Conditions</h2><p>Verdict suspendu pour ${b.name}${_decision.observationLabel ? ` — dernière observation satellite : ${_decision.observationLabel}` : ''}. Aucun statut actuel n'est publié tant qu'une observation récente n'est pas disponible : vérifiez toujours sur place avant de vous baigner.</p>` : _pubStatus === 'clean' ? `<h2>Conditions</h2><p>Peu ou pas de sargasses détectées à la dernière observation satellite datée (Copernicus AFAI) au large de ${b.name} — mesuré, pas deviné. La côte est complexe baie par baie et l'état peut basculer en quelques heures avec le vent : vérifiez toujours sur place avant de vous baigner.</p>` : _pubStatus === 'moderate' ? `<h2>Conditions</h2><p>Présence modérée de sargasses détectée à la dernière observation satellite datée au large de ${b.name}. Vérifiez l'état de la plage sur place.</p>` : `<h2>Conditions</h2><p>Forte concentration de sargasses détectée à la dernière observation satellite datée au large de ${b.name}. Échouages probables. Si des sargasses sont en décomposition sur place, éloignez-vous (risque H₂S — source HCSP). Consultez les <a href="/">plages propres à proximité</a>.</p>`
             const accessSection = `<h2>Comment s'y rendre</h2><p>${b.name} se trouve à ${b.commune}, ${island}. Accessible en ${b.drive} minutes en voiture depuis ${mainCity}.</p>`
             const tagsList = []
             if (b.kids) tagsList.push('Adaptée aux enfants')
@@ -2132,7 +2159,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             // lien relatif (reste sur MQ/GP), préremplit le builder via ?beach=<slug>.
             // Pas le mot « Martinique » (le text-swap GP ne doit pas le toucher, cf. networkLine).
             const proLine = WIDGET_BEACHES.has(b.slug)
-              ? `<p>Vous gérez un hôtel, une location ou un restaurant près de ${b.name} ? Affichez l'état de cette plage en direct sur votre site avec notre <a href="/widget/?beach=${b.slug}">widget sargasses gratuit</a>.</p>`
+              ? `<p>Vous gérez un hôtel, une location ou un restaurant près de ${b.name} ? Affichez l'état daté de cette plage sur votre site avec notre <a href="/widget/?beach=${b.slug}">widget sargasses gratuit</a>.</p>`
               : ''
             let noscriptBlock
             if (_enrichments[b.slug]) {
@@ -2145,7 +2172,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
               const nearby = sameCommune.slice(0, 4)
               if (nearby.length < 4) nearby.push(...sameIsland.slice(0, 4 - nearby.length))
               const nearbyLi = nearby.map(o => `<li><a href="/plages/${o.slug}/">${o.name}</a> — ${o.commune}</li>`).join('')
-              noscriptBlock = `\n    <noscript>\n      <article>\n        <h1>Sargasses à ${b.name} aujourd'hui (${b.commune}, ${island}) — état en temps réel</h1>\n        ${beachImgTag}\n        <p>Y a-t-il des sargasses à ${b.name} ce matin ? Le Veilleur lit la mer au large de ${b.commune} (${island}) à partir des données satellite publiques Copernicus et NOAA — mesuré, pas deviné — et croise l'image 4 fois par jour. État en temps réel et prévisions 7 jours, plage par plage.</p>\n        ${extraSections}\n        <h3>Plages à proximité</h3>\n        <ul>${nearbyLi}</ul>\n        <p><a href="/carte-sargasses/">Voir la carte des sargasses</a> · <a href="/alertes/">Alertes sargasses</a> · <a href="/">Accueil Sargasses ${island}</a></p>\n        ${zoneLine}${communeLine}${networkLine}${proLine}\n      </article>\n    </noscript>`
+              noscriptBlock = `\n    <noscript>\n      <article>\n        <h1>Sargasses à ${b.name} (${b.commune}, ${island}) — dernière observation satellite datée</h1>\n        ${beachImgTag}\n        <p>Y a-t-il des sargasses à ${b.name} ce matin ? Le Veilleur lit la mer au large de ${b.commune} (${island}) à partir des données satellite publiques Copernicus et NOAA — mesuré, pas deviné — et croise l'image 4 fois par jour. État daté par observation satellite et prévisions 7 jours quand elles sont publiables, plage par plage.</p>\n        ${extraSections}\n        <h3>Plages à proximité</h3>\n        <ul>${nearbyLi}</ul>\n        <p><a href="/carte-sargasses/">Voir la carte des sargasses</a> · <a href="/alertes/">Alertes sargasses</a> · <a href="/">Accueil Sargasses ${island}</a></p>\n        ${zoneLine}${communeLine}${networkLine}${proLine}\n      </article>\n    </noscript>`
             }
             // ── HERO golden-hour : préfixe le noscript (page JS-off) par une scène
             // SVG inline + bande verdict, AVANT l'<article>. Additif, jamais bloquant :
@@ -2153,23 +2180,14 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             let noscriptHero = noscriptBlock
             if (_heroLib) {
               try {
-                const _lv = heroLv(b)
-                const _heroSvg = _heroLib.buildHeroSvg(b, _lv, { updatedAt: _heroLive.updatedAt }, {})
-                const _fline = heroForecastLine(b)
-                const _statusFR = _statusWordFR[_lv.status] || _lv.status
-                const _scoreTxt = typeof _lv.score === 'number' ? ` · <span class="sg-stat">${_lv.score}/100</span>` : ''
-                // Heure du bandeau « LIVE · satellite » : l'OBSERVATION (erddapTimestamp), jamais
-                // updatedAt (heure de republication) ; silencieuse au-delà de 12 h. Même doctrine
-                // que la pill SPA (Sargasses_PROD.jsx:7701-7704). Verrou : tests/unit/satellite-live-label.test.cjs.
-                const _liveHHMM = (() => { try { return _require('./scripts/lib/satellite-live-label.cjs').satelliteLiveLabel(_heroLive.erddapTimestamp) } catch (_) { return '' } })()
-                const _liveTxt = _liveHHMM ? `<div class="sg-live">LIVE · satellite ${_liveHHMM} UTC</div>` : ''
+                // Verdict daté/suspendu ou actuel selon le prédicat EN/ES
+                // (_decision, calculé en tête de boucle) : badge = heure
+                // d'observation ou rien, jamais updatedAt (republication).
+                // Verrou : tests/unit/s1-fr-fiche-honnete-hero-i18n.test.cjs.
+                const _heroSvg = _heroLib.buildHeroSvg(b, _decision.svgLv, _decision.svgData, { label: _decision.svgLabel })
                 // Un SEUL <h1> par page (BUG-2026-021) : le bandeau verdict est une
                 // légende visuelle, pas le titre du document → <p>, pas <h1>.
-                const _verdict = `<div class="sg-verdict"><p class="sg-verdict-name">${b.name}</p>`
-                  + `<div class="sg-stat">Sargasses aujourd'hui : ${_statusFR}${_scoreTxt}</div>`
-                  + (_fline ? `<p class="sg-line">Prévision 7 j — ${_fline}</p>` : '')
-                  + _liveTxt
-                  + `</div>`
+                const _verdict = _decision.verdictHtml
                 // hero BORNÉ + verdict, .sg-hero refermé tout de suite ; l'<article>
                 // (contenu d'origine du noscript) devient un FRÈRE dans .sg-page,
                 // refermé juste avant </noscript> → la scène ne s'étire plus.

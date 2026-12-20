@@ -77,9 +77,15 @@ const STATUS = { clean: "#22C55E", moderate: "#B87A00", avoid: "#E8522A" }
    `beaches`, cf. hero-ranked-beaches.mjs) — jamais une re-jointure locale des
    levels erddap par id (ids slugs ≠ ids beaches-list : rangées vides à 100 %). */
 
-/* Statut lisible pour une puce. */
-const statusChip = (status) =>
-  status === "clean" ? "Propre" : status === "moderate" ? "Modéré" : "À éviter"
+/* Statut lisible pour une puce, DANS LA LANGUE DU SITE (jamais « Propre »
+   FR sur Miami/Tulum). Accord féminin ES aligné avec la légende ci-dessous. */
+const STATUS_CHIP = {
+  fr: { clean: "Propre", moderate: "Modéré", avoid: "À éviter" },
+  en: { clean: "Clean", moderate: "Moderate", avoid: "Avoid" },
+  es: { clean: "Limpia", moderate: "Moderada", avoid: "Evitar" },
+}
+const statusChip = (status, lang = "fr") =>
+  (STATUS_CHIP[lang] || STATUS_CHIP.fr)[status] || (STATUS_CHIP[lang] || STATUS_CHIP.fr).avoid
 
 /* Styles en classes (PRODUCT.md §5 : pas de styles inline éparpillés). Le bloc est
    auto-contenu et préfixé `hh-` : zéro fuite dans le reste de l'app. */
@@ -404,6 +410,12 @@ const T = {
     mapCta: "Voir l'état des plages →",
     measured: "mesuré",
     aged: "daté",
+    datedScore: "score daté",
+    railFollowed: "Vos plages suivies",
+    railCleanestToday: "Les plus propres aujourd'hui",
+    railCleanestLast: "Les plus propres à la dernière mesure",
+    railAvoidToday: "À éviter aujourd'hui",
+    railAvoidLast: "À éviter à la dernière mesure",
     seeBeach: "Voir la fiche",
     ageUnknown: "âge inconnu",
     legendTitle: "Comment lire la carte",
@@ -431,6 +443,12 @@ const T = {
     mapCta: "See beach status →",
     measured: "measured",
     aged: "dated",
+    datedScore: "dated score",
+    railFollowed: "Your tracked beaches",
+    railCleanestToday: "Cleanest today",
+    railCleanestLast: "Cleanest at last measurement",
+    railAvoidToday: "Avoid today",
+    railAvoidLast: "Avoid at last measurement",
     seeBeach: "See beach",
     ageUnknown: "age unknown",
     legendTitle: "How to read the map",
@@ -458,6 +476,12 @@ const T = {
     mapCta: "Ver estado de las playas →",
     measured: "medido",
     aged: "fechado",
+    datedScore: "puntaje fechado",
+    railFollowed: "Tus playas seguidas",
+    railCleanestToday: "Las más limpias hoy",
+    railCleanestLast: "Las más limpias en la última medición",
+    railAvoidToday: "Evitar hoy",
+    railAvoidLast: "Evitar en la última medición",
     seeBeach: "Ver ficha",
     ageUnknown: "antigüedad desconocida",
     legendTitle: "Cómo leer el mapa",
@@ -515,11 +539,11 @@ function Glyph({ name, size = 20, color = INK, className, style }) {
    au doigt) mais l'<article> n'avait AUCUN handler ni rôle : tap mort.
    Maintenant : cible tactile réelle (role=button + clavier) qui ouvre la fiche
    de la plage, exactement comme un pin de la carte. */
-function HeroBeachCard({ beach: b, regionName, badge, onOpen, dated = false }) {
+function HeroBeachCard({ beach: b, regionName, badge, onOpen, dated = false, lang = "fr", t = T.fr }) {
   const open = () => { onOpen && onOpen(b) }
   return (
     <article className="hh-rail-card" role="button" tabIndex={0}
-      aria-label={`${b.name} · ${statusChip(b.status)}${b.score != null ? ` · ${Math.round(b.score)}/100` : ""}`}
+      aria-label={`${b.name} · ${statusChip(b.status, lang)}${b.score != null ? ` · ${Math.round(b.score)}/100` : ""}`}
       onClick={open}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open() } }}>
       {badge && <div className="badge-n1">{badge}</div>}
@@ -527,8 +551,8 @@ function HeroBeachCard({ beach: b, regionName, badge, onOpen, dated = false }) {
       <div className="info">
         <div className="name">{b.name}</div>
         <div className="commune">{b.commune} · {regionName}</div>
-        <div className={`chip ${b.status}${dated ? " aged" : ""}`}>{statusChip(b.status)}{dated ? " · daté" : ""}</div>
-        <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>{dated ? "score daté " : "score "}{Math.round(b.score)}</b></div>
+        <div className={`chip ${b.status}${dated ? " aged" : ""}`}>{statusChip(b.status, lang)}{dated ? ` · ${t.aged}` : ""}</div>
+        <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>{dated ? `${t.datedScore} ` : "score "}{Math.round(b.score)}</b></div>
       </div>
     </article>
   )
@@ -646,7 +670,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
           <div className="hh-top-right">
             {/* Tampon comic : l'île réelle (REGION_LABELS), pas une invention. */}
             <span className="hh-stamp">{regionName}</span>
-            <a href="/offres/" className="hh-offres" style={{color:"rgba(255,255,255,.38)", textDecoration:"none", borderBottom:"1.5px solid rgba(255,255,255,.22)", paddingBlock:"5px", marginBlock:"-5px"}}>{t.offres}</a>
+            <a href="/offres/" className="hh-offres" style={{color:INK, textDecoration:"none", borderBottom:"1.5px solid rgba(13,13,13,.45)", paddingBlock:"5px", marginBlock:"-5px"}}>{t.offres}</a>
             <button className="hh-close" onClick={handleDismiss} aria-label={t.close}>
               <Glyph name="close" size={16} />
             </button>
@@ -677,14 +701,14 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
             12 h, l'âge est préfixé « mesuré » : jamais un verdict muet. */}
         {ahaOn && best && (
           <button className="hh-now hh-in" onClick={() => onOpenBeach && onOpenBeach(ranked[0])}
-            aria-label={`${t.seeBeach} : ${best.name} · ${statusChip(best.status)} · ${best.current ? "" : t.measured + " "}${best.age || t.ageUnknown}`}>
+            aria-label={`${t.seeBeach} : ${best.name} · ${statusChip(best.status, l)} · ${best.current ? "" : t.measured + " "}${best.age || t.ageUnknown}`}>
             <span className="hh-now-name">{best.name}</span>
             {/* Hors fenêtre 12 h, le statut reste la dernière MESURE mais n'est
                 plus un verdict actuel : puce neutre « daté », jamais le vert
                 « propre » d'aujourd'hui (la carte, elle, ne publie aucun
                 verdict actuel dans cet état). */}
             <span className={`hh-now-chip ${best.status}${best.current ? "" : " aged"}`}>
-              {statusChip(best.status)}{best.current ? "" : ` · ${t.aged}`}
+              {statusChip(best.status, l)}{best.current ? "" : ` · ${t.aged}`}
             </span>
             <span className="hh-now-age">{best.current ? "" : t.measured + " "}{best.age || t.ageUnknown}</span>
           </button>
@@ -710,35 +734,35 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
         {ranked.length > 0 && (
           <>
             <section className="hh-rail-title hh-in">
-              Vos plages suivies
+              {t.railFollowed}
               {!decisionAvailable && <span className="hh-dated">{wmSatLbl} · {wmSatAge}</span>}
             </section>
             <div className="hh-rails hh-in">
               {ranked.slice(0, 4).map((b) => (
-                <HeroBeachCard key={b.id} beach={b} regionName={regionName} onOpen={onOpenBeach} dated={!decisionAvailable} />
+                <HeroBeachCard key={b.id} beach={b} regionName={regionName} onOpen={onOpenBeach} dated={!decisionAvailable} lang={l} t={t} />
               ))}
             </div>
 
             <section className="hh-rail-title hh-in">
               {decisionAvailable
-                ? <><span className="n1">N°1</span> Les plus propres aujourd'hui</>
-                : <><span className="n1">N°1</span> Les plus propres à la dernière mesure <span className="hh-dated">{wmSatLbl} · {wmSatAge}</span></>}
+                ? <><span className="n1">N°1</span> {t.railCleanestToday}</>
+                : <><span className="n1">N°1</span> {t.railCleanestLast} <span className="hh-dated">{wmSatLbl} · {wmSatAge}</span></>}
             </section>
             <div className="hh-rails hh-in">
               {ranked.slice(0, 4).map((b, i) => (
                 <HeroBeachCard key={`top-${b.id}`} beach={b} regionName={regionName}
-                  badge={i === 0 ? "N°1" : null} onOpen={onOpenBeach} dated={!decisionAvailable} />
+                  badge={i === 0 ? "N°1" : null} onOpen={onOpenBeach} dated={!decisionAvailable} lang={l} t={t} />
               ))}
             </div>
 
             {avoidList.length > 0 && (
               <>
                 <section className="hh-rail-title hh-in">
-                  {decisionAvailable ? "À éviter aujourd'hui" : <>À éviter à la dernière mesure <span className="hh-dated">{wmSatLbl} · {wmSatAge}</span></>}
+                  {decisionAvailable ? t.railAvoidToday : <>{t.railAvoidLast} <span className="hh-dated">{wmSatLbl} · {wmSatAge}</span></>}
                 </section>
                 <div className="hh-rails hh-in">
                   {avoidList.map((b) => (
-                    <HeroBeachCard key={`avoid-${b.id}`} beach={b} regionName={regionName} onOpen={onOpenBeach} dated={!decisionAvailable} />
+                    <HeroBeachCard key={`avoid-${b.id}`} beach={b} regionName={regionName} onOpen={onOpenBeach} dated={!decisionAvailable} lang={l} t={t} />
                   ))}
                 </div>
               </>

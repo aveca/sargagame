@@ -86,15 +86,24 @@ for (const id of ['tulum', 'florida']) {
   }
 }
 
-// ── B. Générateur MQ/GP (vite.config.js, hors build non requêtable) : verrou de source ──
-console.log('\nvite.config.js (fiches MQ/GP)')
-const vite = fs.readFileSync(path.join(ROOT, 'vite.config.js'), 'utf8')
-const verdictMatch = vite.match(/const _verdict = `([^`]*)`/)
-assert(!!verdictMatch, 'le bandeau verdict MQ/GP est bien localisé dans vite.config.js')
-if (verdictMatch) {
-  assert(!/<h1[\s>]/.test(verdictMatch[1]), 'aucun <h1> dans le bandeau verdict MQ/GP')
-  assert(/class="sg-verdict-name"/.test(verdictMatch[1]), 'le bandeau verdict MQ/GP garde son nom en <p class="sg-verdict-name">')
+// ── B. Générateur MQ/GP : depuis S1 (2026-12-20) le bandeau est rendu par
+// fr-beach-hero-verdict.cjs (prédicat EN/ES) ; on exécute la vraie lib dans
+// les deux états (publiable / suspendu) et on verrouille le câblage vite.
+console.log('\nfr-beach-hero-verdict.cjs (fiches MQ/GP)')
+const { buildFrBeachHeroVerdict } = require('../../scripts/lib/fr-beach-hero-verdict.cjs')
+for (const [label, data] of [
+  ['publiable', { source: 'erddap-live', erddapTimestamp: new Date(NOW).toISOString(), stale: false }],
+  ['suspendu', { source: 'erddap-live', erddapTimestamp: new Date(NOW - 19 * 3600000).toISOString(), stale: false }],
+]) {
+  const v = buildFrBeachHeroVerdict({
+    beach: { name: 'Plage des Salines' }, data,
+    level: { status: 'clean', score: 80, afai: 0.01 }, forecastLine: '', now: NOW,
+  })
+  assert(!/<h1[\s>]/.test(v.verdictHtml), `aucun <h1> dans le bandeau verdict MQ/GP (${label})`)
+  assert(/<p class="sg-verdict-name">/.test(v.verdictHtml), `le bandeau verdict MQ/GP garde son nom en <p class="sg-verdict-name"> (${label})`)
 }
+const vite = fs.readFileSync(path.join(ROOT, 'vite.config.js'), 'utf8')
+assert(vite.includes('const _verdict = _decision.verdictHtml'), 'vite.config.js rend le bandeau de la décision datée')
 const css = fs.readFileSync(path.join(ROOT, 'scripts/lib/scene-svg.cjs'), 'utf8')
 assert(/\.sg-hero \.sg-verdict \.sg-verdict-name\{/.test(css), 'le CSS cible .sg-verdict-name (le nom reste stylé)')
 
