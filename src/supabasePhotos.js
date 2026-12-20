@@ -65,7 +65,24 @@ export function logAnalyticsEvent(event, params, island) {
     // not in the event's business payload or a new database column.
     try {
       if(typeof window!=="undefined")payloadParams.hostname ||= location.hostname.toLowerCase()
-      payloadParams.sid = localStorage.sg_cookie_consent === "accepted" && sessionStorage.sg_sid
+      // sid UNIQUEMENT après opt-in analytics, et JAMAIS une valeur sentinelle :
+      // l'ancien `consent === "accepted" && sessionStorage.sg_sid` écrivait
+      // `sid:false` pour tout visiteur non-consenti → un faux « sid dominant »
+      // agrégeant ~90 % des sessions/CTA en lecture brute (mesuré 2026-12-19).
+      // Pas de consentement = pas de clé sid du tout (event anonyme agrégé).
+      // Consenti mais sg_sid pas encore créé (appel direct hors track(), ex.
+      // submitLead/frustration) : on le crée ici, même format que _sgcSid()
+      // (Sargasses_PROD) → un seul sid par onglet, cohérent session_start↔modale.
+      if (localStorage.sg_cookie_consent === "accepted") {
+        let sid = sessionStorage.sg_sid
+        if (!sid || sid === "x") {
+          sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+          sessionStorage.sg_sid = sid
+        }
+        payloadParams.sid = sid
+      } else {
+        delete payloadParams.sid
+      }
     } catch (_) {}
     fetch(`${SUPABASE_URL}/rest/v1/analytics_events`, {
       method: "POST",

@@ -2385,7 +2385,11 @@ function stripeTrack(env, name, fields) {
     livemode: fields.livemode === true,
     correlation_id: String(fields.correlation_id || "").slice(0, 80),
     price_key: fields.price_key || null,
-    reason: fields.reason || null
+    reason: fields.reason || null,
+    // Hostname attesté serveur (requête réelle) : distingue le pricing_view
+    // /pro/ (ici, island=stripe) du pricing_view modale app (hostname+sid
+    // côté front) et permet d'exclure le staging en lecture (2026-12-19).
+    hostname: fields.hostname || null
   };
   return supa(env, "analytics_events", "POST", { event: name, params, island: "stripe" }).catch(() => {});
 }
@@ -2399,7 +2403,9 @@ async function handleStripeTrack(request, env) {
   if (!STRIPE_CLIENT_EVENTS.has(event)) return new Response(null, { status: 204 });
   const correlation = String(data.correlation_id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
   const priceKey = typeof data.price_key === "string" ? data.price_key.slice(0, 40) : null;
-  await stripeTrack(env, event, { livemode: data.livemode === true, correlation_id: correlation, price_key: priceKey });
+  let hostname = null;
+  try { hostname = new URL(request.url).hostname.toLowerCase(); } catch (_) {}
+  await stripeTrack(env, event, { livemode: data.livemode === true, correlation_id: correlation, price_key: priceKey, hostname });
   return new Response(null, { status: 204 });
 }
 __name(handleStripeTrack, "handleStripeTrack");

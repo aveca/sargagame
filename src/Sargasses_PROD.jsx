@@ -2648,6 +2648,10 @@ function _sgReportStash(body){try{const q=JSON.parse(localStorage.getItem("sg_re
 function _sgReportFlush(){try{const q=JSON.parse(localStorage.getItem("sg_report_q")||"[]");if(!q.length)return;localStorage.removeItem("sg_report_q");q.forEach(body=>{try{fetch(SG_REPORT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body}).catch(()=>_sgReportStash(body))}catch(_){_sgReportStash(body)}})}catch(_){}}
 function sgCollectFlush(reason){
   try{
+    // Même gate que track()/logAnalyticsEvent : localhost + preview staging
+    // (*.pages.dev hors alias stables) n'émettent RIEN vers /collect.php —
+    // sinon les résumés de session QA polluent analytics_events (2026-12-19).
+    if(!isRemoteAnalyticsEnabled())return
     if(!_sgc.buf||!_sgc.dirty)return
     _sgc.dirty=false;_sgc.lastSend=Date.now()
     const body=JSON.stringify({..._sgc.buf,dur:Date.now()-_sgc.buf.ts,reason})
@@ -2658,8 +2662,9 @@ function sgCollectFlush(reason){
 }
 function sgCollectInit(){
   if(_sgc.started||typeof window==="undefined")return;_sgc.started=true
-  // rejoue la file d'une session précédente (best-effort, beacon)
-  try{const q=JSON.parse(localStorage.getItem("sg_collect_q")||"[]");if(q.length){localStorage.removeItem("sg_collect_q");q.forEach(b=>{try{navigator.sendBeacon&&navigator.sendBeacon(SG_COLLECT_URL,new Blob([b],{type:"application/json"}))}catch(_){}})}}catch(_){}
+  // rejoue la file d'une session précédente (best-effort, beacon) — même gate
+  // staging/localhost que sgCollectFlush : ne pas rejouer depuis un preview.
+  try{if(isRemoteAnalyticsEnabled()){const q=JSON.parse(localStorage.getItem("sg_collect_q")||"[]");if(q.length){localStorage.removeItem("sg_collect_q");q.forEach(b=>{try{navigator.sendBeacon&&navigator.sendBeacon(SG_COLLECT_URL,new Blob([b],{type:"application/json"}))}catch(_){}})}}}catch(_){}
   // #27 : rejoue les signalements plage en attente (boot + retour réseau)
   try{_sgReportFlush()}catch(_){}
   try{window.addEventListener("online",_sgReportFlush)}catch(_){}

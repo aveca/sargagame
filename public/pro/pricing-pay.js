@@ -27,7 +27,15 @@
   } catch (e) {
     corr = "local";
   }
+  // Hygiène analytics (2026-12-19) : aucun beacon depuis localhost ni un
+  // preview staging (*.pages.dev hors alias stables de production, miroir de
+  // src/lib/remote-analytics.mjs) — sinon pricing_view/CTA_click QA se
+  // mélangent au funnel production dans analytics_events.
+  var STABLE_PAGES = { "sargagame.pages.dev": 1, "sargagame-mq.pages.dev": 1, "sargagame-gp.pages.dev": 1, "sargagame-florida.pages.dev": 1, "sargagame-puntacana.pages.dev": 1, "sargagame-rivieramaya.pages.dev": 1, "sargagame-tulum.pages.dev": 1 };
+  var analyticsOff = !host || host === "localhost" || /\.localhost$/.test(host) || /^127(\.\d{1,3}){3}$/.test(host) ||
+    (!STABLE_PAGES[host] && /\.(pages\.dev|workers\.dev|vercel\.app|netlify\.app|trycloudflare\.com)$/.test(host));
   function beacon(event, priceKey) {
+    if (analyticsOff) return;
     var body = JSON.stringify({ event: event, livemode: true, correlation_id: corr, price_key: priceKey || null });
     try { navigator.sendBeacon("/api/stripe-track", body); } catch (e) {}
   }
