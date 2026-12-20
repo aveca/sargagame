@@ -416,3 +416,52 @@ export function nextHomeAzFreshnessBoundaryDelayMs(sargData, now = Date.now()) {
   const nextBoundary = [12, 15].map(hours => hours * 3_600_000).find(boundary => ageMs < boundary);
   return nextBoundary == null ? null : Math.max(0, nextBoundary - ageMs + 50);
 }
+
+/**
+ * Carte verdict partageable (S7 dé-gatée) — même prédicat que le reste du
+ * produit (satelliteVerdictFreshness : current <12 h, dated 12–36 h,
+ * stale >=36 h, unknown fail-closed). La carte affiche TOUJOURS la date
+ * d'observation réelle (jamais la date du jour) ; hors fenêtre datée, le
+ * verdict/score est suspendu. Aucun premium requis : c'est un helper pur.
+ */
+export function shareVerdictView(sargData, lang = 'fr', now = Date.now()) {
+  const locale = lang === 'en' ? 'en' : lang === 'es' ? 'es' : 'fr';
+  const v = satelliteVerdictFreshness(sargData, now);
+  const dateLabel = formatObservationTimestamp(sargData?.erddapTimestamp, locale);
+  const hasDate = v.state !== 'unknown';
+  const L = {
+    fr: {
+      current: `Observation satellite : ${dateLabel}`,
+      dated: `Dernière observation : ${dateLabel} · verdict daté, pas en direct`,
+      suspended: hasDate ? `Verdict suspendu · dernière observation : ${dateLabel}` : 'Verdict suspendu · observation à vérifier',
+      suspendedShort: 'VERDICT SUSPENDU',
+    },
+    en: {
+      current: `Satellite observation: ${dateLabel}`,
+      dated: `Last observation: ${dateLabel} · dated verdict, not live`,
+      suspended: hasDate ? `Verdict paused · last observation: ${dateLabel}` : 'Verdict paused · observation being verified',
+      suspendedShort: 'VERDICT PAUSED',
+    },
+    es: {
+      current: `Observación satelital: ${dateLabel}`,
+      dated: `Última observación: ${dateLabel} · veredicto fechado, no en directo`,
+      suspended: hasDate ? `Veredicto suspendido · última observación: ${dateLabel}` : 'Veredicto suspendido · observación en verificación',
+      suspendedShort: 'VEREDICTO SUSPENDIDO',
+    },
+  }[locale];
+  if (v.state === 'current') return { state: 'current', showVerdict: true, showForecast: true, dateLabel, line: L.current, suspendedShort: L.suspendedShort };
+  if (v.state === 'dated') return { state: 'dated', showVerdict: true, showForecast: false, dateLabel, line: L.dated, suspendedShort: L.suspendedShort };
+  return { state: v.state, showVerdict: false, showForecast: false, dateLabel, line: L.suspended, suspendedShort: L.suspendedShort };
+}
+
+/** Lien de partage mesurable : UTM share, paramètres existants (ref…) préservés. */
+export function withShareUtm(url, variant = 'verdict') {
+  if (!url || typeof url !== 'string') return url;
+  try {
+    const u = new URL(url);
+    if (!u.searchParams.has('utm_source')) u.searchParams.set('utm_source', 'share');
+    if (!u.searchParams.has('utm_medium')) u.searchParams.set('utm_medium', 'verdict_card');
+    if (!u.searchParams.has('utm_campaign')) u.searchParams.set('utm_campaign', 'share_' + variant);
+    return u.toString();
+  } catch (_) { return url; }
+}
