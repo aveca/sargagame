@@ -2960,13 +2960,13 @@
         },
         {
           "id": "fl004",
-          "afai": 0.05,
+          "afai": 0.08,
           "status": "clean"
         },
         {
           "id": "fl005",
-          "afai": 0.05,
-          "status": "clean"
+          "afai": 0.18,
+          "status": "moderate"
         },
         {
           "id": "fl006",
@@ -3060,6 +3060,13 @@
       "from": "moderate",
       "to": "clean",
       "afai": 0.05
+    },
+    {
+      "date": "2026-12-20",
+      "beach": "fl005",
+      "from": "clean",
+      "to": "moderate",
+      "afai": 0.18
     }
   ]
 }
