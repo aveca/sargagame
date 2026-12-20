@@ -15481,7 +15481,7 @@ export default function App(){
                 <LazyWorldMapView {...mapChromeProps}
                   beaches={allBeaches} island={island} updatedAt={sargData?.updatedAt}
                   erddapTimestamp={sargData?.erddapTimestamp} source={sargData?.source}
-                  staleOfferSuppressed={shouldSuppressStaleOffer({variant:valueMomentVariant,valueMomentShown})}
+                  staleOfferSuppressed={showHero||shouldSuppressStaleOffer({variant:valueMomentVariant,valueMomentShown})}
                   lang={lang} onOpenBeach={onMapBeach} onPremium={openPremium}
                   rootMode={navWorld} track={track} initialZone={initialZone} warm={mapWarm==="warm"} dataReady={dataReady}
                   arrivals={mapArrivals}
@@ -15674,6 +15674,7 @@ display:"flex",flexDirection:"column",gap:8,backdropFilter:"blur(12px)",WebkitBa
                 try{localStorage.setItem("sg_cookie_consent","accepted")}catch(_){}
                 setCookieConsent("accepted")
                 try{if(window.gtag)gtag('consent','update',{analytics_storage:'granted'})}catch(_){}
+                try{if(window.__sgBootClarity)window.__sgBootClarity()}catch(_){}
                 try{track("sg_cookie_accept",{island})}catch(_){}
 }} style={{flex:"1 1 120px",background:"#FFC72C",color:"#0B2230",border:"none",borderRadius:10,
 padding:"9px 14px",fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:"inherit",

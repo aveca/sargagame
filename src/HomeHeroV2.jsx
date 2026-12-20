@@ -143,6 +143,10 @@ const HH_CSS = `
   .hh-stale-t{font-size:13.5px}
   .hh-stale-s{font-size:12.5px}
   .hh-root.hh-stale-on .hh-now{margin-bottom:7px}
+  /* Nom de plage jamais tronqué (audit 20 déc. : « Plage de la… » à 390 px) :
+     le nom prend sa ligne, chip + âge passent dessous. */
+  .hh-now{flex-wrap:wrap;row-gap:4px}
+  .hh-now-name{flex:1 1 100%;order:-1}
 }
 .hh-ghost{display:block;width:100%;max-width:360px;margin:0 auto;background:${PAPER};color:${INK};border:2.5px solid ${INK};border-radius:12px;padding:12px 18px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:3px 3px 0 ${INK};min-height:44px}
 .hh-ghost:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}

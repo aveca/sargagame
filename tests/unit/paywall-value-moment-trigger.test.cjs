@@ -105,8 +105,8 @@ const t = (condition, label) => { n++; assert.ok(condition, label); console.log(
     'AB_FREEZE_MAP déclare pw_value_moment (null = test actif, sinon tirage mort)')
   t(prodCode.includes('openPremium(VALUE_MOMENT_SOURCE)'),
     'l’offre ouverte est celle du chemin EXISTANT openPremium (pas un nouveau checkout)')
-  t(prodCode.includes('staleOfferSuppressed={shouldSuppressStaleOffer('),
-    'la suppression du stale est décidée par le helper pur et passée à la carte')
+  t(prodCode.includes('staleOfferSuppressed={showHero||shouldSuppressStaleOffer('),
+    'la suppression du stale est décidée par le helper pur (+ hero ouvert, anti-doublon WOW-DA) et passée à la carte')
   t(/valueMomentVariant[^\n]*\n?[^\n]*pwmoment/.test(prodCode) || prodCode.includes('valueMomentOverride(window.location.search)'),
     'les overrides ?pwmoment=0/1 passent par le helper borné')
   t(prodCode.includes('setComicBeach(null)') && prodCode.includes('VALUE_MOMENT_DELAY_MS'),
