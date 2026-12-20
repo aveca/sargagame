@@ -170,7 +170,9 @@ for (const id of REGIONS) {
   const metaMoney = (metaDesc[1].match(MONEY) || []).map((s) => s.trim())
   assert.equal(metaMoney.length, 1, `${id} : un seul montant dans la meta description`)
   assert.ok(['$8.99', '8,99 $', '7,99 €', '€7.99'].includes(metaMoney[0]), `${id} : la meta annonce le prix d'entrée réel (reçu ${metaMoney[0]})`)
-  const expectedPremium = [...OFFERS.map((o) => o.price), ...USD_OFFERS.map((o) => o.price), metaMoney[0]]
+  // La description (prix d'entrée) est émise 3× : meta + og:description +
+  // twitter:description (share-metadata.cjs) — même montant, aucun prix ajouté.
+  const expectedPremium = [...OFFERS.map((o) => o.price), ...USD_OFFERS.map((o) => o.price), metaMoney[0], metaMoney[0], metaMoney[0]]
   assert.deepEqual(moneySet(premium), expectedPremium.sort(), `${id} : montants /premium/ exactement ceux du catalogue`)
 }
 assert.deepEqual(OFFERS.map((o) => [o.pass, o.cents]), [['trip7', 799], ['p30', 1499], ['season', 2499]], 'grille EUR officielle')
