@@ -79,6 +79,11 @@ jobs:
           exit 1
       - name: Run mobile home hero regression
         run: PREVIEW_URL=http://localhost:4173 npx playwright test tests/e2e/mobile-home-hero.spec.ts
+      # Checklist mobile MVP : fiche plage par URL (jamais bloquée en
+      # chargement), paywall → étape de Payer à l'écran, et surtout l'état
+      # satellite VIEUX (40 h) où l'offre doit rester ouverte (BUG-2026-015).
+      - name: Run mobile MVP journey checklist
+        run: PREVIEW_URL=http://localhost:4173 npx playwright test tests/e2e/mobile-mvp-journey.spec.ts
       - name: Run Chasse home freshness browser regression
         run: node scripts/chasse-home-freshness-smoke.mjs
       - name: Upload Chasse home freshness screenshots
