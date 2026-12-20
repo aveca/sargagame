@@ -28,6 +28,7 @@ const fs = require('fs');
 const path = require('path');
 const { resolvePublicAccuracy } = require('./regional-track-record.cjs');
 const { oiStylesheetHref, COMMERCIAL_CSS } = require('./oi-commercial.cjs');
+const { shareMetaTags } = require('./share-metadata.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -302,6 +303,7 @@ function buildPage(region, options) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="${escapeHtml(Tl.meta(region.name, cur))}">
 <link rel="canonical" href="https://${escapeHtml(region.domain || 'sargasses-martinique.com')}/premium/">
+${shareMetaTags({ title: Tl.title(region.name), description: Tl.meta(region.name, cur), url: `https://${region.domain || 'sargasses-martinique.com'}/premium/`, domain: region.domain || 'sargasses-martinique.com', lang })}
 <title>${escapeHtml(Tl.title(region.name))}</title>
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="${oiStylesheetHref()}">

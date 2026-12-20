@@ -4,6 +4,7 @@ const { B2C, PRO, offerLang, currencyOf } = require('./commercial-catalog.cjs')
 const { formatObservationHtml } = require('./home-first.cjs')
 const { buildLegalLinks } = require('./legal-links-table.cjs')
 const { oiStylesheetHref, COMMERCIAL_CSS } = require('./oi-commercial.cjs')
+const { shareMetaTags } = require('./share-metadata.cjs')
 
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -166,6 +167,7 @@ function buildOffersPage(region, iso) {
 <title>${escapeHtml(copy.title)}</title>
 <meta name="description" content="${escapeHtml(copy.desc)}">
 <link rel="canonical" href="https://${escapeHtml(domain)}/offres/">
+${shareMetaTags({ title: copy.title, description: copy.desc, url: `https://${domain}/offres/`, domain, lang })}
 <script type="application/ld+json">
 ${JSON.stringify({
   "@context": "https://schema.org",
