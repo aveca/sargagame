@@ -46,8 +46,10 @@ assert.match(mq, /<button class="buy" aria-pressed="false" data-pass="/,
   'le template de bouton d’offre doit exposer aria-pressed="false" à l’état initial')
 assert.match(fl, /<button class="buy" aria-pressed="false" data-pass="/,
   'le template USD doit exposer le même état initial')
-assert.strictEqual((mq.match(/aria-pressed="false"/g) || []).length, 1,
-  'un seul template de bouton (pas de doublon d’attribut dans la page)')
+// S3 : grille statique serveur (3 boutons) + template JS (1) = 4 états
+// initiaux aria-pressed="false", un par bouton émis.
+assert.strictEqual((mq.match(/aria-pressed="false"/g) || []).length, 4,
+  'aria-pressed="false" initial sur chaque bouton statique + le template JS')
 assert.ok(mq.includes("b2.setAttribute('aria-pressed','false')"),
   'les offres non sélectionnées doivent repasser à aria-pressed="false"')
 assert.ok(mq.includes("b.setAttribute('aria-pressed','true')"),
