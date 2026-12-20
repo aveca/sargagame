@@ -181,6 +181,10 @@ function sbeacon(p) { try { const b = JSON.stringify({ type: "analytics_event", 
 const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "eur", source = "unknown", setPayStep, passCtxRef, highlightedKey, sargData = null, onAlready }) {
   const cur = currency === "usd" ? "usd" : "eur"
   const featuredKey = "p30" // produit mis en avant (offre validée 2026-11-09)
+  // S4 (plan CEO 2026-12-20) : modale directe sans interposition — les 3 durées
+  // visibles d'emblée (plus de bouton « autres durées »), p30 présélectionné,
+  // CTA nommant durée + prix dérivés. Baseline modal→CTA 0,54 %, lecture J+7
+  // par source/langue. Rollback ?passmore=0 (repli) inchangé.
   const seg = getSegment()
   // Copy A/B : 85 % benefit-first, 15 % control. Override query pour QA/rollback.
   const copyVariant = (() => { try { const assigned = abVariant("pass_copy", ["control", "benefit"], [0.15, 0.85]); const q = typeof window !== "undefined" ? SG_QS() : ""; if (/[?&]passcopy=1(?:&|$)/.test(q)) return "benefit"; if (/[?&]passcopy=0(?:&|$)/.test(q)) return "control"; return assigned } catch (_) { return "control" } })()
@@ -200,7 +204,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // ?passui=0 = V1 classique. NB : PR #1722 (draft, non mergée) faisait
   // l'inverse (repli + ouverture sur ?pass=) ; cette variante la supersède.
   const otherPassKeys=PASS_KEYS.filter(k=>k!==featuredKey)
-  const [showOtherPasses,setShowOtherPasses]=useState(()=>{try{return !/[?&]passmore=0(?:&|$)/.test(SG_QS())}catch(_){return true}})
+  const [showOtherPasses]=useState(()=>{try{return !/[?&]passmore=0(?:&|$)/.test(SG_QS())}catch(_){return true}})
   // ── Réponse honnête « observation en retard » (SG-CRO-PAYWALL-003) ─────────
   // Le modal s'ouvre AUSSI depuis la carte monde quand l'observation satellite
   // est en retard (source `map_stale_offer` — mesure live 2026-12-02 : 640
@@ -476,11 +480,11 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               boxShadow: (highlighted || featured) ? "0 3px 0 0 rgba(0,0,0,.30),0 8px 20px rgba(232,168,0,.22)" : "1px 1px 0 rgba(255,255,255,.09)",
               border: (highlighted || featured) ? "none" : "1px solid rgba(255,255,255,.14)"
             }}>
-              {_t(lang, "Débloquer →", "Unlock →", "Desbloquear →")}
+              {_t(lang, `Débloquer ${days} jours — ${price} →`, `Unlock ${days} days — ${price} →`, `Desbloquear ${days} días — ${price} →`)}
             </button>
           )
           if (featured) return (
-            <div key={key} data-pass={key} style={{
+            <div key={key} data-pass={key} data-preselected="true" style={{
               position: "relative", borderRadius: 18, padding: "13px 14px 14px",
               background: "linear-gradient(165deg,rgba(255,199,44,.16),rgba(255,199,44,.03) 62%,transparent)",
               border: "2px solid #FFC72C",
@@ -542,15 +546,6 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
             </div>
           )
         })}
-        {otherPassKeys.length>0&&(
-          <button type="button" onClick={()=>setShowOtherPasses(v=>!v)}
-            aria-expanded={showOtherPasses}
-            style={{cursor:"pointer",fontFamily:"inherit",minHeight:44,background:"transparent",border:"1px dashed rgba(255,255,255,.22)",borderRadius:12,padding:"11px 14px",color:"rgba(234,247,244,.82)",font:"800 14px/1.2 'Bricolage Grotesque',system-ui,sans-serif"}}>
-            {showOtherPasses
-              ? _t(lang,"Réduire les autres durées","Hide the other durations","Ocultar las otras duraciones")
-              : _t(lang,`Autres durées (${otherPassKeys.length})`,`Other durations (${otherPassKeys.length})`,`Otras duraciones (${otherPassKeys.length})`)}
-          </button>
-        )}
       </div>
       {/* Réponse honnête rendue APRÈS l'offre par défaut (rollback
           ?pwstaleorder=0 pour l'ancienne position avant les prix). */}

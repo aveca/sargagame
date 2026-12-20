@@ -83,8 +83,10 @@ check(pricing.includes('PASS_DAYS = Object.freeze({ p30: 30, trip7: 7, season: 2
 // ── 3. Les 2 autres durées sont VISIBLES par défaut (variante A) ──────────
 check(/return !\/\[\?&\]passmore=0\(\?:&\|\$\)\/\.test\(SG_QS\(\)\)/.test(storefront),
   'other durations are visible by default; ?passmore=0 is the documented fold rollback')
-check(/if \(!showOtherPasses\) return null/.test(v2) && /setShowOtherPasses\(v=>!v\)/.test(v2),
-  'the fold stays REVERSIBLE (same cards when folded) but is open by default')
+// S4 (2026-12-20) : plus de bouton d'interposition « autres durées » ; le repli
+// ne survit que comme rollback ?passmore=0 (état initial), jamais un tap requis.
+check(/if \(!showOtherPasses\) return null/.test(v2) && !/setShowOtherPasses/.test(v2),
+  'S4: no interposition toggle; fold only via ?passmore=0 rollback, open by default')
 check(storefront.includes('?passui=0'), 'classic V1 rollback ?passui=0 stays documented')
 
 // ── 4. Chemin de l'argent intact (mise en page seule) ─────────────────────
