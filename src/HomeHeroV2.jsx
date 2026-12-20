@@ -133,6 +133,17 @@ const HH_CSS = `
 .hh-stale{background:#fff7ed;border:2.5px solid ${INK};border-radius:12px;box-shadow:3px 3px 0 ${INK};padding:10px 12px;margin:0 0 11px;text-align:left}
 .hh-stale-t{font-size:14px;font-weight:800;line-height:1.3;color:${INK}}
 .hh-stale-s{font-size:13px;font-weight:600;line-height:1.35;color:rgba(13,13,13,.72);margin-top:3px}
+@media (max-width:640px){
+  /* État périmé : le sous-titre générique cède la place au bloc bénéfice
+     (même information, datée) pour que le CTA reste visible et cliquable
+     dans le bandeau 40svh sans scroll — mesuré : sinon CTA bottom 404 px
+     pour un bandeau de 338 px, centre recouvert par la carte. */
+  .hh-root.hh-stale-on .hh-sub{display:none}
+  .hh-stale{padding:7px 10px;margin:0 0 8px}
+  .hh-stale-t{font-size:13.5px}
+  .hh-stale-s{font-size:12.5px}
+  .hh-root.hh-stale-on .hh-now{margin-bottom:7px}
+}
 .hh-ghost{display:block;width:100%;max-width:360px;margin:0 auto;background:${PAPER};color:${INK};border:2.5px solid ${INK};border-radius:12px;padding:12px 18px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:3px 3px 0 ${INK};min-height:44px}
 .hh-ghost:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
 .hh-fresh{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:500;color:rgba(13,13,13,.70);margin:0 0 18px;line-height:1.35}
@@ -412,7 +423,7 @@ const T = {
     sub: "Observation satellite + prévision 7 jours, plage par plage. Mesuré, pas deviné.",
     cta: "Découvrir Premium",
     staleTitle: "Observation en retard — être alerté dès la prochaine mesure",
-    staleSub: "Le pass ne crée pas de verdict actuel : dès la prochaine mesure publiée, prévision 7 jours de toutes les plages + alerte si ta plage bascule.",
+    staleSub: "Le pass ne crée pas de verdict actuel : prévision 7 jours + alerte dès la prochaine mesure publiée.",
     staleCta: "Être alerté dès la prochaine mesure — dès 7,99 €",
     ctaSub: "Alerte la veille · Prévision 7 j · Meilleur jour de la semaine",
     prices: "7,99 € (7 j) · 14,99 € (30 j) · 24,99 € (saison)",
@@ -448,7 +459,7 @@ const T = {
     sub: "Satellite observation + 7-day forecast, beach by beach. Measured, not guessed.",
     cta: "Discover Premium",
     staleTitle: "Observation delayed — get alerted at the next reading",
-    staleSub: "A pass doesn't create a current verdict: as soon as the next reading is published, 7-day forecast for all beaches + alert if your beach flips.",
+    staleSub: "A pass doesn't create a current verdict: 7-day forecast + alert as soon as the next reading is published.",
     staleCta: "Get alerted at the next reading — from $8.99",
     ctaSub: "Alert the day before · 7-day forecast · Best day of the week",
     prices: "$8.99 (7 d) · $16.99 (30 d) · $27.99 (season)",
@@ -484,7 +495,7 @@ const T = {
     sub: "Observación satelital + pronóstico 7 días, playa por playa. Medido, no adivinado.",
     cta: "Descubrir Premium",
     staleTitle: "Observación atrasada — recibe la alerta en la próxima medición",
-    staleSub: "El pase no crea un veredicto actual: en cuanto se publique la próxima medición, pronóstico de 7 días de todas las playas + alerta si tu playa cambia.",
+    staleSub: "El pase no crea un veredicto actual: pronóstico de 7 días + alerta en cuanto se publique la próxima medición.",
     staleCta: "Recibir la alerta en la próxima medición — desde $8.99",
     ctaSub: "Alerta la víspera · Pronóstico 7 d · Mejor día de la semana",
     prices: "$8.99 (7 d) · $16.99 (30 d) · $27.99 (temporada)",
@@ -686,7 +697,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
   const handleDismiss = handleMap
 
   return (
-    <div className={"hh-root" + (ahaOn ? " hh-aha" : "")}>
+    <div className={"hh-root" + (ahaOn ? " hh-aha" : "") + (showStaleOffer ? " hh-stale-on" : "")}>
       <style>{HH_CSS}</style>
       <div className="hh-bg" aria-hidden="true" />
 

@@ -40,9 +40,9 @@ const COPY = [
   'Observation en retard — être alerté dès la prochaine mesure',
   'Observation delayed — get alerted at the next reading',
   'Observación atrasada — recibe la alerta en la próxima medición',
-  "Le pass ne crée pas de verdict actuel : dès la prochaine mesure publiée, prévision 7 jours de toutes les plages + alerte si ta plage bascule.",
-  "A pass doesn't create a current verdict: as soon as the next reading is published, 7-day forecast for all beaches + alert if your beach flips.",
-  'El pase no crea un veredicto actual: en cuanto se publique la próxima medición, pronóstico de 7 días de todas las playas + alerta si tu playa cambia.',
+  "Le pass ne crée pas de verdict actuel : prévision 7 jours + alerte dès la prochaine mesure publiée.",
+  "A pass doesn't create a current verdict: 7-day forecast + alert as soon as the next reading is published.",
+  'El pase no crea un veredicto actual: pronóstico de 7 días + alerta en cuanto se publique la próxima medición.',
   'Être alerté dès la prochaine mesure — dès 7,99 €',
   'Get alerted at the next reading — from $8.99',
   'Recibir la alerta en la próxima medición — desde $8.99',
@@ -93,5 +93,11 @@ for (const banned of ['temps réel', 'real time', 'tiempo real', 'plus que', 'de
 // ── 7. Carte WorldMapView intacte (même source, même CTA) ───────────────────
 assert.ok(map.includes('data-testid="wm-stale-offer-cta"') && map.includes('onPremium&&onPremium("map_stale_offer")'),
   'la carte stale WorldMapView doit rester intacte')
+
+// ── 8. Compacité mobile : CTA visible dans le bandeau 40svh en état périmé ──
+assert.ok(hero.includes('showStaleOffer ? " hh-stale-on" : ""'),
+  'la racine hero doit porter hh-stale-on en état périmé')
+assert.ok(hero.includes('.hh-root.hh-stale-on .hh-sub{display:none}'),
+  'en état périmé mobile, le sous-titre générique doit céder la place au bloc bénéfice (CTA dans le bandeau)')
 
 console.log('s2-hero-stale-offer: OK')
