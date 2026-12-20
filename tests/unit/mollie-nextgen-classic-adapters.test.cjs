@@ -185,6 +185,56 @@ async function main() {
     t(rpcCalls.length === 1, 'D2 : un seul grant durable pour le webhook Classique')
   }
 
+  // ── D2bis : webhook Classique NON SIGNE = le format REEL de Mollie ───────
+  // docs.mollie.com/overview/webhooks : Mollie n'ajoute AUCUNE signature aux
+  // webhooks classiques de paiement (POST form `id=tr_…`) ; l'authenticite
+  // vient de la relecture du paiement via l'API. Exiger l'HMAC rejetait
+  // 100 % de ces appels officiels en 403 (671 appels reels rejetes en 7 j).
+  {
+    const state = {}
+    const { backend, rpcCalls } = buildBackend(state)
+    const { env } = createEnv()
+    const body = 'id=tr_test_0001'
+    const request = mkWebhookRequest({ body, contentType: 'application/x-www-form-urlencoded', signature: null })
+    const res = await runWebhook(worker, request, env)
+    backend.restore()
+    t(res.status === 200, 'D2bis : webhook Classique SANS signature => traite (jamais 403)')
+    t(res.json && res.json.granted === true, 'D2bis : paiement honore depuis l API Mollie, pas depuis le corps')
+    t(rpcCalls.length === 1, 'D2bis : un grant durable cree')
+  }
+
+  // ── D1quater : Next-gen sans en-tete de signature ────────────────────────
+  // La signature est verifiee QUAND elle est presente ; le corps n'est jamais
+  // une autorite, donc l'absence d'en-tete n'empeche pas le traitement.
+  {
+    const state = {}
+    const { backend, rpcCalls } = buildBackend(state)
+    const { env } = createEnv()
+    const body = JSON.stringify({ resource: 'payment', id: 'event_unsigned_001', type: 'payment.paid', entityId: 'tr_test_0001' })
+    const request = mkWebhookRequest({ body, signature: null })
+    const res = await runWebhook(worker, request, env)
+    backend.restore()
+    t(res.status === 200, 'D1quater : webhook Next-gen sans signature => traite')
+    t(res.json && res.json.granted === true, 'D1quater : grant cree depuis l etat API')
+    t(rpcCalls.length === 1, 'D1quater : un seul grant durable')
+  }
+
+  // ── D6 : identifiant hors format Mollie => acquitte, aucune requete API ───
+  // Un webhook non signe ne doit pas pouvoir diriger la requete authentifiee
+  // vers une autre ressource de l API (chaine libre dans l URL).
+  {
+    const state = {}
+    const { backend, calls, rpcCalls } = buildBackend(state)
+    const { env } = createEnv()
+    const body = 'id=' + encodeURIComponent('../customers')
+    const request = mkWebhookRequest({ body, contentType: 'application/x-www-form-urlencoded', signature: null })
+    const res = await runWebhook(worker, request, env)
+    backend.restore()
+    t(res.status === 200 && res.json && res.json.reason === 'unsupported_entity', 'D6 : id hors format => 200 unsupported_entity')
+    t(!calls.some((c) => c.url.includes('api.mollie.com')), 'D6 : aucune requete authentifiee vers l API avec un id libre')
+    t(rpcCalls.length === 0, 'D6 : aucun grant')
+  }
+
   // ── D5 : identifiant d evenement != identifiant d entite ─────────────────
   {
     const state = {}
