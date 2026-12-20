@@ -20,6 +20,10 @@ const BASE_URL = process.env.PREVIEW_URL || "http://localhost:4173"
  */
 function setupTrackInterceptor(page: Page) {
   page.addInitScript(() => {
+    // Opt-in QA honoré uniquement sur hôte local/preview (isRemoteAnalyticsEnabled) :
+    // sans lui, sgCollectFlush est gated sur localhost depuis l'hygiène
+    // analytics 2026-12-19 et le sink /collect.php ne reçoit rien.
+    try { localStorage.setItem("sg_allow_local_analytics", "1") } catch (_) {}
     const KEY = "sg_e2e_collected_events"
     const read = (): Array<{ name: string; data: Record<string, unknown> }> => {
       try {

@@ -31,7 +31,12 @@ export function isRemoteAnalyticsEnabled() {
     if (import.meta.env.VITE_DISABLE_REMOTE_ANALYTICS === "true") return false
     if (import.meta.env.VITE_ALLOW_LOCAL_ANALYTICS === "true") return true
     if (typeof window === "undefined") return false
-    return shouldSendRemoteAnalytics(window.location.hostname)
+    if (shouldSendRemoteAnalytics(window.location.hostname)) return true
+    // Opt-in explicite QA/E2E, honoré UNIQUEMENT sur hôte local ou preview
+    // (branche ci-dessus déjà fausse) : le spec funnel pose ce flag pour
+    // capturer le sink /collect.php sur localhost sans rouvrir l'émission
+    // staging par défaut. Aucun effet sur les hôtes de production.
+    try { return window.localStorage.getItem("sg_allow_local_analytics") === "1" } catch (_) { return false }
   } catch (_) {
     return false
   }
