@@ -523,6 +523,22 @@ export default defineConfig({
             writeFileSync(target404, localize404(source404, REGION, REGION.name), 'utf-8')
             console.log(`   → /404.html localisée (${REGION.id}, langue ${REGION.primaryLang})`)
           } catch (e) { console.warn('   ⚠ 404 localisée région:', e.message) }
+          // Alias 301 des fiches plage (dist/_redirects, Cloudflare Pages) :
+          // /beach/<slug>/, /playa/<slug>/ et formes courtes → canonical unique.
+          // .htaccess est inerte sur Cloudflare Pages (mesuré live 2026-12-19).
+          try {
+            const { beachAliasEntries, buildAliasRedirects } = _require('./scripts/lib/beach-alias-redirects.cjs')
+            const RL = _require('./scripts/lib/region-langs.cjs')
+            const dirs = RL.emittedLangs(REGION).map(l => ({
+              prefix: RL.langPrefix(REGION, l),
+              plural: l === 'es' ? 'playas' : 'beaches',
+              singular: l === 'es' ? 'playa' : 'beach',
+            }))
+            const regionBeaches = (REGION.beaches || []).map(b => ({ slug: b.slug || slugify(b.name) }))
+            const redirects = buildAliasRedirects(beachAliasEntries(regionBeaches, dirs))
+            if (redirects) writeFileSync(resolve(outDir, '_redirects'), redirects, 'utf-8')
+            console.log(`   → _redirects alias fiches (${REGION.id}) : ${redirects ? redirects.trim().split('\n').length : 0} règles 301`)
+          } catch (e) { console.warn('   ⚠ _redirects alias fiches région:', e.message) }
           return
         }
         const indexPath = resolve(outDir, 'index.html')
@@ -608,7 +624,7 @@ export default defineConfig({
             // enPages/esPages (plus bas) — sinon hreflang → 404 sur MQ ET GP
             // (cibles en/sargassum-today, es/sargazo-hoy… jamais émises).
             { path: 'sargasses-aujourdhui', enPath: null, esPath: null, title: 'Sargasses aujourd\'hui en Martinique et Guadeloupe — État des plages en direct', desc: 'L\'état des sargasses aujourd\'hui sur toutes les plages de Martinique et Guadeloupe. Carte satellite en temps réel, mise à jour quotidienne. Plages propres, à éviter, prévision demain.' },
-            { path: 'sargasses-pres-de-moi', enPath: null, esPath: null, title: 'Sargasses près de moi — Plages propres autour de ma position', desc: 'Trouvez les plages sans sargasses les plus proches de vous en Martinique ou Guadeloupe. Géolocalisation automatique, carte en temps réel, prévision 7 jours.' },
+            { path: 'sargasses-pres-de-moi', enPath: null, esPath: null, title: 'Sargasses près de moi — Plages propres autour de ma position', desc: 'Trouvez les plages sans sargasses les plus proches de vous en Martinique ou Guadeloupe. Géolocalisation automatique, état satellite daté affiché sur chaque plage, tri par distance.' },
             // Cluster Bulletin — capte "bulletin sargasses martinique/guadeloupe" (intention quotidienne dédiée)
             { path: 'bulletin-sargasses-martinique', enPath: null, title: 'Bulletin sargasses Martinique du jour — état des plages aujourd\'hui', desc: 'Le bulletin sargasses de la Martinique : état du jour de plus de 50 plages (propre, modéré, à éviter), prévision 7 jours, mis à jour plusieurs fois par jour par satellite. Côte Caraïbe vs Atlantique.' },
             { path: 'bulletin-sargasses-guadeloupe', enPath: null, title: 'Bulletin sargasses Guadeloupe du jour — état des plages aujourd\'hui', desc: 'Le bulletin sargasses de la Guadeloupe : état du jour de plus de 80 plages de l\'archipel (Grande-Terre, Basse-Terre, Marie-Galante), prévision 7 jours, mis à jour plusieurs fois par jour par satellite.' },
@@ -698,7 +714,7 @@ export default defineConfig({
             'meteo-sargasses-martinique': `<article><h1>Météo des sargasses Martinique — l'état du jour, plage par plage</h1><p>Comme la météo du matin, mais pour les sargasses : avant de charger la voiture, vérifiez en un coup d'œil si votre plage est <strong>propre, modérée ou à éviter aujourd'hui</strong>. Notre <a href="/">carte en temps réel</a> lit l'océan par satellite (indice AFAI, Copernicus/NOAA) et recoupe les signalements sur place, puis calcule un état du jour pour plus de 50 plages de Martinique — actualisé plusieurs fois par jour.</p><h2>Comment lire la météo des sargasses</h2><ul><li><strong>🟢 Vert — propre :</strong> peu ou pas de sargasses détectées. Feu vert pour la baignade.</li><li><strong>🟠 Orange — modéré :</strong> présence détectée au large ou échouage partiel. Vérifiez sur place, privilégiez le matin.</li><li><strong>🔴 Rouge — à éviter :</strong> échouage important. Risque d'odeur (H₂S) en décomposition — voir nos <a href="/danger-sargasses-h2s/">précautions santé</a>.</li></ul><h2>La prévision 7 jours</h2><p>Au-delà d'aujourd'hui, notre modèle anticipe l'arrivée des bancs sur <strong>7 jours, plage par plage</strong> (dérive vent + courant, persistance, signalements). C'est le réflexe qui fait gagner une journée de vacances : consulter la <a href="/previsions/">prévision</a> la veille d'une sortie.</p><h2>Côte Caraïbe vs Atlantique</h2><p>La <strong>côte Caraïbe</strong> (Anses d'Arlet, Trois-Îlets, Le Carbet) est protégée des alizés par le relief — c'est le refuge le plus fiable. La <strong>côte Atlantique</strong> (Tartane, Le Vauclin, Sainte-Anne est) encaisse les arrivages en premier. Voir les <a href="/meilleures-plages-martinique-sargasses/">plages les plus sûres</a> et le <a href="/saison-sargasses-martinique/">calendrier de la saison 2026</a>.</p><h2>Être prévenu chaque matin</h2><p>Plutôt que de vérifier à la main, activez les <a href="/alertes/">alertes gratuites</a> sur votre plage : vous recevez l'état du jour avant de partir. <a href="/">Voir la météo des sargasses maintenant →</a></p><p><a href="/">Carte en temps réel</a> · <a href="/previsions/">Prévisions 7 jours</a> · <a href="/meteo-sargasses-guadeloupe/">Météo Guadeloupe</a></p></article>`,
             'meteo-sargasses-guadeloupe': `<article><h1>Météo des sargasses Guadeloupe — l'état du jour, plage par plage</h1><p>Comme la météo du matin, mais pour les sargasses : avant de partir à la plage, vérifiez si elle est <strong>propre, modérée ou à éviter aujourd'hui</strong>. Notre <a href="/">carte en temps réel</a> surveille par satellite (indice AFAI, Copernicus/NOAA) plus de 80 plages de l'archipel — Grande-Terre, Basse-Terre, Marie-Galante, Les Saintes, La Désirade — actualisé plusieurs fois par jour.</p><h2>Comment lire la météo des sargasses</h2><ul><li><strong>🟢 Vert — propre :</strong> peu ou pas de sargasses. Feu vert baignade.</li><li><strong>🟠 Orange — modéré :</strong> présence au large ou échouage partiel. Vérifiez sur place, privilégiez le matin.</li><li><strong>🔴 Rouge — à éviter :</strong> échouage important, risque d'odeur (H₂S). Voir nos <a href="/danger-sargasses-h2s/">précautions santé</a>.</li></ul><h2>La prévision 7 jours par île</h2><p>Notre modèle anticipe les arrivages sur <strong>7 jours, plage par plage</strong>. Les profils sont contrastés : ce qui est vrai à Saint-François ne l'est pas à Deshaies. Consultez la <a href="/previsions/">prévision</a> avant chaque traversée.</p><h2>Côte sous-le-vent vs Grande-Terre</h2><p>La <strong>côte sous-le-vent</strong> de Basse-Terre (Malendure, Deshaies, Bouillante) est protégée par la Soufrière — le refuge le plus fiable. Le <strong>sud et l'est de Grande-Terre</strong> (Gosier, Sainte-Anne, Saint-François) sont les plus exposés. Voir les <a href="/meilleures-plages-guadeloupe-sargasses/">plages les plus sûres</a> et le <a href="/saison-sargasses-guadeloupe/">calendrier 2026</a>.</p><h2>Être prévenu chaque matin</h2><p>Activez les <a href="/alertes/">alertes gratuites</a> sur votre plage favorite pour recevoir l'état du jour avant de partir. <a href="/">Voir la météo des sargasses maintenant →</a></p><p><a href="/">Carte en temps réel</a> · <a href="/previsions/">Prévisions 7 jours</a> · <a href="/meteo-sargasses-martinique/">Météo Martinique</a></p></article>`,
             'sargasses-aujourdhui': `<article><h1>Sargasses aujourd'hui en Martinique et Guadeloupe</h1><p>L'état des sargasses <strong>aujourd'hui</strong> sur toutes les plages de Martinique et Guadeloupe, mis à jour chaque matin grâce aux données satellite Copernicus (AFAI). Plages propres, modérées, à éviter — en un coup d'œil avant de partir.</p><h2>Comment fonctionne la mise à jour quotidienne ?</h2><p>Nos satellites analysent l'Atlantique tropical chaque jour. L'algorithme AFAI détecte les bancs de sargasses flottants à moins de 48h de vos côtes. Si un banc approche d'une plage, l'état passe à « modéré » puis « à éviter » avec <strong>24 à 48h d'avance</strong>.</p><h2>Martinique — Plages à surveiller aujourd'hui</h2><p>Les plages les plus soumises aux changements quotidiens : <a href="/plages/plage-des-salines/">Les Salines</a> (Sainte-Anne), <a href="/plages/bourg-de-tartane/">Tartane</a>, <a href="/plages/anse-du-vauclin/">Le Vauclin</a>. Les plus stables : <a href="/plages/grande-anse-d-arlet/">Grande Anse d'Arlet</a>, <a href="/plages/anse-dufour/">Anse Dufour</a>.</p><h2>Guadeloupe — Plages à surveiller aujourd'hui</h2><p>En changement fréquent : <a href="/plages/plage-de-sainte-anne/">Sainte-Anne</a>, <a href="/plages/plage-du-gosier/">Le Gosier</a>, Saint-François. Stables : <a href="/plages/plage-de-malendure/">Malendure</a>, <a href="/plages/la-grande-anse-deshaies/">Grande Anse Deshaies</a>.</p><h2>Être prévenu avant de partir</h2><p>Plutôt que de vérifier chaque matin, activez <a href="/alertes/">Le Veilleur</a> : il surveille tes plages et t'envoie un brief chaque matin avec l'état du jour et la prévision 7 jours.</p><p><a href="/">Carte en temps réel</a> · <a href="/previsions/">Prévisions 7 jours</a> · <a href="/alertes/">Alertes gratuites</a> · <a href="/plages-sans-sargasses/">Plages propres</a></p></article>`,
-            'sargasses-pres-de-moi': `<article><h1>Sargasses près de moi — Plages propres autour de ma position</h1><p>Trouvez la <strong>plage sans sargasses la plus proche de vous</strong> en Martinique ou Guadeloupe. Notre application détecte automatiquement votre position et trie les plages par distance, en affichant d'abord les plus propres.</p><h2>Comment ça marche ?</h2><p>Autorisez la géolocalisation dans l'application pour voir les plages propres dans un rayon de 50 km, classées par distance et état. En cas de refus, la <a href="/">carte en temps réel</a> vous permet de naviguer manuellement.</p><h2>Martinique — Plages typiquement propres en toute saison</h2><ul><li><a href="/plages/grande-anse-d-arlet/">Grande Anse d'Arlet</a> — côte Caraïbe, refuge historique</li><li><a href="/plages/anse-dufour/">Anse Dufour</a> — crique abritée au nord d'Arlet</li><li><a href="/plages/anse-mitan/">Anse Mitan</a> (Trois-Îlets) — accessible en ferry depuis Fort-de-France</li><li><a href="/plages/anse-noire/">Anse Noire</a> — sable noir volcanique, souvent propre</li></ul><h2>Guadeloupe — Plages typiquement propres en toute saison</h2><ul><li><a href="/plages/plage-de-malendure/">Malendure</a> (Bouillante) — côte sous-le-vent, départ réserve Cousteau</li><li><a href="/plages/la-grande-anse-deshaies/">Grande Anse Deshaies</a> — plus longue plage de Basse-Terre</li><li><a href="/plages/plage-du-souffleur/">Souffleur</a> (Port-Louis) — nord Grande-Terre, moins exposée</li></ul><h2>Recevoir une alerte quand une plage proche change</h2><p>Activez <a href="/alertes/">Le Veilleur</a> : il surveille tes plages favorites et t'envoie une alerte la veille d'un changement d'état. Plus besoin de vérifier chaque matin.</p><p><a href="/">Carte en temps réel</a> · <a href="/plages-sans-sargasses/">Toutes les plages propres</a> · <a href="/alertes/">Alertes push</a></p></article>`,
+            'sargasses-pres-de-moi': `<article><h1>Sargasses près de moi — Plages propres autour de ma position</h1><p>Trouvez la <strong>plage sans sargasses la plus proche de vous</strong> en Martinique ou Guadeloupe. Notre application détecte automatiquement votre position et trie les plages par distance, en affichant d'abord les plus propres.</p><h2>Comment ça marche ?</h2><p>Autorisez la géolocalisation dans l'application pour voir les plages propres dans un rayon de 50 km, classées par distance et état. En cas de refus, la <a href="/">carte des plages</a> vous permet de naviguer manuellement.</p><h2>Martinique — Plages typiquement propres en toute saison</h2><ul><li><a href="/plages/grande-anse-d-arlet/">Grande Anse d'Arlet</a> — côte Caraïbe, refuge historique</li><li><a href="/plages/anse-dufour/">Anse Dufour</a> — crique abritée au nord d'Arlet</li><li><a href="/plages/anse-mitan/">Anse Mitan</a> (Trois-Îlets) — accessible en ferry depuis Fort-de-France</li><li><a href="/plages/anse-noire/">Anse Noire</a> — sable noir volcanique, souvent propre</li></ul><h2>Guadeloupe — Plages typiquement propres en toute saison</h2><ul><li><a href="/plages/plage-de-malendure/">Malendure</a> (Bouillante) — côte sous-le-vent, départ réserve Cousteau</li><li><a href="/plages/la-grande-anse-deshaies/">Grande Anse Deshaies</a> — plus longue plage de Basse-Terre</li><li><a href="/plages/plage-du-souffleur/">Souffleur</a> (Port-Louis) — nord Grande-Terre, moins exposée</li></ul><h2>Recevoir une alerte quand une plage proche change</h2><p>Activez <a href="/alertes/">Le Veilleur</a> : il surveille tes plages favorites et t'envoie une alerte la veille d'un changement d'état, avec la date de la dernière observation satellite.</p><p><a href="/">Carte des plages</a> · <a href="/plages-sans-sargasses/">Toutes les plages propres</a> · <a href="/alertes/">Alertes push</a></p></article>`,
             'previsions': `<article><h1>Prévisions sargasses Martinique et Guadeloupe — 7 jours par plage</h1><p>Où aller à la plage <strong>cette semaine</strong> sans risquer les sargasses ? Nos prévisions sur 7 jours sont calculées plage par plage, en croisant les données satellite Copernicus, les modèles de courant MOTHY et les vents en altitude.</p><h2>Comment fonctionnent les prévisions 7 jours ?</h2><p>Chaque matin, l'algorithme analyse les bancs de sargasses détectés au large (indice AFAI, satellites Sentinel-2/3) et projette leur dérive selon les courants de surface et les vents. La prévision intègre aussi la <strong>persistance exponentielle</strong> : un banc présent depuis 3 jours a plus de chances de rester qu'un banc apparu hier. La demi-vie est estimée à 3,5 jours pour les échouages côtiers.</p><h2>Que signifient les niveaux ?</h2><ul><li><strong>Propre (vert) :</strong> probabilité &gt;70% que la plage soit propre J+1 à J+3. Confiance élevée.</li><li><strong>Modéré (orange) :</strong> présence possible ou arrivage imminent. Vérifiez la veille.</li><li><strong>À éviter (rouge) :</strong> échouage probable ou persistant. Voir nos <a href="/alertes/">alertes push</a> pour être prévenu à l'avance.</li></ul><h2>Quelle plage choisir cette semaine ?</h2><p>En Martinique, les plages Caraïbe (Grande Anse d'Arlet, Anse Dufour, Anse Mitan) sont historiquement les plus stables. En Guadeloupe, la côte sous-le-vent de Basse-Terre (Malendure, Deshaies) est le refuge le plus fiable. Consultez les <a href="/meilleures-plages-martinique-sargasses/">meilleures plages de Martinique</a> et les <a href="/meilleures-plages-guadeloupe-sargasses/">meilleures plages de Guadeloupe</a>.</p><h2>Fiabilité des prévisions</h2><p>Notre taux de réussite mesuré est de <strong>76% à 79% selon la saison</strong> sur un horizon 24h — voir <a href="/fiabilite/">notre page fiabilité</a>. À J+5-J+7, la précision baisse à ~55-60% : activez les <a href="/alertes/">alertes</a> pour être prévenu dès que la situation évolue.</p><p><a href="/">Carte en temps réel</a> · <a href="/plages-sans-sargasses/">Plages propres</a> · <a href="/alertes/">Alertes push</a> · <a href="/previsions-methode/">Notre méthode</a></p></article>`,
             'carte-sargasses': `<article><h1>Carte des sargasses Martinique aujourd'hui — temps réel et plages propres 2026</h1><p>Carte interactive de l'état des sargasses sur toutes les plages de <strong>Martinique et Guadeloupe</strong>, mise à jour quotidiennement grâce aux données satellite Copernicus (ESA) et NOAA. Chaque plage est colorée selon son niveau actuel.</p><h2>Comment lire la carte ?</h2><ul><li><strong>Point vert :</strong> plage propre, peu ou pas de sargasses détectées.</li><li><strong>Point orange :</strong> présence modérée ou arrivage en cours. Vérifiez sur place le matin.</li><li><strong>Point rouge :</strong> échouage significatif. Risque d'odeur H₂S. Voir <a href="/danger-sargasses-h2s/">précautions santé</a>.</li></ul><h2>D'où viennent les données ?</h2><p>La carte combine : (1) l'indice AFAI (Algal Floating Algae Index) calculé depuis les satellites Sentinel-2/3 (résolution 300m, passage toutes les ~2 jours) ; (2) les observations citoyennes ; (3) le modèle de dérive <a href="/previsions-methode/">MOTHY</a> pour les <a href="/previsions/">prévisions 7 jours</a>.</p><h2>53 plages de Martinique surveillées</h2><p>De Saint-Pierre à Sainte-Anne, toutes les plages de Martinique sont référencées. Voir les <a href="/meilleures-plages-martinique-sargasses/">meilleures plages MQ</a> et la <a href="/saison-sargasses-martinique/">saison 2026</a>.</p><h2>83 plages de Guadeloupe surveillées</h2><p>Grande-Terre, Basse-Terre, Marie-Galante, Les Saintes, La Désirade — l'archipel entier est couvert. Voir les <a href="/meilleures-plages-guadeloupe-sargasses/">meilleures plages GP</a> et la <a href="/saison-sargasses-guadeloupe/">saison 2026</a>.</p><h2>Recevoir les alertes sans consulter la carte chaque matin</h2><p>Activez <a href="/alertes/">Le Veilleur</a> : il surveille vos plages et envoie un brief quotidien + alerte la veille de tout changement d'état.</p><p><a href="/">Accueil</a> · <a href="/previsions/">Prévisions 7 jours</a> · <a href="/plages-sans-sargasses/">Plages sans sargasses</a> · <a href="/alertes/">Alertes</a> · <a href="/fiabilite/">Fiabilité</a></p></article>`,
           }
@@ -909,6 +925,9 @@ export default defineConfig({
               .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${pageUrl}" />`)
               .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${title}" />`)
               .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${desc}" />`)
+              .replace(/<meta property="og:image:alt"[^>]*>/, `<meta property="og:image:alt" content="${title}" />`)
+              .replace(/<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${title}" />`)
+              .replace(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${desc}" />`)
             // Inject noscript editorial content + article schema + OG freshness tags
             if (editorialContent[p]) {
               const modDate = new Date().toISOString().slice(0,10)
@@ -1543,10 +1562,11 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
           try { _widgetRenderer = _require('./scripts/lib/widget-embed.cjs') } catch (e) { console.warn('   ⚠ widget-embed non chargé:', e.message) }
           // Backtest reader for fiche-dive reliability data
           const readBacktestFD = () => { try { return JSON.parse(readFileSync(resolve(__dirname, 'scripts/automation/data/backtest-results.json'), 'utf-8')) } catch { return null } }
-          let _heroLive = { updatedAt: null, erddapTimestamp: null, dataAgeMinutes: null, stale: null,
+          let _heroLive = { source: null, updatedAt: null, erddapTimestamp: null, dataAgeMinutes: null, stale: null,
                             levelsBySlug: {}, weeklyBySlug: {}, scoresBySarg: {} }
           try {
             const _lj = JSON.parse(readFileSync(resolve(__dirname, 'public/api/copernicus/sargassum.json'), 'utf-8'))
+            _heroLive.source = _lj.source || null
             _heroLive.updatedAt = _lj.updatedAt || null
             // Horodatage + fraîcheur de l'OBSERVATION satellite : au release, le
             // payload est régénéré (updatedAt = heure du build) alors que
@@ -1586,6 +1606,19 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
               afai: lvLive && typeof lvLive.afai === 'number' ? lvLive.afai : (typeof b.afai === 'number' ? b.afai : 0.2),
             }
           }
+          // Verdict publiable de la fiche FR : MÊME prédicat que les fiches EN/ES
+          // (getPublishableBeachDecision via fr-beach-hero-verdict.cjs). Sans
+          // observation fraîche ou sans statut live valide pour la plage, le
+          // verdict est suspendu et daté — jamais le fallback statique de
+          // beaches-list ni « clean » par défaut présentés comme actuels.
+          const _frVerdictLib = (() => { try { return _require('./scripts/lib/fr-beach-hero-verdict.cjs') } catch (e) { console.warn('   → fr-beach-hero-verdict non chargé:', e.message); return null } })()
+          const heroLevelLive = (b) => {
+            const sargId = BEACH_TO_SARG[b.id] || slugify(b.name)
+            return _heroLive.levelsBySlug[sargId] || _heroLive.levelsBySlug[b.id] || null
+          }
+          const heroDecision = (b) => _frVerdictLib
+            ? _frVerdictLib.buildFrBeachHeroVerdict({ beach: b, data: _heroLive, level: heroLevelLive(b), forecastLine: heroForecastLine(b) })
+            : { available: false, decision: { available: false, status: null, score: null }, observationLabel: null, svgLv: { status: null }, svgData: { updatedAt: null }, svgLabel: null, verdictHtml: '' }
           // Score RÉEL complet (score + breakdown 7 facteurs + forces) depuis la map
           // scores de sargassum.json, ou null si la plage n'est pas couverte (~20/136).
           // C'est la SEULE source honnête du beat « 7 facteurs » de la plongée.
@@ -1926,22 +1959,32 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             // Falls back to the bounded SERP title (serp-title.cjs, ≤ 62 ch) instead of
             // the old free-form template that reached 88 ch (measured 2026-12-15).
             const beachTitle = beachSerpTitle(b.name, island, _enrichments[b.slug]?.metaTitle)
-            const statusTextMap = { clean: 'Plage propre aujourd\u2019hui', moderate: 'Présence modérée de sargasses détectée au large', avoid: 'Alerte sargasses — forte concentration détectée au large' }
-            const statusText = statusTextMap[b.status] || statusTextMap.clean
+            // Décision publiable (prédicat EN/ES) : pilote hero, desc, FAQ et
+            // conditions de CETTE fiche. Non publiable → aucun verdict actuel.
+            const _decision = heroDecision(b)
+            const _pubStatus = _decision.available ? _decision.decision.status : null
             // Rich unique meta description: beach name + commune + island + coast type + status + amenity
             const _isAtl = isMQ ? b.lng > -61.0 : b.lng > -61.3
             const _isCarib = isMQ ? b.lng < -61.1 : b.lng < -61.6
             const _cote = _isAtl ? 'côte Atlantique' : _isCarib ? (isMQ ? 'côte Caraïbe' : 'côte sous-le-vent') : 'côte centrale'
             const _amenity = b.snorkel ? 'Snorkeling. ' : b.kids ? 'Idéal familles. ' : ''
-            // Priority: enrichment metaDesc (data-driven from history) > manual overrides > status-based fallback
-            const _baseBeachDesc = _enrichments[b.slug]?.metaDesc || BEACH_DESC_OVERRIDES[b.name]?.[b.status] || (b.status === 'clean'
-              ? `${b.name} à ${b.commune} (${island}) — plage propre en temps réel. ${_cote}${_isAtl ? ', peu de sargasses actuellement' : ', généralement protégée des sargasses'}. ${_amenity}Carte sargasses et prévisions 7 jours.`
-              : b.status === 'moderate'
-              ? `Sargasses à ${b.name} (${b.commune}, ${island}) — présence modérée détectée en temps réel. ${_cote}. ${_amenity}Carte et prévisions 7 jours.`
-              : `Alerte sargasses à ${b.name} (${b.commune}, ${island}) — forte concentration détectée en temps réel. ${_cote}. Voir les plages propres à proximité.`)
+            // Priority: enrichment metaDesc (historique daté, déjà honnête) >
+            // overrides manuels > fallback — ces deux derniers UNIQUEMENT si le
+            // verdict est publiable, clé = statut live publiable (jamais le
+            // statut statique beaches-list), et « temps réel » réécrit en
+            // modèle daté à l'émission. Non publiable sans enrichissement :
+            // description suspendue/datée, aucun statut présenté comme actuel.
+            const _datedDesc = (txt) => String(txt).replace(/en temps réel/g, 'selon la dernière observation satellite datée')
+            const _baseBeachDesc = _enrichments[b.slug]?.metaDesc || (_pubStatus
+              ? _datedDesc(BEACH_DESC_OVERRIDES[b.name]?.[_pubStatus] || (_pubStatus === 'clean'
+                ? `${b.name} à ${b.commune} (${island}) — plage propre selon la dernière observation satellite datée. ${_cote}${_isAtl ? ', peu de sargasses à la dernière mesure' : ', généralement protégée des sargasses'}. ${_amenity}Carte sargasses datée et prévisions 7 jours.`
+                : _pubStatus === 'moderate'
+                ? `Sargasses à ${b.name} (${b.commune}, ${island}) — présence modérée à la dernière observation satellite datée. ${_cote}. ${_amenity}Carte datée et prévisions 7 jours.`
+                : `Alerte sargasses à ${b.name} (${b.commune}, ${island}) — forte concentration à la dernière observation satellite datée. ${_cote}. Voir les plages propres à proximité.`))
+              : `${b.name} à ${b.commune} (${island}) — verdict sargasses suspendu${_decision.observationLabel ? `, dernière observation satellite : ${_decision.observationLabel}` : ''}. ${_cote}. ${_amenity}Carte sargasses datée, plage par plage.`)
             // Append today's weather line when we have room under Google's ~170-char soft limit.
-            // Only for clean status: rough weather doesn't belong next to an alert metaDesc.
-            const _wline = b.status === 'clean' ? weatherLine(b.id) : ''
+            // Only for a publishable clean verdict.
+            const _wline = _pubStatus === 'clean' ? weatherLine(b.id) : ''
             const _beachDescRaw = _wline && (_baseBeachDesc.length + _wline.length + 1) <= 175
               ? `${_baseBeachDesc} ${_wline}`
               : _baseBeachDesc
@@ -1955,7 +1998,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             // PAS d'aggregateRating : une note dérivée du statut sargasses (sans avis réel) =
             // données de revue fabriquées = violation règles Google (risque d'action manuelle
             // domain-wide) + viole la doctrine no-MOCK. Le schema Beach reste valide sans rating.
-            const beachSchemaObj = {"@context":"https://schema.org","@type":"Beach","name":b.name,"description":`Fiche sargasses ${b.name}, ${b.commune} (${island}). État en temps réel et prévisions.`,"url":beachUrl,"address":{"@type":"PostalAddress","addressLocality":b.commune,"addressRegion":island,"addressCountry":isMQ?"MQ":"GP"},"geo":{"@type":"GeoCoordinates","latitude":b.lat,"longitude":b.lng},"isPartOf":{"@type":"WebApplication","name":`Sargasses ${island}`,"url":`https://${domain}/`}}
+            const beachSchemaObj = {"@context":"https://schema.org","@type":"Beach","name":b.name,"description":`Fiche sargasses ${b.name}, ${b.commune} (${island}). État daté par observation satellite et prévisions.`,"url":beachUrl,"address":{"@type":"PostalAddress","addressLocality":b.commune,"addressRegion":island,"addressCountry":isMQ?"MQ":"GP"},"geo":{"@type":"GeoCoordinates","latitude":b.lat,"longitude":b.lng},"isPartOf":{"@type":"WebApplication","name":`Sargasses ${island}`,"url":`https://${domain}/`}}
             if (amenities.length > 0) beachSchemaObj.amenityFeature = amenities
             const beachSchema = JSON.stringify(beachSchemaObj)
             const breadcrumbBeach = JSON.stringify({"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":`https://${domain}/`},{"@type":"ListItem","position":2,"name":"Plages","item":`https://${domain}/plages/`},{"@type":"ListItem","position":3,"name":b.name,"item":beachUrl}]})
@@ -1973,19 +2016,22 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             }
             // Build unique FAQ questions pool — pick 3 most relevant per beach
             const faqQuestions = []
-            // Q1: Always include status question (unique per status)
-            if (b.status === 'clean') {
-              faqQuestions.push({"@type":"Question","name":`${b.name} est-elle une plage sans sargasses ?`,"acceptedAnswer":{"@type":"Answer","text":`Actuellement, ${b.name} à ${b.commune} présente peu ou pas de sargasses. Cette plage de la ${coastType} est ${coastExposure}. L'état peut changer rapidement — consultez notre carte mise à jour quotidiennement par satellite Copernicus.`}})
-            } else if (b.status === 'moderate') {
-              faqQuestions.push({"@type":"Question","name":`Quel est l'état des sargasses à ${b.name} aujourd'hui ?`,"acceptedAnswer":{"@type":"Answer","text":`${b.name} (${b.commune}) présente une présence modérée de sargasses. Située sur la ${coastType}, cette plage est ${coastExposure}. Vérifiez l'état en temps réel sur notre carte avant de vous déplacer.`}})
+            // Q1: status question — seulement si verdict publiable ; sinon
+            // réponse suspendue/datée (aucun statut actuel inventé).
+            if (!_pubStatus) {
+              faqQuestions.push({"@type":"Question","name":`Quel est l'état des sargasses à ${b.name} ?`,"acceptedAnswer":{"@type":"Answer","text":`Verdict suspendu pour ${b.name} (${b.commune})${_decision.observationLabel ? ` : dernière observation satellite le ${_decision.observationLabel}` : ''}. Aucun statut, score ou prévision n'est présenté comme actuel tant qu'une observation récente n'est pas disponible. Consultez notre carte datée avant de vous déplacer.`}})
+            } else if (_pubStatus === 'clean') {
+              faqQuestions.push({"@type":"Question","name":`${b.name} est-elle une plage sans sargasses ?`,"acceptedAnswer":{"@type":"Answer","text":`À la dernière observation satellite datée, ${b.name} à ${b.commune} présente peu ou pas de sargasses. Cette plage de la ${coastType} est ${coastExposure}. L'état peut changer rapidement — consultez notre carte datée, mise à jour par satellite Copernicus.`}})
+            } else if (_pubStatus === 'moderate') {
+              faqQuestions.push({"@type":"Question","name":`Quel est l'état des sargasses à ${b.name} aujourd'hui ?`,"acceptedAnswer":{"@type":"Answer","text":`${b.name} (${b.commune}) présente une présence modérée de sargasses à la dernière observation satellite datée. Située sur la ${coastType}, cette plage est ${coastExposure}. Vérifiez l'état daté sur notre carte avant de vous déplacer.`}})
             } else {
-              faqQuestions.push({"@type":"Question","name":`Pourquoi éviter ${b.name} en ce moment ?`,"acceptedAnswer":{"@type":"Answer","text":`Une forte concentration de sargasses est détectée par satellite au large de ${b.name} (${b.commune}). Les sargasses en décomposition libèrent du H₂S, un gaz irritant. Consultez les plages propres à proximité sur notre carte en temps réel.`}})
+              faqQuestions.push({"@type":"Question","name":`Pourquoi éviter ${b.name} en ce moment ?`,"acceptedAnswer":{"@type":"Answer","text":`Une forte concentration de sargasses est détectée par satellite au large de ${b.name} (${b.commune}) à la dernière observation datée. Les sargasses en décomposition libèrent du H₂S, un gaz irritant. Consultez les plages propres à proximité sur notre carte datée.`}})
             }
             // Q2: Contextual question based on amenities
             if (b.kids) {
               faqQuestions.push({"@type":"Question","name":`${b.name} est-elle adaptée aux enfants ?`,"acceptedAnswer":{"@type":"Answer","text":`Oui, ${b.name} à ${b.commune} est adaptée aux familles${b.parking ? ' et dispose d\'un parking' : ''}. En période de sargasses (avril-septembre), vérifiez l'état de la plage sur notre carte avant de vous y rendre avec des enfants, le H₂S pouvant être irritant.`}})
             } else if (b.snorkel) {
-              faqQuestions.push({"@type":"Question","name":`Peut-on faire du snorkeling à ${b.name} ?`,"acceptedAnswer":{"@type":"Answer","text":`${b.name} à ${b.commune} offre de bonnes conditions de snorkeling. La présence de sargasses en surface peut gêner la visibilité et l'accès à l'eau. Consultez l'état en temps réel avant votre sortie.`}})
+              faqQuestions.push({"@type":"Question","name":`Peut-on faire du snorkeling à ${b.name} ?`,"acceptedAnswer":{"@type":"Answer","text":`${b.name} à ${b.commune} offre de bonnes conditions de snorkeling. La présence de sargasses en surface peut gêner la visibilité et l'accès à l'eau. Consultez l'état daté avant votre sortie.`}})
             } else {
               const driveMin = parseInt(b.drive, 10) || 30
               faqQuestions.push({"@type":"Question","name":`Comment se rendre à ${b.name} depuis ${mainCity} ?`,"acceptedAnswer":{"@type":"Answer","text":`${b.name} se trouve à ${b.commune}, à environ ${b.drive} minutes en voiture depuis ${mainCity}. ${driveMin < 20 ? 'Facilement accessible pour une sortie rapide.' : driveMin < 40 ? 'Prévoyez le trajet, surtout le week-end.' : 'Excursion à la journée recommandée.'}`}})
@@ -2006,7 +2052,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             // reste 100% ERDDAP, au-dessus, dans le DOM. Rollback build : VITE_NO_SEOVIDEO=1.
             const _heroIds = (globalThis.__heroIds ||= (() => { try { return new Set(JSON.parse(readFileSync(resolve(__dirname, 'public/videos/hero/manifest.json'), 'utf-8')).ids || []) } catch { return new Set() } })())
             const heroClip = (process.env.VITE_NO_SEOVIDEO !== '1' && _heroIds.has(b.id)) ? { mp4: `https://${domain}/videos/hero/${b.id}.mp4`, poster: `https://${domain}/images/og/${b.slug}.png` } : null
-            const videoObjectLd = heroClip ? JSON.stringify({ "@context": "https://schema.org", "@type": "VideoObject", name: `${b.name} — ambiance golden-hour`, description: "Scène d'ambiance golden-hour, une illustration — pas une image satellite ni une mesure temps réel. Le statut réel, mesuré au satellite (ERDDAP), est affiché sur la page.", thumbnailUrl: heroClip.poster, contentUrl: heroClip.mp4, uploadDate: "2026-07-03", duration: "PT8S" }) : ''
+            const videoObjectLd = heroClip ? JSON.stringify({ "@context": "https://schema.org", "@type": "VideoObject", name: `${b.name} — ambiance golden-hour`, description: "Scène d'ambiance golden-hour, une illustration — pas une image satellite ni une mesure temps réel. Le statut daté, mesuré au satellite (ERDDAP), est affiché sur la page quand il est publiable.", thumbnailUrl: heroClip.poster, contentUrl: heroClip.mp4, uploadDate: "2026-07-03", duration: "PT8S" }) : ''
             const videoHead = heroClip ? `\n    <meta property="og:video" content="${heroClip.mp4}" />\n    <meta property="og:video:secure_url" content="${heroClip.mp4}" />\n    <meta property="og:video:type" content="video/mp4" />\n    <meta property="og:video:width" content="1080" />\n    <meta property="og:video:height" content="1080" />\n    <script type="application/ld+json">\n    ${videoObjectLd}\n    </script>` : ''
             const beachHtml = htmlSubpage
               .replace(/<title>[^<]*<\/title>/, `<title>${beachTitle}</title>`)
@@ -2031,7 +2077,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
               .replace('</head>', `${videoHead}\n    <script type="application/ld+json">\n    ${beachSchema}\n    </script>\n    <script type="application/ld+json">\n    ${breadcrumbBeach}\n    </script>\n    <script type="application/ld+json">\n    ${faqSchema}\n    </script>\n</head>`)
             // Build noscript with nearby beaches (same commune first, then same island), nav links
             // Extra SEO sections appended to ALL beaches (enriched or not)
-            const condBaignade = b.status === 'clean' ? `<h2>Conditions</h2><p>Peu ou pas de sargasses détectées par satellite (Copernicus AFAI) au large de ${b.name} — mesuré, pas deviné. La côte est complexe baie par baie et l'état peut basculer en quelques heures avec le vent : vérifiez toujours sur place avant de vous baigner.</p>` : b.status === 'moderate' ? `<h2>Conditions</h2><p>Présence modérée de sargasses détectée par satellite au large de ${b.name}. Vérifiez l'état de la plage sur place.</p>` : `<h2>Conditions</h2><p>Forte concentration de sargasses détectée par satellite au large de ${b.name}. Échouages probables. Si des sargasses sont en décomposition sur place, éloignez-vous (risque H₂S — source HCSP). Consultez les <a href="/">plages propres à proximité</a>.</p>`
+            const condBaignade = !_pubStatus ? `<h2>Conditions</h2><p>Verdict suspendu pour ${b.name}${_decision.observationLabel ? ` — dernière observation satellite : ${_decision.observationLabel}` : ''}. Aucun statut actuel n'est publié tant qu'une observation récente n'est pas disponible : vérifiez toujours sur place avant de vous baigner.</p>` : _pubStatus === 'clean' ? `<h2>Conditions</h2><p>Peu ou pas de sargasses détectées à la dernière observation satellite datée (Copernicus AFAI) au large de ${b.name} — mesuré, pas deviné. La côte est complexe baie par baie et l'état peut basculer en quelques heures avec le vent : vérifiez toujours sur place avant de vous baigner.</p>` : _pubStatus === 'moderate' ? `<h2>Conditions</h2><p>Présence modérée de sargasses détectée à la dernière observation satellite datée au large de ${b.name}. Vérifiez l'état de la plage sur place.</p>` : `<h2>Conditions</h2><p>Forte concentration de sargasses détectée à la dernière observation satellite datée au large de ${b.name}. Échouages probables. Si des sargasses sont en décomposition sur place, éloignez-vous (risque H₂S — source HCSP). Consultez les <a href="/">plages propres à proximité</a>.</p>`
             const accessSection = `<h2>Comment s'y rendre</h2><p>${b.name} se trouve à ${b.commune}, ${island}. Accessible en ${b.drive} minutes en voiture depuis ${mainCity}.</p>`
             const tagsList = []
             if (b.kids) tagsList.push('Adaptée aux enfants')
@@ -2113,7 +2159,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             // lien relatif (reste sur MQ/GP), préremplit le builder via ?beach=<slug>.
             // Pas le mot « Martinique » (le text-swap GP ne doit pas le toucher, cf. networkLine).
             const proLine = WIDGET_BEACHES.has(b.slug)
-              ? `<p>Vous gérez un hôtel, une location ou un restaurant près de ${b.name} ? Affichez l'état de cette plage en direct sur votre site avec notre <a href="/widget/?beach=${b.slug}">widget sargasses gratuit</a>.</p>`
+              ? `<p>Vous gérez un hôtel, une location ou un restaurant près de ${b.name} ? Affichez l'état daté de cette plage sur votre site avec notre <a href="/widget/?beach=${b.slug}">widget sargasses gratuit</a>.</p>`
               : ''
             let noscriptBlock
             if (_enrichments[b.slug]) {
@@ -2126,7 +2172,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
               const nearby = sameCommune.slice(0, 4)
               if (nearby.length < 4) nearby.push(...sameIsland.slice(0, 4 - nearby.length))
               const nearbyLi = nearby.map(o => `<li><a href="/plages/${o.slug}/">${o.name}</a> — ${o.commune}</li>`).join('')
-              noscriptBlock = `\n    <noscript>\n      <article>\n        <h1>Sargasses à ${b.name} aujourd'hui (${b.commune}, ${island}) — état en temps réel</h1>\n        ${beachImgTag}\n        <p>Y a-t-il des sargasses à ${b.name} ce matin ? Le Veilleur lit la mer au large de ${b.commune} (${island}) à partir des données satellite publiques Copernicus et NOAA — mesuré, pas deviné — et croise l'image 4 fois par jour. État en temps réel et prévisions 7 jours, plage par plage.</p>\n        ${extraSections}\n        <h3>Plages à proximité</h3>\n        <ul>${nearbyLi}</ul>\n        <p><a href="/carte-sargasses/">Voir la carte des sargasses</a> · <a href="/alertes/">Alertes sargasses</a> · <a href="/">Accueil Sargasses ${island}</a></p>\n        ${zoneLine}${communeLine}${networkLine}${proLine}\n      </article>\n    </noscript>`
+              noscriptBlock = `\n    <noscript>\n      <article>\n        <h1>Sargasses à ${b.name} (${b.commune}, ${island}) — dernière observation satellite datée</h1>\n        ${beachImgTag}\n        <p>Y a-t-il des sargasses à ${b.name} ce matin ? Le Veilleur lit la mer au large de ${b.commune} (${island}) à partir des données satellite publiques Copernicus et NOAA — mesuré, pas deviné — et croise l'image 4 fois par jour. État daté par observation satellite et prévisions 7 jours quand elles sont publiables, plage par plage.</p>\n        ${extraSections}\n        <h3>Plages à proximité</h3>\n        <ul>${nearbyLi}</ul>\n        <p><a href="/carte-sargasses/">Voir la carte des sargasses</a> · <a href="/alertes/">Alertes sargasses</a> · <a href="/">Accueil Sargasses ${island}</a></p>\n        ${zoneLine}${communeLine}${networkLine}${proLine}\n      </article>\n    </noscript>`
             }
             // ── HERO golden-hour : préfixe le noscript (page JS-off) par une scène
             // SVG inline + bande verdict, AVANT l'<article>. Additif, jamais bloquant :
@@ -2134,23 +2180,14 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             let noscriptHero = noscriptBlock
             if (_heroLib) {
               try {
-                const _lv = heroLv(b)
-                const _heroSvg = _heroLib.buildHeroSvg(b, _lv, { updatedAt: _heroLive.updatedAt }, {})
-                const _fline = heroForecastLine(b)
-                const _statusFR = _statusWordFR[_lv.status] || _lv.status
-                const _scoreTxt = typeof _lv.score === 'number' ? ` · <span class="sg-stat">${_lv.score}/100</span>` : ''
-                // Heure du bandeau « LIVE · satellite » : l'OBSERVATION (erddapTimestamp), jamais
-                // updatedAt (heure de republication) ; silencieuse au-delà de 12 h. Même doctrine
-                // que la pill SPA (Sargasses_PROD.jsx:7701-7704). Verrou : tests/unit/satellite-live-label.test.cjs.
-                const _liveHHMM = (() => { try { return _require('./scripts/lib/satellite-live-label.cjs').satelliteLiveLabel(_heroLive.erddapTimestamp) } catch (_) { return '' } })()
-                const _liveTxt = _liveHHMM ? `<div class="sg-live">LIVE · satellite ${_liveHHMM} UTC</div>` : ''
+                // Verdict daté/suspendu ou actuel selon le prédicat EN/ES
+                // (_decision, calculé en tête de boucle) : badge = heure
+                // d'observation ou rien, jamais updatedAt (republication).
+                // Verrou : tests/unit/s1-fr-fiche-honnete-hero-i18n.test.cjs.
+                const _heroSvg = _heroLib.buildHeroSvg(b, _decision.svgLv, _decision.svgData, { label: _decision.svgLabel })
                 // Un SEUL <h1> par page (BUG-2026-021) : le bandeau verdict est une
                 // légende visuelle, pas le titre du document → <p>, pas <h1>.
-                const _verdict = `<div class="sg-verdict"><p class="sg-verdict-name">${b.name}</p>`
-                  + `<div class="sg-stat">Sargasses aujourd'hui : ${_statusFR}${_scoreTxt}</div>`
-                  + (_fline ? `<p class="sg-line">Prévision 7 j — ${_fline}</p>` : '')
-                  + _liveTxt
-                  + `</div>`
+                const _verdict = _decision.verdictHtml
                 // hero BORNÉ + verdict, .sg-hero refermé tout de suite ; l'<article>
                 // (contenu d'origine du noscript) devient un FRÈRE dans .sg-page,
                 // refermé juste avant </noscript> → la scène ne s'étire plus.
@@ -2672,6 +2709,28 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             const { generateMonthPages } = _require('./scripts/lib/month-pages.cjs')
             generateMonthPages(null, outDir)
           } catch (e) { console.warn('   ⚠ pages mois:', e.message) }
+          // Alias 301 des fiches plage (Cloudflare Pages _redirects) : formes
+          // /plage/<slug>/, /plage/<court>/, /plages/<court>/ + alias .htaccess
+          // historiques ciblant une fiche du domaine (.htaccess inerte sur
+          // Cloudflare Pages, mesuré live 2026-12-19 : /plage/salines/ = 404).
+          // MQ → dist/_redirects ; GP → dist/_gp/_redirects (overlay
+          // prepare-ftp sur guadeloupe-ftp/, comme les autres miroirs _gp).
+          try {
+            const { beachAliasEntries, buildAliasRedirects, parseLegacyHtaccessBeachRedirects } = _require('./scripts/lib/beach-alias-redirects.cjs')
+            const { COAST_ZONES: _CZ } = _require('./scripts/lib/coast-zones.cjs')
+            const htaccess = readFileSync(resolve(__dirname, 'public/.htaccess'), 'utf-8')
+            for (const island of ['mq', 'gp']) {
+              const islandBeaches = ALL_BEACHES.filter(b => b.island === island).map(b => ({ slug: slugify(b.name) }))
+              const entries = beachAliasEntries(islandBeaches, [{ prefix: '', plural: 'plages', singular: 'plage' }])
+              const legacy = parseLegacyHtaccessBeachRedirects(htaccess, entries.map(e => e.canonical))
+              const reserved = ['/plages/', ...(_CZ[island] || []).map(z => `/plages/${z.slug}/`)]
+              const redirects = buildAliasRedirects([...entries, ...legacy], reserved)
+              const target = island === 'gp' ? resolve(outDir, '_gp', '_redirects') : resolve(outDir, '_redirects')
+              mkdirSync(resolve(target, '..'), { recursive: true })
+              writeFileSync(target, redirects, 'utf-8')
+              console.log(`   → _redirects alias fiches (${island}) : ${redirects ? redirects.trim().split('\n').length : 0} règles 301`)
+            }
+          } catch (e) { console.warn('   ⚠ _redirects alias fiches MQ/GP:', e.message) }
         } catch (e) {
           console.warn('SEO pages:', e.message)
         }

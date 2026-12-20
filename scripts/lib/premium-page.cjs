@@ -28,6 +28,7 @@ const fs = require('fs');
 const path = require('path');
 const { resolvePublicAccuracy } = require('./regional-track-record.cjs');
 const { oiStylesheetHref, COMMERCIAL_CSS } = require('./oi-commercial.cjs');
+const { shareMetaTags } = require('./share-metadata.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -93,7 +94,9 @@ const T = {
     proofScope: 'Résultat agrégé sur ce périmètre, pas une garantie plage par plage.',
     cta: (p, d) => `Accéder — ${p} (${d} j)`,
     buy: (p, d) => `Obtenir l'accès ${d} jours — ${p}`,
-    best: '30 jours',
+    pay: (p, d) => `Payer ${p} — accès ${d} jours`,
+    perDay: (p) => `soit ${p}/jour`,
+    best: (p) => `${p}/jour — le séjour entier`,
     secure: 'Paiement sécurisé Mollie',
     email: 'Ton email (pour recevoir l’accès)',
     bad: 'Entre un email valide.',
@@ -123,7 +126,9 @@ const T = {
     proofScope: 'Aggregate result over that scope, not a per-beach guarantee.',
     cta: (p, d) => `Access — ${p} (${d} days)`,
     buy: (p, d) => `Get ${d} days access — ${p}`,
-    best: '30 days',
+    pay: (p, d) => `Pay ${p} — ${d} days access`,
+    perDay: (p) => `that's ${p}/day`,
+    best: (p) => `${p}/day — the whole stay`,
     secure: 'Secure Mollie payment',
     email: 'Your email (to receive access)',
     bad: 'Enter a valid email.',
@@ -153,7 +158,9 @@ const T = {
     proofScope: 'Resultado agregado en ese ámbito, no una garantía playa por playa.',
     cta: (p, d) => `Acceder — ${p} (${d} días)`,
     buy: (p, d) => `Obtener acceso ${d} días — ${p}`,
-    best: '30 días',
+    pay: (p, d) => `Pagar ${p} — acceso ${d} días`,
+    perDay: (p) => `es decir ${p}/día`,
+    best: (p) => `${p}/día — toda la estancia`,
     secure: 'Pago seguro Mollie',
     email: 'Tu email (para recibir el acceso)',
     bad: 'Ingresa un email válido.',
@@ -285,6 +292,27 @@ function proofHtml(region, lang, trackRecord) {
   </section>`;
 }
 
+// Prix par jour affiche : cents/days arrondi au centime, jamais un prix
+// invente (7,99/7 = 1,14 EUR/j ; 14,99/30 = 0,50 ; 24,99/210 = 0,12).
+function perDayCents(offer) {
+  return Math.round(offer.cents / offer.days);
+}
+
+// Offres rendues COTE SERVEUR (S3, 2026-12-20) : prix visibles au premier
+// paint, sans JS et pour les crawlers — avant, la grille etait 100 % JS
+// (prix invisibles tant que le script n'avait pas tourne). Le JS re-rend
+// la meme grille selon le domaine (EUR/USD) et preselectionne le pass
+// mis en avant : un seul temps, email + Payer immediatement actionnables.
+function offersHtml(region, Tl, lang) {
+  const offers = region.currency === 'USD' ? USD_OFFERS : OFFERS;
+  return offers.map((o) => {
+    const perDay = Tl.perDay(money(perDayCents(o), o.cur, lang));
+    const badge = o.best ? `<span class="badge">${escapeHtml(Tl.best(money(perDayCents(o), o.cur, lang)))}</span>` : '';
+    const daysLabel = o.days + (lang === 'en' ? ' days' : lang === 'es' ? ' días' : ' jours');
+    return `<div class="offer${o.best ? ' best' : ''}">${badge}<div class="price">${escapeHtml(money(o.cents, o.cur, lang))}</div><div class="days">${escapeHtml(daysLabel)} · ${escapeHtml(perDay)}</div><button class="buy" aria-pressed="false" data-pass="${o.pass}" data-cents="${o.cents}" data-cur="${o.cur}">${escapeHtml(Tl.buy(money(o.cents, o.cur, lang), o.days))}</button></div>`;
+  }).join('');
+}
+
 function buildPage(region, options) {
   const opts = options || {};
   const trackRecord = opts.trackRecord !== undefined ? opts.trackRecord : readTrackRecord(opts.root);
@@ -302,6 +330,7 @@ function buildPage(region, options) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="${escapeHtml(Tl.meta(region.name, cur))}">
 <link rel="canonical" href="https://${escapeHtml(region.domain || 'sargasses-martinique.com')}/premium/">
+${shareMetaTags({ title: Tl.title(region.name), description: Tl.meta(region.name, cur), url: `https://${region.domain || 'sargasses-martinique.com'}/premium/`, domain: region.domain || 'sargasses-martinique.com', lang })}
 <title>${escapeHtml(Tl.title(region.name))}</title>
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="${oiStylesheetHref()}">
@@ -323,6 +352,7 @@ ${COMMERCIAL_CSS}
 .offer.best{border-color:var(--oi-accent);box-shadow:inset 0 0 0 1px var(--oi-accent),var(--oi-shadow-1)}
 .price{font-family:var(--oi-font-mono);font-size:clamp(26px,7vw,34px);font-weight:700;line-height:1;color:var(--oi-ink)}
 .days{color:var(--oi-ink-3);font-size:14px}
+.perday{color:var(--oi-ink-2);font-size:14px;font-weight:700}
 .badge{position:absolute;top:calc(-1 * var(--oi-s-2));right:var(--oi-s-3);background:var(--oi-gold-bg);color:var(--oi-gold-ink);border:1px solid var(--oi-gold-deep);border-radius:var(--oi-r-pill);padding:var(--oi-s-1) var(--oi-s-3);font-size:14px;font-weight:800}
 .hi{display:none;color:var(--oi-ink-3);font-size:14px;margin:-6px 0 10px}
 .hi.on{display:block}
@@ -334,6 +364,9 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
 .msg.ok{background:var(--oi-ok-bg);color:var(--oi-ok);border:1px solid var(--oi-ok-line)}
 .msg.err{background:var(--oi-bad-bg);color:var(--oi-bad);border:1px solid var(--oi-bad-line)}
 #payForm{margin-top:var(--oi-s-5);display:grid;gap:var(--oi-s-2);max-width:560px}
+/* S3 : email + Payer sticky en bas sur mobile — le bouton de paiement
+   (avec prix) reste atteignable pendant le scroll des offres/preuves. */
+@media (max-width:767px){#payForm{position:sticky;bottom:0;background:var(--oi-surface);border-top:1px solid var(--oi-line);padding:var(--oi-s-3) 0 calc(var(--oi-s-3) + env(safe-area-inset-bottom));z-index:5}}
 #payForm .oi-field__label{font-size:14px}
 #status{margin-top:var(--oi-s-3);font-size:14px;color:var(--oi-ink-3)}
 .legal-note{margin-top:var(--oi-s-4);color:var(--oi-ink-3);font-size:14px}
@@ -366,12 +399,13 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
     <p class="note">${escapeHtml(Tl.inclLimit)}</p>
   </section>
   ${proofHtml(region, lang, trackRecord)}
-  <div class="offers" id="offers"></div>
+  <div class="offers" id="offers">${offersHtml(region, Tl, lang)}</div>
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
   <form id="payForm">
     <label for="email" class="oi-field__label">${escapeHtml(Tl.email)}</label>
     <input type="email" id="email" required autocomplete="email" placeholder="email@exemple.com" class="oi-input" style="box-sizing:border-box;width:100%">
-    <button type="button" id="payBtn" class="oi-btn oi-btn--primary oi-btn--block">${escapeHtml(Tl.secure)}</button>
+    <button type="button" id="payBtn" class="oi-btn oi-btn--primary oi-btn--block">${escapeHtml(Tl.pay(money((region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).cents, region.currency === 'USD' ? 'USD' : 'EUR', lang), (region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).days))}</button>
+    <p class="note" style="margin:0">${escapeHtml(Tl.secure)}</p>
   </form>
   <div id="status"></div>
   <p class="legal-note">${escapeHtml(Tl.legal)}</p>
@@ -393,13 +427,16 @@ const OFFERS = CATALOGUE[CUR];
 function money(c){ const v = c / 100; return CUR === 'usd' ? '$' + v.toFixed(2) : (${JSON.stringify(lang)} === 'en' ? '€' + v.toFixed(2) : v.toFixed(2).replace('.', ',') + ' €'); }
 function label(o){ return o.days + (${JSON.stringify(lang)} === 'en' ? ' days' : ${JSON.stringify(lang)} === 'es' ? ' días' : ' jours'); }
 function buyLabel(o){ return ${JSON.stringify(Tl.buy('__PRICE__', '__DAYS__'))}.replace('__DAYS__', String(o.days)).replace('__PRICE__', money(o.cents)); }
+function payLabel(o){ return ${JSON.stringify(Tl.pay('__PRICE__', '__DAYS__'))}.replace('__DAYS__', String(o.days)).replace('__PRICE__', money(o.cents)); }
+function perDayLabel(o){ return ${JSON.stringify(Tl.perDay('__PRICE__'))}.replace('__PRICE__', money(Math.round(o.cents / o.days))); }
+function bestLabel(o){ return ${JSON.stringify(Tl.best('__PRICE__'))}.replace('__PRICE__', money(Math.round(o.cents / o.days))); }
 const host = document.getElementById('offers');
 host.innerHTML = OFFERS.map(function(o){
   return '<div class="offer ' + (o.best ? 'best' : '') + '">' +
     '<div class="price">' + money(o.cents) + '</div>' +
-    '<div class="days">' + label(o) + '</div>' +
+    '<div class="days">' + label(o) + ' · ' + perDayLabel(o) + '</div>' +
     '<button class="buy" aria-pressed="false" data-pass="' + o.pass + '" data-cents="' + o.cents + '" data-cur="' + o.cur + '">' + buyLabel(o) + '</button>' +
-    (o.best ? '<span class="badge">' + ${JSON.stringify(Tl.best)} + '</span>' : '') +
+    (o.best ? '<span class="badge">' + bestLabel(o) + '</span>' : '') +
     '</div>';
 }).join('');
 // Offre vue : une fois, quand le storefront est rendu (même nom que PassOffer).
@@ -409,19 +446,30 @@ const btn = document.getElementById('payBtn');
 const email = document.getElementById('email');
 const msg = document.getElementById('msg');
 let selected = null;
+// S3 un temps : le pass mis en avant (30 jours) est preselectionne, le
+// bouton Payer porte son prix des l'arrivee — aucun clic d'offre impose
+// avant l'email. La preselection n'emet AUCUN sg_pass_cta (seul un clic
+// utilisateur l'emet, mesure inchangee).
+function selectOffer(b, emit){
+  document.querySelectorAll('.buy').forEach(function(b2){ b2.classList.remove('active'); b2.setAttribute('aria-pressed','false'); });
+  b.classList.add('active');
+  b.setAttribute('aria-pressed','true');
+  selected = { pass: b.dataset.pass, cents: b.dataset.cents, cur: b.dataset.cur };
+  var _o = OFFERS.filter(function(o){ return o.pass === b.dataset.pass; })[0];
+  if (_o) btn.textContent = payLabel(_o);
+  if (emit) sgTrack('sg_pass_cta', { pass: b.dataset.pass, cents: Number(b.dataset.cents), segment: 'premium_page', source: 'premium_page', onsite: 1, method: 'card' });
+}
 // Email DÉJÀ CONNU (même origine, clé écrite par l'app à la capture) : le
 // visiteur qui a laissé son email dans l'app ou sur une autre page du site ne
 // le ressaisit pas ici — une étape de moins avant le paiement. Aucune donnée
 // nouvelle, aucun envoi, aucune analytics : on relit une saisie du visiteur.
 try{const _k=localStorage.getItem('sg_email')||'';if(_k)email.value=_k}catch(_){}
 document.querySelectorAll('.buy').forEach(function(b) { b.addEventListener('click', function() {
-  document.querySelectorAll('.buy').forEach(function(b2){ b2.classList.remove('active'); b2.setAttribute('aria-pressed','false'); });
-  b.classList.add('active');
-  b.setAttribute('aria-pressed','true');
-  selected = { pass: b.dataset.pass, cents: b.dataset.cents, cur: b.dataset.cur };
   // Offre choisie : même événement que le CTA pass de l'app (intent + valeur).
-  sgTrack('sg_pass_cta', { pass: b.dataset.pass, cents: Number(b.dataset.cents), segment: 'premium_page', source: 'premium_page', onsite: 1, method: 'card' });
+  selectOffer(b, true);
 }); });
+var _bestBtn = document.querySelector('.buy[data-pass="' + _featured.pass + '"]');
+if (_bestBtn) selectOffer(_bestBtn, false);
 function showMsg(text, type) {
   msg.textContent = text; msg.className = 'msg ' + type; msg.style.display = 'block';
   setTimeout(function(){ msg.style.display = 'none'; }, 5000);
@@ -457,11 +505,11 @@ btn.addEventListener('click', async function() {
     if (!r.ok) throw new Error(j.error || 'payment failed');
     if (j.checkoutUrl) { window.location.href = j.checkoutUrl; }
     else throw new Error(j.error || 'no checkout url');
-  } catch (e) { showMsg(${JSON.stringify(Tl.err)}, 'err'); btn.disabled = false; btn.textContent = ${JSON.stringify(Tl.secure)}; }
+  } catch (e) { showMsg(${JSON.stringify(Tl.err)}, 'err'); btn.disabled = false; var _o2 = OFFERS.filter(function(o){ return selected && o.pass === selected.pass; })[0]; btn.textContent = _o2 ? payLabel(_o2) : ${JSON.stringify(Tl.secure)}; }
 });
 </script>
 </body>
 </html>`;
 }
 
-module.exports = { buildPage, trackingScript, OFFERS, USD_OFFERS, USD_DOMAINS, effectiveCents, money };
+module.exports = { buildPage, trackingScript, OFFERS, USD_OFFERS, USD_DOMAINS, effectiveCents, money, perDayCents, offersHtml };

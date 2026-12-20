@@ -436,8 +436,18 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           {_t(lang, "Choisissez votre pass", "Choose your pass", "Elige tu pase")}
         </h2>
       </div>
-      <p style={{ margin: "0 0 11px", fontSize: 15, lineHeight: 1.45, color: "rgba(234,247,244,.68)" }}>
-        {_t(lang, "Un prix fixe pour une durée fixe. Pas d'abonnement, rien qui se renouvelle.", "One fixed price for a fixed duration. No subscription, nothing renews.", "Un precio fijo por una duración fija. Sin suscripción, nada se renueva.")}
+      {/* Sous-titre daté en contexte périmé (baseline 2026-12-19 : source
+          map_stale_offer = 75 % des ouvertures, modal→CTA 0,45 %). Une ligne
+          au point de décision : âge réel assumé + valeur du pass pour la
+          suite ; le bloc staleAnswer détaillé reste après les passes.
+          Frais (< 12 h) = sous-titre historique inchangé. Rollback ?pwstale=0. */}
+      <p data-testid="pass-storefront-subtitle" style={{ margin: "0 0 11px", fontSize: 15, lineHeight: 1.45, color: "rgba(234,247,244,.68)" }}>
+        {staleCtx
+          ? _t(lang,
+              `Observation il y a ${Math.floor(satAge)} h : aucun verdict actuel à vendre. Le pass prépare la suite — prévision 7 jours dès la prochaine mesure publiée et alerte si ta plage bascule. Prix fixe, sans abonnement.`,
+              `Observation ${Math.floor(satAge)}h ago: no current verdict to sell. The pass is for what comes next — the 7-day forecast as soon as the next reading is published, and an alert if your beach flips. Fixed price, no subscription.`,
+              `Observación hace ${Math.floor(satAge)} h: sin veredicto actual que vender. El pase es para lo que viene — pronóstico de 7 días en cuanto se publique la próxima medición y alerta si tu playa cambia. Precio fijo, sin suscripción.`)
+          : _t(lang, "Un prix fixe pour une durée fixe. Pas d'abonnement, rien qui se renouvelle.", "One fixed price for a fixed duration. No subscription, nothing renews.", "Un precio fijo por una duración fija. Sin suscripción, nada se renueva.")}
       </p>
       {/* Ancienne position (rollback ?pwstaleorder=0) : la réponse avant les
           prix. Par défaut l'offre passe d'abord

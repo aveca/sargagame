@@ -41,11 +41,15 @@ test('timestamp absent, invalide ou futur → aucune heure (fail closed)', () =>
 });
 
 test('la source du hero noscript n’utilise QUE erddapTimestamp pour cette heure', () => {
+  // Depuis S1 (2026-12-20), le bandeau est calculé dans
+  // fr-beach-hero-verdict.cjs (même prédicat que EN/ES) ; vite.config.js
+  // lui passe le payload _heroLive et rend decision.verdictHtml tel quel.
+  const lib = fs.readFileSync(path.join(__dirname, '../../scripts/lib/fr-beach-hero-verdict.cjs'), 'utf8');
+  assert.ok(lib.includes('satelliteLiveLabel(data && data.erddapTimestamp'), 'le label doit venir de erddapTimestamp');
+  assert.ok(!lib.includes('satelliteLiveLabel(data.updatedAt'), 'updatedAt ne doit pas dater le bandeau satellite');
   const vite = fs.readFileSync(path.join(__dirname, '../../vite.config.js'), 'utf8');
-  const block = vite.split('\n').filter(l => l.includes('_liveHHMM') || l.includes('satelliteLiveLabel'));
-  assert.ok(block.length >= 1, 'bloc _liveHHMM introuvable dans vite.config.js');
-  assert.ok(block.some(l => l.includes('satelliteLiveLabel(_heroLive.erddapTimestamp')), 'le label doit venir de erddapTimestamp');
-  assert.ok(!block.some(l => l.includes('new Date(_heroLive.updatedAt)')), 'updatedAt ne doit plus dater le bandeau satellite');
+  assert.ok(vite.includes('data: _heroLive'), 'vite passe le payload satellite à la décision datée');
+  assert.ok(!vite.includes('buildHeroSvg(b, _lv, { updatedAt: _heroLive.updatedAt }'), 'le badge SVG ne doit plus lire updatedAt de republication');
 });
 
 console.log(`SATELLITE_LIVE_LABEL_TESTS ${process.exitCode ? 'FAIL' : 'PASS'} (${n} cas)`);

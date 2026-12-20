@@ -2287,13 +2287,19 @@ export default function WorldMapView({
                   "Satellite observation delayed or being verified — verdicts and forecasts are paused.",
                   "Observación satelital atrasada o en verificación — veredictos y pronósticos suspendidos.")}
               </div>
-              <div style={{
+              {/* Valeur du pass en contexte périmé (baseline 2026-12-19 : 75 %
+                  des ouvertures paywall via map_stale_offer, modal→CTA 0,45 %).
+                  L'ancienne ligne ne disait que ce qui n'existe pas ; celle-ci
+                  assume le daté puis dit ce que le pass apporte quand même —
+                  bénéfices déjà audités (CompareTable TASK-P1-014), aucune
+                  fraîcheur promise. Rollback : ?wmstaleoffer=0 (carte entière). */}
+              <div data-testid="wm-stale-offer-value" style={{
                 font:"700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif",color:"#5b5566",maxWidth:330,
               }}>
                 {_t(lang,
-                  "Aucun verdict actuel, score ou prévision n'est publié tant qu'une mesure satellite récente n'est pas disponible.",
-                  "No current verdict, score or forecast is published until a recent satellite reading is available.",
-                  "Ningún veredicto, puntuación ni pronóstico actual se publica hasta disponer de una medición satelital reciente.")}
+                  "Le pass ne crée pas de verdict actuel. Dès la prochaine mesure publiée, il débloque la prévision 7 jours de toutes les plages et l'alerte si ta plage bascule, pendant toute sa durée.",
+                  "A pass doesn't create a current verdict. As soon as the next reading is published, it unlocks the 7-day forecast for all beaches and the alert if your beach flips, for as long as it lasts.",
+                  "El pase no crea un veredicto actual. En cuanto se publique la próxima medición, desbloquea el pronóstico de 7 días de todas las playas y la alerta si tu playa cambia, mientras siga vigente.")}
               </div>
               <div data-testid="wm-stale-offer-last-observation" style={{
                 font:"700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif",color:"#5b5566",

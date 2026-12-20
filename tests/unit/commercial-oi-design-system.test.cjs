@@ -170,7 +170,25 @@ for (const id of REGIONS) {
   const metaMoney = (metaDesc[1].match(MONEY) || []).map((s) => s.trim())
   assert.equal(metaMoney.length, 1, `${id} : un seul montant dans la meta description`)
   assert.ok(['$8.99', '8,99 $', '7,99 €', '€7.99'].includes(metaMoney[0]), `${id} : la meta annonce le prix d'entrée réel (reçu ${metaMoney[0]})`)
-  const expectedPremium = [...OFFERS.map((o) => o.price), ...USD_OFFERS.map((o) => o.price), metaMoney[0]]
+  // La description (prix d'entrée) est émise 3× : meta + og:description +
+  // twitter:description (share-metadata.cjs) — même montant, aucun prix ajouté.
+  // S3 : grille statique serveur (devise de la région) — prix + €/jour par
+  // offre, prix dans chaque bouton d'offre, badge €/jour du pass mis en
+  // avant, prix dans le bouton Payer. Tous dérivés du catalogue, rien d'autre.
+  const regionOffers = cur === 'usd' ? USD_OFFERS : OFFERS
+  // Format monétaire de /premium/ (money() de premium-page.cjs) : USD en
+  // point décimal dans toutes les langues, EUR virgule sauf EN.
+  const premiumPerDay = (o) => {
+    const v = (Math.round(o.cents / o.days) / 100).toFixed(2)
+    if (cur === 'usd') return '$' + v
+    return offerLang(region) === 'en' ? '€' + v : v.replace('.', ',') + ' €'
+  }
+  const staticPremium = []
+  for (const o of regionOffers) {
+    staticPremium.push(o.price, premiumPerDay(o), o.price)
+    if (o.best) staticPremium.push(premiumPerDay(o), o.price)
+  }
+  const expectedPremium = [...OFFERS.map((o) => o.price), ...USD_OFFERS.map((o) => o.price), metaMoney[0], metaMoney[0], metaMoney[0], ...staticPremium]
   assert.deepEqual(moneySet(premium), expectedPremium.sort(), `${id} : montants /premium/ exactement ceux du catalogue`)
 }
 assert.deepEqual(OFFERS.map((o) => [o.pass, o.cents]), [['trip7', 799], ['p30', 1499], ['season', 2499]], 'grille EUR officielle')

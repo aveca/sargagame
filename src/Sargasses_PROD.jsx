@@ -10,7 +10,7 @@ import {computeScore as _computeBeachScore} from "./lib/score.js"
 import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { getCanonicalSlug, beachPageUrl } from "./lib/slug-resolver.js"
 import { legalHref, legalLinks } from "./lib/legal-links.js"
-import { formatObservationTimestamp, isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours, satelliteFreshnessStatus, satelliteVerdictFreshness } from "./lib/format-freshness.mjs"
+import { formatObservationTimestamp, isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours, satelliteFreshnessStatus, satelliteVerdictFreshness, shareVerdictView, withShareUtm } from "./lib/format-freshness.mjs"
 import { VALUE_MOMENT_DELAY_MS, VALUE_MOMENT_SHOWN_KEY, VALUE_MOMENT_SOURCE, VALUE_MOMENT_TEST, VALUE_MOMENT_VARIANTS, VALUE_MOMENT_WEIGHTS, decideValueMomentTrigger, shouldSuppressStaleOffer, valueMomentOverride } from "./lib/paywall-value-moment.mjs"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { useFrustrationDetection } from "./useFrustrationDetection.js"
@@ -527,7 +527,8 @@ function verdictMeta(status,lang){
 // Carte de partage SPOILER-FREE (recherche valeur) — image golden-hour SANS lien (effet Wordle
 // = portée max sur les réseaux). Canvas PUR (réutilise les fonts déjà chargées), zéro dépendance.
 // navigator.share({files}) sur mobile, download sinon. Identité virale : la plage + le verdict du jour.
-async function shareBeachCard(beach,lang,forecast){
+async function shareBeachCard(beach,lang,forecast,sargData){
+  const sv=shareVerdictView(sargData,lang) // daté/suspendu, même prédicat 12h/36h, gratuit (non Premium)
   try{
     const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H
     const x=cv.getContext("2d");if(!x)return false
@@ -549,22 +550,22 @@ async function shareBeachCard(beach,lang,forecast){
     for(const w of words){const t=line?line+" "+w:w;if(x.measureText(t).width>W-150&&line){lines.push(line);line=w}else line=t}
     if(line)lines.push(line);const L=lines.slice(0,3)
     let ny=560-(L.length-1)*52;for(const l of L){x.fillText(l,W/2,ny);ny+=104}
-    const vm=verdictMeta(beach.status,lang);x.fillStyle=vm.color;x.font="800 56px 'Bricolage Grotesque',system-ui,sans-serif"
-    const sc=typeof beach.score==="number"?"  "+beach.score+"/100":""
-    x.fillText(vm.verb.toUpperCase()+sc,W/2,ny+44)
-    const days=(forecast||[]).slice(0,3)
+    const vm=verdictMeta(beach.status,lang);x.fillStyle=sv.showVerdict?vm.color:"#FFD884";x.font="800 56px 'Bricolage Grotesque',system-ui,sans-serif"
+    const sc=sv.showVerdict&&typeof beach.score==="number"?"  "+beach.score+"/100":""
+    x.fillText(sv.showVerdict?vm.verb.toUpperCase()+sc:sv.suspendedShort,W/2,ny+44)
+    const days=sv.showForecast?(forecast||[]).slice(0,3):[]
     if(days.length){const cw=150,sx=W/2-(days.length*cw)/2+cw/2,dy=H-310
       days.forEach((d,i)=>{x.fillStyle=verdictMeta(d.status,lang).color;x.beginPath();x.arc(sx+i*cw,dy,32,0,7);x.fill();x.fillStyle="rgba(255,255,255,.72)";x.font="600 28px 'Bricolage Grotesque',system-ui,sans-serif";x.fillText((d.day||"").slice(0,5),sx+i*cw,dy+74)})}
-    const ds=new Date().toLocaleDateString(lang==="en"?"en-GB":lang==="es"?"es-ES":"fr-FR",{day:"numeric",month:"long"})
-    x.fillStyle="rgba(255,255,255,.72)";x.font="500 32px 'Bricolage Grotesque',system-ui,sans-serif";x.fillText(ds+"  ·  "+_scDomain(),W/2,H-86)
+    x.fillStyle="rgba(255,255,255,.85)";x.font="600 30px 'Bricolage Grotesque',system-ui,sans-serif";x.fillText(sv.line,W/2,H-130)
+    x.fillStyle="rgba(255,255,255,.72)";x.font="500 32px 'Bricolage Grotesque',system-ui,sans-serif";x.fillText(_scDomain(),W/2,H-86)
     const blob=await new Promise(r=>cv.toBlob(r,"image/png",.92));if(!blob)return false
     const file=new File([blob],"ma-plage.png",{type:"image/png"})
-    const text=_t(lang,beach.name+" aujourd'hui — vu par le Veilleur 🛰️",beach.name+" today — seen by the Watchman 🛰️",beach.name+" hoy — visto por el Vigía 🛰️")
+    const text=sv.showVerdict?_t(lang,beach.name+" — "+sv.line+" 🛰️",beach.name+" — "+sv.line+" 🛰️",beach.name+" — "+sv.line+" 🛰️"):_t(lang,beach.name+" — "+sv.line,beach.name+" — "+sv.line,beach.name+" — "+sv.line)
     // Deep-link de LA plage joint au message (l'image reste spoiler-free ; le destinataire
     // a un lien cliquable vers sa fiche, grief fondateur 2026-07-01). Rollback : ?sharelink=0.
     // Si la plateforme refuse files+url (TypeError), on retente sans url ; annulation
     // utilisateur (AbortError) = terminé, jamais le fallback téléchargement.
-    let url;try{if(!/[?&]sharelink=0/.test(window.location.search)){const link=beachPageUrl(beach);if(link)url=link}}catch(_){}
+    let url;try{if(!/[?&]sharelink=0/.test(window.location.search)){const link=beachPageUrl(beach);if(link)url=withShareUtm(link,"verdict")}}catch(_){}
     try{if(navigator.canShare&&navigator.canShare({files:[file]})){
       try{await navigator.share(url?{files:[file],text,url}:{files:[file],text});return true}
       catch(e){
@@ -596,7 +597,7 @@ async function buildShareCard(opts){
   opts=opts||{};const variant=opts.variant||"beach",lang=opts.lang||"fr"
   if(variant==="top")return _scTopCard(opts,lang)
   if(variant==="missed")return _scMissedCard(opts,lang)
-  if(variant!=="streak")return shareBeachCard(opts.beach,lang,opts.forecast)
+  if(variant!=="streak")return shareBeachCard(opts.beach,lang,opts.forecast,opts.sargData)
   try{
     const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H
     const x=cv.getContext("2d");if(!x)return false
@@ -647,33 +648,36 @@ function _scChrome(x,W,H,RR,glyphY){
   x.restore()
 }
 function _scFooter(x,W,H,lang){const ds=new Date().toLocaleDateString(lang==="en"?"en-GB":lang==="es"?"es-ES":"fr-FR",{day:"numeric",month:"long"});x.textAlign="center";x.fillStyle="rgba(255,255,255,.72)";x.font="500 32px 'Bricolage Grotesque',system-ui,sans-serif";x.fillText(ds+"  ·  "+_scDomain(),W/2,H-86)}
-async function _scShip(cv,filename,text){const blob=await new Promise(r=>cv.toBlob(r,"image/png",.92));if(!blob)return false;const file=new File([blob],filename,{type:"image/png"});try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return true}}catch(_){}const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}
+async function _scShip(cv,filename,text,url){const blob=await new Promise(r=>cv.toBlob(r,"image/png",.92));if(!blob)return false;const file=new File([blob],filename,{type:"image/png"});try{if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share(url?{files:[file],text,url}:{files:[file],text});return true}catch(e){if(e&&e.name==="AbortError")return true;if(url)await navigator.share({files:[file],text});return true}}}catch(_){}const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}
 // Variante 'top' — LA PLAGE DU JOUR : une reco positive « vas-y aujourd'hui »,
 // spoiler-free (une seule plage nommée + verdict + raison + 3 jours), zéro lien.
 async function _scTopCard(opts,lang){
   try{
     const beach=opts.beach;if(!beach)return false
+    const sv=shareVerdictView(opts.sargData,lang)
     const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H
     const x=cv.getContext("2d");if(!x)return false
     const RR=(xx,yy,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(xx,yy,w,h,r);else x.rect(xx,yy,w,h)}
     _scChrome(x,W,H,RR,258);x.textAlign="center"
     RR(W/2-210,360,420,64,32);x.fillStyle="rgba(255,216,132,.16)";x.fill();x.strokeStyle="#FFD884";x.lineWidth=2;x.stroke()
-    x.fillStyle="#FFD884";x.font="800 30px 'Bricolage Grotesque',system-ui,sans-serif";x.fillText(_t(lang,"★ LA PLAGE DU JOUR","★ BEACH OF THE DAY","★ LA PLAYA DEL DÍA"),W/2,403)
+    x.fillStyle="#FFD884";x.font="800 30px 'Bricolage Grotesque',system-ui,sans-serif";x.fillText(sv.state==="current"?_t(lang,"★ LA PLAGE DU JOUR","★ BEACH OF THE DAY","★ LA PLAYA DEL DÍA"):sv.state==="dated"?_t(lang,"★ DERNIÈRE MESURE","★ LAST MEASUREMENT","★ ÚLTIMA MEDICIÓN"):_t(lang,"★ VERDICT SUSPENDU","★ VERDICT PAUSED","★ VEREDICTO SUSPENDIDO"),W/2,403)
     x.fillStyle="#fff";x.font="400 96px 'Anton',system-ui,sans-serif"
     const words=(beach.name||"").toUpperCase().split(" ");let line="";const lines=[]
     for(const w of words){const t=line?line+" "+w:w;if(x.measureText(t).width>W-150&&line){lines.push(line);line=w}else line=t}
     if(line)lines.push(line);const L=lines.slice(0,3)
     let ny=560-(L.length-1)*52;for(const l of L){x.fillText(l,W/2,ny);ny+=104}
-    const vm=verdictMeta(beach.status,lang);x.fillStyle=vm.color;x.font="800 56px 'Bricolage Grotesque',system-ui,sans-serif"
-    const sc=typeof beach.score==="number"?"  "+beach.score+"/100":""
-    x.fillText(vm.verb.toUpperCase()+sc,W/2,ny+24)
+    const vm=verdictMeta(beach.status,lang);x.fillStyle=sv.showVerdict?vm.color:"#FFD884";x.font="800 56px 'Bricolage Grotesque',system-ui,sans-serif"
+    const sc=sv.showVerdict&&typeof beach.score==="number"?"  "+beach.score+"/100":""
+    x.fillText(sv.showVerdict?vm.verb.toUpperCase()+sc:sv.suspendedShort,W/2,ny+24)
     const why=beach.status==="clean"?_t(lang,"eau claire, signal satellite faible","clear water, low satellite signal","agua clara, señal baja"):beach.status==="moderate"?_t(lang,"présence éparse, à surveiller","scattered, keep an eye out","presencia dispersa, vigila"):_t(lang,"forte présence aujourd'hui","strong presence today","fuerte presencia hoy")
-    x.fillStyle="rgba(255,255,255,.82)";x.font="600 30px 'Bricolage Grotesque',system-ui,sans-serif";x.fillText(why,W/2,ny+78)
-    const days=(opts.forecast||beach.forecast||[]).slice(0,3)
+    x.fillStyle="rgba(255,255,255,.82)";x.font="600 30px 'Bricolage Grotesque',system-ui,sans-serif";x.fillText(sv.showVerdict?why:sv.line,W/2,ny+78)
+    const days=sv.showForecast?(opts.forecast||beach.forecast||[]).slice(0,3):[]
     if(days.length){const cw=150,sx=W/2-(days.length*cw)/2+cw/2,dy=H-330;days.forEach((d,i)=>{x.fillStyle=verdictMeta(d.status,lang).color;x.beginPath();x.arc(sx+i*cw,dy,30,0,7);x.fill();x.fillStyle="rgba(255,255,255,.72)";x.font="600 26px 'Bricolage Grotesque',system-ui,sans-serif";x.fillText((d.day||"").slice(0,5),sx+i*cw,dy+66)})}
-    x.fillStyle="rgba(255,255,255,.9)";x.font="700 30px 'Bricolage Grotesque',system-ui,sans-serif";x.fillText(beach.commune?("🚗 "+beach.commune):_t(lang,"Cap sur cette plage","Head here today","Vamos a esta playa"),W/2,H-180)
-    _scFooter(x,W,H,lang)
-    return await _scShip(cv,"plage-du-jour.png",_t(lang,"La plage du jour selon le Veilleur 🛰️☀️","Beach of the day per the Watchman 🛰️☀️","La playa del día según el Vigía 🛰️☀️"))
+    x.fillStyle="rgba(255,255,255,.9)";x.font="700 30px 'Bricolage Grotesque',system-ui,sans-serif";x.fillText(sv.showVerdict?(beach.commune?("🚗 "+beach.commune):_t(lang,"Cap sur cette plage","Head here","Vamos a esta playa")):_t(lang,"Vérifie les conditions sur place","Check local conditions","Comprueba las condiciones locales"),W/2,H-180)
+    x.textAlign="center";x.fillStyle="rgba(255,255,255,.85)";x.font="600 30px 'Bricolage Grotesque',system-ui,sans-serif";x.fillText(sv.line,W/2,H-130)
+    x.fillStyle="rgba(255,255,255,.72)";x.font="500 32px 'Bricolage Grotesque',system-ui,sans-serif";x.fillText(_scDomain(),W/2,H-86)
+    let _u;try{const l=beachPageUrl(beach);if(l)_u=withShareUtm(l,"plage_du_jour")}catch(_){}
+    return await _scShip(cv,"plage-du-jour.png",beach.name+" — "+sv.line+" 🛰️",_u)
   }catch(e){return false}
 }
 // Variante 'missed' — DÉFI DU VEILLEUR raté : carte ludique « la mer m'a eu »
@@ -2648,6 +2652,10 @@ function _sgReportStash(body){try{const q=JSON.parse(localStorage.getItem("sg_re
 function _sgReportFlush(){try{const q=JSON.parse(localStorage.getItem("sg_report_q")||"[]");if(!q.length)return;localStorage.removeItem("sg_report_q");q.forEach(body=>{try{fetch(SG_REPORT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body}).catch(()=>_sgReportStash(body))}catch(_){_sgReportStash(body)}})}catch(_){}}
 function sgCollectFlush(reason){
   try{
+    // Même gate que track()/logAnalyticsEvent : localhost + preview staging
+    // (*.pages.dev hors alias stables) n'émettent RIEN vers /collect.php —
+    // sinon les résumés de session QA polluent analytics_events (2026-12-19).
+    if(!isRemoteAnalyticsEnabled())return
     if(!_sgc.buf||!_sgc.dirty)return
     _sgc.dirty=false;_sgc.lastSend=Date.now()
     const body=JSON.stringify({..._sgc.buf,dur:Date.now()-_sgc.buf.ts,reason})
@@ -2658,8 +2666,9 @@ function sgCollectFlush(reason){
 }
 function sgCollectInit(){
   if(_sgc.started||typeof window==="undefined")return;_sgc.started=true
-  // rejoue la file d'une session précédente (best-effort, beacon)
-  try{const q=JSON.parse(localStorage.getItem("sg_collect_q")||"[]");if(q.length){localStorage.removeItem("sg_collect_q");q.forEach(b=>{try{navigator.sendBeacon&&navigator.sendBeacon(SG_COLLECT_URL,new Blob([b],{type:"application/json"}))}catch(_){}})}}catch(_){}
+  // rejoue la file d'une session précédente (best-effort, beacon) — même gate
+  // staging/localhost que sgCollectFlush : ne pas rejouer depuis un preview.
+  try{if(isRemoteAnalyticsEnabled()){const q=JSON.parse(localStorage.getItem("sg_collect_q")||"[]");if(q.length){localStorage.removeItem("sg_collect_q");q.forEach(b=>{try{navigator.sendBeacon&&navigator.sendBeacon(SG_COLLECT_URL,new Blob([b],{type:"application/json"}))}catch(_){}})}}}catch(_){}
   // #27 : rejoue les signalements plage en attente (boot + retour réseau)
   try{_sgReportFlush()}catch(_){}
   try{window.addEventListener("online",_sgReportFlush)}catch(_){}
@@ -2710,6 +2719,19 @@ function AbDebug(){
  * Sources: NOAA/AOML SIR v1.4, Wang & Hu 2016 (USF MODIS).
  */
 function statusFromAfai(afai){return afai<.15?"clean":afai<.40?"moderate":"avoid"}
+// Statut satellite RÉEL d'une plage, ou null si aucun statut validé n'existe.
+// Un objet plage capturé avant l'hydratation (BEACHES_FALLBACK, sans
+// status/afai) ou un statut inconnu ne doit JAMAIS se rendre « Chargement… »
+// en permanence dans la fiche (défaut mesuré 2026-12-19, Salines/Bois Jolan :
+// « DERNIER STATUT OBSERVÉ : CHARGEMENT… » durable quand l'observation
+// dépassait 36 h). Si l'AFAI est là, le statut en dérive (mêmes seuils que
+// la fusion des données) ; sinon l'appelant affiche un état vide honnête.
+function validBeachStatus(beach){
+  if(!beach)return null
+  if(beach.status==="clean"||beach.status==="moderate"||beach.status==="avoid")return beach.status
+  if(typeof beach.afai==="number"&&Number.isFinite(beach.afai))return statusFromAfai(beach.afai)
+  return null
+}
 
 function generateForecast(afai,lang="fr"){
   const LL=T[lang]||T.fr,now=new Date()
@@ -4630,8 +4652,9 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
     return (sargId&&sargData?.weekly?.[sargId])||sargData?._enrichedWeekly?.[`_interp_${beach.id}`]||null
   },[beach?.id,sargData])
 
-  const _satStatus=beach?.status||"_loading"
-  const _terrainStatus=terrainDisplayStatus(beach?.status,terrainEvents)
+  const _validSatStatus=validBeachStatus(beach)
+  const _satStatus=_validSatStatus||"_loading"
+  const _terrainStatus=terrainDisplayStatus(_validSatStatus,terrainEvents)
   const h=satelliteAgeHours(sargData),c=h!=null&&h<12,d=h!=null&&h>=12&&h<36
   const status=_terrainStatus||((c||d)?_satStatus:"_loading")
   // État daté (12-36 h, sans signalement terrain) : le dernier statut observé
@@ -4663,7 +4686,11 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
     : satAge < 1
       ? _t(lang,"Dernière observation satellite il y a <1 h","Last satellite observation <1h ago","Última observación satelital hace <1 h")
       : _t(lang,`Dernière observation satellite il y a ${Math.round(satAge)} h`,`Last satellite observation ${Math.round(satAge)}h ago`,`Última observación satelital hace ${Math.round(satAge)} h`)
-  const lastObservedStatusLabel = (ST[_satStatus] || ST._loading)[lang === "en" ? "le" : lang === "es" ? "les" : "l"]
+  // Jamais « Chargement… » comme dernier statut : statut réel daté si on l'a,
+  // sinon état vide honnête explicite (même copie que ChasseDetail).
+  const lastObservedStatusLabel = _validSatStatus
+    ? ST[_validSatStatus][lang === "en" ? "le" : lang === "es" ? "les" : "l"]
+    : _t(lang,"non validé","not validated","no validado")
   const V = status === "_loading" || datedNoTerrain
     ? { big: _t(lang,"À vérifier","Check before deciding","Verificar antes de decidir"), when: datedNoTerrain ? _t(lang,"Dernier statut observé","Last observed status","Último estatus observado") + " · " + satLabel : satLabel, hl: _t(lang,"À vérifier","Check","Verificar") }
     : _terrainStatus && !c
@@ -4890,8 +4917,14 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         </div>
 
         {/* Preuve fraîcheur satellite */}
-        <div style={{display:"flex",alignItems:"center",gap:7,font:"700 11.5px/1 'Bricolage Grotesque'",color:COMIC.sub,margin:"0 2px 14px"}}>
+        {/* + lien permanent réel vers la fiche canonique (URL stable/
+            partageable/indexable, pas seulement la modale : vrai <a href>,
+            copiable, ouvrable en nouvel onglet). */}
+        <div style={{display:"flex",alignItems:"center",gap:7,font:"700 11.5px/1 'Bricolage Grotesque'",color:COMIC.sub,margin:"0 2px 6px"}}>
           <span style={{width:7,height:7,borderRadius:"50%",background:satFresh?COMIC.clean:COMIC.orange,boxShadow:`0 0 0 3px ${(satFresh?COMIC.clean:COMIC.orange)}33`}}/>{satLabel}
+        </div>
+        <div style={{font:"700 11.5px/1 'Bricolage Grotesque'",margin:"0 2px 14px"}}>
+          <a href={_fichePageUrl(beach)} data-testid="beach-sheet-permanent-link" style={{color:COMIC.blue,textDecoration:"underline",textUnderlineOffset:2}}>{_t(lang,"Lien permanent de cette plage","Permanent link to this beach","Enlace permanente de esta playa")}</a>
         </div>
 
         {/* Les prévisions dépendent de la fraîcheur de l'observation source. */}
@@ -5223,7 +5256,7 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
               boxShadow:`0 0 8px ${(ST[beach.status]||ST._loading).c}`,
               animation:beach.status==="clean"?"none":"pulse 2s ease-in-out 2"}}/>
             <span style={{fontSize:13,fontWeight:700,color:"#fff",letterSpacing:".01em"}}>
-              {lang==="es"?(ST[beach.status]||ST._loading).les:lang==="en"?(ST[beach.status]||ST._loading).le:(ST[beach.status]||ST._loading).l}
+              {validBeachStatus(beach)?(lang==="es"?ST[validBeachStatus(beach)].les:lang==="en"?ST[validBeachStatus(beach)].le:ST[validBeachStatus(beach)].l):_t(lang,"À vérifier","Check first","Verificar")}
             </span>
           </div>
           {/* Tap-to-scan HUD overlay */}
@@ -5568,19 +5601,16 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
             </a>
             <button onClick={async()=>{
               // PRIMAIRE : carte-image spoiler-free SANS lien (effet Wordle = portée max). Recherche valeur.
-              track("sg_share",{beach_id:beach.id,method:"card",status:beach.status})
-              if(await shareBeachCard(beach,lang,forecast))return
+              const _sv=shareVerdictView(sargData,lang);track("sg_share",{beach_id:beach.id,method:"card",status:_sv.showVerdict?beach.status:"suspended",freshness:_sv.state})
+              if(await shareBeachCard(beach,lang,forecast,sargData))return
               // FALLBACK (partage de fichier indispo) : texte + lien (référral si premium).
               const refCode=isPremium?localStorage.getItem("sg_referral_code"):""
-              const url=_fichePageUrl(beach)+(refCode?"?ref="+refCode:"")
+              const url=withShareUtm(_fichePageUrl(beach)+(refCode?"?ref="+refCode:""),"verdict")
               const isRef=!!refCode
               const _st=ST[beach.status]||ST._loading
               const _stl=lang==="es"?_st.les:lang==="en"?_st.le:_st.l
-              const _sc=typeof beach.score==="number"?` ${beach.score}/100`:""
-              const _txt=_t(lang,
-                `☀️ ${beach.name} — ${_stl}${_sc} aujourd'hui. La plage du jour !`,
-                `☀️ ${beach.name} — ${_stl}${_sc} today. Beach of the day!`,
-                `☀️ ${beach.name} — ${_stl}${_sc} hoy. ¡La playa del día!`)
+              const _sc=_sv.showVerdict&&typeof beach.score==="number"?` ${beach.score}/100`:""
+              const _txt=_sv.showVerdict?`☀️ ${beach.name} — ${_stl}${_sc} · ${_sv.line}`:`🛰️ ${beach.name} — ${_sv.line}`
               if(navigator.share){track("sg_share",{beach_id:beach.id,method:"native",has_referral:isRef});navigator.share({title:beach.name+" — Sargasses",text:_txt,url}).catch(()=>{})}
               else{navigator.clipboard?.writeText(`${_txt} ${url}`);track("sg_share",{beach_id:beach.id,has_referral:isRef})}
             }} style={{flex:0,padding:"14px 18px",borderRadius:16,
@@ -9867,10 +9897,11 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
   // appropriation (favori = pont vers le veilleur). Partage = donnée publique.
   const [faved,setFaved]=useState(false)
   const shareBeach=b=>{
-    const txt=`${b.name} ${b.score}/100 · ${statusShort(b)} ${T("aujourd'hui","today","hoy")} ☀️`
+    const _sv=shareVerdictView(sargData,lang)
+    const txt=_sv.showVerdict?`${b.name} ${b.score}/100 · ${statusShort(b)} · ${_sv.line} ☀️`:`${b.name} · ${_sv.line} 🛰️`
     // Deep-link vers la fiche de la plage (région-aware via _fichePageUrl), jamais l'accueil.
-    const url=_fichePageUrl(b)
-    track("sg_share",{beach_id:b.id,method:"funnel"})
+    const url=withShareUtm(_fichePageUrl(b),"funnel")
+    track("sg_share",{beach_id:b.id,method:"funnel",freshness:_sv.state})
     try{if(navigator.share){navigator.share({title:b.name,text:txt,url}).catch(()=>{});return}}catch(_){}
     try{navigator.clipboard&&navigator.clipboard.writeText(`${txt} ${url}`.trim())}catch(_){}
   }
@@ -11219,7 +11250,7 @@ function WorldChallengeCard({beach,lang,active,phaseGrad,onGuess,streak}){
 // BONUS débloqué par la série (jeu -> conversion) : célébration + une vraie reco
 // premium OFFERTE (la plage la plus propre maintenant = la "reco du jour" payante),
 // puis CTA Premium. Le jeu nourrit le funnel : data -> jeu -> vente. In-world.
-function WorldBonus({level,topBeach,lang,onPremium,onClose}){
+function WorldBonus({level,topBeach,lang,onPremium,onClose,sargData}){
   const vm=topBeach?verdictMeta(topBeach.status||"clean",lang):null
   return(
     <div role="dialog" aria-modal="true" aria-label={_t(lang,"Bonus débloqué","Bonus unlocked","Bono")} style={{position:"absolute",inset:0,zIndex:25,display:"flex",alignItems:"center",justifyContent:"center",padding:26,
@@ -11234,7 +11265,7 @@ function WorldBonus({level,topBeach,lang,onPremium,onClose}){
             {typeof topBeach.score==="number"&&<ScoreBlob score={topBeach.score} color={topBeach.scoreColor||vm.color} size={52}/>}
             <div style={{flex:1,minWidth:0}}><div style={{fontSize:16,fontWeight:800}}>{topBeach.name}</div><div style={{fontSize:12.5,color:"rgba(255,255,255,.82)"}}>{topBeach.commune?topBeach.commune+" · ":""}{vm.emoji} {vm.verb}</div></div>
           </div>
-          <button onClick={async()=>{try{track("sg_share",{variant:"top",beach_id:topBeach.id,score:topBeach.score})}catch(_){};try{await buildShareCard({variant:"top",beach:topBeach,forecast:topBeach.forecast,lang})}catch(_){}}}
+          <button onClick={async()=>{try{track("sg_share",{variant:"top",beach_id:topBeach.id,score:topBeach.score})}catch(_){};try{await buildShareCard({variant:"top",beach:topBeach,forecast:topBeach.forecast,lang,sargData})}catch(_){}}}
             style={{display:"block",width:"100%",marginTop:12,padding:"10px",borderRadius:12,border:"1px solid rgba(255,216,132,.5)",cursor:"pointer",background:"rgba(255,216,132,.1)",color:"#FFD884",fontWeight:800,fontSize:13,fontFamily:"'Bricolage Grotesque',system-ui,sans-serif"}}>
             ☀️ {_t(lang,"Partager la plage du jour","Share beach of the day","Compartir la playa del día")}</button>
         </div>}
@@ -11320,7 +11351,7 @@ function WorldPremiumCard({lang,onPremium,onRestart}){
     </section>
   )
 }
-function WorldFeed({beaches,lang,onPremium,onClose,island}){
+function WorldFeed({beaches,lang,onPremium,onClose,island,sargData}){
   const scrollRef=useRef(null)
   const[active,setActive]=useState(0)
   const[carnet,setCarnet]=useState(null)
@@ -11376,7 +11407,7 @@ function WorldFeed({beaches,lang,onPremium,onClose,island}){
         ))}
       </div>
       {carnet&&<WorldCarnet beach={carnet} lang={lang} onClose={()=>setCarnet(null)} onPremium={onPremium}/>}
-      {bonus&&<WorldBonus level={bonus} topBeach={topBeach} lang={lang} onPremium={onPremium} onClose={()=>setBonus(null)}/>}
+      {bonus&&<WorldBonus level={bonus} topBeach={topBeach} lang={lang} sargData={sargData} onPremium={onPremium} onClose={()=>setBonus(null)}/>}
     </div>
   )
 }
@@ -14002,6 +14033,46 @@ export default function App(){
     }
   },[selectedBeach,allBeaches])
 
+  // Fiche ouverte = snapshot : si elle a été ouverte avant l'hydratation des
+  // données (objet BEACHES_FALLBACK sans status/afai, ou statut périmé), elle
+  // ne se rafraîchissait JAMAIS (défaut 2026-12-19 : « Dernier statut observé :
+  // Chargement… » durable). Quand allBeaches se ré-hydrate, on remplace
+  // l'objet affiché par sa version fusionnée (même id, sans ré-ouvrir une
+  // fiche fermée — même logique que le deep-link /plages/:slug et la preview).
+  useEffect(()=>{
+    if(!allBeaches.length)return
+    const refresh=(cur,set)=>{
+      if(!cur||!cur.id)return
+      const fresh=allBeaches.find(b=>b.id===cur.id)
+      if(fresh&&fresh!==cur&&(fresh.status!==cur.status||fresh.score!==cur.score||fresh.afai!==cur.afai))set(fresh)
+    }
+    refresh(selectedBeach,setSelectedBeach)
+    refresh(comicBeach,setComicBeach)
+  },[allBeaches]) // eslint-disable-line react-hooks/exhaustive-deps -- snapshot volontaire, pas de boucle sur selectedBeach/comicBeach
+
+  // URL partageable de la fiche ouverte : la modale ne changeait pas l'URL
+  // (copier l'adresse = accueil, pas la plage). replaceState vers l'URL
+  // canonique same-origin à l'ouverture, retour à « / » à la fermeture —
+  // uniquement si c'est nous qui l'avons posée (arrivée directe sur
+  // /plages/<slug>/ : l'URL reste la fiche après fermeture). Aucune entrée
+  // d'historique ajoutée. Rollback : ?beachurl=0.
+  const beachUrlSyncedRef=useRef(false)
+  useEffect(()=>{
+    try{
+      if(/[?&]beachurl=0/.test(window.location.search))return
+      if(selectedBeach){
+        const u=new URL(_fichePageUrl(selectedBeach))
+        if(u.origin===window.location.origin&&window.location.pathname!==u.pathname){
+          window.history.replaceState(window.history.state,"",u.pathname+window.location.search+window.location.hash)
+          beachUrlSyncedRef.current=true
+        }
+      }else if(beachUrlSyncedRef.current){
+        beachUrlSyncedRef.current=false
+        window.history.replaceState(window.history.state,"","/"+window.location.search+window.location.hash)
+      }
+    }catch(_){}
+  },[selectedBeach])
+
   const FORECAST_GATE_SRCS=["forecast_lock","forecast_cta","forecast_scrub","forecast_beat","forecast_scrub_premium","whisper_veilleur"]
   const openPremium=useCallback((src)=>{
     const s=src||"nav"
@@ -14541,6 +14612,7 @@ export default function App(){
               onOpenBeach={(b)=>{ setSelectedBeach(b); try{track("sg_beach_open",{beach_id:b.id,status:b.status,source:"home_hero_v2"})}catch(_){} }}
               onPremium={(src)=>{try{track("sg_home_hero_cta_click",{source:src})}catch(_){};openPremium(src)}}
               onShowMap={()=>{setHeroDismissed(true);setView("map");try{track("sg_home_hero_map_click",{})}catch(_){}}}
+              isPremium={isPremium}
               track={track}/>
           </Suspense></ErrBound>
         )}
@@ -15415,7 +15487,7 @@ export default function App(){
                   arrivals={mapArrivals}
                   forecastByBeach={mapForecastByBeach}
                   onCaptureEmail={em=>{try{submitLead(em,"map_world")}catch(_){}}}
-                  onShare={shareBeachCard}
+                  onShare={(b,l,fc)=>shareBeachCard(b,l,fc,sargData)}
                   onFind={FIND_CTA_OFF?undefined:()=>{try{track("sg_findcta",{src:"map_primary",island})}catch(_){} setShowRecommend(true)}}
                   seasonOutlook={sargData?.seasonOutlook||null}
                   topInset={(showRecoveryBanner||showPassExpired)?(bannerH||96):0}
@@ -15472,7 +15544,7 @@ export default function App(){
 
         {/* MONDE SVG — la fondation : feed vertical des plages, zéro photo, data en
             scène, cliquable, loopé. Additif (z1005) ; fiche+paywall s'ouvrent au-dessus. */}
-        {showWorld&&<WorldFeed beaches={allBeaches} island={island} lang={lang}
+        {showWorld&&<WorldFeed beaches={allBeaches} island={island} lang={lang} sargData={sargData}
           onPremium={openPremium} onClose={()=>{setShowWorld(false);track("sg_world_close",{})}}/>}
         {/* FAB 🌊 World-feed RETIRÉ (IA unifiée 14/06) : l'Archipel 🧭 le supersède
             (carte + visite scroll). WorldFeed reste accessible en QA via ?world=1. */}

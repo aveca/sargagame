@@ -2385,7 +2385,11 @@ function stripeTrack(env, name, fields) {
     livemode: fields.livemode === true,
     correlation_id: String(fields.correlation_id || "").slice(0, 80),
     price_key: fields.price_key || null,
-    reason: fields.reason || null
+    reason: fields.reason || null,
+    // Hostname attesté serveur (requête réelle) : distingue le pricing_view
+    // /pro/ (ici, island=stripe) du pricing_view modale app (hostname+sid
+    // côté front) et permet d'exclure le staging en lecture (2026-12-19).
+    hostname: fields.hostname || null
   };
   return supa(env, "analytics_events", "POST", { event: name, params, island: "stripe" }).catch(() => {});
 }
@@ -2399,7 +2403,9 @@ async function handleStripeTrack(request, env) {
   if (!STRIPE_CLIENT_EVENTS.has(event)) return new Response(null, { status: 204 });
   const correlation = String(data.correlation_id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
   const priceKey = typeof data.price_key === "string" ? data.price_key.slice(0, 40) : null;
-  await stripeTrack(env, event, { livemode: data.livemode === true, correlation_id: correlation, price_key: priceKey });
+  let hostname = null;
+  try { hostname = new URL(request.url).hostname.toLowerCase(); } catch (_) {}
+  await stripeTrack(env, event, { livemode: data.livemode === true, correlation_id: correlation, price_key: priceKey, hostname });
   return new Response(null, { status: 204 });
 }
 __name(handleStripeTrack, "handleStripeTrack");
@@ -3622,12 +3628,30 @@ __name(handleLegacyCheckout, "handleLegacyCheckout");
 async function handleWebhook(request, env, ctx) {
   const raw2 = await request.text();
   const secret = env.MOLLIE_WEBHOOK_SECRET;
-  if (!secret) return new Response(JSON.stringify({ error: "webhook_unavailable" }), { status: 503 });
   const sig = request.headers.get("X-Mollie-Signature") || request.headers.get("x-mollie-signature") || "";
-  if (!await verifyHmac(raw2, sig, secret)) return new Response(JSON.stringify({ error: "invalid_signature" }), { status: 403 });
+  // ── Signature : vérifiée QUAND elle est présente, jamais exigée ────────────
+  // DÉFAUT MESURÉ (2026-12-19) : exiger l'HMAC refusait en 403 TOUS les
+  // webhooks CLASSIQUES de paiement, que Mollie n'envoie PAS signés
+  // (docs.mollie.com/overview/webhooks : POST form `id=tr_…`, aucun en-tête).
+  // En production, 671 appels authentiques de « Mollie HTTP client/1.0 »
+  // (IP NL/BE) ont été rejetés en une semaine, et Mollie rejouait en boucle.
+  // La sécurité ne vient JAMAIS du corps : l'état du paiement est relu auprès
+  // de l'API Mollie (autorité, mollieReq plus bas) avant tout octroi. Une
+  // signature PRÉSENTE mais invalide reste refusée (mauvaise config / forgery).
+  if (sig) {
+    if (!secret) return new Response(JSON.stringify({ error: "webhook_unavailable" }), { status: 503 });
+    if (!await verifyHmac(raw2, sig, secret)) return new Response(JSON.stringify({ error: "invalid_signature" }), { status: 403 });
+  }
 
   const parsed = parseMollieWebhook(request, raw2);
   if (parsed.malformed) return new Response(JSON.stringify({ error: "invalid_payload" }), { status: 400 });
+  // Identifiant d'entité au format Mollie uniquement (tr_/sub_/re_/chb_) :
+  // un webhook non signé ne doit pas pouvoir diriger la requête authentifiée
+  // vers une autre ressource de l'API (chaîne libre dans l'URL). Tout le reste
+  // est acquitté (Mollie ne rejoue pas) sans requête ni grant.
+  if (!/^(tr|sub|re|chb)_[A-Za-z0-9_-]+$/.test(String(parsed.entityId || ""))) {
+    return new Response(JSON.stringify({ received: true, processed: false, granted: false, reason: "unsupported_entity" }), { status: 200 });
+  }
 
   // Idempotence : namespaces separes pour eviter qu'un paiement deja honore
   // (mollie_<pid>) bloque la revocation d'un remboursement/chargeback sur le

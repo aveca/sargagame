@@ -8,7 +8,8 @@
  *
  * DÉTERMINISME TOTAL (sinon SSR casse) : phase figée (opts.phase||'golden'),
  * seed = hashSeed(beach.id), AUCUNE horloge runtime ni Math.random non-seedé.
- * 2 builds = HTML byte-identique. Le badge LIVE lit data.updatedAt (déjà fourni).
+ * 2 builds = HTML byte-identique. Le badge lit data.updatedAt (déjà fourni) :
+ * l'appelant y passe l'heure d'OBSERVATION, ou null si verdict suspendu.
  *
  * Source portée (lecture seule de Sargasses_PROD.jsx) :
  *   SCENE_TOKENS L129-138, BEACH_PHASE L501-506, moodFromScore/moodFromStatus
@@ -247,8 +248,9 @@ function _actorsMarkup(status, t, island) {
   return ''
 }
 
-// ── badge LIVE — heure courte de data.updatedAt (valeur déjà fournie, on NE
-//    génère PAS l'heure nous-mêmes). FR par défaut, robuste si absent. ─────────
+// ── badge — heure courte de data.updatedAt (valeur déjà fournie, on NE
+//    génère PAS l'heure nous-mêmes ; l'appelant y met l'heure d'observation
+//    ou null). Robuste si absent : aucun badge. ─────────
 function _liveHHMM(updatedAt) {
   try {
     const d = new Date(updatedAt)
@@ -263,7 +265,8 @@ function _liveHHMM(updatedAt) {
  * buildHeroSvg(beach, lv, data, opts) → string complet <svg viewBox="0 0 800 600" …>
  *  - beach : { id, name, commune, island, slug, status, afai, parking, drive, coast? }
  *  - lv    : { status, score, afai }  (override live ; sinon on lit beach.*)
- *  - data  : { updatedAt }            (pour le badge LIVE)
+ *  - data  : { updatedAt }            (heure d'observation pour le badge, ou null)
+ *  - lv.status === null               (verdict suspendu : aucun acteur de statut, aucun badge)
  *  - opts  : { phase, label }         (phase figée, défaut 'golden')
  * Déterministe (seed=beach.id, phase figée). Ne throw JAMAIS, jamais de fond vide.
  */
@@ -276,10 +279,14 @@ function buildHeroSvg(beach, lv, data, opts) {
     const ph = (opts.phase && BEACH_PHASE[opts.phase]) ? opts.phase : 'golden'
     const t = BEACH_PHASE[ph] || BEACH_PHASE.golden
 
-    // statut & afai : live (lv) prioritaire, fallback beach, défaut clean/0.2
-    const status = lv.status || beach.status || 'clean'
-    const afai = typeof lv.afai === 'number' ? lv.afai : (typeof beach.afai === 'number' ? beach.afai : 0.2)
-    const score = typeof lv.score === 'number' ? lv.score : (typeof beach.score === 'number' ? beach.score : undefined)
+    // statut & afai : live (lv) prioritaire, fallback beach, défaut clean/0.2.
+    // lv.status === null EXPLICITE = verdict suspendu (observation non
+    // publiable) : aucun statut peint, aucun score, aucun badge — jamais de
+    // fallback « clean » qui présenterait un verdict inventé.
+    const suspended = lv.status === null
+    const status = suspended ? null : (lv.status || beach.status || 'clean')
+    const afai = suspended ? 0 : (typeof lv.afai === 'number' ? lv.afai : (typeof beach.afai === 'number' ? beach.afai : 0.2))
+    const score = suspended ? undefined : (typeof lv.score === 'number' ? lv.score : (typeof beach.score === 'number' ? beach.score : undefined))
 
     // SAISON CALME : status clean → on force la plus belle scène (sun high,
     // turquoise pleine, archétype EAU-LIBRE), jamais un trou. On clone le token
@@ -339,7 +346,7 @@ function buildHeroSvg(beach, lv, data, opts) {
       + `<g fill="${tt.glit}"><circle cx="372" cy="372" r="1.9" opacity=".5"/><circle cx="392" cy="398" r="1.5" opacity=".5"/><circle cx="356" cy="410" r="1.6" opacity=".5"/><circle cx="412" cy="384" r="1.4" opacity=".5"/></g>`
 
     // ── acteurs de statut ──
-    const actors = _actorsMarkup(status, t, beach.island)
+    const actors = suspended ? '' : _actorsMarkup(status, t, beach.island)
 
     // ── sable + écume + galets + palmiers ──
     const beachland = `<path d="M-40 472 Q200 434 430 448 Q640 460 840 502 L840 620 L-40 620 Z" fill="${sand}"/>`
@@ -350,8 +357,8 @@ function buildHeroSvg(beach, lv, data, opts) {
     // ── Veilleur (mood data-driven) — posé à l'horizon, signature home ──
     const veil = veilleurMarkup(mood, 482, 92, 1.5)
 
-    // ── badge LIVE (heure de data.updatedAt) ──
-    const hhmm = _liveHHMM(data.updatedAt)
+    // ── badge (heure d'observation fournie par l'appelant ; rien si suspendu) ──
+    const hhmm = suspended ? '' : _liveHHMM(data.updatedAt)
     const lab = opts.label || 'LIVE'
     const badge = hhmm
       ? `<g transform="translate(28,30)" font-family="ui-monospace,SFMono-Regular,'JetBrains Mono',monospace"><circle cx="8" cy="-4" r="4" fill="#22C55E"/><text x="20" y="0" font-size="15" font-weight="700" fill="#fff">${_attr(lab)} ${_attr(hhmm)} UTC</text></g>`
