@@ -23,6 +23,15 @@ for (const [name, text] of [['daily-copernicus.yml', daily], ['data-refresh.yml'
   assert.ok(text.includes('continue-on-error: true') && text.includes('gate_status=BLOCKED_STALE_SOURCE'), name + ': gate must remain observable while marker handling runs');
   assert.ok(text.includes('echo "changed=false" >> "$GITHUB_OUTPUT"') && text.includes('echo "changed=true" >> "$GITHUB_OUTPUT"'), name + ': publication step must expose whether a commit was created');
   assert.ok(text.includes('PUBLISH_CHANGED: ${{ steps.publish.outputs.changed }}'), name + ': publication-change output must reach status classifier');
+  assert.ok(text.includes('PUBLISH_MERGE_SHA: ${{ steps.publish_pr.outputs.merge_sha }}'), name + ': merge SHA must reach the status step');
+  // Sans ce passage, le classifieur exige un SHA qu'il ne reçoit jamais :
+  // toute publication RÉUSSIE était rapportée FAILED_PUBLISH (run 50566592471,
+  // PR #1966 mergée). L'assertion borne l'appel du classifieur (jusqu'à son
+  // `});`) et exige l'argument DEDANS (la même chaîne existe plus bas dans
+  // l'objet de rapport).
+  const classifierCall = text.match(/classifyPublicationStatus\(\{[\s\S]*?\n\s*\}\);/);
+  assert.ok(classifierCall, name + ': classifier call not found');
+  assert.ok(classifierCall[0].includes('publishMergeSha: process.env.PUBLISH_MERGE_SHA || null'), name + ': classifier must receive the real merge SHA');
   assert.ok(text.includes('classifyPublicationStatus') && text.includes("publishChanged"), name + ': publication status must use the tested classifier');
 }
 

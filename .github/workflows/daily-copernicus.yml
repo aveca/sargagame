@@ -287,7 +287,12 @@ jobs:
             gateOutcome: process.env.GATE_OUTCOME,
             publishOutcome: process.env.PUBLISH_OUTCOME,
             publishChanged,
-            publishMerged
+            publishMerged,
+            // Le SHA de merge RÉEL est exigé par le classifieur pour conclure
+            // FRESH_AND_PUBLISHED ; sans lui, toute publication réussie était
+            // rapportée FAILED_PUBLISH (run 50566592471 : PR #1966 bien
+            // mergée, SHA 256cf748…, statut pourtant FAILED_PUBLISH).
+            publishMergeSha: process.env.PUBLISH_MERGE_SHA || null
           });
           let changedPayloadFiles = [];
           try {
