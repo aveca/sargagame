@@ -711,7 +711,12 @@ function writeRegionIndex(region, out) {
     function boot(){
       // GA4 gtag.js — injecté ICI (idle) au lieu du <head> eager : 159 Ko sortis du chemin critique.
       var _ga=document.createElement('script');_ga.async=true;_ga.src='https://www.googletagmanager.com/gtag/js?id=G-Q31VV3LLM9';document.head.appendChild(_ga);
+      // Clarity = replay : uniquement après consentement (voir index.html).
+      window.__sgBootClarity=function(){
+        if(window.__sgClarityBooted)return;window.__sgClarityBooted=1;
       (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","w4oect7ph3");
+      };
+      try{if(localStorage.getItem('sg_cookie_consent')==='accepted'||/[?&]clarity=1/.test(location.search))window.__sgBootClarity()}catch(e){}
       if(!window.gtag)return;
       var sent={};
       function send(name,data){var key=name+data.target;if(sent[key])return;sent[key]=1;gtag('event',name,data);}
@@ -739,8 +744,10 @@ function writeRegionIndex(region, out) {
         }
       });
     }
-    if('requestIdleCallback' in window)requestIdleCallback(boot,{timeout:3000});
-    else setTimeout(boot,2000);
+    var _booted=false;function _bootOnce(){if(_booted)return;_booted=true;boot()}
+    ['pointerdown','keydown','touchstart'].forEach(function(ev){window.addEventListener(ev,_bootOnce,{once:true,passive:true})});
+    if('requestIdleCallback' in window)requestIdleCallback(_bootOnce,{timeout:6000});
+    else setTimeout(_bootOnce,4000);
   })();
   </script>
   <script type="module" crossorigin src="${scriptSrc}"></script>${modulePreloads}

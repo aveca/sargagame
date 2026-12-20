@@ -261,8 +261,14 @@
     function boot(){
       // GA4 gtag.js — injecté ICI (idle) au lieu du <head> eager : 159 Ko sortis du chemin critique.
       var _ga=document.createElement('script');_ga.async=true;_ga.src='https://www.googletagmanager.com/gtag/js?id=G-V8JGMDZZ2Y';document.head.appendChild(_ga);
-      // Clarity
+      // Clarity = replay de session : UNIQUEMENT après consentement accepté
+      // (RGPD + perf : ~1,2 s de scripting et cookies tiers retirés du 1er écran).
+      // Rollback : ?clarity=1 force le chargement historique.
+      window.__sgBootClarity=function(){
+        if(window.__sgClarityBooted)return;window.__sgClarityBooted=1;
       (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","w4o6w9aenv");
+      };
+      try{if(localStorage.getItem('sg_cookie_consent')==='accepted'||/[?&]clarity=1/.test(location.search))window.__sgBootClarity()}catch(e){}
       // Clarity → GA4 bridge
       if(!window.gtag)return;
       var sent={};
@@ -300,8 +306,12 @@
         }
       });
     }
-    if('requestIdleCallback' in window)requestIdleCallback(boot,{timeout:3000});
-    else setTimeout(boot,2000);
+    // GA/bridge : 1re interaction OU idle long (6 s) — hors du chemin critique
+    // et du TBT du 1er écran ; le stub gtag queue les events (zéro perte).
+    var _booted=false;function _bootOnce(){if(_booted)return;_booted=true;boot()}
+    ['pointerdown','keydown','touchstart'].forEach(function(ev){window.addEventListener(ev,_bootOnce,{once:true,passive:true})});
+    if('requestIdleCallback' in window)requestIdleCallback(_bootOnce,{timeout:6000});
+    else setTimeout(_bootOnce,4000);
   })();
   </script>
 </head>
