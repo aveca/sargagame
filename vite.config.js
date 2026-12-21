@@ -191,31 +191,14 @@ export default defineConfig({
   },
   plugins: [
     react(),
-    // ── Preload de la carte du first paint (WorldMapView) ──
-    // WorldMapView est la carte rendue au premier paint par défaut (bras A/B map_world="world",
-    // cf. Sargasses_PROD.jsx). Mais c'est un import LAZY → son chunk ne se télécharge qu'APRÈS
-    // que l'entry soit parsée + montée + ait décidé de le rendre (sérialisation = LCP retardé).
-    // On injecte un <link rel="modulepreload"> avec le nom de chunk hashé (résolu au build) pour
-    // qu'il se télécharge EN PARALLÈLE de l'entry → carte prête plus tôt = LCP plus bas.
-    // Resource hint pur : aucun changement de comportement. MQ/GP inchangés (même bundle).
-    {
-      name: 'preload-first-paint-map',
-      enforce: 'post',
-      transformIndexHtml(html, ctx) {
-        if (!ctx || !ctx.bundle) return html
-        let tags = ''
-        const chunk = Object.keys(ctx.bundle).find(f => /assets\/WorldMapView-[^/]*\.js$/.test(f))
-        if (chunk) tags += `  <link rel="modulepreload" crossorigin href="/${chunk}" />\n`
-        // Contour côtier régional : WorldMapView le fetch au montage → il GATE l'affichage
-        // de la côte ET des pins/labels (beachList vide tant qu'outline n'est pas résolu).
-        // Sans preload, ce fetch part APRÈS le parse+montage du bundle = 1 aller-retour de
-        // retard sur la 1re carte peinte (même classe de latence que sargassum/beaches-list,
-        // déjà préchargés). Région-aware via REGION.id (défaut mq). Resource hint pur.
-        const rid = (REGION && REGION.id) || 'mq'
-        tags += `  <link rel="preload" href="/data/region-outlines/${rid}.json" as="fetch" crossorigin />\n`
-        return html.replace('</head>', tags + '</head>')
-      },
-    },
+    // ── AHA-PERF (2026-12-20) : modulepreload carte RETIRÉ du first paint ──
+    // Baseline Lighthouse mobile MQ : Perf 67, TBT ~4,7 s. Le chunk WorldMapView
+    // préchargé en parallèle concurrençait l'entry + le hero verdict (bandeau
+    // HomeHeroV2) pour la bande passante et le thread principal, alors que le
+    // verdict/CTA est l'aha des 3 premières secondes. La carte monte désormais
+    // après le premier paint (idle/interaction, cf. Sargasses_PROD.jsx,
+    // rollback ?maplazy=0) : son chunk + le contour côtier ne se téléchargent
+    // qu'à ce moment-là. Aucun preload carte/contour injecté ici.
     {
       name: 'first-paint-offer',
       transformIndexHtml(html) {
