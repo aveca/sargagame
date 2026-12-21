@@ -456,6 +456,20 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       {/* Ancienne position (rollback ?pwstaleorder=0) : la réponse avant les
           prix. Par défaut l'offre passe d'abord
           (SARG-ACQUISITION-CONVERSION-20261213-01). */}
+      {/* Cycle fuite stale (2026-12-21, baseline modal→CTA map_stale_offer
+          0,45 %) : ce que le pass débloque CONCRÈTEMENT, au point de décision
+          et avant les prix — uniquement les 2 lignes auditées CompareTable
+          (prévision 7 jours, alerte bascule) + accès immédiat déjà promis par
+          trustRow. Aucune promesse nouvelle, aucune urgence. Rollback
+          ?pwstale=0 (staleCtx faux = sous-titre, liste et libellé CTA
+          historiques). */}
+      {staleCtx && (
+        <ul data-testid="pass-stale-unlocks" style={{ margin: "0 0 11px", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 4, fontSize: 14, fontWeight: 700, lineHeight: 1.4, color: "rgba(234,247,244,.82)" }}>
+          <li>{"✓ "}{_t(lang, "Prévision 7 jours de toutes les plages, dès la prochaine mesure publiée", "7-day forecast for all beaches, from the next published reading", "Pronóstico de 7 días de todas las playas, desde la próxima medición publicada")}</li>
+          <li>{"✓ "}{_t(lang, "Alerte si ta plage bascule pendant la durée du pass", "Alert if your beach flips while your pass is valid", "Alerta si tu playa cambia mientras dure tu pase")}</li>
+          <li>{"✓ "}{_t(lang, "Accès immédiat après paiement, rien qui se renouvelle", "Instant access after payment, nothing renews", "Acceso inmediato tras el pago, nada se renueva")}</li>
+        </ul>
+      )}
       {staleAnswerAbove && staleAnswer}
       <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
         {PASS_KEYS.map((key) => {
@@ -480,7 +494,9 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               boxShadow: (highlighted || featured) ? "0 3px 0 0 rgba(0,0,0,.30),0 8px 20px rgba(232,168,0,.22)" : "1px 1px 0 rgba(255,255,255,.09)",
               border: (highlighted || featured) ? "none" : "1px solid rgba(255,255,255,.14)"
             }}>
-              {_t(lang, `Débloquer ${days} jours — ${price} →`, `Unlock ${days} days — ${price} →`, `Desbloquear ${days} días — ${price} →`)}
+              {staleCtx && featured
+                ? _t(lang, `Débloquer ${days} jours + alerte — ${price} →`, `Unlock ${days} days + alert — ${price} →`, `Desbloquear ${days} días + alerta — ${price} →`)
+                : _t(lang, `Débloquer ${days} jours — ${price} →`, `Unlock ${days} days — ${price} →`, `Desbloquear ${days} días — ${price} →`)}
             </button>
           )
           if (featured) return (
