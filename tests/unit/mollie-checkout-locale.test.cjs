@@ -140,7 +140,7 @@ async function main() {
     const out = await createPayment(worker, 'sargassummiami.com')
     const p = out.created[0]
     eq(p.amount, { value: '14.99', currency: 'EUR' }, 'montant et devise inchanges')
-    eq(p.description, 'Sargasses p30', 'description inchangee')
+    eq(p.description, 'Sargassum — 30-day pass', 'description humaine localisee (jamais la cle interne p30)')
     eq(p.metadata, { email: 'voyageur@example.com', pass: 'p30', days: 30 }, 'metadata inchangee')
     check(/^https:\/\/sargassummiami\.com\/api\/mollie-return\?ref=/.test(p.redirectUrl), 'redirectUrl inchangee (host + ref serveur)')
     eq(p.webhookUrl, 'https://sargassummiami.com/api/mollie-webhook', 'webhookUrl inchangee')

@@ -54,12 +54,12 @@ async function main() {
   // regions/*.json : mq/gp primaryLang "fr", florida/puntacana "en",
   // rivieramaya/tulum "es".
   const CASES = [
-    ['sargasses-martinique.com', 'fr', 'Paiement sécurisé via Mollie', 'Payer maintenant →', 'vous@etablissement.com'],
-    ['sargasses-guadeloupe.com', 'fr', 'Paiement sécurisé via Mollie', 'Payer maintenant →', 'vous@etablissement.com'],
-    ['sargassumpuntacana.com', 'en', 'Secure payment via Mollie', 'Pay now →', 'you@yourbusiness.com'],
-    ['sargassummiami.com', 'en', 'Secure payment via Mollie', 'Pay now →', 'you@yourbusiness.com'],
-    ['sargassumcancun.com', 'es', 'Pago seguro vía Mollie', 'Pagar ahora →', 'tu@tuempresa.com'],
-    ['sargazotulum.com', 'es', 'Pago seguro vía Mollie', 'Pagar ahora →', 'tu@tuempresa.com']
+    ['sargasses-martinique.com', 'fr', 'après le paiement pour recevoir votre accès', 'Payer maintenant →', 'ton@email.com'],
+    ['sargasses-guadeloupe.com', 'fr', 'après le paiement pour recevoir votre accès', 'Payer maintenant →', 'ton@email.com'],
+    ['sargassumpuntacana.com', 'en', 'asked after payment to receive your access', 'Pay now →', 'you@email.com'],
+    ['sargassummiami.com', 'en', 'asked after payment to receive your access', 'Pay now →', 'you@email.com'],
+    ['sargassumcancun.com', 'es', 'después del pago para recibir tu acceso', 'Pagar ahora →', 'tu@email.com'],
+    ['sargazotulum.com', 'es', 'después del pago para recibir tu acceso', 'Pagar ahora →', 'tu@email.com']
   ]
 
   for (const [host, lang, lead, cta, placeholder] of CASES) {
@@ -71,8 +71,11 @@ async function main() {
     check(out.html.includes(`placeholder="${placeholder}"`), `${host} : placeholder "${placeholder}"`)
     // La logique existante reste presente : envoi au MEME endpoint, au MEME corps.
     check(out.html.includes('fetch("/api/mollie.php"'), `${host} : envoi a /api/mollie.php inchange`)
-    check(out.html.includes('{"action":"create_payment","pass":"p30","cur":"EUR"}'),
-      `${host} : corps create_payment inchange (pass p30, EUR, aucun montant client)`)
+    check(out.html.includes('{"action":"create_payment","pass":"p30","cur":"EUR","source":"mollie_pay","consent":{"accepted":true,"v":"2026-06-29","lang":"' + lang + '"}}'),
+      `${host} : corps create_payment (pass p30, EUR, source+consent, aucun montant client)`)
+    check(out.html.includes('lang:' + JSON.stringify(lang)), `${host} : lang du corps = langue du host`)
+    check(!out.html.includes('required placeholder'), `${host} : email pass NON requis avant paiement`)
+    check(!/Sargasses p30/.test(out.html), `${host} : titre sans cle interne p30`)
     // Les messages d'erreur de la page sont localises.
     const MSG = {
       fr: ['Email requis.', 'Ouverture du paiement…', 'Paiement indisponible.', 'Réseau indisponible.'],
@@ -97,7 +100,7 @@ async function main() {
   {
     const out = await renderPay(worker, 'evil.example.com')
     check(out.html.includes('<html lang="fr">'), 'host inconnu : html lang="fr" (defaut)')
-    check(out.html.includes('Paiement sécurisé via Mollie'), 'host inconnu : consigne francaise par defaut')
+    check(out.html.includes('après le paiement pour recevoir votre accès'), 'host inconnu : consigne francaise par defaut')
   }
 
   // Garde 410 sos : inchangee, aucun HTML de paiement.
@@ -112,11 +115,11 @@ async function main() {
     const src = require('node:fs').readFileSync(WORKER_PATH, 'utf8')
     const start = src.indexOf('async function handleMolliePayPage')
     const fn = src.slice(start, src.indexOf('__name(handleMolliePayPage', start))
-    check(/const lang = checkoutLocaleForHost\(host\)\.slice\(0, 2\)/.test(fn),
+    check(/const lang0 = checkoutLocaleForHost\(host0\)\.slice\(0, 2\)/.test(fn) && fn.includes('const lang = lang0'),
       'SRC : la langue de la page de paiement derive de checkoutLocaleForHost')
     check(fn.includes('<html lang="${lang}">'), 'SRC : la page de paiement porte la langue derivee du host')
     check(!/<html lang="fr">/.test(fn), 'SRC : plus de lang="fr" en dur dans la page de paiement')
-    check(fn.includes('lang:"fr"'), 'SRC : le corps envoye a l\'API de paiement est inchange (lang:"fr")')
+    check(!fn.includes('lang:"fr"'), 'SRC : plus de lang:"fr" en dur dans le corps envoye a l\'API')
     check(fn.includes('${JSON.stringify(checkoutBody)}'), 'SRC : aucun montant client ajoute au corps')
   }
 

@@ -1838,12 +1838,22 @@ async function handleMollie(request, env) {
       // La reference est generee et associee au paiement cote SERVEUR (jamais au
       // seul parametre d'URL) ; l'entree expire avec la duree de vie du paiement.
       const returnRef = crypto.randomUUID();
+      // Description lisible sur la caisse Mollie et le releve bancaire
+      // (jamais la cle interne « p30 »), dans la langue du host servi.
+      const _payLang = checkoutLocaleForHost(host).slice(0, 2);
+      const _payDesc = _payLang === "en" ? `Sargassum — ${offer.days}-day pass`
+        : _payLang === "es" ? `Sargazo — Pase ${offer.days} días`
+        : `Sargasses — Pass ${offer.days} jours`;
+      // Attribution + consentement portes en metadata (assainis/bornes) :
+      // le front les envoyait deja, le serveur les jetait.
+      const _paySource = String(body.source || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40);
+      const _consentV = body.consent && body.consent.accepted ? String(body.consent.v || "").replace(/[^0-9-]/g, "").slice(0, 10) : "";
       const molliePayload = {
         amount: { value: Number(offer.amount).toFixed(2), currency: String(offer.currency || "EUR").toUpperCase() },
-        description: `Sargasses ${pass}`,
+        description: _payDesc,
         redirectUrl: `https://${host}/api/mollie-return?ref=${returnRef}`,
         webhookUrl: `https://${host}/api/mollie-webhook`,
-        metadata: { ...(normalizedEmail ? { email: normalizedEmail } : {}), pass, days: offer.days },
+        metadata: { ...(normalizedEmail ? { email: normalizedEmail } : {}), pass, days: offer.days, ...(_paySource ? { source: _paySource } : {}), ...(_consentV ? { consent_v: _consentV } : {}) },
         locale: checkoutLocaleForHost(host)
       };
       const payment = await mollieReq("POST", "v2/payments", apiKey, molliePayload);
@@ -3541,7 +3551,11 @@ var PAY_TEXT = {
   fr: {
     title: "Paiement",
     lead: "Paiement sécurisé via Mollie. Entrez votre email pour recevoir l'accès.",
+    leadPass: "Paiement sécurisé via Mollie. Votre email vous sera demandé après le paiement pour recevoir votre accès — vous pouvez aussi l'indiquer maintenant (optionnel).",
+    emailLabel: "Email",
+    emailLabelOptional: "Email (optionnel)",
     emailPlaceholder: "vous@etablissement.com",
+    emailPlaceholderPass: "ton@email.com",
     payCta: "Payer maintenant →",
     emailRequired: "Email requis.",
     opening: "Ouverture du paiement…",
@@ -3551,7 +3565,11 @@ var PAY_TEXT = {
   en: {
     title: "Payment",
     lead: "Secure payment via Mollie. Enter your email to receive access.",
+    leadPass: "Secure payment via Mollie. Your email will be asked after payment to receive your access — you can also enter it now (optional).",
+    emailLabel: "Email",
+    emailLabelOptional: "Email (optional)",
     emailPlaceholder: "you@yourbusiness.com",
+    emailPlaceholderPass: "you@email.com",
     payCta: "Pay now →",
     emailRequired: "Email required.",
     opening: "Opening payment…",
@@ -3561,7 +3579,11 @@ var PAY_TEXT = {
   es: {
     title: "Pago",
     lead: "Pago seguro vía Mollie. Introduce tu correo para recibir el acceso.",
+    leadPass: "Pago seguro vía Mollie. Tu correo se pedirá después del pago para recibir tu acceso — también puedes indicarlo ahora (opcional).",
+    emailLabel: "Email",
+    emailLabelOptional: "Email (opcional)",
     emailPlaceholder: "tu@tuempresa.com",
+    emailPlaceholderPass: "tu@email.com",
     payCta: "Pagar ahora →",
     emailRequired: "Email obligatorio.",
     opening: "Abriendo el pago…",
@@ -3579,27 +3601,50 @@ async function handleMolliePayPage(request, env) {
   // la devise (EUR/USD) mais JAMAIS le montant : resolvePassOffer lit PASS_PRICES.
   const requestedCur = String(url.searchParams.get("cur") || "EUR").toUpperCase();
   const passOffer = Object.prototype.hasOwnProperty.call(PASS_PRICES, planKey) ? resolvePassOffer(planKey, requestedCur) : null;
-  const plan = passOffer ? { description: `Sargasses ${planKey} - ${passOffer.days} jours (${passOffer.amount.toFixed(2)} ${passOffer.currency})` } : (B2B_PLANS[planKey] || B2C_SUB_PLANS[planKey]);
+  const host0 = requestHost(request);
+  const lang0 = checkoutLocaleForHost(host0).slice(0, 2);
+  // Titre humain localise (jamais la cle interne « p30 » ni « jours » en dur
+  // sur les domaines EN/ES) : duree + prix du catalogue serveur, formates
+  // dans la langue du host. Aucun montant client.
+  const passTitle = passOffer ? (() => {
+    const amt = passOffer.currency === "USD" ? "$" + passOffer.amount.toFixed(2)
+      : lang0 === "en" ? "€" + passOffer.amount.toFixed(2)
+      : passOffer.amount.toFixed(2).replace(".", ",") + " €";
+    return lang0 === "en" ? `${passOffer.days}-day pass — ${amt}`
+      : lang0 === "es" ? `Pase ${passOffer.days} días — ${amt}`
+      : `Pass ${passOffer.days} jours — ${amt}`;
+  })() : null;
+  const plan = passOffer ? { description: passTitle } : (B2B_PLANS[planKey] || B2C_SUB_PLANS[planKey]);
   if (!plan) return new Response("Plan inconnu", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   // Corps posté par le formulaire : un pass est un PAIEMENT UNIQUE
   // (create_payment, prix et devise résolus par le catalogue serveur via
   // resolvePassOffer) ; un plan Pro reste un abonnement (create_subscription).
   // Poster un pass en create_subscription => 400 « Plan inconnu » : c'est le
   // défaut corrigé ici. Le montant n'est jamais transmis par le client.
+  // Attribution : source nommee par le lien d'origine (?source=offres…),
+  // assainie et bornee ; defaut explicite, jamais vide.
+  const paySource = String(url.searchParams.get("source") || "mollie_pay").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40) || "mollie_pay";
   const checkoutBody = passOffer
-    ? { action: "create_payment", pass: planKey, cur: passOffer.currency }
+    ? { action: "create_payment", pass: planKey, cur: passOffer.currency, source: paySource, consent: { accepted: true, v: "2026-06-29", lang: lang0 } }
     : { action: "create_subscription", plan: planKey, hosted: true, source: "b2b_espace_annual" };
-  const host = requestHost(request);
+  const host = host0;
   // Textes de la page : MEME langue que la caisse (host -> fr/en/es).
-  const lang = checkoutLocaleForHost(host).slice(0, 2);
+  const lang = lang0;
+  // Pass B2C : email OPTIONNEL avant paiement (decision fondateur
+  // 2026-12-15, deja appliquee au paywall et au serveur create_payment).
+  // Cette page l'exigeait encore : ecran + saisie supplementaires apres le
+  // clic CTA /offres/, avant Mollie. Il est demande APRES paiement sur la
+  // page de retour. Les plans Pro/abonnement le gardent requis (le serveur
+  // create_subscription l'exige pour le mandat).
+  const emailOptional = !!passOffer;
   const t = PAY_TEXT[lang] || PAY_TEXT.fr;
   const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(t.title)} — ${escapeHtml(plan.description)}</title>
 <style>body{font-family:system-ui,sans-serif;background:#FDFCF7;color:#0D0D0D;margin:0;padding:40px 20px}.card{max-width:480px;margin:0 auto;background:#fff;border:1px solid rgba(13,13,13,.12);border-radius:20px;padding:28px 22px}h1{font-size:24px;margin:0 0 8px}p{color:#5A5A5A;line-height:1.45}label{display:block;font-weight:700;margin:16px 0 8px}input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(13,13,13,.2);font:inherit}button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:14px;background:linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317);color:#0D0D0D;font-weight:800;font:inherit;cursor:pointer}.err{color:#E8522A;font-weight:700;margin-top:12px}</style></head>
-<body><div class="card"><h1>${escapeHtml(plan.description)}</h1><p>${escapeHtml(t.lead)}</p>
-<label for="em">Email</label><input id="em" type="email" autocomplete="email" required placeholder="${escapeHtml(t.emailPlaceholder)}">
+<body><div class="card"><h1>${escapeHtml(plan.description)}</h1><p>${escapeHtml(emailOptional ? t.leadPass : t.lead)}</p>
+<label for="em">${escapeHtml(emailOptional ? t.emailLabelOptional : t.emailLabel)}</label><input id="em" type="email" autocomplete="email"${emailOptional ? "" : " required"} placeholder="${escapeHtml(emailOptional ? t.emailPlaceholderPass : t.emailPlaceholder)}">
 <button id="go" type="button">${escapeHtml(t.payCta)}</button><div class="err" id="err" hidden></div></div>
-<script>document.getElementById("go").onclick=async function(){var em=document.getElementById("em").value.trim();var err=document.getElementById("err");err.hidden=true;if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(em)){err.hidden=false;err.textContent=${JSON.stringify(t.emailRequired)};return;}this.disabled=true;this.textContent=${JSON.stringify(t.opening)};
-try{var r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign(${JSON.stringify(checkoutBody)},{email:em,lang:"fr"}))});
+<script>document.getElementById("go").onclick=async function(){var em=document.getElementById("em").value.trim();var err=document.getElementById("err");err.hidden=true;if(em&&!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(em)||(!em&&!${emailOptional ? "true" : "false"})){err.hidden=false;err.textContent=${JSON.stringify(t.emailRequired)};return;}this.disabled=true;this.textContent=${JSON.stringify(t.opening)};
+try{var r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign(${JSON.stringify(checkoutBody)},{email:em,lang:${JSON.stringify(lang)}}))});
 var d=await r.json();if(d&&d.checkoutUrl){location.href=d.checkoutUrl;return;}err.hidden=false;err.textContent=d&&d.error?d.error:${JSON.stringify(t.unavailable)};this.disabled=false;this.textContent=${JSON.stringify(t.payCta)};}
 catch(e){err.hidden=false;err.textContent=${JSON.stringify(t.network)};this.disabled=false;this.textContent=${JSON.stringify(t.payCta)};}};
 </script></body></html>`;
