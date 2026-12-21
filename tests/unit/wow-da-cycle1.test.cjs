@@ -24,4 +24,6 @@ check(prod.includes('staleOfferSuppressed={_homeMsgs.hero||showHero||'), 'anti-d
 check(prod.includes('window.__sgBootClarity)window.__sgBootClarity()'), 'accept cookies démarre Clarity')
 const hero = read('src/HomeHeroV2.jsx')
 check(hero.includes('.hh-now-name{flex:1 1 100%;order:-1}'), 'nom de plage pleine ligne mobile')
+const wmv = read('src/WorldMapView.jsx')
+check(wmv.includes('if(tms-lastPaint<50) return'), 'dérive carte throttlée 20 fps')
 process.exit(fail ? 1 : 0)
