@@ -76,5 +76,13 @@ const offresLinks = (vite.match(/href="\/offres\/"/g) || []).length
 const premiumLinks = (vite.match(/href="\/premium\/"/g) || []).length
 assert.ok(offresLinks >= 2, `fiche FR : lien /offres/ dans les 2 branches noscript (trouvé ${offresLinks})`)
 assert.ok(premiumLinks >= 2, `fiche FR : lien /premium/ dans les 2 branches noscript (trouvé ${premiumLinks})`)
+// Les 136 fiches MQ/GP ont un enrichissement : la branche standard (seule à
+// lister les voisines avant S8b) n'est empruntée par aucune fiche live
+// échantillonnée 2026-12-21. La section voisines doit donc aussi être
+// appendue en branche enrichie, sinon le 4→8 reste sans effet live.
+assert.match(
+  vite, /enrichedWithImg\.replace\('<\/article>', `\$\{extraSections\}\$\{nearbySection\}/,
+  'fiche FR enrichie : section « Plages à proximité » (8 voisines) appendue',
+)
 
 console.log('OK — S8 hreflang /offres/ réciproque 6 domaines + titles bornés + maillage FR fiches')
