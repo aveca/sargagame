@@ -12744,6 +12744,7 @@ export default function App(){
   // cache PWA). navWorld reste une constante=true (encore référencée par rootMode + l'auto-open map).
   const navWorld=true
   const archAutoRef=useRef(false)
+  const archSchedRef=useRef(false) // AHA-PERF : auto-open carte différé déjà planifié
   // Intro carte (MapIntroStory) — DÉSACTIVÉE par défaut 2026-06-19 (audit live : le
   // prélude « LE VEILLEUR SCANNE » enterrait la carte [3-4 taps] et son overlay #mi3sky
   // interceptait les clics → dock bloqué). La CARTE = le cœur produit (« carte sargasses »)
@@ -12893,7 +12894,28 @@ export default function App(){
     // mesuré : 53 pins après dismiss). Carte-first = la carte EST le premier écran.
     if(showHero||showMapIntro||showPrevLanding||showCleanList||showAlertHub||selectedBeach||showPremium||showSolutions||showWorld||showArchipel||showStation)return
     if(view!=="map"||!(allBeaches&&allBeaches.length>=3))return
-    archAutoRef.current=true;setShowArchipel(true);try{track("sg_archipel_open",{from:"nav_world_default"})}catch(_){}
+    const openMap=()=>{if(archAutoRef.current)return;archAutoRef.current=true;setShowArchipel(true);try{track("sg_archipel_open",{from:"nav_world_default"})}catch(_){}}
+    // AHA-PERF (2026-12-20) : verdict/CTA d'abord, carte ensuite. Baseline
+    // Lighthouse mobile MQ Perf 67 / TBT ~4,7 s : monter WorldMapView avant le
+    // premier paint bloquait le thread principal pendant que le bandeau hero
+    // (verdict daté + CTA) est l'aha des 3 premières secondes. On diffère
+    // l'auto-open jusqu'à la première interaction OU l'idle (cap 1400 ms) :
+    // le chunk carte + contour ne se téléchargent qu'alors (modulepreload
+    // retiré dans vite.config.js). Le cache anti-premap + le bandeau hero
+    // restent affichés entre-temps, honnêteté datée intacte. Rollback
+    // ?maplazy=0 = ouverture immédiate historique.
+    let mapLazy=true;try{mapLazy=new URLSearchParams(window.location.search).get("maplazy")!=="0"}catch(_){}
+    if(!mapLazy){openMap();return}
+    if(archSchedRef.current)return
+    archSchedRef.current=true
+    const evts=["pointerdown","keydown","touchstart","wheel"]
+    const cleanup=()=>{evts.forEach(e=>window.removeEventListener(e,onFirst,{passive:true}));if(idleId&&window.cancelIdleCallback)window.cancelIdleCallback(idleId);clearTimeout(capId);if(!archAutoRef.current)archSchedRef.current=false}
+    const fire=()=>{cleanup();openMap()}
+    const onFirst=()=>fire()
+    evts.forEach(e=>window.addEventListener(e,onFirst,{passive:true}))
+    let idleId=0;const capId=setTimeout(fire,1400)
+    if(window.requestIdleCallback)idleId=window.requestIdleCallback(fire,{timeout:1400})
+    return cleanup
   // heroDismissed/homeHeroV2 volontairement SORTIS des deps : le corps de cet
     // effet ne les lit plus (bandeau « voie 2 »), les garder laisserait croire à
     // une garde fantôme (BUG-2026-021).
