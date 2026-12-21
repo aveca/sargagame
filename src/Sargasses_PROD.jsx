@@ -9477,6 +9477,9 @@ function MapIntroVideo(){
   const [on,setOn]=useState(false)
   const portrait=typeof window!=="undefined"&&window.matchMedia&&window.matchMedia("(orientation:portrait)").matches
   const poster=portrait?"/videos/veilleur-map-poster-v.jpg":"/videos/veilleur-map-poster.jpg"
+  // AHA-PERF cycle 2 : poster WebP (62→21 Ko paysage, 100→41 Ko portrait,
+  // sharp q72) servi via <picture>, JPG en repli universel.
+  const posterWebp=portrait?"/videos/veilleur-map-poster-v.webp":"/videos/veilleur-map-poster.webp"
   useEffect(()=>{
     let allow=true
     try{
@@ -9490,7 +9493,7 @@ function MapIntroVideo(){
   },[portrait])
   return(
     <div aria-hidden="true" style={{position:"fixed",inset:0,zIndex:1019,background:"#0d1117",pointerEvents:"none",overflow:"hidden"}}>
-      <img src={poster} alt="" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover"}}/>
+      <picture><source srcSet={posterWebp} type="image/webp"/><img src={poster} alt="" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover"}}/></picture>
       {src&&<video ref={vRef} src={src} autoPlay muted loop playsInline preload="auto" aria-hidden
         onPlaying={()=>setOn(true)}
         style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",opacity:on?1:0,transition:"opacity .6s ease"}}/>}
