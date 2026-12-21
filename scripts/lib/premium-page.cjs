@@ -363,7 +363,12 @@ button.buy{width:100%;min-height:var(--oi-ctl-h);margin-top:auto;padding:var(--o
 button.buy:hover{background:var(--oi-action-2)}
 button.buy.active{outline:3px solid #FFC72C;outline-offset:2px;background:var(--oi-accent);color:var(--oi-ink-invert)}
 button.buy:disabled{opacity:.6;cursor:not-allowed}
-.msg{margin-top:var(--oi-s-4);padding:var(--oi-s-3);border-radius:var(--oi-r-ctl);display:none;font-size:14px}
+/* #msg vit DANS #payForm (sticky mobile) : mesure 2026-12-21, 390x844,
+   /premium/ live — hors formulaire, l'erreur « email valide » s'affichait
+   a y=1373 (viewport 844, scroll inchange) puis disparaissait apres 5 s :
+   tap Payer = aucun retour visible, bouton mort apparent. Dans le sticky,
+   elle apparait la ou l'utilisateur vient de taper. */
+.msg{padding:var(--oi-s-3);border-radius:var(--oi-r-ctl);display:none;font-size:14px}
 .msg.ok{background:var(--oi-ok-bg);color:var(--oi-ok);border:1px solid var(--oi-ok-line)}
 .msg.err{background:var(--oi-bad-bg);color:var(--oi-bad);border:1px solid var(--oi-bad-line)}
 #payForm{margin-top:var(--oi-s-5);display:grid;gap:var(--oi-s-2);max-width:560px}
@@ -405,8 +410,8 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
   </section>
   ${proofHtml(region, lang, trackRecord)}
   <div class="offers" id="offers">${offersHtml(region, Tl, lang)}</div>
-  <div id="msg" class="msg" role="status" aria-live="polite"></div>
   <form id="payForm">
+    <div id="msg" class="msg" role="status" aria-live="polite"></div>
     <label for="email" class="oi-field__label">${escapeHtml(Tl.email)}</label>
     <input type="email" id="email" required autocomplete="email" placeholder="email@exemple.com" class="oi-input" style="box-sizing:border-box;width:100%">
     <button type="button" id="payBtn" class="oi-btn oi-btn--primary oi-btn--block">${escapeHtml(Tl.pay(money((region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).cents, region.currency === 'USD' ? 'USD' : 'EUR', lang), (region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).days))}</button>
