@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-08T00:42:32.148Z",
+  "generatedAt": "2026-12-21T20:28:53.893Z",
   "sites": {
     "mq": {
-      "sitemapSize": 162,
-      "ownDomainCount": 162,
+      "sitemapSize": 161,
+      "ownDomainCount": 161,
       "crossDomainCount": 0,
-      "diskCount": 346,
+      "diskCount": 344,
       "sitemapUrls404Count": 3,
-      "diskMissingCount": 187,
+      "diskMissingCount": 186,
       "sitemapUrls404": [
         "/mentions-legales",
         "/cgv",
@@ -26,7 +26,6 @@
         "/googlead132357ff9b38c4.html",
         "/jeu/",
         "/mentions-legales.html",
-        "/pass/",
         "/premium/",
         "/pro/pricing/",
         "/remboursement.html",
@@ -43,17 +42,18 @@
         "/veilleur-mvp/miami-beach/",
         "/veilleur-mvp/pointe-faula/",
         "/veilleur-mvp/punta-cana/",
-        "/veilleur-mvp/sainte-anne-gp/"
+        "/veilleur-mvp/sainte-anne-gp/",
+        "/veilleur-mvp/tulum/"
       ],
       "crossDomainSample": []
     },
     "gp": {
-      "sitemapSize": 201,
-      "ownDomainCount": 201,
+      "sitemapSize": 190,
+      "ownDomainCount": 190,
       "crossDomainCount": 0,
-      "diskCount": 376,
+      "diskCount": 374,
       "sitemapUrls404Count": 3,
-      "diskMissingCount": 188,
+      "diskMissingCount": 187,
       "sitemapUrls404": [
         "/mentions-legales",
         "/cgv",
@@ -73,7 +73,6 @@
         "/googlead132357ff9b38c4.html",
         "/jeu/",
         "/mentions-legales.html",
-        "/pass/",
         "/premium/",
         "/pro/pricing/",
         "/remboursement.html",
@@ -89,7 +88,8 @@
         "/veilleur-mvp/les-salines/",
         "/veilleur-mvp/miami-beach/",
         "/veilleur-mvp/pointe-faula/",
-        "/veilleur-mvp/punta-cana/"
+        "/veilleur-mvp/punta-cana/",
+        "/veilleur-mvp/sainte-anne-gp/"
       ],
       "crossDomainSample": []
     }

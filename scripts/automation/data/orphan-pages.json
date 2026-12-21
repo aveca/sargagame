@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T00:42:22.904Z",
+  "generatedAt": "2026-12-21T20:28:46.592Z",
   "sites": {
     "mq": {
       "sitemapSize": 15,
@@ -12,8 +12,13 @@
       "linkDonors": [
         {
           "url": "https://sargasses-martinique.com/",
-          "impressions": 2980,
-          "clicks": 286
+          "impressions": 3596,
+          "clicks": 296
+        },
+        {
+          "url": "https://sargasses-martinique.com/carte-sargasses/",
+          "impressions": 1017,
+          "clicks": 93
         }
       ],
       "orphans": [
@@ -23,7 +28,8 @@
           "clicks": 0,
           "kind": "editorial",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/"
+            "https://sargasses-martinique.com/",
+            "https://sargasses-martinique.com/carte-sargasses/"
           ]
         },
         {
@@ -32,7 +38,8 @@
           "clicks": 0,
           "kind": "editorial",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/"
+            "https://sargasses-martinique.com/",
+            "https://sargasses-martinique.com/carte-sargasses/"
           ]
         },
         {
@@ -41,7 +48,8 @@
           "clicks": 0,
           "kind": "editorial",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/"
+            "https://sargasses-martinique.com/",
+            "https://sargasses-martinique.com/carte-sargasses/"
           ]
         },
         {
@@ -50,16 +58,18 @@
           "clicks": 0,
           "kind": "other",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/"
+            "https://sargasses-martinique.com/",
+            "https://sargasses-martinique.com/carte-sargasses/"
           ]
         },
         {
           "url": "https://sargasses-martinique.com/en/best-beaches-no-sargassum/",
-          "impressions": 1,
+          "impressions": 4,
           "clicks": 0,
           "kind": "other",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/"
+            "https://sargasses-martinique.com/",
+            "https://sargasses-martinique.com/carte-sargasses/"
           ]
         },
         {
@@ -68,7 +78,8 @@
           "clicks": 0,
           "kind": "other",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/"
+            "https://sargasses-martinique.com/",
+            "https://sargasses-martinique.com/carte-sargasses/"
           ]
         },
         {
@@ -77,7 +88,8 @@
           "clicks": 0,
           "kind": "other",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/"
+            "https://sargasses-martinique.com/",
+            "https://sargasses-martinique.com/carte-sargasses/"
           ]
         }
       ]
@@ -93,20 +105,20 @@
       "linkDonors": [
         {
           "url": "https://sargasses-guadeloupe.com/",
-          "impressions": 3464,
-          "clicks": 183
+          "impressions": 2932,
+          "clicks": 124
         },
         {
           "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-          "impressions": 3288,
-          "clicks": 292
+          "impressions": 2660,
+          "clicks": 202
         }
       ],
       "orphans": [
         {
           "url": "https://sargasses-guadeloupe.com/alertes/",
-          "impressions": 0,
-          "clicks": 0,
+          "impressions": 4,
+          "clicks": 1,
           "kind": "editorial",
           "recommendedLinkSources": [
             "https://sargasses-guadeloupe.com/",
@@ -125,8 +137,8 @@
         },
         {
           "url": "https://sargasses-guadeloupe.com/plages-sans-sargasses/",
-          "impressions": 5,
-          "clicks": 1,
+          "impressions": 1,
+          "clicks": 0,
           "kind": "editorial",
           "recommendedLinkSources": [
             "https://sargasses-guadeloupe.com/",
@@ -135,7 +147,7 @@
         },
         {
           "url": "https://sargasses-guadeloupe.com/previsions/",
-          "impressions": 5,
+          "impressions": 3,
           "clicks": 0,
           "kind": "editorial",
           "recommendedLinkSources": [
@@ -165,7 +177,7 @@
         },
         {
           "url": "https://sargasses-guadeloupe.com/en/best-beaches-no-sargassum/",
-          "impressions": 1,
+          "impressions": 0,
           "clicks": 0,
           "kind": "other",
           "recommendedLinkSources": [

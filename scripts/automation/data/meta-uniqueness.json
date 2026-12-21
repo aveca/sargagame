@@ -1,24 +1,15 @@
 {
-  "generatedAt": "2026-12-08T00:42:31.351Z",
+  "generatedAt": "2026-12-21T20:28:53.325Z",
   "sites": {
     "mq": {
-      "pageCount": 369,
-      "uniqueTitles": 210,
-      "uniqueDescs": 187,
-      "duplicateTitleGroups": 2,
-      "duplicateDescGroups": 2,
-      "duplicateTitlePages": 5,
-      "duplicateDescPages": 9,
+      "pageCount": 368,
+      "uniqueTitles": 211,
+      "uniqueDescs": 188,
+      "duplicateTitleGroups": 1,
+      "duplicateDescGroups": 1,
+      "duplicateTitlePages": 2,
+      "duplicateDescPages": 6,
       "duplicateTitles": [
-        {
-          "title": "Widget sargasses gratuit — observations satellite des plages",
-          "count": 3,
-          "sample": [
-            "en/widget/index.html",
-            "es/widget/index.html",
-            "widget/index.html"
-          ]
-        },
         {
           "title": "Paiement — Sargasses",
           "count": 2,
@@ -37,18 +28,9 @@
             "conditions/mer-agitee/index.html",
             "conditions/mer-calme/index.html"
           ]
-        },
-        {
-          "desc": "Widget gratuit pour hôtels, locations et blogs en Martinique et Guadeloupe. Affi",
-          "count": 3,
-          "sample": [
-            "en/widget/index.html",
-            "es/widget/index.html",
-            "widget/index.html"
-          ]
         }
       ],
-      "issueCount": 570,
+      "issueCount": 459,
       "issues": [
         {
           "file": "404.html",
@@ -61,38 +43,19 @@
           "kind": "missing-desc"
         },
         {
-          "file": "a-propos/index.html",
-          "kind": "title-too-long",
-          "length": 85,
-          "value": "Pourquoi nous faire confiance — À propos · Sources & fiabilité — Sargasses Martinique"
-        },
-        {
           "file": "agir/index.html",
           "kind": "missing-desc"
         },
         {
           "file": "alertes/index.html",
-          "kind": "title-too-long",
-          "length": 72,
-          "value": "Alertes sargasses Martinique et Guadeloupe — Notifications en temps réel"
-        },
-        {
-          "file": "articles/alerte-saison-2026-gp-2026-04-09/index.html",
-          "kind": "title-too-long",
-          "length": 73,
-          "value": "Sargasses Guadeloupe 2026 : l'alerte rouge se profile — carte et conseils"
+          "kind": "title-length-warn",
+          "length": 61,
+          "value": "Alertes sargasses Martinique et Guadeloupe — Notifications en"
         },
         {
           "file": "articles/point-semaine-avril-2026-mq-2026-04-09/index.html",
-          "kind": "title-length-warn",
-          "length": 66,
-          "value": "Sargasses Martinique avril 2026 — 55 % des plages propres ce matin"
-        },
-        {
-          "file": "bulletin-sargasses-martinique/index.html",
-          "kind": "title-length-warn",
-          "length": 67,
-          "value": "Bulletin sargasses Martinique du jour — état des plages aujourd'hui"
+          "kind": "desc-length-warn",
+          "length": 170
         },
         {
           "file": "carte-sargasses/index.html",
@@ -117,20 +80,8 @@
         },
         {
           "file": "comprendre-sargasses/index.html",
-          "kind": "title-length-warn",
-          "length": 70,
-          "value": "Comprendre les sargasses : origines, prolifération et prévision (2026)"
-        },
-        {
-          "file": "comprendre-sargasses/index.html",
           "kind": "desc-length-warn",
           "length": 98
-        },
-        {
-          "file": "conditions/baignade-ideale/index.html",
-          "kind": "title-length-warn",
-          "length": 68,
-          "value": "Plages parfaites pour la baignade — Martinique — sélection suspendue"
         },
         {
           "file": "conditions/baignade-ideale/index.html",
@@ -141,12 +92,6 @@
           "file": "conditions/index.html",
           "kind": "desc-too-long",
           "length": 226
-        },
-        {
-          "file": "conditions/mer-agitee/index.html",
-          "kind": "title-too-long",
-          "length": 75,
-          "value": "Plages avec mer agitée — Martinique (surf, bodyboard) — sélection suspendue"
         },
         {
           "file": "conditions/mer-agitee/index.html",
@@ -171,20 +116,8 @@
         },
         {
           "file": "conditions/snorkeling/index.html",
-          "kind": "title-length-warn",
-          "length": 64,
-          "value": "Meilleurs spots de snorkeling — Martinique — sélection suspendue"
-        },
-        {
-          "file": "conditions/snorkeling/index.html",
           "kind": "desc-length-warn",
           "length": 117
-        },
-        {
-          "file": "conditions/uv-fort/index.html",
-          "kind": "title-too-long",
-          "length": 75,
-          "value": "Plages avec UV très fort — Martinique (protégez-vous) — sélection suspendue"
         },
         {
           "file": "conditions/uv-fort/index.html",
@@ -210,27 +143,61 @@
         {
           "file": "confirme/index.html",
           "kind": "missing-desc"
+        },
+        {
+          "file": "danger-sargasses-h2s/index.html",
+          "kind": "desc-length-warn",
+          "length": 98
+        },
+        {
+          "file": "en/best-beaches-martinique/index.html",
+          "kind": "desc-length-warn",
+          "length": 113
+        },
+        {
+          "file": "en/index.html",
+          "kind": "desc-length-warn",
+          "length": 177
+        },
+        {
+          "file": "en/privacy/index.html",
+          "kind": "desc-length-warn",
+          "length": 87
+        },
+        {
+          "file": "en/sargassum-health/index.html",
+          "kind": "title-length-warn",
+          "length": 62,
+          "value": "Is sargassum dangerous? Health effects, who's at risk, what to"
+        },
+        {
+          "file": "en/satellite-sargassum-detection/index.html",
+          "kind": "title-length-warn",
+          "length": 62,
+          "value": "Satellite sargassum detection: AFAI, OLCI, observation cadence"
+        },
+        {
+          "file": "en/what-to-do-sargassum-martinique/index.html",
+          "kind": "title-length-warn",
+          "length": 61,
+          "value": "Beach covered in sargassum? What to do in Martinique (plan B)"
+        },
+        {
+          "file": "en/widget/index.html",
+          "kind": "desc-length-warn",
+          "length": 169
         }
       ]
     },
     "gp": {
-      "pageCount": 408,
-      "uniqueTitles": 249,
+      "pageCount": 407,
+      "uniqueTitles": 250,
       "uniqueDescs": 227,
-      "duplicateTitleGroups": 2,
-      "duplicateDescGroups": 2,
-      "duplicateTitlePages": 5,
-      "duplicateDescPages": 8,
+      "duplicateTitleGroups": 1,
+      "duplicateDescGroups": 1,
+      "duplicateTitlePages": 2,
+      "duplicateDescPages": 6,
       "duplicateTitles": [
-        {
-          "title": "Widget sargasses gratuit — observations satellite des plages",
-          "count": 3,
-          "sample": [
-            "en/widget/index.html",
-            "es/widget/index.html",
-            "widget/index.html"
-          ]
-        },
         {
           "title": "Paiement — Sargasses",
           "count": 2,
@@ -249,17 +216,9 @@
             "conditions/mer-agitee/index.html",
             "conditions/mer-calme/index.html"
           ]
-        },
-        {
-          "desc": "Widget gratuit pour hôtels, locations et blogs en Guadeloupe et Martinique. Affi",
-          "count": 2,
-          "sample": [
-            "en/widget/index.html",
-            "es/widget/index.html"
-          ]
         }
       ],
-      "issueCount": 622,
+      "issueCount": 468,
       "issues": [
         {
           "file": "404.html",
@@ -272,26 +231,14 @@
           "kind": "missing-desc"
         },
         {
-          "file": "a-propos/index.html",
-          "kind": "title-too-long",
-          "length": 85,
-          "value": "Pourquoi nous faire confiance — À propos · Sources & fiabilité — Sargasses Guadeloupe"
-        },
-        {
           "file": "agir/index.html",
           "kind": "missing-desc"
         },
         {
           "file": "alertes/index.html",
-          "kind": "title-too-long",
-          "length": 72,
-          "value": "Alertes sargasses Martinique et Guadeloupe — Notifications en temps réel"
-        },
-        {
-          "file": "algues-guadeloupe/index.html",
-          "kind": "title-too-long",
-          "length": 75,
-          "value": "Algues sur les plages de Guadeloupe : ce sont les sargasses — carte du jour"
+          "kind": "title-length-warn",
+          "length": 61,
+          "value": "Alertes sargasses Martinique et Guadeloupe — Notifications en"
         },
         {
           "file": "algues-guadeloupe/index.html",
@@ -299,22 +246,9 @@
           "length": 81
         },
         {
-          "file": "articles/alerte-saison-2026-gp-2026-04-09/index.html",
-          "kind": "title-too-long",
-          "length": 73,
-          "value": "Sargasses Guadeloupe 2026 : l'alerte rouge se profile — carte et conseils"
-        },
-        {
           "file": "articles/point-semaine-avril-2026-mq-2026-04-09/index.html",
-          "kind": "title-length-warn",
-          "length": 66,
-          "value": "Sargasses Guadeloupe avril 2026 — 55 % des plages propres ce matin"
-        },
-        {
-          "file": "bulletin-sargasses-guadeloupe/index.html",
-          "kind": "title-length-warn",
-          "length": 67,
-          "value": "Bulletin sargasses Guadeloupe du jour — état des plages aujourd'hui"
+          "kind": "desc-length-warn",
+          "length": 170
         },
         {
           "file": "carte-sargasses/index.html",
@@ -339,20 +273,8 @@
         },
         {
           "file": "comprendre-sargasses/index.html",
-          "kind": "title-length-warn",
-          "length": 70,
-          "value": "Comprendre les sargasses : origines, prolifération et prévision (2026)"
-        },
-        {
-          "file": "comprendre-sargasses/index.html",
           "kind": "desc-length-warn",
           "length": 98
-        },
-        {
-          "file": "conditions/baignade-ideale/index.html",
-          "kind": "title-length-warn",
-          "length": 68,
-          "value": "Plages parfaites pour la baignade — Guadeloupe — sélection suspendue"
         },
         {
           "file": "conditions/baignade-ideale/index.html",
@@ -363,12 +285,6 @@
           "file": "conditions/index.html",
           "kind": "desc-too-long",
           "length": 226
-        },
-        {
-          "file": "conditions/mer-agitee/index.html",
-          "kind": "title-too-long",
-          "length": 75,
-          "value": "Plages avec mer agitée — Guadeloupe (surf, bodyboard) — sélection suspendue"
         },
         {
           "file": "conditions/mer-agitee/index.html",
@@ -393,20 +309,8 @@
         },
         {
           "file": "conditions/snorkeling/index.html",
-          "kind": "title-length-warn",
-          "length": 64,
-          "value": "Meilleurs spots de snorkeling — Guadeloupe — sélection suspendue"
-        },
-        {
-          "file": "conditions/snorkeling/index.html",
           "kind": "desc-length-warn",
           "length": 117
-        },
-        {
-          "file": "conditions/uv-fort/index.html",
-          "kind": "title-too-long",
-          "length": 75,
-          "value": "Plages avec UV très fort — Guadeloupe (protégez-vous) — sélection suspendue"
         },
         {
           "file": "conditions/uv-fort/index.html",
@@ -423,6 +327,53 @@
           "kind": "title-length-warn",
           "length": 64,
           "value": "Politique de confidentialité · Sargasses Guadeloupe & Martinique"
+        },
+        {
+          "file": "confidentialite.html",
+          "kind": "desc-length-warn",
+          "length": 119
+        },
+        {
+          "file": "confirme/index.html",
+          "kind": "missing-desc"
+        },
+        {
+          "file": "danger-sargasses-h2s/index.html",
+          "kind": "desc-length-warn",
+          "length": 98
+        },
+        {
+          "file": "en/index.html",
+          "kind": "desc-length-warn",
+          "length": 177
+        },
+        {
+          "file": "en/privacy/index.html",
+          "kind": "desc-length-warn",
+          "length": 87
+        },
+        {
+          "file": "en/sargassum-health/index.html",
+          "kind": "title-length-warn",
+          "length": 62,
+          "value": "Is sargassum dangerous? Health effects, who's at risk, what to"
+        },
+        {
+          "file": "en/satellite-sargassum-detection/index.html",
+          "kind": "title-length-warn",
+          "length": 62,
+          "value": "Satellite sargassum detection: AFAI, OLCI, observation cadence"
+        },
+        {
+          "file": "en/what-to-do-sargassum-guadeloupe/index.html",
+          "kind": "title-length-warn",
+          "length": 61,
+          "value": "Beach covered in sargassum? What to do in Guadeloupe (plan B)"
+        },
+        {
+          "file": "en/widget/index.html",
+          "kind": "desc-length-warn",
+          "length": 169
         }
       ]
     }

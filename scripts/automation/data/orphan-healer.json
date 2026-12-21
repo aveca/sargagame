@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T00:42:32.600Z",
+  "generatedAt": "2026-12-21T20:28:54.229Z",
   "sites": {
     "mq": {
       "donorCount": 5,
@@ -31,10 +31,10 @@
         "/danger-sargasses-h2s/",
         "/saison-sargasses-guadeloupe/",
         "/agir/",
-        "/bulletin-sargasses-martinique/",
         "/comic-cartes.html",
-        "/conditions/",
-        "/confidentialite/"
+        "/confidentialite/",
+        "/confirme/",
+        "/en/widget/"
       ]
     },
     "gp": {
@@ -69,8 +69,8 @@
         "/previsions/",
         "/saison-sargasses-martinique/",
         "/agir/",
-        "/algues-guadeloupe/",
-        "/bulletin-sargasses-guadeloupe/"
+        "/comic-cartes.html",
+        "/confidentialite/"
       ]
     }
   }

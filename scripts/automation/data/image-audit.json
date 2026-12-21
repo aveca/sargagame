@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-08T00:42:32.411Z",
+  "generatedAt": "2026-12-21T20:28:54.086Z",
   "sites": {
     "mq": {
-      "pageCount": 369,
-      "pagesSkippedNoindex": 22,
+      "pageCount": 368,
+      "pagesSkippedNoindex": 23,
       "totalImages": 54,
       "issueCount": 0,
       "byKind": {},
       "issues": []
     },
     "gp": {
-      "pageCount": 408,
-      "pagesSkippedNoindex": 22,
+      "pageCount": 407,
+      "pagesSkippedNoindex": 23,
       "totalImages": 84,
       "issueCount": 0,
       "byKind": {},
