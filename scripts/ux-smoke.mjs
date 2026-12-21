@@ -273,7 +273,13 @@ const runStaleMapCheck = async (viewport, name, mobile) => {
       pinCount: pinColors.length,
       pinColors,
       labels: document.querySelectorAll('.sg-maplabel').length,
-      stalePill: /SATELLITE EN RETARD|SATELLITE DELAYED|SATÉLITE ATRASADO/i.test(body),
+      // Marqueur honnête stale : pill carte OU, quand le hero mobile est ouvert
+      // et supprime la carte doublon (WOW-DA #1986), le titre stale du hero
+      // (« Observation en retard… ») + son CTA dédié. L'état périmé doit rester
+      // explicitement communiqué, jamais masqué.
+      stalePill: /SATELLITE EN RETARD|SATELLITE DELAYED|SATÉLITE ATRASADO/i.test(body)
+        || (!!document.querySelector('[data-testid="hh-stale-offer-cta"]')
+          && /Observation en retard|Observation delayed|Observación atrasada/i.test(body)),
     };
   });
   const ok = result.pinCount >= 3 &&

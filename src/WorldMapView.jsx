@@ -955,8 +955,10 @@ export default function WorldMapView({
       n.g.setAttribute("transform",`translate(${(n.bx+sx+DX).toFixed(1)} ${(n.by+sy+DY).toFixed(1)})`)
     }
     if(reduced){ nodes.forEach(n=>place(n,0)); return ()=>{ while(layer.firstChild) layer.removeChild(layer.firstChild) } }
-    let raf=0
-    const loop=tms=>{ const t=tms/1000; for(const n of nodes) place(n,t); raf=requestAnimationFrame(loop) }
+    let raf=0,lastPaint=0
+    // WOW-DA perf : dérive très lente (périodes ~40-130 s) — 20 fps suffit,
+    // 60 fps = setAttribute+paint permanents sur 24-42 nœuds (TBT Lighthouse).
+    const loop=tms=>{ raf=requestAnimationFrame(loop); if(tms-lastPaint<50) return; lastPaint=tms; const t=tms/1000; for(const n of nodes) place(n,t) }
     raf=requestAnimationFrame(loop)
     const onVis=()=>{ if(document.hidden){ if(raf){cancelAnimationFrame(raf);raf=0} } else if(!raf){ raf=requestAnimationFrame(loop) } }
     document.addEventListener("visibilitychange",onVis)

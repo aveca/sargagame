@@ -15481,7 +15481,7 @@ export default function App(){
                 <LazyWorldMapView {...mapChromeProps}
                   beaches={allBeaches} island={island} updatedAt={sargData?.updatedAt}
                   erddapTimestamp={sargData?.erddapTimestamp} source={sargData?.source}
-                  staleOfferSuppressed={showHero||shouldSuppressStaleOffer({variant:valueMomentVariant,valueMomentShown})}
+                  staleOfferSuppressed={_homeMsgs.hero||showHero||shouldSuppressStaleOffer({variant:valueMomentVariant,valueMomentShown})}
                   lang={lang} onOpenBeach={onMapBeach} onPremium={openPremium}
                   rootMode={navWorld} track={track} initialZone={initialZone} warm={mapWarm==="warm"} dataReady={dataReady}
                   arrivals={mapArrivals}
