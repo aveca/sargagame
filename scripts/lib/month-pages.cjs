@@ -361,6 +361,11 @@ if(d.updatedAt){ts.setAttribute('data-iso',d.updatedAt);show(d.updatedAt)}}).cat
     <h2>${esc(t.h2n)}</h2>
     <p>${esc(t.nLead)}</p>
     <a class="cta" href="/?utm_source=${esc(slug)}">${esc(t.ctaMap)}</a>
+    <p class="note">${lang === 'es'
+      ? `¿Viajas este mes? El mapa de hoy es gratuito; el <a class="rel" href="/premium/">pase desde $8.99 en un solo pago</a> abre los días siguientes y las alertas. Compara las <a class="rel" href="/offres/">ofertas</a> o lee nuestra <a class="rel" href="/comparativa/">comparativa honesta de fuentes</a>.`
+      : lang === 'en'
+      ? `Traveling this month? Today's map is free; the <a class="rel" href="/premium/">one-time pass from $8.99</a> opens the following days and alerts. Compare the <a class="rel" href="/offres/">offers</a> or read our <a class="rel" href="/comparison/">honest source comparison</a>.`
+      : `Vous voyagez ce mois-ci ? La carte du jour est gratuite ; le <a class="rel" href="/premium/">pass dès 7,99 € en paiement unique</a> ouvre les jours suivants et les alertes. Comparez les <a class="rel" href="/offres/">offres</a> ou lisez notre <a class="rel" href="/comparatif/">comparatif honnête des sources</a>.`}</p>
     <p class="note"><a class="rel" href="/${esc(relSlug)}/">${esc(t.ctaRel)}</a></p>
     ${others.length ? `<p class="note">${esc(t.otherMonths)} : ${others.map(o => `<a class="rel" href="/${esc(o.slug)}/">${esc(o.label)}</a>`).join(' · ')}</p>` : ''}
     ${networkSection}
