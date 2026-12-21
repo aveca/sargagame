@@ -289,6 +289,13 @@ function networkFooter(region, t, lang) {
 function pageShell(tpl, { title, desc, pathname, domain, lang, noscript, jsonLd, alternates, robots, videoMeta }) {
   const canonical = `https://${domain}${pathname}`
   let html = tpl
+    // Signal de langue de LA PAGE : tpl porte le lang + og:locale de la langue
+    // primaire (vite transformIndexHtml). Sans ce re-pointage, hubs, fiches
+    // plages et resorts de la langue secondaire héritaient du lang primaire
+    // (mesuré 2026-12-21 : 227 pages / 364 secondaires, hreflang correct mais
+    // <html lang> contradictoire). Locale = convention maison (en_US/es_MX).
+    .replace(/<html lang="[^"]*"/, `<html lang="${lang}"`)
+    .replace(/(<meta property="og:locale" content=)"[^"]*"/, `$1"${lang === 'es' ? 'es_MX' : 'en_US'}"`)
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/(<meta name="description" content=)"[^"]*"/, `$1"${esc(desc)}"`)
     .replace(/(<link rel="canonical" href=)"[^"]*"/, `$1"${canonical}"`)
