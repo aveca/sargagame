@@ -398,10 +398,12 @@ console.log('OK Test 10: rail masqué en mode contrôle, contrôles migrés dans
 // du panneau doit donc être un <h2>. Ce verrou échoue si un <h1> réapparaît
 // dans le composant AlertHub.
 {
-  const start = src.indexOf('function AlertHub(')
-  assert.ok(start >= 0, 'composant AlertHub introuvable dans Sargasses_PROD.jsx')
-  const nextFn = src.indexOf('\nfunction ', start + 1)
-  const alertHubBlock = src.slice(start, nextFn > start ? nextFn : start + 8000).replace(/\/\*[\s\S]*?\*\//g, '')
+  // AlertHub vit dans EngagementOverlays.jsx (chunk lazy, split eager 2026-12-21).
+  const overlaysSrc = fs.readFileSync(path.join(root, 'src', 'EngagementOverlays.jsx'), 'utf8')
+  const start = overlaysSrc.indexOf('function AlertHub(')
+  assert.ok(start >= 0, 'composant AlertHub introuvable dans EngagementOverlays.jsx')
+  const nextFn = overlaysSrc.indexOf('\nexport function ', start + 1)
+  const alertHubBlock = overlaysSrc.slice(start, nextFn > start ? nextFn : start + 8000).replace(/\/\*[\s\S]*?\*\//g, '')
   assert.ok(!/<h1[\s>]/.test(alertHubBlock),
     'AlertHub ne doit contenir aucun <h1> (le <h1> de page est l article SSR ou le sr-only)');
   assert.match(alertHubBlock, /<h2[^>]*>\s*\{_t\(lang,"On surveille ta plage pendant que tu dors\./,
