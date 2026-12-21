@@ -944,9 +944,11 @@ function prepareNewRegion(region) {
   const merciSrc = path.join(root, 'public', 'merci')
   const merciDest = path.join(out, 'merci')
   if (fs.existsSync(path.join(merciSrc, 'index.html'))) fs.cpSync(merciSrc, merciDest, { recursive: true })
-  const { localizeProPricing } = require('./lib/localize-pro-pricing.cjs')
+  const { localizeProPricing, localizeProHome } = require('./lib/localize-pro-pricing.cjs')
   const pricing = localizeProPricing(out, region, root)
   if (pricing.copied) console.log(`   → /pro/pricing/ en ${pricing.lang} pour ${region.domain}`)
+  const proHome = localizeProHome(out, region, root)
+  if (proHome.copied) console.log(`   → /pro/ en ${proHome.lang} pour ${region.domain}`)
   assertWorkerAssetIgnore(out, `${region.id} Worker assets package`)
 
   // Pages partagees (public/about, /research, /investigacion, /for-hotels) :

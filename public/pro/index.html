@@ -63,6 +63,11 @@
   a.vert p{font-size:13.5px;line-height:1.55;color:var(--sg-mid);margin:0 0 12px}
   a.vert .go{font-size:13px;font-weight:800;color:#8F6500}
   a.vert .go::after{content:" →"}
+  .procta{padding:28px 0 4px}
+  .procta .box{background:var(--sg-card);border:1px solid var(--sg-border-m);border-radius:var(--sg-r-xl);padding:22px;box-shadow:var(--sg-shadow-sm)}
+  .procta .price{font-size:20px;font-weight:800;margin:0 0 6px;color:var(--sg-ink)}
+  .procta .benefit{font-size:14px;line-height:1.55;color:var(--sg-mid);margin:0 0 16px}
+  .procta a.btn{display:inline-flex;align-items:center;min-height:44px;padding:12px 20px;border-radius:999px;background:#0B2230;color:#fff;font-weight:800;font-size:15px;text-decoration:none}
   footer{padding:30px 22px 48px;text-align:center;color:var(--sg-mute);font-size:12px}
   footer a{color:var(--sg-mid);text-decoration:none;font-weight:600}
 </style>
@@ -90,6 +95,11 @@
     <p class="proofline"><b id="tr-clean">—</b> <span id="tr-line">Vérification du palmarès public — aucun taux actuel n'est affiché tant que sa fraîcheur et son périmètre ne sont pas confirmés.</span> <a href="https://sargasses-martinique.com/fiabilite/" target="_blank" rel="noopener">Voir le palmarès →</a></p>
   </div>
 </header>
+<section class="px procta"><div class="wrap"><div class="box">
+  <p class="price">Le Veilleur Pro — 79 €/mois ou 690 €/an</p>
+  <p class="benefit">L'alerte plage par plage arrive avant vos clients : prévision à 7 jours et widget « conditions datées » pour votre site.</p>
+  <a class="btn" id="proPricingCta" href="/pro/pricing/">Voir l'offre Pro — 79 €/mois</a>
+</div></div></section>
 
 <section class="px"><div class="wrap">
   <p class="sec-eyebrow">Choisissez votre métier</p>
@@ -178,6 +188,9 @@
     unavailable('Palmarès public indisponible ; aucun taux actuel n’est affiché.');
   });
 })();
+</script>
+<script>
+(function(){var a=document.getElementById('proPricingCta');if(!a)return;a.addEventListener('click',function(){try{var body=JSON.stringify({type:'pro_page',ev:'sg_b2b_open',p:{source:'pro_home',from:'pro_home_pricing',lang:'fr',page:'/pro/'} ,t:Date.now()});if(navigator.sendBeacon)navigator.sendBeacon('/collect.php',new Blob([body],{type:'application/json'}));}catch(_){}});})();
 </script>
 </body>
 </html>
