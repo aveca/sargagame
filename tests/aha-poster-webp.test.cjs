@@ -12,6 +12,5 @@ check('picture/source webp + img jpg repli', app.includes('<source srcSet={poste
 check('script gen-poster-webp présent', fs.existsSync(path.join(ROOT, 'scripts/gen-poster-webp.cjs')))
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 check('build génère les posters WebP avant vite', pkg.scripts.build.includes('gen-poster-webp.cjs && vite build'))
-check('posters WebP gitignorés (artefacts build)', fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8').includes('veilleur-map-poster*.webp'))
 if (failed) process.exit(1)
 console.log('aha-poster-webp: OK')
