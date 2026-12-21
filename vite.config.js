@@ -2150,19 +2150,22 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             // d'achat + le hub plages, dans les DEUX branches (enrichie et
             // standard). Pas le mot « Martinique » (text-swap GP).
             const commercialLine = `<p>Prévisions des prochains jours et alertes par plage : <a href="/offres/">voir les offres et les pass</a> · <a href="/premium/">accès premium</a> · <a href="/plages/">toutes les plages suivies</a>.</p>`
+            // 8 voisines (était 4, branche standard seule) : calculées AVANT la
+            // branche car les 136 fiches MQ/GP sont enrichies — sans section
+            // appendue en branche enrichie, le maillage voisines restait sans
+            // effet live (mesuré 2026-12-21 après S8 : +3 liens seulement).
+            const sameCommune = beaches.filter(o => o.commune === b.commune && o.slug !== b.slug)
+            const sameIsland = beaches.filter(o => o.island === b.island && o.commune !== b.commune && o.slug !== b.slug)
+            const nearby = sameCommune.slice(0, 8)
+            if (nearby.length < 8) nearby.push(...sameIsland.slice(0, 8 - nearby.length))
+            const nearbyLi = nearby.map(o => `<li><a href="/plages/${o.slug}/">${o.name}</a> — ${o.commune}</li>`).join('')
+            const nearbySection = nearby.length ? `<h3>Plages à proximité</h3><ul>${nearbyLi}</ul>` : ''
             let noscriptBlock
             if (_enrichments[b.slug]) {
               // Keep existing enrichment noscript but prepend image and append extra sections
               const enrichedWithImg = _enrichments[b.slug].noscript.replace('<article>', `<article>${beachImgTag}`)
-              noscriptBlock = enrichedWithImg.replace('</article>', `${extraSections}${zoneLine}${communeLine}${commercialLine}${networkLine}${proLine}</article>`)
+              noscriptBlock = enrichedWithImg.replace('</article>', `${extraSections}${nearbySection}${zoneLine}${communeLine}${commercialLine}${networkLine}${proLine}</article>`)
             } else {
-              const sameCommune = beaches.filter(o => o.commune === b.commune && o.slug !== b.slug)
-              const sameIsland = beaches.filter(o => o.island === b.island && o.commune !== b.commune && o.slug !== b.slug)
-              // 8 voisines (était 4) : maillage FR aligné vers le niveau EN/ES
-              // sans gonfler la fiche (liens texte noscript uniquement).
-              const nearby = sameCommune.slice(0, 8)
-              if (nearby.length < 8) nearby.push(...sameIsland.slice(0, 8 - nearby.length))
-              const nearbyLi = nearby.map(o => `<li><a href="/plages/${o.slug}/">${o.name}</a> — ${o.commune}</li>`).join('')
               noscriptBlock = `\n    <noscript>\n      <article>\n        <h1>Sargasses à ${b.name} (${b.commune}, ${island}) — dernière observation satellite datée</h1>\n        ${beachImgTag}\n        <p>Y a-t-il des sargasses à ${b.name} ce matin ? Le Veilleur lit la mer au large de ${b.commune} (${island}) à partir des données satellite publiques Copernicus et NOAA — mesuré, pas deviné — et croise l'image 4 fois par jour. État daté par observation satellite et prévisions 7 jours quand elles sont publiables, plage par plage.</p>\n        ${extraSections}\n        <h3>Plages à proximité</h3>\n        <ul>${nearbyLi}</ul>\n        <p><a href="/carte-sargasses/">Voir la carte des sargasses</a> · <a href="/alertes/">Alertes sargasses</a> · <a href="/plages/">Toutes les plages</a> · <a href="/offres/">Offres et pass</a> · <a href="/premium/">Accès premium</a> · <a href="/">Accueil Sargasses ${island}</a></p>\n        ${zoneLine}${communeLine}${networkLine}${proLine}\n      </article>\n    </noscript>`
             }
             // ── HERO golden-hour : préfixe le noscript (page JS-off) par une scène
