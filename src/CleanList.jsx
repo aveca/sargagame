@@ -11,7 +11,8 @@
  * Additif : control = app/carte générique intacte. Override ?clean_list=1/0.
  */
 import React,{useRef,useEffect} from "react"
-import { cleanListFreshnessLabel, cleanListShareText, withShareUtm } from "./lib/format-freshness.mjs"
+import { cleanListFreshnessLabel } from "./lib/format-freshness.mjs"
+import { cleanListShareText, withShareUtm } from "./lib/format-freshness.mjs"
 
 /* ====================================================================
    CSS — porté du proto (design/proto-planb-clean-nearby.html)
