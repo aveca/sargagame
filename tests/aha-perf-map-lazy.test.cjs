@@ -19,7 +19,7 @@ check('vite: plus de plugin preload-first-paint-map', !vite.includes("name: 'pre
 check('vite: aucun modulepreload WorldMapView injecté', !vite.includes('rel="modulepreload"'))
 check('vite: aucun preload contour côtier injecté', !vite.includes('region-outlines/${rid}.json'))
 check('app: rollback ?maplazy=0 présent', app.includes('get("maplazy")!=="0"'))
-check('app: auto-open différé idle', app.includes('requestIdleCallback(fire,{timeout:1400})'))
+check('app: auto-open après premier paint (double rAF)', app.includes('raf1=requestAnimationFrame(()=>{raf2=requestAnimationFrame(fire)})'))
 check('app: auto-open sur première interaction', app.includes('"pointerdown","keydown","touchstart","wheel"'))
 check('app: cap temporel de montage carte', app.includes('setTimeout(fire,1400)'))
 check('app: garde anti-double planification', app.includes('archSchedRef'))

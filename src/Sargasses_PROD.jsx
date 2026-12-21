@@ -12899,7 +12899,7 @@ export default function App(){
     // Lighthouse mobile MQ Perf 67 / TBT ~4,7 s : monter WorldMapView avant le
     // premier paint bloquait le thread principal pendant que le bandeau hero
     // (verdict daté + CTA) est l'aha des 3 premières secondes. On diffère
-    // l'auto-open jusqu'à la première interaction OU l'idle (cap 1400 ms) :
+    // l'auto-open jusqu'au premier paint du hero (double rAF), première interaction ou cap 1400 ms :
     // le chunk carte + contour ne se téléchargent qu'alors (modulepreload
     // retiré dans vite.config.js). Le cache anti-premap + le bandeau hero
     // restent affichés entre-temps, honnêteté datée intacte. Rollback
@@ -12909,12 +12909,15 @@ export default function App(){
     if(archSchedRef.current)return
     archSchedRef.current=true
     const evts=["pointerdown","keydown","touchstart","wheel"]
-    const cleanup=()=>{evts.forEach(e=>window.removeEventListener(e,onFirst,{passive:true}));if(idleId&&window.cancelIdleCallback)window.cancelIdleCallback(idleId);clearTimeout(capId);if(!archAutoRef.current)archSchedRef.current=false}
+    const cleanup=()=>{evts.forEach(e=>window.removeEventListener(e,onFirst,{passive:true}));cancelAnimationFrame(raf1);cancelAnimationFrame(raf2);clearTimeout(capId);if(!archAutoRef.current)archSchedRef.current=false}
     const fire=()=>{cleanup();openMap()}
     const onFirst=()=>fire()
     evts.forEach(e=>window.addEventListener(e,onFirst,{passive:true}))
-    let idleId=0;const capId=setTimeout(fire,1400)
-    if(window.requestIdleCallback)idleId=window.requestIdleCallback(fire,{timeout:1400})
+    // Double rAF : le bandeau hero (verdict+CTA) peint AVANT le montage carte,
+    // sans attendre l'idle (mesuré : l'attente idle dégradait le LCP, la carte
+    // étant l'élément LCP). Cap 1400 ms en filet si rAF ne tire pas.
+    let raf1=0,raf2=0;const capId=setTimeout(fire,1400)
+    raf1=requestAnimationFrame(()=>{raf2=requestAnimationFrame(fire)})
     return cleanup
   // heroDismissed/homeHeroV2 volontairement SORTIS des deps : le corps de cet
     // effet ne les lit plus (bandeau « voie 2 »), les garder laisserait croire à
