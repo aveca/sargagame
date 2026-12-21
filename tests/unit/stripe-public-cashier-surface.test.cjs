@@ -64,10 +64,10 @@ async function main() {
   // seule entrée client acceptée est le nom du pass et la devise.
   const eurPage = await worker.fetch(new Request('https://sargasses-martinique.com/api/mollie-pay?plan=trip7&cur=EUR'), env, { waitUntil() {} })
   const eurHtml = await eurPage.text()
-  t(eurPage.status === 200 && eurHtml.includes('7.99 EUR'), 'pass trip7 EUR : 7,99 € du catalogue serveur')
+  t(eurPage.status === 200 && eurHtml.includes('7,99 €'), 'pass trip7 EUR : 7,99 € du catalogue serveur')
   const usdPage = await worker.fetch(new Request('https://sargassummiami.com/api/mollie-pay?plan=trip7&cur=USD'), env, { waitUntil() {} })
   const usdHtml = await usdPage.text()
-  t(usdPage.status === 200 && usdHtml.includes('8.99 USD'), 'pass trip7 USD : $8.99 du catalogue serveur')
+  t(usdPage.status === 200 && usdHtml.includes('$8.99'), 'pass trip7 USD : $8.99 du catalogue serveur')
   t(usdHtml.includes('create_payment') && !usdHtml.includes('create_subscription'), 'pass : formulaire en paiement unique (create_payment)')
   t(!/cents|amount/.test(usdHtml.replace(/<style>[\s\S]*?<\/style>/, '')), 'pass : aucun montant dicté par le client')
   const unknown = await worker.fetch(new Request('https://sargasses-martinique.com/api/mollie-pay?plan=inconnu'), env, { waitUntil() {} })
