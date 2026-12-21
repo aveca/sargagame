@@ -1,383 +1,6 @@
 {
   "runs": [
     {
-      "timestamp": "2026-11-09T21:42:53.259Z",
-      "dryRun": false,
-      "script": "seo-sitemap-check",
-      "action": "check",
-      "sites": 2,
-      "total404": 6,
-      "totalMissing": 373
-    },
-    {
-      "timestamp": "2026-11-09T21:42:53.413Z",
-      "dryRun": false,
-      "script": "seo-image-audit",
-      "action": "audit",
-      "sites": 2,
-      "totalIssues": 0
-    },
-    {
-      "timestamp": "2026-11-09T21:42:53.462Z",
-      "dryRun": false,
-      "script": "seo-orphan-healer",
-      "action": "inject",
-      "sites": 2,
-      "totalInjections": 10
-    },
-    {
-      "timestamp": "2026-11-09T21:43:38.153Z",
-      "dryRun": false,
-      "script": "seo-submit-urls",
-      "action": "urls-submitted",
-      "urlsSubmitted": 0,
-      "errors": 200,
-      "urls": [
-        "https://sargasses-martinique.com/previsions-methode/",
-        "https://sargasses-martinique.com/nettoyer-sargasses/",
-        "https://sargasses-martinique.com/lexique/",
-        "https://sargasses-martinique.com/plages/macabou-nord/",
-        "https://sargasses-guadeloupe.com/detection-satellite-sargasses/",
-        "https://sargasses-guadeloupe.com/plages/anse-tarare/",
-        "https://sargasses-guadeloupe.com/plages/anse-laborde/",
-        "https://sargasses-guadeloupe.com/plages/plage-de-nogent/",
-        "https://sargasses-guadeloupe.com/plages/plage-des-amandiers/",
-        "https://sargasses-guadeloupe.com/plages/anse-piton/",
-        "https://sargasses-guadeloupe.com/plages/anse-a-l-eau/",
-        "https://sargasses-guadeloupe.com/plages/plage-de-cluny-nord/",
-        "https://sargasses-guadeloupe.com/plages/plage-de-tillet/",
-        "https://sargasses-guadeloupe.com/plages/gros-cap/",
-        "https://sargasses-guadeloupe.com/plages/la-feuillere/",
-        "https://sargasses-guadeloupe.com/plages/plage-du-manganao/",
-        "https://sargasses-guadeloupe.com/plages/plage-de-sainte-claire/",
-        "https://sargasses-guadeloupe.com/plages/plage-de-la-desirade-sud/",
-        "https://sargasses-martinique.com/carte-sargasses/",
-        "https://sargasses-martinique.com/previsions/",
-        "https://sargasses-martinique.com/alertes/",
-        "https://sargasses-martinique.com/en/satellite-sargassum-detection/",
-        "https://sargasses-martinique.com/en/understanding-sargassum/",
-        "https://sargasses-martinique.com/saison-sargasses-martinique/",
-        "https://sargasses-martinique.com/plages-sans-sargasses/",
-        "https://sargasses-martinique.com/danger-sargasses-h2s/",
-        "https://sargasses-martinique.com/comprendre-sargasses/",
-        "https://sargasses-martinique.com/bilan-sargasses-2025/",
-        "https://sargasses-martinique.com/detection-satellite-sargasses/",
-        "https://sargasses-martinique.com/sargasses-record-2026/",
-        "https://sargasses-guadeloupe.com/carte-sargasses/",
-        "https://sargasses-guadeloupe.com/previsions/",
-        "https://sargasses-guadeloupe.com/alertes/",
-        "https://sargasses-guadeloupe.com/en/satellite-sargassum-detection/",
-        "https://sargasses-guadeloupe.com/en/understanding-sargassum/",
-        "https://sargasses-guadeloupe.com/saison-sargasses-guadeloupe/",
-        "https://sargasses-guadeloupe.com/plages-sans-sargasses/",
-        "https://sargasses-guadeloupe.com/danger-sargasses-h2s/",
-        "https://sargasses-guadeloupe.com/comprendre-sargasses/",
-        "https://sargasses-guadeloupe.com/bilan-sargasses-2025/",
-        "https://sargasses-guadeloupe.com/previsions-methode/",
-        "https://sargasses-guadeloupe.com/nettoyer-sargasses/",
-        "https://sargasses-guadeloupe.com/sargasses-record-2026/",
-        "https://sargasses-martinique.com/",
-        "https://sargasses-martinique.com/fiabilite/",
-        "https://sargasses-martinique.com/pro/",
-        "https://sargasses-martinique.com/pro/hotels/",
-        "https://sargasses-martinique.com/sargasses-pour-hotels/",
-        "https://sargasses-martinique.com/pro/widget-sargasses-hotel/",
-        "https://sargasses-martinique.com/pro/collectivites/"
-      ]
-    },
-    {
-      "timestamp": "2026-11-13T18:52:37.171Z",
-      "dryRun": false,
-      "script": "seo-audit",
-      "action": "data-collection",
-      "results": {
-        "mq": {
-          "indexed": 57,
-          "total": 74,
-          "notIndexed": 0,
-          "lowCtr": 3,
-          "highBounce": 0,
-          "cwvIssues": 1
-        },
-        "gp": {
-          "indexed": 79,
-          "total": 100,
-          "notIndexed": 0,
-          "lowCtr": 0,
-          "highBounce": 0,
-          "cwvIssues": 1
-        },
-        "florida": {
-          "indexed": 17,
-          "total": 24,
-          "notIndexed": 0,
-          "lowCtr": 3,
-          "highBounce": 0,
-          "cwvIssues": 1
-        },
-        "puntacana": {
-          "indexed": 8,
-          "total": 16,
-          "notIndexed": 0,
-          "lowCtr": 2,
-          "highBounce": 0,
-          "cwvIssues": 0
-        },
-        "rivieramaya": {
-          "indexed": 15,
-          "total": 24,
-          "notIndexed": 0,
-          "lowCtr": 3,
-          "highBounce": 0,
-          "cwvIssues": 0
-        },
-        "tulum": {
-          "indexed": 0,
-          "total": 9,
-          "notIndexed": 0,
-          "lowCtr": 0,
-          "highBounce": 0,
-          "cwvIssues": 0
-        }
-      }
-    },
-    {
-      "timestamp": "2026-11-13T18:52:38.743Z",
-      "dryRun": false,
-      "script": "ux-audit",
-      "action": "report-generated",
-      "issues": {
-        "totalIssues": 21,
-        "critical": 0,
-        "warnings": 21
-      }
-    },
-    {
-      "timestamp": "2026-11-16T21:15:07.885Z",
-      "dryRun": false,
-      "script": "seo-audit",
-      "action": "data-collection",
-      "results": {
-        "mq": {
-          "indexed": 57,
-          "total": 74,
-          "notIndexed": 0,
-          "lowCtr": 3,
-          "highBounce": 0,
-          "cwvIssues": 1
-        },
-        "gp": {
-          "indexed": 79,
-          "total": 100,
-          "notIndexed": 0,
-          "lowCtr": 0,
-          "highBounce": 0,
-          "cwvIssues": 1
-        },
-        "florida": {
-          "indexed": 16,
-          "total": 24,
-          "notIndexed": 0,
-          "lowCtr": 3,
-          "highBounce": 0,
-          "cwvIssues": 1
-        },
-        "puntacana": {
-          "indexed": 8,
-          "total": 16,
-          "notIndexed": 0,
-          "lowCtr": 2,
-          "highBounce": 0,
-          "cwvIssues": 0
-        },
-        "rivieramaya": {
-          "indexed": 15,
-          "total": 24,
-          "notIndexed": 0,
-          "lowCtr": 2,
-          "highBounce": 0,
-          "cwvIssues": 0
-        },
-        "tulum": {
-          "indexed": 0,
-          "total": 9,
-          "notIndexed": 0,
-          "lowCtr": 0,
-          "highBounce": 0,
-          "cwvIssues": 0
-        }
-      }
-    },
-    {
-      "timestamp": "2026-11-16T21:15:07.955Z",
-      "dryRun": false,
-      "script": "ux-audit",
-      "action": "report-generated",
-      "issues": {
-        "totalIssues": 19,
-        "critical": 0,
-        "warnings": 19
-      }
-    },
-    {
-      "timestamp": "2026-11-16T21:15:08.030Z",
-      "dryRun": false,
-      "script": "seo-position-tracker",
-      "action": "snapshot",
-      "snapshots": 7,
-      "drops": 3,
-      "gains": 3,
-      "queryDrops": 0,
-      "queryGains": 2,
-      "appeared": 0,
-      "vanished": 0
-    },
-    {
-      "timestamp": "2026-11-16T21:15:08.102Z",
-      "dryRun": false,
-      "script": "seo-orphan-detector",
-      "action": "scan",
-      "sites": 2,
-      "totalOrphans": 16
-    },
-    {
-      "timestamp": "2026-11-16T21:15:08.160Z",
-      "dryRun": false,
-      "script": "seo-ctr-diagnostic",
-      "action": "diagnose",
-      "sites": 6,
-      "totalLost": 44
-    },
-    {
-      "timestamp": "2026-11-16T21:15:08.234Z",
-      "dryRun": false,
-      "script": "seo-cannibalization",
-      "action": "detect",
-      "sites": 6,
-      "totalCanni": 35
-    },
-    {
-      "timestamp": "2026-11-16T21:15:08.296Z",
-      "dryRun": false,
-      "script": "seo-cwv-tracker",
-      "action": "snapshot",
-      "historyCount": 7,
-      "deltaCount": 3
-    },
-    {
-      "timestamp": "2026-11-16T21:15:08.355Z",
-      "dryRun": false,
-      "script": "auto-optimize",
-      "action": "optimizations-applied",
-      "results": {
-        "lowCtr": 0,
-        "highBounce": 0,
-        "deadClicks": 13,
-        "conversion": 0,
-        "gpSeoGap": 0
-      },
-      "totalActions": 13,
-      "metaOverridesCount": 0,
-      "decisionsCount": 148
-    },
-    {
-      "timestamp": "2026-11-16T21:15:08.468Z",
-      "dryRun": false,
-      "script": "auto-copywriting",
-      "action": "copywriting-optimized",
-      "results": {
-        "beachMetaOverrides": 136,
-        "h1Suggestions": 6,
-        "topQueriesAnalyzed": 1444,
-        "highValueKeywords": {
-          "en temps réel": {
-            "totalClicks": 251,
-            "totalImpressions": 686,
-            "matchingQueries": 4
-          },
-          "aujourd'hui": {
-            "totalClicks": 110,
-            "totalImpressions": 710,
-            "matchingQueries": 7
-          },
-          "carte": {
-            "totalClicks": 115,
-            "totalImpressions": 1369,
-            "matchingQueries": 49
-          },
-          "prévisions": {
-            "totalClicks": 0,
-            "totalImpressions": 0,
-            "matchingQueries": 0
-          },
-          "alertes": {
-            "totalClicks": 0,
-            "totalImpressions": 0,
-            "matchingQueries": 0
-          },
-          "plage propre": {
-            "totalClicks": 0,
-            "totalImpressions": 0,
-            "matchingQueries": 0
-          }
-        }
-      }
-    },
-    {
-      "timestamp": "2026-11-16T21:15:08.554Z",
-      "dryRun": false,
-      "script": "seo-fix-404",
-      "action": "no-changes",
-      "redirectsAdded": 0
-    },
-    {
-      "timestamp": "2026-11-16T21:15:08.607Z",
-      "dryRun": false,
-      "script": "seo-optimize-meta",
-      "action": "no-changes",
-      "changesCount": 0
-    },
-    {
-      "timestamp": "2026-11-16T21:15:08.691Z",
-      "dryRun": false,
-      "script": "seo-enrich-content",
-      "action": "enriched",
-      "beachCount": 136
-    },
-    {
-      "timestamp": "2026-11-16T21:15:16.515Z",
-      "dryRun": false,
-      "script": "seo-link-graph",
-      "action": "analyze",
-      "sites": 2,
-      "structuralOrphans": 400
-    },
-    {
-      "timestamp": "2026-11-16T21:15:16.808Z",
-      "dryRun": false,
-      "script": "seo-broken-links",
-      "action": "check",
-      "sites": 2,
-      "totalBroken": 47
-    },
-    {
-      "timestamp": "2026-11-16T21:15:17.018Z",
-      "dryRun": false,
-      "script": "seo-schema-validator",
-      "action": "validate",
-      "sites": 2,
-      "totalErrors": 36
-    },
-    {
-      "timestamp": "2026-11-16T21:15:17.229Z",
-      "dryRun": false,
-      "script": "seo-meta-uniqueness",
-      "action": "check",
-      "sites": 2,
-      "totalDupTitles": 6,
-      "totalDupDescs": 17
-    },
-    {
       "timestamp": "2026-11-16T21:15:17.453Z",
       "dryRun": false,
       "script": "seo-canonical-hreflang",
@@ -1663,6 +1286,337 @@
         "https://sargasses-guadeloupe.com/previsions-methode/",
         "https://sargasses-guadeloupe.com/nettoyer-sargasses/",
         "https://sargasses-guadeloupe.com/sargasses-record-2026/"
+      ]
+    },
+    {
+      "timestamp": "2026-12-21T20:28:46.455Z",
+      "dryRun": false,
+      "script": "seo-audit",
+      "action": "data-collection",
+      "results": {
+        "mq": {
+          "indexed": 57,
+          "total": 74,
+          "notIndexed": 0,
+          "lowCtr": 3,
+          "highBounce": 0,
+          "cwvIssues": 0
+        },
+        "gp": {
+          "indexed": 80,
+          "total": 100,
+          "notIndexed": 0,
+          "lowCtr": 3,
+          "highBounce": 0,
+          "cwvIssues": 0
+        },
+        "florida": {
+          "indexed": 18,
+          "total": 24,
+          "notIndexed": 0,
+          "lowCtr": 1,
+          "highBounce": 0,
+          "cwvIssues": 0
+        },
+        "puntacana": {
+          "indexed": 9,
+          "total": 16,
+          "notIndexed": 0,
+          "lowCtr": 3,
+          "highBounce": 0,
+          "cwvIssues": 0
+        },
+        "rivieramaya": {
+          "indexed": 16,
+          "total": 24,
+          "notIndexed": 0,
+          "lowCtr": 1,
+          "highBounce": 0,
+          "cwvIssues": 0
+        },
+        "tulum": {
+          "indexed": 0,
+          "total": 9,
+          "notIndexed": 0,
+          "lowCtr": 0,
+          "highBounce": 0,
+          "cwvIssues": 0
+        }
+      }
+    },
+    {
+      "timestamp": "2026-12-21T20:28:46.503Z",
+      "dryRun": false,
+      "script": "ux-audit",
+      "action": "report-generated",
+      "issues": {
+        "totalIssues": 9,
+        "critical": 0,
+        "warnings": 9
+      }
+    },
+    {
+      "timestamp": "2026-12-21T20:28:46.553Z",
+      "dryRun": false,
+      "script": "seo-position-tracker",
+      "action": "snapshot",
+      "snapshots": 11,
+      "drops": 10,
+      "gains": 4,
+      "queryDrops": 2,
+      "queryGains": 2,
+      "appeared": 1,
+      "vanished": 1
+    },
+    {
+      "timestamp": "2026-12-21T20:28:46.598Z",
+      "dryRun": false,
+      "script": "seo-orphan-detector",
+      "action": "scan",
+      "sites": 2,
+      "totalOrphans": 17
+    },
+    {
+      "timestamp": "2026-12-21T20:28:46.639Z",
+      "dryRun": false,
+      "script": "seo-ctr-diagnostic",
+      "action": "diagnose",
+      "sites": 6,
+      "totalLost": 6
+    },
+    {
+      "timestamp": "2026-12-21T20:28:46.681Z",
+      "dryRun": false,
+      "script": "seo-cannibalization",
+      "action": "detect",
+      "sites": 6,
+      "totalCanni": 28
+    },
+    {
+      "timestamp": "2026-12-21T20:28:46.720Z",
+      "dryRun": false,
+      "script": "seo-cwv-tracker",
+      "action": "snapshot",
+      "historyCount": 11,
+      "deltaCount": 0
+    },
+    {
+      "timestamp": "2026-12-21T20:28:46.757Z",
+      "dryRun": false,
+      "script": "auto-optimize",
+      "action": "optimizations-applied",
+      "results": {
+        "lowCtr": 0,
+        "highBounce": 0,
+        "deadClicks": 7,
+        "conversion": 0,
+        "gpSeoGap": 0
+      },
+      "totalActions": 7,
+      "metaOverridesCount": 3,
+      "decisionsCount": 151
+    },
+    {
+      "timestamp": "2026-12-21T20:28:46.831Z",
+      "dryRun": false,
+      "script": "auto-copywriting",
+      "action": "copywriting-optimized",
+      "results": {
+        "beachMetaOverrides": 136,
+        "h1Suggestions": 6,
+        "topQueriesAnalyzed": 1475,
+        "highValueKeywords": {
+          "en temps réel": {
+            "totalClicks": 244,
+            "totalImpressions": 683,
+            "matchingQueries": 4
+          },
+          "aujourd'hui": {
+            "totalClicks": 69,
+            "totalImpressions": 406,
+            "matchingQueries": 7
+          },
+          "carte": {
+            "totalClicks": 114,
+            "totalImpressions": 1531,
+            "matchingQueries": 58
+          },
+          "prévisions": {
+            "totalClicks": 0,
+            "totalImpressions": 0,
+            "matchingQueries": 0
+          },
+          "alertes": {
+            "totalClicks": 0,
+            "totalImpressions": 0,
+            "matchingQueries": 0
+          },
+          "plage propre": {
+            "totalClicks": 0,
+            "totalImpressions": 0,
+            "matchingQueries": 0
+          }
+        }
+      }
+    },
+    {
+      "timestamp": "2026-12-21T20:28:46.877Z",
+      "dryRun": false,
+      "script": "seo-fix-404",
+      "action": "no-changes",
+      "redirectsAdded": 0
+    },
+    {
+      "timestamp": "2026-12-21T20:28:46.913Z",
+      "dryRun": false,
+      "script": "seo-optimize-meta",
+      "action": "meta-optimized",
+      "changesCount": 3,
+      "overrides": [
+        "anse-meunier",
+        "plage-de-sinai",
+        "anse-champagne"
+      ]
+    },
+    {
+      "timestamp": "2026-12-21T20:28:46.975Z",
+      "dryRun": false,
+      "script": "seo-enrich-content",
+      "action": "enriched",
+      "beachCount": 136
+    },
+    {
+      "timestamp": "2026-12-21T20:28:52.948Z",
+      "dryRun": false,
+      "script": "seo-link-graph",
+      "action": "analyze",
+      "sites": 2,
+      "structuralOrphans": 386
+    },
+    {
+      "timestamp": "2026-12-21T20:28:53.137Z",
+      "dryRun": false,
+      "script": "seo-broken-links",
+      "action": "check",
+      "sites": 2,
+      "totalBroken": 0
+    },
+    {
+      "timestamp": "2026-12-21T20:28:53.284Z",
+      "dryRun": false,
+      "script": "seo-schema-validator",
+      "action": "validate",
+      "sites": 2,
+      "totalErrors": 36
+    },
+    {
+      "timestamp": "2026-12-21T20:28:53.434Z",
+      "dryRun": false,
+      "script": "seo-meta-uniqueness",
+      "action": "check",
+      "sites": 2,
+      "totalDupTitles": 4,
+      "totalDupDescs": 12
+    },
+    {
+      "timestamp": "2026-12-21T20:28:53.583Z",
+      "dryRun": false,
+      "script": "seo-canonical-hreflang",
+      "action": "validate",
+      "sites": 2,
+      "totalIssues": 352
+    },
+    {
+      "timestamp": "2026-12-21T20:28:53.855Z",
+      "dryRun": false,
+      "script": "seo-content-depth",
+      "action": "score",
+      "sites": 2,
+      "totalThin": 444
+    },
+    {
+      "timestamp": "2026-12-21T20:28:54.052Z",
+      "dryRun": false,
+      "script": "seo-sitemap-check",
+      "action": "check",
+      "sites": 2,
+      "total404": 6,
+      "totalMissing": 373
+    },
+    {
+      "timestamp": "2026-12-21T20:28:54.186Z",
+      "dryRun": false,
+      "script": "seo-image-audit",
+      "action": "audit",
+      "sites": 2,
+      "totalIssues": 0
+    },
+    {
+      "timestamp": "2026-12-21T20:28:54.234Z",
+      "dryRun": false,
+      "script": "seo-orphan-healer",
+      "action": "inject",
+      "sites": 2,
+      "totalInjections": 10
+    },
+    {
+      "timestamp": "2026-12-21T20:29:40.230Z",
+      "dryRun": false,
+      "script": "seo-submit-urls",
+      "action": "urls-submitted",
+      "urlsSubmitted": 0,
+      "errors": 200,
+      "urls": [
+        "https://sargasses-martinique.com/previsions-methode/",
+        "https://sargasses-martinique.com/nettoyer-sargasses/",
+        "https://sargasses-martinique.com/lexique/",
+        "https://sargasses-martinique.com/plages/anse-figuier/",
+        "https://sargasses-martinique.com/plages/grande-anse-d-arlet/",
+        "https://sargasses-martinique.com/plages/anse-cafard/",
+        "https://sargasses-martinique.com/plages/grande-anse-du-carbet/",
+        "https://sargasses-martinique.com/plages/macabou-nord/",
+        "https://sargasses-martinique.com/plages/bourg-sainte-marie/",
+        "https://sargasses-martinique.com/plages/bourg-de-case-pilote/",
+        "https://sargasses-guadeloupe.com/nettoyer-sargasses/",
+        "https://sargasses-guadeloupe.com/plages/anse-tarare/",
+        "https://sargasses-guadeloupe.com/plages/anse-kahouanne/",
+        "https://sargasses-guadeloupe.com/plages/anse-laborde/",
+        "https://sargasses-guadeloupe.com/plages/plage-de-nogent/",
+        "https://sargasses-guadeloupe.com/plages/plage-des-amandiers/",
+        "https://sargasses-guadeloupe.com/plages/anse-piton/",
+        "https://sargasses-guadeloupe.com/plages/plage-pain-de-sucre/",
+        "https://sargasses-guadeloupe.com/plages/anse-a-l-eau/",
+        "https://sargasses-guadeloupe.com/plages/plage-de-cluny-nord/",
+        "https://sargasses-guadeloupe.com/plages/plage-de-tillet/",
+        "https://sargasses-guadeloupe.com/plages/la-feuillere/",
+        "https://sargasses-guadeloupe.com/plages/plage-de-sainte-claire/",
+        "https://sargasses-guadeloupe.com/plages/plage-de-la-desirade-sud/",
+        "https://sargasses-martinique.com/carte-sargasses/",
+        "https://sargasses-martinique.com/previsions/",
+        "https://sargasses-martinique.com/alertes/",
+        "https://sargasses-martinique.com/en/satellite-sargassum-detection/",
+        "https://sargasses-martinique.com/en/understanding-sargassum/",
+        "https://sargasses-martinique.com/saison-sargasses-martinique/",
+        "https://sargasses-martinique.com/plages-sans-sargasses/",
+        "https://sargasses-martinique.com/danger-sargasses-h2s/",
+        "https://sargasses-martinique.com/comprendre-sargasses/",
+        "https://sargasses-martinique.com/bilan-sargasses-2025/",
+        "https://sargasses-martinique.com/detection-satellite-sargasses/",
+        "https://sargasses-martinique.com/sargasses-record-2026/",
+        "https://sargasses-guadeloupe.com/carte-sargasses/",
+        "https://sargasses-guadeloupe.com/previsions/",
+        "https://sargasses-guadeloupe.com/alertes/",
+        "https://sargasses-guadeloupe.com/saison-sargasses-guadeloupe/",
+        "https://sargasses-guadeloupe.com/plages-sans-sargasses/",
+        "https://sargasses-guadeloupe.com/danger-sargasses-h2s/",
+        "https://sargasses-guadeloupe.com/comprendre-sargasses/",
+        "https://sargasses-guadeloupe.com/bilan-sargasses-2025/",
+        "https://sargasses-guadeloupe.com/detection-satellite-sargasses/",
+        "https://sargasses-guadeloupe.com/previsions-methode/",
+        "https://sargasses-guadeloupe.com/sargasses-record-2026/",
+        "https://sargasses-martinique.com/",
+        "https://sargasses-martinique.com/fiabilite/",
+        "https://sargasses-martinique.com/pro/"
       ]
     }
   ]

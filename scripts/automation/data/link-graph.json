@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-08T00:42:30.622Z",
+  "generatedAt": "2026-12-21T20:28:52.821Z",
   "sites": {
     "mq": {
-      "pageCount": 369,
-      "noIncomingCount": 198,
-      "fewIncomingCount": 46,
-      "phantomCount": 16,
+      "pageCount": 368,
+      "noIncomingCount": 193,
+      "fewIncomingCount": 33,
+      "phantomCount": 5,
       "noIncoming": [
         {
           "url": "/404.html",
@@ -28,34 +28,19 @@
           "out": 1
         },
         {
-          "url": "/bulletin-sargasses-martinique/",
-          "in": 0,
-          "out": 11
-        },
-        {
           "url": "/comic-cartes.html",
           "in": 0,
           "out": 1
         },
         {
-          "url": "/conditions/",
-          "in": 0,
-          "out": 10
-        },
-        {
           "url": "/confidentialite/",
           "in": 0,
-          "out": 12
+          "out": 10
         },
         {
           "url": "/confirme/",
           "in": 0,
           "out": 1
-        },
-        {
-          "url": "/en/privacy/",
-          "in": 0,
-          "out": 3
         },
         {
           "url": "/en/widget/",
@@ -118,11 +103,6 @@
           "out": 1
         },
         {
-          "url": "/premium/",
-          "in": 0,
-          "out": 1
-        },
-        {
           "url": "/pro/widget-config/",
           "in": 0,
           "out": 2
@@ -135,17 +115,12 @@
         {
           "url": "/sargasses-aujourdhui/",
           "in": 0,
-          "out": 11
-        },
-        {
-          "url": "/sargasses-pour-hotels/",
-          "in": 0,
-          "out": 2
+          "out": 9
         },
         {
           "url": "/sargasses-pres-de-moi/",
           "in": 0,
-          "out": 10
+          "out": 8
         },
         {
           "url": "/themes-lab/arena-app.html",
@@ -256,33 +231,48 @@
           "url": "/widget/embed/anse-a-sable/",
           "in": 0,
           "out": 0
+        },
+        {
+          "url": "/widget/embed/anse-belleville/",
+          "in": 0,
+          "out": 1
+        },
+        {
+          "url": "/widget/embed/anse-bertrand-nord/",
+          "in": 0,
+          "out": 0
+        },
+        {
+          "url": "/widget/embed/anse-bonneville/",
+          "in": 0,
+          "out": 1
+        },
+        {
+          "url": "/widget/embed/anse-cafard/",
+          "in": 0,
+          "out": 1
+        },
+        {
+          "url": "/widget/embed/anse-canot-marie-galante/",
+          "in": 0,
+          "out": 0
         }
       ],
       "fewIncoming": [
         {
           "url": "/conditions/plages-enfants/",
           "in": 1,
-          "out": 8
+          "out": 9
         },
         {
           "url": "/conditions/snorkeling/",
           "in": 1,
-          "out": 8
+          "out": 9
         },
         {
-          "url": "/en/sargassum-health/",
-          "in": 1,
-          "out": 6
-        },
-        {
-          "url": "/en/satellite-sargassum-detection/",
+          "url": "/en/privacy/",
           "in": 1,
           "out": 3
-        },
-        {
-          "url": "/en/what-to-do-sargassum-martinique/",
-          "in": 1,
-          "out": 6
         },
         {
           "url": "/lexique/",
@@ -290,9 +280,9 @@
           "out": 9
         },
         {
-          "url": "/nettoyer-sargasses/",
+          "url": "/premium/",
           "in": 1,
-          "out": 5
+          "out": 4
         },
         {
           "url": "/pro/en/sargassum-forecast-miami-hotels/",
@@ -300,24 +290,9 @@
           "out": 4
         },
         {
-          "url": "/que-faire-sargasses-martinique/",
-          "in": 1,
-          "out": 14
-        },
-        {
           "url": "/sargasses-decembre-2026/",
           "in": 1,
-          "out": 3
-        },
-        {
-          "url": "/sargasses-martinique-cette-semaine/",
-          "in": 1,
-          "out": 12
-        },
-        {
-          "url": "/sargasses-novembre-2026/",
-          "in": 1,
-          "out": 3
+          "out": 2
         },
         {
           "url": "/veilleur-mvp/anse-mitan/",
@@ -375,61 +350,86 @@
           "out": 5
         },
         {
+          "url": "/bulletin-sargasses-martinique/",
+          "in": 2,
+          "out": 12
+        },
+        {
           "url": "/en/best-beaches-martinique/",
           "in": 2,
-          "out": 3
+          "out": 11
         },
         {
-          "url": "/en/best-beaches-no-sargassum/",
+          "url": "/en/what-to-do-sargassum-martinique/",
+          "in": 2,
+          "out": 12
+        },
+        {
+          "url": "/faq/",
+          "in": 2,
+          "out": 8
+        },
+        {
+          "url": "/pro/en/pricing/",
+          "in": 2,
+          "out": 7
+        },
+        {
+          "url": "/pro/en/sargassum-forecast-cancun-hotels/",
           "in": 2,
           "out": 4
         },
         {
-          "url": "/en/sargassum-season/",
+          "url": "/pro/en/sargassum-forecast-punta-cana-hotels/",
+          "in": 2,
+          "out": 5
+        },
+        {
+          "url": "/pro/es/pricing/",
+          "in": 2,
+          "out": 7
+        },
+        {
+          "url": "/pro/es/pronostico-sargazo-cancun-hoteles/",
+          "in": 2,
+          "out": 6
+        },
+        {
+          "url": "/pro/es/pronostico-sargazo-punta-cana-hoteles/",
           "in": 2,
           "out": 4
         },
         {
-          "url": "/en/understanding-sargassum/",
-          "in": 2,
-          "out": 3
-        },
-        {
-          "url": "/es/alertas-sargazo/",
+          "url": "/pro/espace/",
           "in": 2,
           "out": 4
         },
         {
-          "url": "/es/mapa-sargazo/",
+          "url": "/pro/widget-sargasses-hotel/",
           "in": 2,
-          "out": 4
-        },
-        {
-          "url": "/es/mejores-playas-sin-sargazo/",
-          "in": 2,
-          "out": 4
+          "out": 7
         }
       ],
       "topTargets": [
         {
           "url": "/",
-          "in": 235,
+          "in": 234,
           "out": 18
         },
         {
           "url": "/offres/",
-          "in": 128,
-          "out": 2
+          "in": 129,
+          "out": 6
         },
         {
           "url": "/previsions/",
           "in": 97,
-          "out": 8
+          "out": 7
         },
         {
           "url": "/carte-sargasses/",
           "in": 94,
-          "out": 14
+          "out": 12
         },
         {
           "url": "/alertes/",
@@ -444,7 +444,7 @@
         {
           "url": "/fiabilite/",
           "in": 47,
-          "out": 8
+          "out": 9
         },
         {
           "url": "/saison-sargasses-martinique/",
@@ -484,144 +484,84 @@
           "out": 22
         },
         {
+          "url": "/sargasses-sainte-anne-martinique/",
+          "in": 11,
+          "out": 19
+        },
+        {
           "url": "/sargasses-la-trinite/",
           "in": 3,
           "out": 18
         },
         {
-          "url": "/sargasses-sainte-anne-martinique/",
-          "in": 9,
-          "out": 18
-        },
-        {
           "url": "/",
-          "in": 235,
+          "in": 234,
           "out": 18
-        },
-        {
-          "url": "/sargasses-sainte-luce/",
-          "in": 6,
-          "out": 16
-        },
-        {
-          "url": "/saison-sargasses-martinique/",
-          "in": 28,
-          "out": 15
         },
         {
           "url": "/que-faire-sargasses-martinique/",
-          "in": 1,
-          "out": 14
+          "in": 2,
+          "out": 17
+        },
+        {
+          "url": "/sargasses-sainte-luce/",
+          "in": 7,
+          "out": 17
+        },
+        {
+          "url": "/sargasses-le-diamant/",
+          "in": 5,
+          "out": 16
         }
       ],
       "phantom": [
         {
-          "url": "/meilleures-plages-guadeloupe-sargasses/",
-          "incomingFrom": [
-            "/carte-sargasses/",
-            "/previsions/"
-          ]
-        },
-        {
-          "url": "/saison-sargasses-guadeloupe/",
-          "incomingFrom": [
-            "/carte-sargasses/",
-            "/comprendre-sargasses/",
-            "/sargasses-record-2026/"
-          ]
-        },
-        {
           "url": "/cgv",
           "incomingFrom": [
-            "/cgv.html"
-          ]
-        },
-        {
-          "url": "/cookies/",
-          "incomingFrom": [
-            "/confidentialite/"
-          ]
-        },
-        {
-          "url": "/privacy/",
-          "incomingFrom": [
-            "/confidentialite/"
-          ]
-        },
-        {
-          "url": "/cgu/",
-          "incomingFrom": [
-            "/confidentialite/"
-          ]
-        },
-        {
-          "url": "/terms/",
-          "incomingFrom": [
-            "/confidentialite/"
-          ]
-        },
-        {
-          "url": "/confidentialite",
-          "incomingFrom": [
+            "/cgv.html",
             "/confidentialite.html",
-            "/en/privacy/"
-          ]
-        },
-        {
-          "url": "/mentions-legales",
-          "incomingFrom": [
             "/mentions-legales.html"
-          ]
-        },
-        {
-          "url": "/meteo-sargasses-guadeloupe/",
-          "incomingFrom": [
-            "/meteo-sargasses-martinique/"
           ]
         },
         {
           "url": "/remboursement",
           "incomingFrom": [
-            "/remboursement.html"
+            "/cgv.html",
+            "/confidentialite.html",
+            "/mentions-legales.html"
           ]
         },
         {
-          "url": "/en/sargassum-today/",
+          "url": "/confidentialite",
           "incomingFrom": [
-            "/sargasses-aujourdhui/"
+            "/cgv.html",
+            "/confidentialite/",
+            "/confidentialite.html"
           ]
         },
         {
-          "url": "/es/sargazo-hoy/",
+          "url": "/mentions-legales",
           "incomingFrom": [
-            "/sargasses-aujourdhui/"
+            "/cgv.html",
+            "/confidentialite.html",
+            "/mentions-legales.html"
           ]
         },
         {
-          "url": "/sargasses-guadeloupe-cette-semaine/",
+          "url": "/api/mollie-pay",
           "incomingFrom": [
-            "/sargasses-martinique-cette-semaine/"
-          ]
-        },
-        {
-          "url": "/en/sargassum-near-me/",
-          "incomingFrom": [
-            "/sargasses-pres-de-moi/"
-          ]
-        },
-        {
-          "url": "/es/sargazo-cerca-de-mi/",
-          "incomingFrom": [
-            "/sargasses-pres-de-moi/"
+            "/offres/",
+            "/pro/en/pricing/",
+            "/pro/es/pricing/"
           ]
         }
       ]
     },
     "gp": {
-      "pageCount": 408,
-      "noIncomingCount": 204,
-      "fewIncomingCount": 46,
-      "phantomCount": 20,
+      "pageCount": 407,
+      "noIncomingCount": 193,
+      "fewIncomingCount": 33,
+      "phantomCount": 5,
       "noIncoming": [
         {
           "url": "/404.html",
@@ -634,11 +574,6 @@
           "out": 0
         },
         {
-          "url": "/algues-guadeloupe/",
-          "in": 0,
-          "out": 13
-        },
-        {
           "url": "/articles/alerte-saison-2026-gp-2026-04-09/",
           "in": 0,
           "out": 1
@@ -649,24 +584,14 @@
           "out": 1
         },
         {
-          "url": "/bulletin-sargasses-guadeloupe/",
-          "in": 0,
-          "out": 11
-        },
-        {
           "url": "/comic-cartes.html",
           "in": 0,
           "out": 1
         },
         {
-          "url": "/conditions/",
-          "in": 0,
-          "out": 10
-        },
-        {
           "url": "/confidentialite/",
           "in": 0,
-          "out": 12
+          "out": 10
         },
         {
           "url": "/confirme/",
@@ -674,24 +599,9 @@
           "out": 1
         },
         {
-          "url": "/en/privacy/",
-          "in": 0,
-          "out": 3
-        },
-        {
-          "url": "/en/sargassum-season/",
-          "in": 0,
-          "out": 2
-        },
-        {
           "url": "/en/widget/",
           "in": 0,
           "out": 3
-        },
-        {
-          "url": "/es/temporada-sargazo/",
-          "in": 0,
-          "out": 2
         },
         {
           "url": "/es/widget/",
@@ -749,11 +659,6 @@
           "out": 1
         },
         {
-          "url": "/premium/",
-          "in": 0,
-          "out": 1
-        },
-        {
           "url": "/pro/widget-config/",
           "in": 0,
           "out": 2
@@ -766,32 +671,12 @@
         {
           "url": "/sargasses-aujourdhui/",
           "in": 0,
-          "out": 11
-        },
-        {
-          "url": "/sargasses-bouillante/",
-          "in": 0,
-          "out": 15
-        },
-        {
-          "url": "/sargasses-les-saintes/",
-          "in": 0,
-          "out": 14
-        },
-        {
-          "url": "/sargasses-marie-galante/",
-          "in": 0,
-          "out": 14
-        },
-        {
-          "url": "/sargasses-pour-hotels/",
-          "in": 0,
-          "out": 2
+          "out": 9
         },
         {
           "url": "/sargasses-pres-de-moi/",
           "in": 0,
-          "out": 9
+          "out": 7
         },
         {
           "url": "/themes-lab/arena-app.html",
@@ -872,48 +757,78 @@
           "url": "/widget/embed/",
           "in": 0,
           "out": 0
+        },
+        {
+          "url": "/widget/embed/anse-a-l-ane/",
+          "in": 0,
+          "out": 1
+        },
+        {
+          "url": "/widget/embed/anse-a-l-eau/",
+          "in": 0,
+          "out": 1
+        },
+        {
+          "url": "/widget/embed/anse-a-la-barque-ste-anne/",
+          "in": 0,
+          "out": 1
+        },
+        {
+          "url": "/widget/embed/anse-a-la-barque-vh/",
+          "in": 0,
+          "out": 1
+        },
+        {
+          "url": "/widget/embed/anse-a-la-gourde/",
+          "in": 0,
+          "out": 1
+        },
+        {
+          "url": "/widget/embed/anse-a-sable/",
+          "in": 0,
+          "out": 1
+        },
+        {
+          "url": "/widget/embed/anse-belleville/",
+          "in": 0,
+          "out": 1
+        },
+        {
+          "url": "/widget/embed/anse-bertrand-nord/",
+          "in": 0,
+          "out": 1
+        },
+        {
+          "url": "/widget/embed/anse-bonneville/",
+          "in": 0,
+          "out": 1
+        },
+        {
+          "url": "/widget/embed/anse-cafard/",
+          "in": 0,
+          "out": 1
+        },
+        {
+          "url": "/widget/embed/anse-canot-marie-galante/",
+          "in": 0,
+          "out": 1
         }
       ],
       "fewIncoming": [
         {
           "url": "/conditions/plages-enfants/",
           "in": 1,
-          "out": 8
+          "out": 9
         },
         {
           "url": "/conditions/snorkeling/",
           "in": 1,
-          "out": 8
+          "out": 9
         },
         {
-          "url": "/en/best-beaches-no-sargassum/",
+          "url": "/en/privacy/",
           "in": 1,
-          "out": 2
-        },
-        {
-          "url": "/en/sargassum-health/",
-          "in": 1,
-          "out": 5
-        },
-        {
-          "url": "/en/satellite-sargassum-detection/",
-          "in": 1,
-          "out": 2
-        },
-        {
-          "url": "/en/what-to-do-sargassum-guadeloupe/",
-          "in": 1,
-          "out": 6
-        },
-        {
-          "url": "/es/alertas-sargazo/",
-          "in": 1,
-          "out": 2
-        },
-        {
-          "url": "/es/mejores-playas-sin-sargazo/",
-          "in": 1,
-          "out": 2
+          "out": 3
         },
         {
           "url": "/lexique/",
@@ -921,14 +836,9 @@
           "out": 9
         },
         {
-          "url": "/meteo-sargasses-guadeloupe/",
+          "url": "/premium/",
           "in": 1,
-          "out": 8
-        },
-        {
-          "url": "/nettoyer-sargasses/",
-          "in": 1,
-          "out": 5
+          "out": 4
         },
         {
           "url": "/pro/en/sargassum-forecast-miami-hotels/",
@@ -936,34 +846,14 @@
           "out": 4
         },
         {
-          "url": "/que-faire-sargasses-guadeloupe/",
-          "in": 1,
-          "out": 12
-        },
-        {
           "url": "/sargasses-decembre-2026/",
           "in": 1,
-          "out": 3
-        },
-        {
-          "url": "/sargasses-guadeloupe-cette-semaine/",
-          "in": 1,
-          "out": 12
-        },
-        {
-          "url": "/sargasses-novembre-2026/",
-          "in": 1,
-          "out": 3
-        },
-        {
-          "url": "/sargasses-saint-francois/",
-          "in": 1,
-          "out": 14
+          "out": 2
         },
         {
           "url": "/veilleur-mvp/anse-mitan/",
           "in": 1,
-          "out": 1
+          "out": 0
         },
         {
           "url": "/veilleur-mvp/cancun/",
@@ -978,12 +868,12 @@
         {
           "url": "/veilleur-mvp/grande-anse-arlet/",
           "in": 1,
-          "out": 1
+          "out": 0
         },
         {
           "url": "/veilleur-mvp/les-salines/",
           "in": 1,
-          "out": 1
+          "out": 0
         },
         {
           "url": "/veilleur-mvp/miami-beach/",
@@ -993,7 +883,7 @@
         {
           "url": "/veilleur-mvp/pointe-faula/",
           "in": 1,
-          "out": 1
+          "out": 0
         },
         {
           "url": "/veilleur-mvp/punta-cana/",
@@ -1011,41 +901,91 @@
           "out": 0
         },
         {
+          "url": "/algues-guadeloupe/",
+          "in": 2,
+          "out": 18
+        },
+        {
           "url": "/bilan-sargasses-2025/",
           "in": 2,
           "out": 7
         },
         {
-          "url": "/comprendre-sargasses/",
+          "url": "/bulletin-sargasses-guadeloupe/",
           "in": 2,
-          "out": 9
+          "out": 12
         },
         {
           "url": "/en/best-beaches-guadeloupe/",
           "in": 2,
-          "out": 3
+          "out": 11
+        },
+        {
+          "url": "/faq/",
+          "in": 2,
+          "out": 7
+        },
+        {
+          "url": "/meteo-sargasses-guadeloupe/",
+          "in": 2,
+          "out": 10
+        },
+        {
+          "url": "/pro/en/pricing/",
+          "in": 2,
+          "out": 7
+        },
+        {
+          "url": "/pro/en/sargassum-forecast-cancun-hotels/",
+          "in": 2,
+          "out": 4
+        },
+        {
+          "url": "/pro/en/sargassum-forecast-punta-cana-hotels/",
+          "in": 2,
+          "out": 5
+        },
+        {
+          "url": "/pro/es/pricing/",
+          "in": 2,
+          "out": 7
+        },
+        {
+          "url": "/pro/es/pronostico-sargazo-cancun-hoteles/",
+          "in": 2,
+          "out": 6
+        },
+        {
+          "url": "/pro/es/pronostico-sargazo-punta-cana-hoteles/",
+          "in": 2,
+          "out": 4
+        },
+        {
+          "url": "/pro/espace/",
+          "in": 2,
+          "out": 4
         }
       ],
       "topTargets": [
         {
           "url": "/",
-          "in": 369,
+          "in": 368,
           "out": 16
         },
         {
           "url": "/offres/",
-          "in": 167,
-          "out": 2
+          "in": 168,
+          "out": 6
         },
         {
           "url": "/previsions/",
           "in": 135,
-          "out": 8
+          "out": 11
         },
         {
           "url": "/carte-sargasses/",
           "in": 133,
-          "out": 14
+          "out": 12
         },
         {
           "url": "/alertes/",
@@ -1060,7 +1000,7 @@
         {
           "url": "/fiabilite/",
           "in": 47,
-          "out": 8
+          "out": 9
         },
         {
           "url": "/plages/plages-sud-grande-terre/",
@@ -1074,7 +1014,7 @@
         },
         {
           "url": "/saison-sargasses-guadeloupe/",
-          "in": 33,
+          "in": 34,
           "out": 14
         }
       ],
@@ -1100,160 +1040,75 @@
           "out": 27
         },
         {
-          "url": "/sargasses-sainte-rose/",
-          "in": 3,
-          "out": 17
-        },
-        {
-          "url": "/sargasses-terre-de-haut-les-saintes/",
-          "in": 3,
-          "out": 17
-        },
-        {
-          "url": "/meilleures-plages-guadeloupe-sargasses/",
-          "in": 34,
-          "out": 17
-        },
-        {
-          "url": "/sargasses-la-desirade/",
-          "in": 3,
-          "out": 16
-        },
-        {
-          "url": "/",
-          "in": 369,
-          "out": 16
-        },
-        {
           "url": "/sargasses-bouillante/",
-          "in": 0,
-          "out": 15
+          "in": 6,
+          "out": 19
+        },
+        {
+          "url": "/sargasses-marie-galante/",
+          "in": 6,
+          "out": 19
+        },
+        {
+          "url": "/sargasses-sainte-anne-guadeloupe/",
+          "in": 6,
+          "out": 19
+        },
+        {
+          "url": "/sargasses-gosier/",
+          "in": 7,
+          "out": 19
+        },
+        {
+          "url": "/algues-guadeloupe/",
+          "in": 2,
+          "out": 18
+        },
+        {
+          "url": "/sargasses-les-saintes/",
+          "in": 6,
+          "out": 18
         }
       ],
       "phantom": [
         {
-          "url": "/meilleures-plages-martinique-sargasses/",
-          "incomingFrom": [
-            "/carte-sargasses/",
-            "/faq/",
-            "/previsions/"
-          ]
-        },
-        {
-          "url": "/saison-sargasses-martinique/",
-          "incomingFrom": [
-            "/carte-sargasses/",
-            "/comprendre-sargasses/",
-            "/sargasses-record-2026/"
-          ]
-        },
-        {
           "url": "/cgv",
           "incomingFrom": [
-            "/cgv.html"
-          ]
-        },
-        {
-          "url": "/cookies/",
-          "incomingFrom": [
-            "/confidentialite/"
-          ]
-        },
-        {
-          "url": "/privacy/",
-          "incomingFrom": [
-            "/confidentialite/"
-          ]
-        },
-        {
-          "url": "/cgu/",
-          "incomingFrom": [
-            "/confidentialite/"
-          ]
-        },
-        {
-          "url": "/terms/",
-          "incomingFrom": [
-            "/confidentialite/"
-          ]
-        },
-        {
-          "url": "/confidentialite",
-          "incomingFrom": [
+            "/cgv.html",
             "/confidentialite.html",
-            "/en/privacy/"
-          ]
-        },
-        {
-          "url": "/mentions-legales",
-          "incomingFrom": [
             "/mentions-legales.html"
-          ]
-        },
-        {
-          "url": "/meteo-sargasses-martinique/",
-          "incomingFrom": [
-            "/meteo-sargasses-guadeloupe/"
           ]
         },
         {
           "url": "/remboursement",
           "incomingFrom": [
-            "/remboursement.html"
+            "/cgv.html",
+            "/confidentialite.html",
+            "/mentions-legales.html"
           ]
         },
         {
-          "url": "/en/sargassum-today/",
+          "url": "/confidentialite",
           "incomingFrom": [
-            "/sargasses-aujourdhui/"
+            "/cgv.html",
+            "/confidentialite/",
+            "/confidentialite.html"
           ]
         },
         {
-          "url": "/es/sargazo-hoy/",
+          "url": "/mentions-legales",
           "incomingFrom": [
-            "/sargasses-aujourdhui/"
+            "/cgv.html",
+            "/confidentialite.html",
+            "/mentions-legales.html"
           ]
         },
         {
-          "url": "/sargasses-martinique-cette-semaine/",
+          "url": "/api/mollie-pay",
           "incomingFrom": [
-            "/sargasses-guadeloupe-cette-semaine/"
-          ]
-        },
-        {
-          "url": "/en/sargassum-near-me/",
-          "incomingFrom": [
-            "/sargasses-pres-de-moi/"
-          ]
-        },
-        {
-          "url": "/es/sargazo-cerca-de-mi/",
-          "incomingFrom": [
-            "/sargasses-pres-de-moi/"
-          ]
-        },
-        {
-          "url": "/plages/anse-mitan/",
-          "incomingFrom": [
-            "/veilleur-mvp/anse-mitan/"
-          ]
-        },
-        {
-          "url": "/plages/grande-anse-d-arlet/",
-          "incomingFrom": [
-            "/veilleur-mvp/grande-anse-arlet/"
-          ]
-        },
-        {
-          "url": "/plages/plage-des-salines/",
-          "incomingFrom": [
-            "/veilleur-mvp/les-salines/"
-          ]
-        },
-        {
-          "url": "/plages/pointe-faula/",
-          "incomingFrom": [
-            "/veilleur-mvp/pointe-faula/"
+            "/offres/",
+            "/pro/en/pricing/",
+            "/pro/es/pricing/"
           ]
         }
       ]

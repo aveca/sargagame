@@ -1,64 +1,12 @@
 {
-  "generatedAt": "2026-12-08T00:42:31.774Z",
+  "generatedAt": "2026-12-21T20:28:53.622Z",
   "sites": {
     "mq": {
-      "pageCount": 369,
+      "pageCount": 368,
       "medianWords": 44,
-      "thinCount": 224,
+      "thinCount": 223,
       "richCount": 78,
       "thinPages": [
-        {
-          "url": "/en/best-beaches-martinique/",
-          "words": 0
-        },
-        {
-          "url": "/en/best-beaches-no-sargassum/",
-          "words": 0
-        },
-        {
-          "url": "/en/",
-          "words": 0
-        },
-        {
-          "url": "/en/sargassum-alerts/",
-          "words": 0
-        },
-        {
-          "url": "/en/sargassum-map/",
-          "words": 0
-        },
-        {
-          "url": "/en/sargassum-season/",
-          "words": 0
-        },
-        {
-          "url": "/en/satellite-sargassum-detection/",
-          "words": 0
-        },
-        {
-          "url": "/en/understanding-sargassum/",
-          "words": 0
-        },
-        {
-          "url": "/es/alertas-sargazo/",
-          "words": 0
-        },
-        {
-          "url": "/es/",
-          "words": 0
-        },
-        {
-          "url": "/es/mapa-sargazo/",
-          "words": 0
-        },
-        {
-          "url": "/es/mejores-playas-sin-sargazo/",
-          "words": 0
-        },
-        {
-          "url": "/es/temporada-sargazo/",
-          "words": 0
-        },
         {
           "url": "/veille/",
           "words": 0
@@ -81,51 +29,103 @@
         },
         {
           "url": "/jeu/",
-          "words": 5
+          "words": 6
         },
         {
           "url": "/widget/embed/saint-felix/",
-          "words": 8
+          "words": 7
         },
         {
           "url": "/widget/embed/anse-a-l-ane/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-a-l-eau/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-a-sable/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-belleville/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-bertrand-nord/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-bonneville/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-cafard/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-caritan/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-champagne/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-charpentier/",
-          "words": 9
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-collat/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-cosmy/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-couleuvre/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-crawen/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-dufour/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-figuier/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-kahouanne/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-l-etang/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-laborde/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-mabouya/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-macabou/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-meunier/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-michel/",
+          "words": 8
         }
       ],
       "topPages": [
@@ -135,100 +135,48 @@
         },
         {
           "url": "/themes-lab/arena.html",
-          "words": 1986
+          "words": 1988
         },
         {
           "url": "/themes-lab/arena-v2.html",
-          "words": 1900
+          "words": 1902
         },
         {
           "url": "/themes-lab/arena-app.html",
-          "words": 1894
-        },
-        {
-          "url": "/plages/grande-anse-d-arlet/",
-          "words": 1862
-        },
-        {
-          "url": "/plages/plage-du-marin/",
-          "words": 1852
+          "words": 1896
         },
         {
           "url": "/plages/plage-du-bourg-sainte-anne/",
-          "words": 1845
+          "words": 1887
         },
         {
-          "url": "/plages/anse-mitan/",
-          "words": 1839
+          "url": "/plages/plage-des-salines/",
+          "words": 1852
+        },
+        {
+          "url": "/plages/grande-anse-d-arlet/",
+          "words": 1852
+        },
+        {
+          "url": "/plages/plage-du-diamant/",
+          "words": 1850
+        },
+        {
+          "url": "/plages/plage-du-marin/",
+          "words": 1846
         },
         {
           "url": "/plages/anse-corps-de-garde/",
-          "words": 1835
-        },
-        {
-          "url": "/plages/bourg-de-tartane/",
-          "words": 1832
+          "words": 1837
         }
       ]
     },
     "gp": {
-      "pageCount": 408,
-      "medianWords": 191,
-      "thinCount": 222,
-      "richCount": 109,
+      "pageCount": 407,
+      "medianWords": 195,
+      "thinCount": 221,
+      "richCount": 108,
       "thinPages": [
-        {
-          "url": "/en/best-beaches-guadeloupe/",
-          "words": 0
-        },
-        {
-          "url": "/en/best-beaches-no-sargassum/",
-          "words": 0
-        },
-        {
-          "url": "/en/",
-          "words": 0
-        },
-        {
-          "url": "/en/sargassum-alerts/",
-          "words": 0
-        },
-        {
-          "url": "/en/sargassum-map/",
-          "words": 0
-        },
-        {
-          "url": "/en/sargassum-season/",
-          "words": 0
-        },
-        {
-          "url": "/en/satellite-sargassum-detection/",
-          "words": 0
-        },
-        {
-          "url": "/en/understanding-sargassum/",
-          "words": 0
-        },
-        {
-          "url": "/es/alertas-sargazo/",
-          "words": 0
-        },
-        {
-          "url": "/es/",
-          "words": 0
-        },
-        {
-          "url": "/es/mapa-sargazo/",
-          "words": 0
-        },
-        {
-          "url": "/es/mejores-playas-sin-sargazo/",
-          "words": 0
-        },
-        {
-          "url": "/es/temporada-sargazo/",
-          "words": 0
-        },
         {
           "url": "/veille/",
           "words": 0
@@ -251,51 +199,103 @@
         },
         {
           "url": "/jeu/",
-          "words": 5
+          "words": 6
         },
         {
           "url": "/widget/embed/saint-felix/",
-          "words": 8
+          "words": 7
         },
         {
           "url": "/widget/embed/anse-a-l-ane/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-a-l-eau/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-a-sable/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-belleville/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-bertrand-nord/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-bonneville/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-cafard/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-caritan/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-champagne/",
-          "words": 9
+          "words": 8
         },
         {
           "url": "/widget/embed/anse-charpentier/",
-          "words": 9
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-collat/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-cosmy/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-couleuvre/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-crawen/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-dufour/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-figuier/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-kahouanne/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-l-etang/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-laborde/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-mabouya/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-macabou/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-meunier/",
+          "words": 8
+        },
+        {
+          "url": "/widget/embed/anse-michel/",
+          "words": 8
         }
       ],
       "topPages": [
@@ -305,39 +305,39 @@
         },
         {
           "url": "/themes-lab/arena.html",
-          "words": 1986
+          "words": 1988
         },
         {
           "url": "/themes-lab/arena-v2.html",
-          "words": 1900
-        },
-        {
-          "url": "/plages/plage-de-grande-anse/",
-          "words": 1897
+          "words": 1902
         },
         {
           "url": "/themes-lab/arena-app.html",
-          "words": 1894
+          "words": 1896
+        },
+        {
+          "url": "/plages/plage-de-grande-anse/",
+          "words": 1889
         },
         {
           "url": "/plages/plage-de-la-caravelle/",
-          "words": 1887
+          "words": 1881
+        },
+        {
+          "url": "/plages/ile-de-la-petite-terre/",
+          "words": 1864
         },
         {
           "url": "/plages/plage-de-deshaies/",
-          "words": 1866
-        },
-        {
-          "url": "/plages/plage-de-malendure/",
           "words": 1858
         },
         {
-          "url": "/plages/plage-du-gosier/",
-          "words": 1852
+          "url": "/plages/plage-de-la-desirade-sud/",
+          "words": 1854
         },
         {
-          "url": "/plages/plage-de-la-desirade-sud/",
-          "words": 1852
+          "url": "/plages/plage-de-malendure/",
+          "words": 1850
         }
       ]
     }

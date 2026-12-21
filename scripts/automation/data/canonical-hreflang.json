@@ -1,16 +1,15 @@
 {
-  "generatedAt": "2026-12-08T00:42:31.560Z",
+  "generatedAt": "2026-12-21T20:28:53.472Z",
   "sites": {
     "mq": {
-      "pageCount": 369,
-      "pagesSkippedNoindex": 22,
-      "pagesWithCanonical": 176,
+      "pageCount": 368,
+      "pagesSkippedNoindex": 23,
+      "pagesWithCanonical": 174,
       "pagesWithHreflang": 158,
-      "issueCount": 180,
+      "issueCount": 176,
       "byKind": {
         "missing-canonical": 171,
-        "canonical-mismatch": 5,
-        "hreflang-target-missing": 4
+        "canonical-mismatch": 5
       },
       "issues": [
         {
@@ -58,30 +57,6 @@
           "kind": "canonical-mismatch",
           "canonical": "/carte-sargasses/",
           "pageUrl": "/sarg_carte_satellite_app.html"
-        },
-        {
-          "file": "sargasses-aujourdhui/index.html",
-          "kind": "hreflang-target-missing",
-          "lang": "en",
-          "href": "https://sargasses-martinique.com/en/sargassum-today/"
-        },
-        {
-          "file": "sargasses-aujourdhui/index.html",
-          "kind": "hreflang-target-missing",
-          "lang": "es",
-          "href": "https://sargasses-martinique.com/es/sargazo-hoy/"
-        },
-        {
-          "file": "sargasses-pres-de-moi/index.html",
-          "kind": "hreflang-target-missing",
-          "lang": "en",
-          "href": "https://sargasses-martinique.com/en/sargassum-near-me/"
-        },
-        {
-          "file": "sargasses-pres-de-moi/index.html",
-          "kind": "hreflang-target-missing",
-          "lang": "es",
-          "href": "https://sargasses-martinique.com/es/sargazo-cerca-de-mi/"
         },
         {
           "file": "veilleur/index.html",
@@ -229,20 +204,35 @@
         },
         {
           "file": "widget/embed/anse-de-vieux-fort-mg/index.html",
+          "kind": "missing-canonical"
+        },
+        {
+          "file": "widget/embed/anse-des-galets/index.html",
+          "kind": "missing-canonical"
+        },
+        {
+          "file": "widget/embed/anse-du-bourg-saintes/index.html",
+          "kind": "missing-canonical"
+        },
+        {
+          "file": "widget/embed/anse-du-figuier-saintes/index.html",
+          "kind": "missing-canonical"
+        },
+        {
+          "file": "widget/embed/anse-du-mancenillier/index.html",
           "kind": "missing-canonical"
         }
       ]
     },
     "gp": {
-      "pageCount": 408,
-      "pagesSkippedNoindex": 22,
-      "pagesWithCanonical": 215,
+      "pageCount": 407,
+      "pagesSkippedNoindex": 23,
+      "pagesWithCanonical": 213,
       "pagesWithHreflang": 197,
-      "issueCount": 180,
+      "issueCount": 176,
       "byKind": {
         "missing-canonical": 171,
-        "canonical-mismatch": 5,
-        "hreflang-target-missing": 4
+        "canonical-mismatch": 5
       },
       "issues": [
         {
@@ -290,30 +280,6 @@
           "kind": "canonical-mismatch",
           "canonical": "/carte-sargasses/",
           "pageUrl": "/sarg_carte_satellite_app.html"
-        },
-        {
-          "file": "sargasses-aujourdhui/index.html",
-          "kind": "hreflang-target-missing",
-          "lang": "en",
-          "href": "https://sargasses-guadeloupe.com/en/sargassum-today/"
-        },
-        {
-          "file": "sargasses-aujourdhui/index.html",
-          "kind": "hreflang-target-missing",
-          "lang": "es",
-          "href": "https://sargasses-guadeloupe.com/es/sargazo-hoy/"
-        },
-        {
-          "file": "sargasses-pres-de-moi/index.html",
-          "kind": "hreflang-target-missing",
-          "lang": "en",
-          "href": "https://sargasses-guadeloupe.com/en/sargassum-near-me/"
-        },
-        {
-          "file": "sargasses-pres-de-moi/index.html",
-          "kind": "hreflang-target-missing",
-          "lang": "es",
-          "href": "https://sargasses-guadeloupe.com/es/sargazo-cerca-de-mi/"
         },
         {
           "file": "veilleur/index.html",
@@ -461,6 +427,22 @@
         },
         {
           "file": "widget/embed/anse-de-vieux-fort-mg/index.html",
+          "kind": "missing-canonical"
+        },
+        {
+          "file": "widget/embed/anse-des-galets/index.html",
+          "kind": "missing-canonical"
+        },
+        {
+          "file": "widget/embed/anse-du-bourg-saintes/index.html",
+          "kind": "missing-canonical"
+        },
+        {
+          "file": "widget/embed/anse-du-figuier-saintes/index.html",
+          "kind": "missing-canonical"
+        },
+        {
+          "file": "widget/embed/anse-du-mancenillier/index.html",
           "kind": "missing-canonical"
         }
       ]
