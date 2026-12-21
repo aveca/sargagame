@@ -10,6 +10,29 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
+// Cluster hreflang cross-domaines de /offres/ (S8 SEO, plan CEO 2026-12-20 ;
+// baseline live 2026-12-21 : aucun hreflang sur les 6 domaines). La page
+// commerciale existe à la racine de chaque domaine live, dans la langue du
+// domaine : sans cluster, Google ne relie pas les 6 variantes. Codes
+// région-différenciés quand la langue est partagée (fr-MQ/fr-GP, en-US/en-DO) ;
+// Cancún et Tulum sont tous deux es-MX → Riviera Maya garde es-MX, Tulum le
+// générique es. x-default = Martinique, domaine historique. Le cluster est
+// IDENTIQUE sur les 6 pages (réciprocité, self inclus) — verrouillé par
+// tests/unit/s8-offres-hreflang-maillage-fr.test.cjs. Barbados (non live)
+// n'y figure pas : aucune alternate ne doit pointer une page non livrée.
+const OFFRES_HREFLANG = [
+  ['fr-MQ', 'https://sargasses-martinique.com/offres/'],
+  ['fr-GP', 'https://sargasses-guadeloupe.com/offres/'],
+  ['en-US', 'https://sargassummiami.com/offres/'],
+  ['en-DO', 'https://sargassumpuntacana.com/offres/'],
+  ['es-MX', 'https://sargassumcancun.com/offres/'],
+  ['es', 'https://sargazotulum.com/offres/'],
+  ['x-default', 'https://sargasses-martinique.com/offres/'],
+]
+const offresHreflangTags = OFFRES_HREFLANG
+  .map(([l, href]) => `<link rel="alternate" hreflang="${l}" href="${href}" />`)
+  .join('\n')
+
 // Prix par jour : arithmétique sur le prix affiché (aucun prix inventé, aucun
 // changement de montant). Aide à comparer 7 j / 30 j / saison d'un coup d'œil.
 function perDayLabel(o, lang) {
@@ -51,7 +74,7 @@ function buildOffersPage(region, iso) {
   const obs = formatObservationHtml(iso, lang)
   const support = (region.emails && region.emails.support) || `support@${domain}`
   const copy = lang === 'es' ? {
-    title: `Ofertas de sargazo — ${name}`,
+    title: `Pase de sargazo en ${name}: pronóstico 7 días y alertas`,
     desc: `Qué es gratis y qué es de pago en ${name}. Pases de un solo pago y Pro para hoteles, con la hora de la observación satelital.`,
     h1: `Ofertas para ${name}`,
     freeH: 'Gratis',
@@ -81,7 +104,7 @@ function buildOffersPage(region, iso) {
     passL: 'Pases',
     skipL: 'Ir al contenido',
   } : lang === 'en' ? {
-    title: `Sargassum offers — ${name}`,
+    title: `Sargassum pass for ${name}: 7-day forecast & beach alerts`,
     desc: `What is free and what is paid in ${name}. One-time passes and Pro for hotels, with the satellite observation time.`,
     h1: `Offers for ${name}`,
     freeH: 'Free',
@@ -111,7 +134,7 @@ function buildOffersPage(region, iso) {
     passL: 'Passes',
     skipL: 'Skip to content',
   } : {
-    title: `Offres sargasses — ${name}`,
+    title: `Pass sargasses ${name} : prévisions 7 jours et alertes`,
     desc: `Ce qui est gratuit et ce qui est payant à ${name}. Pass à paiement unique et Pro pour les hôtels, avec l'heure de l'observation satellite.`,
     h1: `Offres pour ${name}`,
     freeH: 'Gratuit',
@@ -167,6 +190,7 @@ function buildOffersPage(region, iso) {
 <title>${escapeHtml(copy.title)}</title>
 <meta name="description" content="${escapeHtml(copy.desc)}">
 <link rel="canonical" href="https://${escapeHtml(domain)}/offres/">
+${offresHreflangTags}
 ${shareMetaTags({ title: copy.title, description: copy.desc, url: `https://${domain}/offres/`, domain, lang })}
 <script type="application/ld+json">
 ${JSON.stringify({

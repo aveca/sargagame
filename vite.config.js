@@ -2144,18 +2144,26 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             const proLine = WIDGET_BEACHES.has(b.slug)
               ? `<p>Vous gérez un hôtel, une location ou un restaurant près de ${b.name} ? Affichez l'état daté de cette plage sur votre site avec notre <a href="/widget/?beach=${b.slug}">widget sargasses gratuit</a>.</p>`
               : ''
+            // Maillage commercial FR (S8 SEO, baseline live 2026-12-21 : fiches
+            // MQ/GP médiane 13–14 liens internes, 0 lien /premium/, contre 41
+            // EN Miami / 30 ES Tulum). Une ligne noscript vers les pages
+            // d'achat + le hub plages, dans les DEUX branches (enrichie et
+            // standard). Pas le mot « Martinique » (text-swap GP).
+            const commercialLine = `<p>Prévisions des prochains jours et alertes par plage : <a href="/offres/">voir les offres et les pass</a> · <a href="/premium/">accès premium</a> · <a href="/plages/">toutes les plages suivies</a>.</p>`
             let noscriptBlock
             if (_enrichments[b.slug]) {
               // Keep existing enrichment noscript but prepend image and append extra sections
               const enrichedWithImg = _enrichments[b.slug].noscript.replace('<article>', `<article>${beachImgTag}`)
-              noscriptBlock = enrichedWithImg.replace('</article>', `${extraSections}${zoneLine}${communeLine}${networkLine}${proLine}</article>`)
+              noscriptBlock = enrichedWithImg.replace('</article>', `${extraSections}${zoneLine}${communeLine}${commercialLine}${networkLine}${proLine}</article>`)
             } else {
               const sameCommune = beaches.filter(o => o.commune === b.commune && o.slug !== b.slug)
               const sameIsland = beaches.filter(o => o.island === b.island && o.commune !== b.commune && o.slug !== b.slug)
-              const nearby = sameCommune.slice(0, 4)
-              if (nearby.length < 4) nearby.push(...sameIsland.slice(0, 4 - nearby.length))
+              // 8 voisines (était 4) : maillage FR aligné vers le niveau EN/ES
+              // sans gonfler la fiche (liens texte noscript uniquement).
+              const nearby = sameCommune.slice(0, 8)
+              if (nearby.length < 8) nearby.push(...sameIsland.slice(0, 8 - nearby.length))
               const nearbyLi = nearby.map(o => `<li><a href="/plages/${o.slug}/">${o.name}</a> — ${o.commune}</li>`).join('')
-              noscriptBlock = `\n    <noscript>\n      <article>\n        <h1>Sargasses à ${b.name} (${b.commune}, ${island}) — dernière observation satellite datée</h1>\n        ${beachImgTag}\n        <p>Y a-t-il des sargasses à ${b.name} ce matin ? Le Veilleur lit la mer au large de ${b.commune} (${island}) à partir des données satellite publiques Copernicus et NOAA — mesuré, pas deviné — et croise l'image 4 fois par jour. État daté par observation satellite et prévisions 7 jours quand elles sont publiables, plage par plage.</p>\n        ${extraSections}\n        <h3>Plages à proximité</h3>\n        <ul>${nearbyLi}</ul>\n        <p><a href="/carte-sargasses/">Voir la carte des sargasses</a> · <a href="/alertes/">Alertes sargasses</a> · <a href="/">Accueil Sargasses ${island}</a></p>\n        ${zoneLine}${communeLine}${networkLine}${proLine}\n      </article>\n    </noscript>`
+              noscriptBlock = `\n    <noscript>\n      <article>\n        <h1>Sargasses à ${b.name} (${b.commune}, ${island}) — dernière observation satellite datée</h1>\n        ${beachImgTag}\n        <p>Y a-t-il des sargasses à ${b.name} ce matin ? Le Veilleur lit la mer au large de ${b.commune} (${island}) à partir des données satellite publiques Copernicus et NOAA — mesuré, pas deviné — et croise l'image 4 fois par jour. État daté par observation satellite et prévisions 7 jours quand elles sont publiables, plage par plage.</p>\n        ${extraSections}\n        <h3>Plages à proximité</h3>\n        <ul>${nearbyLi}</ul>\n        <p><a href="/carte-sargasses/">Voir la carte des sargasses</a> · <a href="/alertes/">Alertes sargasses</a> · <a href="/plages/">Toutes les plages</a> · <a href="/offres/">Offres et pass</a> · <a href="/premium/">Accès premium</a> · <a href="/">Accueil Sargasses ${island}</a></p>\n        ${zoneLine}${communeLine}${networkLine}${proLine}\n      </article>\n    </noscript>`
             }
             // ── HERO golden-hour : préfixe le noscript (page JS-off) par une scène
             // SVG inline + bande verdict, AVANT l'<article>. Additif, jamais bloquant :
