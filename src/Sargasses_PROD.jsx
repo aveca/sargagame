@@ -2194,7 +2194,11 @@ const SG_FUNNEL_EVENTS=new Set(["sg_session_start","sg_forecast_lock_click","sg_
   // repartaient après avoir vu l'explication. `sg_payment_retry_view` compte
   // les bannières de relance affichées (statut + pass) : c'est la mesure du
   // correctif « retour de paiement muet ». Mesure pure, aucun effet paiement.
-  "sg_payment_retry_view"])  // bannière de relance affichée après retour échoué
+  "sg_payment_retry_view",  // bannière de relance affichée après retour échoué
+  // S7 (2026-12-21) : sg_share était émis (carte verdict #1979, CleanList)
+  // mais absent de l'allowlist → 0 ligne Supabase all-time (mesuré
+  // 2026-12-21), KPI reach illisible hors GA4. Mesure pure, aucun effet UI.
+  "sg_share"])
 function sgCorrelation(){
   try{
     let id=sessionStorage.getItem("sg_corr")

@@ -12,6 +12,7 @@
  */
 import React,{useRef,useEffect} from "react"
 import { cleanListFreshnessLabel } from "./lib/format-freshness.mjs"
+import { cleanListShareText, withShareUtm } from "./lib/format-freshness.mjs"
 
 /* ====================================================================
    CSS — porté du proto (design/proto-planb-clean-nearby.html)
@@ -42,6 +43,12 @@ const CL_CSS = `
 .pb-sub{font-size:12px;color:rgba(255,255,255,.62);margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pb-live{display:inline-flex;align-items:center;gap:5px;color:#1c7fb0;font-weight:700}
 .pb-live b{width:6px;height:6px;border-radius:50%;background:#1c7fb0;display:inline-block}
+
+.pb-share{flex:0 0 auto;min-height:44px;padding:10px 16px;border-radius:999px;cursor:pointer;
+  border:1.5px solid rgba(255,255,255,.55);background:rgba(11,34,48,.55);color:#fff;
+  font-family:inherit;font-size:13px;font-weight:800;letter-spacing:.02em}
+.pb-share:hover,.pb-share:focus-visible{background:rgba(28,127,176,.75);outline:none}
+.pb-share:active{transform:scale(.98)}
 
 .pb-rail{display:flex;gap:11px;overflow-x:auto;scroll-snap-type:x mandatory;
   padding:2px 2px 4px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
@@ -198,6 +205,7 @@ export function initCleanList(SR, HOST, opts){
   function on(el,ev,fn,o){el.addEventListener(ev,fn,o);cleaners.push(function(){el.removeEventListener(ev,fn,o);});}
   var dead=false,rafId=0;
   var LANG=opts.lang||"fr";
+  var SARG=opts.sargData||null;
   var CLEAN=opts.cleanBeaches||[];
   var UPDATED_AT=opts.updatedAt||null;
   var GEO=opts.userPos!=null;
@@ -205,6 +213,18 @@ export function initCleanList(SR, HOST, opts){
   function track(n,p){if(!dead&&H.track)try{H.track(n,p||{});}catch(e){}}
   function onOpenBeach(b){if(!dead&&H.onOpenBeach)H.onOpenBeach(b);}
   function onShowMap(){if(!dead&&H.onShowMap)H.onShowMap();}
+  // S7 partage daté gratuit : même prédicat que la carte verdict — noms de
+  // plages seulement si verdict montrable (<36 h) + date d'observation
+  // toujours dans le texte ; suspendu sinon. UTM share, sg_share dimensionné
+  // par source/fraîcheur. Rollback immédiat : ?sgshare=0 (bouton absent).
+  function shareCleanList(){
+    var sv=cleanListShareText({lang:LANG,cleanBeaches:CLEAN,sargData:SARG});
+    var url=withShareUtm(window.location.href,"clean_list");
+    var title=_t(LANG,"Plages propres — Sargasses","Clean beaches — Sargassum","Playas limpias — Sargazo");
+    if(navigator.share){track("sg_share",{source:"clean_list",method:"native",freshness:sv.state,count:CLEAN.length});navigator.share({title:title,text:sv.text,url:url}).catch(function(){});}
+    else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(sv.text+" "+url).catch(function(){});track("sg_share",{source:"clean_list",method:"clipboard",freshness:sv.state,count:CLEAN.length});}
+  }
+  function shareEnabled(){try{return new URLSearchParams(window.location.search).get("sgshare")!=="0";}catch(e){return true;}}
 
   var beam=SR.getElementById("clBeam");
   var vBody=SR.getElementById("clVBody");
@@ -222,6 +242,14 @@ export function initCleanList(SR, HOST, opts){
     if(title){while(title.firstChild)title.removeChild(title.firstChild);
       title.appendChild(document.createTextNode(_t(LANG,"Vérifiées ce matin : ","Verified this morning: ","Verificadas esta mañana: ")));
       var em=document.createElement("em");em.textContent=_t(LANG,CLEAN.length+" plages propres",CLEAN.length+" clean beaches",CLEAN.length+" playas limpias");title.appendChild(em);}
+    var head=SR.querySelector(".pb-head");
+    var shareBtn=SR.getElementById("clShare");
+    if(head&&shareEnabled()){
+      if(!shareBtn){shareBtn=el("button","pb-share");shareBtn.id="clShare";shareBtn.type="button";
+        shareBtn.addEventListener("click",function(){shareCleanList();});head.appendChild(shareBtn);}
+      shareBtn.textContent=_t(LANG,"Partager","Share","Compartir");
+      shareBtn.setAttribute("aria-label",_t(LANG,"Partager les plages propres, avec la date d'observation","Share the clean beaches, with the observation date","Compartir las playas limpias, con la fecha de observación"));
+    }else if(shareBtn){shareBtn.remove();}
     CLEAN.forEach(function(b,i){rail.appendChild(buildCard(b,i,LANG,GEO,onOpenBeach));});
     var more=el("button","card more");
     var mi=el("div","mi","🗺");more.appendChild(mi);
@@ -237,7 +265,7 @@ export function initCleanList(SR, HOST, opts){
   on(document,"visibilitychange",function(){if(document.hidden){cancelAnimationFrame(rafId);running=false;}else applyRM();});
   render();applyRM();
   return{teardown:function(){if(dead)return;dead=true;cancelAnimationFrame(rafId);running=false;for(var i=0;i<cleaners.length;i++)try{cleaners[i]()}catch(e){}},
-    update:function(n){if(dead)return;if(n.lang)LANG=n.lang;if(n.cleanBeaches)CLEAN=n.cleanBeaches;if(n.updatedAt)UPDATED_AT=n.updatedAt;GEO=n.userPos!=null;render();}};
+    update:function(n){if(dead)return;if(n.lang)LANG=n.lang;if(n.cleanBeaches)CLEAN=n.cleanBeaches;if(n.sargData)SARG=n.sargData;if(n.updatedAt)UPDATED_AT=n.updatedAt;GEO=n.userPos!=null;render();}};
 }
 
 
@@ -264,12 +292,12 @@ export default function CleanList(props){
     SR.appendChild(planb);
     const hooks={track:(n,p)=>{try{cbRef.current.track&&cbRef.current.track(n,p);}catch(e){}},onOpenBeach:(b)=>{try{cbRef.current.onOpenBeach&&cbRef.current.onOpenBeach(b);}catch(e){}},onShowMap:()=>{try{cbRef.current.onShowMap&&cbRef.current.onShowMap();}catch(e){}}};
     let eng=null;
-    try{eng=initCleanList(SR,host,{lang:lang||"fr",cleanBeaches:cleanBeaches||[],updatedAt:sargData&&(sargData.updatedAt||sargData.erddapTimestamp),userPos:userPos,hooks:hooks});}catch(e){if(typeof console!=="undefined")console.error("CleanList init:",e);}
+    try{eng=initCleanList(SR,host,{lang:lang||"fr",cleanBeaches:cleanBeaches||[],sargData:sargData||null,updatedAt:sargData&&(sargData.updatedAt||sargData.erddapTimestamp),userPos:userPos,hooks:hooks});}catch(e){if(typeof console!=="undefined")console.error("CleanList init:",e);}
     engRef.current=eng;
     return()=>{try{eng&&eng.teardown();}catch(e){}engRef.current=null;try{while(SR.firstChild)SR.removeChild(SR.firstChild);}catch(e){}};
   },[]);
 
-  useEffect(()=>{if(engRef.current)engRef.current.update({lang:lang||"fr",cleanBeaches:cleanBeaches||[],updatedAt:sargData&&(sargData.updatedAt||sargData.erddapTimestamp),userPos:userPos});},[lang,cleanBeaches&&cleanBeaches.length,cleanBeaches&&cleanBeaches.map(b=>b&&b.id+"_"+b.score).join(","),sargData&&(sargData.updatedAt||sargData.erddapTimestamp),userPos&&userPos.lat]);
+  useEffect(()=>{if(engRef.current)engRef.current.update({lang:lang||"fr",cleanBeaches:cleanBeaches||[],sargData:sargData||null,updatedAt:sargData&&(sargData.updatedAt||sargData.erddapTimestamp),userPos:userPos});},[lang,cleanBeaches&&cleanBeaches.length,cleanBeaches&&cleanBeaches.map(b=>b&&b.id+"_"+b.score).join(","),sargData&&(sargData.updatedAt||sargData.erddapTimestamp),userPos&&userPos.lat]);
 
   return React.createElement("div",{ref:hostRef,role:"dialog","aria-label":_t(lang,"Plages propres aujourd'hui","Clean beaches today","Playas limpias hoy"),style:{position:"absolute",inset:0,zIndex:1050,overflow:"hidden",background:"#0B2230"}});
 }
