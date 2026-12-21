@@ -27,7 +27,10 @@ const { formatObservation, formatObservationHtml } = require(path.join(root, 'sc
 const { htmlShowsStaleObservation } = require(path.join(root, 'scripts/autopilot/check-predeploy-satellite-freshness.cjs'))
 const { offerLang } = require(path.join(root, 'scripts/lib/commercial-catalog.cjs'))
 const { buildOffersPage } = require(path.join(root, 'scripts/lib/offers-page.cjs'))
+// ExitVeilleurCard (modale) vit dans EngagementOverlays.jsx depuis le split
+// eager 2026-12-21 : la garde d'espacement couvre les deux sources.
 const prod = fs.readFileSync(path.join(root, 'src/Sargasses_PROD.jsx'), 'utf-8')
+  + fs.readFileSync(path.join(root, 'src/EngagementOverlays.jsx'), 'utf-8')
 
 const ISO_RE = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/
 const STALE_ISO = '2026-12-06T12:00:00.000Z' // observation réelle, > 900 min à chaque run
