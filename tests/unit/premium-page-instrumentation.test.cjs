@@ -13,7 +13,9 @@
  * CONTRAT VERROUILLÉ ICI :
  *   1. les 3 étapes du funnel sont émises avec des noms EXISTANTS de
  *      SG_FUNNEL_EVENTS (src/Sargasses_PROD.jsx) : sg_pass_offer_view,
- *      sg_pass_cta, sg_checkout_started ;
+ *      sg_pass_cta, sg_checkout_started ; plus, depuis S5 (2026-12-21),
+ *      sg_b2b_open au clic du pont Pro (nom déjà émis par l'app,
+ *      allowlisté dans SG_FUNNEL_EVENTS par le même cycle) ;
  *   2. aucun nouveau nom d'événement n'est inventé ;
  *   3. GA4 (ga4Id de la région) n'est chargé/sollicité qu'après
  *      sg_cookie_consent === 'accepted' (même clé que tout le site) ;
@@ -32,7 +34,7 @@ const ROOT = path.resolve(__dirname, '..', '..')
 const loadRegion = (id) => JSON.parse(fs.readFileSync(path.join(ROOT, 'regions', id + '.json'), 'utf8'))
 const ALL = ['mq', 'gp', 'florida', 'puntacana', 'rivieramaya', 'tulum']
 
-const EXPECTED_EVENTS = ['sg_pass_offer_view', 'sg_pass_cta', 'sg_checkout_started']
+const EXPECTED_EVENTS = ['sg_pass_offer_view', 'sg_pass_cta', 'sg_checkout_started', 'sg_b2b_open']
 
 // Allowlist front SG_FUNNEL_EVENTS : les noms réutilisés doivent y rester
 // (les événements de /premium/ ne peuvent pas importer le Set : la page est
@@ -57,7 +59,7 @@ for (const id of ALL) {
     assert.ok(html.includes("sgTrack('" + ev + "'"), id + ' : émission manquante ' + ev)
   }
 
-  // ── 2. aucun nom inventé : exactement les 3 noms existants ───────────────
+  // ── 2. aucun nom inventé : exactement les 4 noms existants ───────────────
   const emitted = new Set((html.match(/sgTrack\('([a-z0-9_]+)'/g) || []).map((s) => s.slice(9, -1)))
   assert.deepEqual(
     [...emitted].sort(),

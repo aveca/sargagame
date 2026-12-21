@@ -103,6 +103,7 @@ const T = {
     pick: 'Choisis d’abord une offre.',
     err: 'Paiement impossible. Réessaie.',
     legal: 'Accès à durée fixe — sans reconduction automatique.',
+    proBridge: (cur) => cur === 'usd' ? 'Tu accueilles des voyageurs ? Hôtel ou pro : Pro 89 $/mois ou 790 $/an →' : 'Tu accueilles des voyageurs ? Hôtel ou pro : Pro 79 €/mois ou 690 €/an →',
     offers: 'Offres et tarifs',
     skip: 'Aller au contenu',
   },
@@ -135,6 +136,7 @@ const T = {
     pick: 'Choose an offer first.',
     err: 'Payment failed. Try again.',
     legal: 'Fixed-term access — no automatic renewal.',
+    proBridge: (cur) => cur === 'usd' ? 'Do you host travellers? Hotel or pro: Pro $89/mo or $790/yr →' : 'Do you host travellers? Hotel or pro: Pro €79/mo or €690/yr →',
     offers: 'Offers and pricing',
     skip: 'Skip to content',
   },
@@ -167,6 +169,7 @@ const T = {
     pick: 'Elige primero una oferta.',
     err: 'Pago imposible. Vuelve a intentarlo.',
     legal: 'Acceso por tiempo fijo — sin renovación automática.',
+    proBridge: (cur) => cur === 'usd' ? '¿Recibes viajeros? Hotel o pro: Pro 89 $/mes o 790 $/año →' : '¿Recibes viajeros? Hotel o pro: Pro 79 €/mes o 690 €/año →',
     offers: 'Ofertas y precios',
     skip: 'Ir al contenido',
   },
@@ -370,6 +373,8 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
 #payForm .oi-field__label{font-size:14px}
 #status{margin-top:var(--oi-s-3);font-size:14px;color:var(--oi-ink-3)}
 .legal-note{margin-top:var(--oi-s-4);color:var(--oi-ink-3);font-size:14px}
+/* S5 pont Pro : lien secondaire B2B sous le parcours pass, cible 44px. */
+.pro-bridge{display:flex;align-items:center;min-height:44px;margin-top:var(--oi-s-3);font-size:14px;font-weight:700;color:var(--oi-accent-2);text-decoration:underline;text-underline-offset:3;line-height:1.35}
 </style>
 </head>
 <body class="oi">
@@ -409,6 +414,7 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
   </form>
   <div id="status"></div>
   <p class="legal-note">${escapeHtml(Tl.legal)}</p>
+  <a class="pro-bridge" id="proBridge" href="${lang === 'en' ? '/pro/en/pricing/' : lang === 'es' ? '/pro/es/pricing/' : '/pro/pricing/'}">${escapeHtml(Tl.proBridge(region.currency === 'USD' ? 'usd' : 'eur'))}</a>
 </main>
 <footer class="oi-foot">
   <div class="oi-foot__row">
@@ -442,6 +448,7 @@ host.innerHTML = OFFERS.map(function(o){
 // Offre vue : une fois, quand le storefront est rendu (même nom que PassOffer).
 var _featured = OFFERS.filter(function(o){ return o.best; })[0] || OFFERS[0];
 sgTrack('sg_pass_offer_view', { segment: 'premium_page', model: 'oneprice', pass: _featured.pass, cents: _featured.cents, cur: _featured.cur });
+var _proBridge=document.getElementById('proBridge');if(_proBridge){_proBridge.addEventListener('click',function(){sgTrack('sg_b2b_open',{source:'premium_page',from:'premium_page_pro'})});}
 const btn = document.getElementById('payBtn');
 const email = document.getElementById('email');
 const msg = document.getElementById('msg');
