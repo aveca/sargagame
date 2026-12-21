@@ -1,6 +1,7 @@
 import React,{useState,useEffect,useRef,useCallback} from "react"
 import {createPortal} from "react-dom"
 import {useSwipeClose} from "./useSwipeClose"
+import {briefReminderIcs} from "./lib/brief-reminder.mjs"
 
 /* ============================================================
    LE BRIEF DU MATIN — le payload premium rendu tangible
@@ -49,21 +50,21 @@ const STR={
   fr:{live:"OBSERVATION DU JOUR",eb:"LE BRIEF DU MATIN",today:"AUJOURD'HUI",best:"TON MEILLEUR JOUR",h2s:"SANTÉ · H₂S",
       planb:"PLUTÔT, AUJOURD'HUI",hedge:"Indice dérivé — pas une mesure de gaz, aucun capteur.",
       rel:"Fiabilité « mer propre » 76 % à 79 % selon la saison. ",relL:"On publie nos erreurs →",
-      cta:"Réveille-moi quand ça change →",ctaDone:"tu seras prévenu·e le premier",
+      cta:"Réveille-moi quand ça change →",ctaDone:"tu seras prévenu·e le premier",remind:"Rappel gratuit chaque matin 7 h — ajouter au calendrier",remindDone:"✓ Rappel ajouté — à demain 7 h",
       fresh:h=>"Mesuré au satellite il y a "+h+" h",checking:"vérification en cours",close:"Fermer",
       verd:{clean:"PROPRE",moderate:"MODÉRÉ",avoid:"À ÉVITER"},
       say:{clean:"Mer propre — vas-y l'esprit tranquille.",moderate:"Quelques dépôts possibles — regarde avant de poser la serviette.",avoid:"Sargasses attendues — mieux vaut une autre crique."}},
   en:{live:"TODAY'S OBSERVATION",eb:"THE MORNING BRIEF",today:"TODAY",best:"YOUR BEST DAY",h2s:"HEALTH · H₂S",
       planb:"BETTER, TODAY",hedge:"Derived index — not a gas reading, no sensor.",
       rel:"“Clean sea” reliability 76% to 79% by season. ",relL:"We publish our misses →",
-      cta:"Wake me when it changes →",ctaDone:"you'll be the first to know",
+      cta:"Wake me when it changes →",ctaDone:"you'll be the first to know",remind:"Free reminder every morning at 7 — add to calendar",remindDone:"✓ Reminder added — see you tomorrow at 7",
       fresh:h=>"Satellite-measured "+h+" h ago",checking:"data check in progress",close:"Close",
       verd:{clean:"CLEAN",moderate:"MODERATE",avoid:"AVOID"},
       say:{clean:"Clean sea — go with peace of mind.",moderate:"Some deposits possible — check before you settle in.",avoid:"Sargassum expected — pick another cove."}},
   es:{live:"OBSERVACIÓN DEL DÍA",eb:"EL PARTE DE LA MAÑANA",today:"HOY",best:"TU MEJOR DÍA",h2s:"SALUD · H₂S",
       planb:"MEJOR, HOY",hedge:"Índice derivado — no es una medición de gas, sin sensor.",
       rel:"Fiabilidad “mar limpio” 76% a 79% según la temporada. ",relL:"Publicamos nuestros errores →",
-      cta:"Avísame cuando cambie →",ctaDone:"serás el primero en saberlo",
+      cta:"Avísame cuando cambie →",ctaDone:"serás el primero en saberlo",remind:"Recordatorio gratis cada mañana a las 7 — añadir al calendario",remindDone:"✓ Recordatorio añadido — hasta mañana a las 7",
       fresh:h=>"Medido por satélite hace "+h+" h",checking:"verificación en curso",close:"Cerrar",
       verd:{clean:"LIMPIO",moderate:"MODERADO",avoid:"EVITAR"},
       say:{clean:"Mar limpio — ve con tranquilidad.",moderate:"Posibles depósitos — mira antes de instalarte.",avoid:"Sargazo previsto — elige otra cala."}}
@@ -86,6 +87,7 @@ export default function BriefMatin({data,lang="fr",onClose,onPremium,onReliabili
   const rootRef=sw.ref
   const closeRef=useRef(null)
   const [ctaDone,setCtaDone]=useState(false)
+  const [remindDone,setRemindDone]=useState(false)
 
   const D=data||{}
   const st=(D.status==="avoid"||D.status==="moderate"||D.status==="clean")?D.status:"moderate"
@@ -262,6 +264,22 @@ export default function BriefMatin({data,lang="fr",onClose,onPremium,onReliabili
     setCtaDone(true);setTimeout(()=>setCtaDone(false),1700)
   }
   const onRel=e=>{e.preventDefault();emit("sg_brief_reliability",{lang});onReliability&&onReliability()}
+  /* Rituel du matin (rétention gratuite) : .ics quotidien 7 h téléchargé par
+     l'utilisateur — aucun compte, aucun push, aucun verdict figé dans
+     l'événement (honnêteté datée : le lien rouvre le brief du jour).
+     Rollback immédiat : ?briefremind=0. */
+  const remindOff=(()=>{try{return /[?&]briefremind=0(?:&|$)/.test(window.location.search)}catch(_){return false}})()
+  const onReminder=()=>{
+    emit("sg_brief_reminder",{lang,status:st})
+    try{
+      const ics=briefReminderIcs({beach:D.beach,lang,origin:window.location.origin})
+      const a=document.createElement("a")
+      a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar;charset=utf-8"}))
+      a.download="sargasses-brief-matin.ics";document.body.appendChild(a);a.click();a.remove()
+      setTimeout(()=>{try{URL.revokeObjectURL(a.href)}catch(_){}},4000)
+    }catch(_){}
+    setRemindDone(true);setTimeout(()=>setRemindDone(false),2600)
+  }
   const cycleLang=()=>{/* affichage courant seulement — la langue app pilote le vrai i18n */}
 
   /* ferme sur tap d'une zone de FOND (jamais une carte/CTA/chrome) */
@@ -443,6 +461,7 @@ export default function BriefMatin({data,lang="fr",onClose,onPremium,onReliabili
             </div>
 
             <button className="bm-cta bm-cta" onClick={onCta}>{ctaDone?("✓ "+L.ctaDone):L.cta}</button>
+            {!remindOff&&<button className="bm-remind bm-remind" onClick={onReminder}>{remindDone?L.remindDone:L.remind}</button>}
           </section>
         </div>
       </div>
@@ -512,6 +531,10 @@ const BM_CSS=`
   background:linear-gradient(158deg,#FFE47A 0%,#FFC72C 42%,#E89400 100%)!important;box-shadow:4px 4px 0 #0D0D0D!important;
   transition:transform .14s cubic-bezier(.175,.885,.32,1.275),box-shadow .2s ease}
 .bm-root button.bm-cta.bm-cta:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #0D0D0D!important}
+.bm-root button.bm-remind.bm-remind{display:block;width:100%;min-height:44px;margin-top:10px;cursor:pointer;
+  background:transparent!important;color:#fff!important;border:1.5px solid rgba(255,255,255,.55)!important;
+  border-radius:14px;font:inherit;font-size:14px;font-weight:600;padding:10px 14px}
+.bm-root button.bm-remind.bm-remind:active{transform:translate(1px,1px)}
 @media (min-width:740px){.bm-brief{max-width:460px}}
 @keyframes bmCardIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 @keyframes bmTopIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
