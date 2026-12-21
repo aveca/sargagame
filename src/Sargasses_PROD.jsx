@@ -2149,6 +2149,10 @@ const SG_FUNNEL_EVENTS=new Set(["sg_session_start","sg_forecast_lock_click","sg_
   "sg_home_hero_cta_click","sg_home_hero_map_click","sg_home_hero_dismiss",
   // Funnel B2B séquentiel (2026-07-02) : view→step→intent→activated par écran/cohorte.
   "sg_b2b_offer_view","sg_b2b_step","sg_b2b_intent","sg_b2b_trial_activated","sg_pass_offer_view",
+  // S5 (2026-12-21) : sg_b2b_open était émis par l'app (deeplink/space/map)
+  // mais absent de l'allowlist → jamais loggé côté serveur. Allowlisté avec
+  // le pont Pro /premium/ qui l'émet aussi (source=premium_page).
+  "sg_b2b_open",
   // ⚠️ TASK-P1-001 (2026-12-02) : « sg_pass_proof_open » / « sg_pass_seq_back »
   // RETIRÉS de l'allowlist — ils appartenaient à l'A/B pw_pass_seq (écran preuve
   // séquentiel) dont le câblage n'a JAMAIS existé (props ignorées par PassOffer,

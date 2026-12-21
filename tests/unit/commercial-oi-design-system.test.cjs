@@ -188,7 +188,15 @@ for (const id of REGIONS) {
     staticPremium.push(o.price, premiumPerDay(o), o.price)
     if (o.best) staticPremium.push(premiumPerDay(o), o.price)
   }
-  const expectedPremium = [...OFFERS.map((o) => o.price), ...USD_OFFERS.map((o) => o.price), metaMoney[0], metaMoney[0], metaMoney[0], ...staticPremium]
+  // S5 (2026-12-21) : pont Pro sous le parcours pass — prix Pro du
+  // catalogue commercial (PRO[cur]), rien d'autre. Format du lien :
+  // FR/ES « 79 € » / « 89 $ », EN « €79 » / « $89 » (miroir modale).
+  // Captures MONEY du lien : FR « 79 € », EN « $89 » ; ES « 89 $ » et
+  // EN « €79 » ne matchent pas la regex (aucune région EN+EUR).
+  const proBridge = offerLang(region) === 'fr' && cur === 'eur'
+    ? [PRO[cur].month, PRO[cur].year]
+    : (offerLang(region) === 'en' && cur === 'usd' ? ['$89', '$790'] : [])
+  const expectedPremium = [...OFFERS.map((o) => o.price), ...USD_OFFERS.map((o) => o.price), metaMoney[0], metaMoney[0], metaMoney[0], ...staticPremium, ...proBridge]
   assert.deepEqual(moneySet(premium), expectedPremium.sort(), `${id} : montants /premium/ exactement ceux du catalogue`)
 }
 assert.deepEqual(OFFERS.map((o) => [o.pass, o.cents]), [['trip7', 799], ['p30', 1499], ['season', 2499]], 'grille EUR officielle')
