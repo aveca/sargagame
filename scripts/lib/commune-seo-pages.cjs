@@ -78,12 +78,17 @@ function prepFor(name) {
 }
 
 function titleFor(c) {
-  // Le titre cible l'intention locale sans promettre un verdict actuel.
-  return `Sargasses ${prepFor(c.name)} (${ISLAND[c.island].label}) — dernières observations`
+  // Intention « aujourd'hui » (requête locale du jour) sans promettre un
+  // verdict actuel : la question est dans le titre, la réponse reste
+  // conditionnée à la fraîcheur dans la description et le corps.
+  const full = `Sargasses ${prepFor(c.name)} aujourd'hui ? Dernières observations (${ISLAND[c.island].label})`
+  if (full.length <= 62) return full
+  const noIsland = `Sargasses ${prepFor(c.name)} aujourd'hui ? Dernières observations`
+  return noIsland.length <= 62 ? noIsland : `Sargasses ${prepFor(c.name)} aujourd'hui ?`
 }
 
 function descFor(c) {
-  return `Sargasses ${prepFor(c.name)} (${ISLAND[c.island].label}) : dernières observations satellite horodatées. Statut actuel uniquement si la mesure est assez récente.`.slice(0, 158)
+  return `Sargasses ${prepFor(c.name)} : observations satellite horodatées, statut actuel uniquement si la mesure est assez récente. Pass dès 7,99 €.`.slice(0, 158)
 }
 
 function noscriptFor(c, siblings) {
@@ -102,6 +107,8 @@ function noscriptFor(c, siblings) {
     (siblings && siblings.length
       ? `<h2>Sargasses dans les communes voisines</h2><p>${siblings.map(s => `<a href="/${s.slug}/">${esc(s.name)}</a>`).join(' · ')}</p>`
       : '') +
+    `<h2>Voir les jours suivants ${esc(prepFor(c.name))}</h2>` +
+    `<p>La carte et le verdict du jour sont gratuits quand l'observation est valide. Le <a href="/premium/">pass dès 7,99 € en paiement unique</a> ouvre les prévisions des jours suivants et les alertes sur les plages couvertes, sans abonnement. Comparez les <a href="/offres/">offres et prix</a> ou lisez notre <a href="/comparatif/">comparatif honnête des sources sargasses</a> avant de choisir.</p>` +
     `<p><a href="/carte-sargasses/">Carte des observations</a> · <a href="/previsions/">Tendances disponibles</a> · <a href="/${isl.saison}/">Saison des sargasses</a> · <a href="/${isl.best}/">Plages suivies</a></p>` +
     `</article>`
 }

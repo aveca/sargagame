@@ -856,6 +856,9 @@ function emitLangPages(ctx) {
   // (vite.config.js, buildSitemap). Une seule entrée racine : /offres/
   // n'existe pas sous /<lang>/.
   if (prefix === '') pushUrl('/offres/', { priority: '0.8' })
+  // Page comparatif honnête (writeCommercialPages, slug localisé racine) :
+  // même règle que /offres/, une seule entrée racine par domaine.
+  if (prefix === '') pushUrl('/' + (primary === 'es' ? 'comparativa' : 'comparison') + '/', { priority: '0.7' })
 
   const beachLink = b => `<a href="${prefix}/${t.beachesDir}/${b.slug}/">${esc(b.name)}</a>`
   const hubLinks = (except) => {
@@ -879,6 +882,7 @@ function emitLangPages(ctx) {
     // (mesuré 2026-12-15 : 1 URL sitemap sans inbound par région). Même règle
     // que /premium/ : racine seulement, jamais /<lang>/offres/ (404).
     if (lang === primary) items.push(['offres', '/offres/', lang === 'es' ? 'Ofertas y precios' : 'Offers & pricing'])
+    if (lang === primary) items.push(['comparatif', '/' + (lang === 'es' ? 'comparativa' : 'comparison') + '/', lang === 'es' ? 'Comparativa honesta de fuentes de sargazo' : 'Honest sargassum source comparison'])
     if (resorts.length) items.push(['hotels', `${prefix}/${hotelsSlug}/`, lang === 'es' ? 'Para hoteles' : 'For hotels'])
     // press (kit média / E-E-A-T) : sinon orpheline = liée seulement par le sitemap.
     if (content.press && content.press.slug) items.push(['press', `${prefix}/${content.press.slug}/`, lang === 'es' ? 'Prensa y medios' : 'Press & media'])
