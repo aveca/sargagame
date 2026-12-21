@@ -454,6 +454,30 @@ export function shareVerdictView(sargData, lang = 'fr', now = Date.now()) {
   return { state: v.state, showVerdict: false, showForecast: false, dateLabel, line: L.suspended, suspendedShort: L.suspendedShort };
 }
 
+/**
+ * Texte de partage de la liste « plages propres » (CleanList, S7).
+ * Même prédicat que la carte verdict (shareVerdictView) : les noms de plages
+ * ne partent QUE si le verdict est montrable (<36 h), toujours avec la date
+ * d'observation ; >=36 h / inconnu / futur = verdict suspendu, aucun nom,
+ * aucun score — jamais un verdict périmé partagé comme actuel.
+ */
+export function cleanListShareText({ lang = 'fr', cleanBeaches = [], sargData = null, now = Date.now() } = {}) {
+  const locale = lang === 'en' ? 'en' : lang === 'es' ? 'es' : 'fr';
+  const sv = shareVerdictView(sargData, locale, now);
+  const names = (Array.isArray(cleanBeaches) ? cleanBeaches : [])
+    .map(b => b && b.name).filter(Boolean).slice(0, 3).join(', ');
+  if (!sv.showVerdict || !names) {
+    const resume = locale === 'en' ? 'The verdict resumes at the next observation.'
+      : locale === 'es' ? 'El veredicto se reanuda en la próxima observación.'
+        : 'Le verdict reprendra à la prochaine observation.';
+    return { state: sv.state, showVerdict: false, text: `${sv.line}. ${resume}` };
+  }
+  const head = sv.state === 'current'
+    ? (locale === 'en' ? `Clean beaches: ${names}.` : locale === 'es' ? `Playas limpias: ${names}.` : `Plages propres : ${names}.`)
+    : (locale === 'en' ? `Clean at that measurement: ${names}.` : locale === 'es' ? `Limpias en esa medición: ${names}.` : `Propres à cette mesure : ${names}.`);
+  return { state: sv.state, showVerdict: true, text: `${head} ${sv.line}.` };
+}
+
 /** Lien de partage mesurable : UTM share, paramètres existants (ref…) préservés. */
 export function withShareUtm(url, variant = 'verdict') {
   if (!url || typeof url !== 'string') return url;
