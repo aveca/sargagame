@@ -56,7 +56,10 @@ for (const id of LIVE) {
     title.length >= 45 && title.length <= 65,
     `${id} /offres/ : title descriptif 45–65 car. (reçu ${title.length} : « ${title} »)`,
   )
-  assert.ok(title.includes(regions[id].name), `${id} /offres/ : title nomme la région`)
+  // Nom d'affichage commercial : rivieramaya se vend « Cancún »
+  // (domaine sargassumcancun.com, revue 2026-12-22), pas son nom interne.
+  const displayName = id === 'rivieramaya' ? 'Cancún' : regions[id].name
+  assert.ok(title.includes(displayName), `${id} /offres/ : title nomme la région`)
   // Canonical auto-référente inchangée (le slug /offres/ reste l'URL livrée).
   assert.match(html, new RegExp(`<link rel="canonical" href="https://${regions[id].domain}/offres/">`))
 }
