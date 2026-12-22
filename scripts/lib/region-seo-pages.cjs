@@ -807,7 +807,7 @@ function generateRegionSeoPages(region, distDir, options = {}) {
       region, distDir, domain, lang, primary, useLangs, slugIndex, sitemap,
       content: contents[lang], t: T[lang], prefix: slugIndex[lang].prefix,
       routes: { best: slugIndex[lang].best, weekly: slugIndex[lang].weekly },
-      tpl, resorts, data, now, accuracy, photos, beaches, byScore, resortsByBeach, isoToday,
+      tpl, resorts, data, now, accuracy, photos, photoOf, beaches, byScore, resortsByBeach, isoToday,
     })
   }
 
@@ -849,7 +849,7 @@ function buildSlugMap(region, lang, content, primary) {
 // à l'autre : seuls le préfixe d'URL, les liens internes et le cluster hreflang changent.
 function emitLangPages(ctx) {
   const { region, distDir, domain, lang, primary, useLangs, slugIndex, sitemap,
-    content, t, prefix, routes, tpl, resorts, data, now = Date.now(), accuracy, photos, beaches, byScore, resortsByBeach, isoToday } = ctx
+    content, t, prefix, routes, tpl, resorts, data, now = Date.now(), accuracy, photos, photoOf, beaches, byScore, resortsByBeach, isoToday } = ctx
   const today = fmtDate(lang)
   // Slug de la landing B2B hôtels (intention d'achat pro) — lié + sitemapé.
   const hotelsSlug = lang === 'es' ? 'sargazo-para-hoteles' : 'sargassum-for-hotels'
