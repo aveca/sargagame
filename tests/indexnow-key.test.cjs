@@ -30,8 +30,11 @@ if (KEY) {
   const prepare = fs.readFileSync(path.join(ROOT, 'scripts/prepare-ftp.cjs'), 'utf-8')
   check('prepare-ftp ne skippe pas le fichier cle', !prepare.includes(`'${KEY}.txt'`))
   const { getAllRegions } = require(path.join(ROOT, 'regions/index.cjs'))
-  const domains = getAllRegions().map(r => r.domain).sort()
-  check(`6 domaines regionaux (${domains.join(', ')})`, domains.length === 6)
+  const domains = getAllRegions().map(r => r.domain)
+  // 6 domaines live (barbados.json existe mais n'est pas live : pas de compte exact).
+  const LIVE = ['sargasses-martinique.com', 'sargasses-guadeloupe.com',
+    'sargassumpuntacana.com', 'sargassummiami.com', 'sargassumcancun.com', 'sargazotulum.com']
+  check(`6 domaines live presents (${LIVE.join(', ')})`, LIVE.every(d => domains.includes(d)))
 }
 console.log(failed ? `${failed} echec(s)` : 'indexnow-key: tout est aligne')
 process.exit(failed ? 1 : 0)
