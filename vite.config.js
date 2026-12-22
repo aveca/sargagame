@@ -992,7 +992,15 @@ export default defineConfig({
               // tous les <noscript> partait du commentaire « <noscript> SEO »
               // (index.html) jusqu'à la fermeture du bloc éditorial et
               // réécrivait tout le corps de la page.
-              .replace(/(<noscript><article>[\s\S]*?<\/article><\/noscript>)/g, (m) => editorialContentGP[p] ? `<noscript>${editorialContentGP[p]}</noscript>` : m.replace(/Martinique/g, 'Guadeloupe'))
+              // Pages bi-îles (listes propres + aujourd'hui, revue interface
+              // 2026-12-22) : l'article nomme légitimement les deux îles et
+              // leurs plages ; le swap aveugle renommait la section
+              // « Martinique — Plages classées propres » en « Guadeloupe »
+              // au-dessus de plages martiniquaises (et « Bulletin
+              // Guadeloupe · Bulletin Guadeloupe »). Aucun swap sur ces
+              // deux pages : les liens inter-îles sont déjà réécrits en
+              // absolu par rewriteCrossIsland ci-dessus.
+              .replace(/(<noscript><article>[\s\S]*?<\/article><\/noscript>)/g, (m) => editorialContentGP[p] ? `<noscript>${editorialContentGP[p]}</noscript>` : (p === 'plages-sans-sargasses' || p === 'sargasses-aujourdhui') ? m : m.replace(/Martinique/g, 'Guadeloupe'))
               // FAQPage JSON-LD hérité de index.html — questions martiniquaises
               // (« Quelle plage de Martinique aujourd'hui ? ») : swap île
               // uniquement dans ce bloc hérité (les FAQ injectées par
