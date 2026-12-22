@@ -328,12 +328,16 @@ const T = {
 }
 
 // Noms localisés par langue de site (ES : "Martinica · Guadalupe · … y …").
+// Les 6 domaines du réseau : Tulum manquait (mesuré live 2026-12-22, footer
+// Punta Cana/Miami/Cancún à 4 liens au lieu de 5) — garde dans
+// tests/unit/internal-links-no-orphans.test.cjs.
 const NETWORK = [
   { name: { en: 'Martinique', es: 'Martinica' }, url: 'https://sargasses-martinique.com/' },
   { name: { en: 'Guadeloupe', es: 'Guadalupe' }, url: 'https://sargasses-guadeloupe.com/' },
   { name: { en: 'Punta Cana', es: 'Punta Cana' }, url: 'https://sargassumpuntacana.com/' },
   { name: { en: 'Cancún & Riviera Maya', es: 'Cancún y Riviera Maya' }, url: 'https://sargassumcancun.com/' },
   { name: { en: 'Miami & Florida', es: 'Miami y Florida' }, url: 'https://sargassummiami.com/' },
+  { name: { en: 'Tulum', es: 'Tulum' }, url: 'https://sargazotulum.com/' },
 ]
 
 function loadJSON(p, fallback) {
