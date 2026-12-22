@@ -133,6 +133,18 @@ const HH_CSS = `
 .hh-stale{background:#fff7ed;border:2.5px solid ${INK};border-radius:12px;box-shadow:3px 3px 0 ${INK};padding:10px 12px;margin:0 0 11px;text-align:left}
 .hh-stale-t{font-size:14px;font-weight:800;line-height:1.3;color:${INK}}
 .hh-stale-s{font-size:13px;font-weight:600;line-height:1.35;color:rgba(13,13,13,.72);margin-top:3px}
+@media (min-width:641px){
+  /* QA 2026-12-21 (Miami desktop 1280×800) : en état daté, le bloc bénéfice
+     pousse le CTA à moitié sous le pli du bandeau 58svh — bouton coupé en
+     deux par le bord du panneau. Même remède que mobile : le sous-titre
+     générique cède la place au bloc daté, cadre destination compacté.
+     Le bandeau reste borné 58svh (BUG-2026-021), la carte respire. */
+  .hh-root.hh-stale-on .hh-sub{display:none}
+  .hh-root.hh-stale-on .hh-hero-frame{padding:34px 18px 10px;margin-bottom:10px}
+  .hh-root.hh-stale-on .hh-title{margin-bottom:6px}
+  .hh-root.hh-stale-on .hh-now{margin-bottom:8px}
+  .hh-root.hh-stale-on .hh-stale{padding:8px 12px;margin-bottom:9px}
+}
 @media (max-width:640px){
   /* État périmé : le sous-titre générique cède la place au bloc bénéfice
      (même information, datée) pour que le CTA reste visible et cliquable
@@ -239,7 +251,10 @@ const HH_CSS = `
   overflow:hidden;
   max-width:100%;
   margin:0 auto 14px;
-  padding:20px 18px 16px;
+  /* QA 2026-12-21 : badge à top:-12px tronqué par overflow:hidden (badge
+     FLORIDA coupé sur Miami desktop). Badge DANS le cadre + padding haut
+     réservé : sticker lisible, nom de destination jamais recouvert. */
+  padding:38px 18px 16px;
 }
 .hh-dest{position:relative;z-index:1}
 .hh-dest-name{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(30px,8vw,40px);line-height:1;letter-spacing:.01em;text-transform:uppercase;color:${INK}}
@@ -250,7 +265,7 @@ const HH_CSS = `
   background-size:10px 10px;pointer-events:none;
 }
 .hh-hero-badge{
-  position:absolute;top:-12px;left:-12px;z-index:2;
+  position:absolute;top:8px;left:10px;z-index:2;
   background:#FFC72C;color:${INK};
   border:3px solid ${INK};border-radius:999px;
   padding:4px 14px;font-size:11px;font-weight:900;
@@ -458,6 +473,8 @@ const T = {
     links: ["Notre méthode", "Comment ça marche"],
     followed: "plages suivies par satellite",
     offres: "Offres",
+    brand: "Le Veilleur",
+    brandSub: "Sargasses",
   },
   en: {
     title: "Know where to swim",
@@ -495,6 +512,8 @@ const T = {
     links: ["Our method", "How it works"],
     followed: "beaches monitored by satellite",
     offres: "Offers",
+    brand: "The Watcher",
+    brandSub: "Sargassum",
   },
   es: {
     title: "Sabe dónde bañarte",
@@ -532,6 +551,8 @@ const T = {
     links: ["Nuestro método", "Cómo funciona"],
     followed: "playas monitoreadas por satélite",
     offres: "Ofertas",
+    brand: "El Vigía",
+    brandSub: "Sargazo",
   },
 }
 
@@ -717,8 +738,8 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
       <div className="hh-inner">
         <header className="hh-top hh-in">
           <div>
-            <div className="hh-brand">Le Veilleur</div>
-            <div className="hh-brand-sub">Sargasses</div>
+            <div className="hh-brand">{t.brand}</div>
+            <div className="hh-brand-sub">{t.brandSub}</div>
           </div>
           <div className="hh-top-right">
             {/* Tampon comic : l'île réelle (REGION_LABELS), pas une invention. */}
