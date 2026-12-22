@@ -3846,6 +3846,13 @@ function ForecastLanding({beach,lang,island,sargData,isPremium,onPremium,onOpenB
         <p style={{fontSize:14,color:"rgba(255,255,255,.72)",margin:"10px 0 0",lineHeight:1.45,maxWidth:420}}>
           {_t(lang,"Cette semaine, plage par plage. Mesuré au satellite, pas deviné — et quand on se trompe, on l'écrit.","This week, beach by beach. Measured by satellite, not guessed — and when we're wrong, we say so.","Esta semana, playa por playa. Medido por satélite, no adivinado — y cuando nos equivocamos, lo escribimos.")}
         </p>
+        {/* CTA pass tôt (revue 2026-12-22 : aucun CTA avant 1 200-2 400 px sur
+            les prévisions, le seul accès pass vivait au fond du chart).
+            Durée + prix existants uniquement (FR 7,99 € / USD $8.99, jamais
+            modifiés ici) ; même sortie onPremium, aucun checkout touché. */}
+        {!isPremium&&<button onClick={()=>onPremium("previsions_hero_pass")} style={{display:"inline-flex",alignItems:"center",minHeight:48,marginTop:16,padding:"12px 20px",borderRadius:999,border:"none",background:"#fff",color:"#0b6e63",cursor:"pointer",fontFamily:"inherit",fontSize:15,fontWeight:800}}>
+          {_t(lang,"Pass 7 jours 7,99 € une fois · 30 jours 14,99 € →","7-day Pass $8.99 once · 30 days $16.99 →","Pase 7 días $8.99 una vez · 30 días $16.99 →")}
+        </button>}
       </div>
       {/* Corps — chart + meilleur jour */}
       <div style={{padding:"20px 16px calc(100px + env(safe-area-inset-bottom))",maxWidth:520,margin:"0 auto"}}>
