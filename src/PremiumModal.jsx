@@ -453,6 +453,28 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   )
   return (
     <section className="sg-pass-storefront" style={{ marginBottom: 18, color: "#e6edf3" }}>
+      {/* Revue 2026-12-22 (mobile 390x844) : le CTA Saison etait coupe/sous le
+          pli (Miami y=804-852, MQ hors 1er ecran) — les 3 passes doivent tenir
+          sans scroll. Compaction presentation seulement (<=767 px) : panneau,
+          sous-titre, liste datee, cartes et CTA resserres, badge recommandation
+          sur une ligne. Texte, prix, aria et checkout inchanges ; plancher
+          texte 14 px et cibles >= 44 px conserves. */}
+      <style>{`@media (max-width:767px){
+        .sg-modal-panel{padding:12px 16px 14px!important}
+        .sg-pass-storefront{margin-bottom:10px!important}
+        .sg-pass-subtitle{font-size:14px!important;line-height:1.35!important;margin-bottom:6px!important}
+        .sg-pass-unlocks{gap:2px!important;line-height:1.3!important;margin-bottom:6px!important}
+        .sg-pass-cards{gap:6px!important}
+        .sg-pass-featured{padding:9px 11px 10px!important}
+        .sg-pass-badge{white-space:nowrap;letter-spacing:.02em!important;padding:4px 8px!important}
+        .sg-pass-featured-title{margin:4px 0 1px!important}
+        .sg-pass-perday{margin-top:2px!important}
+        .sg-pass-save{margin-top:4px!important}
+        .sg-pass-cta-wrap{margin-top:6px!important}
+        .sg-pass-secondary{padding:7px 10px!important}
+        .sg-pass-sub{line-height:1.3!important}
+        .sg-pass-cta{padding:11px 12px!important;font-size:15px!important}
+      }`}</style>
       <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 5 }}>
         <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#FFC72C", display: "inline-block" }} />
         <h2 style={{ font: "800 20px/1.1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: "-.01em", color: "#fff", margin: 0 }}>
@@ -467,7 +489,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           suite ; le bloc staleAnswer détaillé reste après les passes.
           Frais (< 12 h) = sous-titre historique inchangé. Rollback ?pwstale=0. */}
       {deeplinkCtx ? (
-      <p data-testid="pass-deeplink-value" style={{ margin: "0 0 8px", fontSize: 15, lineHeight: 1.4, color: "rgba(234,247,244,.68)" }}>
+      <p className="sg-pass-subtitle" data-testid="pass-deeplink-value" style={{ margin: "0 0 8px", fontSize: 15, lineHeight: 1.4, color: "rgba(234,247,244,.68)" }}>
         {datedCtx
           ? _t(lang,
               `Le Veilleur débloque la prévision 7 jours de toutes les plages + l'alerte si ta plage bascule. Dernière mesure il y a ${Math.floor(satAge)} h — verdict daté, pas en direct. Prix fixe, sans abonnement.`,
@@ -484,7 +506,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               "El Vigía desbloquea el pronóstico de 7 días de todas las playas + la alerta si tu playa cambia, en cuanto se abra el acceso. Precio fijo, sin suscripción.")}
       </p>
       ) : (
-      <p data-testid="pass-storefront-subtitle" style={{ margin: "0 0 8px", fontSize: 15, lineHeight: 1.4, color: "rgba(234,247,244,.68)" }}>
+      <p className="sg-pass-subtitle" data-testid="pass-storefront-subtitle" style={{ margin: "0 0 8px", fontSize: 15, lineHeight: 1.4, color: "rgba(234,247,244,.68)" }}>
         {datedCtx
           ? _t(lang,
               `Observation il y a ${Math.floor(satAge)} h : verdict et prévision 7 jours datés, pas en direct. Le pass les débloque dès maintenant, avec alerte si ta plage bascule. Prix fixe, sans abonnement.`,
@@ -516,7 +538,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           est débloquée dès maintenant, jamais présentée en direct.
           Rollback ?pwstale=0 inchangé. */}
       {(datedCtx || staleCtx) && (
-        <ul data-testid="pass-stale-unlocks" style={{ margin: "0 0 8px", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 3, fontSize: 14, fontWeight: 700, lineHeight: 1.35, color: "rgba(234,247,244,.82)" }}>
+        <ul className="sg-pass-unlocks" data-testid="pass-stale-unlocks" style={{ margin: "0 0 8px", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 3, fontSize: 14, fontWeight: 700, lineHeight: 1.35, color: "rgba(234,247,244,.82)" }}>
           <li>{"✓ "}{datedCtx
             ? _t(lang, "Le Veilleur te montre la prévision 7 jours datée de toutes les plages, dès maintenant", "The Watcher shows you the dated 7-day forecast for all beaches, right now", "El Vigía te muestra el pronóstico fechado de 7 días de todas las playas, ahora mismo")
             : _t(lang, "Prévision 7 jours de toutes les plages, dès la prochaine mesure publiée", "7-day forecast for all beaches, from the next published reading", "Pronóstico de 7 días de todas las playas, desde la próxima medición publicada")}</li>
@@ -528,7 +550,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       {/* 2026-12-21 : les 3 durées visibles d'un coup en 390 px (friction
           prouvée, baseline modal→CTA 0,54 %) — espacements resserrés, CTA
           secondaires courts, panneau 92vh. Prix/durées/aria inchangés. */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+      <div className="sg-pass-cards" style={{ display: "flex", flexDirection: "column", gap: 7 }}>
         {PASS_KEYS.map((key) => {
           const base = passBaseCents(key, cur)
           const eff = passEffectiveCents(key, cur)
@@ -543,7 +565,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           const bestRate = key === bestRateKey
           const aria = _t(lang, `Débloquer ${copy.title} — ${price}`, `Unlock ${copy.title} — ${price}`, `Desbloquear ${copy.title} — ${price}`)
           const cta = (
-            <button onClick={() => onBuy(key)} aria-label={aria} data-pass={key} style={{
+            <button className="sg-pass-cta" onClick={() => onBuy(key)} aria-label={aria} data-pass={key} style={{
               cursor: "pointer", fontFamily: "inherit", minHeight: 44,
               font: "800 16px/1 'Bricolage Grotesque',system-ui,sans-serif", borderRadius: 12, padding: "13px 18px",
               background: (highlighted || featured) ? "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)" : "linear-gradient(180deg,#1A5852,#3fd07f)",
@@ -564,7 +586,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
             </button>
           )
           if (featured) return (
-            <div key={key} data-pass={key} data-preselected="true" style={{
+            <div key={key} className="sg-pass-featured" data-pass={key} data-preselected="true" style={{
               position: "relative", borderRadius: 18, padding: "11px 12px 12px",
               background: "linear-gradient(165deg,rgba(255,199,44,.16),rgba(255,199,44,.03) 62%,transparent)",
               border: "2px solid #FFC72C",
@@ -573,36 +595,36 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
                 <div style={{ minWidth: 0 }}>
                   {/* Plancher de lisibilité mobile 14 px (SARG-HOME-FIRSTSCREEN-OVERHAUL-20261216-01) */}
-                  <span style={{ display: "inline-block", font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".08em", textTransform: "uppercase", color: "#0D0D0D", background: "linear-gradient(135deg,#FFE47A,#FFC72C)", padding: "5px 10px", borderRadius: 999 }}>
+                  <span className="sg-pass-badge" style={{ display: "inline-block", font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".08em", textTransform: "uppercase", color: "#0D0D0D", background: "linear-gradient(135deg,#FFE47A,#FFC72C)", padding: "5px 10px", borderRadius: 999 }}>
                     {_t(lang, "Notre recommandation", "Our recommendation", "Nuestra recomendación")}
                   </span>
-                  <h3 style={{ margin: "5px 0 2px", font: "800 18px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff", letterSpacing: "-.005em" }}>{copy.title}</h3>
+                  <h3 className="sg-pass-featured-title" style={{ margin: "5px 0 2px", font: "800 18px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff", letterSpacing: "-.005em" }}>{copy.title}</h3>
                   {/* Méta-ligne UNIFIÉE : les 3 cartes lisent désormais la même
                       règle (sous-titre → « €/jour · durée », prix à droite).
                       La durée de la carte recommandée manquait avant ce polish. */}
-                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.4, color: "rgba(234,247,244,.66)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
-                  <div style={{ marginTop: 4, fontSize: 14, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay}</div>
+                  <p className="sg-pass-sub" style={{ margin: 0, fontSize: 14, lineHeight: 1.4, color: "rgba(234,247,244,.66)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
+                  <div className="sg-pass-perday" style={{ marginTop: 4, fontSize: 14, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay}</div>
                 </div>
                 <div style={{ flexShrink: 0, textAlign: "right" }}>
                   <div className="anton" style={{ fontSize: 32, lineHeight: .95, color: "#FFC72C", letterSpacing: "-.01em" }}>{price}</div>
                 </div>
               </div>
               {save != null && (
-                <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 800, color: "#7CE0A0" }}>
+                <div className="sg-pass-save" style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 800, color: "#7CE0A0" }}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M20 6 9 17l-5-5" stroke="#7CE0A0" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   {_t(lang, `${money(Math.round(save * 100))} de moins qu'au tarif ${refDays} jours`, `${money(Math.round(save * 100))} less than the ${refDays}-day rate`, `${money(Math.round(save * 100))} menos que la tarifa de ${refDays} días`)}
                 </div>
               )}
               {/* CTA pleine largeur (zone du pouce — HIG Apple / Material) sur
                   la carte mise en avant : c'est l'action principale de l'écran. */}
-              <div style={{ marginTop: 8 }}>{React.cloneElement(cta, { style: { ...cta.props.style, width: "100%" } })}</div>
+              <div className="sg-pass-cta-wrap" style={{ marginTop: 8 }}>{React.cloneElement(cta, { style: { ...cta.props.style, width: "100%" } })}</div>
             </div>
           )
           // Simplification : les durées secondaires restent repliées tant que
           // l'utilisateur ne demande pas à les voir (mêmes cartes, mêmes prix).
           if (!showOtherPasses) return null
           return (
-            <div key={key} data-pass={key} style={{
+            <div key={key} className="sg-pass-secondary" data-pass={key} style={{
               display: "flex", alignItems: "center", gap: 10, borderRadius: 15, padding: "9px 11px",
               background: highlighted ? "rgba(255,199,44,.09)" : "rgba(255,255,255,.04)",
               border: highlighted ? "1.5px solid rgba(255,199,44,.5)" : "1px solid rgba(255,255,255,.09)"
@@ -616,8 +638,8 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
                     </span>
                   )}
                 </div>
-                <p style={{ margin: "3px 0 0", fontSize: 14, lineHeight: 1.35, color: "rgba(234,247,244,.68)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
-                <div style={{ marginTop: 4, fontSize: 14, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay}</div>
+                <p className="sg-pass-sub" style={{ margin: "3px 0 0", fontSize: 14, lineHeight: 1.35, color: "rgba(234,247,244,.68)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
+                <div className="sg-pass-perday" style={{ marginTop: 4, fontSize: 14, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay}</div>
               </div>
               <div style={{ flexShrink: 0, textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 7 }}>
                 <div className="anton" style={{ fontSize: 21, lineHeight: 1, color: "#FFC72C" }}>{price}</div>
@@ -3900,7 +3922,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               Masquée si ?consent=1 (case explicite dormante affichée) → pas de doublon. */}
           {!consentFlag&&!PAY_CAPTURE_ONLY&&<div style={{textAlign:"center",marginTop:8,fontSize:14,lineHeight:1.45,color:"rgba(255,255,255,.34)"}}>
             {_t(lang,"Accès immédiat : en payant, vous demandez la livraison tout de suite — le droit de rétractation de 14 j ne s'applique plus une fois l'accès ouvert. En cas de problème, écrivez-nous.","Immediate access: by paying, you request delivery right away — the 14-day right of withdrawal no longer applies once access is open. If anything goes wrong, just email us.","Acceso inmediato: al pagar, solicitas la entrega de inmediato — el derecho de desistimiento de 14 días deja de aplicarse una vez abierto el acceso. Si hay algún problema, escríbenos.")}{" "}
-            <a href={_legalHref("terms",lang)||undefined} target="_blank" rel="noopener" style={{color:"rgba(255,255,255,.5)",textDecoration:"underline"}}>{_t(lang,"CGV","Terms","Términos")}</a>
+            <a href={_legalHref("terms",lang)||undefined} target="_blank" rel="noopener" style={{display:"inline-flex",alignItems:"center",minHeight:44,padding:"0 8px",margin:"-13px 0",verticalAlign:"middle",color:"rgba(255,255,255,.5)",textDecoration:"underline"}}>{_t(lang,"CGV","Terms","Términos")}</a>
           </div>}
           {/* 2026-06-17 — bouton off-site « continuer sur Stripe » RETIRÉ (checkout
               100% on-site). En cas d'échec de montage : bouton Réessayer (recharge
