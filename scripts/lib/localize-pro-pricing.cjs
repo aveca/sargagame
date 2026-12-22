@@ -39,6 +39,13 @@ function localizeProHome(out, region, root) {
   html = html.replace(/(<link rel="canonical" href=")[^"]+(")/, '$1' + host + '/pro/' + '$2')
   html = html.replace(/(<meta property="og:url" content=")[^"]+(")/, '$1' + host + '/pro/' + '$2')
   html = html.replace(/(<link rel="alternate" hreflang="[^"]+" href=")https:\/\/sargasses-martinique\.com/g, '$1' + host)
+  // QA 2026-12-21 : la page EN/ES demandait le palmarès pour 'mq' en dur →
+  // « 100% MQ + GP » affiché sur Miami/Punta Cana/Cancún/Tulum comme une
+  // preuve locale. On injecte la vraie région : le palmarès publié ne
+  // couvre que MQ/GP, donc l'état honnête « ce marché n'est pas encore
+  // couvert » s'affiche, avec le périmètre publié en méta. Aucun taux
+  // local n'est inventé. (/pro/en/ servi sur MQ garde 'mq' : correct là.)
+  html = html.replace("getTrackRecordState(d,'mq')", "getTrackRecordState(d,'" + region.id + "')")
   fs.writeFileSync(dest, html)
   return { copied: true, lang }
 }

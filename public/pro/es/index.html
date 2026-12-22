@@ -144,8 +144,10 @@
         if(state.scopeLabel) meta.push('ámbito publicado: '+state.scopeLabel);
         if(state.windowLabel) meta.push('período: '+state.windowLabel);
         var message=state.reason==='region-not-covered'
-          ? 'El historial publicado no cubre las Antillas francesas.'
-          : 'El historial público está desactualizado, incompleto o no disponible; no se muestra una tasa actual.';
+          ? 'El historial publicado aún no cubre este mercado — se validó primero en las Antillas francesas.'
+          : state.reason==='future-window'
+            ? 'El período publicado es incoherente (fecha de fin futura); no se muestra ninguna tasa.'
+            : 'El historial público está desactualizado, incompleto o no disponible; no se muestra una tasa actual.';
         unavailable(message+(meta.length?' '+meta.join(' · ')+'.':''));
         return;
       }

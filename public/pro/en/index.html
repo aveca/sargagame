@@ -145,8 +145,10 @@
         if(state.scopeLabel) meta.push('published scope: '+state.scopeLabel);
         if(state.windowLabel) meta.push('period: '+state.windowLabel);
         var message=state.reason==='region-not-covered'
-          ? 'The published record does not cover the French Antilles.'
-          : 'The public record is stale, incomplete or unavailable; no current accuracy rate is displayed.';
+          ? 'The published record does not cover this market yet — it was validated in the French Antilles first.'
+          : state.reason==='future-window'
+            ? 'The published period is inconsistent (future end date); no rate is displayed.'
+            : 'The public record is stale, incomplete or unavailable; no current accuracy rate is displayed.';
         unavailable(message+(meta.length?' '+meta.join(' · ')+'.':''));
         return;
       }

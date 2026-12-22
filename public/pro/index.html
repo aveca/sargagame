@@ -170,7 +170,9 @@
         if(state.windowLabel) meta.push('période : '+state.windowLabel);
         var message=state.reason==='region-not-covered'
           ? 'Le palmarès publié ne couvre pas les Antilles françaises.'
-          : 'Palmarès périmé, incomplet ou indisponible ; aucun taux actuel n’est affiché.';
+          : state.reason==='future-window'
+            ? 'La période publiée est incohérente (date de fin future) ; aucun taux n’est affiché.'
+            : 'Palmarès périmé, incomplet ou indisponible ; aucun taux actuel n’est affiché.';
         unavailable(message+(meta.length?' '+meta.join(' · ')+'.':''));
         return;
       }
