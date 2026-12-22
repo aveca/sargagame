@@ -41,4 +41,18 @@ t(map.includes('data-testid="wm-dated-notice"'), 'carte : avis daté visible apr
 t(map.includes('Verdict daté, pas en direct') && map.includes('Dated verdict, not live') && map.includes('Veredicto fechado, no en directo'),
   'avis daté FR/EN/ES, jamais présenté en direct')
 t(map.includes('{wmDatedActive && ('), 'avis daté uniquement en fenêtre 12-36h')
-console.log(n + ' checks')
+// Âge réel en heures dans toute la fenêtre datée 12-36 h (#2059/#2063) :
+// à 31 h, « il y a 31 h », jamais « il y a 1 j ».
+;(async () => {
+  const { formatFreshnessAge } = await import('../../src/lib/format-freshness.mjs')
+  const now = Date.parse('2026-12-22T19:00:00Z')
+  const at = (h) => now - h * 3_600_000
+  t(formatFreshnessAge(at(23), 'fr', now) === 'il y a 23 h', 'âge 23h : heures')
+  t(formatFreshnessAge(at(24), 'fr', now) === 'il y a 24 h', 'âge 24h : heures, pas 1 j')
+  t(formatFreshnessAge(at(31), 'fr', now) === 'il y a 31 h', 'âge 31h FR : il y a 31 h')
+  t(formatFreshnessAge(at(31), 'en', now) === '31 hrs ago', 'âge 31h EN : 31 hrs ago')
+  t(formatFreshnessAge(at(31), 'es', now) === 'hace 31 h', 'âge 31h ES : hace 31 h')
+  t(formatFreshnessAge(at(35), 'fr', now) === 'il y a 35 h', 'âge 35h : heures')
+  t(formatFreshnessAge(at(36), 'fr', now) === 'il y a 1 j', 'âge 36h : jours (suspension)')
+  console.log(n + ' checks')
+})().catch((e) => { console.error(e); process.exit(1) })
