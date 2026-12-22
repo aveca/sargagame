@@ -8,7 +8,7 @@
  * plages éligibles) : la fraîcheur affichée doit être celle de l'OBSERVATION
  * satellite (erddapTimestamp), JAMAIS celle de la republication (updatedAt,
  * rafraîchi à l'heure du build/release). Même contrat que
- * src/observation-freshness.js : périmé si stale===true OU âge > SLA 900 min.
+ * src/observation-freshness.js : daté 12–36 h, suspendu si stale===true OU âge >= 36 h.
  *
  * Défaut d'origine (mesuré en production le 2026-12-06, ~00:55Z) :
  *   erddapTimestamp = 2026-12-04T12:00:00Z (37 h), updatedAt = 23:56:43Z
@@ -28,7 +28,7 @@ const ROOT = path.resolve(__dirname, '../..');
 
 const { FICHE_DIVE_ENGINE } = require(path.join(ROOT, 'scripts/lib/fiche-dive-assets.cjs'));
 
-const SLA_MIN = 900;
+const PUBLIC_MIN = 2160;
 const NOW = Date.parse('2026-12-06T00:55:00.000Z');
 const H = 3600000;
 
@@ -200,4 +200,31 @@ assert.match(injectBlock, /dataAgeMinutes:\s*_heroLive\.dataAgeMinutes/, 'sgBeac
 assert.match(injectBlock, /stale:\s*_heroLive\.stale/, 'sgBeachData injecte stale');
 assert.match(viteSrc, /_heroLive\.erddapTimestamp = _lj\.erddapTimestamp/, 'lecture de erddapTimestamp dans le payload');
 
-console.log('fiche-dive observation freshness: OK (stale, fresh, unknown, flag, clock, injection)');
+// 7. Fenêtre DATÉE 32 h (revue 2026-12-22) : verdict daté cohérent avec la
+// fiche SPA — jamais « périmée / suspendu » avant 36 h, jamais « ce matin ».
+const datedRun = makeContext({
+  ...BASE,
+  erddapTimestamp: new Date(NOW - 32 * H).toISOString(),
+  dataAgeMinutes: 32 * 60,
+  stale: false,
+});
+assert.equal(datedRun.pillStatus, 'Propre · daté', '32h = statut daté, pas À VÉRIFIER');
+assert.match(datedRun.pillFresh, /il y a 32 h · verdict daté, pas en direct/, 'âge réel + daté, pas périmée');
+assert.match(datedRun.verdict, /BAIGNADE OK/, 'verdict daté conservé à 32 h');
+assert.match(datedRun.verdict, /VERDICT DATÉ/, 'verdict dit daté');
+assert.ok(!/CE MATIN|périmée|suspendu|TROP ANCIENNE/.test(datedRun.verdict + datedRun.pillFresh + datedRun.eyebrow + datedRun.sub), 'aucun vocabulaire suspension/ce matin à 32 h');
+assert.match(datedRun.eyebrow, /VERDICT DATÉ · IL Y A 32 H/, 'eyebrow daté + âge réel');
+assert.match(datedRun.sub, /Verdict daté, pas en direct/, 'soupir daté honnête');
+assert.match(datedRun.scoreHeading, /DATÉ/, 'score daté à 32 h');
+
+// 8. Frontière 36 h pile : suspension honnête.
+const suspendedRun = makeContext({
+  ...BASE,
+  erddapTimestamp: new Date(NOW - 36 * H).toISOString(),
+  dataAgeMinutes: 36 * 60,
+  stale: false,
+});
+assert.equal(suspendedRun.pillStatus, 'À VÉRIFIER', '36h pile = suspension');
+assert.match(suspendedRun.pillFresh, /il y a 36 h \(périmée\)/, '36h = périmée honnête');
+
+console.log('fiche-dive observation freshness: OK (stale, fresh, unknown, flag, clock, injection, dated 32h, suspended 36h)');

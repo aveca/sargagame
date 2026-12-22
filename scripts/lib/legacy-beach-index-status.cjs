@@ -1,11 +1,14 @@
 'use strict';
 
-const { operationalSatelliteFreshness } = require('./satellite-freshness.cjs');
+const { publicSatelliteFreshness } = require('./satellite-freshness.cjs');
 
 const VALID_STATUSES = new Set(['clean', 'moderate', 'avoid']);
 
 function buildLegacyBeachIndexStatus(payload, sargToBeach = {}, now = Date.now()) {
-  const freshness = operationalSatelliteFreshness(payload, now);
+  // Hub public /plages/ : prédicat PUBLIC 36 h (verdict daté 12–36 h), pas le
+  // SLA opérationnel 900 min — sinon le hub suspend tout (« À vérifier »)
+  // pendant que fiche et accueil affichent le verdict daté (revue 2026-12-22).
+  const freshness = publicSatelliteFreshness(payload, now);
   const rawTimestamp = payload && payload.erddapTimestamp;
   const parsedTimestamp = typeof rawTimestamp === 'number'
     ? rawTimestamp
@@ -14,9 +17,10 @@ function buildLegacyBeachIndexStatus(payload, sargToBeach = {}, now = Date.now()
     ? parsedTimestamp
     : null;
 
-  if (!freshness.fresh) {
+  if (!freshness.showable) {
     return {
       available: false,
+      dated: false,
       reason: freshness.reason,
       ageMinutes: freshness.ageMinutes,
       observationTimestamp,
@@ -40,7 +44,10 @@ function buildLegacyBeachIndexStatus(payload, sargToBeach = {}, now = Date.now()
   const validCount = statuses.length;
   return {
     available: validCount > 0,
-    reason: validCount > 0 ? 'fresh-observation-with-valid-levels' : 'no-valid-beach-levels',
+    dated: freshness.dated,
+    reason: validCount > 0
+      ? (freshness.dated ? 'dated-observation-with-valid-levels' : 'fresh-observation-with-valid-levels')
+      : 'no-valid-beach-levels',
     ageMinutes: freshness.ageMinutes,
     observationTimestamp,
     validCount,

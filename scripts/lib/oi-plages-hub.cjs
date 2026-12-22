@@ -99,7 +99,7 @@ function renderOiArticle({ island, beachCount, communeGroups, statusById, status
     }).join('')
     return `<section class="oi-card oi-card--flat oi-stack"><h2 class="oi-h3">${group.commune}</h2><ul>${items}</ul></section>`
   }).join('')
-  return `<article><div class="oi oi-hub"><div class="oi-page oi-stack oi-stack--lg"><header class="oi-stack"><h1 class="oi-h1">Toutes les plages de ${island}</h1><p class="oi-lead">${beachCount} plages suivies par satellite. ${statusSummary} ${observationLabel}</p></header><div class="oi-hub__communes">${groupsHtml}</div><nav class="oi-row oi-wrap oi-hub__nav" aria-label="Navigation du hub"><a class="oi-btn oi-btn--ghost oi-btn--sm" href="/carte-sargasses/">Carte des sargasses</a><a class="oi-btn oi-btn--ghost oi-btn--sm" href="/alertes/">Alertes sargasses</a></nav></div></div></article>`
+  return `<article><div class="oi oi-hub"><div class="oi-page oi-stack oi-stack--lg"><header class="oi-stack"><h1 class="oi-h1">Toutes les plages de ${island}</h1><p class="oi-lead">${beachCount} plages suivies par satellite. ${statusSummary} ${observationLabel}</p><p><a class="oi-btn oi-btn--primary" href="/offres/?utm_source=plages_hub">Prévision 7 jours + alerte si ta plage bascule →</a></p></header><div class="oi-hub__communes">${groupsHtml}</div><nav class="oi-row oi-wrap oi-hub__nav" aria-label="Navigation du hub"><a class="oi-btn oi-btn--ghost oi-btn--sm" href="/carte-sargasses/">Carte des sargasses</a><a class="oi-btn oi-btn--ghost oi-btn--sm" href="/alertes/">Alertes sargasses</a></nav></div></div></article>`
 }
 
 /**
