@@ -124,7 +124,7 @@ const HH_CSS = `
 @media (min-width:641px){.hh-title{font-size:clamp(30px,3.4vw,38px)}}
 /* Desktop : primaire + secondaire alignés, bénéfice en pleine largeur dessous.
    Avant : empilés, le secondaire tombait sous le pli du bandeau 58svh (1280x800). */
-@media (min-width:641px){.hh-root .hh-acts{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:6px;margin-bottom:10px;align-items:stretch}.hh-root .hh-go.gbtn{grid-column:1;grid-row:1;max-width:none!important;height:100%}.hh-root .hh-ghost{grid-column:2;grid-row:1;width:auto;max-width:none;margin:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}.hh-root .hh-hint{grid-column:1/-1;grid-row:2}.hh-root .hh-hero-frame{margin-bottom:8px}}
+@media (min-width:641px){.hh-root .hh-acts{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:6px;margin-bottom:10px;align-items:stretch}.hh-root .hh-go.gbtn{grid-column:1;grid-row:1;max-width:none!important;height:100%}.hh-root .hh-ghost{grid-column:2;grid-row:1;width:auto;max-width:none;margin:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}.hh-root .hh-hint{grid-column:1/-1;grid-row:2}.hh-root .hh-hero-frame{margin-bottom:8px}.hh-root .hh-title{margin-bottom:7px}.hh-root .hh-sub{margin-bottom:9px!important}.hh-root .hh-now{margin-bottom:9px;padding-top:5px;padding-bottom:5px}}
 @media (min-width:1025px){.hh-title{font-size:38px}}
 .hh-acts{display:flex;flex-direction:column;gap:9px;margin:0 0 14px}
 .hh-root .hh-go.gbtn{width:100%!important;max-width:360px!important;margin:0 auto!important;padding:15px 22px!important;font-family:Anton,"Bricolage Grotesque",sans-serif!important;font-size:15px!important;font-weight:400!important;letter-spacing:.05em!important;text-transform:uppercase!important;color:${INK}!important;background:linear-gradient(180deg,#FFE47A 0%,#FFC72C 55%,#E8A800 100%)!important;border:2.5px solid ${INK}!important;border-radius:14px!important;box-shadow:4px 4px 0 ${INK}!important}
@@ -176,11 +176,12 @@ const HH_CSS = `
    bandeau répond « où me baigner » sans scroll. L'âge est toujours affiché
    (état daté explicite, préfixé « mesuré » hors fenêtre 12 h) ; aucun verdict
    n'est présenté comme actuel au-delà de la fenêtre de décision. */
-.hh-now{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;color:${INK};border:2.5px solid ${INK};border-radius:12px;box-shadow:3px 3px 0 ${INK};padding:6px 9px;margin:0 0 11px;font-family:inherit;cursor:pointer}
+.hh-now{display:flex;flex-wrap:wrap;align-items:center;gap:8px;row-gap:3px;width:100%;text-align:left;background:#fff;color:${INK};border:2.5px solid ${INK};border-radius:12px;box-shadow:3px 3px 0 ${INK};padding:6px 9px;margin:0 0 11px;font-family:inherit;cursor:pointer}
 .hh-now:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
 .hh-now:focus-visible{outline:3px solid #1EC8B0;outline-offset:2px}
 /* Nom de plage : jamais tronqué. Deux lignes max (ellipsis retiré), la carte
    grandit de quelques px plutôt que de couper « Anse Charpentier ». */
+.hh-now-eyebrow{flex:1 1 100%;order:-2;text-align:left;font-size:10.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#00786C}
 .hh-now-name{flex:1 1 auto;min-width:0;overflow:hidden;overflow-wrap:anywhere;font-size:13px;font-weight:900;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* Texte ENCRE sur les statuts : blanc sur vert = 2,28:1 (échec AA mesuré) ;
    encre sur vert/ambre/rouge passe AA. Les couleurs de statut restent intactes. */
@@ -447,7 +448,7 @@ const T = {
   fr: {
     /* Titre Anton : 4 mots maximum, un seul par écran. */
     title: "Sache où te baigner",
-    sub: "Observation satellite + prévision 7 jours, plage par plage. Mesuré, pas deviné.",
+    sub: "Le Veilleur lit la mer avant toi : satellite + prévision 7 jours, plage par plage, toujours datés.",
     cta: "Découvrir Premium",
     staleTitle: "Observation en retard — être alerté dès la prochaine mesure",
     datedTitle: age => `Dernière mesure satellite ${age} — verdict daté, pas en retard`,
@@ -466,6 +467,8 @@ const T = {
     railAvoidToday: "À éviter aujourd'hui",
     railAvoidLast: "À éviter à la dernière mesure",
     seeBeach: "Voir la fiche",
+    bestToday: "La mieux notée aujourd’hui",
+    bestLast: "La mieux notée à la dernière mesure",
     ageUnknown: "âge inconnu",
     legendTitle: "Comment lire la carte",
     legend: [
@@ -487,7 +490,7 @@ const T = {
   },
   en: {
     title: "Know where to swim",
-    sub: "Satellite observation + 7-day forecast, beach by beach. Measured, not guessed.",
+    sub: "The Watcher reads the sea before you: satellite + 7-day forecast, beach by beach, always dated.",
     cta: "Discover Premium",
     staleTitle: "Observation delayed — get alerted at the next reading",
     datedTitle: age => `Last satellite reading ${age} — dated verdict, not delayed`,
@@ -506,6 +509,8 @@ const T = {
     railAvoidToday: "Avoid today",
     railAvoidLast: "Avoid at last measurement",
     seeBeach: "See beach",
+    bestToday: "Top-rated today",
+    bestLast: "Top-rated at last measurement",
     ageUnknown: "age unknown",
     legendTitle: "How to read the map",
     legend: [
@@ -527,7 +532,7 @@ const T = {
   },
   es: {
     title: "Sabe dónde bañarte",
-    sub: "Observación satelital + pronóstico 7 días, playa por playa. Medido, no adivinado.",
+    sub: "El Vigía lee el mar antes que tú: satélite + pronóstico de 7 días, playa por playa, siempre con fecha.",
     cta: "Descubrir Premium",
     staleTitle: "Observación atrasada — recibe la alerta en la próxima medición",
     datedTitle: age => `Última medición satelital ${age} — veredicto fechado, sin retraso`,
@@ -546,6 +551,8 @@ const T = {
     railAvoidToday: "Evitar hoy",
     railAvoidLast: "Evitar en la última medición",
     seeBeach: "Ver ficha",
+    bestToday: "La mejor valorada hoy",
+    bestLast: "La mejor valorada en la última medición",
     ageUnknown: "antigüedad desconocida",
     legendTitle: "Cómo leer el mapa",
     legend: [
@@ -791,6 +798,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
         {ahaOn && best && (
           <button className="hh-now hh-in" onClick={() => onOpenBeach && onOpenBeach(ranked[0])}
             aria-label={`${t.seeBeach} : ${best.name} · ${statusChip(best.status, l)}${best.estimated ? ` · ${t.estimated}` : ""} · ${best.current ? "" : t.measured + " "}${best.age || t.ageUnknown}`}>
+            <span className="hh-now-eyebrow">{best.current ? t.bestToday : t.bestLast}</span>
             <span className="hh-now-name">{best.name}</span>
             {/* Hors fenêtre 12 h, le statut reste la dernière MESURE mais n'est
                 plus un verdict actuel : puce neutre « daté », jamais le vert
