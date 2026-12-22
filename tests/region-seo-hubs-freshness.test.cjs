@@ -80,7 +80,7 @@ function routePrefix(region, lang) {
 }
 
 function assertStaleRegion(region) {
-  const staleData = fixture(region, NOW - 24 * 60 * 60 * 1000);
+  const staleData = fixture(region, NOW - 40 * 60 * 60 * 1000);
   const staleSnapshot = JSON.stringify(staleData);
   const dir = render(region, staleData);
   try {

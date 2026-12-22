@@ -1,6 +1,7 @@
-// SLA opérationnel : injecté au build par vite.config.js (`define`) depuis
-// scripts/lib/satellite-freshness.cjs — jamais recopié en dur ici.
-const OPERATIONAL_SLA_MINUTES = __SG_OPERATIONAL_SLA_MINUTES__
+// Seuil de suspension public 36 h / 2160 min (décision fondateur 2026-12-21) :
+// verdict + prévision affichés DATÉS jusqu'à 36 h, suspendus seulement au-delà.
+// (Le SLA opérationnel 900 min reste le gate pipeline, pas l'affichage B2C.)
+const SHOWABLE_MINUTES = 36 * 60
 
 export function getObservationFreshness(data, now = Date.now()) {
  const raw = data?.erddapTimestamp
@@ -10,6 +11,6 @@ export function getObservationFreshness(data, now = Date.now()) {
  const declared = data?.dataAgeMinutes
  if (declared != null && (!Number.isFinite(Number(declared)) || Number(declared) < 0)) return { fresh: false, reason: 'unknown', ageMinutes: (now - timestamp) / 60000 }
  const ageMinutes = declared == null ? (now - timestamp) / 60000 : Math.max((now - timestamp) / 60000, Number(declared))
- const stale = data?.stale === true || ageMinutes > OPERATIONAL_SLA_MINUTES
+ const stale = data?.stale === true || ageMinutes >= SHOWABLE_MINUTES
  return { fresh: !stale, reason: stale ? 'stale' : 'fresh', ageMinutes }
 }

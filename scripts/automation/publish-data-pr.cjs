@@ -45,6 +45,7 @@ const {
   evaluateRequiredChecks,
   decideMerge,
   decideAgainstLive,
+  decideEarlyPublication,
   decideDeploy,
 } = require('../lib/data-publication-pr.cjs');
 
@@ -193,6 +194,36 @@ async function main() {
     process.exit(1);
   }
   note(`Branche de données : ${dataBranch} @ ${branchSha.slice(0, 8)}`);
+
+  // 1b. Garde anti-republication anticipée : si main porte déjà cette
+  // observation (cas mesuré dominant : 53/60 PR de données fermées non
+  // fusionnées du 2026-12-15 au 2026-12-22), ne pas ouvrir de PR ni attendre
+  // les 4 checks (~4 min) pour aboutir au même refus. Sorties identiques au
+  // chemin post-checks (merged/publication_acquired = false, aucun dispatch
+  // production) et branche supprimée. La garde post-checks (étape 4b) reste
+  // l'autorité finale si main avance pendant l'attente des checks.
+  if (env('SKIP_LIVE_GUARD') !== '1') {
+    const early = decideEarlyPublication({
+      candidateTimestamp: readLocalErddapTimestamp(),
+      mainTimestamp: await readMainErddapTimestamp(repo, token, baseBranch),
+    });
+    if (early.action === 'skip-already-published') {
+      note(`${early.reason} : republication évitée avant PR/checks, rien de plus récent à publier.`);
+      output('merged', 'false');
+      output('publication_acquired', 'false');
+      try {
+        await request('DELETE', `/repos/${repo}/git/refs/heads/${encodeURIComponent(dataBranch)}`, token);
+      } catch (e) {
+        note(`Branche ${dataBranch} non supprimée (non bloquant) : ${e.message.slice(0, 160)}`);
+      }
+      return;
+    }
+    if (early.action === 'fail') {
+      console.error(`Publication refusée avant PR : ${early.reason}`);
+      process.exit(1);
+    }
+    note(early.reason);
+  }
 
   // 2. PR existante ou création.
   const owner = repo.split('/')[0];

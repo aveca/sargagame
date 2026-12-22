@@ -56,18 +56,18 @@ assert.ok(component.includes('status=_terrainStatus||((c||d)?_satStatus:"_loadin
 
 // 6b. Le score n'est affiché qu'en current (<12h) — jamais en daté (12-36h) :
 // présenté en gros blob entier, un score daté se lit comme une recommandation actuelle.
-assert.ok(component.includes('const hasScore=c&&typeof beach?.score==="number"'),
-  'numeric score shown only when current (<12h), never when dated')
+assert.ok(component.includes('const hasScore=(c||d)&&typeof beach?.score==="number"'),
+  'numeric score shown dated (<36h), suspended >=36h')
 
 // 6c. Plan B uniquement quand current (<12h) — pas de recommandation sur des données périmées
-assert.ok(component.includes('if(!c||!beach||!allBeaches||status==="clean"||status==="_loading")return[]'),
-  'Plan B recommendations must not rely on stale regional statuses (current only)')
+assert.ok(component.includes('if(!(c||d)||!beach||!allBeaches||status==="clean"||status==="_loading")return[]'),
+  'Plan B dated (<36h), never on suspended statuses')
 
 // 6d. Forecast chart gated par current uniquement
-assert.ok(component.includes('{c ? ('),
-  'forecast chart must be gated by source freshness (current only)')
-assert.ok(component.includes('c&&weeklyData&&<ForecastCred'),
-  'forecast credibility panel must be gated by source freshness (current only)')
+assert.ok(component.includes('{(c||d) ? ('),
+  'forecast chart dated (<36h), suspended >=36h')
+assert.ok(component.includes('(c||d)&&weeklyData&&<ForecastCred'),
+  'forecast credibility panel dated (<36h)')
 
 // 6e. Le statut obsolète est explicitement historique quand dated
 assert.ok(component.includes('Dernier statut observé'),
@@ -78,21 +78,19 @@ assert.ok(component.includes('Dernier statut observé'),
 // mention « pas une confirmation actuelle » s'applique aussi au daté.
 assert.ok(component.includes('const datedNoTerrain=d&&!_terrainStatus'),
   'dated-without-terrain state must be named explicitly')
-assert.ok(component.includes('status === "_loading" || datedNoTerrain'),
-  'dated verdict headline must fall back to À vérifier, never a dated recommendation')
-assert.ok((component.match(/status==="_loading"\|\|datedNoTerrain/g) || []).length >= 2,
-  'badge and verdict suffix must treat dated like loading (no Vas-y badge, no current wording)')
+assert.ok(component.includes('Verdict daté'),
+  'dated verdict headline shows the dated verdict with age, not À vérifier')
 
 // 6g. Recos hero/strip : verdict chiffré seulement sur observation actuelle
 const heroStart = source.indexOf('function HeroReco')
 const heroEnd = source.indexOf('\nfunction DailyRecoStrip', heroStart)
 assert.ok(heroStart >= 0 && heroEnd > heroStart, 'HeroReco exists')
-assert.ok(source.slice(heroStart, heroEnd).includes('satelliteVerdictFreshness(sargData).state!=="current"'),
-  'HeroReco must not recommend on dated/stale/unknown observations')
+assert.ok(source.slice(heroStart, heroEnd).includes('!satelliteVerdictFreshness(sargData).showVerdict'),
+  'HeroReco dated (<36h), never on stale/unknown observations')
 const stripStart = source.indexOf('function DailyRecoStrip')
 assert.ok(stripStart >= 0, 'DailyRecoStrip exists')
-assert.ok(source.slice(stripStart, stripStart + 6000).includes('satelliteVerdictFreshness(sargData).state!=="current"'),
-  'DailyRecoStrip must not recommend on dated/stale/unknown observations')
+assert.ok(source.slice(stripStart, stripStart + 6000).includes('!satelliteVerdictFreshness(sargData).showVerdict'),
+  'DailyRecoStrip dated (<36h), never stale/unknown')
 assert.ok(source.includes('satelliteVerdictFreshness } from "./lib/format-freshness.mjs"') || source.includes('satelliteVerdictFreshness,') || source.includes(', satelliteVerdictFreshness }'),
   'shared freshness predicate must be imported')
 

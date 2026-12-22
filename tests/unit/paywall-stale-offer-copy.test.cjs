@@ -69,9 +69,9 @@ assert.ok(card.includes('verdicts et prévisions suspendus') &&
 const iSub = modal.indexOf('data-testid="pass-storefront-subtitle"')
 assert.ok(iSub > 0, 'sous-titre du storefront (pass-storefront-subtitle) absent')
 const sub = modal.slice(iSub, modal.indexOf('</p>', iSub))
-assert.ok(sub.includes('{staleCtx'),
+assert.ok(sub.includes('{datedCtx'),
   'le sous-titre daté doit être conditionné par staleCtx (âge réel ≥ 12 h), jamais figé')
-assert.equal((sub.match(/Math\.floor\(satAge\)/g) || []).length, 3,
+assert.equal((sub.match(/Math\.floor\(satAge\)/g) || []).length, 6,
   "l'âge affiché doit venir de satAge (satelliteAgeHours) dans les 3 langues, jamais d'un nombre en dur")
 const MODAL_STALE = [
   'aucun verdict actuel à vendre. Le pass prépare la suite — prévision 7 jours dès la prochaine mesure publiée et alerte si ta plage bascule. Prix fixe, sans abonnement.',
@@ -91,7 +91,7 @@ for (const needle of FRESH) {
   assert.ok(sub.includes(needle), `sous-titre frais modifié (interdit) : « ${needle} »`)
 }
 // Le gate reste la condition réelle unique (12 h), rollback ?pwstale=0.
-assert.match(modal, /const staleCtx=pwStale&&satAge!=null&&satAge>=12/,
+assert.match(modal, /const staleCtx=pwStale&&satAge!=null&&satAge>=36/,
   'gate staleCtx (âge ≥ 12 h) modifié')
 
 // ── 3. Honnêteté : ni temps réel, ni verdict du jour, ni urgence, ni prix ───

@@ -99,23 +99,23 @@ async function main() {
   t(mapLib.includes('return [available, color') && mapLib.includes('const nextCutoff = !valid || age >= 36 ? null : age < 12 ? 12 : 36') && mapLib.includes('nextChangeDelay'), 'helper : décisions coupées à 12h, couleur reclassée à 36h')
   t(wm.includes('wmDecisionAvailable') && wm.includes('data-sg-live="1"'), 'décisions stale bloquées et SVG carte identifié pour le smoke')
   t(wm.includes('const st=b.days[day]') && (wm.match(/"#9aa0a8"/g)||[]).length>=2, 'pins stale rendus en gris neutre sans statut de décision')
-  t(wm.includes('{wmDecisionAvailable && <div') && wm.includes('wmSatLbl'), 'compteurs masqués quand la source ne permet plus une décision, pill satellite conservée')
+  t(wm.includes('{wmShowable && <div') && wm.includes('wmSatLbl'), 'compteurs datés <36h, masqués >=36h')
   t(wm.includes('const dayLbl = wmDecisionAvailable ?') && wm.includes('"à vérifier","needs checking","por verificar"'), 'titre de carte neutre quand aucune décision actuelle n est autorisée')
-  t(wm.includes('wmDecisionAvailable && [["#22C55E"'), 'légende des statuts masquée quand la mesure ne permet plus une décision')
-  t(wm.includes('id="wmLandStale"') && wm.includes('fill={wmDecisionAvailable ? "url(#wmLand)" : "url(#wmLandStale)"}'), 'surface de l île neutralisée lorsque la mesure n est pas actuelle')
+  t(wm.includes('wmShowable && [["#22C55E"'), 'légende datée <36h')
+  t(wm.includes('id="wmLandStale"') && wm.includes('fill={wmShowable ? "url(#wmLand)" : "url(#wmLandStale)"}'), 'surface neutralisée seulement >=36h')
   t(wm.includes('no current verdict is available'), 'aria-label ne promet plus de verdict lorsque la mesure est stale')
-  t(wm.includes('if(!wmDecisionAvailable)setSelected(null)'), 'tooltip sélectionné fermé lorsque les décisions deviennent stale')
-  t(wm.includes('{wmDecisionAvailable&&(<div style={{'), 'scrubber de prévisions masqué lorsque la source ne permet pas de décision')
+  t(wm.includes('if(!wmShowable)setSelected(null)'), 'tooltip fermé >=36h')
+  t(wm.includes('{wmShowable&&(<div style={{'), 'scrubber prévision datée <36h')
   t(/const friseOn = mapPremium && !mapFriseOff/.test(wm), 'frise et claims de prévision masqués si la source ne permet pas de décision')
   t(/if\(!afaiGridVisible\|\|!toVB\|\|!afaiGrid/.test(wm) && wm.includes('afaiGridDisplayState(afaiGrid'), 'couche AFAI : masquée hors fenêtre prouvée, datée 12–36h seulement avec horodatage valide')
-  t(wm.includes('const mapPremium = !!isPremium && !mapForecastOff && wmDecisionAvailable') && wm.includes('if(mapDecideOff||!selected) return null'), 'prévisions et plan B bloqués lorsque la source ne permet pas de décision')
+  t(wm.includes('const mapPremium = !!isPremium && !mapForecastOff && wmShowable') && wm.includes('if(mapDecideOff||!selected) return null'), 'prévisions et plan B bloqués lorsque la source ne permet pas de décision')
   // Continuité DATÉE (décision fondateur 2026-12-10) : en 12–36 h le dernier
   // état observé reste affiché (daté), mais le score et l'AFAI ne le sont
   // jamais ; >=36 h / inconnu, le masquage historique reste entier.
-  t(wm.includes('const datedStatus=!wmDecisionAvailable&&wmDatedActive') && wm.includes('const currentStatus=(wmDecisionAvailable||datedStatus)&&b.status||null') && wm.includes('status:currentStatus') && wm.includes('...(!wmDecisionAvailable?{score:null,afai:null}:{})'), 'objet plage : décision <12h, sinon dernier état DATÉ 12–36h uniquement (score/AFAI jamais datés)')
+  t(wm.includes('const datedStatus=!wmDecisionAvailable&&wmDatedActive') && wm.includes('const currentStatus=(wmDecisionAvailable||datedStatus)&&b.status||null') && wm.includes('status:currentStatus') && wm.includes('...(!wmShowable?{score:null,afai:null}:{})'), 'objet plage : décision <12h, sinon dernier état DATÉ 12–36h uniquement (score/AFAI jamais datés)')
   t(wm.includes('datedObservationView({ source, erddapTimestamp }, lang)') && wm.includes('const wmDated = datedObsOff ? null :'), 'la carte dérive l état daté du helper partagé (rollback ?datedobs=0)')
-  t(wm.includes('data-dated={dated?"1":"0"}') && wm.includes('{dated?wmDated.ageLabel:STATUS_LBL[st]?.[li]}'), 'libellé daté = âge de la mesure, jamais le mot de verdict GO/ÉVITER')
-  t(wm.includes('strokeDasharray={dated?"2.6 1.8":undefined}') && wm.includes('opacity={dated?.62:1}'), 'pin daté distinct (estompé + contour pointillé), jamais confondu avec un verdict courant')
+  t(wm.includes('data-dated={dated?"1":"0"}') && wm.includes('wmDated.ageLabel'), 'libellé daté = statut + âge')
+  t(wm.includes('strokeDasharray={dated?"2.6 1.8":undefined}'), 'pin daté distinct (contour pointillé + âge)')
   t(wm.includes('erddapTimestamp') && !/updatedAt&&isStale\(updatedAt\)/.test(wm), 'ancien câblage updatedAt&&isStale supprimé')
 
   // 9. Traductions FR/EN/ES de la pill conservées.

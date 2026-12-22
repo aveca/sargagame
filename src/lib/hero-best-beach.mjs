@@ -23,6 +23,8 @@ export function heroBestBeach(best, decisionAvailable, ageLabel) {
     id: best.id ?? null,
     name: String(best.name),
     status: best.status,
+    // Interpolation IDW ≠ lecture directe : le chip hero doit dire « estimé ».
+    estimated: best._src === 'interpolated',
     current: decisionAvailable === true,
     age,
   }

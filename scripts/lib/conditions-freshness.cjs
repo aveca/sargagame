@@ -5,8 +5,8 @@
 // The operational satellite SLA has ONE owner (scripts/lib/satellite-freshness.cjs):
 // never recopy the 900-minute literal here, or this surface could call an
 // observation fresh while another surface calls the same observation stale.
-const { OPERATIONAL_SLA_MINUTES } = require('./satellite-freshness.cjs');
-const SATELLITE_SLA_MS = OPERATIONAL_SLA_MINUTES * 60_000;
+const { PUBLIC_SHOWABLE_MINUTES } = require('./satellite-freshness.cjs');
+const SATELLITE_SLA_MS = PUBLIC_SHOWABLE_MINUTES * 60_000; // suspension >=36h, daté avant
 const WEATHER_SLA_MS = 12 * 60 * 60_000;
 
 function parseTimestamp(value) {
@@ -27,12 +27,12 @@ function evaluateConditionsFreshness(satellitePayload, weatherUpdatedAt, now = D
   const satelliteFresh = satellitePayload?.source === 'erddap-live'
     && satelliteAgeMs !== null
     && satelliteAgeMs >= 0
-    && satelliteAgeMs <= SATELLITE_SLA_MS
+    && satelliteAgeMs < SATELLITE_SLA_MS
     && satellitePayload.stale !== true;
   let satelliteLabel;
   if (satellitePayload?.source !== 'erddap-live') satelliteLabel = 'Observation satellite non vérifiée — source non live';
   else if (satelliteAgeMs === null || satelliteAgeMs < 0) satelliteLabel = 'Observation satellite non vérifiée — horodatage absent, invalide ou futur';
-  else if (satelliteFresh) satelliteLabel = 'Dernière observation satellite : ' + formatUtc(satelliteTimestamp);
+  else if (satelliteFresh) satelliteLabel = 'Dernière observation satellite : ' + formatUtc(satelliteTimestamp) + (satelliteAgeMs >= 12*3600_000 ? ' · verdict daté, pas en retard' : '');
   else satelliteLabel = 'Observation satellite en retard — dernière observation : ' + formatUtc(satelliteTimestamp);
 
   // Marine weather has its own timestamp and 12-hour threshold. Future timestamps fail closed.

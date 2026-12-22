@@ -56,7 +56,7 @@ const assert = require('node:assert/strict')
   const r12 = satelliteVerdictFreshness({ erddapTimestamp: h(12) }, now)
   check('12h → dated', r12.state === 'dated', `observation à 12h doit être dated, obtenu ${r12.state}`)
   check("12h → showVerdict=true (historique autorisé)", r12.showVerdict === true, "dated doit autoriser l'affichage du dernier statut connu")
-  check('12h → showForecast=false (pas de prévision J+)', r12.showForecast === false, 'dated ne doit pas afficher de prévisions J+')
+  check('12h → showForecast=true (prévision datée <36h)', r12.showForecast === true, 'dated affiche la prévision datée')
 
   // 12 h 01 → dated
   check('12h01 → dated', satelliteVerdictFreshness({ erddapTimestamp: h(12 + 1 / 60) }, now).state === 'dated', 'observation à 12h01 doit être dated')

@@ -11,7 +11,7 @@ const now = Date.parse('2026-11-01T04:07:23.000Z');
 const atAge = (minutes) => new Date(now - minutes * 60_000).toISOString();
 const satellite = (ageMinutes, extra = {}) => ({ source: 'erddap-live', erddapTimestamp: atAge(ageMinutes), updatedAt: atAge(0), dataAgeMinutes: 0, stale: false, ...extra });
 
-assert.equal(SATELLITE_SLA_MS, 900 * 60_000);
+assert.equal(SATELLITE_SLA_MS, 2160 * 60_000);
 assert.equal(WEATHER_SLA_MS, 12 * 60 * 60_000);
 assert.equal(
   suspendConditionTitle('Plages adaptées aux enfants aujourd’hui — Martinique'),
@@ -29,19 +29,19 @@ assert.equal(
   'stale hub title must be neutral'
 );
 assert.equal(suspendConditionTitle(''), 'Sélection suspendue');
-const exactBoundary = evaluateConditionsFreshness(satellite(900), atAge(720), now);
-assert.equal(exactBoundary.satelliteFresh, true, 'exactly 900 minutes remains within the operational SLA');
+const exactBoundary = evaluateConditionsFreshness(satellite(2159), atAge(720), now);
+assert.equal(exactBoundary.satelliteFresh, true, '2159 minutes is dated showable');
 assert.equal(exactBoundary.weatherFresh, true, 'exactly 12 hours remains within the weather freshness window');
 assert.equal(exactBoundary.selectionFresh, true, 'both independent sources must be fresh');
 assert.match(exactBoundary.satelliteLabel, /Dernière observation satellite/);
 assert.match(exactBoundary.weatherLabel, /mise à jour météo marine/);
 
-const oneMillisecondLate = evaluateConditionsFreshness({ ...satellite(900), erddapTimestamp: new Date(now - 900 * 60_000 - 1).toISOString() }, atAge(60), now);
-assert.equal(oneMillisecondLate.satelliteFresh, false, 'one millisecond beyond 900 minutes suspends the selection');
+const oneMillisecondLate = evaluateConditionsFreshness({ ...satellite(2160), erddapTimestamp: new Date(now - 2160 * 60_000).toISOString() }, atAge(60), now);
+assert.equal(oneMillisecondLate.satelliteFresh, false, '2160 minutes suspends the selection');
 assert.equal(oneMillisecondLate.selectionFresh, false);
 assert.match(oneMillisecondLate.satelliteLabel, /en retard/);
 
-const republishedButOld = evaluateConditionsFreshness(satellite(901), atAge(10), now);
+const republishedButOld = evaluateConditionsFreshness(satellite(2161), atAge(10), now);
 assert.equal(republishedButOld.satelliteFresh, false, 'recent updatedAt and dataAgeMinutes cannot override an old ERDDAP observation');
 assert.equal(republishedButOld.selectionFresh, false);
 

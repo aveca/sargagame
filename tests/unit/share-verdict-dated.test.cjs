@@ -13,7 +13,7 @@ const root = path.join(__dirname, '..', '..');
   assert.match(v.line, /20 déc\. 10:00 UTC/);
   // dated 12-36h : verdict daté, pas de prévision, jamais "en direct/aujourd'hui"
   v = m.shareVerdictView(at(20), 'en', now);
-  assert.equal(v.state, 'dated'); assert.equal(v.showVerdict, true); assert.equal(v.showForecast, false);
+  assert.equal(v.state, 'dated'); assert.equal(v.showVerdict, true); assert.equal(v.showForecast, true);
   assert.match(v.line, /19 Dec 16:00 UTC/); assert.match(v.line, /not live/);
   // stale >=36h + inconnu : suspendu (fail-closed), date réelle conservée si connue
   v = m.shareVerdictView(at(50), 'es', now);

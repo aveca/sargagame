@@ -14,7 +14,7 @@ assert.match(wrapper, /sargData\?\.source === "erddap-live"/,
   'the Chasse home requires the live satellite source')
 assert.match(wrapper, /sargData\?\.stale === false/,
   'the Chasse home requires an explicitly non-stale payload')
-assert.match(wrapper, /isSatelliteFresh12h\(sargData\)/,
+assert.match(wrapper, /isSatelliteShowable36h\(sargData\)/,
   'the Chasse home derives freshness from erddapTimestamp')
 assert.match(wrapper, /data-testid="chasse-home-stale"/,
   'the stale state exposes a stable browser-test selector')

@@ -236,6 +236,10 @@ export default function WorldMapView({
   const wmDated = datedObsOff ? null : datedObservationView({ source, erddapTimestamp }, lang);
   // Scalaire pour les deps de useMemo : wmDated est un objet recréé à chaque rendu.
   const wmDatedActive = wmDated != null;
+  // Montrable DATÉ <36 h (décision 2026-12-21) : verdict/prévision/pins affichés
+  // avec âge réel ; suspension seulement >=36 h/inconnu. wmDecisionAvailable
+  // (<12 h) reste le marqueur « courant/en direct » pour les libellés live.
+  const wmShowable = wmDecisionAvailable || wmDatedActive;
   const [, setMapFreshnessTick] = useState(false);
   useEffect(()=>{if(wmFreshDelay!=null){const timer=setTimeout(()=>setMapFreshnessTick(tick=>!tick),wmFreshDelay);return()=>clearTimeout(timer)}},[wmFreshDelay]);
   // V2 est reversible sans redeploy: le holdout conserve la surface historique.
@@ -247,7 +251,7 @@ export default function WorldMapView({
   // verrouillé pour TOUT le monde. La donnée affichée reste 100% RÉELLE (forecastByBeach,
   // composite ERDDAP+forecast) ou absente (pin gris) — JAMAIS fabriquée (loi du moat).
   const mapForecastOff = (()=>{try{return /[?&]mapforecast=0/.test(window.location.search)}catch(_){return false}})()
-  const mapPremium = !!isPremium && !mapForecastOff && wmDecisionAvailable
+  const mapPremium = !!isPremium && !mapForecastOff && wmShowable
   // Contrôles compte + notifications VISIBLES sur l'accueil-carte. Avant : le Header
   // standard (cloche + « Mon accès ») était rendu SOUS la chrome fixed de la carte
   // (zIndex 10) → invisible ; on ne pouvait ni activer les alertes ni gérer/résilier
@@ -567,7 +571,7 @@ export default function WorldMapView({
       .filter(b=>b&&b.lat!=null&&b.lng!=null&&(isEUR?b.island===island:true))
       .map(b=>{
         const[vx,vy]=toVB(b.lat,b.lng)
-        const entry=wmDecisionAvailable&&forecastByBeach&&forecastByBeach[b.id]
+        const entry=wmShowable&&forecastByBeach&&forecastByBeach[b.id]
         const fc=entry&&entry.d // série jour-par-jour [{st,c,date}]
         // Décision courante (<12 h) OU dernier état DATÉ (12–36 h, wmDated) : le
         // second n'est jamais un verdict actuel (label = âge, pin daté).
@@ -596,16 +600,16 @@ export default function WorldMapView({
         if(firstHit==null&&entry&&entry.arrivalDay!=null&&entry.arrivalDay>=1&&entry.arrivalDay<6) firstHit=entry.arrivalDay
         return{
           ...b,
-          ...(!wmDecisionAvailable?{score:null,afai:null}:{}),
+          ...(!wmShowable?{score:null,afai:null}:{}),
           status:currentStatus,vx,vy,days,conf,fc:fc||null,
           drift:(entry&&entry.drift)||null,
           firstHit,
         }
       })
-  },[beaches,island,toVB,forecastByBeach,wmDecisionAvailable,wmDatedActive])
+  },[beaches,island,toVB,forecastByBeach,wmDecisionAvailable,wmDatedActive,wmShowable])
 
   // Retire le tooltip si le modèle cesse de pouvoir justifier une décision.
-  useLayoutEffect(()=>{if(!wmDecisionAvailable)setSelected(null)},[wmDecisionAvailable])
+  useLayoutEffect(()=>{if(!wmShowable)setSelected(null)},[wmShowable])
 
   // Couche clavier : garde l'index roving dans les bornes quand la liste change
   // (données ou île) et remet le focus au premier pin quand on change d'île.
@@ -846,7 +850,7 @@ export default function WorldMapView({
     const layer=fxRef.current
     if(!layer) return
     layer.replaceChildren()
-    if(!wmDecisionAvailable||!beachList.length) return
+    if(!wmShowable||!beachList.length) return
     let cx=0,cy=0; for(const b of beachList){cx+=b.vx;cy+=b.vy}; cx/=beachList.length; cy/=beachList.length
     const force=(()=>{try{return /[?&]beachfx=1/.test(window.location.search)}catch(_){return false}})()
     const arr=b=>arrivals&&arrivals[b.id]
@@ -1413,9 +1417,9 @@ export default function WorldMapView({
   const dayStatus = summarizeBeachStatuses(beachList, day)
   const cleanCnt  = dayStatus.clean // rendu uniquement si la source permet une décision
   const avoidCnt  = dayStatus.avoid
-  const dayLbl = wmDecisionAvailable ? (day===0?_t(lang,"aujourd'hui","today","hoy"):_t(lang,`dans ${day}j`,`in ${day}d`,`en ${day}d`)) : _t(lang,"à vérifier","needs checking","por verificar")
+  const dayLbl = wmDecisionAvailable ? (day===0?_t(lang,"aujourd'hui","today","hoy"):_t(lang,`dans ${day}j`,`in ${day}d`,`en ${day}d`)) : wmDated ? (day===0?_t(lang,`mesuré ${wmDated.ageLabel}`,`measured ${wmDated.ageLabel}`,`medido ${wmDated.ageLabel}`):_t(lang,`dans ${day}j · prévision datée`,`in ${day}d · dated forecast`,`en ${day}d · pronóstico fechado`)) : _t(lang,"à vérifier","needs checking","por verificar")
   const langIdx = lang==="en"?1:lang==="es"?2:0
-  const vant      = wmDecisionAvailable ? vantColor(beachList,day) : "#9aa0a8"
+  const vant      = wmShowable ? vantColor(beachList,day) : "#9aa0a8"
   const sunPos = useMemo(()=>{const h=new Date(),hr=h.getHours()+h.getMinutes()/60,a=((hr-6)/12)*Math.PI;return{x:400+Math.cos(a)*280,y:300+Math.sin(a)*160,visible:hr>=6&&hr<=18}},[])
   // Fond de carte (mer golden-hour / contrôle teal froid) sorti en constantes : le balayage
   // d'entrée repeint un voile EXACTEMENT identique au fond → l'île est révélée par le scan
@@ -1497,7 +1501,7 @@ export default function WorldMapView({
         <path d={outline.path} fill="#062033" opacity=".5" filter="url(#wmSoft)" transform="translate(7 13)"/>
         <path d={outline.path} fill="none" stroke="#FFE6A8" strokeWidth="7" strokeOpacity=".38"/>
         <path d={outline.path} fill="url(#wmSand)" stroke="none"/>
-        <path d={outline.path} fill={wmDecisionAvailable ? "url(#wmLand)" : "url(#wmLandStale)"} stroke="none" transform="scale(.985)" style={{transformOrigin:"328px 300px"}}/>
+        <path d={outline.path} fill={wmShowable ? "url(#wmLand)" : "url(#wmLandStale)"} stroke="none" transform="scale(.985)" style={{transformOrigin:"328px 300px"}}/>
         <path d={outline.path} fill="url(#wmWarm)" opacity=".9" transform="scale(.985)" style={{transformOrigin:"328px 300px"}}/>
         <path d={outline.path} fill="none" stroke={INK} strokeWidth="3" strokeLinejoin="round"/>
       </g>}
@@ -1653,7 +1657,7 @@ export default function WorldMapView({
         viewBox="0 0 800 600"
         preserveAspectRatio="xMidYMid meet"
         role="img"
-        aria-label={wmDecisionAvailable ? _t(lang,`Carte ${regionName} — chaque plage, son verdict du matin. Déplace, zoome, touche une plage.`,`${regionName} map — every beach, its morning verdict. Pan, zoom, tap a beach.`,`Mapa ${regionName} — cada playa, su veredicto de la mañana. Desplaza, zoom, toca una playa.`) : _t(lang,`Carte ${regionName} — observation satellite à vérifier, aucun verdict actuel disponible.`,`Map ${regionName} — satellite observation needs checking; no current verdict is available.`,`Mapa ${regionName} — observación satelital por verificar; no hay veredicto actual disponible.`)}
+        aria-label={wmDecisionAvailable ? _t(lang,`Carte ${regionName} — chaque plage, son verdict du matin. Déplace, zoome, touche une plage.`,`${regionName} map — every beach, its morning verdict. Pan, zoom, tap a beach.`,`Mapa ${regionName} — cada playa, su veredicto de la mañana. Desplaza, zoom, toca una playa.`) : wmDated ? _t(lang,`Carte ${regionName} — verdict daté, mesuré ${wmDated.ageLabel}. Déplace, zoome, touche une plage.`,`${regionName} map — dated verdict, measured ${wmDated.ageLabel}. Pan, zoom, tap a beach.`,`Mapa ${regionName} — veredicto fechado, medido ${wmDated.ageLabel}. Desplaza, zoom, toca una playa.`) : _t(lang,`Carte ${regionName} — observation satellite à vérifier, aucun verdict actuel disponible.`,`Map ${regionName} — satellite observation needs checking; no current verdict is available.`,`Mapa ${regionName} — observación satelital por verificar; no hay veredicto actual disponible.`)}
         data-sg-live="1"
         onClick={onMapBgClick}
       >
@@ -1754,7 +1758,7 @@ export default function WorldMapView({
                     Groupe SANS attribut transform (le CSS transform écraserait le placement) :
                     le pin sort de dessous le faisceau, léger overshoot comic puis se pose.
                     Quand mapScan est faux : ni classe ni style → rendu historique identique. */}
-                <g className={mapScan?"wmPinPop":undefined} opacity={dated?.62:1}
+                <g className={mapScan?"wmPinPop":undefined} opacity={1}>
                    style={mapScan?{animation:`wmPinPop .52s cubic-bezier(.34,1.56,.64,1) ${pinPopDelay(b.id)}s both`}:undefined}>
                 {/* Soft pulsing glow behind alert/moderate markers */}
                 {(st==="avoid"||st==="moderate")&&<circle r="18" cy="-9" fill={st==="avoid"?"#E8522A":"#B87A00"} opacity=".12" className="pulseAnim" style={{transformBox:"fill-box",transformOrigin:"center"}}/>}
@@ -1943,10 +1947,10 @@ export default function WorldMapView({
                 font:"800 clamp(11px,2.9vw,12px)/1 'Bricolage Grotesque',system-ui,sans-serif",
                 letterSpacing:".05em",
                 textTransform:"uppercase",
-                color:dated?"#fdf6e3":col,
+                color:col,
                 marginTop:2,
                 textShadow:`1px 1px 0 ${INK},0 0 4px ${INK}`,
-              }}>{dated?wmDated.ageLabel:STATUS_LBL[st]?.[li]}</div>
+              }}>{dated?`${STATUS_LBL[st]?.[li]||""} · ${wmDated.ageLabel}`:STATUS_LBL[st]?.[li]}</div>
               </div>
             </div>
           )
@@ -2189,7 +2193,7 @@ export default function WorldMapView({
           }}>
             {regionName} <span style={{color:"#ffd23f"}}>{dayLbl}</span>
           </h2>
-          {wmDecisionAvailable && <div {...(!mapCleanTapOff?{role:"button",tabIndex:0,"aria-label":_t(lang,`Voir les statuts des plages près de moi : ${cleanCnt} propres, ${avoidCnt} à éviter`,`See nearby beach status: ${cleanCnt} clean, ${avoidCnt} to avoid`,`Ver el estado de playas cercanas: ${cleanCnt} limpias, ${avoidCnt} a evitar`),onClick:()=>{try{track&&track("sg_map_cleancount_tap",{island})}catch(_){};nearMe()},onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();try{track&&track("sg_map_cleancount_tap",{island})}catch(_){};nearMe()}}}:{})} style={{
+          {wmShowable && <div {...(!mapCleanTapOff?{role:"button",tabIndex:0,"aria-label":_t(lang,`Voir les statuts des plages près de moi : ${cleanCnt} propres, ${avoidCnt} à éviter`,`See nearby beach status: ${cleanCnt} clean, ${avoidCnt} to avoid`,`Ver el estado de playas cercanas: ${cleanCnt} limpias, ${avoidCnt} a evitar`),onClick:()=>{try{track&&track("sg_map_cleancount_tap",{island})}catch(_){};nearMe()},onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();try{track&&track("sg_map_cleancount_tap",{island})}catch(_){};nearMe()}}}:{})} style={{
             marginTop:9,display:"inline-flex",flexWrap:"wrap",alignItems:"center",gap:9,rowGap:6,maxWidth:"calc(100vw - 36px)",pointerEvents:"auto",
             cursor:mapCleanTapOff?undefined:"pointer",
             background:"#fdf6e3",
@@ -2268,7 +2272,7 @@ export default function WorldMapView({
               fraîcheur n'est faite. Le clic réutilise onPremium + le parcours d'offre
               existant : aucun prix, SKU, checkout, paiement ou webhook ajouté.
               Quand wmDecisionAvailable=true, ce bloc n'existe pas → rendu inchangé. */}
-          {!wmDecisionAvailable && !isPremium && !staleOfferOff && (
+          {!wmShowable && !isPremium && !staleOfferOff && (
             <div data-testid="wm-stale-offer" role="status" style={{
               marginTop:9,display:"flex",flexDirection:"column",alignItems:"flex-start",gap:6,
               pointerEvents:"auto",maxWidth:360,textAlign:"left",
@@ -2407,7 +2411,7 @@ export default function WorldMapView({
               <span>{afaiGridState.layerLabel}</span>
             </div>
           )}
-          {wmDecisionAvailable && [["#22C55E",_t(lang,"Propre","Clean","Limpia")],
+          {wmShowable && [["#22C55E",_t(lang,"Propre","Clean","Limpia")],
             ["#B87A00",_t(lang,"Modéré","Moderate","Moderado")],
             ["#E8522A",_t(lang,"À éviter","Avoid","Evitar")]].map(([c,l])=>(
             <div key={c} style={{display:"flex",alignItems:"center",gap:7,
@@ -2560,7 +2564,7 @@ export default function WorldMapView({
               ⭐ {_t(lang,"Premium actif — fais glisser les jours, la prévision est à toi.","Premium active — slide through the days, the forecast is yours.","Premium activo — desliza los días, el pronóstico es tuyo.")}
             </div>
           )}
-          {wmDecisionAvailable&&(<div style={{
+          {wmShowable&&(<div style={{
             pointerEvents:"auto",display:"flex",gap:4,
             background:"#fdf6e3",
             border:`2.5px solid ${INK}`,boxShadow:`3px 3px 0 ${INK}`,borderRadius:999,padding:4,

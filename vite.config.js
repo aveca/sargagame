@@ -134,11 +134,13 @@ try {
   console.warn('vite.config.js: daily-metrics (communauté) non chargé:', e.message)
 }
 
-// Données de référence sargasses par plage (fallback si API Copernicus indisponible) — sync avec beaches-list.json
+// Référence plages SANS verdict : beaches-list.json est statique (identité/géo
+// seulement) — aucun status/afai figé, aucun défaut clean/0.2 inventé. Sans
+// observation live, afai/status restent null (sans-verdict honnête).
 const SARGASSUM_REF = ALL_BEACHES.map(b => ({
   id: b.id,
-  afai: b.afai ?? 0.2,
-  status: b.status ?? 'clean',
+  afai: typeof b.afai === 'number' ? b.afai : null,
+  status: b.status ?? null,
 }))
 
 const DAYS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"]
@@ -148,6 +150,8 @@ function buildWeeklyBatch(levels) {
   const byId = Object.fromEntries(levels.map((l) => [l.id, l]))
   const weekly = {}
   for (const { id, afai, status } of levels) {
+    // Sans afai mesuré, aucune série fabriquée (null → base 0 = faux « clean »).
+    if (typeof afai !== 'number' || !Number.isFinite(afai)) continue
     const drift = afai > 0.6 ? 0.02 + (id.length % 5) * 0.008 : afai < 0.25 ? -0.01 - (id.length % 3) * 0.005 : (id.length % 7) * 0.006 - 0.02
     const base = Math.max(0, Math.min(1, afai))
     const series = []
@@ -1488,8 +1492,8 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             slug: slugify(b.name),
             lat: b.lat,
             lng: b.lng,
-            status: b.status || 'clean',
-            afai: b.afai ?? 0.2,
+            status: b.status ?? null,
+            afai: typeof b.afai === 'number' ? b.afai : null,
             kids: !!b.kids,
             snorkel: !!b.snorkel,
             parking: !!b.parking,
@@ -1585,9 +1589,10 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             const sargId = BEACH_TO_SARG[b.id] || slugify(b.name)
             const lvLive = _heroLive.levelsBySlug[sargId] || _heroLive.levelsBySlug[b.id]
             return {
-              status: (lvLive && lvLive.status) || b.status || 'clean',
+              // Sans niveau live : sans-verdict (null), jamais clean/0.2 par défaut.
+              status: (lvLive && lvLive.status) || b.status || null,
               score: lvLive && typeof lvLive.score === 'number' ? lvLive.score : undefined,
-              afai: lvLive && typeof lvLive.afai === 'number' ? lvLive.afai : (typeof b.afai === 'number' ? b.afai : 0.2),
+              afai: lvLive && typeof lvLive.afai === 'number' ? lvLive.afai : (typeof b.afai === 'number' ? b.afai : null),
             }
           }
           // Verdict publiable de la fiche FR : MÊME prédicat que les fiches EN/ES
@@ -2204,7 +2209,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
               try {
                 // Real data for window.__SG_BEACH__
                 const _fd_lv = heroLv(b)
-                const _fd_liveStatus = (_fd_lv && _fd_lv.status) || b.status || 'clean'
+                const _fd_liveStatus = (_fd_lv && _fd_lv.status) || b.status || null
                 // Score RÉEL (score + breakdown 7 facteurs + forces) depuis la map scores,
                 // pas heroLv (qui n'a que le score sans breakdown). null si non couvert.
                 const _fd_score = heroScore(b)
@@ -2263,11 +2268,13 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
                   peak: _fd_rr.regimeReliability?.regimes?.high?.cleanReliabilityPct ?? null,
                   sample: _fd_rr.totalPairs || 0
                 } : { overall: 77, calm: 79, peak: 76, sample: 0 }
-                // Freshness: honest (null if >12h)
+                // Freshness: honest (null if >=36h)
                 const _fd_updatedAt = (() => {
-                  if (!_heroLive.updatedAt) return null
-                  const ageMin = (Date.now() - new Date(_heroLive.updatedAt).getTime()) / 60000
-                  return ageMin > 720 ? null : _heroLive.updatedAt
+                  // Provenance : l'OBSERVATION (erddapTimestamp) seule fait foi,
+                  // jamais updatedAt (republication) — daté <36h, sinon null.
+                  if (!_heroLive.erddapTimestamp) return null
+                  const ageMin = (Date.now() - new Date(_heroLive.erddapTimestamp).getTime()) / 60000
+                  return !(ageMin >= 0 && ageMin < 2160) ? null : _heroLive.erddapTimestamp
                 })()
                 const sgBeachData = JSON.stringify({
                   beach: { id: b.id, island: b.island, name: b.name, commune: b.commune,
@@ -2363,9 +2370,9 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             if (_widgetRenderer) {
               try {
                 const _w_lv = heroLv(b)
-                const _w_status = _w_lv.status || 'clean'
+                const _w_status = _w_lv.status || null
                 const _w_score = typeof _w_lv.score === 'number' ? _w_lv.score : null
-                const _w_updatedAt = _heroLive.updatedAt || new Date().toISOString()
+                const _w_updatedAt = _heroLive.erddapTimestamp || null // observation seule, jamais republication/build
                 const widgetHtmlFR = _widgetRenderer.renderWidget(b, _w_status, _w_score, _w_updatedAt, 'fr', b.island)
                 const widgetDir = resolve(outDir, 'widget', 'embed', b.slug)
                 mkdirSync(widgetDir, { recursive: true })

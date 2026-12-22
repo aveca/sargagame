@@ -196,7 +196,8 @@ function thumbSVG(seed) {
 function fmtFreshness(ts, lang) {
   var h = (Date.now() - ts) / 3.6e6;
   if (h < 12) return _t(lang, "Observation du jour · il y a " + Math.max(1, Math.round(h)) + " h · " + (lang==="fr"?"GO":lang==="en"?"GO":"IR A PLAYA"), "Today's observation · " + Math.max(1, Math.round(h)) + "h ago · GO", "Observación del día · hace " + Math.max(1, Math.round(h)) + " h · IR A PLAYA");
-  return _t(lang, "DONNÉES EN RETARD - >12 h - vérification nécessaire", "STALE DATA - >12 h - verification needed", "DATOS ATRASADOS - >12 h - verificaci\u00f3n necesaria")
+  if (h < 36) return _t(lang, "Dernière mesure satellite il y a " + Math.round(h) + " h · verdict daté, pas en retard", "Last satellite reading " + Math.round(h) + "h ago · dated verdict, not delayed", "Última medición satelital hace " + Math.round(h) + " h · veredicto fechado, sin retraso");
+  return _t(lang, "DONNÉES EN RETARD - 36 h ou plus - vérification nécessaire", "STALE DATA - 36h or older - verification needed", "DATOS ATRASADOS - 36 h o más - verificaci\u00f3n necesaria")
 }
 
 function el(tag, cls, txt) {

@@ -58,7 +58,7 @@ assert.match(freshHtml, /score 88\/100/);
 
 // At 901 minutes, a recent updatedAt/dataAgeMinutes must not publish verdicts.
 const staleHtml = render(payload({
-  erddapTimestamp: new Date(now - 901 * 60_000).toISOString(),
+  erddapTimestamp: new Date(now - 2161 * 60_000).toISOString(),
   updatedAt: new Date(now).toISOString(),
   dataAgeMinutes: 1,
 }));

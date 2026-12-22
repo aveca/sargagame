@@ -5,18 +5,20 @@
 const _statusWord = {
   clean: { fr: "PROPRE", en: "CLEAN", es: "LIMPIA" },
   moderate: { fr: "MOD\u00c9R\u00c9", en: "MODERATE", es: "MODERADA" },
-  avoid: { fr: "\u00c0 \u00c9VITER", en: "AVOID", es: "EVITAR" }
+  avoid: { fr: "\u00c0 \u00c9VITER", en: "AVOID", es: "EVITAR" },
+  unknown: { fr: "\u00c0 V\u00c9RIFIER", en: "TO CHECK", es: "POR VERIFICAR" }
 };
 
 const _colors = {
   clean: { mood: "#22C55E", halo: "#22C55E" },
   moderate: { mood: "#FFC72C", halo: "#E8A800" },
-  avoid: { mood: "#E8522A", halo: "#E8522A" }
+  avoid: { mood: "#E8522A", halo: "#E8522A" },
+  unknown: { mood: "#9AA3AD", halo: "#9AA3AD" }
 };
 
 function formatFreshness(ts, lang) {
-  if (!ts) return lang === "en" ? "recently updated" : lang === "es" ? "actualizado recientemente" : "mise \u00e0 jour r\u00e9cente";
-  const h = (Date.now() - new Date(ts).getTime()) / 3.6e6;
+  const h = ts ? (Date.now() - new Date(ts).getTime()) / 3.6e6 : NaN;
+  if (!(h >= 0)) return lang === "en" ? "checking..." : lang === "es" ? "verificando..." : "v\u00e9rification en cours..."; // inconnu/futur : fail closed
   if (h < 12) {
     if (h < 1) {
       const min = Math.max(1, Math.round(h * 60));
@@ -25,6 +27,7 @@ function formatFreshness(ts, lang) {
     const hrs = Math.max(1, Math.round(h));
     return lang === "en" ? `LIVE \u00b7 ${hrs}h ago` : lang === "es" ? `EN DIRECTO \u00b7 hace ${hrs}h` : `EN DIRECT \u00b7 il y a ${hrs}h`;
   }
+  if (h < 36) { const hrs = Math.round(h); return lang === "en" ? `Dated verdict \u00b7 ${hrs}h ago` : lang === "es" ? `Veredicto fechado \u00b7 hace ${hrs}h` : `Verdict dat\u00e9 \u00b7 il y a ${hrs} h`; }
   return lang === "en" ? "checking..." : lang === "es" ? "verificando..." : "v\u00e9rification en cours...";
 }
 
@@ -33,12 +36,15 @@ function renderWidget(beach, status, score, updatedAt, lang = "fr", islandCode =
   const domain = isMQ ? "sargasses-martinique.com" : "sargasses-guadeloupe.com";
   const siteName = isMQ ? "Sargasses <span>Martinique</span>" : "Sargasses <span>Guadeloupe</span>";
   
-  const st = status || "clean";
-  const colors = _colors[st] || _colors.clean;
+  // Sans statut live : sans-verdict explicite, jamais "clean" par défaut.
+  const st = _statusWord[status] ? status : "unknown";
+  const colors = _colors[st] || _colors.unknown;
   const moodColor = colors.mood;
   const haloColor = colors.halo;
   const verdictText = (_statusWord[st] && _statusWord[st][lang]) || _statusWord[st].fr;
-  const freshnessLabel = formatFreshness(updatedAt, lang);
+  const freshnessLabel = st === "unknown"
+    ? (lang === "en" ? "checking..." : lang === "es" ? "verificando..." : "v\u00e9rification en cours...")
+    : formatFreshness(updatedAt, lang);
   
   return `<!DOCTYPE html>
 <html lang="${lang}">

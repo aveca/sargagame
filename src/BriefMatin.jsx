@@ -256,7 +256,7 @@ export default function BriefMatin({data,lang="fr",onClose,onPremium,onReliabili
 
   /* date locale — jamais un timestamp figé */
   const todayStr=(()=>{try{const loc=lang==="en"?"en-US":lang==="es"?"es-ES":"fr-FR";return new Date().toLocaleDateString(loc,{weekday:"short",day:"numeric",month:"short"})}catch(_){return""}})()
-  const freshTxt=(ageH==null)?"—":(ageH>12?L.checking:L.fresh(Math.round(ageH)))
+  const freshTxt=(ageH==null)?"—":(ageH>=36?L.checking:L.fresh(Math.round(ageH)))
 
   const onCta=()=>{
     emit("sg_brief_cta",{lang,status:st})

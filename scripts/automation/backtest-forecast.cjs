@@ -33,6 +33,14 @@ function loadJSON(p, fallback) {
 
 function isAlertStatus(s) { return s === 'moderate' || s === 'avoid' }
 
+// Une cible n'est scorable que si son jour UTC est STRICTEMENT passé : scorer
+// le jour courant (ou un futur hérité d'un history mal daté) comparerait la
+// prévision à une observation pas encore close — fiabilité gonflée.
+function isScorableTargetDate(targetDate, todayUtc) {
+  const today = todayUtc || new Date().toISOString().slice(0, 10)
+  return typeof targetDate === 'string' && targetDate < today
+}
+
 // Shift an ISO date (YYYY-MM-DD) by N days, UTC-safe. Used to anchor the rolling
 // publication window. Off-by-one here would mis-state the public window, so it is
 // guarded in --selftest.
@@ -263,6 +271,7 @@ function main() {
       for (const pred of beachForecast.forecast) {
         const horizon = pred.type === 'observation' ? 0 : parseInt(pred.day) || daysBetween(snap.date, pred.date)
         if (horizon === 0) continue // day 0 is observation, not a prediction
+        if (!isScorableTargetDate(pred.date)) continue // cible >= jour UTC courant : pas encore scorable
 
         // Find actual observation for the predicted date
         const actual = historyByDate[pred.date]?.[beachId]
@@ -317,6 +326,7 @@ function main() {
       for (const pred of bf.forecast) {
         const horizon = pred.type === 'observation' ? 0 : (parseInt(pred.day) || daysBetween(snap.date, pred.date))
         if (horizon === 0) continue
+        if (!isScorableTargetDate(pred.date)) continue
         const actual = historyByDate[pred.date]?.[beachId]
         if (!actual) continue
         lifePairs++; if (pred.status === actual.status) lifeHits++
@@ -483,6 +493,7 @@ function reforecastBacktest() {
       const regime = regimeAsOf(obsByBeach, b.id, D)
       for (let h = 1; h <= 6; h++) {
         const tgt = dates[di + h]; if (!tgt) break
+        if (!isScorableTargetDate(tgt)) continue
         const actual = byDate[tgt]?.[b.id]; if (!actual) continue
         const pred = wf.forecast[h]; if (!pred) continue
         pairs.push({
@@ -630,6 +641,7 @@ module.exports = {
   indexObsByBeach,
   regimeAsOf,
   isAlertStatus,
+  isScorableTargetDate,
 }
 
 // CLI dispatch — guarded so `require()`ing this module is side-effect-free.

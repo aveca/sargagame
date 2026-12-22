@@ -41,7 +41,7 @@ async function main() {
   const staleFr = lcDetailFreshnessLabel(stale, 'fr', now)
   t(!staleFr.includes('ce matin'), '40h => « ce matin » jamais affiché')
   t(staleFr.includes('il y a 40 h'), '40h => âge réel affiché (aligné avec le panneau Pourquoi)')
-  t(staleFr.includes('historique') && staleFr.includes('pas un verdict actuel') && !staleFr.includes('vérifié'), '40h => explicitement historique, jamais présenté comme verdict actuel')
+  t(staleFr.includes('suspendu') && staleFr.includes('36 h') && !staleFr.includes('vérifié'), '40h => verdict suspendu explicite')
 
   // 4. Timestamp absent : formulation de vérification, aucune fréquence inventée.
   const missing = lcDetailFreshnessLabel({}, 'fr', now)
@@ -76,7 +76,7 @@ async function main() {
   t(lcDetailFreshnessLabel({ ...fresh, source: undefined }, 'fr', now).includes('non validée'), 'missing source provenance blocks a current freshness label')
 
   const chasse = fs.readFileSync(path.join(ROOT, 'src', 'ChasseHome.jsx'), 'utf8')
-  t(/sargData\?\.source==="erddap-live"&&sargData\?\.stale===false&&isSatelliteFresh12h\(sargData\)&&\["clean","moderate","avoid"\]\.includes\(beach\?\.status\)/.test(chasse), 'ChasseDetail uses the complete source/status freshness contract')
+  t(/sargData\?\.source==="erddap-live"&&sargData\?\.stale===false&&isSatelliteShowable36h\(sargData\)&&\["clean","moderate","avoid"\]\.includes\(beach\?\.status\)/.test(chasse), 'ChasseDetail uses the complete source/status freshness contract')
   t(/const sc=satelliteDecisionCurrent&&beach\.score!=null/.test(chasse), 'stale score is never passed to the current score display')
   t(/data-testid="lc-detail-stale"/.test(chasse), 'stale detail announces historical-only state')
   t(/data-testid="lc-detail-score-paused"/.test(chasse), 'stale detail explicitly suppresses current score')

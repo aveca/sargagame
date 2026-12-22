@@ -69,10 +69,10 @@ const unknownState = buildTodayHubState({
 })
 assert.match(unknownState.desc, /observation cannot be verified/i)
 
-const underSlaData = { ...freshData, erddapTimestamp: new Date(now - 899 * 60_000).toISOString() }
-assert.equal(getPublishableTodayRows(beaches, underSlaData, now).length, 2, '899 minutes remains within the 900-minute SLA')
-const atSlaData = { ...freshData, erddapTimestamp: new Date(now - 900 * 60_000).toISOString() }
-assert.equal(getPublishableTodayRows(beaches, atSlaData, now).length, 0, '900 minutes is delayed at the inclusive SLA boundary')
+const underSlaData = { ...freshData, erddapTimestamp: new Date(now - 2159 * 60_000).toISOString() }
+assert.equal(getPublishableTodayRows(beaches, underSlaData, now).length, 2, '2159 minutes is dated publishable')
+const atSlaData = { ...freshData, erddapTimestamp: new Date(now - 2160 * 60_000).toISOString() }
+assert.equal(getPublishableTodayRows(beaches, atSlaData, now).length, 0, '2160 minutes is suspended')
 
 for (const invalidData of [
   { source: 'erddap-live', erddapTimestamp: new Date(now + 60_000).toISOString(), stale: false },

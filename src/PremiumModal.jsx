@@ -227,7 +227,8 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // il promet « Prévision 7 jours ✓ » pendant que la fiche affiche « suspendues ».
   // Si la donnée est repartie entre-temps, le bloc ne s'affiche plus — jamais
   // de statut figé.
-  const staleCtx=pwStale&&satAge!=null&&satAge>=12
+  const datedCtx=pwStale&&satAge!=null&&satAge>=12&&satAge<36
+  const staleCtx=pwStale&&satAge!=null&&satAge>=36 // suspension seulement >=36h
   // SARG-ACQUISITION-CONVERSION-20261213-01 : la réponse honnête « donnée en
   // retard » ne s'interpose plus entre l'entrée et l'offre. Mesure Supabase
   // 14 j : source map_stale_offer = 1 223 ouvertures du paywall → 1 clic CTA
@@ -241,7 +242,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // WorldMapView pour que carte et modal affichent la même mesure.
   const lastObsLine=(()=>{
     try{
-      if(!staleCtx)return null
+      if(!staleCtx&&!datedCtx)return null
       const sat=sargData?.erddapTimestamp
       if(!sat)return null
       return _t(lang,
@@ -403,7 +404,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // le pass fait VRAIMENT (auditable, CompareTable TASK-P1-014). Rendu par
   // défaut APRÈS les passes (l'entrée a déjà vu l'état sur la carte) ; en
   // ancienne position avec ?pwstaleorder=0. Rollback global : ?pwstale=0.
-  const staleAnswer = staleCtx && (
+  const staleAnswer = (staleCtx||datedCtx) && (
     <div data-testid="pass-stale-answer" style={{
       margin: "0 0 11px", padding: "9px 11px", borderRadius: 12, textAlign: "left",
       background: "rgba(255,199,44,.07)", border: "1px solid rgba(255,199,44,.30)",
@@ -451,7 +452,12 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           suite ; le bloc staleAnswer détaillé reste après les passes.
           Frais (< 12 h) = sous-titre historique inchangé. Rollback ?pwstale=0. */}
       <p data-testid="pass-storefront-subtitle" style={{ margin: "0 0 11px", fontSize: 15, lineHeight: 1.45, color: "rgba(234,247,244,.68)" }}>
-        {staleCtx
+        {datedCtx
+          ? _t(lang,
+              `Observation il y a ${Math.floor(satAge)} h : verdict et prévision 7 jours datés, pas en direct. Le pass les débloque dès maintenant, avec alerte si ta plage bascule. Prix fixe, sans abonnement.`,
+              `Observation ${Math.floor(satAge)}h ago: dated verdict and 7-day forecast, not live. The pass unlocks them now, with an alert if your beach flips. Fixed price, no subscription.`,
+              `Observación hace ${Math.floor(satAge)} h: veredicto y pronóstico de 7 días fechados, no en directo. El pase los desbloquea ahora, con alerta si tu playa cambia. Precio fijo, sin suscripción.`)
+          : staleCtx
           ? _t(lang,
               `Observation il y a ${Math.floor(satAge)} h : aucun verdict actuel à vendre. Le pass prépare la suite — prévision 7 jours dès la prochaine mesure publiée et alerte si ta plage bascule. Prix fixe, sans abonnement.`,
               `Observation ${Math.floor(satAge)}h ago: no current verdict to sell. The pass is for what comes next — the 7-day forecast as soon as the next reading is published, and an alert if your beach flips. Fixed price, no subscription.`,
@@ -1980,7 +1986,7 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
   // (lcOfferCtaCopy → pausedNote, BUG-2026-015). En pause on ne présente pas la
   // prévision 7 jours comme disponible maintenant ; le pass et ses autres
   // avantages restent réels et inchangés (aucun prix/checkout touché).
-  const _payFcPaused=(()=>{try{const a=satelliteAgeHours(sargData);return a!=null&&a>=12}catch(_){return false}})()
+  const _payFcPaused=(()=>{try{const a=satelliteAgeHours(sargData);return a!=null&&a>=36}catch(_){return false}})()
   const _payPauseNote=(()=>{try{return _payFcPaused?lcOfferCtaCopy(sargData,lang,Date.now(),false).note:""}catch(_){return ""}})()
   // Preuve du moat au point de décision : lien /fiabilite/ à l'écran « Avant de
   // payer » (doctrine storytelling temps #5). Défaut ON, rollback ?pwrel=0.

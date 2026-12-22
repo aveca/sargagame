@@ -586,8 +586,17 @@ function extractBeachAfai(beach, grid) {
 
 // ── History tracking (same as scrape-copernicus.cjs) ───────────────
 
-function updateHistory(dir, levels) {
-  const today = new Date().toISOString().slice(0, 10)
+function updateHistory(dir, levels, erddapTimestamp) {
+  // L'entrée est datée du jour UTC de l'OBSERVATION satellite, jamais du jour
+  // de republication : une observation de J-1 republiée à J ne doit pas créer
+  // une fausse mesure à J (le backtest scorerait le futur). Sans horodatage
+  // d'observation valide, on n'écrit rien (fail-closed, pas de date inventée).
+  const obsMs = erddapTimestamp ? new Date(erddapTimestamp).getTime() : NaN
+  if (!Number.isFinite(obsMs)) {
+    console.warn('History: erddapTimestamp absent/invalide — aucune entrée écrite (pas de date fabriquée)')
+    return []
+  }
+  const today = new Date(obsMs).toISOString().slice(0, 10)
   const historyPath = path.join(dir, 'history.json')
 
   let historyData = { history: [], changes: [] }
@@ -597,6 +606,11 @@ function updateHistory(dir, levels) {
     if (parsed && Array.isArray(parsed.history)) historyData = parsed
     if (!Array.isArray(historyData.changes)) historyData.changes = []
   } catch (_) {}
+
+  // Purge des entrées postérieures à l'observation (héritées de l'ancien
+  // datage au jour de republication) : elles décrivent un futur non observé.
+  historyData.history = historyData.history.filter(h => h.date <= today)
+  historyData.changes = historyData.changes.filter(c => c.date <= today)
 
   const todayEntry = {
     date: today,
@@ -643,9 +657,9 @@ function updateHistory(dir, levels) {
     }
   }
 
-  // Keep only last 30 days
-  const cutoff = new Date()
-  cutoff.setDate(cutoff.getDate() - 30)
+  // Keep only last 30 days (relatifs au jour d'observation, pas à l'horloge)
+  const cutoff = new Date(today + 'T00:00:00Z')
+  cutoff.setUTCDate(cutoff.getUTCDate() - 30)
   const cutoffStr = cutoff.toISOString().slice(0, 10)
   historyData.history = historyData.history.filter(h => h.date >= cutoffStr)
   historyData.changes = historyData.changes.filter(c => c.date >= cutoffStr)
@@ -1589,7 +1603,7 @@ async function runRegionPipeline(region, shared) {
   writePrivateGuarded(region.id, regionDir, privateForecasts, truncated, levels, updatedAt)
 
   // 7. History regional (valeurs satellite BRUTES, comme la racine)
-  updateHistory(regionDir, rawLevels)
+  updateHistory(regionDir, rawLevels, erddapTimestamp)
 
   // 8. Grille heatmap + bancs régionaux (couche carte) — nouvelles régions
   // uniquement (MQ/GP : fichiers racine historiques). Même downsample et même
@@ -1918,7 +1932,7 @@ async function main() {
   }
 
   // History — store RAW satellite values (not accumulated) to prevent compounding
-  const changes = updateHistory(dir, rawLevels)
+  const changes = updateHistory(dir, rawLevels, erddapTimestamp)
   if (changes.length > 0) {
     console.log(`Status changes detected:`)
     for (const c of changes) {

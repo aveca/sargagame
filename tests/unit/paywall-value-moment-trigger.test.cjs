@@ -125,7 +125,7 @@ const t = (condition, label) => { n++; assert.ok(condition, label); console.log(
   const mapCode = stripComments(map)
   t((mapCode.match(/data-testid="wm-stale-offer"/g) || []).length === 1, 'une seule porte stale dans la carte')
   t((mapCode.match(/onPremium\("map_stale_offer"\)/g) || []).length === 1, 'un seul CTA stale, inchangé')
-  t(/!wmDecisionAvailable && !isPremium && !staleOfferOff/.test(mapCode), 'le rendu stale garde ses conditions historiques')
+  t(/!wmShowable && !isPremium && !staleOfferOff/.test(mapCode), 'le rendu stale seulement >=36h')
   t(mapCode.includes('staleOfferSuppressed=false'), 'la prop de suppression est optionnelle (défaut false → comportement actuel)')
   const staleLine = mapCode.split('\n').find(l => l.includes('const staleOfferOff ='))
   t(staleLine && staleLine.includes('staleOfferSuppressed===true') && staleLine.includes('wmstaleoffer=0'),

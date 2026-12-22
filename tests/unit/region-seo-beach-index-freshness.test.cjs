@@ -39,7 +39,7 @@ assert.match(freshHtml, /Moderate · Beach Score 62\/100/);
 // scientific observation clock. At 901 minutes, names/links remain but decisions
 // and scores are withheld from the server-rendered directory.
 const staleHtml = buildBeachIndexItems(beaches, payload({
-  erddapTimestamp: new Date(now - 901 * 60_000).toISOString(),
+  erddapTimestamp: new Date(now - 2161 * 60_000).toISOString(),
 }), {
   lang: 'en',
   prefix: '',
@@ -54,11 +54,11 @@ assert.doesNotMatch(staleHtml, /\b(?:Clean|Moderate|Avoid)\b|Beach Score \d+\/10
 // The inclusive SLA boundary is deliberate: 899 minutes is publishable;
 // exactly 900 minutes is delayed.
 const underSla = buildBeachIndexItems(beaches, payload({
-  erddapTimestamp: new Date(now - 899 * 60_000).toISOString(),
+  erddapTimestamp: new Date(now - 2159 * 60_000).toISOString(),
 }), { lang: 'en', now });
 assert.match(underSla, /Beach Score 75\/100/);
 const atSla = buildBeachIndexItems(beaches, payload({
-  erddapTimestamp: new Date(now - 900 * 60_000).toISOString(),
+  erddapTimestamp: new Date(now - 2160 * 60_000).toISOString(),
 }), { lang: 'en', now });
 assert.doesNotMatch(atSla, /Beach Score \d+\/100|\bClean\b|\bModerate\b/);
 assert.match(atSla, /Unavailable — decision paused/);

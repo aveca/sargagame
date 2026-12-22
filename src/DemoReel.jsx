@@ -21,7 +21,7 @@ import React, { useEffect, useMemo, useRef, useState, useCallback } from "react"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { SeqDots, SEQ_STEP_CSS } from "./SeqPrimitives.jsx"
 import { qrPath } from "./qr-lite.js"
-import { isSatelliteFresh12h } from "./lib/format-freshness.mjs"
+import { isSatelliteFresh12h, isSatelliteShowable36h } from "./lib/format-freshness.mjs"
 
 const GOLD = "#FFC72C"
 const INK = "#0d1117"
@@ -109,8 +109,8 @@ export default function DemoReel({ lang = "fr", src = "lobby", partner = null, a
 
   // ── Prévision 7 j réelle de la plage vedette (skip s2 si absente) ──
   const forecast = useMemo(() => {
-    try { const f = pick && mapForecastByBeach && mapForecastByBeach[pick.id]; return (f && f.d && f.d.length) ? f.d.slice(0, 6) : null } catch (_) { return null }
-  }, [pick, mapForecastByBeach])
+    try { if(!isSatelliteShowable36h(sargData)) return null; const f = pick && mapForecastByBeach && mapForecastByBeach[pick.id]; return (f && f.d && f.d.length) ? f.d.slice(0, 6) : null } catch (_) { return null }
+  }, [pick, mapForecastByBeach, sargData])
 
   // ── Preuve fiabilité auditée (track-record) : régime le plus échantillonné.
   //    SKIP-IF-EMPTY dur : s4 sautée si n<20, pct absent, OU pas de fenêtre datée
