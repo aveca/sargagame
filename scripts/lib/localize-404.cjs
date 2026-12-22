@@ -26,6 +26,7 @@ const FR = {
   planB: 'Le Plan B :',
   mapLink: '>la carte du jour<',
   forecastLink: '>Prévisions 7 jours<',
+  passLink: '>Pass 7 jours — 7,99 €<',
   legalLink: '>Mentions légales<',
   privacyLink: '>Confidentialité<',
   siteName: 'Sargasses Martinique & Guadeloupe'
@@ -40,6 +41,7 @@ const EN = {
   planB: 'Plan B:',
   mapLink: ">today's map<",
   forecastLink: '>7-day forecast<',
+  passLink: '>7-day pass — $8.99<',
   legalLink: '>Legal<',
   privacyLink: '>Privacy<'
 }
@@ -53,6 +55,7 @@ const ES = {
   planB: 'Plan B:',
   mapLink: '>el mapa de hoy<',
   forecastLink: '>Pronóstico 7 días<',
+  passLink: '>Pase 7 días — $8.99<',
   legalLink: '>Avisos legales<',
   privacyLink: '>Privacidad<'
 }
@@ -133,6 +136,7 @@ function localize404(html, region, title) {
     [FR.planB, dict.planB],
     [FR.mapLink, dict.mapLink],
     [FR.forecastLink, dict.forecastLink],
+    [FR.passLink, dict.passLink],
     [FR.legalLink, dict.legalLink],
     [FR.privacyLink, dict.privacyLink]
   ]
