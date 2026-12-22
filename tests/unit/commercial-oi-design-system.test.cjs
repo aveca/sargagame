@@ -147,10 +147,11 @@ for (const id of REGIONS) {
   const region = readRegion(id)
   const cur = currencyOf(region)
 
-  // /offres/ : prix des passes + prix/jour calculé + grille Pro, rien d'autre.
+  // /offres/ : prix des passes (carte + CTA nommé durée/prix) + prix/jour
+  // calculé + grille Pro, rien d'autre.
   const expected = []
   for (const o of B2C[cur]) {
-    expected.push(o.price)
+    expected.push(o.price, o.price)
     const amount = parseFloat(String(o.price).replace(',', '.').replace(/[^0-9.]/g, ''))
     expected.push(perDay(region, amount, o.days))
   }

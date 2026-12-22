@@ -74,7 +74,7 @@ const pc = buildOffersPage(
 )
 assert.match(pc, /<html lang="en"/, 'offres[PC]: page en anglais')
 assert.match(pc, /<h1>Offers for Punta Cana<\/h1>/, 'offres[PC]: H1 anglais')
-assert.match(pc, /Choose this pass/, 'offres[PC]: CTA anglais')
+assert.match(pc, /Get 30 days — \$16\.99/, 'offres[PC]: CTA anglais nommé durée+prix')
 assert.doesNotMatch(pc, /Ofertas para Punta Cana|Elegir este pase/, 'offres[PC]: plus aucune chaîne espagnole')
 assert.match(pc, />Terms<\/a>/, 'offres[PC]: pied de page « Terms » en anglais')
 assert.match(pc, />Map<\/a>/, 'offres[PC]: pied de page « Map » en anglais')

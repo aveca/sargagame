@@ -78,7 +78,12 @@ function buildOffersPage(region, iso) {
     desc: `Qué es gratis y qué es de pago en ${name}. Pases de un solo pago y Pro para hoteles, con la hora de la observación satelital.`,
     h1: `Ofertas para ${name}`,
     freeH: 'Gratis',
-    freeP: 'El mapa y el veredicto del día, cuando la observación satelital es válida. Si la observación es antigua, el veredicto se suspende: no se inventa ningún estado.',
+    freeP: 'El mapa y el veredicto fechado, con la hora de la observación. Si pasan más de 36 h sin nueva lectura, el veredicto se suspende en vez de inventarse.',
+    story: 'El Vigía lee el mar antes que tú y fecha la lectura: qué playa elegir, cuál evitar. Gratis hoy; el pase abre mañana.',
+    cmpFree: 'Veredicto fechado de hoy, playa por playa',
+    cmpPass: 'Pronóstico 7 días + alerta si tu playa cambia',
+    cmpPro: 'Widget fechado + alertas para tus clientes',
+    take: 'Tomar',
     paidH: 'De pago — viajeros',
     paidP: 'Un pase es un pago único, sin renovación. Abre el pronóstico de los días siguientes y las alertas en las playas cubiertas de esta región.',
     proH: 'Hoteles, alquileres, clubs de playa',
@@ -108,7 +113,12 @@ function buildOffersPage(region, iso) {
     desc: `What is free and what is paid in ${name}. One-time passes and Pro for hotels, with the satellite observation time.`,
     h1: `Offers for ${name}`,
     freeH: 'Free',
-    freeP: 'The map and today\'s verdict, when the satellite observation is valid. If the observation is old, the verdict is paused: no status is invented.',
+    freeP: 'The map and the dated verdict, with the observation time. Past 36 h without a new reading, the verdict is paused rather than invented.',
+    story: 'The Watchman reads the sea before you do and dates the reading: which beach to pick, which to skip. Free today; the pass opens tomorrow.',
+    cmpFree: 'Today\'s dated verdict, beach by beach',
+    cmpPass: '7-day forecast + alert if your beach turns',
+    cmpPro: 'Dated widget + alerts for your guests',
+    take: 'Get',
     paidH: 'Paid — travelers',
     paidP: 'A pass is a one-time payment, with no renewal. It opens the forecast for the following days and alerts for the beaches covered in this region.',
     proH: 'Hotels, rentals, beach clubs',
@@ -138,7 +148,12 @@ function buildOffersPage(region, iso) {
     desc: `Ce qui est gratuit et ce qui est payant à ${name}. Pass à paiement unique et Pro pour les hôtels, avec l'heure de l'observation satellite.`,
     h1: `Offres pour ${name}`,
     freeH: 'Gratuit',
-    freeP: 'La carte et le verdict du jour, quand l\'observation satellite est valide. Si l\'observation est ancienne, le verdict est suspendu : aucun état n\'est inventé.',
+    freeP: 'La carte et le verdict daté, avec l\'heure d\'observation. Au-delà de 36 h sans nouvelle lecture, le verdict est suspendu plutôt qu\'inventé.',
+    story: 'Le Veilleur lit la mer avant toi et date la lecture : quelle plage choisir, laquelle éviter. Gratuit aujourd\'hui ; le pass ouvre demain.',
+    cmpFree: 'Verdict daté du jour, plage par plage',
+    cmpPass: 'Prévision 7 jours + alerte si ta plage bascule',
+    cmpPro: 'Widget daté + alertes pour tes clients',
+    take: 'Prendre',
     paidH: 'Payant — voyageurs',
     paidP: 'Un pass est un paiement unique, sans reconduction. Il ouvre la prévision des jours suivants et les alertes sur les plages couvertes de cette région.',
     proH: 'Hôtels, locations, clubs de plage',
@@ -174,13 +189,13 @@ function buildOffersPage(region, iso) {
   // aux CGV. Liens conditionnés à leur existence (table legal-links-table.cjs)
   // pour ne jamais pointer un 404 sur un domaine sans page.
   const legalLink = (href, label) => href ? `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>` : ''
-  const choose = lang === 'es' ? 'Elegir este pase' : lang === 'en' ? 'Choose this pass' : 'Choisir ce pass'
   const reassure = lang === 'es' ? 'Pago único · sin suscripción · nada que cancelar.' : lang === 'en' ? 'One-time payment · no subscription · nothing to cancel.' : 'Paiement unique · sans abonnement · rien à annuler.'
   const cards = passes.map((o) => {
     const days = lang === 'es' ? `${o.days} días` : lang === 'en' ? `${o.days} days` : `${o.days} jours`
     const href = `/api/mollie-pay?plan=${o.pass}&cur=${cur}`
     const perDay = perDayLabel(o, lang)
-    return `<article><h3>${escapeHtml(o.price)}</h3><p>${days}</p>${perDay ? `<p class="perday">${escapeHtml(perDay)}</p>` : ''}<a class="oi-btn oi-btn--gold oi-btn--block" href="${escapeHtml(href)}">${escapeHtml(choose)}</a></article>`
+    const cta = `${copy.take} ${days} — ${o.price}`
+    return `<article${o.days === 30 ? ' class="is-stay"' : ''}><h3>${escapeHtml(o.price)}</h3><p>${days}</p>${perDay ? `<p class="perday">${escapeHtml(perDay)}</p>` : ''}<a class="oi-btn oi-btn--gold oi-btn--block" href="${escapeHtml(href)}">${escapeHtml(cta)}</a></article>`
   }).join('')
   return `<!DOCTYPE html>
 <html lang="${lang}" data-oi-theme="light">
@@ -253,6 +268,15 @@ ${COMMERCIAL_CSS}
 #pass .perday{font-family:var(--oi-font-mono);color:var(--oi-ink-3)}
 #pass a{margin-top:auto}
 .oi-cta{margin:var(--oi-s-4) 0 var(--oi-s-2)}
+.story{background:var(--oi-surface);border:2px solid var(--oi-ink);border-left:8px solid var(--oi-gold);border-radius:var(--oi-r-card);padding:var(--oi-s-4);margin:var(--oi-s-4) 0;box-shadow:var(--oi-shadow-1)}
+.story p{margin:0;font-size:16px;line-height:1.5;color:var(--oi-ink)}
+.cmp{display:grid;gap:var(--oi-s-2);margin:var(--oi-s-4) 0}
+@media (min-width:768px){.cmp{grid-template-columns:repeat(3,1fr)}}
+.cmp article{display:flex;align-items:baseline;gap:var(--oi-s-3);background:var(--oi-surface-2);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-3) var(--oi-s-4)}
+.cmp strong{min-width:64px;font-size:15px;text-transform:uppercase;letter-spacing:.04em}
+.cmp p{margin:0;font-size:15px;line-height:1.45;color:var(--oi-ink-2)}
+.cmp .is-pass{border:2px solid var(--oi-gold);background:var(--oi-surface)}
+#pass article.is-stay{border:2px solid var(--oi-gold)}
 .note{font-size:14px;color:var(--oi-ink-2);margin:var(--oi-s-2) 0}
 #how{margin-top:var(--oi-s-5)}
 #how h3{margin:0 0 var(--oi-s-2)}
@@ -282,13 +306,14 @@ ${COMMERCIAL_CSS}
 <main id="main" class="oi-page">
 <div class="oi-alert oi-alert--dated" role="status"><span class="oi-alert__dot" aria-hidden="true"></span><p class="obs">${obs}</p></div>
 <h1>${escapeHtml(copy.h1)}</h1>
-<section class="oi-section">
-  <h2>${escapeHtml(copy.freeH)}</h2>
-  <p>${escapeHtml(copy.freeP)}</p>
-</section>
+<div class="story"><p>${escapeHtml(copy.story)}</p></div>
+<div class="cmp">
+  <article><strong>${escapeHtml(copy.freeH)}</strong><p>${escapeHtml(copy.cmpFree)}</p></article>
+  <article class="is-pass"><strong>Pass</strong><p>${escapeHtml(copy.cmpPass)}</p></article>
+  <article><strong>Pro</strong><p>${escapeHtml(copy.cmpPro)}</p></article>
+</div>
 <section class="oi-section">
   <h2>${escapeHtml(copy.paidH)}</h2>
-  <p>${escapeHtml(copy.paidP)}</p>
   <!-- anchor cible des liens de récupération de panier : la grille des passes B2C -->
   <div class="grid" id="pass">${cards}</div>
   <!-- Entrée /premium/ : page d'achat des passes (sélection + email + Mollie),
@@ -297,6 +322,8 @@ ${COMMERCIAL_CSS}
   <p class="oi-cta"><a class="oi-btn oi-btn--primary oi-btn--block" href="/premium/">${escapeHtml(copy.ctaPremium)}</a></p>
   <p class="note">${escapeHtml(copy.same)}</p>
   <p class="note">${escapeHtml(reassure)}</p>
+  <p class="note">${escapeHtml(copy.paidP)}</p>
+  <p class="note"><strong>${escapeHtml(copy.freeH)} —</strong> ${escapeHtml(copy.freeP)}</p>
 </section>
 <section id="how" class="oi-card oi-section">
   <h3>${escapeHtml(copy.howH)}</h3>
