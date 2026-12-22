@@ -36,5 +36,5 @@ Une entrée par front : date, front, PR, preuve live, KPI + date de lecture J+7.
 - Cause racine : job `deploy-sg-payments` dans `cloudflare-production.yml` (sans détection de changement) ; le run `51190519906` l'a exécuté sur un simple merge front (#2090).
 - Correctif : job retiré du parcours front ; workflow isolé `.github/workflows/sg-payments.yml` (push `workers/sg-payments/**` → dry-run seulement ; déploiement réel = dispatch + confirmation + `vars.CLOUDFLARE_DEPLOY_ENABLED`) ; contrat `tests/unit/sg-payments-deploy-isolation.test.cjs`.
 - Tests locaux : 12/12 verts (nouveau contrat + 11 contrats existants du workflow).
-- PR : (à compléter) — **AUCUN merge automatique** (mission). `SargaLocal-Cycle30` désactivée et `SargaSession-Autonome` en pause pendant la revue.
+- PR : #2093 — **AUCUN merge automatique** (mission). `SargaLocal-Cycle30` désactivée et `SargaSession-Autonome` en pause pendant la revue ; reprise après décision de Yacov.
 - Rollback : `git revert` du commit de merge ; le parcours front reprend tel quel (aucune donnée ni secret touché).
