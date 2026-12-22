@@ -3,9 +3,33 @@
 const fs = require('fs')
 const path = require('path')
 const { B2C, PRO, offerLang, currencyOf } = require('./commercial-catalog.cjs')
-// SLA opérationnel : source unique scripts/lib/satellite-freshness.cjs. Ne jamais
-// recopier 900 ici — une copie peut dériver en silence d'une surface à l'autre.
-const { OPERATIONAL_SLA_MINUTES } = require('./satellite-freshness.cjs')
+// Seuils publics : source unique scripts/lib/satellite-freshness.cjs. Ne jamais
+// recopier 720/2160 ici — une copie peut dériver en silence d'une surface à
+// l'autre. Le SLA opérationnel pipeline (900 min) ne pilote PAS ce libellé
+// public : à 15 h 28 d'âge (cadence quotidienne normale) il affichait encore
+// « Donnée satellite non actualisée » sur les 6 homes + /offres/ après #2029
+// (incident 2026-12-21 23:28 -04). Contrat public : <12 h courant, 12–36 h
+// verdict daté avec date réelle, >=36 h/futur/invalide suspension honnête.
+const { PUBLIC_SHOWABLE_MINUTES, PUBLIC_DATED_FROM_MINUTES } = require('./satellite-freshness.cjs')
+
+// Mention publique selon l'âge réel de l'observation (jamais updatedAt).
+// 12–36 h : « verdict daté, pas en direct » — honnête sans le vocabulaire
+// d'alarme (« non actualisée »/« périmé »/« en retard ») réservé à >=36 h.
+function observationNotice(ageMin, lang) {
+  if (Number.isFinite(ageMin) && ageMin >= 0 && ageMin < PUBLIC_DATED_FROM_MINUTES) return ''
+  if (Number.isFinite(ageMin) && ageMin >= PUBLIC_DATED_FROM_MINUTES && ageMin < PUBLIC_SHOWABLE_MINUTES) {
+    return lang === 'es'
+      ? ' Veredicto fechado, no en directo.'
+      : lang === 'en'
+        ? ' Dated verdict, not live.'
+        : ' Verdict daté, pas en direct.'
+  }
+  return lang === 'es'
+    ? ' Dato satelital no actualizado.'
+    : lang === 'en'
+      ? ' Satellite data not updated.'
+      : ' Donnée satellite non actualisée.'
+}
 
 function readObservationIso(root, regionId) {
   const files = []
@@ -38,11 +62,7 @@ function formatObservation(iso, lang) {
   // + « UTC ») est déjà dans la phrase principale ; l'ISO ne doit jamais être
   // affiché à l'utilisateur (audit 2026-12-07 : « 2026-12-06T12:00:00.000Z »
   // sur les /offres/ des six domaines).
-  const notice = !(ageMin > OPERATIONAL_SLA_MINUTES) ? '' : lang === 'es'
-    ? ' Dato satelital no actualizado.'
-    : lang === 'en'
-      ? ' Satellite data not updated.'
-      : ' Donnée satellite non actualisée.'
+  const notice = observationNotice(ageMin, lang)
   return (lang === 'es'
     ? `Última observación satelital: ${when} UTC.`
     : lang === 'en'
@@ -63,11 +83,7 @@ function formatObservationHtml(iso, lang) {
     dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC',
   }).format(new Date(iso))
   const ageMin = (Date.now() - new Date(iso).getTime()) / 60000
-  const notice = !(ageMin > OPERATIONAL_SLA_MINUTES) ? '' : lang === 'es'
-    ? ' Dato satelital no actualizado.'
-    : lang === 'en'
-      ? ' Satellite data not updated.'
-      : ' Donnée satellite non actualisée.'
+  const notice = observationNotice(ageMin, lang)
   const timeHtml = `<time datetime="${escapeHtml(iso)}">${escapeHtml(when)}</time>`
   return (lang === 'es'
     ? `Última observación satelital: ${timeHtml} UTC.`

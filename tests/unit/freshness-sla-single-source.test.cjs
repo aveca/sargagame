@@ -23,6 +23,7 @@ assert.equal(freshness.OPERATIONAL_SLA_MINUTES, 900, 'the operational SLA is 900
 
 const conditions = require(path.join(ROOT, 'scripts/lib/conditions-freshness.cjs'))
 assert.equal(freshness.PUBLIC_SHOWABLE_MINUTES, 2160, 'public suspension threshold is 36h')
+assert.equal(freshness.PUBLIC_DATED_FROM_MINUTES, 720, 'public dated window starts at 12h')
 assert.equal(
   conditions.SATELLITE_SLA_MS,
   freshness.PUBLIC_SHOWABLE_MINUTES * 60_000,
@@ -89,10 +90,14 @@ try {
   const mutatedSeo = require(REGION_SEO)
 
   const mutatedHomeOut = mutatedHome.formatObservation(isoHome, 'fr')
-  assert.ok(
-    realHomeOut.startsWith(mutatedHomeOut) && realHomeOut.length > mutatedHomeOut.length,
-    'home-first staleness notice must follow the shared SLA, not a private copy',
-  )
+  // Contrat public 12–36 h (incident 2026-12-21) : à 1000 min (16 h 40) le
+  // libellé réel est « verdict daté », jamais « non actualisée » ; muter le
+  // seuil PUBLIC partagé à 900 fait basculer la mention — preuve que
+  // home-first suit la source unique publique, pas le SLA opérationnel 900
+  // (muté à 1234 ci-dessus, sans effet sur le libellé) ni une copie privée.
+  assert.match(realHomeOut, /Verdict daté, pas en direct/, 'a 1000-minute-old observation is dated showable on home-first')
+  assert.doesNotMatch(realHomeOut, /non actualisée/, 'no alarm label inside the 12-36h dated window')
+  assert.match(mutatedHomeOut, /non actualisée/, 'home-first notice must follow the shared public threshold, not a private copy')
   assert.equal(
     mutatedSeo.getSatelliteObservationFreshness({ source: 'erddap-live', erddapTimestamp: isoSeo, stale: false }, now).state,
     'delayed',
