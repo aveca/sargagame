@@ -16,7 +16,12 @@
 const { readFileSync } = require('fs')
 const { resolve } = require('path')
 
-const KEY = '57a712687b6d02295a77188ff76da846'
+// Rotation 2026-12-21 : Bing rejetait 403 (UserForbiddedToAccessSite) sur
+// guadeloupe/miami/cancun alors que /57a712687b6d02295a77188ff76da846.txt repond 200 text/plain sur les
+// 6 domaines (Yandex acceptait 202) — cache negatif Bing sur l'ancienne cle
+// (epoque SPA HTML sur cancun/miami). Nouvelle cle = revalidation fraiche.
+// L'ancien fichier public/57a712687b6d02295a77188ff76da846.txt reste servi (retro-compat).
+const KEY = '9ae8b5a48e2d48ddc733700e617d0d52'
 const DRY_RUN = process.env.DRY_RUN === '1'
 const ENDPOINT = 'https://api.indexnow.org/indexnow'
 
