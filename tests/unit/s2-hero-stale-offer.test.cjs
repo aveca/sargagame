@@ -43,9 +43,9 @@ const COPY = [
   "Le pass ne crée pas de verdict actuel : prévision 7 jours + alerte dès la prochaine mesure publiée.",
   "A pass doesn't create a current verdict: 7-day forecast + alert as soon as the next reading is published.",
   'El pase no crea un veredicto actual: pronóstico de 7 días + alerta en cuanto se publique la próxima medición.',
-  'Être alerté dès la prochaine mesure — dès 7,99 €',
-  'Get alerted at the next reading — from $8.99',
-  'Recibir la alerta en la próxima medición — desde $8.99',
+  'Être alerté dès la prochaine mesure — dès 7,99 € (7 j)',
+  'Get alerted at the next reading — from $8.99 (7 d)',
+  'Recibir la alerta en la próxima medición — desde $8.99 (7 d)',
 ]
 for (const needle of COPY) {
   assert.ok(hero.includes(needle), `copy S2 manquante dans HomeHeroV2 : « ${needle.slice(0, 60)}… »`)

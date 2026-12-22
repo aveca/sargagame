@@ -2,8 +2,8 @@
 // Contexte : etape de paiement Mollie = 0 champ, mais aussi 0 rappel de ce que le
 // pass DEBLOQUE (le contenu du paywall est derriere l'overlay). Mesure Playwright
 // 390x844 (aucun paiement) : seuls duree + prix etaient repetes.
-// Contrat : flag PAY_VALUE_RECAP (defaut ON, rollback ?payrecap=0 = etape
-// paiement precedente exacte) qui affiche un rappel des promesses AUDITEES
+// Contrat 2026-12-21 : flag PAY_VALUE_RECAP (defaut OFF, recap redondant
+// masque ; ?payrecap=1 le reaffiche) qui affiche un rappel des promesses AUDITEES
 // (TASK-P1-014) + la duree REELLE du pass. UI seulement : aucun prix, montant,
 // moyen de paiement, endpoint, webhook, grant, secret ni logique de paiement
 // touche. Aucune dependance ajoutee.
@@ -16,12 +16,19 @@ const src = fs.readFileSync(path.join(__dirname, '../../src/PremiumModal.jsx'), 
 let n = 0;
 const check = (cond, msg) => { n++; assert.ok(cond, msg); };
 
-// 1. Flag + rollback : defaut ON, seul ?payrecap=0 desactive.
+// 1. Flag : defaut OFF (recap redondant), seul ?payrecap=1 reaffiche.
 const flagIdx = src.indexOf('const PAY_VALUE_RECAP=');
 check(flagIdx > 0, 'flag PAY_VALUE_RECAP defini');
 const flagBlock = src.slice(flagIdx, flagIdx + 200);
-check(/\[\?&\]payrecap=0/.test(flagBlock), 'rollback ?payrecap=0 lu depuis la query');
-check(/return !\/\[\?&\]payrecap=0/.test(flagBlock), 'defaut ON : seul payrecap=0 desactive');
+check(/\[\?&\]payrecap=1/.test(flagBlock), '?payrecap=1 lu depuis la query');
+check(/return \/\[\?&\]payrecap=1/.test(flagBlock), 'defaut OFF : seul payrecap=1 reaffiche');
+check(/catch\(_\)\{return false\}/.test(flagBlock), 'defaut OFF meme si query illisible');
+// 1b. Note honnetete "prevision en pause" DECOUPLEE du flag : toujours affichee.
+const pausedIdx = src.indexOf('data-testid="pay-forecast-paused"');
+check(pausedIdx > 0, 'note pay-forecast-paused presente');
+const pausedStart = src.lastIndexOf('{!PAY_CAPTURE_ONLY', pausedIdx);
+check(pausedStart > 0 && !src.slice(pausedStart, pausedIdx).includes('PAY_VALUE_RECAP'),
+  'note pause non gatee par PAY_VALUE_RECAP (honnetete datee preservee)');
 
 // 2. Bloc present, garde par le flag ET par le chemin Mollie non-capture.
 const recapIdx = src.indexOf('data-testid="pay-unlock-recap"');

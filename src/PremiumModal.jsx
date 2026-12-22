@@ -68,8 +68,12 @@ const MOLLIE_WALLETS_ENABLED=false
 // paiement (le contenu du paywall est derrière l'overlay au moment de payer).
 // UI seulement : promesses auditée (TASK-P1-014) + durée réelle du pass
 // (passCtxRef), aucun prix en dur, aucun moyen de paiement, aucun champ.
-// Défaut ON ; rollback ?payrecap=0 = étape paiement précédente à l'identique.
-const PAY_VALUE_RECAP=(()=>{try{return !/[?&]payrecap=0(?:&|$)/.test(SG_QS())}catch(_){return true}})()
+// 2026-12-21 (front argent) : récap redondant à l'étape paiement — le visiteur
+// vient de choisir durée + prix dans la modale, le répéter repoussait le bouton
+// Payer sous le pli en 390 px. Défaut OFF ; ?payrecap=1 réaffiche le récap.
+// La note d'honnêteté « prévision en pause » est DÉCOUPLÉE de ce flag (toujours
+// affichée quand elle s'applique). UI pure, mécanisme Mollie inchangé.
+const PAY_VALUE_RECAP=(()=>{try{return /[?&]payrecap=1(?:&|$)/.test(SG_QS())}catch(_){return false}})()
 
 // Simple media query hook (no deps)
 function useMediaQuery(query){
@@ -451,7 +455,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           au point de décision : âge réel assumé + valeur du pass pour la
           suite ; le bloc staleAnswer détaillé reste après les passes.
           Frais (< 12 h) = sous-titre historique inchangé. Rollback ?pwstale=0. */}
-      <p data-testid="pass-storefront-subtitle" style={{ margin: "0 0 11px", fontSize: 15, lineHeight: 1.45, color: "rgba(234,247,244,.68)" }}>
+      <p data-testid="pass-storefront-subtitle" style={{ margin: "0 0 8px", fontSize: 15, lineHeight: 1.4, color: "rgba(234,247,244,.68)" }}>
         {datedCtx
           ? _t(lang,
               `Observation il y a ${Math.floor(satAge)} h : verdict et prévision 7 jours datés, pas en direct. Le pass les débloque dès maintenant, avec alerte si ta plage bascule. Prix fixe, sans abonnement.`,
@@ -475,14 +479,17 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           ?pwstale=0 (staleCtx faux = sous-titre, liste et libellé CTA
           historiques). */}
       {staleCtx && (
-        <ul data-testid="pass-stale-unlocks" style={{ margin: "0 0 11px", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 4, fontSize: 14, fontWeight: 700, lineHeight: 1.4, color: "rgba(234,247,244,.82)" }}>
+        <ul data-testid="pass-stale-unlocks" style={{ margin: "0 0 8px", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 3, fontSize: 14, fontWeight: 700, lineHeight: 1.35, color: "rgba(234,247,244,.82)" }}>
           <li>{"✓ "}{_t(lang, "Prévision 7 jours de toutes les plages, dès la prochaine mesure publiée", "7-day forecast for all beaches, from the next published reading", "Pronóstico de 7 días de todas las playas, desde la próxima medición publicada")}</li>
           <li>{"✓ "}{_t(lang, "Alerte si ta plage bascule pendant la durée du pass", "Alert if your beach flips while your pass is valid", "Alerta si tu playa cambia mientras dure tu pase")}</li>
           <li>{"✓ "}{_t(lang, "Accès immédiat après paiement, rien qui se renouvelle", "Instant access after payment, nothing renews", "Acceso inmediato tras el pago, nada se renueva")}</li>
         </ul>
       )}
       {staleAnswerAbove && staleAnswer}
-      <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+      {/* 2026-12-21 : les 3 durées visibles d'un coup en 390 px (friction
+          prouvée, baseline modal→CTA 0,54 %) — espacements resserrés, CTA
+          secondaires courts, panneau 92vh. Prix/durées/aria inchangés. */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
         {PASS_KEYS.map((key) => {
           const base = passBaseCents(key, cur)
           const eff = passEffectiveCents(key, cur)
@@ -507,12 +514,14 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
             }}>
               {staleCtx && featured
                 ? _t(lang, `Débloquer ${days} jours + alerte — ${price} →`, `Unlock ${days} days + alert — ${price} →`, `Desbloquear ${days} días + alerta — ${price} →`)
-                : _t(lang, `Débloquer ${days} jours — ${price} →`, `Unlock ${days} days — ${price} →`, `Desbloquear ${days} días — ${price} →`)}
+                : featured
+                  ? _t(lang, `Débloquer ${days} jours — ${price} →`, `Unlock ${days} days — ${price} →`, `Desbloquear ${days} días — ${price} →`)
+                  : _t(lang, `Débloquer — ${price} →`, `Unlock — ${price} →`, `Desbloquear — ${price} →`)}
             </button>
           )
           if (featured) return (
             <div key={key} data-pass={key} data-preselected="true" style={{
-              position: "relative", borderRadius: 18, padding: "13px 14px 14px",
+              position: "relative", borderRadius: 18, padding: "11px 12px 12px",
               background: "linear-gradient(165deg,rgba(255,199,44,.16),rgba(255,199,44,.03) 62%,transparent)",
               border: "2px solid #FFC72C",
               boxShadow: "0 6px 0 0 rgba(0,0,0,.28),0 16px 40px rgba(232,168,0,.16),inset 0 0 0 1px rgba(255,228,122,.14)"
@@ -523,7 +532,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
                   <span style={{ display: "inline-block", font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".08em", textTransform: "uppercase", color: "#0D0D0D", background: "linear-gradient(135deg,#FFE47A,#FFC72C)", padding: "5px 10px", borderRadius: 999 }}>
                     {_t(lang, "Notre recommandation", "Our recommendation", "Nuestra recomendación")}
                   </span>
-                  <h3 style={{ margin: "7px 0 2px", font: "800 18px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff", letterSpacing: "-.005em" }}>{copy.title}</h3>
+                  <h3 style={{ margin: "5px 0 2px", font: "800 18px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff", letterSpacing: "-.005em" }}>{copy.title}</h3>
                   {/* Méta-ligne UNIFIÉE : les 3 cartes lisent désormais la même
                       règle (sous-titre → « €/jour · durée », prix à droite).
                       La durée de la carte recommandée manquait avant ce polish. */}
@@ -535,14 +544,14 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
                 </div>
               </div>
               {save != null && (
-                <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 800, color: "#7CE0A0" }}>
+                <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 800, color: "#7CE0A0" }}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M20 6 9 17l-5-5" stroke="#7CE0A0" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   {_t(lang, `${money(Math.round(save * 100))} de moins qu'au tarif ${refDays} jours`, `${money(Math.round(save * 100))} less than the ${refDays}-day rate`, `${money(Math.round(save * 100))} menos que la tarifa de ${refDays} días`)}
                 </div>
               )}
               {/* CTA pleine largeur (zone du pouce — HIG Apple / Material) sur
                   la carte mise en avant : c'est l'action principale de l'écran. */}
-              <div style={{ marginTop: 10 }}>{React.cloneElement(cta, { style: { ...cta.props.style, width: "100%" } })}</div>
+              <div style={{ marginTop: 8 }}>{React.cloneElement(cta, { style: { ...cta.props.style, width: "100%" } })}</div>
             </div>
           )
           // Simplification : les durées secondaires restent repliées tant que
@@ -550,7 +559,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           if (!showOtherPasses) return null
           return (
             <div key={key} data-pass={key} style={{
-              display: "flex", alignItems: "center", gap: 11, borderRadius: 15, padding: "11px 12px",
+              display: "flex", alignItems: "center", gap: 10, borderRadius: 15, padding: "9px 11px",
               background: highlighted ? "rgba(255,199,44,.09)" : "rgba(255,255,255,.04)",
               border: highlighted ? "1.5px solid rgba(255,199,44,.5)" : "1px solid rgba(255,255,255,.09)"
             }}>
@@ -3061,8 +3070,8 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           : pwComic
           ? "radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 0 0/9px 9px,radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 4.5px 4.5px/9px 9px,linear-gradient(170deg,#ff9b6b,#ff6f9d 30%,#ffb36b 68%,#ff8a3d)"
           : "radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.3px) 0 0/8px 8px,radial-gradient(rgba(255,210,90,.06) 1.2px,transparent 1.3px) 4px 4px/8px 8px,"+(pwConstel?"linear-gradient(180deg,#0B2230 0%,#123A34 20%,#08251F 52%,#061813 100%)":"linear-gradient(145deg,#08251F,#061813)"),
-        borderRadius:"24px 24px 0 0",padding:"28px 24px 20px",
-        color:(pwComic&&!passOnly)?"#0d0b14":"#e6edf3",maxHeight:"85vh",overflowX:"hidden",overflowY:"auto",
+        borderRadius:"24px 24px 0 0",padding:"20px 20px 18px",
+        color:(pwComic&&!passOnly)?"#0d0b14":"#e6edf3",maxHeight:"92vh",overflowX:"hidden",overflowY:"auto",
       }}>
         {/* Fine poignée 48×5 posée EN LIGNE (plus via la classe globale) :
             .sheet-handle (app-runtime.css:95) gonfle la boîte à 48×44
@@ -3070,7 +3079,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             padding) et .theme-comic la force en noir (Themes.css:89) — bug
             préexistant documenté dans .ai/bugs.md, corrigé ici uniquement
             pour ne pas rouvrir le gate de release Pages (allowlist de chemins). */}
-        <div aria-hidden="true" style={{ width: 48, height: 5, borderRadius: 3, margin: "0 auto 12px", background: (pwComic && !passOnly) ? "rgba(13,11,20,.85)" : "rgba(255,255,255,.28)" }} />
+        <div aria-hidden="true" style={{ width: 48, height: 5, borderRadius: 3, margin: "0 auto 8px", background: (pwComic && !passOnly) ? "rgba(13,11,20,.85)" : "rgba(255,255,255,.28)" }} />
         {/* Close X top-right — resolves Design feedback "no close affordance
             visible, users dismiss by backdrop tap". Sticky so always reachable
             even when modal is scrolled. */}
@@ -3787,8 +3796,9 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               dit AVANT le récap de ce que le pass débloque, avec la copie
               honnête déjà auditée (lcOfferCtaCopy → pausedNote) : l'offre reste
               ouverte, aucune date de retour inventée, aucun prix affiché ici.
-              Rollback : ?payrecap=0 masque aussi cette ligne (même flag). */}
-          {PAY_VALUE_RECAP&&!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&_payPauseNote&&(
+              Toujours affichée quand elle s'applique (découplée du récap
+              redondant masqué par défaut depuis 2026-12-21). */}
+          {!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&_payPauseNote&&(
             <div data-testid="pay-forecast-paused" role="status" style={{marginTop:16,padding:"11px 13px",borderRadius:12,background:"rgba(255,199,44,.08)",border:"1px solid rgba(255,199,44,.25)",fontSize:14,lineHeight:1.45,color:"rgba(255,255,255,.80)"}}>
               <span style={{fontWeight:800,color:"#FFD27A"}}>⏳ </span>{_payPauseNote}
             </div>
@@ -3797,7 +3807,8 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               paywall est derrière l'overlay ; ce rappel ne réintroduit que des
               promesses AUDITÉES (TASK-P1-014, CompareTable) et la durée RÉELLE du
               pass (passCtxRef) — jamais un prix en dur, un moyen de paiement ou un
-              champ. Affichage seul. Rollback : ?payrecap=0. */}
+              champ. Affichage seul. Masqué par défaut (redondant, 2026-12-21) ;
+              ?payrecap=1 le réaffiche. */}
           {PAY_VALUE_RECAP&&!PAY_CAPTURE_ONLY&&PAY_PROVIDER==="mollie"&&passCtxRef.current&&(
             <div data-testid="pay-unlock-recap" style={{marginTop:16,padding:"11px 13px",borderRadius:12,background:"rgba(124,224,176,.08)",border:"1px solid rgba(124,224,176,.22)"}}>
               <div style={{fontSize:14,fontWeight:800,color:"#7CE0B0",marginBottom:6}}>
