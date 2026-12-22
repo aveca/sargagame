@@ -40,14 +40,31 @@ function payload(timestamp, overrides = {}) {
 }
 
 {
+  // Fenêtre publique DATÉE 12–36 h (contrat 2026-12-21) : 901 min (> SLA
+  // pipeline 900) reste affichable daté sur le hub — jamais tout « À vérifier »
+  // pendant que fiche/accueil montrent le verdict daté (revue 2026-12-22).
   const result = buildLegacyBeachIndexStatus(
     payload(new Date(NOW - 901 * 60_000).toISOString()),
     map,
     NOW,
   );
-  assert.equal(result.available, false, 'stale observation must suspend all published statuses');
-  assert.deepEqual(result.statusByBeachId, {});
-  assert.equal(result.reason, 'observation-outside-operational-sla');
+  assert.equal(result.available, true, 'dated window must publish dated statuses on the hub');
+  assert.equal(result.dated, true);
+  assert.equal(result.statusByBeachId.mq014, 'clean');
+  assert.equal(result.reason, 'dated-observation-with-valid-levels');
+}
+
+{
+  // 32 h : toujours daté affichable ; 36 h pile : suspension honnête.
+  const dated32 = buildLegacyBeachIndexStatus(
+    payload(new Date(NOW - 32 * 60 * 60_000).toISOString()), map, NOW);
+  assert.equal(dated32.available, true, '32h = verdict daté affichable');
+  assert.equal(dated32.dated, true);
+  const suspended36 = buildLegacyBeachIndexStatus(
+    payload(new Date(NOW - 36 * 60 * 60_000).toISOString()), map, NOW);
+  assert.equal(suspended36.available, false, '36h = suspension honnête');
+  assert.deepEqual(suspended36.statusByBeachId, {});
+  assert.equal(suspended36.reason, 'observation-beyond-public-window');
 }
 
 for (const [label, timestamp] of [
@@ -80,4 +97,4 @@ for (const [label, timestamp] of [
   assert.deepEqual(result.statusByBeachId, {});
 }
 
-console.log('legacy-beach-index-status: PASS (fresh, stale, missing, invalid, future, non-live, unknown)');
+console.log('legacy-beach-index-status: PASS (fresh, dated 901min/32h, suspended 36h, missing, invalid, future, non-live, unknown)');

@@ -70,7 +70,7 @@ const LEGACY_GOLDEN = '<article style="max-width:700px;margin:0 auto;padding:24p
 
 // sha256 de la sortie OI MQ calculée sur origin/main AVANT la migration GP :
 // si ce hash change, le hub MQ LIVE a changé.
-const MQ_OI_SHA256 = 'e6ec9ddcbf81c0a6ff032ebe03b3609c6ca4048245f9b3403b1cc5ec172da5ba'
+const MQ_OI_SHA256 = 'e03491bfe9d47ac32a508ed7d6dbb01b568b05c56a98531ab934fbd8d371cfa2'
 
 const render = (regionId, extra = {}) => renderPlagesHubArticle({ ...FIXTURE, regionId, ...extra })
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex')
@@ -90,7 +90,7 @@ for (const id of REGIONS) {
   }
 }
 
-// ── 2. MARTINIQUE INCHANGÉE : hash de la sortie OI d'avant la migration GP ─
+// ── 2. MARTINIQUE : hash OI mis à jour 2026-12-22 (CTA /offres/ hub ajouté, revue interface) ─
 assert.equal(sha256(render('mq')), MQ_OI_SHA256, 'mq : hub OI identique à son état LIVE (sha256)')
 assert.equal(render('gp'), render('mq'),
   'gp : même composition OI que MQ pour les mêmes données (le gate seul diffère)')
@@ -104,8 +104,11 @@ const hrefs = (html) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).s
 
 const legacyHtml = render('florida')
 const oiHtml = render('gp')
-assert.deepEqual(textNodes(oiHtml), textNodes(legacyHtml), 'gp : mêmes textes, dans le même ordre (aucun contenu scientifique altéré)')
-assert.deepEqual(hrefs(oiHtml), hrefs(legacyHtml), 'gp : mêmes liens de plage et de navigation')
+// CTA hub ajouté 2026-12-22 (revue interface : 0 CTA avant 5 656 px) : seul
+// écart de contenu autorisé vs historique, aucun contenu scientifique altéré.
+assert.ok(oiHtml.includes('href="/offres/?utm_source=plages_hub"'), 'gp/mq : CTA offres du hub présent')
+assert.deepEqual(textNodes(oiHtml).filter(t => !t.includes('Prévision 7 jours')), textNodes(legacyHtml), 'gp : mêmes textes hors CTA, dans le même ordre')
+assert.deepEqual(hrefs(oiHtml).filter(h => !h.startsWith('/offres/')), hrefs(legacyHtml), 'gp : mêmes liens de plage et de navigation hors CTA offres')
 assert.equal((oiHtml.match(/<li>/g) || []).length, (legacyHtml.match(/<li/g) || []).length, 'gp : même nombre d\'entrées de plage')
 assert.equal((oiHtml.match(/<h1/g) || []).length, 1, 'gp : un seul h1 (lu par le shell SSR)')
 

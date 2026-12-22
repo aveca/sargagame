@@ -2435,8 +2435,10 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
             ? `Dernière observation satellite : ${new Date(legacyIndexStatus.observationTimestamp).toISOString().replace('T', ' ').slice(0, 16)} UTC`
             : 'Horodatage satellite indisponible'
           const indexStatusSummary = legacyIndexStatus.available
-            ? `${legacyIndexStatus.validCount} statuts validés sur la dernière observation ; les autres plages restent à vérifier.`
-            : 'Statuts et scores suspendus : observation satellite absente, invalide ou hors fenêtre de fraîcheur.'
+            ? (legacyIndexStatus.dated
+              ? `${legacyIndexStatus.validCount} statuts datés sur la dernière observation (verdict daté, pas en direct) ; les autres plages restent à vérifier.`
+              : `${legacyIndexStatus.validCount} statuts validés sur la dernière observation ; les autres plages restent à vérifier.`)
+            : 'Statuts et scores suspendus : observation satellite absente, invalide ou de plus de 36 h.'
 
           for (const islandCode of ['gp', 'mq']) {
             const isMQ = islandCode === 'mq'
@@ -2521,7 +2523,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
               const zStatusSummary = zVerified
                 ? `${zVerified} statuts validés sur ${zBeaches.length} plages ; ${zClean} propre(s) dans la dernière observation.`
                 : 'Aucun statut actuel publié ; les décisions sont suspendues.'
-              const zIntro = legacyIndexStatus.available ? z.intro : 'Les statuts de cette zone sont suspendus tant que l’observation satellite ne respecte pas la fenêtre de fraîcheur.'
+              const zIntro = legacyIndexStatus.available ? z.intro : 'Les statuts de cette zone sont suspendus : observation satellite absente, invalide ou de plus de 36 h.'
               const zList = zBeaches
                 .slice().sort((a, b2) => a.commune === b2.commune ? a.name.localeCompare(b2.name) : a.commune.localeCompare(b2.commune))
                 .map(b => `<li style="padding:6px 0"><a href="/plages/${b.slug}/" style="color:#0D0D0D;text-decoration:none;font-weight:500">${b.name}</a> — ${b.commune} ${statusBadge(statusById[b.id] || null)}</li>`).join('')

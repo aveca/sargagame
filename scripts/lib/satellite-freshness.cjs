@@ -103,6 +103,44 @@ function operationalSatelliteFreshness(payload, now = Date.now()) {
   };
 }
 
+/**
+ * Prédicat PUBLIC d'affichage (contrat fondateur 2026-12-21) : verdict +
+ * prévision affichés DATÉS (âge réel visible) jusqu'à 36 h, suspension
+ * honnête seulement >= 36 h / inconnu / futur / source non-live.
+ * 12–36 h = dated (jamais « périmé / non actualisée »), < 12 h = courant.
+ * Le SLA opérationnel 900 min reste un gate pipeline interne
+ * (operationalSatelliteFreshness) : il ne pilote aucun libellé public.
+ */
+function publicSatelliteFreshness(payload, now = Date.now()) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || payload.source !== 'erddap-live') {
+    return { showable: false, dated: false, ageMinutes: null, reason: 'non-live-source' };
+  }
+  const timestamp = typeof payload.erddapTimestamp === 'number'
+    ? payload.erddapTimestamp
+    : Date.parse(String(payload.erddapTimestamp ?? ''));
+  if (!Number.isFinite(timestamp) || timestamp <= 0 || !Number.isFinite(now) || timestamp > now) {
+    return {
+      showable: false,
+      dated: false,
+      ageMinutes: null,
+      reason: payload.erddapTimestamp == null
+        ? 'missing-observation-timestamp'
+        : 'invalid-or-future-observation-timestamp',
+    };
+  }
+  const ageMs = now - timestamp;
+  const ageMinutes = Math.floor(ageMs / 60_000);
+  const showable = ageMs < PUBLIC_SHOWABLE_MINUTES * 60_000;
+  return {
+    showable,
+    dated: showable && ageMs >= PUBLIC_DATED_FROM_MINUTES * 60_000,
+    ageMinutes,
+    reason: !showable
+      ? 'observation-beyond-public-window'
+      : (ageMs >= PUBLIC_DATED_FROM_MINUTES * 60_000 ? 'dated-observation' : 'current-observation'),
+  };
+}
+
 module.exports = {
   SAT_STALE_HOURS,
   OPERATIONAL_SLA_MINUTES,
@@ -111,4 +149,5 @@ module.exports = {
   satelliteFreshness,
   refreshSatellitePayload,
   operationalSatelliteFreshness,
+  publicSatelliteFreshness,
 };

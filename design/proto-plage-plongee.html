@@ -925,15 +925,17 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
 
   /* ====================================================================
      FRAÎCHEUR DE L'OBSERVATION SATELLITE — la seule horloge honnête.
-     Contract identique à src/observation-freshness.js :
+     Contract identique à src/observation-freshness.js (public 36 h) :
        âge = max(maintenant − erddapTimestamp, dataAgeMinutes publié)
-       périmé si stale===true OU âge > SLA opérationnel (900 min)
+       daté 12–36 h (âge réel visible, jamais « périmée »), suspendu si
+       stale===true OU âge >= 36 h. Le SLA 900 min reste un gate pipeline.
      updatedAt (republication) ne décide de RIEN : au release il est
      rafraîchi à l'heure du build, donc une observation de 37 h s'y
      affichait « il y a 1 h » — en contradiction avec la fiche SPA
      (« À VÉRIFIER · 37 H · pas une confirmation actuelle »).
      ==================================================================== */
-  var SAT_OBS_SLA_MIN = 900;
+  var SAT_OBS_PUBLIC_MIN = 2160;   // suspension publique >= 36 h
+  var SAT_OBS_DATED_MIN = 720;     // fenêtre datée dès 12 h
   function obsAgeMin(){
     if(!DATA.erddapTimestamp) return null;
     var ms = new Date(DATA.erddapTimestamp).getTime();
@@ -946,7 +948,8 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
   }
   var OBS_AGE  = obsAgeMin();                                   // minutes, ou null
   var OBS_KNOWN = OBS_AGE != null;                              // observation identifiée
-  var OBS_STALE = (DATA.staleFlag === true) || (!OBS_KNOWN) || (OBS_AGE > SAT_OBS_SLA_MIN);
+  var OBS_STALE = (DATA.staleFlag === true) || (!OBS_KNOWN) || (OBS_AGE >= SAT_OBS_PUBLIC_MIN);
+  var OBS_DATED = OBS_KNOWN && !OBS_STALE && OBS_AGE >= SAT_OBS_DATED_MIN;
   function obsAgeHours(){ return OBS_KNOWN ? Math.round(OBS_AGE/60) : null; }
 
   /* verdict VERBAL dérivé du STATUT réel (jamais inventé).
@@ -954,6 +957,11 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
      actuelle : même vocabulaire que la fiche SPA (« À VÉRIFIER »). */
   function verbalVerdict(){
     if(OBS_STALE) return _t(["À VÉRIFIER,","PAS ACTUEL"],["STALE READING,","NOT CURRENT"],["POR VERIFICAR,","NO ACTUAL"]);
+    if(OBS_DATED){
+      if(STATUS==="clean") return _t(["BAIGNADE OK,","VERDICT DATÉ"],["GOOD TO SWIM,","DATED VERDICT"],["BAÑO OK,","VEREDICTO CON FECHA"]);
+      if(STATUS==="moderate") return _t(["ÇA SE TIENT,","VERDICT DATÉ"],["IT HOLDS,","DATED VERDICT"],["AGUANTA,","VEREDICTO CON FECHA"]);
+      return _t(["MER CHARGÉE,","VERDICT DATÉ"],["SEA LOADED,","DATED VERDICT"],["MAR CARGADO,","VEREDICTO CON FECHA"]);
+    }
     if(STATUS==="clean") return _t(["BAIGNADE OK","CE MATIN"],["GOOD TO SWIM","THIS MORNING"],["BAÑO OK","ESTA MAÑANA"]);
     if(STATUS==="moderate") return _t(["ÇA SE TIENT,","SURVEILLE"],["IT HOLDS,","KEEP AN EYE"],["AGUANTA,","VIGILA"]);
     return _t(["MER CHARGÉE,","ÉVITE"],["SEA LOADED,","SKIP IT"],["MAR CARGADO,","EVITA"]);
@@ -979,6 +987,7 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
   function freshLabel(){
     if(!OBS_KNOWN) return _t("vérification en cours","checking…","verificación en curso");
     if(OBS_STALE) return _t("il y a "+obsAgeHours()+" h (périmée)","· "+obsAgeHours()+"h ago (stale)","hace "+obsAgeHours()+" h (obsoleta)");
+    if(OBS_DATED) return _t("il y a "+obsAgeHours()+" h · verdict daté, pas en direct","· "+obsAgeHours()+"h ago · dated verdict, not live","hace "+obsAgeHours()+" h · veredicto con fecha, no en directo");
     if(OBS_AGE < 60) return _t("il y a "+Math.max(1,Math.round(OBS_AGE))+" min","· "+Math.max(1,Math.round(OBS_AGE))+" min ago","hace "+Math.max(1,Math.round(OBS_AGE))+" min");
     var h=Math.round(OBS_AGE/60); return _t("il y a "+h+" h","· "+h+"h ago","hace "+h+" h");
   }
@@ -1022,6 +1031,11 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
     s0Stale:{fr:"Dernière mesure satellite : il y a {H} h. Le verdict du jour est suspendu — ce n'est pas une confirmation actuelle.",
              en:"Last satellite reading: {H}h ago. Today's verdict is paused — this is not a current confirmation.",
              es:"Última medición satelital: hace {H} h. El veredicto de hoy está suspendido: no es una confirmación actual."},
+    eb0Dated:{fr:["VERDICT DATÉ · "," · "], en:["DATED VERDICT · "," · "], es:["VEREDICTO CON FECHA · "," · "]},
+    s0Dated:{fr:"Dernière mesure satellite : il y a {H} h. Verdict daté, pas en direct — la prochaine mesure peut le faire basculer.",
+             en:"Last satellite reading: {H}h ago. Dated verdict, not live — the next reading may flip it.",
+             es:"Última medición satelital: hace {H} h. Veredicto con fecha, no en directo: la próxima medición puede cambiarlo."},
+    h1Dated:{fr:[["SON SCORE"],["DATÉ"]], en:[["ITS DATED"],["SCORE"]], es:[["SU PUNTAJE"],["CON FECHA"]]},
     ctaArriveT:{fr:"Voir la preuve", en:"See the proof", es:"Ver la prueba"},
     ctaArriveS:{fr:"score · 7 facteurs · prévision 7 jours", en:"score · 7 factors · 7-day forecast", es:"puntaje · 7 factores · pronóstico 7 días"},
 
@@ -1219,12 +1233,12 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
     }
   }
   function setEyebrow0(){
-    var el=$("eb0"), parts=(OBS_STALE ? T.eb0Stale[LANG] : T.eb0[LANG]);
+    var el=$("eb0"), parts=(OBS_STALE ? T.eb0Stale[LANG] : (OBS_DATED ? T.eb0Dated[LANG] : T.eb0[LANG]));
     while(el.firstChild) el.removeChild(el.firstChild);
     el.appendChild(document.createTextNode(parts[0]));
     // Segment central = l'ÂGE DE LA MESURE (observation), pas la date du jour :
     // « il y a 1 h » venait de l'horloge du build et contredisait la fiche SPA.
-    var dt=document.createElement("span"); dt.className="dt"; dt.textContent=(OBS_STALE ? obsAgeLabel() : dateLabel()); el.appendChild(dt);
+    var dt=document.createElement("span"); dt.className="dt"; dt.textContent=((OBS_STALE || OBS_DATED) ? obsAgeLabel() : dateLabel()); el.appendChild(dt);
     el.appendChild(document.createTextNode(parts[1]));
     var bn=document.createElement("span"); bn.className="dt"; bn.textContent=beachName().toUpperCase(); el.appendChild(bn);
   }
@@ -1396,15 +1410,16 @@ h2.head{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:-.02em;tex
     // et la suspension (jamais « mesuré au satellite, pas deviné » sur 37 h).
     $("s0").textContent=(OBS_STALE && OBS_KNOWN)
       ? T.s0Stale[LANG].replace("{H}", obsAgeHours())
-      : (OBS_STALE ? _t("Observation satellite indisponible : le verdict du jour est suspendu.","Satellite observation unavailable: today's verdict is paused.","Observación satelital no disponible: el veredicto de hoy está suspendido.") : T.s0[LANG]);
+      : (OBS_STALE ? _t("Observation satellite indisponible : le verdict du jour est suspendu.","Satellite observation unavailable: today's verdict is paused.","Observación satelital no disponible: el veredicto de hoy está suspendido.")
+        : (OBS_DATED ? T.s0Dated[LANG].replace("{H}", obsAgeHours()) : T.s0[LANG]));
     $("ctaArriveT").textContent=T.ctaArriveT[LANG]; $("ctaArriveS").textContent=T.ctaArriveS[LANG];
-    $("spStatus").textContent=(OBS_STALE ? PILL_STALE[LANG] : STATUS_WORD[STATUS][LANG]);
+    $("spStatus").textContent=(OBS_STALE ? PILL_STALE[LANG] : (OBS_DATED ? STATUS_WORD[STATUS][LANG] + _t(" · daté"," · dated"," · con fecha") : STATUS_WORD[STATUS][LANG]));
     $("spStatus").style.color=(OBS_STALE ? WARN_COL : STCOL);
     $("statusPill").querySelector(".pd").style.background=(OBS_STALE ? WARN_COL : STCOL);
     $("spFresh").textContent="· "+freshLabel();
 
     // STAGE 1
-    $("eb1").textContent=T.eb1[LANG]; setHeading($("h1"),(OBS_STALE ? T.h1Stale[LANG] : T.h1[LANG])); $("s1").textContent=T.s1[LANG];
+    $("eb1").textContent=T.eb1[LANG]; setHeading($("h1"),(OBS_STALE ? T.h1Stale[LANG] : (OBS_DATED ? T.h1Dated[LANG] : T.h1[LANG]))); $("s1").textContent=T.s1[LANG];
     $("scoreLab").textContent="/100";
     $("ctaVerdictT").textContent=T.ctaVerdictT[LANG];
     buildChips();
