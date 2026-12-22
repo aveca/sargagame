@@ -45,8 +45,11 @@ const freshData = {
 const freshEs = buildTodayHubState({ regionName: 'Florida', beaches, data: freshData, lang: 'es', now })
 assert.deepEqual(freshEs.rows.map(row => row.beach.id), ['high', 'low'], 'fresh rows remain sorted by validated score')
 assert.deepEqual(freshEs.rows.map(row => row.decision.status), ['clean', 'clean'])
-assert.match(freshEs.title, /últimas observaciones/i)
-assert.match(freshEs.desc, /hora y la confianza/i)
+assert.match(freshEs.title, /playas limpias en florida hoy/i)
+assert.match(freshEs.h1, /qué playas de florida están limpias hoy/i)
+assert.equal(freshEs.cleanCount, 2)
+assert.equal(freshEs.best.beach.id, 'high')
+assert.match(freshEs.desc, /2 de 2 playas clasificadas limpias/i)
 assert.doesNotMatch(freshEs.desc, /4 veces al día|en vivo/i)
 
 const freshWithoutStatuses = buildTodayHubState({
@@ -90,6 +93,6 @@ assert.match(generator, /publishableRows\.map/)
 assert.match(generator, /formatSatelliteObservationLabel\(data, lang, now\)/)
 assert.match(generator, /slug: p\.today\.slug, title: todayTitle, desc: todayState\.desc/)
 assert.match(generator, /kind: 'today', sm: \{ daily: true, priority: '0\.9' \}/)
-assert.match(generator, /latest beach observations in \$\{region\.name\}/i)
+assert.match(generator, /clean beaches today in \$\{region\.name\}/i)
 
 console.log('PASS: regional today hubs publish only fresh, verified beach decisions (EN/ES)')

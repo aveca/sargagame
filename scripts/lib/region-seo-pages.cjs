@@ -116,20 +116,30 @@ function buildTodayHubState({ regionName, beaches, data, lang = 'en', now = Date
   const isSpanish = lang === 'es';
 
   if (rows.length) {
+    // Intention d'achat EN/ES (lot 2026-12-21, miroir FR /sargasses-aujourdhui/) :
+    // réponse immédiate d'abord — quelle plage aujourd'hui, laquelle éviter —
+    // ancrée dans l'observation datée ci-dessus, jamais « live/en vivo ».
+    const cleanRows = rows.filter(row => row.decision.status === 'clean');
+    const avoidCount = rows.filter(row => row.decision.status === 'avoid').length;
+    const best = cleanRows[0] || rows[0];
     return {
       rows,
+      cleanRows,
+      cleanCount: cleanRows.length,
+      avoidCount,
+      best,
       title: isSpanish
-        ? `Playas de ${regionName} — últimas observaciones de sargazo`
-        : `Sargassum observations by beach in ${regionName}`,
+        ? `Playas limpias en ${regionName} hoy — veredicto fechado`
+        : `Clean beaches in ${regionName} today — dated verdict`,
       desc: isSpanish
-        ? `Compara la última observación satelital validada por playa en ${regionName}. Revisa la hora y la confianza; las lecturas retrasadas o no verificables se excluyen.`
-        : `Compare the latest validated satellite observation for each beach in ${regionName}. Check its observation time and confidence; delayed or unverified readings are withheld.`,
+        ? `${cleanRows.length} de ${rows.length} playas clasificadas limpias en la última observación satelital fechada en ${regionName}. La mejor opción y las playas a evitar, con la hora exacta de la lectura.`
+        : `${cleanRows.length} of ${rows.length} beaches rated clean in the latest dated satellite observation in ${regionName}. The best pick and the beaches to skip, with the exact reading time.`,
       h1: isSpanish
-        ? `Últimas observaciones de sargazo por playa en ${regionName}`
-        : `Latest sargassum observations by beach in ${regionName}`,
+        ? `¿Qué playas de ${regionName} están limpias hoy?`
+        : `Which ${regionName} beaches are clean today?`,
       intro: isSpanish
-        ? 'Esta lista incluye únicamente estados de playa respaldados por una observación satelital dentro de la ventana de frescura. Cada fila muestra el último estado publicado y, cuando está disponible, su puntuación. Si la fuente se retrasa o no se puede verificar, la clasificación actual se suspende. Comprueba la hora de observación y la confianza antes de desplazarte.'
-        : 'This list includes only beach statuses backed by a satellite observation within the freshness window. Each row shows the latest published status and, when available, its score. If the source is delayed or cannot be verified, the current ranking is withheld. Check the observation time and confidence before traveling.',
+        ? `Cada mañana, el Vigía lee el mar antes que tú: ${cleanRows.length} de ${rows.length} playas salieron limpias en la última observación satelital fechada${avoidCount ? `, y ${avoidCount} conviene evitarlas en esa misma lectura` : ''}. Ese es el trato: no adivinar en la orilla, decidir antes de salir — con la hora exacta de la lectura arriba, porque el satélite pasa por turnos y la arena puede cambiar entre dos pasadas. Si la fuente se retrasa más de 36 h, esta clasificación se suspende en vez de disfrazarse de actual.`
+        : `Every morning, the Watcher reads the sea before you do: ${cleanRows.length} of ${rows.length} beaches came out clean in the latest dated satellite observation${avoidCount ? `, and ${avoidCount} are worth skipping in that same reading` : ''}. That is the deal: no guessing at the shoreline, decide before you leave — with the exact reading time above, because the satellite passes in turns and the sand can change between two passes. If the source falls more than 36 h behind, this ranking is suspended rather than dressed up as current.`,
       unavailableMessage: null,
     };
   }
@@ -160,6 +170,10 @@ function buildTodayHubState({ regionName, beaches, data, lang = 'en', now = Date
 
   return {
     rows: [],
+    cleanRows: [],
+    cleanCount: 0,
+    avoidCount: 0,
+    best: null,
     title: isSpanish
       ? `Sargazo en ${regionName} — estado actual no disponible`
       : `${regionName} sargassum — current status unavailable`,
@@ -746,6 +760,19 @@ function sanitizeCadenceClaims(value, lang = 'en') {
       ? 'cuando se publican nuevas observaciones satelitales validadas'
       : 'when new validated satellite observations are published';
     let text = value;
+    // Honnêteté datée (2026-12-21) : le satellite n'est jamais « live/en vivo ».
+    // Les titres/ancres hérités du contenu SEO sont rendus en verdict daté.
+    if (lang === 'es') {
+      text = text.replace(/\(Lista en Vivo\)/gi, '(veredicto fechado)');
+      text = text.replace(/— Lista en Vivo\b/gi, '— veredicto fechado');
+      text = text.replace(/\bMapa( del Sargazo)? en Vivo\b/gi, 'Mapa$1 fechado');
+      text = text.replace(/\bEstado en Vivo\b/gi, 'Estado fechado');
+      text = text.replace(/\ben vivo\b/gi, 'con veredicto fechado');
+    } else {
+      text = text.replace(/\(Live List\)/gi, '(dated verdict)');
+      text = text.replace(/\bLive (Map|List|Status|Beach)\b/g, 'Dated $1');
+      text = text.replace(/\blive map\b/gi, 'dated map');
+    }
     if (lang === 'es') {
       text = text.replace(/\b(?:4|cuatro)\s*(?:×|x|veces)\s*(?:al|por|\/)\s*d[ií]a\b/gi, replacement);
       text = text.replace(/\bcada pocas horas\b/gi, replacement);
@@ -898,7 +925,7 @@ function emitLangPages(ctx) {
     const p = content.pages
     const items = [
       ['map', `${prefix}/${p.map.slug}/`, p.map.h1], ['forecast', `${prefix}/${p.forecast.slug}/`, p.forecast.h1],
-      ['today', `${prefix}/${p.today.slug}/`, lang === 'es' ? `Últimas observaciones por playa en ${region.name}` : `Latest beach observations in ${region.name}`], ['season', `${prefix}/${p.season.slug}/`, p.season.h1],
+      ['today', `${prefix}/${p.today.slug}/`, lang === 'es' ? `Playas limpias hoy en ${region.name}` : `Clean beaches today in ${region.name}`], ['season', `${prefix}/${p.season.slug}/`, p.season.h1],
     ]
     // Maillage des pages générées HORS seo-content (étaient orphelines = crawl-starved) :
     // best (transactionnel) + weekly (haute-intention) + méthodologie (E-E-A-T).
@@ -1022,15 +1049,54 @@ function emitLangPages(ctx) {
   })
 
   // today — même contrat de fraîcheur partagé par les autres hubs.
+  // Réponse immédiate (valeur visiteur : plage trouvée/évitée, temps gagné)
+  // AVANT le récit : carte-réponse datée, liste propre, classement complet,
+  // CTA Pass prix existants ($8.99/$16.99, catalogue USD — jamais modifiés ici).
   const todayTitle = smartTrim(todayState.title, 70)
+  const passCtaHtml = '<p style="margin:16px 0"><a href="/premium/" style="display:inline-block;background:#0b6e63;color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;text-decoration:none">' +
+    (lang === 'es' ? 'Pase 7 días $8.99 una vez · 30 días $16.99 →' : '7-day Pass $8.99 once · 30 days $16.99 →') + '</a> ' +
+    (lang === 'es'
+      ? 'Pronóstico de 7 días por playa y alerta en cuanto llegue una nueva observación. El pase no crea un veredicto actual: cubre los días siguientes.'
+      : '7-day forecast per beach and an alert as soon as a new observation lands. A pass does not create a current verdict: it covers the days ahead.') + '</p>'
+  const todayAnswerHtml = (() => {
+    const card = inner => '<section style="background:linear-gradient(135deg,#07332f,#0b6e63);color:#fff;border-radius:20px;padding:20px 22px;margin:16px 0">' + inner + '</section>'
+    if (!hasPublishableRows) {
+      return card('<p style="margin:0;font-size:1.15em"><strong>' +
+        (lang === 'es' ? 'Veredicto suspendido, no disfrazado.' : 'Verdict suspended, not dressed up.') + '</strong> ' +
+        esc(todayState.unavailableMessage || '') + '</p>')
+    }
+    const best = todayState.best
+    const bestForecast = forecastLine(data.weekly, best.beach.id, lang)
+    const headline = todayState.cleanCount
+      ? (lang === 'es'
+        ? `Hoy, empieza por ${best.beach.name}`
+        : `Today, start with ${best.beach.name}`)
+      : (lang === 'es'
+        ? 'Ninguna playa clasificada limpia en esta observación'
+        : 'No beach rated clean in this observation')
+    const detail = (lang === 'es'
+      ? `${todayState.cleanCount} de ${publishableRows.length} playas limpias en la lectura fechada de arriba${todayState.avoidCount ? ` · ${todayState.avoidCount} a evitar en esa misma lectura` : ''}. Mejor opción: `
+      : `${todayState.cleanCount} of ${publishableRows.length} beaches clean in the dated reading above${todayState.avoidCount ? ` · ${todayState.avoidCount} to skip in that same reading` : ''}. Best pick: `) +
+      '<strong>' + beachLink(best.beach).replace('<a ', '<a style="color:#ffe9a8" ') + '</strong>' +
+      (best.beach.commune ? ' · ' + esc(best.beach.commune) : '') +
+      ' — ' + esc(sw(best.decision.status)) +
+      (best.decision.score != null ? ', ' + esc(t.score) + ' ' + best.decision.score + '/100' : '') +
+      (bestForecast ? '<br>' + (lang === 'es' ? 'Pronóstico 7 días: ' : '7-day outlook: ') + esc(bestForecast) : '')
+    return card('<p style="margin:0 0 8px;font-size:1.35em;line-height:1.25"><strong>' + esc(headline) + '</strong></p><p style="margin:0">' + detail + '</p>')
+  })()
+  const todayCleanHtml = hasPublishableRows && todayState.cleanRows.length
+    ? '<h2>' + (lang === 'es' ? `Playas limpias en la última observación (${todayState.cleanCount})` : `Clean beaches in the latest observation (${todayState.cleanCount})`) + '</h2><ul>' +
+      todayState.cleanRows.map(({ beach, decision }) => '<li><strong>' + beachLink(beach) + '</strong>' + (beach.commune ? ' · ' + esc(beach.commune) : '') + (decision.score != null ? ' — ' + esc(t.score) + ' ' + decision.score + '/100' : '') + '</li>').join('') + '</ul>'
+    : ''
   const todayListHtml = hasPublishableRows
-    ? '<ol>' + publishableRows.map(({ beach, decision }) => '<li><strong>' + beachLink(beach) + '</strong> — ' + esc(sw(decision.status)) + (decision.score != null ? ', ' + esc(t.score) + ' ' + decision.score + '/100' : '') + '</li>').join('') + '</ol>'
+    ? '<h2>' + (lang === 'es' ? 'Todas las playas, de la mejor a la peor lectura' : 'Every beach, best to worst reading') + '</h2><ol>' + publishableRows.map(({ beach, decision }) => '<li><strong>' + beachLink(beach) + '</strong> — ' + esc(sw(decision.status)) + (decision.score != null ? ', ' + esc(t.score) + ' ' + decision.score + '/100' : '') + '</li>').join('') + '</ol>'
     : freshnessUnavailableHtml
   hubs.push({
     kind: 'today', sm: { daily: true, priority: '0.9' },
     slug: p.today.slug, title: todayTitle, desc: todayState.desc,
-    noscript: '<article><h1>' + esc(todayState.h1) + '</h1><p class="sg-observation sg-observation--' + observationFreshness.state + '">' + esc(observationLabel) + '</p><p>' + esc(todayState.intro) + '</p>' +
-      todayListHtml + hubLinks('today') + networkFooter(region, t, lang) + '</article>',
+    noscript: '<article><h1>' + esc(todayState.h1) + '</h1><p class="sg-observation sg-observation--' + observationFreshness.state + '">' + esc(observationLabel) + '</p>' +
+      todayAnswerHtml + passCtaHtml + '<p>' + esc(todayState.intro) + '</p>' +
+      todayCleanHtml + todayListHtml + passCtaHtml + hubLinks('today') + networkFooter(region, t, lang) + '</article>',
   })
 
   // map — les liens de plage restent crawlables, mais les décisions périmées sont masquées.
