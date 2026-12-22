@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { renderCleanBeachIndex } = require('../../scripts/lib/seo-clean-beach-index.cjs');
+const { renderCleanBeachIndex, renderTodayIndex } = require('../../scripts/lib/seo-clean-beach-index.cjs');
 
 const root = path.resolve(__dirname, '../..');
 const viteConfig = fs.readFileSync(path.join(root, 'vite.config.js'), 'utf8');
@@ -94,5 +94,32 @@ for (const copy of [
 ]) {
   assert.ok(viteConfig.includes(copy), 'localized metadata copy preserved: ' + copy);
 }
+
+// /sargasses-aujourdhui/ high-intent page: same dated contract + pass CTA.
+function renderToday(input) {
+  return renderTodayIndex({ payload: input, beaches, beachToSarg, slugify, now });
+}
+const todayFresh = renderToday(payload());
+assert.match(todayFresh, /Sargasses aujourd'hui en Martinique et Guadeloupe/);
+assert.match(todayFresh, /Dernière observation satellite/);
+assert.match(todayFresh, /Anse Mitan/);
+assert.match(todayFresh, /Pass 7 jours à 7,99/);
+assert.match(todayFresh, /href="\/offres\//);
+assert.match(todayFresh, /href="\/plages-sans-sargasses\//);
+assert.doesNotMatch(todayFresh, /chaque matin|en direct|temps réel|24 à 48h d'avance/);
+const todayStale = renderToday(payload({
+  erddapTimestamp: new Date(now - 2161 * 60_000).toISOString(),
+}));
+assert.match(todayStale, /suspendue/);
+assert.doesNotMatch(todayStale, /Anse Mitan|Malendure|score 82\/100|score 88\/100/);
+// Clean index now carries the intent H1, pass CTA and today cross-link.
+assert.match(freshHtml, /où se baigner aujourd'hui/);
+assert.match(freshHtml, /Pass 7 jours à 7,99/);
+assert.match(freshHtml, /href="\/sargasses-aujourdhui\//);
+// Vite wiring: today route uses the tested renderer, honest title, sitemap.
+assert.match(viteConfig, /renderTodayIndex/);
+assert.doesNotMatch(viteConfig, /État des plages en direct/);
+assert.ok(viteConfig.includes('/sargasses-aujourdhui/</loc>'), 'today page in sitemap');
+assert.ok(viteConfig.includes('/sargasses-pres-de-moi/</loc>'), 'near-me page in sitemap');
 
 console.log('SEO_CLEAN_BEACH_INDEX_FRESHNESS PASS');
