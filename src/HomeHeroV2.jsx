@@ -602,6 +602,21 @@ const REGION_LABELS = {
   tulum: { name: "Tulum", country: "Mexico" },
 }
 
+/* Lien « Comment ça marche / How it works / Cómo funciona » du pied de hero :
+   /previsions/ n'existe que sur MQ/GP (404 prouvé live 2026-12-22 sur Miami,
+   Punta Cana, Cancún, Tulum). Chaque région pointe vers sa page prévisions
+   réelle (200 vérifié sur les 6 domaines le même jour, même table que
+   REGIONAL_FORECAST_PATHS dans Sargasses_PROD.jsx). Verrou :
+   tests/unit/previsions-hero-regional-paths.test.cjs. */
+const FORECAST_PATHS = {
+  mq: "/previsions/",
+  gp: "/previsions/",
+  florida: "/sargassum-forecast/",
+  puntacana: "/sargassum-forecast/",
+  rivieramaya: "/pronostico-sargazo/",
+  tulum: "/pronostico-sargazo-tulum/",
+}
+
 /* Pictos SVG maison : mono-trait, contour encre 2,5 px. Jamais d'emoji OS. */
 const GLYPH = {
   satellite: `<path d="M9 9h6v6H9z"/><path d="M7.4 9.6 5 7.2M16.6 14.4l2.4 2.4"/><rect x="1.8" y="2.4" width="5" height="3.4" rx=".8" transform="rotate(45 4.3 4.1)"/><rect x="17.2" y="17.2" width="5" height="3.4" rx=".8" transform="rotate(45 19.7 18.9)"/><path d="M14.4 7.6c1.5-1.5 4.3-1.3 5.6 0" stroke="#FFC72C"/><path d="M15.8 5.6c2.2-2 5.6-1.8 7.1 0" stroke="#FFC72C" opacity=".55" transform="translate(-2.4 .8)"/>`,
@@ -925,7 +940,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
           <span aria-hidden="true">·</span>
           <a href="/fiabilite/">{t.links[0]}</a>
           <span aria-hidden="true">·</span>
-          <a href="/previsions/">{t.links[1]}</a>
+          <a href={FORECAST_PATHS[island] || "/previsions/"}>{t.links[1]}</a>
         </div>
       </div>
     </div>
