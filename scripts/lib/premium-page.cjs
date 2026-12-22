@@ -633,11 +633,15 @@ if (_bestBtn) selectOffer(_bestBtn, false);
   form.classList.add('paybar-wait');
   var shown = false;
   function reveal(){ if (shown) return; shown = true; form.classList.remove('paybar-wait'); }
-  function offersSeen(){ var r = host.getBoundingClientRect(); return r.top < window.innerHeight; }
+  // Seuil mesure live 2026-12-22 : a l'arrivee, le haut de #offers est deja
+  // dans le viewport (top ~800 < 844) alors qu'aucune carte n'est lisible
+  // au-dessus de la barre (1er bouton y=867). On revele quand le haut des
+  // cartes passe au-dessus de la zone occupee par la barre (300 px bas).
+  function offersSeen(){ var r = host.getBoundingClientRect(); return r.top < window.innerHeight - 300; }
   if (offersSeen()) { reveal(); return; }
   var io = new IntersectionObserver(function(entries){
     if (entries.some(function(en){ return en.isIntersecting || en.boundingClientRect.top < 0; })) { reveal(); io.disconnect(); }
-  }, { threshold: 0 });
+  }, { threshold: 0, rootMargin: '0px 0px -300px 0px' });
   io.observe(host);
   window.addEventListener('scroll', function(){ if (offersSeen()) reveal(); }, { passive: true });
   document.querySelectorAll('.buy').forEach(function(b){ b.addEventListener('click', reveal); });

@@ -37,6 +37,8 @@ for (const id of ['mq', 'florida', 'tulum']) {
   assert.match(premium, /form\.classList\.add\('paybar-wait'\)/, id + ' : classe posée par le script')
   assert.match(premium, /IntersectionObserver/, id + ' : révélation à la vue des cartes')
   assert.match(premium, /io\.observe\(host\)/, id + ' : observation de #offers')
+  assert.match(premium, /rootMargin: '0px 0px -300px 0px'/, id + ' : révélation seulement cartes au-dessus de la barre')
+  assert.match(premium, /r\.top < window\.innerHeight - 300/, id + ' : seuil cartes vues (pas le haut de section)')
   assert.match(premium, /if \(!form \|\| !window\.matchMedia/, id + ' : desktop inchangé')
   assert.match(premium, /if \(!\('IntersectionObserver' in window\)\) return;/,
     id + ' : fail-open sans IntersectionObserver (caisse jamais inatteignable)')
