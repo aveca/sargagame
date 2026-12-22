@@ -50,6 +50,14 @@ const CL_CSS = `
 .pb-share:hover,.pb-share:focus-visible{background:rgba(28,127,176,.75);outline:none}
 .pb-share:active{transform:scale(.98)}
 
+.pb-pass{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:10px;
+  padding:12px 16px;border:none;border-radius:14px;cursor:pointer;font-family:inherit;
+  background:linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317);color:#0D0D0D;
+  font-size:15px;font-weight:800;line-height:1.25;text-align:center;
+  box-shadow:0 3px 0 0 rgba(0,0,0,.30),0 8px 20px rgba(232,168,0,.22)}
+.pb-pass:hover,.pb-pass:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pb-pass:active{transform:scale(.99)}
+
 .pb-rail{display:flex;gap:11px;overflow-x:auto;scroll-snap-type:x mandatory;
   padding:2px 2px 4px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
   overscroll-behavior:contain}
@@ -209,10 +217,20 @@ export function initCleanList(SR, HOST, opts){
   var CLEAN=opts.cleanBeaches||[];
   var UPDATED_AT=opts.updatedAt||null;
   var GEO=opts.userPos!=null;
+  var PRICE=opts.priceLabel||(LANG==="fr"?"7,99 €":"$8.99");
+  var HAS_PASS=!!opts.isPremium;
   var H=opts.hooks||{};
   function track(n,p){if(!dead&&H.track)try{H.track(n,p||{});}catch(e){}}
   function onOpenBeach(b){if(!dead&&H.onOpenBeach)H.onOpenBeach(b);}
   function onShowMap(){if(!dead&&H.onShowMap)H.onShowMap();}
+  // Front 5 conversion (2026-12-21) : cette surface a forte intention
+  // (plages propres verifiees + date d'observation a l'ecran) n'avait AUCUN
+  // CTA pass — baseline 0 ouverture modale source clean_list par
+  // construction, vs modal->CTA global 0,54 %. Benefice concret deja
+  // audite (prevision 7 j, alerte bascule), prix d'appel reel passe par le
+  // parent (PAY_CUR), aucun prix/offre/checkout touche. La modale (z 1300)
+  // s'ouvre au-dessus de la liste (z 1050) : fermer la modale ramene ici.
+  function onPremium(){if(!dead&&H.onPremium){track("sg_clean_list_pass_cta",{count:CLEAN.length});H.onPremium("clean_list");}}
   // S7 partage daté gratuit : même prédicat que la carte verdict — noms de
   // plages seulement si verdict montrable (<36 h) + date d'observation
   // toujours dans le texte ; suspendu sinon. UTM share, sg_share dimensionné
@@ -255,6 +273,21 @@ export function initCleanList(SR, HOST, opts){
     var mi=el("div","mi","🗺");more.appendChild(mi);
     more.appendChild(el("span",null,_t(LANG,"Voir toute la côte","See the whole coast","Ver toda la costa")));
     more.addEventListener("click",function(){onShowMap()});rail.appendChild(more);
+    var planb=SR.getElementById("planb");
+    var passBtn=SR.getElementById("clPass");
+    if(planb&&H.onPremium&&!HAS_PASS){
+      if(!passBtn){passBtn=el("button","pb-pass");passBtn.id="clPass";passBtn.type="button";
+        passBtn.addEventListener("click",function(){onPremium();});}
+      passBtn.textContent=_t(LANG,
+        "Prévision 7 jours + alerte si ta plage bascule — dès "+PRICE+" →",
+        "7-day forecast + alert if your beach flips — from "+PRICE+" →",
+        "Pronóstico 7 días + alerta si tu playa cambia — desde "+PRICE+" →");
+      passBtn.setAttribute("aria-label",_t(LANG,
+        "Voir les passes : prévision 7 jours et alerte si ta plage bascule, dès "+PRICE+", pass unique sans abonnement",
+        "See the passes: 7-day forecast and alert if your beach flips, from "+PRICE+", one-time pass, no subscription",
+        "Ver los pases: pronóstico 7 días y alerta si tu playa cambia, desde "+PRICE+", pase único sin suscripción"));
+      planb.appendChild(passBtn);
+    }else if(passBtn){passBtn.remove();}
   }
 
   var RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -265,7 +298,7 @@ export function initCleanList(SR, HOST, opts){
   on(document,"visibilitychange",function(){if(document.hidden){cancelAnimationFrame(rafId);running=false;}else applyRM();});
   render();applyRM();
   return{teardown:function(){if(dead)return;dead=true;cancelAnimationFrame(rafId);running=false;for(var i=0;i<cleaners.length;i++)try{cleaners[i]()}catch(e){}},
-    update:function(n){if(dead)return;if(n.lang)LANG=n.lang;if(n.cleanBeaches)CLEAN=n.cleanBeaches;if(n.sargData)SARG=n.sargData;if(n.updatedAt)UPDATED_AT=n.updatedAt;GEO=n.userPos!=null;render();}};
+    update:function(n){if(dead)return;if(n.lang)LANG=n.lang;if(n.priceLabel)PRICE=n.priceLabel;if(n.isPremium!=null)HAS_PASS=!!n.isPremium;if(n.cleanBeaches)CLEAN=n.cleanBeaches;if(n.sargData)SARG=n.sargData;if(n.updatedAt)UPDATED_AT=n.updatedAt;GEO=n.userPos!=null;render();}};
 }
 
 
@@ -274,11 +307,11 @@ export function initCleanList(SR, HOST, opts){
    Props: lang, sargData, cleanBeaches, userPos, onOpenBeach, onShowMap, track
    ═══════════════════════════════════════════════════════════════════════ */
 export default function CleanList(props){
-  const {lang,sargData,cleanBeaches,userPos,onOpenBeach,onShowMap,track}=props;
+  const {lang,sargData,cleanBeaches,userPos,onOpenBeach,onShowMap,onPremium,isPremium,priceLabel,track}=props;
   const hostRef=useRef(null);
   const engRef=useRef(null);
   const cbRef=useRef({});
-  cbRef.current={onOpenBeach,onShowMap,track};
+  cbRef.current={onOpenBeach,onShowMap,onPremium,track};
 
   useEffect(()=>{
     const host=hostRef.current;if(!host)return;
@@ -290,14 +323,14 @@ export default function CleanList(props){
     planb.setAttribute("aria-label",_t(lang,"Plages propres aujourd'hui","Clean beaches today","Playas limpias hoy"));
     planb.innerHTML=['<div class="pb-head"><div>','<div class="pb-kicker"><span id="clKicker"></span></div>','<h2 class="pb-title anton" id="clTitle"></h2>','<div class="pb-sub"><span class="pb-live"><b></b><span id="clLiveTxt"></span></span></div>','</div></div>','<div class="pb-rail" id="clRail"></div>'].join("");
     SR.appendChild(planb);
-    const hooks={track:(n,p)=>{try{cbRef.current.track&&cbRef.current.track(n,p);}catch(e){}},onOpenBeach:(b)=>{try{cbRef.current.onOpenBeach&&cbRef.current.onOpenBeach(b);}catch(e){}},onShowMap:()=>{try{cbRef.current.onShowMap&&cbRef.current.onShowMap();}catch(e){}}};
+    const hooks={track:(n,p)=>{try{cbRef.current.track&&cbRef.current.track(n,p);}catch(e){}},onOpenBeach:(b)=>{try{cbRef.current.onOpenBeach&&cbRef.current.onOpenBeach(b);}catch(e){}},onShowMap:()=>{try{cbRef.current.onShowMap&&cbRef.current.onShowMap();}catch(e){}},onPremium:(src)=>{try{cbRef.current.onPremium&&cbRef.current.onPremium(src);}catch(e){}}};
     let eng=null;
-    try{eng=initCleanList(SR,host,{lang:lang||"fr",cleanBeaches:cleanBeaches||[],sargData:sargData||null,updatedAt:sargData&&(sargData.updatedAt||sargData.erddapTimestamp),userPos:userPos,hooks:hooks});}catch(e){if(typeof console!=="undefined")console.error("CleanList init:",e);}
+    try{eng=initCleanList(SR,host,{lang:lang||"fr",cleanBeaches:cleanBeaches||[],sargData:sargData||null,updatedAt:sargData&&(sargData.updatedAt||sargData.erddapTimestamp),userPos:userPos,isPremium:isPremium,priceLabel:priceLabel,hooks:hooks});}catch(e){if(typeof console!=="undefined")console.error("CleanList init:",e);}
     engRef.current=eng;
     return()=>{try{eng&&eng.teardown();}catch(e){}engRef.current=null;try{while(SR.firstChild)SR.removeChild(SR.firstChild);}catch(e){}};
   },[]);
 
-  useEffect(()=>{if(engRef.current)engRef.current.update({lang:lang||"fr",cleanBeaches:cleanBeaches||[],sargData:sargData||null,updatedAt:sargData&&(sargData.updatedAt||sargData.erddapTimestamp),userPos:userPos});},[lang,cleanBeaches&&cleanBeaches.length,cleanBeaches&&cleanBeaches.map(b=>b&&b.id+"_"+b.score).join(","),sargData&&(sargData.updatedAt||sargData.erddapTimestamp),userPos&&userPos.lat]);
+  useEffect(()=>{if(engRef.current)engRef.current.update({lang:lang||"fr",cleanBeaches:cleanBeaches||[],sargData:sargData||null,updatedAt:sargData&&(sargData.updatedAt||sargData.erddapTimestamp),userPos:userPos,isPremium:isPremium,priceLabel:priceLabel});},[lang,cleanBeaches&&cleanBeaches.length,cleanBeaches&&cleanBeaches.map(b=>b&&b.id+"_"+b.score).join(","),sargData&&(sargData.updatedAt||sargData.erddapTimestamp),userPos&&userPos.lat,isPremium,priceLabel]);
 
   return React.createElement("div",{ref:hostRef,role:"dialog","aria-label":_t(lang,"Plages propres aujourd'hui","Clean beaches today","Playas limpias hoy"),style:{position:"absolute",inset:0,zIndex:1050,overflow:"hidden",background:"#0B2230"}});
 }

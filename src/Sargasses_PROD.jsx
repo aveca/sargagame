@@ -13829,7 +13829,9 @@ export default function App(){
               setSelectedBeach(b)
               track("sg_beach_open",{beach_id:b.id,status:b.status,source:"clean_list"})
             }}
-            onShowMap={()=>dismissCleanList("map")}/>
+            onShowMap={()=>dismissCleanList("map")}
+            onPremium={src=>openPremium(src||"clean_list")} isPremium={isPremium}
+            priceLabel={PAY_CUR==="usd"?"$8.99":"7,99 €"}/>
           </Suspense></ErrBound>
         )}
 

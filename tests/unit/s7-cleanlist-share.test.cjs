@@ -44,7 +44,11 @@ const root = path.join(__dirname, '..', '..');
   assert.match(cl, /track\("sg_share",\{source:"clean_list",method:"clipboard",freshness:sv\.state/);
   assert.match(cl, /sgshare/); // rollback ?sgshare=0
   assert.match(cl, /min-height:44px/); // cible tactile du bouton Partager
-  assert.doesNotMatch(cl, /isPremium|onPremium/, 'partage CleanList: pas de gating Premium');
+  // Front 5 (2026-12-21) : CTA pass ajouté à CleanList (garde dédiée
+  // cleanlist-pass-cta) — le partage reste, lui, sans gating Premium :
+  // shareCleanList ne lit ni isPremium ni onPremium.
+  const shareFn = cl.slice(cl.indexOf('function shareCleanList'), cl.indexOf('function shareEnabled'));
+  assert.doesNotMatch(shareFn, /isPremium|onPremium|HAS_PASS/, 'partage CleanList: pas de gating Premium');
   // sg_share allowlisté Supabase (sinon KPI J+7 invisible, mesuré 0 all-time)
   const prod = fs.readFileSync(path.join(root, 'src/Sargasses_PROD.jsx'), 'utf8');
   const set = prod.slice(prod.indexOf('const SG_FUNNEL_EVENTS'), prod.indexOf('function sgCorrelation'));
