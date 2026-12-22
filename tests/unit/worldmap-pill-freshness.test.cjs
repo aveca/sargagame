@@ -117,6 +117,10 @@ async function main() {
   t(wm.includes('data-dated={dated?"1":"0"}') && wm.includes('wmDated.ageLabel'), 'libellé daté = statut + âge')
   t(wm.includes('strokeDasharray={dated?"2.6 1.8":undefined}'), 'pin daté distinct (contour pointillé + âge)')
   t(wm.includes('erddapTimestamp') && !/updatedAt&&isStale\(updatedAt\)/.test(wm), 'ancien câblage updatedAt&&isStale supprimé')
+  // Régression CI #2029 : un « > » parasite fermait le <g> pin avant son
+  // attribut style (style={...} devenait un enfant objet → crash runtime
+  // error-boundary, carte/recherche absentes, build+unitaires verts).
+  t(/<g className=\{mapScan\?"wmPinPop":undefined\} opacity=\{1\}\s+style=\{mapScan\?/.test(wm), 'groupe pin wmPinPop : style reste un attribut du <g> (pas de > parasite)')
 
   // 9. Traductions FR/EN/ES de la pill conservées.
   t(lib.includes("fresh: 'SATELLITE CURRENT'") && lib.includes("fresh: 'SATÉLITE AL DÍA'"), 'statuts frais traduits en anglais et espagnol')

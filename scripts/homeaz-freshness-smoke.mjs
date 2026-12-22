@@ -64,7 +64,9 @@ async function openHome(browser, viewport, ageMs) {
       .some((host) => host.shadowRoot && host.shadowRoot.querySelector("#liveTxt"));
   }, null, { timeout: 30000 });
 
-  const expected = ageMs < 12 * HOUR ? "fresh" : "stale";
+  // Contrat 36 h : <12 h courant, 12–36 h verdict DATÉ (badge mesure),
+  // >=36 h suspension (badge retard).
+  const expected = ageMs < 12 * HOUR ? "fresh" : ageMs < 36 * HOUR ? "dated" : "stale";
   await page.waitForFunction((state) => {
     const host = [...document.querySelectorAll('[role="dialog"]')]
       .find((node) => node.shadowRoot && node.shadowRoot.querySelector("#liveTxt"));
@@ -72,7 +74,9 @@ async function openHome(browser, viewport, ageMs) {
     const text = badge ? badge.textContent.trim() : "";
     return state === "fresh"
       ? /^(OBSERVATION RÉCENTE|RECENT OBSERVATION|OBSERVACIÓN RECIENTE)$/.test(text)
-      : /SATELLITE EN RETARD|SATELLITE DELAYED|SATÉLITE ATRASADO/.test(text);
+      : state === "dated"
+        ? /^(MESURE SATELLITE|SATELLITE READING|MEDICIÓN SATELITAL)$/.test(text)
+        : /SATELLITE EN RETARD|SATELLITE DELAYED|SATÉLITE ATRASADO/.test(text);
   }, expected, { timeout: 20000 });
 
   // The app can mount HomeAZ before its image manifest resolves. Do not test
@@ -247,35 +251,37 @@ try {
   try {
     await map.page.locator("#mapLink").click({ timeout: 20000 });
     await waitForHomeAzUnmount(map.page);
-    // At 16h the map must now suspend current beach decisions (12h cutoff).
-    // The legacy assertion expected >=3 status labels, which is intentionally
-    // false once wmDecisionAvailable is false and labeledIds is empty.
+    // Contrat 36 h : à 16 h la carte affiche le verdict DATÉ (statut + âge
+    // réel), jamais un verdict courant ni une suspension.
     await map.page.waitForFunction(() => {
       const svg = document.querySelector('svg[data-sg-live="1"]');
       const label = svg?.getAttribute("aria-label") || "";
-      return /aucun verdict actuel disponible|no current verdict is available|no hay veredicto actual disponible/i.test(label);
+      return /verdict daté, mesuré il y a \d+ h|dated verdict, measured \d+h ago|veredicto fechado, medido hace \d+ h/i.test(label);
     }, null, { timeout: 15000 });
+    await map.page.waitForFunction(
+      () => document.querySelectorAll('.sg-maplabel[data-dated="1"]').length > 0,
+      null, { timeout: 15000 });
     assert.equal(await map.page.locator('.sg-maplabel:not([data-dated="1"])').count(), 0,
       "a 16h observation must not render beach labels carrying current decisions");
-    // Depuis la décision fondateur 2026-12-10, un état DATÉ (12–36 h) est affiché
-    // en continu : il ne doit jamais porter un mot de verdict courant, seulement
-    // l'âge de la mesure (le pin daté est estompé/pointillé, cf. WorldMapView).
+    // Un état DATÉ (12–36 h) porte statut + âge de la mesure, jamais un
+    // libellé « aujourd'hui/en direct » (pin daté pointillé, cf. WorldMapView).
     const datedLabels = await map.page.locator('.sg-maplabel[data-dated="1"]').evaluateAll(
       (nodes) => nodes.map((node) => (node.textContent || "").replace(/\s+/g, " ").trim()));
+    assert.ok(datedLabels.length > 0, "a 16h observation must render dated beach labels");
     for (const text of datedLabels) {
       assert.match(text, /il y a \d+ h|hace \d+ h|\d+h ago/i,
         "a dated beach label must show the age of the last reading");
-      assert.doesNotMatch(text, /\bGO\b|ATTENTION|ÉVITER|AVOID|EVITAR/i,
-        "a dated beach label must never carry a current verdict word");
+      assert.doesNotMatch(text, /aujourd'hui|en direct|today|live|hoy|en directo/i,
+        "a dated beach label must never claim a current/live verdict");
     }
     assert.match(await map.page.locator('svg[data-sg-live="1"]').getAttribute("aria-label"),
-      /aucun verdict actuel disponible|no current verdict is available|no hay veredicto actual disponible/i,
-      "the map must explicitly announce that current beach verdicts are unavailable");
+      /verdict daté, mesuré il y a \d+ h|dated verdict, measured \d+h ago|veredicto fechado, medido hace \d+ h/i,
+      "the map must explicitly announce the dated verdict and its age");
     await map.page.screenshot({
       path: path.join(OUT, "map-neutral-16h-" + mobile.name + ".png"),
       animations: "disabled",
     });
-    console.log("PASS map CTA returns to a neutral map with no stale beach verdicts");
+    console.log("PASS map CTA returns to a dated map (16h verdict + age, no current claim)");
   } finally {
     await map.context.close();
   }

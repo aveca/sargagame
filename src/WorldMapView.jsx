@@ -1758,7 +1758,7 @@ export default function WorldMapView({
                     Groupe SANS attribut transform (le CSS transform écraserait le placement) :
                     le pin sort de dessous le faisceau, léger overshoot comic puis se pose.
                     Quand mapScan est faux : ni classe ni style → rendu historique identique. */}
-                <g className={mapScan?"wmPinPop":undefined} opacity={1}>
+                <g className={mapScan?"wmPinPop":undefined} opacity={1}
                    style={mapScan?{animation:`wmPinPop .52s cubic-bezier(.34,1.56,.64,1) ${pinPopDelay(b.id)}s both`}:undefined}>
                 {/* Soft pulsing glow behind alert/moderate markers */}
                 {(st==="avoid"||st==="moderate")&&<circle r="18" cy="-9" fill={st==="avoid"?"#E8522A":"#B87A00"} opacity=".12" className="pulseAnim" style={{transformBox:"fill-box",transformOrigin:"center"}}/>}
