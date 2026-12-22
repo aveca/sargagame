@@ -81,4 +81,6 @@ jobs:
         working-directory: workers/sg-payments
         run: npx --yes wrangler@latest deploy --keep-vars
       - name: Rappel rollback
-        run: echo "Rollback : npx wrangler rollback --name sg-payments (cf. .ai/runbooks/sg-payments-deploy.md)"
+        run: |
+          echo "Rollback : npx wrangler rollback --name sg-payments"
+          echo "Procedure complete : .ai/runbooks/sg-payments-deploy.md"
