@@ -326,7 +326,14 @@ function main() {
 
   // Compute summary metrics. dateRange / archiveDays / totalPairs all describe the
   // PUBLISHED window (what the pages and badge claim), not the on-disk archive.
-  const winDates = snapshots.map(s => s.date).sort()
+  // QA 2026-12-21 : la fenêtre publiée décrivait les dates de SNAPSHOT
+  // (émission, en UTC) → « → 2026-12-22 » affiché le 21 au soir aux
+  // Antilles, date future pour le visiteur. La période honnête est celle
+  // des dates CIBLES réellement comparées à une observation (targetDate
+  // des paires) : jamais future, puisque l'observation doit exister.
+  const winDates = (results.pairs.length
+    ? results.pairs.map(p => p.targetDate)
+    : snapshots.map(s => s.date)).sort()
   const summary = {
     totalPairs: results.pairs.length,
     windowDays: PUBLISH_WINDOW_DAYS,

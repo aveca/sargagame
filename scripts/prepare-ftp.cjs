@@ -863,7 +863,15 @@ function writeRegionIndex(region, out) {
   try {
     const gpRegion = JSON.parse(fs.readFileSync(path.join(root, 'regions', 'gp.json'), 'utf8'))
     const { injectFirstPaint, readObservationIso } = require('./lib/home-first.cjs')
-    const { writeCommercialPages } = require('./lib/write-commercial-pages.cjs')
+    // /veille/ localisée (QA 2026-12-21 : 404 prouvé sur les 4 domaines USD,
+  // la page FR étant purgée ci-dessus sans équivalent). Même page, traduite
+  // EN/ES selon la région, island code régional, prix USD catalogué.
+  {
+    const { writeVeillePage } = require('./lib/veille-page.cjs')
+    const veille = writeVeillePage(out, region, root)
+    if (veille.written) console.log(`   → /veille/ en ${veille.lang} pour ${region.domain}`)
+  }
+  const { writeCommercialPages } = require('./lib/write-commercial-pages.cjs')
     const iso = readObservationIso(root)
     const gpHtml = fs.readFileSync(path.join(out, 'index.html'), 'utf8')
     fs.writeFileSync(path.join(out, 'index.html'), injectFirstPaint(gpHtml, gpRegion, iso), 'utf8')
@@ -923,7 +931,7 @@ function prepareNewRegion(region) {
     'en', // landing /en/ « Sargassum Monitoring Martinique »
     'a-propos', // page confiance 100% FR
     // /offres/ est régénérée par région (write-commercial-pages) avant cette copie.
-    'veille', // landing de capture (Funnel A) 100% FR — jamais sur les domaines USD
+    'veille', // landing de capture (Funnel A) FR purgée, puis régénérée EN/ES ci-dessous (writeVeillePage) — jamais de 404 ni de FR sur les domaines USD
   ])
   for (const other of getAllRegions()) {
     if (other.id === region.id) continue
