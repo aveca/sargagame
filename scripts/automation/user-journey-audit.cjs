@@ -53,6 +53,21 @@ function isKnownOutOfScopeResponse(status, rawUrl) {
   }
 }
 
+// Contrat fraîcheur public (décision fondateur 2026-12-21, #2029) :
+// <12 h courant, 12-36 h verdict DATÉ affiché avec âge réel (pas de
+// suspension), >=36 h / inconnu / source non-live = suspension honnête.
+// L'ancien critère exigeait l'écran de suspension dès 12 h -> faux blocants
+// E2E #2033/#2034/#2035 en cadence satellite normale (~15-20 h d'âge).
+function freshnessState(observation) {
+  if (!observation || !observation.ok) return 'suspended'
+  if (observation.source !== 'erddap-live' || observation.stale === true) return 'suspended'
+  if (observation.ageMinutes === null || observation.ageMinutes === undefined ||
+      !Number.isFinite(observation.ageMinutes) || observation.ageMinutes < 0) return 'suspended'
+  if (observation.ageMinutes < 720) return 'current'
+  if (observation.ageMinutes < 2160) return 'dated'
+  return 'suspended'
+}
+
 function classify(defects) {
   const blocking = defects.filter(d => ['fatal-js', 'blank-page', 'nav-broken', 'misleading-state', 'stale-current-decision', 'primary-cta-dead'].includes(d.type))
   const ux = defects.filter(d => !blocking.includes(d))
@@ -159,7 +174,34 @@ async function runJourney(browser, region, viewport) {
       }
     })
 
-    if (!observation.ok || !observation.current) {
+    const freshState = freshnessState(observation)
+    if (freshState === 'dated') {
+      // Verdict daté : l'explication + l'âge réel doivent être visibles
+      // (hero avant fermeture, sinon avis daté carte / légende âge).
+      const datedUi = await page.evaluate(() => {
+        const visible = (el) => {
+          if (!el) return false
+          const style = window.getComputedStyle(el)
+          return style.display !== 'none' && style.visibility !== 'hidden' &&
+            Number(style.opacity || 1) > 0 && el.getClientRects().length > 0
+        }
+        const notice = document.querySelector('[data-testid="wm-dated-notice"]')
+        const text = document.body.innerText || ''
+        return {
+          noticeVisible: visible(notice),
+          datedText: /verdict daté|dated verdict|veredicto fechado|score daté|dated score/i.test(text),
+          ageText: /il y a \d+ h|measured \d+ hrs ago|medido hace \d+ h|\d+ h ago|hace \d+ h/i.test(text),
+        }
+      })
+      if (!datedUi.noticeVisible && !datedUi.datedText) {
+        defects.push({ domain, step: 'stale-state', type: 'misleading-state', detail: 'état daté 12-36h sans explication de verdict daté visible' })
+      }
+      if (!datedUi.ageText) {
+        defects.push({ domain, step: 'stale-state', type: 'misleading-state', detail: 'état daté 12-36h sans âge réel visible' })
+      }
+      steps.push({ step: 'dated-state', ok: datedUi.noticeVisible || datedUi.datedText, datedUi, observation })
+    }
+    if (freshState === 'suspended') {
       // Ne pas signaler « navigation cassée » lorsque le produit suspend
       // volontairement les choix de plage. Tester à la place le vrai chemin de vente.
       await closeChat()
@@ -279,7 +321,7 @@ async function runJourney(browser, region, viewport) {
         if (!fiche.hasVerdict) defects.push({ domain, step: 'fiche', type: 'ux', detail: 'verdict absent de la fiche' })
         if (!fiche.hasFreshness) defects.push({ domain, step: 'fiche', type: 'misleading-state', detail: 'aucune mention de fraîcheur sur la fiche (état satellite trompeur)' })
         let staleContractOk = false
-        if (observation.ok && !observation.current) {
+        if (freshState === 'suspended') {
           staleContractOk = !decisionUi.hasCurrentScore && decisionUi.scorePaused &&
             decisionUi.staleNotice && !decisionUi.hasForecast && decisionUi.forecastPaused &&
             !decisionUi.hasForecastCta &&
@@ -287,7 +329,7 @@ async function runJourney(browser, region, viewport) {
           if (!staleContractOk) defects.push({ domain, step: 'fiche', type: 'stale-current-decision', detail: 'observation stale/unknown (ageMinutes=' + observation.ageMinutes + ') mais UI non fail-closed: ' + JSON.stringify(decisionUi) })
         }
         steps.push({ step: 'fiche', ok: fiche.hasVerdict && fiche.hasFreshness, verdict: fiche.hasVerdict, freshness: fiche.hasFreshness })
-        steps.push({ step: 'freshness-contract', ok: observation.ok && (observation.current || staleContractOk), observation, decisionUi })
+        steps.push({ step: 'freshness-contract', ok: observation.ok && (freshState !== 'suspended' || staleContractOk), observation, decisionUi })
         await page.screenshot({ path: path.join(shotsDir, 'journey-' + region.id + '-' + viewport + '.png') }).catch(() => {})
 
         const closed = await page.evaluate(() => {
@@ -360,4 +402,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error('ERREUR user-journey-audit :', e.message); process.exit(2) })
-module.exports = { dedupKey, classify, isKnownOutOfScopeResponse }
+module.exports = { dedupKey, classify, isKnownOutOfScopeResponse, freshnessState }

@@ -106,10 +106,10 @@ console.log('MAPTIP_POSITION PASS (pastille ancrée en bas via calc() valide, pl
   const appRuntime = fs.readFileSync(path.join(root, 'src/app-runtime.css'), 'utf8')
   assert.match(wmv, /className="sg-freshpill"/, 'la pill fraîcheur doit porter la classe sg-freshpill');
   assert.match(wmv, /<span className="sg-freshlbl"/, 'le label de la pill doit porter la classe sg-freshlbl');
-  assert.match(appRuntime, /@media\(max-width:430px\)\{\s*\.sg-freshpill\{flex-shrink:1!important;min-width:0;max-width:170px\}/,
-    'à ≤430px la pill doit être plafonnée (170px) et rétrécissable — sans plafond, aucun débordement flex ne la fait céder de la place à la recherche');
-  assert.match(appRuntime, /\.sg-freshpill \.sg-freshlbl\{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis\}/,
-    'le label doit tronquer proprement (ellipsis) plutôt que déborder');
+  assert.match(appRuntime, /\.sg-freshpill\{flex:0 0 auto!important;max-width:220px\}/,
+    'à ≤430px la pill (libellé court DATÉ) garde sa taille, la recherche cède — label mesuré écrasé à 0px sinon (2026-12-22)');
+  assert.match(appRuntime, /\.sg-freshpill \.sg-freshlbl\{flex-shrink:0;white-space:nowrap\}/,
+    'le label court ne doit jamais être écrasé ni tronqué');
   assert.match(appRuntime, /\.sg-freshpill>\*\{flex-shrink:0\}/,
     'pastille et âge doivent rester fixes pendant que le label rétrécit');
   assert.match(wmv, /<span className="sg-freshage"/,

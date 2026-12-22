@@ -70,10 +70,10 @@ export function isSatelliteStale36h(sargData, now = Date.now()) {
 export function satelliteFreshnessStatus(sargData, lang = 'fr', now = Date.now()) {
   const age = satelliteAgeHours(sargData, now);
   const labels = lang === 'en'
-    ? { unknown: 'Verification', fresh: 'SATELLITE CURRENT', recent: 'SATELLITE READING', stale: 'SATELLITE DELAYED' }
+    ? { unknown: 'Verification', fresh: 'CURRENT', recent: 'DATED', stale: 'DELAYED' }
     : lang === 'es'
-      ? { unknown: 'Verificación', fresh: 'SATÉLITE AL DÍA', recent: 'MEDICIÓN SATELITAL', stale: 'SATÉLITE ATRASADO' }
-      : { unknown: 'Vérification', fresh: 'SATELLITE À JOUR', recent: 'MESURE SATELLITE', stale: 'SATELLITE EN RETARD' };
+      ? { unknown: 'Verificación', fresh: 'AL DÍA', recent: 'FECHADO', stale: 'ATRASADO' }
+      : { unknown: 'Vérification', fresh: 'À JOUR', recent: 'DATÉ', stale: 'EN RETARD' };
   if (age == null) return labels.unknown;
   if (age < 12) return labels.fresh;
   if (age < 36) return labels.recent;
