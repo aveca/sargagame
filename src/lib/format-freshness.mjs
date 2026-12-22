@@ -176,7 +176,10 @@ export function formatFreshnessAge(updatedAt, lang = "fr", now = Date.now()) {
   }
 
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) {
+  // Fenêtre datée 12-36 h (contrat #2029) : âge réel en heures jusqu'à
+  // 36 h, jamais arrondi en jours (« il y a 1 j » à 31 h masquait l'âge
+  // réel — issues E2E #2059/#2063, desktop sans âge en heures visible).
+  if (hours < 36) {
     const age = locale === "en" ? hours + (hours === 1 ? " hr" : " hrs") : hours + " h";
     return locale === "fr" ? "il y a " + age : locale === "es" ? "hace " + age : age + " ago";
   }
