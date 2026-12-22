@@ -59,7 +59,7 @@
  *   référence depuis `src/` vers un média gitignoré, et plus AUCUNE URL
  *   `/public/…` émise dans le DOM (404 garanti en prod).
  */
-import React, { useEffect, useMemo } from "react"
+import React, { useEffect, useMemo, useState } from "react"
 import { formatFreshnessAge, lcLastObservationLabel, satelliteAgeHours } from "./lib/format-freshness.mjs"
 import { rankBeachesForHero } from "./lib/hero-ranked-beaches.mjs"
 import { heroBestBeach } from "./lib/hero-best-beach.mjs"
@@ -170,6 +170,8 @@ const HH_CSS = `
 }
 .hh-ghost{display:block;width:100%;max-width:360px;margin:0 auto;background:${PAPER};color:${INK};border:2.5px solid ${INK};border-radius:12px;padding:12px 18px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:3px 3px 0 ${INK};min-height:44px}
 .hh-ghost:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
+.hh-share{display:none}
+@media (max-width:640px){.hh-share{display:inline-flex;align-items:center;gap:6px;margin-left:auto;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(13,13,13,.35);background:transparent;color:#0D0D0D;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;flex-shrink:0}}
 .hh-fresh{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:500;color:rgba(13,13,13,.70);margin:0 0 18px;line-height:1.35}
 /* ── SYNTHÈSE AHA (SARG-AHA-FOR-ALL-20261214-01) ─────────────────────────────
    Plage nommée + état + âge réel, AU-DESSUS du CTA : le premier écran du
@@ -495,6 +497,8 @@ const T = {
     links: ["Notre méthode", "Comment ça marche"],
     followed: "plages suivies par satellite",
     offres: "Offres",
+    share: "Partager",
+    shareCopied: "Lien copié",
     brand: "Le Veilleur",
     brandSub: "Sargasses",
   },
@@ -538,6 +542,8 @@ const T = {
     links: ["Our method", "How it works"],
     followed: "beaches monitored by satellite",
     offres: "Offers",
+    share: "Share",
+    shareCopied: "Link copied",
     brand: "The Watcher",
     brandSub: "Sargassum",
   },
@@ -581,6 +587,8 @@ const T = {
     links: ["Nuestro método", "Cómo funciona"],
     followed: "playas monitoreadas por satélite",
     offres: "Ofertas",
+    share: "Compartir",
+    shareCopied: "Enlace copiado",
     brand: "El Vigía",
     brandSub: "Sargazo",
   },
@@ -624,6 +632,7 @@ const GLYPH = {
   bell: `<path d="M6 16.4v-4.9a6 6 0 0 1 12 0v4.9l1.6 2.2H4.4z"/><path d="M10 21a2.2 2.2 0 0 0 4 0" stroke="#FFC72C"/>`,
   arrow: `<path d="M5 12h13M12.5 6.5 19 12l-6.5 5.5"/>`,
   close: `<path d="M5 5l14 14M19 5 5 19"/>`,
+  share: `<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.3 10.8l6.9-4M8.3 13.2l6.9 4"/>`,
 }
 
 function Glyph({ name, size = 20, color = INK, className, style }) {
@@ -780,6 +789,26 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
     try { track && track("sg_home_hero_map_click", {}) } catch (_) {}
     onShowMap && onShowMap()
   }
+  // Partage daté accueil mobile (revue 2026-12-22 : aucun bouton partage
+  // trouvé sur l'accueil mobile MQ/Miami/Tulum). Texte = région réelle +
+  // libellé d'observation réel (freshLabel, fail-closed : jamais une date
+  // inventée, jamais « en direct »). UTM share pour la lecture KPI J+7.
+  const [shareCopied, setShareCopied] = useState(false)
+  const handleShare = async () => {
+    const url = `${window.location.origin}/?utm_source=home_share&utm_medium=share&utm_campaign=dated_verdict`
+    const text = `${regionName} — ${freshLabel}`
+    try {
+      if (navigator.share) {
+        try { track && track("sg_share", { source: "home_hero", method: "native" }) } catch (_) {}
+        await navigator.share({ title: text, text, url })
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(`${text} ${url}`)
+        try { track && track("sg_share", { source: "home_hero", method: "clipboard" }) } catch (_) {}
+        setShareCopied(true)
+        setTimeout(() => setShareCopied(false), 2500)
+      }
+    } catch (_) {}
+  }
   // Fermer le hero = revenir à la carte (même sortie que le CTA secondaire).
   const handleDismiss = handleMap
 
@@ -862,6 +891,10 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
         <div className="hh-fresh hh-in">
           <span className="hh-pulse" aria-hidden="true" />
           <span>{freshLabel}</span>
+          <button className="hh-share" onClick={handleShare} aria-label={t.share}>
+            <Glyph name="share" size={16} />
+            {shareCopied ? t.shareCopied : t.share}
+          </button>
         </div>
 
         {/* Acte 2 — Rangées horizontales de plages réelles (scroll mobile / grille desktop).
