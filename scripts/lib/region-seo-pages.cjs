@@ -1085,10 +1085,21 @@ function emitLangPages(ctx) {
   const forecastDesc = hasPublishableRows ? p.forecast.desc : trimDesc(todayState.desc)
   const forecastH1 = hasPublishableRows ? p.forecast.h1 : smartTrim(p.forecast.h1 + ' — ' + unavailableQualifier, 80)
   const forecastIntro = hasPublishableRows ? p.forecast.intro : todayState.intro
+  // CTA Pass prix existants ($8.99/$16.99, catalogue USD — jamais modifiés ici),
+  // partagé forecast + today. Revue 2026-12-22 : sur le hub forecast EN/ES le
+  // premier lien pass arrivait à 1 186-2 423 px (mobile) ; il passe juste
+  // après l'intro datée, avant la liste des plages. UTM par hub pour la
+  // lecture KPI J+7 (2026-12-29), aucun prix/checkout touché. Today garde
+  // href="/premium/" plain : verrouillé par region-seo-today-intent-en-es.
+  const passCtaHtml = source => '<p style="margin:16px 0"><a href="' + (source === 'today_hub' ? '/premium/' : '/premium/?utm_source=' + source + '&utm_medium=pass_cta_early') + '" style="display:inline-block;background:#0b6e63;color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;text-decoration:none">' +
+    (lang === 'es' ? 'Pase 7 días $8.99 una vez · 30 días $16.99 →' : '7-day Pass $8.99 once · 30 days $16.99 →') + '</a> ' +
+    (lang === 'es'
+      ? 'Pronóstico de 7 días por playa y alerta en cuanto llegue una nueva observación. El pase no crea un veredicto actual: cubre los días siguientes.'
+      : '7-day forecast per beach and an alert as soon as a new observation lands. A pass does not create a current verdict: it covers the days ahead.') + '</p>'
   hubs.push({
     kind: 'forecast', sm: { daily: true, priority: '0.9' },
     slug: p.forecast.slug, title: forecastTitle, desc: forecastDesc,
-    noscript: '<article><h1>' + esc(forecastH1) + '</h1><p class="sg-observation sg-observation--' + observationFreshness.state + '">' + esc(observationLabel) + '</p><p>' + esc(forecastIntro) + '</p>' +
+    noscript: '<article><h1>' + esc(forecastH1) + '</h1><p class="sg-observation sg-observation--' + observationFreshness.state + '">' + esc(observationLabel) + '</p><p>' + esc(forecastIntro) + '</p>' + passCtaHtml('forecast_hub') +
       '<h2>' + esc(t.forecast7) + ' — ' + esc(region.name) + '</h2>' + forecastRowsHtml +
       '<h2>' + (lang === 'es' ? 'Cómo funciona nuestro pronóstico' : 'How our forecast works') + '</h2><p>' + esc(p.forecast.method) + '</p>' +
       hubLinks('forecast') + networkFooter(region, t, lang) + '</article>',
@@ -1099,11 +1110,6 @@ function emitLangPages(ctx) {
   // AVANT le récit : carte-réponse datée, liste propre, classement complet,
   // CTA Pass prix existants ($8.99/$16.99, catalogue USD — jamais modifiés ici).
   const todayTitle = smartTrim(todayState.title, 70)
-  const passCtaHtml = '<p style="margin:16px 0"><a href="/premium/" style="display:inline-block;background:#0b6e63;color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;text-decoration:none">' +
-    (lang === 'es' ? 'Pase 7 días $8.99 una vez · 30 días $16.99 →' : '7-day Pass $8.99 once · 30 days $16.99 →') + '</a> ' +
-    (lang === 'es'
-      ? 'Pronóstico de 7 días por playa y alerta en cuanto llegue una nueva observación. El pase no crea un veredicto actual: cubre los días siguientes.'
-      : '7-day forecast per beach and an alert as soon as a new observation lands. A pass does not create a current verdict: it covers the days ahead.') + '</p>'
   const todayAnswerHtml = (() => {
     const card = inner => '<section style="background:linear-gradient(135deg,#07332f,#0b6e63);color:#fff;border-radius:20px;padding:20px 22px;margin:16px 0">' + inner + '</section>'
     if (!hasPublishableRows) {
@@ -1141,8 +1147,8 @@ function emitLangPages(ctx) {
     kind: 'today', sm: { daily: true, priority: '0.9' },
     slug: p.today.slug, title: todayTitle, desc: todayState.desc,
     noscript: '<article><h1>' + esc(todayState.h1) + '</h1><p class="sg-observation sg-observation--' + observationFreshness.state + '">' + esc(observationLabel) + '</p>' +
-      todayAnswerHtml + passCtaHtml + '<p>' + esc(todayState.intro) + '</p>' +
-      todayCleanHtml + todayListHtml + passCtaHtml + hubLinks('today') + networkFooter(region, t, lang) + '</article>',
+      todayAnswerHtml + passCtaHtml('today_hub') + '<p>' + esc(todayState.intro) + '</p>' +
+      todayCleanHtml + todayListHtml + passCtaHtml('today_hub') + hubLinks('today') + networkFooter(region, t, lang) + '</article>',
   })
 
   // map — les liens de plage restent crawlables, mais les décisions périmées sont masquées.
