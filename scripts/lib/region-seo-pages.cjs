@@ -506,7 +506,7 @@ ${forecastBlock}
 // Annuaire B2B : page /resorts/ listant TOUS les hôtels d'une région + statut de
 // leur plage + lien brief. Asset de prospection (« état sargasses de tous les
 // hôtels de Bávaro ») ET hub SEO indexable (maille les pages resort).
-function buildResortDirectory(region, resorts, beaches, data, lang, t, today, domain, prefix = '', now = Date.now()) {
+function buildResortDirectory(region, resorts, beaches, data, lang, t, today, domain, prefix = '', now = Date.now(), alternates = null) {
   const L = _BRIEF_T[lang] || _BRIEF_T.en
   const C = { clean: '#16A34A', moderate: '#D97706', avoid: '#DC2626' }
   const W = { clean: L.clean, moderate: L.moderate, avoid: L.avoid }
@@ -529,9 +529,37 @@ function buildResortDirectory(region, resorts, beaches, data, lang, t, today, do
     return `<h2>${esc(area)}</h2><ul>${items}</ul>`
   }).join('')
   const mailto = `mailto:${(region.emails && region.emails.support) || 'hotels@' + domain}?subject=${encodeURIComponent('Daily sargassum briefs — ' + region.name)}`
+  // Head SEO complet (mesure live 2026-12-21 : hreflang 0, JSON-LD 0, OG 4,
+  // twitter = card seule sur les 4 instances /hoteles/). Meme contrat que
+  // pageShell : cluster es<->en reciproque, x-default = langue primaire ;
+  // sans alternates (mono-langue) : self + x-default. og:image = asset du
+  // domaine, 1200x630 verifie sur les 4 domaines. JSON-LD honnete :
+  // CollectionPage + ItemList des hotels REELLEMENT listes + BreadcrumbList ;
+  // aucun prix/avis/note (la page n'en affiche aucun).
+  const title = T2.title(region.name)
+  const desc = T2.desc(region.name)
+  const canonical = `https://${domain}${prefix}/${t.resortsDir}/`
+  const ogImage = `https://${domain}/og-image.png`
+  let altBlock
+  if (Array.isArray(alternates) && alternates.length) {
+    const tags = alternates.map(a => `<link rel="alternate" hreflang="${a.lang}" href="${a.href}" />`)
+    const xd = (alternates.find(a => a.xDefault) || alternates[0]).href
+    altBlock = `${tags.join('\n')}\n<link rel="alternate" hreflang="x-default" href="${xd}" />`
+  } else {
+    altBlock = `<link rel="alternate" hreflang="${lang}" href="${canonical}" />\n<link rel="alternate" hreflang="x-default" href="${canonical}" />`
+  }
+  const ld = [
+    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description: desc, url: canonical, inLanguage: lang,
+      isPartOf: { '@type': 'WebSite', url: `https://${domain}${prefix}/` },
+      mainEntity: { '@type': 'ItemList', numberOfItems: resorts.length,
+        itemListElement: resorts.map((r, i) => ({ '@type': 'ListItem', position: i + 1, name: r.name, url: `https://${domain}${prefix}/${t.resortsDir}/${r.slug}/brief/` })) } },
+    breadcrumb(domain, [{ name: T2.map, path: `${prefix}/` }, { name: title, path: `${prefix}/${t.resortsDir}/` }]),
+  ].map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('\n')
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(T2.title(region.name))}</title><meta name="description" content="${esc(T2.desc(region.name))}"><link rel="canonical" href="https://${domain}${prefix}/${t.resortsDir}/">
-<meta property="og:title" content="${esc(T2.title(region.name))}"><meta property="og:description" content="${esc(T2.desc(region.name))}"><meta property="og:image" content="https://${domain}/og-image.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${canonical}">
+${altBlock}
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canonical}"><meta property="og:locale" content="${lang === 'es' ? 'es_MX' : 'en_US'}"><meta property="og:image" content="${ogImage}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(title)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${ogImage}">
+${ld}
 <style>*{box-sizing:border-box;margin:0}body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#F7F5EF;color:#15110d;line-height:1.5;padding:16px 0}.wrap{max-width:620px;margin:0 auto;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.08)}.hd{background:linear-gradient(135deg,#0B2230,#155A5A 45%,#C97E3A 85%,#F2B05E);color:#fff;padding:24px 22px}.hd h1{font-size:22px;line-height:1.2}.hd p{font-size:13px;opacity:.92;margin-top:6px}.bd{padding:14px 22px}h2{font-size:13px;letter-spacing:.03em;text-transform:uppercase;color:#6b6b66;margin:18px 0 4px}ul{list-style:none}li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eee}.d{width:14px;height:14px;border-radius:50%;flex:none}.n{flex:1}.n small{font-size:12px;color:#7a756c}li a{font-size:12.5px;color:#0f7d72;font-weight:700;white-space:nowrap;text-decoration:none}.cta{display:block;background:linear-gradient(135deg,#0F7D72,#1A5852);color:#fff;text-decoration:none;border-radius:14px;padding:15px 18px;margin:20px 0 4px;font-weight:700;font-size:14.5px}.ft{font-size:11px;color:#8a857c;padding:8px 22px 20px}.ft a{color:#0f7d72}</style></head>
 <body><div class="wrap">
 <div class="hd"><h1>${esc(region.name)} ${esc(T2.h)}</h1><p>${esc(T2.sub(resorts.length))} · ${esc(observationLabel)} · ${esc(today)}</p></div>
@@ -1529,7 +1557,7 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
   }
   // Annuaire B2B + hub SEO : 1 page /resorts/ listant tous les hôtels (statut + brief).
   if (resorts.length) {
-    try { writePage(distDir, `${prefix}/${t.resortsDir}/`, buildResortDirectory(region, resorts, beaches, data, lang, t, today, domain, prefix, now)); pushUrl(`${prefix}/${t.resortsDir}/`, { priority: '0.5' }) } catch (e) { /* directory best-effort */ }
+    try { writePage(distDir, `${prefix}/${t.resortsDir}/`, buildResortDirectory(region, resorts, beaches, data, lang, t, today, domain, prefix, now, useLangs.map(l => ({ lang: l, href: `https://${domain}${slugIndex[l].prefix}/${slugIndex[l].resortsDir}/`, xDefault: l === primary })))); pushUrl(`${prefix}/${t.resortsDir}/`, { priority: '0.5' }) } catch (e) { /* directory best-effort */ }
     // Landing B2B hôtels (INDEXABLE, intention d'achat pro) : la 1re surface SEO
     // qui vise « sargassum for hotels <region> » → funnel /?pro=1 (sg_b2b_visit).
     try { writePage(distDir, `${prefix}/${hotelsSlug}/`, buildHotelLanding(region, resorts, beaches, data, lang, today, domain, prefix, now)); pushUrl(`${prefix}/${hotelsSlug}/`, { priority: '0.7' }) } catch (e) { /* landing best-effort */ }
@@ -1611,4 +1639,4 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
   }
 }
 
-module.exports = { generateRegionSeoPages, resolveNextArrival, getSatelliteObservationFreshness, getPublishableBeachDecision, getPublishableTodayRows, buildBeachIndexItems, buildTodayHubState, formatSatelliteObservationLabel }
+module.exports = { buildResortDirectory, generateRegionSeoPages, resolveNextArrival, getSatelliteObservationFreshness, getPublishableBeachDecision, getPublishableTodayRows, buildBeachIndexItems, buildTodayHubState, formatSatelliteObservationLabel }
