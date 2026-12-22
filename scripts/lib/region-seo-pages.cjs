@@ -37,7 +37,7 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 // /videos/hero/{id}.mp4 (manifest committé, déployé par région via filterHeroLoops).
 // Best-effort : manifest absent → Set vide → skip propre (aucune balise vidéo émise).
 let _heroIds = new Set()
-try { _heroIds = new Set(JSON.parse(fs.readFileSync(path.resolve(ROOT, 'public/videos/hero/manifest.json'), 'utf-8')).ids || []) } catch (e) { /* pas de clips → pas de balisage vidéo */ }
+try { _heroIds = new Set((JSON.parse(fs.readFileSync(path.resolve(ROOT, 'public/videos/hero/manifest.json'), 'utf-8')).ids || []).filter(id => fs.existsSync(path.resolve(ROOT, 'public/videos/hero', `${id}.mp4`)))) } catch (e) { /* pas de clips → pas de balisage vidéo */ } // manifest ≠ fichier (QA liens 2026-12-21)
 
 const STATUS_WORD = {
   en: { clean: 'Clean', moderate: 'Moderate', avoid: 'Avoid' },
@@ -785,6 +785,7 @@ function generateRegionSeoPages(region, distDir, options = {}) {
   const trackRecord = options.trackRecord || loadJSON(path.join(ROOT, 'public', 'api', 'copernicus', 'track-record.json'), null)
   const accuracy = resolvePublicAccuracy(trackRecord, region.id)
   const photos = loadJSON(path.join(ROOT, 'public', 'data', 'beaches-images.json'), {})
+  const photoOf = id => (photos[id] && fs.existsSync(path.join(ROOT, 'public', 'beaches', photos[id])) ? photos[id] : null) // jamais d'<img> vers un fichier absent (QA liens 2026-12-21)
   const tpl = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8')
   const isoToday = new Date().toISOString().slice(0, 10)
   const levelsById = Object.fromEntries((data.levels || []).map(l => [l.id, l]))
@@ -1325,7 +1326,7 @@ ${hubLinks('season')}${networkFooter(region, t, lang)}</article>`,
       .map(x => ({ x, d: (x.lat - b.lat) ** 2 + (x.lng - b.lng) ** 2 }))
       .sort((a, b2) => a.d - b2.d).slice(0, 4).map(({ x }) => x)
     const beachResorts = resortsByBeach[b.id] || []
-    const photo = photos[b.id] ? `<img src="/beaches/${photos[b.id]}" alt="${esc(b.name)}" width="800" height="450" loading="lazy" />` : ''
+    const photo = photoOf(b.id) ? `<img src="/beaches/${photoOf(b.id)}" alt="${esc(b.name)}" width="800" height="450" loading="lazy" />` : ''
     // freshTitles (flag region.seo) : title daté statut+date courte, nom trimé
     // AVANT l'append (UNE seule date par page). Fallback : template historique.
     const beachDecision = getPublishableBeachDecision(data, b.lv, now)
@@ -1416,7 +1417,7 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
     // Le verdict reste 100% ERDDAP, au-dessus, dans le DOM. Skip PROPRE si pas de clip
     // (loi valider-les-hrefs). Rollback build : VITE_NO_SEOVIDEO=1.
     const heroClip = (beachDecision.available && beachDecision.afai != null && process.env.VITE_NO_SEOVIDEO !== '1' && _heroIds.has(b.id))
-      ? { mp4: `https://${domain}/videos/hero/${b.id}.mp4`, poster: `https://${domain}${photos[b.id] ? `/beaches/${photos[b.id]}` : '/og-image.png'}` }
+      ? { mp4: `https://${domain}/videos/hero/${b.id}.mp4`, poster: `https://${domain}${photoOf(b.id) ? `/beaches/${photoOf(b.id)}` : '/og-image.png'}` }
       : null
     const heroClipEl = heroClip ? `<video class="sg-heroclip" preload="none" muted loop playsinline poster="${heroClip.poster}" style="width:100%;display:block"><source src="${heroClip.mp4}" type="video/mp4"></video>` : ''
     const videoMeta = heroClip ? `<meta property="og:video" content="${heroClip.mp4}" />\n<meta property="og:video:secure_url" content="${heroClip.mp4}" />\n<meta property="og:video:type" content="video/mp4" />\n<meta property="og:video:width" content="1080" />\n<meta property="og:video:height" content="1080" />` : ''
@@ -1462,7 +1463,7 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
       alternates: altsForBeach(b),
       jsonLd: [
         breadcrumb(domain, [{ name: t.home, path: `${prefix}/` }, { name: b.name, path: pathname }]),
-        { '@context': 'https://schema.org', '@type': 'Beach', name: b.name, address: { '@type': 'PostalAddress', addressLocality: b.commune || region.name, addressCountry: region.countryCode || '' }, geo: { '@type': 'GeoCoordinates', latitude: b.lat, longitude: b.lng }, url: `https://${domain}${pathname}`, ...(photos[b.id] ? { image: `https://${domain}/beaches/${photos[b.id]}` } : {}) },
+        { '@context': 'https://schema.org', '@type': 'Beach', name: b.name, address: { '@type': 'PostalAddress', addressLocality: b.commune || region.name, addressCountry: region.countryCode || '' }, geo: { '@type': 'GeoCoordinates', latitude: b.lat, longitude: b.lng }, url: `https://${domain}${pathname}`, ...(photoOf(b.id) ? { image: `https://${domain}/beaches/${photoOf(b.id)}` } : {}) },
         // dateModified réel du pipeline (flag region.seo) — PAS de datePublished
         // en plus (published+updated ensemble = -22% CTR documenté).
         ...(region.seo && region.seo.dateModifiedFromPipeline && data.updatedAt
@@ -1640,3 +1641,4 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
 }
 
 module.exports = { buildResortDirectory, generateRegionSeoPages, resolveNextArrival, getSatelliteObservationFreshness, getPublishableBeachDecision, getPublishableTodayRows, buildBeachIndexItems, buildTodayHubState, formatSatelliteObservationLabel }
+
