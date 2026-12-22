@@ -8,6 +8,12 @@ const OPERATIONAL_SLA_MINUTES = 900;
 // prévision affichés DATÉS jusqu'à 36 h, suspendus seulement au-delà. Distinct
 // du SLA opérationnel pipeline (900 min) ci-dessus.
 const PUBLIC_SHOWABLE_MINUTES = 36 * 60;
+// Fenêtre publique DATÉE 12–36 h : <12 h = courant/en direct, 12–36 h =
+// verdict daté (date/âge réels visibles, jamais « non actualisée » en cadence
+// normale), >=36 h = suspension honnête. Le SLA opérationnel 900 min reste un
+// gate pipeline interne : il ne doit JAMAIS piloter un libellé public
+// (incident 2026-12-21 23:28 -04 : « non actualisée » à 15 h 28 d'âge).
+const PUBLIC_DATED_FROM_MINUTES = 12 * 60;
 
 const { evaluatePublicationCadence } = require('./publication-cadence.cjs');
 
@@ -101,6 +107,7 @@ module.exports = {
   SAT_STALE_HOURS,
   OPERATIONAL_SLA_MINUTES,
   PUBLIC_SHOWABLE_MINUTES,
+  PUBLIC_DATED_FROM_MINUTES,
   satelliteFreshness,
   refreshSatellitePayload,
   operationalSatelliteFreshness,
