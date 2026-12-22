@@ -213,6 +213,22 @@ console.log('Régions USD (génération region-seo-pages + santé) :')
         const html = readFileSync(beachIdx, 'utf-8')
         if (!html.includes('href="/about/"')) fail(`${region.id}: /about/ déployé mais non lié`)
         if (!html.includes('href="/for-hotels/"')) fail(`${region.id}: /for-hotels/ déployé mais non lié`)
+        // Maillage cross-domain : le footer réseau de l'annuaire (même
+        // networkFooter que hubs/fiches/intent) doit lier les 5 AUTRES
+        // domaines. Tulum manquait de NETWORK (live 2026-12-22 : 4 liens
+        // sur Punta Cana/Miami/Cancún) — retirer une entrée → rouge ici.
+        const NETWORK_DOMAINS = [
+          'sargasses-martinique.com', 'sargasses-guadeloupe.com',
+          'sargassumpuntacana.com', 'sargassumcancun.com',
+          'sargassummiami.com', 'sargazotulum.com',
+        ]
+        for (const domain of NETWORK_DOMAINS.filter(d => d !== region.domain)) {
+          if (!html.includes(`href="https://${domain}/"`)) {
+            fail(`${region.id}: footer réseau sans lien vers ${domain}`)
+          }
+        }
+      } else {
+        fail(`${region.id}: annuaire ${beachDir}/ absent — garde footer réseau non concluante`)
       }
     }
   } finally {
