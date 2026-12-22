@@ -498,9 +498,10 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
 /* S3 : email + Payer sticky en bas sur mobile — le bouton de paiement
    (avec prix) reste atteignable pendant le scroll des offres/preuves. */
 @media (max-width:767px){#payForm{position:sticky;bottom:0;background:var(--oi-surface);border-top:1px solid var(--oi-line);padding:var(--oi-s-3) 0 calc(var(--oi-s-3) + env(safe-area-inset-bottom));z-index:5;transition:transform .25s ease,visibility .25s}}
-/* Revue 2026-12-22 (mobile 390 px) : le sticky « Payer 14,99 € » etait
-   visible des l'arrivee, AVANT les cartes (1er bouton pass y=867, pli 844)
-   alors que le hero annonce « des 7,99 € » — effet appat. Presentation
+/* Revue 2026-12-22 (mobile 390 px) : le sticky Payer (prix du pass
+   preselectionne) etait visible des l'arrivee, AVANT les cartes (1er bouton
+   pass y=867, pli 844) alors que le hero annonce le prix d'entree — effet
+   appat. Presentation
    seulement : la barre attend hors ecran (.paybar-wait, posee par le script
    ci-dessous uniquement si IntersectionObserver existe) et se revele des
    que les cartes entrent dans le viewport ou qu'un pass est choisi.
