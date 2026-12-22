@@ -2262,6 +2262,25 @@ export default function WorldMapView({
             </div>
           )}
 
+          {/* État DATÉ 12-36 h : explication visible sur la carte même après
+              fermeture du bandeau hero (issues E2E #2033/#2034/#2035 : le
+              parcours ne trouvait aucune explication, seul l'âge légende
+              restait). Verdict daté assumé, jamais présenté en direct ;
+              suspension seulement >=36 h (bloc ci-dessous). */}
+          {wmDatedActive && (
+            <div data-testid="wm-dated-notice" role="status" style={{
+              marginTop:9,pointerEvents:"none",maxWidth:360,textAlign:"left",
+              background:"#fdf6e3",color:INK,
+              border:`2.5px solid ${INK}`,boxShadow:`3px 3px 0 ${INK}`,borderRadius:12,
+              padding:"8px 12px",font:"700 13px/1.35 'Bricolage Grotesque',system-ui,sans-serif",
+            }}>
+              {_t(lang,
+                `Verdict daté, pas en direct — dernière mesure satellite ${wmSatAge}. Prochaine mesure à venir.`,
+                `Dated verdict, not live — latest satellite reading ${wmSatAge}. Next reading on its way.`,
+                `Veredicto fechado, no en directo — última medición satelital ${wmSatAge}. Próxima medición en camino.`)}
+            </div>
+          )}
+
           {/* PORTE D'OFFRE HONNÊTE QUAND LE VERDICT EST SUSPENDU (mission
               SARG-STALE-OFFER-CTA-6DOMAINS-20261124). Rendue UNIQUEMENT quand
               wmDecisionAvailable=false (observation stale/inconnue) et pour un

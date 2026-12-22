@@ -63,8 +63,8 @@ t(/VOIR LES 7 PROCHAINS JOURS\|SEE THE NEXT 7 DAYS\|VER LOS 7 DÍAS/.test(auditS
 t(/!decisionUi\.hasForecastCta/.test(auditSource),
   'le contrat stale exige aussi la disparition du CTA prévision')
 
-t(/if \(!observation\.ok \|\| !observation\.current\)/.test(auditSource),
-  'l’audit branche le parcours selon la fraîcheur réelle de l’observation')
+t(/freshnessState\(observation\)/.test(auditSource) && /freshState === 'suspended'/.test(auditSource) && /freshState === 'dated'/.test(auditSource),
+  'l’audit branche le parcours selon le contrat daté 12-36h (suspension seulement >=36h, #2033/#2034/#2035)')
 t(/data-testid="wm-stale-offer"/.test(auditSource) && /data-testid="wm-stale-offer-cta"/.test(auditSource) &&
   /data-testid="wm-stale-offer-last-observation"/.test(auditSource),
   'l’état satellite suspendu expose la porte d’offre WorldMapView et la date de mesure')

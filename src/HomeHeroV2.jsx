@@ -298,7 +298,7 @@ const HH_CSS = `
 }
 .hh-rails::-webkit-scrollbar{display:none}
 .hh-rail-card{
-  position:relative;width:148px;height:196px;flex:0 0 auto;
+  position:relative;width:148px;min-height:196px;flex:0 0 auto;
   background:${PAPER};border:3px solid ${INK};border-radius:14px;
   box-shadow:7px 7px 0 ${INK};
   transition:transform .1s,box-shadow .1s;
@@ -309,8 +309,17 @@ const HH_CSS = `
 .hh-rail-card:focus-visible{outline:3px solid #1EC8B0;outline-offset:3px}
 .hh-rail-card .frame{
   width:100%;height:100px;border-bottom:3px solid ${INK};
-  background:#1EC8B0;overflow:hidden;position:relative;
+  /* Cadre turquoise JAMAIS vide (surveillance 2026-12-22 : rectangles vides
+     lus comme image manquante). Aucune image scene-atlas déployée (#1602) :
+     le cadre porte la donnée réelle — indice de la plage + statut mesuré. */
+  background:radial-gradient(circle at 1px 1px,rgba(13,13,13,.10) 1px,transparent 1.6px) 0 0/9px 9px,#1EC8B0;
+  overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding-bottom:14px;
 }
+.hh-rail-card .frame-score{font-family:Anton,sans-serif;font-size:42px;line-height:1;color:${INK}}
+.hh-rail-card .frame-score small{font-size:15px;opacity:.72}
+.hh-rail-card .frame-cap{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:rgba(13,13,13,.80)}
+.hh-rail-card .frame-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid ${INK};flex:0 0 auto}
+.hh-rail-card .frame-wave{position:absolute;left:0;right:0;bottom:-2px;width:100%;height:16px;pointer-events:none}
 .hh-rail-card .badge-n1{
   position:absolute;top:8px;left:8px;z-index:3;
   background:#FFC72C;color:${INK};border:3px solid ${INK};border-radius:999px;
@@ -339,7 +348,7 @@ const HH_CSS = `
 /* Desktop : rangées en grille (le panneau destination reste compact, piloté par son contenu). */
 @media (min-width: 768px){
   .hh-rails{gap:16px;padding-bottom:20px}
-  .hh-rail-card{width:180px;height:230px}
+  .hh-rail-card{width:180px;min-height:230px}
   .hh-rail-card .frame{height:118px}
   .hh-rail-card .name{font-size:15px}
   .hh-rail-card .commune{font-size:11px}
@@ -461,6 +470,7 @@ const T = {
     aged: "daté",
     estimated: "estimé",
     datedScore: "score daté",
+    scoreWord: "indice",
     railFollowed: "Vos plages suivies",
     railCleanestToday: "Les plus propres aujourd'hui",
     railCleanestLast: "Les plus propres à la dernière mesure",
@@ -503,6 +513,7 @@ const T = {
     aged: "dated",
     estimated: "estimated",
     datedScore: "dated score",
+    scoreWord: "index",
     railFollowed: "Your tracked beaches",
     railCleanestToday: "Cleanest today",
     railCleanestLast: "Cleanest at last measurement",
@@ -545,6 +556,7 @@ const T = {
     aged: "fechado",
     estimated: "estimado",
     datedScore: "puntaje fechado",
+    scoreWord: "índice",
     railFollowed: "Tus playas seguidas",
     railCleanestToday: "Las más limpias hoy",
     railCleanestLast: "Las más limpias en la última medición",
@@ -622,7 +634,11 @@ function HeroBeachCard({ beach: b, regionName, badge, onOpen, dated = false, lan
       onClick={open}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open() } }}>
       {badge && <div className="badge-n1">{badge}</div>}
-      <div className="frame" aria-hidden="true" />
+      <div className="frame" aria-hidden="true">
+        <span className="frame-score">{b.score != null ? Math.round(b.score) : "—"}<small>/100</small></span>
+        <span className="frame-cap"><span className="frame-dot" style={{ background: STATUS[b.status] || STATUS.avoid }} />{dated ? t.datedScore : t.scoreWord}</span>
+        <svg className="frame-wave" viewBox="0 0 180 16" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10 Q 22 2 45 10 T 90 10 T 135 10 T 180 10 V16 H0 Z" fill="rgba(13,13,13,.16)" /></svg>
+      </div>
       <div className="info">
         <div className="name">{b.name}</div>
         <div className="commune">{b.commune} · {regionName}</div>

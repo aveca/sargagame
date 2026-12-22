@@ -39,8 +39,8 @@ const size = (re, label) => {
 // 1. Pastille de fraîcheur
 size(/className="sg-freshlbl"[^>]*font:"800 (\d+(?:\.\d+)?)px/, 'libellé fraîcheur')
 size(/className="sg-freshage"[^>]*font:"700 (\d+(?:\.\d+)?)px/, 'âge de fraîcheur')
-assert.match(css, /@media \(max-width:640px\)\{\s*\.sg-freshlbl\{display:none\}/,
-  'le libellé long de la pastille doit être masqué sur mobile (sinon tronqué)')
+assert.match(css, /@media \(max-width:340px\)\{\s*\.sg-freshlbl\{display:none\}/,
+  'libellé court DATÉ visible mobile, masqué seulement ≤340px (2026-12-22)')
 
 // 2. Panneau stale : toutes ses tailles de police
 const a = src.indexOf('data-testid="wm-stale-offer"')
