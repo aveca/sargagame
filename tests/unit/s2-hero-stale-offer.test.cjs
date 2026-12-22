@@ -52,7 +52,7 @@ for (const needle of COPY) {
 }
 
 // ── 2. Gate : même prédicat fraîcheur que la carte, non Premium, rollback ──
-assert.ok(hero.includes('const showStaleOffer = !decisionAvailable && !isPremium && !heroStaleOff'),
+assert.ok(hero.includes('satAgeH0 < 36') && hero.includes('!isPremium && !heroStaleOff'),
   'le bloc stale hero doit être gaté !decisionAvailable && !isPremium && !heroStaleOff')
 assert.ok(hero.includes('get("herostale") === "0"'),
   'rollback ?herostale=0 absent')

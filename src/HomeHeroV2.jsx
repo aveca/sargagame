@@ -450,6 +450,7 @@ const T = {
     mapCta: "Voir l'état des plages →",
     measured: "mesuré",
     aged: "daté",
+    estimated: "estimé",
     datedScore: "score daté",
     railFollowed: "Vos plages suivies",
     railCleanestToday: "Les plus propres aujourd'hui",
@@ -489,6 +490,7 @@ const T = {
     mapCta: "See beach status →",
     measured: "measured",
     aged: "dated",
+    estimated: "estimated",
     datedScore: "dated score",
     railFollowed: "Your tracked beaches",
     railCleanestToday: "Cleanest today",
@@ -528,6 +530,7 @@ const T = {
     mapCta: "Ver estado de las playas →",
     measured: "medido",
     aged: "fechado",
+    estimated: "estimado",
     datedScore: "puntaje fechado",
     railFollowed: "Tus playas seguidas",
     railCleanestToday: "Las más limpias hoy",
@@ -594,10 +597,13 @@ function Glyph({ name, size = 20, color = INK, className, style }) {
    Maintenant : cible tactile réelle (role=button + clavier) qui ouvre la fiche
    de la plage, exactement comme un pin de la carte. */
 function HeroBeachCard({ beach: b, regionName, badge, onOpen, dated = false, lang = "fr", t = T.fr }) {
+  // Interpolation IDW entre sentinelles ≠ lecture directe du rivage : le chip
+  // le dit (« estimé ») et l'aria-label aussi — jamais un verdict muet.
+  const estimated = b._src === "interpolated"
   const open = () => { onOpen && onOpen(b) }
   return (
     <article className="hh-rail-card" role="button" tabIndex={0}
-      aria-label={`${b.name} · ${statusChip(b.status, lang)}${b.score != null ? ` · ${Math.round(b.score)}/100` : ""}`}
+      aria-label={`${b.name} · ${statusChip(b.status, lang)}${estimated ? ` · ${t.estimated}` : ""}${b.score != null ? ` · ${Math.round(b.score)}/100` : ""}`}
       onClick={open}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open() } }}>
       {badge && <div className="badge-n1">{badge}</div>}
@@ -605,7 +611,7 @@ function HeroBeachCard({ beach: b, regionName, badge, onOpen, dated = false, lan
       <div className="info">
         <div className="name">{b.name}</div>
         <div className="commune">{b.commune} · {regionName}</div>
-        <div className={`chip ${b.status}${dated ? " aged" : ""}`}>{statusChip(b.status, lang)}{dated ? ` · ${t.aged}` : ""}</div>
+        <div className={`chip ${b.status}${dated ? " aged" : ""}`}>{statusChip(b.status, lang)}{estimated ? ` · ${t.estimated}` : ""}{dated ? ` · ${t.aged}` : ""}</div>
         <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>{dated ? `${t.datedScore} ` : "score "}{Math.round(b.score)}</b></div>
       </div>
     </article>
@@ -712,7 +718,8 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
   const heroStaleOff = useMemo(() => {
     try { return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("herostale") === "0" } catch (_) { return false }
   }, [])
-  const showStaleOffer = !decisionAvailable && !isPremium && !heroStaleOff
+  const satAgeH0 = satelliteAgeHours(sargData, Date.now())
+  const showStaleOffer = !decisionAvailable && !(satAgeH0 != null && satAgeH0 >= 12 && satAgeH0 < 36) && !isPremium && !heroStaleOff
   // QA 2026-12-21 : 12-36 h = fenêtre DATÉE neutre du contrat fraîcheur
   // (format-freshness) ; « en retard » seulement >=36 h ou âge inconnu.
   // La cadence satellite quotidienne met l'observation à 12-13 h chaque
@@ -775,14 +782,14 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
             12 h, l'âge est préfixé « mesuré » : jamais un verdict muet. */}
         {ahaOn && best && (
           <button className="hh-now hh-in" onClick={() => onOpenBeach && onOpenBeach(ranked[0])}
-            aria-label={`${t.seeBeach} : ${best.name} · ${statusChip(best.status, l)} · ${best.current ? "" : t.measured + " "}${best.age || t.ageUnknown}`}>
+            aria-label={`${t.seeBeach} : ${best.name} · ${statusChip(best.status, l)}${best.estimated ? ` · ${t.estimated}` : ""} · ${best.current ? "" : t.measured + " "}${best.age || t.ageUnknown}`}>
             <span className="hh-now-name">{best.name}</span>
             {/* Hors fenêtre 12 h, le statut reste la dernière MESURE mais n'est
                 plus un verdict actuel : puce neutre « daté », jamais le vert
                 « propre » d'aujourd'hui (la carte, elle, ne publie aucun
                 verdict actuel dans cet état). */}
             <span className={`hh-now-chip ${best.status}${best.current ? "" : " aged"}`}>
-              {statusChip(best.status, l)}{best.current ? "" : ` · ${t.aged}`}
+              {statusChip(best.status, l)}{best.estimated ? ` · ${t.estimated}` : ""}{best.current ? "" : ` · ${t.aged}`}
             </span>
             <span className="hh-now-age">{best.current ? "" : t.measured + " "}{best.age || t.ageUnknown}</span>
           </button>
