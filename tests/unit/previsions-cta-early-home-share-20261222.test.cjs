@@ -42,7 +42,7 @@ assert.ok(regionSeo.includes("source === 'today_hub' ? '/premium/'"), 'today hre
 
 // 2. Articles /previsions/ FR (MQ + GP) : CTA après l'intro, prix FR existants.
 assert.equal(
-  (vite.match(/<a href="\/offres\/" style="display:inline-block;background:#0b6e63/g) || []).length,
+  (vite.match(/<a href="\/offres\/" style="display:inline-block;background:#e6f4f1/g) || []).length,
   2,
   'CTA prévisions FR sur MQ et GP',
 )
