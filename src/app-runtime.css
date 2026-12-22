@@ -296,6 +296,12 @@ html.sg-standalone .sheet{bottom:calc(100dvh - var(--sg-vh,100dvh));padding-bott
    l'île active doit être re-forcé en triple-classe (même recette que
    .sg-mapnav), sinon aucun retour visuel pour l'utilisateur voyant. */
 .sg-mapisl.sg-mapisl.sg-mapisl[aria-pressed="true"]{background:#FFC72C!important}
+/* Revue 2026-12-22 : le reset .sg-onink-scope strippe AUSSI le
+   border-radius:999 inline (border-radius:unset!important) ⇒ le fond or
+   actif peignait un rectangle à coins carrés qui débordait de la pill
+   arrondie (mesuré desktop 1365 + mobile 390, capture avant). Même
+   recette triple-classe que le fond. Rollback : supprimer cette ligne. */
+.sg-mapisl.sg-mapisl.sg-mapisl{border-radius:999px!important}
 /* SARG-8H-H6 : à ≤360px, le sticker THÈME du cluster carte s'efface — à 320px,
    segment îles (~93px à gauche) + 4 stickers (203px à droite) se chevauchaient
    de ~8px. La langue et les îles (fonctionnels) restent ; le thème (cosmétique)

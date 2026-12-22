@@ -355,6 +355,11 @@ assert.ok(themeMax && Number(themeMax[1]) <= 360,
 assert.match(css, /\.sg-mapisl\.sg-mapisl\.sg-mapisl\[aria-pressed="true"\]\{background:#FFC72C!important\}/,
   'l\'or de l\'île active doit être re-forcé en triple-classe !important (skin .sg-onink-scope)');
 assert.match(wmv, /className="sg-mapisl"/, 'les boutons du segment îles carte doivent porter la classe sg-mapisl');
+// revue 2026-12-22 : le reset .sg-onink-scope strippe aussi le
+// border-radius:999 inline ⇒ fond or actif à coins carrés débordant de la
+// pill (desktop + mobile 390). Le radius doit être re-forcé triple-classe.
+assert.match(css, /\.sg-mapisl\.sg-mapisl\.sg-mapisl\{border-radius:999px!important\}/,
+  'le radius pill du segment îles doit être re-forcé en triple-classe !important (skin .sg-onink-scope)');
 console.log('OK Test 9: rail masqué en mode world, contrôles migrés dans la chrome carte (îles/langue/thème), rollback ?mapchrome=0');
 
 // ═══ 10. MÊME DÉFAUT EN MODE CONTRÔLE (SARG-8H-O12) + PILL z710 + STUB MORT ═══
