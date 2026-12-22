@@ -69,6 +69,11 @@ t(true, 'renderVeillePage échoue bruyamment si la source FR change')
 // Câblage packaging.
 const prep = fs.readFileSync(path.join(ROOT, 'scripts/prepare-ftp.cjs'), 'utf8')
 t(prep.includes('writeVeillePage(out, region, root)'), 'prepare-ftp câble writeVeillePage')
+// Régression #2027 : l'appel était dans le chemin partagé MQ/GP (no-op fr),
+// /veille/ restait 404 live. Il doit être DANS prepareNewRegion.
+const newRegionFn = prep.slice(prep.indexOf('function prepareNewRegion'))
+t(newRegionFn.includes('writeVeillePage(out, region, root)'),
+  'writeVeillePage est appelé dans prepareNewRegion (pas le chemin MQ/GP)')
 
 // Fenêtre future : masquée (taux + période), raison explicite.
 const record = {
