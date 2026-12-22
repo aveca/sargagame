@@ -2207,6 +2207,11 @@ function sgCorrelation(){
   }catch(_){return "local"}
 }
 export function track(event,params={}){
+  // ⚠️ 2026-12-22 — Paiements de TEST exclus des métriques : tout événement portant
+  // un session_id `test-mollie-*` (convention e2e, cf. tests/e2e/paywall-bypass-
+  // regression.spec.ts) est un faux paiement. Les vrais IDs Mollie commencent par
+  // `tr_` : aucune conversion réelle ne peut matcher ce préfixe.
+  if(typeof params.session_id==="string"&&params.session_id.startsWith("test-mollie-"))return
   const ab=g("sg_ab",{})
   // Attribution page (SARG-1533) : chemin de la page émettrice (jamais le query),
   // sans écraser une valeur explicite de l'appelant.
