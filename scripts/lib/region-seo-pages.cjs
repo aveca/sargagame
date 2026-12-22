@@ -1089,7 +1089,8 @@ function emitLangPages(ctx) {
   // partagé forecast + today. Revue 2026-12-22 : sur le hub forecast EN/ES le
   // premier lien pass arrivait à 1 186-2 423 px (mobile) ; il passe juste
   // après l'intro datée, avant la liste des plages. UTM par hub pour la
-  // lecture KPI J+7 (2026-12-29), aucun prix/checkout touché.
+  // lecture KPI J+7 (2026-12-29), aucun prix/checkout touché. Today garde
+  // href="/premium/" plain : verrouillé par region-seo-today-intent-en-es.
   const passCtaHtml = source => '<p style="margin:16px 0"><a href="' + (source === 'today_hub' ? '/premium/' : '/premium/?utm_source=' + source + '&utm_medium=pass_cta_early') + '" style="display:inline-block;background:#0b6e63;color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;text-decoration:none">' +
     (lang === 'es' ? 'Pase 7 días $8.99 una vez · 30 días $16.99 →' : '7-day Pass $8.99 once · 30 days $16.99 →') + '</a> ' +
     (lang === 'es'
