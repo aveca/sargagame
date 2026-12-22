@@ -21,5 +21,12 @@ Une entrée par front : date, front, PR, preuve live, KPI + date de lecture J+7.
 - Branche : `local/windows-continuous-tasks-20261222`
 - Changement : `scripts/local-automation/` (lib état/verrou + 5 scripts + installeur) ; tâches `SargaLocal-Cycle30`, `-HealthHourly`, `-PublishHourly`, `-Guard10`, `-KPI08`.
 - Preuve d'exécution (Get-ScheduledTaskInfo, 2026-12-22 14:58 locale) : Cycle30=0, HealthHourly=0, PublishHourly=0, Guard10=0, KPI08=1 (NOT_VERIFIED : identifiants Supabase absents de l'environnement local — aucun chiffre inventé).
-- PR : #2066 (ouverte ; mergée par SargaLocal-Cycle30 dès CI verte sur le SHA exact).
+- PR : #2066 — **mergée 2026-12-22T19:11:09Z**, merge commit `ea3e80eb5` (5 checks verts sur le SHA exact).
 - KPI : heartbeat `%LOCALAPPDATA%\SargaAutomation\state\heartbeat.json` (runs cumulés) ; lecture J+7 le 2026-12-29.
+
+### Front : accès lecture prouvés + mesure fraîche du tunnel + enquête Apple Pay (lecture seule)
+- Accès prouvés par une lecture réelle (aucun secret affiché) : **Supabase** (`analytics_events` en agrégats, `payment_grants` = 3) ; **Cloudflare** (7 zones `active` : les 6 domaines sargasses + bot-wow.com) ; **Stripe LIVE** BOT-WOW `acct_1UZwjERnrMmUAHDt` : **0 charge** (`has_more=false`, aucune PII).
+- Tunnel 7 j (nombre d'événements) : `sg_session_start` 9 421 · `sg_premium_modal_open` 1 605 · `sg_pass_cta` 34 · `sg_checkout_started` 11 · `sg_pay_onsite_open` 5 · `sg_pay_onsite_error` 0 · `sg_payment_failed` 0 · `sg_conversion` **0**.
+- Par source (ouvertures → clics CTA) : **`map_stale_offer` 1 091 → 6 (0,55 %)** [déjà le front « cycle fuite stale » de Muse, ne pas doubler] ; `home_hero_v2` 45 → 21 (46,7 %) ; `deeplink` 217 → 3 ; `value_moment_verdict` 161 → **0** ; `alertes_landing` 23 → 0 ; `deeplink_landing_pass` 21 → 0 ; `banner_persistent` 7 → 2 ; `beach_sheet` 7 → 0.
+- Apple Pay (lecture seule, aucun déploiement) : `.well-known/apple-developer-merchantid-domain-association` répond **200 en HTTPS public sur les 6 domaines** ; contenu hex-JSON `{"pspId":"D9C7F701…","version":1,"createdOn":2024-05-08,"signature":…}` avec le pspId Mollie. Procédure Mollie officielle : fichier public sur le domaine + Apple Pay activé sur le profil du site dans le dashboard Mollie. **Correctif fichier proposé : aucun** (déjà conforme) ; action restante = dashboard Mollie (Yacov). Risque/rollback : sans objet tant qu'aucun déploiement.
+- KPI J+7 (2026-12-29) : `map_stale_offer` modal→CTA (baseline 0,55 %), `value_moment_verdict` (0 %), `home_hero_v2` (46,7 %), `sg_conversion` (0).
