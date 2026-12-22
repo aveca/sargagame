@@ -14,9 +14,10 @@
 import React,{useState,useEffect,useRef} from "react"
 import {
   APPS_SCRIPT_URL, AlertScene, BeachScene, BrandIcon, C, IS_NEW_REGION,
-  PAY_CAPTURE_ONLY, REGION, SARGASSES_SEASON, ScoreBlob, Veilleur, __REL, _t, g, getLang,
+  PAY_CAPTURE_ONLY, PAY_CUR, REGION, SARGASSES_SEASON, ScoreBlob, Veilleur, __REL, _t, g, getLang,
   reliabilityHref, s, sgAlertsOff, submitLead, track, verdictMeta,
 } from "./Sargasses_PROD.jsx"
+import { formatCents, passEffectiveCents } from "./lib/pricing.js"
 
 /* ═══════════════════════════════════════════════════════════════════════════
    CAPTURE GATE MODAL — bras A/B `capture_gate` (50/50).
@@ -618,12 +619,28 @@ export function AlertHub({lang,island,beach,onPremium,onShowMap,onClose,onEnable
           ))}
         </div>
 
-        {/* Pli 5 — CTA conversion UNIQUE */}
-        <button onClick={() => onPremium("alertes")} className="gbtn"
-          style={{display:"block",width:"100%",textAlign:"center",background:"#FFC72C",color:"#0D0D0D",border:"none",cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,padding:"16px 24px",borderRadius:18,boxShadow:"0 8px 28px rgba(255,199,44,.25)",marginBottom:10}}>
-          {_t(lang,"Découvrir Premium","Discover Premium","Descubrir Premium")}
+        {/* Pli 5 — CTA conversion UNIQUE.
+            Front alertes (2026-12-22) : baseline 7 j source alertes_landing
+            = 23 ouvertures modale -> 0 clic CTA ; le CTA historique
+            « Découvrir Premium » ne nommait ni durée ni prix, juste après
+            une capture email GRATUITE (pli 3) : le visiteur découvrait le
+            prix seulement dans la modale. Le CTA nomme désormais la valeur
+            concrète (alertes + prévision 7 jours, lignes auditées pli 4),
+            la durée et le prix DÉRIVÉS de src/lib/pricing.js (pass p30 mis
+            en avant, devise PAY_CUR) — aucun prix en dur, aucun checkout
+            touché, source "alertes" inchangée. Mode capture (régions sans
+            caisse) : libellé historique, aucune promesse de prix.
+            Rollback : git revert du commit. */}
+        <button onClick={() => onPremium("alertes")} className="gbtn" data-testid="alerts-hub-pass-cta"
+          style={{display:"block",width:"100%",textAlign:"center",background:"#FFC72C",color:"#0D0D0D",border:"none",cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:16,lineHeight:1.3,padding:"16px 24px",borderRadius:18,boxShadow:"0 8px 28px rgba(255,199,44,.25)",marginBottom:10}}>
+          {PAY_CAPTURE_ONLY
+            ? _t(lang,"Découvrir Premium","Discover Premium","Descubrir Premium")
+            : _t(lang,
+                `Alertes + prévision 7 jours — 30 jours, ${formatCents(passEffectiveCents("p30",PAY_CUR),PAY_CUR,lang)} →`,
+                `Alerts + 7-day forecast — 30 days, ${formatCents(passEffectiveCents("p30",PAY_CUR),PAY_CUR,lang)} →`,
+                `Alertas + pronóstico 7 días — 30 días, ${formatCents(passEffectiveCents("p30",PAY_CUR),PAY_CUR,lang)} →`)}
         </button>
-        <div style={{textAlign:"center",fontSize:11.5,color:"rgba(255,255,255,.45)",marginBottom:36}}>
+        <div style={{textAlign:"center",fontSize:14,fontWeight:600,lineHeight:1.4,color:"rgba(255,255,255,.68)",marginBottom:36}}>
           {PAY_CAPTURE_ONLY?_t(lang,"Sans carte — juste ton email","No card — just your email","Sin tarjeta — solo tu email"):_t(lang,"Paiement unique — sans abonnement, rien à résilier","One-time payment — no subscription, nothing to cancel","Pago único — sin suscripción, nada que cancelar")}
         </div>
 
