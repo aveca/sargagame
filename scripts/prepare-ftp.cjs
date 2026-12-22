@@ -971,6 +971,27 @@ function prepareNewRegion(region) {
   if (pricing.copied) console.log(`   → /pro/pricing/ en ${pricing.lang} pour ${region.domain}`)
   const proHome = localizeProHome(out, region, root)
   if (proHome.copied) console.log(`   → /pro/ en ${proHome.lang} pour ${region.domain}`)
+  // Pages /pro/* statiques : le lien « accueil <langue> » pointe /en/ (pro/en)
+  // ou /es/ (pro/es). Sur un domaine USD dont c'est la langue PRIMAIRE, la home
+  // vit à la racine et /en/ (Miami, Punta Cana) ou /es/ (Cancún, Tulum) est
+  // purgé → 404 mesuré en prod le 2026-12-21 (QA liens). On repointe vers /.
+  {
+    const primary = (region.primaryLang === 'es' ? 'es' : 'en')
+    const deadHome = `href="/${primary}/"`
+    const proDir = path.join(out, 'pro')
+    const walkPro = dir => {
+      if (!fs.existsSync(dir)) return
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, e.name)
+        if (e.isDirectory()) walkPro(full)
+        else if (e.name.endsWith('.html')) {
+          const html = fs.readFileSync(full, 'utf-8')
+          if (html.includes(deadHome)) fs.writeFileSync(full, html.split(deadHome).join('href="/"'))
+        }
+      }
+    }
+    walkPro(proDir)
+  }
   assertWorkerAssetIgnore(out, `${region.id} Worker assets package`)
 
   // Pages partagees (public/about, /research, /investigacion, /for-hotels) :
@@ -1351,3 +1372,4 @@ Généré par: VITE_REGION=${region.id} npm run build && VITE_REGION=${region.id
   console.log('')
   console.log(`   → ${title} : envoie le contenu de ${dir}/ sur le FTP (pas une vieille zip).`)
 }
+
