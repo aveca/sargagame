@@ -127,6 +127,8 @@ const T = {
     proBridge: (cur) => cur === 'usd' ? 'Tu accueilles des voyageurs ? Hôtel ou pro : Pro 89 $/mois ou 790 $/an →' : 'Tu accueilles des voyageurs ? Hôtel ou pro : Pro 79 €/mois ou 690 €/an →',
     offers: 'Offres et tarifs',
     skip: 'Aller au contenu',
+    brand: 'Sargasses',
+    emailPh: 'email@exemple.com',
   },
   en: {
     lang: 'en',
@@ -181,6 +183,8 @@ const T = {
     proBridge: (cur) => cur === 'usd' ? 'Do you host travellers? Hotel or pro: Pro $89/mo or $790/yr →' : 'Do you host travellers? Hotel or pro: Pro €79/mo or €690/yr →',
     offers: 'Offers and pricing',
     skip: 'Skip to content',
+    brand: 'Sargassum',
+    emailPh: 'email@example.com',
   },
   es: {
     lang: 'es',
@@ -235,6 +239,8 @@ const T = {
     proBridge: (cur) => cur === 'usd' ? '¿Recibes viajeros? Hotel o pro: Pro 89 $/mes o 790 $/año →' : '¿Recibes viajeros? Hotel o pro: Pro 79 €/mes o 690 €/año →',
     offers: 'Ofertas y precios',
     skip: 'Ir al contenido',
+    brand: 'Sargazo',
+    emailPh: 'correo@ejemplo.com',
   },
 };
 
@@ -457,7 +463,7 @@ ${COMMERCIAL_CSS}
 .proof p{margin:var(--oi-s-2) 0 0}
 .proof strong{color:var(--oi-ink);font-weight:800}
 .proof a,.incl a{color:var(--oi-accent)}
-.offers{display:grid;gap:var(--oi-s-3);margin:var(--oi-s-4) 0;scroll-margin-top:72px}
+.offers{display:grid;gap:var(--oi-s-3);margin:var(--oi-s-4) 0;scroll-margin-top:132px}
 @media (min-width:768px){.offers{grid-template-columns:repeat(3,1fr)}}
 .offer{position:relative;display:flex;flex-direction:column;gap:var(--oi-s-2);background:var(--oi-surface);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-5) var(--oi-s-4) var(--oi-s-4);box-shadow:var(--oi-shadow-1)}
 .offer.best{border-color:var(--oi-accent);box-shadow:inset 0 0 0 1px var(--oi-accent),var(--oi-shadow-1)}
@@ -501,7 +507,7 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
   <div class="oi-header__row">
     <div class="oi-brand">
       <span class="oi-brand__mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 15c3-4 6 2 9-2s6 2 9-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 9c3-4 6 2 9-2s6 2 9-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg></span>
-      <span class="oi-brand__name">Sargasses ${escapeHtml(region.name)}</span>
+      <span class="oi-brand__name">${escapeHtml(Tl.brand)} ${escapeHtml(region.name)}</span>
     </div>
     <div class="oi-header__tools">
       <a class="oi-icon-btn" href="/offres/">${escapeHtml(Tl.offers)}</a>
@@ -529,7 +535,7 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
   <form id="payForm">
     <div id="msg" class="msg" role="status" aria-live="polite"></div>
     <label for="email" class="oi-field__label">${escapeHtml(Tl.email)}</label>
-    <input type="email" id="email" required autocomplete="email" placeholder="email@exemple.com" class="oi-input" style="box-sizing:border-box;width:100%">
+    <input type="email" id="email" required autocomplete="email" placeholder="${escapeHtml(Tl.emailPh)}" class="oi-input" style="box-sizing:border-box;width:100%">
     <button type="button" id="payBtn" class="oi-btn oi-btn--primary oi-btn--block">${escapeHtml(Tl.pay(money((region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).cents, region.currency === 'USD' ? 'USD' : 'EUR', lang), (region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).days))}</button>
     <p class="note" style="margin:0">${escapeHtml(Tl.secure)}</p>
   </form>
@@ -542,7 +548,7 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
 </main>
 <footer class="oi-foot">
   <div class="oi-foot__row">
-    <span class="oi-foot__brand">Sargasses ${escapeHtml(region.name)} · ${lang === 'fr' ? 'Météo marine Copernicus' : lang === 'en' ? 'Copernicus Marine weather' : 'Meteorología marina Copernicus'}</span>
+    <span class="oi-foot__brand">${escapeHtml(Tl.brand)} ${escapeHtml(region.name)} · ${lang === 'fr' ? 'Météo marine Copernicus' : lang === 'en' ? 'Copernicus Marine weather' : 'Meteorología marina Copernicus'}</span>
     <a href="/offres/" style="color:var(--oi-accent-2)">${escapeHtml(Tl.offers)}</a>
     <a href="/" style="color:var(--oi-accent-2)">${lang === 'fr' ? 'Retour à la carte' : lang === 'en' ? 'Back to map' : 'Volver al mapa'}</a>
   </div>

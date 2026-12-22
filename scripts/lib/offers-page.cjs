@@ -108,6 +108,7 @@ function buildOffersPage(region, iso) {
     mapL: 'Mapa',
     passL: 'Pases',
     skipL: 'Ir al contenido',
+    brand: 'Sargazo',
   } : lang === 'en' ? {
     title: `Sargassum pass for ${name}: 7-day forecast & beach alerts`,
     desc: `What is free and what is paid in ${name}. One-time passes and Pro for hotels, with the satellite observation time.`,
@@ -143,6 +144,7 @@ function buildOffersPage(region, iso) {
     mapL: 'Map',
     passL: 'Passes',
     skipL: 'Skip to content',
+    brand: 'Sargassum',
   } : {
     title: `Pass sargasses ${name} : prévisions 7 jours et alertes`,
     desc: `Ce qui est gratuit et ce qui est payant à ${name}. Pass à paiement unique et Pro pour les hôtels, avec l'heure de l'observation satellite.`,
@@ -178,6 +180,7 @@ function buildOffersPage(region, iso) {
     mapL: 'Carte',
     passL: 'Pass',
     skipL: 'Aller au contenu',
+    brand: 'Sargasses',
   }
   // Pied de page localisé : libellés dans la langue de la page, lien CGV vers
   // la page légale réellement livrée pour cette langue (table unique
@@ -219,17 +222,17 @@ ${JSON.stringify({
     "position": i + 1,
     "item": {
       "@type": "Product",
-      "name": `Pass ${p.days} jours - Sargasses ${name}`,
-      "description": `${p.days} jours d acces aux previsions sargasses et alertes.`,
+      "name": lang === 'en' ? `${p.days}-day pass - Sargassum ${name}` : lang === 'es' ? `Pase de ${p.days} días - Sargazo ${name}` : `Pass ${p.days} jours - Sargasses ${name}`,
+      "description": lang === 'en' ? `${p.days} days of sargassum forecasts and alerts.` : lang === 'es' ? `${p.days} días de pronósticos de sargazo y alertas.` : `${p.days} jours d acces aux previsions sargasses et alertes.`,
       "url": `https://${domain}/premium/`,
-      "brand": { "@type": "Brand", "name": `Sargasses ${name}` },
+      "brand": { "@type": "Brand", "name": `${copy.brand} ${name}` },
       "offers": {
         "@type": "Offer",
         "price": p.price.replace(/[^\d.,]/g, "").replace(",", "."),
         "priceCurrency": cur === "usd" ? "USD" : "EUR",
         "availability": "https://schema.org/InStock",
         "url": `https://${domain}/premium/`,
-        "seller": { "@type": "Organization", "name": `Sargasses ${name}` }
+        "seller": { "@type": "Organization", "name": `${copy.brand} ${name}` }
       }
     }
   })).concat([{
@@ -237,8 +240,8 @@ ${JSON.stringify({
     "position": passes.length + 1,
     "item": {
       "@type": "Product",
-      "name": `Sargasses Pro - ${name}`,
-      "description": "Acces professionnel hotels et clubs de plage.",
+      "name": `${copy.brand} Pro - ${name}`,
+      "description": lang === 'en' ? "Professional access for hotels and beach clubs." : lang === 'es' ? "Acceso profesional para hoteles y clubs de playa." : "Acces professionnel hotels et clubs de plage.",
       "url": `https://${domain}/pro/`,
       "brand": { "@type": "Brand", "name": `Sargasses ${name}` },
       "offers": {
@@ -247,7 +250,7 @@ ${JSON.stringify({
         "priceCurrency": cur === "usd" ? "USD" : "EUR",
         "availability": "https://schema.org/InStock",
         "url": `https://${domain}/pro/`,
-        "seller": { "@type": "Organization", "name": `Sargasses ${name}` }
+        "seller": { "@type": "Organization", "name": `${copy.brand} ${name}` }
       }
     }
   }])
@@ -279,6 +282,9 @@ ${COMMERCIAL_CSS}
 #pass article.is-stay{border:2px solid var(--oi-gold)}
 @media (max-width:767px){.story{padding:var(--oi-s-3);margin:var(--oi-s-3) 0}.story p{font-size:15px}.cmp{gap:var(--oi-s-1);margin:var(--oi-s-3) 0}.cmp article{padding:var(--oi-s-2) var(--oi-s-3)}.oi-section{margin:var(--oi-s-3) 0}.grid{margin:var(--oi-s-3) 0}#pass article{padding:var(--oi-s-3)}}
 .note{font-size:14px;color:var(--oi-ink-2);margin:var(--oi-s-2) 0}
+.oi-header .oi-brand{min-height:44px}
+.note a[href^="mailto:"]{display:inline-flex;align-items:center;min-height:44px}
+#pass{scroll-margin-top:132px}
 #how{margin-top:var(--oi-s-5)}
 #how h3{margin:0 0 var(--oi-s-2)}
 #how ol{margin:0;padding-left:var(--oi-s-5);font-size:14px;line-height:1.5;color:var(--oi-ink-2)}
@@ -296,7 +302,7 @@ ${COMMERCIAL_CSS}
   <div class="oi-header__row">
     <a class="oi-brand" href="/">
       <span class="oi-brand__mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 15c3-4 6 2 9-2s6 2 9-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 9c3-4 6 2 9-2s6 2 9-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg></span>
-      <span class="oi-brand__name">Sargasses ${escapeHtml(name)}</span>
+      <span class="oi-brand__name">${escapeHtml(copy.brand)} ${escapeHtml(name)}</span>
     </a>
     <div class="oi-header__tools">
       <a class="oi-icon-btn" href="/premium/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>${escapeHtml(copy.passL)}</a>
@@ -352,7 +358,7 @@ ${affiliateHtml(lang)}
 </main>
 <footer class="oi-foot">
   <div class="oi-foot__row">
-    <span class="oi-foot__brand">Sargasses ${escapeHtml(name)}</span>
+    <span class="oi-foot__brand">${escapeHtml(copy.brand)} ${escapeHtml(name)}</span>
     <a href="${escapeHtml(termsHref)}">${escapeHtml(copy.termsL)}</a>
     ${legalLink(legalPages.refund, copy.refundL)}
     ${legalLink(legalPages.privacy, copy.privacyL)}
