@@ -67,7 +67,11 @@ function affiliateHtml(lang) {
 function buildOffersPage(region, iso) {
   const lang = offerLang(region)
   const cur = currencyOf(region)
-  const name = region.name || region.id
+  // Domaine sargassumcancun.com : le visiteur cherche Cancún, pas
+  // « Riviera Maya » (nom interne de la région rivieramaya, constaté live
+  // 2026-12-22 sur titre/H1/meta). Nom d'affichage commercial = Cancún ;
+  // id, données et plages couverts inchangés.
+  const name = region.id === 'rivieramaya' ? 'Cancún' : (region.name || region.id)
   const domain = region.domain || 'sargasses-martinique.com'
   const passes = B2C[cur]
   const pro = PRO[cur]
