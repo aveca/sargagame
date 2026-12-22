@@ -180,9 +180,13 @@
 :root[data-oi-theme="light"] .oi { color-scheme: light; }
 .oi *, .oi *::before, .oi *::after { box-sizing: border-box; }
 .oi img, .oi svg { display: block; max-width: 100%; }
-.oi button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-.oi a { color: var(--oi-accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.oi a:hover { color: var(--oi-ink); }
+/* QA mobile 390px 2026-12-21 : sans :not(.oi-btn), ces resets (0,1,1)
+   écrasaient .oi-btn--primary/--gold (0,1,0) — bouton « Payer » de
+   /premium/ transparent au tactile (peint seulement au :hover), texte
+   accent sur fond action/or pour les <a class="oi-btn"> de /offres/. */
+.oi button:not(.oi-btn) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.oi a:not(.oi-btn) { color: var(--oi-accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.oi a:not(.oi-btn):hover { color: var(--oi-ink); }
 .oi :focus-visible, .oi:focus-visible { outline: 3px solid var(--oi-focus); outline-offset: 2px; }
 .oi ::selection { background: var(--oi-accent); color: var(--oi-ink-invert); }
 .oi p { max-width: 68ch; }

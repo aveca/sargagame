@@ -56,6 +56,9 @@
     font-family:inherit; font-size:15px; font-weight:800; color:#07201E;
     background:linear-gradient(158deg,#FFE47A,#FFC72C,#E89400); box-shadow:0 6px 18px rgba(232,168,0,.4); }
   button:active{ transform:translateY(1px); }
+  .form-error{ display:none; margin-top:10px; padding:10px 12px; border-radius:11px;
+    background:#FDECEA; border:1px solid #E8A49C; color:#8A2A1E; font-size:14px; font-weight:600; text-align:left; }
+  input[type=email][aria-invalid="true"]{ border-color:#C0392B; }
   .micro{ text-align:center; font-size:11px; color:#7A6B4A; margin-top:11px; }
   .micro a{ color:#B87A00; }
   .alt{ position:relative; z-index:1; text-align:center; margin-top:16px; }
@@ -109,9 +112,10 @@
         <span class="chip">🛰️ Copernicus & NOAA — donnée publique, auditable</span>
       </div>
       <form id="f" novalidate>
-        <input id="em" type="email" inputmode="email" autocomplete="email" placeholder="ton@email.com" aria-label="Ton email" required />
+        <input id="em" type="email" inputmode="email" autocomplete="email" placeholder="ton@email.com" aria-label="Ton email" aria-describedby="em-error" required />
         <button type="submit">Commencer →</button>
       </form>
+      <p id="em-error" class="form-error" role="alert">Entre un email valide (ex. prenom@exemple.com) pour recevoir le verdict du matin.</p>
       <div class="micro">Pas de carte bancaire, juste ton email · Désabonnement en 1 clic · On ne revend jamais ton email.</div>
     </div>
 
@@ -155,7 +159,13 @@
   document.getElementById("f").addEventListener("submit",function(e){
     e.preventDefault();
     var em=(document.getElementById("em").value||"").trim();
-    if(em.indexOf("@")<1||em.indexOf(".")<0) return;
+    var err=document.getElementById("em-error"), input=document.getElementById("em");
+    if(em.indexOf("@")<1||em.indexOf(".")<0){
+      // QA mobile 390px 2026-12-21 : avant, retour silencieux (novalidate +
+      // aucun message) — tap « Commencer » sans aucun retour visible.
+      err.style.display="block"; input.setAttribute("aria-invalid","true"); input.focus(); return;
+    }
+    err.style.display="none"; input.removeAttribute("aria-invalid");
     try{ localStorage.setItem("sg_email",em); localStorage.setItem("sg_email_prompt","true"); }catch(_){}
     track("sg_email_submit",{source:"landing_veille"});
     try{ fetch(APPS,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},
