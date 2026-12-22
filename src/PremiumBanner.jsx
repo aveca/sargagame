@@ -97,9 +97,12 @@ export default function PremiumBanner({lang,isPremium=false,blocked=false,onPrem
         animation:"slideUp .4s ease",
       }}>
       {/* ≥1025px : barre bas-gauche + sous-titre visible, CTA carte centré libre. */}
-      <style>{`@media (min-width:1025px){.sg-pbanner{left:16px!important;right:auto!important;width:460px;max-width:460px;margin:0!important}.sg-pbanner-sub{display:block!important}}`}</style>
-      {/* Badge Veilleur (étoile — même glyphe que le dock « ✦ Veilleur ») */}
-      <span aria-hidden="true" style={{
+      <style>{`@media (max-width:640px){.sg-pbanner-badge{display:none!important}}@media (min-width:1025px){.sg-pbanner{left:16px!important;right:auto!important;width:460px;max-width:460px;margin:0!important}.sg-pbanner-sub{display:block!important}}`}</style>
+      {/* Badge Veilleur (étoile — même glyphe que le dock « ✦ Veilleur »).
+          Masqué ≤640px : vérif live Miami 2026-12-22, le titre EN/ES passait
+          sur 3 lignes (barre 69px, bord contre Trouve ta plage) ; sans badge
+          il tient sur 2 lignes (60px) dans les 3 langues. */}
+      <span aria-hidden="true" className="sg-pbanner-badge" style={{
         flex:"0 0 auto",width:28,height:28,borderRadius:"50%",
         background:"linear-gradient(180deg,#FFE47A,#FFC72C)",border:`2px solid ${INK}`,
         display:"flex",alignItems:"center",justifyContent:"center",

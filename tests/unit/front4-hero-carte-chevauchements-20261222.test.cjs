@@ -52,6 +52,8 @@ t(/@media \(min-width:1025px\)\{\.sg-pbanner\{left:16px!important/.test(banner),
   'desktop large : offre bas-gauche, CTA carte centré libre')
 t(!/position:"absolute",top:5,right:5/.test(banner),
   '✕ dans le flux (plus de réserve padding droite qui écrasait le texte)')
+t(/@media \(max-width:640px\)\{\.sg-pbanner-badge\{display:none!important\}\}/.test(banner),
+  'badge masqué mobile : titre EN/ES sur 2 lignes, barre 60px (vérif live Miami)')
 
 // 3. Recherche élargie + cibles
 t(/width:"min\(340px,calc\(100vw - 24px\)\)"/.test(map),
