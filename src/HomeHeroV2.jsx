@@ -60,7 +60,7 @@
  *   `/public/…` émise dans le DOM (404 garanti en prod).
  */
 import React, { useEffect, useMemo } from "react"
-import { formatFreshnessAge, lcLastObservationLabel } from "./lib/format-freshness.mjs"
+import { formatFreshnessAge, lcLastObservationLabel, satelliteAgeHours } from "./lib/format-freshness.mjs"
 import { rankBeachesForHero } from "./lib/hero-ranked-beaches.mjs"
 import { heroBestBeach } from "./lib/hero-best-beach.mjs"
 import { worldMapFreshness } from "./lib/world-map-freshness.mjs"
@@ -427,6 +427,7 @@ const T = {
     sub: "Observation satellite + prévision 7 jours, plage par plage. Mesuré, pas deviné.",
     cta: "Découvrir Premium",
     staleTitle: "Observation en retard — être alerté dès la prochaine mesure",
+    datedTitle: age => `Dernière mesure satellite ${age} — verdict daté, pas en retard`,
     staleSub: "Le pass ne crée pas de verdict actuel : prévision 7 jours + alerte dès la prochaine mesure publiée.",
     staleCta: "Être alerté dès la prochaine mesure — dès 7,99 €",
     ctaSub: "Alerte la veille · Prévision 7 j · Meilleur jour de la semaine",
@@ -463,6 +464,7 @@ const T = {
     sub: "Satellite observation + 7-day forecast, beach by beach. Measured, not guessed.",
     cta: "Discover Premium",
     staleTitle: "Observation delayed — get alerted at the next reading",
+    datedTitle: age => `Last satellite reading ${age} — dated verdict, not delayed`,
     staleSub: "A pass doesn't create a current verdict: 7-day forecast + alert as soon as the next reading is published.",
     staleCta: "Get alerted at the next reading — from $8.99",
     ctaSub: "Alert the day before · 7-day forecast · Best day of the week",
@@ -499,6 +501,7 @@ const T = {
     sub: "Observación satelital + pronóstico 7 días, playa por playa. Medido, no adivinado.",
     cta: "Descubrir Premium",
     staleTitle: "Observación atrasada — recibe la alerta en la próxima medición",
+    datedTitle: age => `Última medición satelital ${age} — veredicto fechado, sin retraso`,
     staleSub: "El pase no crea un veredicto actual: pronóstico de 7 días + alerta en cuanto se publique la próxima medición.",
     staleCta: "Recibir la alerta en la próxima medición — desde $8.99",
     ctaSub: "Alerta la víspera · Pronóstico 7 d · Mejor día de la semana",
@@ -689,6 +692,12 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
     try { return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("herostale") === "0" } catch (_) { return false }
   }, [])
   const showStaleOffer = !decisionAvailable && !isPremium && !heroStaleOff
+  // QA 2026-12-21 : 12-36 h = fenêtre DATÉE neutre du contrat fraîcheur
+  // (format-freshness) ; « en retard » seulement >=36 h ou âge inconnu.
+  // La cadence satellite quotidienne met l'observation à 12-13 h chaque
+  // soir : l'ancien libellé affichait « périmé » en fonctionnement normal.
+  const satAgeH = satelliteAgeHours(sargData, Date.now())
+  const datedWindow = satAgeH != null && satAgeH >= 12 && satAgeH < 36
   const handleStaleCta = () => {
     try { track && track("sg_map_stale_offer_cta", { island, surface: "hero" }) } catch (_) {}
     onPremium && onPremium("map_stale_offer")
@@ -760,7 +769,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
 
         {showStaleOffer && (
           <div className="hh-stale hh-in" data-testid="hh-stale-offer" role="status">
-            <div className="hh-stale-t" data-testid="hh-stale-offer-title">{t.staleTitle}</div>
+            <div className="hh-stale-t" data-testid="hh-stale-offer-title">{datedWindow ? t.datedTitle(bestAge) : t.staleTitle}</div>
             <div className="hh-stale-s" data-testid="hh-stale-offer-sub">{t.staleSub}</div>
           </div>
         )}

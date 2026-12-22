@@ -12,7 +12,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallba
 import { createPortal } from "react-dom"
 import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { worldMapFreshness } from "./lib/world-map-freshness.mjs"
-import { datedObservationView, formatObservationTimestamp } from "./lib/format-freshness.mjs"
+import { datedObservationView, formatObservationTimestamp, satelliteAgeHours } from "./lib/format-freshness.mjs"
 import { afaiGridDisplayState } from "./lib/afai-grid-dated.mjs"
 import { summarizeBeachStatuses } from "./lib/map-day-summary.mjs"
 import { lowConfidenceAlertLabel, lowConfidenceAlertText } from "./lib/forecast-alert-honesty.mjs"
@@ -2284,10 +2284,15 @@ export default function WorldMapView({
               <div data-testid="wm-stale-offer-message" style={{
                 font:"800 14px/1.3 'Bricolage Grotesque',system-ui,sans-serif",color:INK,
               }}>
-                {_t(lang,
-                  "Observation satellite en retard ou en cours de vérification — verdicts et prévisions suspendus.",
-                  "Satellite observation delayed or being verified — verdicts and forecasts are paused.",
-                  "Observación satelital atrasada o en verificación — veredictos y pronósticos suspendidos.")}
+                {(() => { const _ageH = satelliteAgeHours({ erddapTimestamp }, Date.now()); const _dated = _ageH != null && _ageH >= 12 && _ageH < 36; return _dated
+                  ? _t(lang,
+                    "Dernière mesure satellite datée — verdict daté affiché avec son âge, prochaine mesure à venir.",
+                    "Latest satellite reading is dated — dated verdict shown with its age, next reading on its way.",
+                    "Última medición satelital fechada — veredicto fechado con su antigüedad, próxima medición en camino.")
+                  : _t(lang,
+                    "Observation satellite en retard ou en cours de vérification — verdicts et prévisions suspendus.",
+                    "Satellite observation delayed or being verified — verdicts and forecasts are paused.",
+                    "Observación satelital atrasada o en verificación — veredictos y pronósticos suspendidos."); })()}
               </div>
               {/* Valeur du pass en contexte périmé (baseline 2026-12-19 : 75 %
                   des ouvertures paywall via map_stale_offer, modal→CTA 0,45 %).
