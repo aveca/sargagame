@@ -105,7 +105,7 @@ const _e=(n,a)=>{const x=document.createElementNS(_NSV,n);for(const k in a)x.set
 const _clmp=(v,a,b)=>v<a?a:v>b?b:v
 const _ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2
 const _eOut=p=>1-Math.pow(1-p,3)
-function _spawnBeaching(layer, ax, ay, cx, cy, S, seed, eta){
+function _spawnBeaching(layer, ax, ay, cx, cy, S, seed, eta, lang){
   const oa=Math.atan2(ay-cy, ax-cx)                 // "vers le large" (depuis le centre de l'île)
   const ox=ax+Math.cos(oa)*130, oy=ay+Math.sin(oa)*130
   const ta=oa+Math.PI/2, TANx=Math.cos(ta), TANy=Math.sin(ta)   // tangente du rivage
@@ -160,7 +160,7 @@ function _spawnBeaching(layer, ax, ay, cx, cy, S, seed, eta){
   // (J+1..3), corail = déjà là (J+0 « AUJ »). Pop à l'impact, persiste avec le dépôt. eta=null → pas de badge.
   let badge=null
   if(eta!=null){
-    const label=eta<=0?"AUJ":"J+"+eta, col=eta<=0?"#E8522A":"#FFC72C"
+    const label=eta<=0?_t(lang,"AUJ","TODAY","HOY"):(lang==="fr"?"J+"+eta:"+"+eta+"d"), col=eta<=0?"#E8522A":"#FFC72C"
     badge=_e("g",{opacity:"0"})
     // taille FIXE (pas ×S) : c'est un LABEL, il doit rester lisible même à la vue régionale où le
     // splat est petit. Léger fond-ombre encre derrière (2e text décalé) pour décoller du fond.
@@ -877,7 +877,7 @@ export default function WorldMapView({
       // (eta=null) : il se répétait/chevauchait en boucle (« AUJ AUJ » illisible). Le
       // badge propre « touchée +Nj » sur le pin (firstHit) porte l'info, c'est plus net.
       const eta=loopMode?null:(force?(i+1):(a?a.d:(b.days[day]==="avoid"?0:null))) // 0=déjà là, 1-3=jour prévu, null=aucun
-      const inst=_spawnBeaching(layer,b.vx,b.vy,cx,cy,0.85,Math.round(b.vx*7+b.vy*13)+i*131,eta)
+      const inst=_spawnBeaching(layer,b.vx,b.vy,cx,cy,0.85,Math.round(b.vx*7+b.vy*13)+i*131,eta,lang)
       const strength=Math.min(1.3,.72+(((a&&a.s)||0)*3.5)+(b.days[day]==="avoid"?.28:0)) // + sévère = boump + fort
       return {inst,delay:i*0.55,settled:false,boumped:false,strength,period:CYCLE+GAP+(i%3)*0.4}
     })
@@ -2596,8 +2596,8 @@ export default function WorldMapView({
                 border:day===i?`2px solid ${INK}`:"2px solid transparent",position:"relative",
                 background:day===i?"#ff7a2f":(mapPremium&&i>=1?"rgba(255,199,44,.18)":"transparent"),
                 color:INK,
-                font:"800 11px/1 'Bricolage Grotesque',system-ui,sans-serif",
-                padding:"7px 10px",borderRadius:999,cursor:"pointer",
+                font:"800 12px/1 'Bricolage Grotesque',system-ui,sans-serif",
+                padding:"12px 10px",borderRadius:999,cursor:"pointer",
               }} onClick={()=>{
                 if(locked){ try{track&&track("sg_map_scrub_locked",{day:i})}catch(_){}; onPremium&&onPremium("map_scrub_forecast"); return }
                 setDay(i)
