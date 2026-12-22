@@ -307,6 +307,11 @@ ${COMMERCIAL_CSS}
 <div class="oi-alert oi-alert--dated" role="status"><span class="oi-alert__dot" aria-hidden="true"></span><p class="obs">${obs}</p></div>
 <h1>${escapeHtml(copy.h1)}</h1>
 <div class="story"><p>${escapeHtml(copy.story)}</p></div>
+<div class="cmp">
+  <article><strong>${escapeHtml(copy.freeH)}</strong><p>${escapeHtml(copy.cmpFree)}</p></article>
+  <article class="is-pass"><strong>Pass</strong><p>${escapeHtml(copy.cmpPass)}</p></article>
+  <article><strong>Pro</strong><p>${escapeHtml(copy.cmpPro)}</p></article>
+</div>
 <section class="oi-section">
   <h2>${escapeHtml(copy.paidH)}</h2>
   <!-- anchor cible des liens de récupération de panier : la grille des passes B2C -->
