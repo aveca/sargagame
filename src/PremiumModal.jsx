@@ -506,11 +506,11 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               boxShadow: (highlighted || featured) ? "0 3px 0 0 rgba(0,0,0,.30),0 8px 20px rgba(232,168,0,.22)" : "1px 1px 0 rgba(255,255,255,.09)",
               border: (highlighted || featured) ? "none" : "1px solid rgba(255,255,255,.14)"
             }}>
-              {featured
-                ? (staleCtx
-                  ? _t(lang, `Débloquer ${days} jours + alerte — ${price} →`, `Unlock ${days} days + alert — ${price} →`, `Desbloquear ${days} días + alerta — ${price} →`)
-                  : _t(lang, `Débloquer ${days} jours — ${price} →`, `Unlock ${days} days — ${price} →`, `Desbloquear ${days} días — ${price} →`))
-                : _t(lang, `Débloquer — ${price} →`, `Unlock — ${price} →`, `Desbloquear — ${price} →`)}
+              {staleCtx && featured
+                ? _t(lang, `Débloquer ${days} jours + alerte — ${price} →`, `Unlock ${days} days + alert — ${price} →`, `Desbloquear ${days} días + alerta — ${price} →`)
+                : featured
+                  ? _t(lang, `Débloquer ${days} jours — ${price} →`, `Unlock ${days} days — ${price} →`, `Desbloquear ${days} días — ${price} →`)
+                  : _t(lang, `Débloquer — ${price} →`, `Unlock — ${price} →`, `Desbloquear — ${price} →`)}
             </button>
           )
           if (featured) return (
