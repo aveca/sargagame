@@ -179,7 +179,7 @@ const HH_CSS = `
 .hh-ghost{display:block;width:100%;max-width:360px;margin:0 auto;background:${PAPER};color:${INK};border:2.5px solid ${INK};border-radius:12px;padding:12px 18px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:3px 3px 0 ${INK};min-height:44px}
 .hh-ghost:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
 .hh-share{display:none}
-@media (max-width:640px){.hh-share{display:inline-flex;align-items:center;justify-content:center;gap:6px;align-self:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(13,13,13,.35);background:transparent;color:#0D0D0D;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}}
+@media (max-width:640px){.hh-share{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:10px;border:2px solid rgba(13,13,13,.35);background:#fff;color:#0D0D0D;cursor:pointer;flex-shrink:0}.hh-stamp{display:none}}
 .hh-share:focus-visible{outline:3px solid #1EC8B0;outline-offset:2px}
 .hh-fresh{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:500;color:rgba(13,13,13,.70);margin:0 0 18px;line-height:1.35}
 /* ── SYNTHÈSE AHA (SARG-AHA-FOR-ALL-20261214-01) ─────────────────────────────
@@ -842,6 +842,13 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
           <div className="hh-top-right">
             {/* Tampon comic : l'île réelle (REGION_LABELS), pas une invention. */}
             <span className="hh-stamp">{regionName}</span>
+            {/* Partage daté mobile : en-tête, visible au premier écran.
+                Dans .hh-acts il tombait sous le pli du bandeau 338 px
+                (mesuré live y=467 pour un bandeau fini à ~465) ; le tampon
+                région est masqué en mobile pour lui faire la place. */}
+            <button className="hh-share" onClick={handleShare} aria-label={shareCopied ? t.shareCopied : t.share} title={shareCopied ? t.shareCopied : t.share}>
+              <Glyph name="share" size={18} />
+            </button>
             <a href="/offres/" className="hh-offres" style={{color:INK, textDecoration:"none", borderBottom:"1.5px solid rgba(13,13,13,.45)", display:"inline-flex", alignItems:"center", minHeight:"44px", padding:"0 6px", fontWeight:600}}>{t.offres}</a>
             <button className="hh-close" onClick={handleDismiss} aria-label={t.close}>
               <Glyph name="close" size={16} />
@@ -901,12 +908,6 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
             <Glyph name="arrow" size={17} color={INK} style={{ marginLeft: 2 }} />
           </button>
           <p className="hh-hint">{t.ctaSub}</p>
-          {/* Partage daté : dans .hh-acts car .hh-fresh est display:none en
-              mobile (bandeau compact) — le bouton y serait invisible. */}
-          <button className="hh-share" onClick={handleShare} aria-label={t.share}>
-            <Glyph name="share" size={16} />
-            {shareCopied ? t.shareCopied : t.share}
-          </button>
           <button className="hh-ghost" onClick={handleMap}>{t.mapCta}</button>
         </div>
 
