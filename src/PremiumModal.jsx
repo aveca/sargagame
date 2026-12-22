@@ -233,6 +233,15 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // de statut figé.
   const datedCtx=pwStale&&satAge!=null&&satAge>=12&&satAge<36
   const staleCtx=pwStale&&satAge!=null&&satAge>=36 // suspension seulement >=36h
+  // Front deeplink (2026-12-22) : baseline 7 j source `deeplink` (?paywall=1
+  // sans utm_source, liens directs/partages) = 217 ouvertures -> 3 clics CTA
+  // (1,4 %). Ce visiteur atterrit A FROID sur la modale, sans plage ni contexte :
+  // titre generique + premiere ligne = age de l'observation. On lui donne le
+  // recit + la valeur concrete d'abord, honnetete datee conservee (12-36 h
+  // date, >=36 h suspendu, jamais de verdict actuel promis). Gate strictement
+  // source deeplink* : map_stale_offer / value_moment_verdict / autres sources
+  // rendent a l'identique. Rollback ?pwdeeplink=0.
+  const deeplinkCtx=(()=>{try{return !/[?&]pwdeeplink=0(?:&|$)/.test(SG_QS())&&/^deeplink(_|$)/.test(String(source||""))}catch(_){return false}})()
   // SARG-ACQUISITION-CONVERSION-20261213-01 : la réponse honnête « donnée en
   // retard » ne s'interpose plus entre l'entrée et l'offre. Mesure Supabase
   // 14 j : source map_stale_offer = 1 223 ouvertures du paywall → 1 clic CTA
@@ -447,7 +456,9 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 5 }}>
         <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#FFC72C", display: "inline-block" }} />
         <h2 style={{ font: "800 20px/1.1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: "-.01em", color: "#fff", margin: 0 }}>
-          {_t(lang, "Choisis ton pass", "Choose your pass", "Elige tu pase")}
+          {deeplinkCtx
+            ? _t(lang, "Ta plage, 7 jours d'avance", "Your beach, 7 days ahead", "Tu playa, 7 días por delante")
+            : _t(lang, "Choisis ton pass", "Choose your pass", "Elige tu pase")}
         </h2>
       </div>
       {/* Sous-titre daté en contexte périmé (baseline 2026-12-19 : source
@@ -455,6 +466,24 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           au point de décision : âge réel assumé + valeur du pass pour la
           suite ; le bloc staleAnswer détaillé reste après les passes.
           Frais (< 12 h) = sous-titre historique inchangé. Rollback ?pwstale=0. */}
+      {deeplinkCtx ? (
+      <p data-testid="pass-deeplink-value" style={{ margin: "0 0 8px", fontSize: 15, lineHeight: 1.4, color: "rgba(234,247,244,.68)" }}>
+        {datedCtx
+          ? _t(lang,
+              `Le Veilleur débloque la prévision 7 jours de toutes les plages + l'alerte si ta plage bascule. Dernière mesure il y a ${Math.floor(satAge)} h — verdict daté, pas en direct. Prix fixe, sans abonnement.`,
+              `The Watchman unlocks the 7-day forecast for all beaches + an alert if your beach flips. Last reading ${Math.floor(satAge)}h ago — dated verdict, not live. Fixed price, no subscription.`,
+              `El Vigía desbloquea el pronóstico de 7 días de todas las playas + la alerta si tu playa cambia. Última medición hace ${Math.floor(satAge)} h — veredicto fechado, no en directo. Precio fijo, sin suscripción.`)
+          : staleCtx
+          ? _t(lang,
+              `Dernière mesure il y a ${Math.floor(satAge)} h : verdicts suspendus, aucun verdict actuel à vendre. Le pass prépare la suite — prévision 7 jours dès la prochaine mesure publiée + alerte si ta plage bascule. Prix fixe, sans abonnement.`,
+              `Last reading ${Math.floor(satAge)}h ago: verdicts paused, no current verdict to sell. The pass is for what comes next — the 7-day forecast as soon as the next reading is published + an alert if your beach flips. Fixed price, no subscription.`,
+              `Última medición hace ${Math.floor(satAge)} h: veredictos suspendidos, sin veredicto actual que vender. El pase es para lo que viene — pronóstico de 7 días en cuanto se publique la próxima medición + alerta si tu playa cambia. Precio fijo, sin suscripción.`)
+          : _t(lang,
+              "Le Veilleur débloque la prévision 7 jours de toutes les plages + l'alerte si ta plage bascule, dès l'accès ouvert. Prix fixe, sans abonnement.",
+              "The Watchman unlocks the 7-day forecast for all beaches + an alert if your beach flips, as soon as access opens. Fixed price, no subscription.",
+              "El Vigía desbloquea el pronóstico de 7 días de todas las playas + la alerta si tu playa cambia, en cuanto se abra el acceso. Precio fijo, sin suscripción.")}
+      </p>
+      ) : (
       <p data-testid="pass-storefront-subtitle" style={{ margin: "0 0 8px", fontSize: 15, lineHeight: 1.4, color: "rgba(234,247,244,.68)" }}>
         {datedCtx
           ? _t(lang,
@@ -468,6 +497,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               `Observación hace ${Math.floor(satAge)} h: sin veredicto actual que vender. El pase es para lo que viene — pronóstico de 7 días en cuanto se publique la próxima medición y alerta si tu playa cambia. Precio fijo, sin suscripción.`)
           : _t(lang, "Un prix fixe pour une durée fixe. Pas d'abonnement, rien qui se renouvelle.", "One fixed price for a fixed duration. No subscription, nothing renews.", "Un precio fijo por una duración fija. Sin suscripción, nada se renueva.")}
       </p>
+      )}
       {/* Ancienne position (rollback ?pwstaleorder=0) : la réponse avant les
           prix. Par défaut l'offre passe d'abord
           (SARG-ACQUISITION-CONVERSION-20261213-01). */}
@@ -510,13 +540,16 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               background: (highlighted || featured) ? "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)" : "linear-gradient(180deg,#1A5852,#3fd07f)",
               color: (highlighted || featured) ? "#0D0D0D" : "#fff",
               boxShadow: (highlighted || featured) ? "0 3px 0 0 rgba(0,0,0,.30),0 8px 20px rgba(232,168,0,.22)" : "1px 1px 0 rgba(255,255,255,.09)",
-              border: (highlighted || featured) ? "none" : "1px solid rgba(255,255,255,.14)"
+              border: (highlighted || featured) ? "none" : "1px solid rgba(255,255,255,.14)",
+              ...(deeplinkCtx && !featured ? { padding: "13px 12px", font: "800 15px/1 'Bricolage Grotesque',system-ui,sans-serif", whiteSpace: "nowrap" } : {})
             }}>
               {staleCtx && featured
                 ? _t(lang, `Débloquer ${days} jours + alerte — ${price} →`, `Unlock ${days} days + alert — ${price} →`, `Desbloquear ${days} días + alerta — ${price} →`)
                 : featured
                   ? _t(lang, `Débloquer ${days} jours — ${price} →`, `Unlock ${days} days — ${price} →`, `Desbloquear ${days} días — ${price} →`)
-                  : _t(lang, `Débloquer — ${price} →`, `Unlock — ${price} →`, `Desbloquear — ${price} →`)}
+                  : deeplinkCtx
+                    ? _t(lang, `Débloquer ${days} j — ${price} →`, `Unlock ${days} d — ${price} →`, `Desbloquear ${days} d — ${price} →`)
+                    : _t(lang, `Débloquer — ${price} →`, `Unlock — ${price} →`, `Desbloquear — ${price} →`)}
             </button>
           )
           if (featured) return (
