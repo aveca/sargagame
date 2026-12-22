@@ -1666,9 +1666,18 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
     const forecastHtml = beachDecision.available
       ? `<h2>${esc(t.forecast7)}</h2><p>${esc(forecastLine(data.weekly, b.id, lang))}</p>`
       : ''
+    const shareBlock = buildBeachShareBlock({
+      beachName: `${r.name} (${b.name})`,
+      statusWord: beachDecision.available ? sw(beachDecision.status) : null,
+      score: beachDecision.available ? beachDecision.score : null,
+      available: beachDecision.available,
+      observationLabel,
+      pageUrl: `https://${domain}${pathname}`,
+      lang,
+    })
     const noscript = '<article><h1>' + esc(title) + '</h1><p class="sg-observation sg-observation--' + beachDecision.freshness.state + '">' + esc(observationLabel) + '</p>' +
       '<p>' + esc(intro) + '</p><p><strong>' + t.beachOf(r.name) + ' — ' + beachLink(b) + '</strong></p>' +
-      statusHtml + forecastHtml + hubLinks(null) + networkFooter(region, t, lang) + '</article>'
+      statusHtml + forecastHtml + shareBlock + hubLinks(null) + networkFooter(region, t, lang) + '</article>'
     // Doorway risk : plusieurs resorts d'une même plage partagent le MÊME pixel
     // satellite → corps quasi byte-identique (nom seul échangé). On passe ces
     // pages en noindex,follow (retire le cluster dupliqué de l'index, garde la
