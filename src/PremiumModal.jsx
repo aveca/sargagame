@@ -412,10 +412,15 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       <span data-testid="pass-stale-answer-status" style={{
         font: "800 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "#FFD27A",
       }}>
-        {"⏳ "}{_t(lang,
-          "Observation satellite en retard ou en cours de vérification — verdicts et prévisions suspendus. Aucune date de retour n'est annoncée : la prochaine mesure satellite fait foi.",
-          "Satellite observation delayed or being verified — verdicts and forecasts are paused. No return date is announced: the next satellite reading decides.",
-          "Observación satelital atrasada o en verificación — veredictos y pronósticos suspendidos. No se anuncia fecha de regreso: decide la próxima medición satelital.")}
+        {"⏳ "}{(satAge != null && satAge >= 12 && satAge < 36)
+          ? _t(lang,
+            "Dernière mesure satellite datée — verdict daté, pas en retard. La prochaine mesure satellite fait foi.",
+            "Latest satellite reading is dated — dated verdict, not delayed. The next satellite reading decides.",
+            "Última medición satelital fechada — veredicto fechado, sin retraso. Decide la próxima medición satelital.")
+          : _t(lang,
+            "Observation satellite en retard ou en cours de vérification — verdicts et prévisions suspendus. Aucune date de retour n'est annoncée : la prochaine mesure satellite fait foi.",
+            "Satellite observation delayed or being verified — verdicts and forecasts are paused. No return date is announced: the next satellite reading decides.",
+            "Observación satelital atrasada o en verificación — veredictos y pronósticos suspendidos. No se anuncia fecha de regreso: decide la próxima medición satelital.")}
       </span>
       {lastObsLine && (
         <span data-testid="pass-stale-answer-last" style={{

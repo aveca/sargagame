@@ -4991,10 +4991,12 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
           </>
         ) : (
           <div data-testid="beach-sheet-forecast-paused" className="bsc-card" role="status" style={{padding:"12px 14px",marginBottom:14,background:COMIC.cream}}>
-            <div style={{font:"800 12px/1.3 'Bricolage Grotesque'",color:COMIC.ink,marginBottom:6}}>{_t(lang,"Prévisions suspendues","Forecasts paused","Pronóstico suspendido")}</div>
+            <div style={{font:"800 12px/1.3 'Bricolage Grotesque'",color:COMIC.ink,marginBottom:6}}>{(satAge!=null&&satAge>=12&&satAge<36)?_t(lang,"Prévision datée","Dated forecast","Pronóstico fechado"):_t(lang,"Prévisions suspendues","Forecasts paused","Pronóstico suspendido")}</div>
             <div style={{font:"600 12px/1.45 'Bricolage Grotesque'",color:COMIC.sub}}>{satAge==null
               ? _t(lang,"Horodatage satellite inconnu : les prévisions sont masquées.","Satellite timestamp unknown: forecasts are hidden.","Hora satelital desconocida: el pronóstico está oculto.")
-              : _t(lang,"Observation satellite trop ancienne : les prévisions sont masquées jusqu'à une nouvelle mesure.","Satellite observation is too old: forecasts are hidden until a new reading.","La observación satelital es demasiado antigua: el pronóstico se oculta hasta una nueva medición.")}</div>
+              : (satAge>=12&&satAge<36)
+                ? _t(lang,`Dernière mesure satellite il y a ${Math.round(satAge)} h : verdict daté ci-dessus, prévision réactualisée à la prochaine mesure.`,`Last satellite reading ${Math.round(satAge)}h ago: dated verdict above, forecast refreshed at the next reading.`,`Última medición satelital hace ${Math.round(satAge)} h: veredicto fechado arriba, pronóstico actualizado en la próxima medición.`)
+                : _t(lang,"Observation satellite trop ancienne : les prévisions sont masquées jusqu'à une nouvelle mesure.","Satellite observation is too old: forecasts are hidden until a new reading.","La observación satelital es demasiado antigua: el pronóstico se oculta hasta una nueva medición.")}</div>
           </div>
         )}
         {c&&weeklyData&&<ForecastCred weeklyData={weeklyData} lang={lang} sargData={sargData}/>}
