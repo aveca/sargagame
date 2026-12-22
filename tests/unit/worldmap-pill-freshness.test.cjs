@@ -34,9 +34,9 @@ async function main() {
   // 1. Mesure récente <12h : LIVE autorisé.
   const fresh = { erddapTimestamp: new Date(now - 3 * 3.6e6).toISOString() }
   t(isSatelliteFresh12h(fresh, now) === true, '<12h (3h) => isSatelliteFresh12h true (observation satellite fraîche)')
-  t(satelliteFreshnessStatus(fresh, 'fr', now) === 'SATELLITE À JOUR', '<12h => statut satellite à jour')
-  t(satelliteFreshnessStatus(fresh, 'en', now) === 'SATELLITE CURRENT', '<12h => label anglais')
-  t(satelliteFreshnessStatus(fresh, 'es', now) === 'SATÉLITE AL DÍA', '<12h => label espagnol')
+  t(satelliteFreshnessStatus(fresh, 'fr', now) === 'À JOUR', '<12h => statut satellite à jour')
+  t(satelliteFreshnessStatus(fresh, 'en', now) === 'CURRENT', '<12h => label anglais')
+  t(satelliteFreshnessStatus(fresh, 'es', now) === 'AL DÍA', '<12h => label espagnol')
 
   // 2. Seuil exact 12h : PLUS de LIVE (bordure stricte).
   const edge = { erddapTimestamp: new Date(now - 12 * 3.6e6).toISOString() }
@@ -46,16 +46,16 @@ async function main() {
   const delayed = { erddapTimestamp: new Date(now - 17 * 3.6e6).toISOString() }
   t(isSatelliteFresh12h(delayed, now) === false, '17h => isSatelliteFresh12h false (pas de EN DIRECT)')
   t(isSatelliteStale36h(delayed, now) === false, '17h => isSatelliteStale36h false (fenêtre 12-36h)')
-  t(satelliteFreshnessStatus(delayed, 'fr', now) === 'MESURE SATELLITE', '12–36h => âge montré sans alarme globale « donnée en retard »')
-  t(satelliteFreshnessStatus(delayed, 'en', now) === 'SATELLITE READING', '12–36h => libellé anglais neutre')
-  t(satelliteFreshnessStatus(delayed, 'es', now) === 'MEDICIÓN SATELITAL', '12–36h => libellé espagnol neutre')
+  t(satelliteFreshnessStatus(delayed, 'fr', now) === 'DATÉ', '12–36h => âge montré sans alarme globale « donnée en retard »')
+  t(satelliteFreshnessStatus(delayed, 'en', now) === 'DATED', '12–36h => libellé anglais neutre')
+  t(satelliteFreshnessStatus(delayed, 'es', now) === 'FECHADO', '12–36h => libellé espagnol neutre')
 
   // 4. 36-40h : péremption.
   const old = { erddapTimestamp: new Date(now - 40 * 3.6e6).toISOString() }
   t(isSatelliteStale36h(old, now) === true, '40h => isSatelliteStale36h true (observation satellite en retard)')
-  t(satelliteFreshnessStatus(old, 'fr', now) === 'SATELLITE EN RETARD', '>=36h => alerte explicitement attribuée au satellite')
-  t(satelliteFreshnessStatus(old, 'en', now) === 'SATELLITE DELAYED', '>=36h => label retard anglais')
-  t(satelliteFreshnessStatus(old, 'es', now) === 'SATÉLITE ATRASADO', '>=36h => label retard espagnol')
+  t(satelliteFreshnessStatus(old, 'fr', now) === 'EN RETARD', '>=36h => alerte explicitement attribuée au satellite')
+  t(satelliteFreshnessStatus(old, 'en', now) === 'DELAYED', '>=36h => label retard anglais')
+  t(satelliteFreshnessStatus(old, 'es', now) === 'ATRASADO', '>=36h => label retard espagnol')
 
   // 4. Contrat de la carte : source live obligatoire, transitions 12h puis 36h.
   const mapFresh = worldMapFreshness('erddap-live', fresh.erddapTimestamp, 'fr', now)
@@ -123,8 +123,8 @@ async function main() {
   t(/<g className=\{mapScan\?"wmPinPop":undefined\} opacity=\{1\}\s+style=\{mapScan\?/.test(wm), 'groupe pin wmPinPop : style reste un attribut du <g> (pas de > parasite)')
 
   // 9. Traductions FR/EN/ES de la pill conservées.
-  t(lib.includes("fresh: 'SATELLITE CURRENT'") && lib.includes("fresh: 'SATÉLITE AL DÍA'"), 'statuts frais traduits en anglais et espagnol')
-  t(/SATELLITE EN RETARD/.test(lib) && /SATELLITE DELAYED/.test(lib) && /SATÉLITE ATRASADO/.test(lib), 'traductions retard explicites et attribuées au satellite')
+  t(lib.includes("fresh: 'CURRENT'") && lib.includes("fresh: 'AL DÍA'"), 'statuts frais traduits en anglais et espagnol')
+  t(/EN RETARD/.test(lib) && /DELAYED/.test(lib) && /ATRASADO/.test(lib), 'traductions retard explicites et attribuées au satellite')
   t(lib.includes("unknown: 'Vérification'") && lib.includes("unknown: 'Verification'") && lib.includes("unknown: 'Verificación'"), 'fallback de vérification traduit FR/EN/ES')
 
   // 10. Autres surfaces fraîcheur non régressées : les helpers canoniques restent exportés.

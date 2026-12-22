@@ -61,7 +61,7 @@ async function main() {
   const d20 = datedObservationView(payload(20), 'fr', now)
   t(/^0?9 déc\. 22:00 UTC$/.test(d20.dateLabel), `date UTC explicite de la mesure (${d20.dateLabel})`)
   t(d20.ageLabel === 'il y a 20 h', 'âge en heures pleines, pas en jours')
-  t(d20.statusLabel === 'MESURE SATELLITE', 'statut neutre partagé (jamais EN DIRECT)')
+  t(d20.statusLabel === 'DATÉ', 'statut daté partagé (jamais EN DIRECT)')
   const d30 = datedObservationView(payload(30), 'fr', now)
   t(d30.ageLabel === 'il y a 30 h', '30 h reste affiché en heures')
   t(datedObservationView(payload(20), 'en', now).ageLabel === '20h ago', 'libellé âge anglais')
