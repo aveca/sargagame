@@ -508,9 +508,18 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           trustRow. Aucune promesse nouvelle, aucune urgence. Rollback
           ?pwstale=0 (staleCtx faux = sous-titre, liste et libellé CTA
           historiques). */}
-      {staleCtx && (
+      {/* 2026-12-22 (front map_stale_offer, baseline 7 j : 1 091 ouvertures
+          → 6 CTA = 0,55 %) : la liste de valeur n'existait qu'à ≥ 36 h,
+          alors que le moment DATÉ 12-36 h est le régime normal (mesuré live
+          31 h : unlocks absent, CTA secondaires sans durée). Même liste
+          auditée en contexte daté, 1re ligne adaptée : la prévision datée
+          est débloquée dès maintenant, jamais présentée en direct.
+          Rollback ?pwstale=0 inchangé. */}
+      {(datedCtx || staleCtx) && (
         <ul data-testid="pass-stale-unlocks" style={{ margin: "0 0 8px", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 3, fontSize: 14, fontWeight: 700, lineHeight: 1.35, color: "rgba(234,247,244,.82)" }}>
-          <li>{"✓ "}{_t(lang, "Prévision 7 jours de toutes les plages, dès la prochaine mesure publiée", "7-day forecast for all beaches, from the next published reading", "Pronóstico de 7 días de todas las playas, desde la próxima medición publicada")}</li>
+          <li>{"✓ "}{datedCtx
+            ? _t(lang, "Le Veilleur te montre la prévision 7 jours datée de toutes les plages, dès maintenant", "The Watcher shows you the dated 7-day forecast for all beaches, right now", "El Vigía te muestra el pronóstico fechado de 7 días de todas las playas, ahora mismo")
+            : _t(lang, "Prévision 7 jours de toutes les plages, dès la prochaine mesure publiée", "7-day forecast for all beaches, from the next published reading", "Pronóstico de 7 días de todas las playas, desde la próxima medición publicada")}</li>
           <li>{"✓ "}{_t(lang, "Alerte si ta plage bascule pendant la durée du pass", "Alert if your beach flips while your pass is valid", "Alerta si tu playa cambia mientras dure tu pase")}</li>
           <li>{"✓ "}{_t(lang, "Accès immédiat après paiement, rien qui se renouvelle", "Instant access after payment, nothing renews", "Acceso inmediato tras el pago, nada se renueva")}</li>
         </ul>
@@ -543,12 +552,14 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               border: (highlighted || featured) ? "none" : "1px solid rgba(255,255,255,.14)",
               ...(deeplinkCtx && !featured ? { padding: "13px 12px", font: "800 15px/1 'Bricolage Grotesque',system-ui,sans-serif", whiteSpace: "nowrap" } : {})
             }}>
-              {staleCtx && featured
-                ? _t(lang, `Débloquer ${days} jours + alerte — ${price} →`, `Unlock ${days} days + alert — ${price} →`, `Desbloquear ${days} días + alerta — ${price} →`)
+              {(datedCtx || staleCtx) && featured
+                ? _t(lang, `${days} jours + alerte — ${price} →`, `${days} days + alert — ${price} →`, `${days} días + alerta — ${price} →`)
                 : featured
                   ? _t(lang, `Débloquer ${days} jours — ${price} →`, `Unlock ${days} days — ${price} →`, `Desbloquear ${days} días — ${price} →`)
                   : deeplinkCtx
                     ? _t(lang, `Débloquer ${days} j — ${price} →`, `Unlock ${days} d — ${price} →`, `Desbloquear ${days} d — ${price} →`)
+                    : (datedCtx || staleCtx)
+                      ? _t(lang, `${days} jours — ${price} →`, `${days} days — ${price} →`, `${days} días — ${price} →`)
                     : _t(lang, `Débloquer — ${price} →`, `Unlock — ${price} →`, `Desbloquear — ${price} →`)}
             </button>
           )

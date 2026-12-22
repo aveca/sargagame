@@ -19,7 +19,7 @@ function t(c, l) { n++; assert.ok(c, l); console.log('OK  ' + l) }
 const iList = code.indexOf('data-testid="pass-stale-unlocks"')
 const iCards = code.indexOf('{PASS_KEYS.map((key) => {', code.indexOf('// ── V2 ──'))
 t(iList > 0 && iList < iCards, 'liste unlocks avant les passes')
-t(code.slice(Math.max(0, iList - 400), iList).includes('{staleCtx && ('), 'liste gatée staleCtx (âge ≥ 12 h, rollback ?pwstale=0)')
+t(code.slice(Math.max(0, iList - 900), iList).includes('{(datedCtx || staleCtx) && ('), 'liste gatée datedCtx||staleCtx (12 h+, rollback ?pwstale=0)')
 for (const s of [
   'Prévision 7 jours de toutes les plages, dès la prochaine mesure publiée',
   '7-day forecast for all beaches, from the next published reading',
@@ -32,10 +32,18 @@ for (const s of [
 
 // CTA featured stale nomme durée + alerte + prix dérivé ; libellé historique
 // conservé hors contexte périmé (garde S4).
-for (const s of ['Débloquer ${days} jours + alerte — ${price}', 'Unlock ${days} days + alert — ${price}', 'Desbloquear ${days} días + alerta — ${price}',
+for (const s of ['${days} jours + alerte — ${price}', '${days} days + alert — ${price}', '${days} días + alerta — ${price}',
   'Débloquer ${days} jours — ${price}', 'Unlock ${days} days — ${price}', 'Desbloquear ${days} días — ${price}'])
   t(code.includes(s), 'CTA : ' + s)
-t(code.includes('staleCtx && featured'), 'libellé alerte réservé au featured en contexte périmé')
+t(code.includes('(datedCtx || staleCtx) && featured'), 'libellé alerte featured en contexte daté/suspendu')
+// 2026-12-22 front map_stale_offer : valeur concrète au moment daté 12-36 h
+// (baseline 1 091 -> 6 = 0,55 % ; live 31 h unlocks absent avant).
+for (const s of [
+  'Le Veilleur te montre la prévision 7 jours datée de toutes les plages, dès maintenant',
+  'The Watcher shows you the dated 7-day forecast for all beaches, right now',
+  'El Vigía te muestra el pronóstico fechado de 7 días de todas las playas, ahora mismo',
+  '`${days} jours — ${price} →`', '`${days} days — ${price} →`', '`${days} días — ${price} →`',
+]) t(code.includes(s), 'daté : ' + s.slice(0, 52))
 
 // Aucune fausse urgence / prix en dur ajouté dans le bloc.
 const block = code.slice(iList, code.indexOf('</ul>', iList))
