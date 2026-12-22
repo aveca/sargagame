@@ -13,7 +13,7 @@
  *   monde quand l'observation satellite est en retard) = 640 ouvertures pour
  *   5 CTA = 0,79 %, contre 7,4 % depuis une fiche plage. L'utilisateur demande
  *   « quand reviennent mes prévisions ? » et tombait sur une liste de prix
- *   muette (titre générique « Choisissez votre pass »).
+ *   muette (titre générique « Choisis ton pass »).
  *
  * CE QUE CE TEST VERROUILLE :
  *   1. le bloc n'existe que pour la bonne condition réelle (âge satellite
@@ -238,7 +238,7 @@ assert.match(code, /const PassStorefront = memo\(function PassStorefront\(\{ lan
   'PassStorefront doit accepter la donnée réelle en prop (valeur par défaut neutre, aucune fabrication)')
 
 // ── 9. Non-régression : le storefront V2 reste la surface rendue par défaut ─
-assert.ok(code.includes('"Choisissez votre pass"') && code.includes('"Choose your pass"') && code.includes('"Elige tu pase"'),
+assert.ok(code.includes('"Choisis ton pass"') && code.includes('"Choose your pass"') && code.includes('"Elige tu pase"'),
   'le titre du storefront doit rester inchangé (offres, prix et libellés NON touchés)')
 assert.ok(code.includes('const passUIV2=(()=>{try{const q=SG_QS();return !/[?&]passui=0(?:&|$)/.test(q)}catch(_){return true}})()'),
   'le flag passUIV2 (surface rendue par défaut) doit rester intact')
