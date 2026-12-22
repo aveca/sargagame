@@ -293,3 +293,16 @@
 }
 /* La fiche ouverte après un choix ne doit pas atterrir sous le topbar sticky. */
 .sg-tp__result-area{scroll-margin-top:84px}
+
+/* Contraste résultats recherche (revue interface 2026-12-22) : le skin
+   .theme-comic force un fond blanc !important sur les boutons (0,1,1) sur les
+   résultats, alors que l'encre --oi-ink (thème sombre) est quasi blanche
+   → noms de plages invisibles sur blanc (prouvé desktop + mobile 390).
+   Triple classe + !important, même recette que .sg-mapfind (app-runtime.css). */
+.sg-trouve-plage .oi .sg-tp__search-result.sg-tp__search-result{
+  background:var(--oi-surface)!important;color:var(--oi-ink)!important;
+  border:1px solid var(--oi-line)!important;box-shadow:none!important;
+}
+.sg-trouve-plage .oi .sg-tp__search-result.sg-tp__search-result:hover{
+  background:var(--oi-surface-2)!important;border-color:var(--oi-line-strong)!important;
+}
