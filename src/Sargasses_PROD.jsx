@@ -11866,7 +11866,24 @@ export default function App(){
     // mesuré : 53 pins après dismiss). Carte-first = la carte EST le premier écran.
     if(showHero||showMapIntro||showPrevLanding||showCleanList||showAlertHub||selectedBeach||showPremium||showSolutions||showWorld||showArchipel||showStation)return
     if(view!=="map"||!(allBeaches&&allBeaches.length>=3))return
-    const openMap=()=>{if(archAutoRef.current)return;archAutoRef.current=true;setShowArchipel(true);try{track("sg_archipel_open",{from:"nav_world_default"})}catch(_){}}
+    const openMap=()=>{if(archAutoRef.current)return;archAutoRef.current=true;
+      // PERF contour (2026-12-22, mesuré mobile 390px CPU×4 + réseau 1,6 Mbps) :
+      // le fetch /data/region-outlines/<island>.json ne partait qu'APRÈS le
+      // montage du chunk WorldMapView (start ~3,3 s, durée ~185 ms en série
+      // avant pins/contour). On preload le contour de l'île courante au moment
+      // où la carte s'ouvre : il voyage en parallèle du chunk carte (~31 Kio)
+      // et le fetch de WorldMapView réutilise la réponse preload (1 requête,
+      // vérifié en A/B navigateur). Île en liste blanche (les 6 contours
+      // livrés), dédoublonné, échec silencieux = comportement historique.
+      try{
+        if(["mq","gp","florida","puntacana","rivieramaya","tulum"].includes(island)){
+          const href=`/data/region-outlines/${island}.json`
+          if(!document.querySelector(`link[rel="preload"][href="${href}"]`)){
+            const l=document.createElement("link");l.rel="preload";l.as="fetch";l.crossOrigin="anonymous";l.href=href;document.head.appendChild(l)
+          }
+        }
+      }catch(_){}
+      setShowArchipel(true);try{track("sg_archipel_open",{from:"nav_world_default"})}catch(_){}}
     // AHA-PERF (2026-12-20) : verdict/CTA d'abord, carte ensuite. Baseline
     // Lighthouse mobile MQ Perf 67 / TBT ~4,7 s : monter WorldMapView avant le
     // premier paint bloquait le thread principal pendant que le bandeau hero
