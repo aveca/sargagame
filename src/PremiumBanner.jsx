@@ -30,11 +30,16 @@
  * clé localStorage `sg_premium_banner_until` (TTL 7 jours) — persistant, jamais
  * collant : un non-premium qui ferme la bannière ne la subit pas pendant 7 jours.
  *
- * Géométrie : bandeau fixe bas-gauche, colonne de FAB droits laissée libre
- * (right:70). bottom:118px dégage le dock (18px), l'indice de tap éphémère
- * (84→115px, 2,4 s une fois par session) et les barres transitoires. Le parent
- * passe `blocked` (paywall, surfaces plein écran, fiche, referral) car la
- * bannière doit CÉDER la place, jamais empiler.
+ * Géométrie (revue interface 2026-12-22, front 4) : barre slim UNE rangée
+ * ancrée tout en bas (bottom:12px + consentement), SOUS la pile carte —
+ * Trouve ta plage (76-120px), pastilles jours (120-164px), légende/hôtel
+ * (164px+). Avant : bottom:118px + flexWrap → 155px de haut à 390px,
+ * recouvrant pastilles jours, chip hôtel et légende (clic +2j intercepté,
+ * mesuré Playwright mobile+desktop) ; desktop 83px recouvrait aussi les
+ * pastilles. Le sous-titre ne s'affiche qu'à ≥1025px, où la barre passe
+ * bas-gauche (460px) sans toucher le CTA centré. Le parent passe `blocked`
+ * (paywall, surfaces plein écran, fiche, referral) car la bannière doit
+ * CÉDER la place, jamais empiler.
  */
 import React,{useState,useEffect}from"react"
 
@@ -78,19 +83,21 @@ export default function PremiumBanner({lang,isPremium=false,blocked=false,onPrem
   }
 
   return(
-    <div data-testid="premium-banner" role="status" aria-live="polite"
+    <div data-testid="premium-banner" className="sg-pbanner" role="status" aria-live="polite"
       aria-label={_t(lang,"Offre premium","Premium offer","Oferta premium")}
       style={{
-        position:"fixed",left:10,right:70,
-        bottom:"calc(118px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))",
+        position:"fixed",left:10,right:10,
+        bottom:"calc(12px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))",
         marginLeft:"auto",marginRight:"auto",maxWidth:460,boxSizing:"border-box",
         zIndex:1040, // sous les fiches (1050) et modales, au-dessus du monde (1005) et du FAB chat (1030)
         background:PAPER,color:INK,
         border:`2.5px solid ${INK}`,borderRadius:14,boxShadow:`3px 3px 0 ${INK}`,
-        padding:"11px 54px 11px 12px", // droite : place pour le ✕ (44px à right:5)
-        display:"flex",alignItems:"center",gap:10,flexWrap:"wrap", // colonne texte jamais écrasée : le CTA passe à la ligne quand la place manque (390/360 px)
+        padding:"6px 8px 6px 12px",
+        display:"flex",alignItems:"center",gap:8,flexWrap:"nowrap", // UNE rangée slim : jamais sur les pastilles jours (revue 2026-12-22)
         animation:"slideUp .4s ease",
       }}>
+      {/* ≥1025px : barre bas-gauche + sous-titre visible, CTA carte centré libre. */}
+      <style>{`@media (min-width:1025px){.sg-pbanner{left:16px!important;right:auto!important;width:460px;max-width:460px;margin:0!important}.sg-pbanner-sub{display:block!important}}`}</style>
       {/* Badge Veilleur (étoile — même glyphe que le dock « ✦ Veilleur ») */}
       <span aria-hidden="true" style={{
         flex:"0 0 auto",width:28,height:28,borderRadius:"50%",
@@ -105,7 +112,8 @@ export default function PremiumBanner({lang,isPremium=false,blocked=false,onPrem
         }}>
           {_t(lang,"Le Veilleur voit 7 jours d'avance","The Watcher sees 7 days ahead","El Vigía ve 7 días por delante")}
         </div>
-        <div style={{
+        <div className="sg-pbanner-sub" style={{
+          display:"none", // slim <1025px : le titre porte l'offre, zéro chevauchement
           marginTop:2,font:`500 14px/1.35 ${FONT}`,color:"#5b5566",
           overflowWrap:"break-word",
         }}>
@@ -125,7 +133,7 @@ export default function PremiumBanner({lang,isPremium=false,blocked=false,onPrem
       <button type="button" data-testid="premium-banner-dismiss" onClick={dismiss}
         aria-label={_t(lang,"Fermer la bannière premium","Close the premium banner","Cerrar el banner premium")}
         style={{
-          position:"absolute",top:5,right:5,width:44,height:44,borderRadius:10,
+          flex:"0 0 auto",width:44,height:44,borderRadius:10,
           background:"rgba(13,11,20,.06)",border:"1.5px solid rgba(13,11,20,.18)",
           color:INK,fontSize:15,lineHeight:1,cursor:"pointer",touchAction:"manipulation",
           display:"flex",alignItems:"center",justifyContent:"center",padding:0,
