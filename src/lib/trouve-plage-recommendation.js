@@ -1,7 +1,7 @@
 /**
  * Pure, testable decision logic for the "Trouve ta plage" experience.
  * Only current-region beaches and an explicitly supplied satellite observation
- * timestamp are eligible for a current recommendation.
+ * timestamp are eligible: showable dated <36 h, suspended >=36 h (2026-12-21).
  */
 const REGION_PREFIX = Object.freeze({
   mq: 'mq',
@@ -20,12 +20,12 @@ export function parseTimestamp(value) {
   return Number.isFinite(ms) ? ms : null
 }
 
-export function isObservationFresh(observationAt, now = Date.now(), maxAgeHours = 12) {
+export function isObservationFresh(observationAt, now = Date.now(), maxAgeHours = 36) {
   const observedMs = parseTimestamp(observationAt)
   if (observedMs == null) return { fresh: false, reason: 'missing', observedMs: null, ageHours: null }
   const ageHours = (now - observedMs) / 3600000
   if (ageHours < 0) return { fresh: false, reason: 'future', observedMs, ageHours }
-  if (ageHours > maxAgeHours) return { fresh: false, reason: 'stale', observedMs, ageHours }
+  if (ageHours >= maxAgeHours) return { fresh: false, reason: 'stale', observedMs, ageHours }
   return { fresh: true, reason: 'fresh', observedMs, ageHours }
 }
 
@@ -75,7 +75,7 @@ export function getBeachRecommendation({
   beaches,
   observationAt,
   now = Date.now(),
-  maxAgeHours = 12,
+  maxAgeHours = 36,
   regionId,
   position = null,
   manualId = ''

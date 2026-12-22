@@ -37,19 +37,17 @@ const forecastLine = 'dim. Propre · lun. Propre';
 const staleData = { source: 'erddap-live', erddapTimestamp: '2026-12-19T12:00:00Z', updatedAt: '2026-12-20T01:46:20Z', stale: false };
 const freshData = { source: 'erddap-live', erddapTimestamp: '2026-12-20T05:00:00Z', updatedAt: '2026-12-20T06:46:20Z', stale: false };
 
-test('fiche FR non fraîche (~19 h) : verdict suspendu daté, ni LIVE ni score ni prévision actuelle', () => {
+test('fiche FR datée (~19 h) : verdict daté + prévision, ni LIVE ni aujourd\'hui', () => {
   const v = buildFrBeachHeroVerdict({ beach, data: staleData, level, forecastLine, now: NOW });
-  assert.equal(v.available, false);
-  assert.match(v.verdictHtml, /Verdict suspendu/);
+  assert.equal(v.available, true);
+  assert.match(v.verdictHtml, /Verdict daté : Propre/);
   assert.match(v.verdictHtml, /19 décembre 2026 à 12:00 UTC/);
   assert.doesNotMatch(v.verdictHtml, /LIVE/);
-  assert.doesNotMatch(v.verdictHtml, /73\/100/);
-  assert.doesNotMatch(v.verdictHtml, /Prévision 7 j/);
+  assert.match(v.verdictHtml, /73\/100/);
+  assert.match(v.verdictHtml, /Prévision 7 j/);
   assert.doesNotMatch(v.verdictHtml, /Sargasses aujourd'hui/);
-  assert.equal(v.svgLv.status, null);
-  assert.equal(v.svgData.updatedAt, null);
   const svg = buildHeroSvg(beach, v.svgLv, v.svgData, { label: v.svgLabel });
-  assert.doesNotMatch(svg, /LIVE|OBSERVATION/);
+  assert.doesNotMatch(svg, /LIVE/);
   assert.doesNotMatch(svg, /01:46/);
 });
 
@@ -83,11 +81,11 @@ test('fiche FR fraîche sans statut live valide : pas de verdict plage par plage
   assert.doesNotMatch(v.verdictHtml, /Propre ·|73\/100|LIVE/);
 });
 
-test('fiche FR non fraîche : raison stale-observation, wording suspendu conservé', () => {
+test('fiche FR datée sans statut : pas de verdict plage par plage, pas suspendu', () => {
   const v = buildFrBeachHeroVerdict({ beach, data: staleData, level: null, forecastLine, now: NOW });
   assert.equal(v.available, false);
-  assert.equal(v.unavailableReason, 'stale-observation');
-  assert.match(v.verdictHtml, /Verdict suspendu/);
+  assert.equal(v.unavailableReason, 'no-beach-status');
+  assert.doesNotMatch(v.verdictHtml, /Verdict suspendu/);
 });
 
 test('vite.config.js : le hero fiche FR passe par la décision datée, desc/JSON-LD sans « temps réel » émis', () => {

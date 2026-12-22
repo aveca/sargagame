@@ -34,7 +34,7 @@ const COPY = {
     noObservationTitle: 'Pas d’observation satellite datée',
     noObservation: 'Nous ne pouvons pas vérifier la fraîcheur des données nécessaires à une recommandation actuelle.',
     staleTitle: 'Observation trop ancienne',
-    stale: 'La dernière observation disponible a plus de 12 heures ou porte une date future. Nous ne la présentons pas comme actuelle.',
+    stale: 'La dernière observation disponible a 36 heures ou plus ou porte une date future. Nous ne la présentons pas comme actuelle.',
     noRegionalTitle: 'Aucune plage de cette région dans les données disponibles',
     noRegional: 'La source ne contient aucune plage correspondant à ce site.',
     noNearbyTitle: 'Aucune plage proche dans les données actuelles',
@@ -48,7 +48,7 @@ const COPY = {
     outsideRegion: 'La position est hors de la zone reconnue pour ce site. Choisis une plage de la liste.',
     distance: km => 'À environ ' + km + ' km', freshnessHours: h => 'Observation il y a ' + h + ' h',
     freshnessMinutes: m => 'Observation il y a ' + m + ' min', source: 'Source satellite',
-    freshnessNow: 'Observation très récente', heroTag: 'SARGASSES · SIGNAL SATELLITE', hudTitle: 'ÉTAT DES DONNÉES', hudSource: 'COPERNICUS MARINE', hudFresh: 'Observation récente', hudStale: 'Vérification nécessaire', hudWindow: 'Fenêtre restante · 12 h', noPhoto: 'Photo non disponible'
+    freshnessNow: 'Observation très récente', heroTag: 'SARGASSES · SIGNAL SATELLITE', hudTitle: 'ÉTAT DES DONNÉES', hudSource: 'COPERNICUS MARINE', hudFresh: 'Observation récente', hudStale: 'Vérification nécessaire', hudWindow: 'Fenêtre datée restante · 36 h', noPhoto: 'Photo non disponible'
   },
   en: {
     eyebrow: 'THE WATCHER · PERSONAL RECOMMENDATION',
@@ -72,7 +72,7 @@ const COPY = {
     noObservationTitle: 'No dated satellite observation',
     noObservation: 'We cannot verify data freshness well enough to make a current recommendation.',
     staleTitle: 'Observation is out of date',
-    stale: 'The latest observation is more than 12 hours old or has a future timestamp. We will not present it as current.',
+    stale: 'The latest observation is 36 hours or older or has a future timestamp. We will not present it as current.',
     noRegionalTitle: 'No beaches from this region in the available data', noRegional: 'The source contains no beaches matching this site.',
     noNearbyTitle: 'No nearby beach in the current data',
     noNearby: 'No beach in this region with coordinates was found within 120 km. Choose a regional beach manually.',
@@ -85,7 +85,7 @@ const COPY = {
     outsideRegion: 'Your location is outside the area recognised for this site. Choose a beach from the list.',
     distance: km => 'About ' + km + ' km away', freshnessHours: h => 'Observed ' + h + ' h ago',
     freshnessMinutes: m => 'Observed ' + m + ' min ago', source: 'Satellite source',
-    freshnessNow: 'Very recent observation', heroTag: 'SARGASSUM · SATELLITE SIGNAL', hudTitle: 'DATA STATUS', hudSource: 'COPERNICUS MARINE', hudFresh: 'Recent observation', hudStale: 'Check required', hudWindow: 'Freshness window remaining · 12 h', noPhoto: 'Photo unavailable'
+    freshnessNow: 'Very recent observation', heroTag: 'SARGASSUM · SATELLITE SIGNAL', hudTitle: 'DATA STATUS', hudSource: 'COPERNICUS MARINE', hudFresh: 'Recent observation', hudStale: 'Check required', hudWindow: 'Dated window remaining · 36 h', noPhoto: 'Photo unavailable'
   },
   es: {
     eyebrow: 'EL VIGÍA · RECOMENDACIÓN PERSONAL',
@@ -109,7 +109,7 @@ const COPY = {
     noObservationTitle: 'No hay una observación satelital fechada',
     noObservation: 'No podemos verificar la frescura de los datos para hacer una recomendación actual.',
     staleTitle: 'La observación está desactualizada',
-    stale: 'La última observación tiene más de 12 horas o una fecha futura. No la presentamos como actual.',
+    stale: 'La última observación tiene 36 horas o más o una fecha futura. No la presentamos como actual.',
     noRegionalTitle: 'No hay playas de esta región en los datos disponibles', noRegional: 'La fuente no contiene playas de este sitio.',
     noNearbyTitle: 'No hay playas cercanas en los datos actuales',
     noNearby: 'No se encontraron playas de esta región con coordenadas a menos de 120 km. Elige una playa manualmente.',
@@ -122,7 +122,7 @@ const COPY = {
     outsideRegion: 'Tu ubicación está fuera del área reconocida para este sitio. Elige una playa de la lista.',
     distance: km => 'A unos ' + km + ' km', freshnessHours: h => 'Observación hace ' + h + ' h',
     freshnessMinutes: m => 'Observación hace ' + m + ' min', source: 'Fuente satelital',
-    freshnessNow: 'Observación muy reciente', heroTag: 'SARGAZO · SEÑAL SATELITAL', hudTitle: 'ESTADO DE LOS DATOS', hudSource: 'COPERNICUS MARINE', hudFresh: 'Observación reciente', hudStale: 'Requiere verificación', hudWindow: 'Vigencia restante · 12 h', noPhoto: 'Foto no disponible'
+    freshnessNow: 'Observación muy reciente', heroTag: 'SARGAZO · SEÑAL SATELITAL', hudTitle: 'ESTADO DE LOS DATOS', hudSource: 'COPERNICUS MARINE', hudFresh: 'Observación reciente', hudStale: 'Requiere verificación', hudWindow: 'Ventana fechada restante · 36 h', noPhoto: 'Foto no disponible'
   }
 }
 
@@ -257,8 +257,8 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
   const freshnessLabel = ageHours == null ? null
     : ageHours < 1 ? t.freshnessMinutes(Math.max(1, Math.round(ageHours * 60)))
       : t.freshnessHours(Math.round(ageHours))
-  const dataIsFresh = ageHours != null && ageHours >= 0 && ageHours <= 12
-  const freshnessPercent = ageHours == null || ageHours < 0 ? 0 : Math.max(0, Math.min(100, Math.round((1 - ageHours / 12) * 100)))
+  const dataIsFresh = ageHours != null && ageHours >= 0 && ageHours < 36 // montrable daté <36h, suspension >=36h
+  const freshnessPercent = ageHours == null || ageHours < 0 ? 0 : Math.max(0, Math.min(100, Math.round((1 - ageHours / 36) * 100)))
 
   useEffect(() => {
     let active = true

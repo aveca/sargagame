@@ -25,10 +25,11 @@ async function run() {
   for (const b of beaches) {
     if (!b.id) continue;
     
-    // Determine a basic status/afai if not provided
-    const status = b.status || 'clean';
-    const afai = b.afai || 0.2;
-    const score = b.score || undefined;
+    // beaches-list.json est statique (sans status/afai) : verdict suspendu
+    // (null) — jamais clean/0.2 par défaut, jamais un badge LIVE daté du build.
+    const status = typeof b.status === 'string' ? b.status : null;
+    const afai = typeof b.afai === 'number' ? b.afai : null;
+    const score = typeof b.score === 'number' ? b.score : undefined;
     
     // We use the slug. If the beach object doesn't have a slug, we compute it.
     const slugify = n => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -42,8 +43,8 @@ async function run() {
       const svg = buildHeroSvg(
         b, 
         { status, score, afai }, 
-        { updatedAt: new Date().toISOString() }, 
-        { phase: 'golden', label: 'LIVE' }
+        { updatedAt: status === null ? null : new Date().toISOString() },
+        { phase: 'golden', label: status === null ? null : 'LIVE' }
       );
       
       const svgBuffer = Buffer.from(svg);

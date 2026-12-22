@@ -108,7 +108,8 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\
   const at = (h) => ({ erddapTimestamp: new Date(now - h * 3_600_000).toISOString() })
   // Fixtures TEST : le seuil est 12 h, pas 36 h (la fiche suspend dès 12 h).
   assert.equal(satelliteVerdictFreshness(at(11.99), now).showForecast, true, '11 h 59 : prévision disponible')
-  assert.equal(satelliteVerdictFreshness(at(12), now).showForecast, false, '12 h : prévision suspendue')
+  assert.equal(satelliteVerdictFreshness(at(12), now).showForecast, true, '12 h : prévision datée')
+  assert.equal(satelliteVerdictFreshness(at(36), now).showForecast, false, '36 h : prévision suspendue')
   assert.equal(satelliteVerdictFreshness(at(48), now).showForecast, false, '48 h : prévision suspendue')
   assert.equal(satelliteVerdictFreshness({}, now).showForecast, false, 'horodatage inconnu : pas de promesse')
   const note = (lang) => lcOfferCtaCopy(at(48), lang, now, false).note
@@ -117,9 +118,9 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\
   assert.match(note('es'), /Pronóstico en pausa/, 'la copie ES doit dire la pause')
 
   // Le paywall consomme ce prédicat aux DEUX endroits (offres + paiement).
-  assert.match(modal, /const staleCtx=pwStale&&satAge!=null&&satAge>=12/,
+  assert.match(modal, /const staleCtx=pwStale&&satAge!=null&&satAge>=36/,
     'le bloc des offres doit être gaté sur le même seuil de 12 h que la fiche')
-  assert.match(modal, /const _payFcPaused=\(\(\)=>\{try\{const a=satelliteAgeHours\(sargData\);return a!=null&&a>=12\}catch\(_\)\{return false\}\}\)\(\)/,
+  assert.match(modal, /const _payFcPaused=\(\(\)=>\{try\{const a=satelliteAgeHours\(sargData\);return a!=null&&a>=36\}catch\(_\)\{return false\}\}\)\(\)/,
     'l\'écran de paiement doit appliquer le même seuil de 12 h')
   assert.match(modal, /data-testid="pay-forecast-paused"/,
     'l\'écran de paiement doit afficher la suspension près des offres')

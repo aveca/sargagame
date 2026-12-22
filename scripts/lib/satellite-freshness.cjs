@@ -4,6 +4,10 @@
 // The observation timestamp (not updatedAt) is authoritative.
 const SAT_STALE_HOURS = 36;
 const OPERATIONAL_SLA_MINUTES = 900;
+// Seuil de suspension PUBLIC 36 h (décision fondateur 2026-12-21) : verdict +
+// prévision affichés DATÉS jusqu'à 36 h, suspendus seulement au-delà. Distinct
+// du SLA opérationnel pipeline (900 min) ci-dessus.
+const PUBLIC_SHOWABLE_MINUTES = 36 * 60;
 
 const { evaluatePublicationCadence } = require('./publication-cadence.cjs');
 
@@ -96,6 +100,7 @@ function operationalSatelliteFreshness(payload, now = Date.now()) {
 module.exports = {
   SAT_STALE_HOURS,
   OPERATIONAL_SLA_MINUTES,
+  PUBLIC_SHOWABLE_MINUTES,
   satelliteFreshness,
   refreshSatellitePayload,
   operationalSatelliteFreshness,

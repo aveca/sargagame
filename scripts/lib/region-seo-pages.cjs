@@ -30,7 +30,7 @@ const { resolvePublicAccuracy } = require('./regional-track-record.cjs')
 // Bornage SERP : même contrat que les fiches plage MQ/GP (serp-title.cjs).
 const { SERP_TITLE_MAX, firstBounded, trimAtWord } = require('./serp-title.cjs')
 // SLA opérationnel : source unique scripts/lib/satellite-freshness.cjs (jamais 900 en dur).
-const { OPERATIONAL_SLA_MINUTES } = require('./satellite-freshness.cjs')
+const { PUBLIC_SHOWABLE_MINUTES } = require('./satellite-freshness.cjs')
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 // Video-as-SEO (rail hero-loops prouvé) : ids des plages disposant d'un clip d'ambiance
@@ -44,7 +44,10 @@ const STATUS_WORD = {
   // Accord féminin avec "playa" (Limpia/Moderada) — aligné avec T.es.moderate de l'app.
   es: { clean: 'Limpia', moderate: 'Moderada', avoid: 'Evitar' },
 }
-const REGIONAL_OBSERVATION_SLA_MINUTES = OPERATIONAL_SLA_MINUTES;
+// Seuil de suspension public 36 h / 2160 min (décision fondateur 2026-12-21) :
+// verdict + prévision publiés DATÉS jusqu'à 36 h, suspendus seulement au-delà.
+// Le SLA opérationnel 900 min reste le gate pipeline, pas la publication B2C.
+const REGIONAL_OBSERVATION_SLA_MINUTES = PUBLIC_SHOWABLE_MINUTES;
 
 function getSatelliteObservationFreshness(data, now = Date.now()) {
   if (String(data?.source ?? '').toLowerCase() !== 'erddap-live') {
@@ -59,6 +62,7 @@ function getSatelliteObservationFreshness(data, now = Date.now()) {
   if (data?.stale === true || ageMinutes >= REGIONAL_OBSERVATION_SLA_MINUTES) {
     return { state: 'delayed', timestamp, ageMinutes };
   }
+  if (ageMinutes >= 12 * 60) return { state: 'dated', timestamp, ageMinutes };
   return { state: 'fresh', timestamp, ageMinutes };
 }
 
@@ -67,7 +71,7 @@ function getPublishableBeachDecision(data, level, now = Date.now()) {
   const status = ['clean', 'moderate', 'avoid'].includes(level?.status) ? level.status : null;
   const score = typeof level?.score === 'number' && Number.isFinite(level.score) ? level.score : null;
   const afai = typeof level?.afai === 'number' && Number.isFinite(level.afai) ? level.afai : null;
-  const available = freshness.state === 'fresh' && status !== null;
+  const available = (freshness.state === 'fresh' || freshness.state === 'dated') && status !== null;
   return {
     available,
     freshness,
@@ -197,12 +201,12 @@ function formatSatelliteObservationLabel(data, lang = 'en', now = Date.now()) {
     String(date.getUTCMonth() + 1).padStart(2, '0'),
     String(date.getUTCDate()).padStart(2, '0'),
   ].join('-') + ' ' + String(date.getUTCHours()).padStart(2, '0') + ':' + String(date.getUTCMinutes()).padStart(2, '0');
-  return copy.latest + ': ' + stamp + ' UTC' + (freshness.state === 'delayed' ? copy.delayed : '');
+  return copy.latest + ': ' + stamp + ' UTC' + (freshness.state === 'delayed' ? copy.delayed : freshness.state === 'dated' ? (locale === 'es' ? ' · veredicto fechado' : locale === 'fr' ? ' · verdict daté' : ' · dated verdict') : '');
 }
 
 function unavailableBeachDecisionLabel(data, lang = 'en', now = Date.now()) {
   const freshness = getSatelliteObservationFreshness(data, now)
-  if (freshness.state === 'fresh') {
+  if (freshness.state === 'fresh' || freshness.state === 'dated') {
     return lang === 'es'
       ? 'Estado no disponible — no hay un estado de playa válido para publicar'
       : 'Status unavailable — no valid beach status is available to publish'
@@ -1338,7 +1342,7 @@ ${hubLinks('season')}${networkFooter(region, t, lang)}</article>`,
       const titlePrefix = lang === 'es' ? 'Sargazo en ' : ''
       title = titlePrefix + smartTrim(b.name, 70 - titlePrefix.length - suffix.length) + suffix
     } else if (!beachDecision.available) {
-      const unavailableTitle = observationFreshness.state === 'fresh'
+      const unavailableTitle = (observationFreshness.state === 'fresh' || observationFreshness.state === 'dated')
         ? (lang === 'es' ? 'estado no disponible' : 'status unavailable')
         : (lang === 'es' ? 'observación satelital retrasada' : 'satellite observation delayed')
       title = smartTrim(lang === 'es'
@@ -1352,7 +1356,7 @@ ${hubLinks('season')}${networkFooter(region, t, lang)}</article>`,
     // Signal géo renforcé : commune, région ET pays (ex. « Miami Beach, Florida,
     // United States ») — meilleur ranking sur les requêtes US/MX/DR géolocalisées.
     const _geo = [b.commune || '', region.name, region.country].filter(Boolean).join(', ')
-    const unavailableReason = observationFreshness.state === 'fresh'
+    const unavailableReason = (observationFreshness.state === 'fresh' || observationFreshness.state === 'dated')
       ? (lang === 'es' ? 'no hay un estado de playa disponible' : 'no beach status is available')
       : (lang === 'es' ? 'la observación satelital está retrasada o no se puede verificar' : 'the satellite observation is delayed or cannot be verified')
     const desc = trimDesc(beachDecision.available
@@ -1443,7 +1447,7 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
         const heroSvg = _heroLib.buildHeroSvg(
           heroBeach,
           lvH,
-          { updatedAt: observationFreshness.state === 'fresh' ? data.erddapTimestamp : null },
+          { updatedAt: (observationFreshness.state === 'fresh' || observationFreshness.state === 'dated') ? data.erddapTimestamp : null },
           { label: 'OBSERVATION' },
         )
         const fline = forecastLine(data.weekly, b.id, lang)
@@ -1494,7 +1498,6 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
       // finale (writePage) reste le garde-fou absolu.
       title = firstBounded([
         (content.resortPageTpl?.titlePattern || (lang === 'es' ? 'Sargazo en {resort} — última observación y pronóstico' : 'Sargassum at {resort} — Latest Satellite Status & Forecast')).replace('{resort}', r.name),
-        lang === 'es' ? `Sargazo en ${r.name} Hoy` : `Sargassum at ${r.name} Today`,
         lang === 'es' ? `Sargazo en ${r.name}` : `Sargassum at ${r.name}`,
       ], SERP_TITLE_MAX) || trimAtWord(prefixT + r.name, SERP_TITLE_MAX)
       intro = (content.resortPageTpl?.introPattern || '').replace(/\{resort\}/g, r.name).replace(/\{beach\}/g, b.name)
@@ -1507,7 +1510,7 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
         lang === 'es' ? `Sargazo en ${r.name} — ${unavailableTitle}` : `Sargassum at ${r.name} — ${unavailableTitle}`,
         lang === 'es' ? `Sargazo en ${r.name}` : `Sargassum at ${r.name}`,
       ], SERP_TITLE_MAX)
-      intro = beachDecision.freshness.state === 'fresh'
+      intro = (beachDecision.freshness.state === 'fresh' || beachDecision.freshness.state === 'dated')
         ? (lang === 'es'
             ? 'No hay un estado de playa válido disponible para esta propiedad. La ficha permanece suspendida hasta que se pueda publicar una decisión verificable.'
             : 'No valid beach status is available for this property. This page remains paused until a verifiable decision can be published.')
@@ -1518,13 +1521,13 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
     // Même garde anti double-parenthésage que le noscript : certains noms de
     // plages contiennent déjà des parenthèses ("Juanillo Beach (Cap Cana)").
     const beachNameDesc = b.name.includes('(') ? `— ${b.name} —` : `(${b.name})`
-    const unavailableReason = beachDecision.freshness.state === 'fresh'
+    const unavailableReason = (beachDecision.freshness.state === 'fresh' || beachDecision.freshness.state === 'dated')
       ? (lang === 'es' ? 'no hay un estado de playa válido disponible' : 'no valid beach status is available')
       : (lang === 'es' ? 'la observación satelital está retrasada o no se puede verificar' : 'the satellite observation is delayed or cannot be verified')
     desc = trimDesc(beachDecision.available
       ? (lang === 'es'
-          ? `¿Hay sargazo en ${r.name} hoy? La playa del hotel ${beachNameDesc} figura como "${sw(beachDecision.status)}" según la última observación satelital disponible. Score ${beachDecision.score ?? ''}/100, pronóstico 7 días y alertas cuando hay datos.`
-          : `Is there sargassum at ${r.name} today? The resort beach ${beachNameDesc} is listed as "${sw(beachDecision.status)}" in the latest available satellite observation. Score ${beachDecision.score ?? ''}/100, 7-day forecast and alerts where data are available.`)
+          ? `¿Hay sargazo en ${r.name}? La playa del hotel ${beachNameDesc} figura como "${sw(beachDecision.status)}" según la última observación satelital disponible. Score ${beachDecision.score ?? ''}/100, pronóstico 7 días y alertas cuando hay datos.`
+          : `Is there sargassum at ${r.name}? The resort beach ${beachNameDesc} is listed as "${sw(beachDecision.status)}" in the latest available satellite observation. Score ${beachDecision.score ?? ''}/100, 7-day forecast and alerts where data are available.`)
       : (lang === 'es'
           ? `No se publica una decisión actual para la playa de ${r.name}: ${unavailableReason}. ${observationLabel}.`
           : `No current beach decision is published for ${r.name}: ${unavailableReason}. ${observationLabel}.`))

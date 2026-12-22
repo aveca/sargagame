@@ -20,6 +20,21 @@ export function isSatelliteFresh12h(sargData, now = Date.now()) {
 }
 
 /**
+ * Seuil de SUSPENSION 36 h (décision fondateur 2026-12-21) : verdict et
+ * prévision 7 j restent affichés DATÉS (âge réel toujours visible, jamais
+ * présentés comme actuels/en direct) jusqu'à 36 h ; suspension honnête
+ * seulement à >= 36 h. L'observation quotidienne (12:00 UTC) vit l'essentiel
+ * de sa vie à 12–36 h : masquer dès 12 h rendait le produit muet en cadence
+ * normale. <12 h reste la fenêtre « courant / en direct » (libellés live).
+ * Absent/invalide/futur => false (fail closed, aucun état inventé).
+ */
+export const SAT_SHOWABLE_HOURS = 36;
+export function isSatelliteShowable36h(sargData, now = Date.now()) {
+  const age = satelliteAgeHours(sargData, now);
+  return age != null && age < SAT_SHOWABLE_HOURS;
+}
+
+/**
  * Âge satellite en heures à l'instant du rendu (temps servi, jamais figé).
  * Remplace les lectures directes du champ statique `dataAgeMinutes`, qui est un
  * instantané à l'heure du run pipeline et pourrit en place (ex : 2048 figé
@@ -96,9 +111,14 @@ export function lcDetailFreshnessLabel(sargData, lang = 'fr', now = Date.now()) 
       : 'Observation non validée — statut à vérifier.';
   }
   const h = Math.round(ageH);
-  return lang === 'es' ? `Observación hace ${h} h: dato histórico, no es un veredicto actual.`
-    : lang === 'en' ? `Observation ${h}h ago: historical, not a current verdict.`
-    : `Observation il y a ${h} h : historique, pas un verdict actuel.`;
+  if (ageH < 36) {
+    return lang === 'es' ? `Observación hace ${h} h: veredicto fechado, no en directo.`
+      : lang === 'en' ? `Observation ${h}h ago: dated verdict, not live.`
+      : `Observation il y a ${h} h : verdict daté, pas en direct.`;
+  }
+  return lang === 'es' ? `Observación hace ${h} h: veredicto suspendido (36 h o más).`
+    : lang === 'en' ? `Observation ${h}h ago: verdict paused (36h or older).`
+    : `Observation il y a ${h} h : verdict suspendu (36 h ou plus).`;
 }
 
 /**
@@ -199,19 +219,19 @@ export function cleanListFreshnessLabel(ts, lang = "fr", now = Date.now()) {
 const CHASSE_MAP_CTA_COPY = {
   fr: {
     unknown: "Horodatage satellite à vérifier · aucun statut en direct",
-    delayed: hours => `Dernière mesure satellite il y a ${hours} h · pas de statut en direct`,
+    delayed: (hours, clean, total) => `${clean}/${total} plages propres à la mesure d'il y a ${hours} h · verdict daté`,
     stale: "Données satellite en retard · vérifie avant de choisir",
     live: (clean, total) => `${clean}/${total} plages propres aujourd'hui · observation du jour`,
   },
   en: {
     unknown: "Satellite timestamp needs checking · no live status",
-    delayed: hours => `Last satellite reading ${hours}h ago · no live status`,
+    delayed: (hours, clean, total) => `${clean}/${total} clean beaches at the reading ${hours}h ago · dated verdict`,
     stale: "Satellite data delayed · check before choosing",
     live: (clean, total) => `${clean}/${total} clean beaches today · today's observation`,
   },
   es: {
     unknown: "Hora satelital por verificar · sin estado en vivo",
-    delayed: hours => `Última medición satelital hace ${hours} h · sin estado en vivo`,
+    delayed: (hours, clean, total) => `${clean}/${total} playas limpias en la medición de hace ${hours} h · veredicto fechado`,
     stale: "Datos satelitales atrasados · verifica antes de elegir",
     live: (clean, total) => `${clean}/${total} playas limpias hoy · observación del día`,
   },
@@ -227,16 +247,16 @@ export function chasseMapCtaSummary(cleanCount, totalCount, satelliteAgeHours, l
   const copy = CHASSE_MAP_CTA_COPY[locale];
   if (!Number.isFinite(satelliteAgeHours) || satelliteAgeHours < 0) return copy.unknown;
   if (satelliteAgeHours >= 36) return copy.stale;
-  if (satelliteAgeHours >= 12) return copy.delayed(Math.floor(satelliteAgeHours));
   const clean = Number.isFinite(cleanCount) ? Math.max(0, Math.floor(cleanCount)) : 0;
   const total = Number.isFinite(totalCount) ? Math.max(0, Math.floor(totalCount)) : 0;
+  if (satelliteAgeHours >= 12) return copy.delayed(Math.floor(satelliteAgeHours), clean, total);
   return copy.live(clean, total);
 }
 
 /**
  * HomeAZ freshness contract.
  * Only erddapTimestamp proves observation freshness; updatedAt is publication time.
- * A recent-observation label is shown only under 12 h, 12–15 h is a dated reading, and >15 h is delayed.
+ * A recent-observation label is shown only under 12 h, 12–36 h is a dated reading, and >=36 h is delayed.
  */
 export function homeAzFreshness(sargData, lang = "fr", now = Date.now()) {
   const ageHours = satelliteAgeHours(sargData, now);
@@ -249,7 +269,7 @@ export function homeAzFreshness(sargData, lang = "fr", now = Date.now()) {
       recentBadge: "MESURE SATELLITE",
       staleBadge: "SATELLITE EN RETARD",
       stale: "Données satellite en retard · vérifie avant de choisir",
-      recent: hours => `Dernière mesure satellite il y a ${hours} h · statut non en direct`,
+      recent: hours => `Dernière mesure satellite il y a ${hours} h · verdict daté, pas en direct`,
       minute: n => `· il y a ${n} min`,
       hour: n => `· il y a ${n} h`,
     },
@@ -260,7 +280,7 @@ export function homeAzFreshness(sargData, lang = "fr", now = Date.now()) {
       recentBadge: "SATELLITE READING",
       staleBadge: "SATELLITE DELAYED",
       stale: "Satellite data delayed · check before choosing",
-      recent: hours => `Last satellite reading ${hours}h ago · not live`,
+      recent: hours => `Last satellite reading ${hours}h ago · dated verdict, not live`,
       minute: n => `· ${n} min ago`,
       hour: n => `· ${n}h ago`,
     },
@@ -271,7 +291,7 @@ export function homeAzFreshness(sargData, lang = "fr", now = Date.now()) {
       recentBadge: "MEDICIÓN SATELITAL",
       staleBadge: "SATÉLITE ATRASADO",
       stale: "Datos satelitales atrasados · verifica antes de elegir",
-      recent: hours => `Última medición satelital hace ${hours} h · sin estado en vivo`,
+      recent: hours => `Última medición satelital hace ${hours} h · veredicto fechado, no en directo`,
       minute: n => `· hace ${n} min`,
       hour: n => `· hace ${n} h`,
     },
@@ -287,7 +307,7 @@ export function homeAzFreshness(sargData, lang = "fr", now = Date.now()) {
       : labels.hour(Math.max(1, Math.floor(ageHours)));
     return { state: "live", live: true, badge: labels.freshBadge, label, ageHours };
   }
-  if (ageHours < 15) {
+  if (ageHours < 36) {
     const hours = Math.max(12, Math.floor(ageHours));
     return { state: "recent", live: false, badge: labels.recentBadge, label: labels.recent(hours), ageHours };
   }
@@ -322,7 +342,8 @@ export function formatObservationTimestamp(raw, lang = "fr") {
  *      sur la fraîcheur, et son absence ne doit pas fermer le tunnel ;
  *   2. l'OBSERVATION (erddapTimestamp) décide ce qui peut être affiché comme
  *      statut actuel ;
- *   3. le VERDICT (prévision J+1..J+7) reste suspendu sans observation courante.
+ *   3. le VERDICT (prévision J+1..J+7) reste affiché DATÉ jusqu'à 36 h,
+ *      suspendu seulement à >= 36 h (décision fondateur 2026-12-21).
  *
  * Règle d'honnêteté : hors verdict courant, le CTA ne promet PAS une prévision ;
  * il promet l'accès (pass + alertes) et affiche la date de la dernière observation.
@@ -331,16 +352,19 @@ const OFFER_CTA_COPY = {
   fr: {
     forecastCta: "VOIR LES 7 PROCHAINS JOURS →",
     pausedCta: "PRÉPARER MES ALERTES →",
+    datedNote: "Prévision datée : dernière mesure satellite il y a %H h, verdict daté pas en direct.",
     pausedNote: "Prévision en pause tant que le satellite n'est pas à jour. L'offre reste ouverte : ton pass démarre maintenant et tes alertes reprennent avec la donnée.",
   },
   en: {
     forecastCta: "SEE THE NEXT 7 DAYS →",
     pausedCta: "SET UP MY ALERTS →",
+    datedNote: "Dated forecast: last satellite reading %Hh ago, dated verdict not live.",
     pausedNote: "Forecast paused until the satellite is current. The offer stays open: your pass starts now and your alerts resume with the data.",
   },
   es: {
     forecastCta: "VER LOS 7 DÍAS →",
     pausedCta: "ACTIVAR MIS AVISOS →",
+    datedNote: "Pronóstico fechado: última medición satelital hace %H h, veredicto fechado no en directo.",
     pausedNote: "Pronóstico en pausa hasta que el satélite esté al día. La oferta sigue abierta: tu pase empieza ahora y tus avisos se reanudan con el dato.",
   },
 };
@@ -353,20 +377,22 @@ const OFFER_CTA_COPY = {
  * @param {string} lang       fr | en | es
  * @param {number} now        horloge de rendu (jamais figée)
  * @param {boolean|null} verdictCurrent  contrat local du verdict (ex. statut de
- *        plage valide). null => déduit de la provenance + fraîcheur 12 h.
+ *        plage valide). null => déduit de la provenance + montrable < 36 h.
  * @returns {{offerAvailable: boolean, forecastCurrent: boolean, label: string, note: string}}
  */
 export function lcOfferCtaCopy(sargData, lang = 'fr', now = Date.now(), verdictCurrent = null) {
   const locale = lang === 'en' ? 'en' : lang === 'es' ? 'es' : 'fr';
   const copy = OFFER_CTA_COPY[locale];
+  const ageH = satelliteAgeHours(sargData, now);
   const current = verdictCurrent == null
-    ? (sargData?.source === 'erddap-live' && sargData?.stale === false && isSatelliteFresh12h(sargData, now))
+    ? (sargData?.source === 'erddap-live' && sargData?.stale === false && isSatelliteShowable36h(sargData, now))
     : !!verdictCurrent;
+  const dated = current && ageH != null && ageH >= 12;
   return {
     offerAvailable: true,
     forecastCurrent: current,
     label: current ? copy.forecastCta : copy.pausedCta,
-    note: current ? '' : copy.pausedNote,
+    note: dated ? copy.datedNote.replace('%H', String(Math.floor(ageH))) : current ? '' : copy.pausedNote,
   };
 }
 
@@ -398,12 +424,12 @@ export function satelliteVerdictFreshness(sargData, now = Date.now()) {
   if (ageH == null) return { state: 'unknown', ageHours: null, ageMinutes: null, showVerdict: false, showForecast: false, label: 'unknown', badge: 'unknown' }
   const m = Math.round(ageH * 60)
   if (ageH < 12) return { state: 'current', ageHours: ageH, ageMinutes: m, showVerdict: true, showForecast: true, label: 'current', badge: 'current' }
-  if (ageH < 36) return { state: 'dated', ageHours: ageH, ageMinutes: m, showVerdict: true, showForecast: false, label: 'dated', badge: 'dated' }
+  if (ageH < 36) return { state: 'dated', ageHours: ageH, ageMinutes: m, showVerdict: true, showForecast: true, label: 'dated', badge: 'dated' }
   return { state: 'stale', ageHours: ageH, ageMinutes: m, showVerdict: false, showForecast: false, label: 'stale', badge: 'stale' }
 }
 
 /**
- * Milliseconds until the next HomeAZ freshness transition (12h or 15h).
+ * Milliseconds until the next HomeAZ freshness transition (12h or 36h).
  * A small 50ms margin avoids evaluating just before a boundary due to timer
  * scheduling precision. Invalid/future timestamps and terminal stale state
  * require no timer; visibility and data updates still re-evaluate the state.
@@ -413,7 +439,7 @@ export function nextHomeAzFreshnessBoundaryDelayMs(sargData, now = Date.now()) {
   const timestamp = typeof raw === "number" ? raw : Date.parse(String(raw ?? ""));
   if (!Number.isFinite(timestamp) || timestamp <= 0 || !Number.isFinite(now) || now < timestamp) return null;
   const ageMs = now - timestamp;
-  const nextBoundary = [12, 15].map(hours => hours * 3_600_000).find(boundary => ageMs < boundary);
+  const nextBoundary = [12, 36].map(hours => hours * 3_600_000).find(boundary => ageMs < boundary);
   return nextBoundary == null ? null : Math.max(0, nextBoundary - ageMs + 50);
 }
 
@@ -450,7 +476,7 @@ export function shareVerdictView(sargData, lang = 'fr', now = Date.now()) {
     },
   }[locale];
   if (v.state === 'current') return { state: 'current', showVerdict: true, showForecast: true, dateLabel, line: L.current, suspendedShort: L.suspendedShort };
-  if (v.state === 'dated') return { state: 'dated', showVerdict: true, showForecast: false, dateLabel, line: L.dated, suspendedShort: L.suspendedShort };
+  if (v.state === 'dated') return { state: 'dated', showVerdict: true, showForecast: true, dateLabel, line: L.dated, suspendedShort: L.suspendedShort };
   return { state: v.state, showVerdict: false, showForecast: false, dateLabel, line: L.suspended, suspendedShort: L.suspendedShort };
 }
 

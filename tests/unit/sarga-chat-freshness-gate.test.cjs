@@ -23,16 +23,16 @@ assert.ok(whereStart >= 0 && tomorrowStart > whereStart && premiumStart > tomorr
 const whereBlock = source.slice(whereStart, tomorrowStart)
 const tomorrowBlock = source.slice(tomorrowStart, premiumStart)
 
-assert.ok(whereBlock.indexOf('if(!dataFresh12h)') >= 0 &&
-  whereBlock.indexOf('if(!dataFresh12h)') < whereBlock.indexOf('if(cleans.length)'),
+assert.ok(whereBlock.indexOf('if(!dataShowable)') >= 0 &&
+  whereBlock.indexOf('if(!dataShowable)') < whereBlock.indexOf('if(cleans.length)'),
   'stale/unknown data returns before clean beaches or scores are read')
 assert.match(whereBlock, /not recent or verified enough|pas assez récente ou vérifiée|no puedo recomendar una playa/,
   'where fallback is localized and refuses a current recommendation')
 assert.match(whereBlock, /chips:\[\{k:"root"/,
   'stale where fallback does not send the visitor to a beach or a purchase CTA')
 
-assert.ok(tomorrowBlock.indexOf('if(!dataFresh12h)') >= 0 &&
-  tomorrowBlock.indexOf('if(!dataFresh12h)') < tomorrowBlock.indexOf('const wk=sargData?.weekly'),
+assert.ok(tomorrowBlock.indexOf('if(!dataShowable)') >= 0 &&
+  tomorrowBlock.indexOf('if(!dataShowable)') < tomorrowBlock.indexOf('const wk=sargData?.weekly'),
   'stale/unknown data returns before weekly forecast data is read')
 assert.match(tomorrowBlock, /old or unverified observation|observation ancienne ou non vérifiée|observación antigua o no verificada/,
   'tomorrow fallback is localized and does not invent a forecast')

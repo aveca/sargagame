@@ -22,10 +22,11 @@ const freshness = require(path.join(ROOT, SOURCE))
 assert.equal(freshness.OPERATIONAL_SLA_MINUTES, 900, 'the operational SLA is 900 minutes')
 
 const conditions = require(path.join(ROOT, 'scripts/lib/conditions-freshness.cjs'))
+assert.equal(freshness.PUBLIC_SHOWABLE_MINUTES, 2160, 'public suspension threshold is 36h')
 assert.equal(
   conditions.SATELLITE_SLA_MS,
-  freshness.OPERATIONAL_SLA_MINUTES * 60_000,
-  '/conditions/ satellite SLA must be the shared operational SLA',
+  freshness.PUBLIC_SHOWABLE_MINUTES * 60_000,
+  '/conditions/ satellite threshold must be the shared public 36h threshold',
 )
 
 const og = require(path.join(ROOT, 'scripts/automation/generate-og-beaches.cjs'))
@@ -63,8 +64,8 @@ const realSeo = require(path.join(ROOT, 'scripts/lib/region-seo-pages.cjs'))
 const realHomeOut = realHome.formatObservation(isoHome, 'fr')
 assert.equal(
   realSeo.getSatelliteObservationFreshness({ source: 'erddap-live', erddapTimestamp: isoSeo, stale: false }, now).state,
-  'delayed',
-  'the real 900-minute SLA flags a 1000-minute-old observation as delayed',
+  'dated',
+  'a 1000-minute-old observation is dated showable (<36h), not delayed',
 )
 
 const MUTATED_SLA_MINUTES = 1234
@@ -75,7 +76,7 @@ const REGION_SEO = require.resolve(path.join(ROOT, 'scripts/lib/region-seo-pages
 const stub = new Module(SOURCE_PATH)
 stub.filename = SOURCE_PATH
 stub.loaded = true
-stub.exports = { ...freshness, OPERATIONAL_SLA_MINUTES: MUTATED_SLA_MINUTES }
+stub.exports = { ...freshness, OPERATIONAL_SLA_MINUTES: MUTATED_SLA_MINUTES, PUBLIC_SHOWABLE_MINUTES: 900 }
 
 const savedSource = require.cache[SOURCE_PATH]
 const savedHome = require.cache[HOME_FIRST]
@@ -94,8 +95,8 @@ try {
   )
   assert.equal(
     mutatedSeo.getSatelliteObservationFreshness({ source: 'erddap-live', erddapTimestamp: isoSeo, stale: false }, now).state,
-    'fresh',
-    'region SEO freshness must follow the shared SLA, not a private copy',
+    'delayed',
+    'region SEO freshness must follow the shared public threshold, not a private copy',
   )
 } finally {
   if (savedSource) require.cache[SOURCE_PATH] = savedSource; else delete require.cache[SOURCE_PATH]

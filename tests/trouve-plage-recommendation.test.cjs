@@ -18,7 +18,10 @@ async function main() {
   ]
 
   assert.equal(isObservationFresh(freshAt, now).fresh, true)
-  assert.equal(isObservationFresh('2026-10-11T20:00:00Z', now).reason, 'stale')
+  // Contrat 36 h : 16 h = verdict daté montrable, suspension seulement >=36 h.
+  assert.equal(isObservationFresh('2026-10-11T20:00:00Z', now).fresh, true, '16h dated showable')
+  assert.equal(isObservationFresh('2026-10-11T00:00:01Z', now).fresh, true, '35h59m59s dated showable')
+  assert.equal(isObservationFresh('2026-10-11T00:00:00Z', now).reason, 'stale', '36h exactly suspended')
   assert.equal(isObservationFresh(null, now).reason, 'missing')
   assert.equal(isObservationFresh('2026-10-12T13:00:00Z', now).reason, 'future')
   assert.equal(matchesRegion(beaches[0], 'mq'), true)

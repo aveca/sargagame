@@ -4,13 +4,16 @@
 // v2: Support input texte libre + keyword matching + frustration context
 import React,{useState,useEffect,useRef,useMemo}from"react"
 import{_t,track,BEACH_TO_SARG,IS_NEW_REGION,PAY_CAPTURE_ONLY,Veilleur,g,s}from"./Sargasses_PROD.jsx"
-import{isSatelliteFresh12h}from"./lib/format-freshness.mjs"
+import{isSatelliteFresh12h,isSatelliteShowable36h,satelliteAgeHours}from"./lib/format-freshness.mjs"
 import{isValidLeadEmail,normalizeLeadEmail}from"./lib/lead-email.mjs"
 export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,onPremium,onClose,frustrationContext,onLead}){
   const t=(fr,en,es)=>_t(lang,fr,en,es)
   // Honnêteté fraîcheur (contrat produit 12h) : seule l'observation satellite
   // (erddapTimestamp) prouve la fraîcheur — updatedAt seul ne prouve jamais rien.
   const dataFresh12h=sargData?.source==="erddap-live"&&sargData?.stale===false&&isSatelliteFresh12h(sargData)
+  const dataShowable=sargData?.source==="erddap-live"&&sargData?.stale===false&&isSatelliteShowable36h(sargData)
+  const satAgeH=satelliteAgeHours(sargData)
+  const datedPrefix=dataShowable&&!dataFresh12h?t(`Verdict daté (mesure il y a ${Math.round(satAgeH)} h, pas en direct) : `,`Dated verdict (reading ${Math.round(satAgeH)}h ago, not live): `,`Veredicto fechado (medición hace ${Math.round(satAgeH)} h, no en directo): `):""
   const helloToday=t(
     "Salut ! Je réponds avec les données satellite du jour — rien d'inventé. Tu veux savoir quoi ?",
     "Hi! I answer with today's satellite data — nothing made up. What do you want to know?",
@@ -80,28 +83,28 @@ export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,o
   useEffect(()=>{if(bodyRef.current)bodyRef.current.scrollTop=bodyRef.current.scrollHeight},[msgs,typing])
   const answer=k=>{
     if(k==="where"){
-      if(!dataFresh12h)return{text:t(
+      if(!dataShowable)return{text:t(
         "Je ne peux pas recommander une plage pour aujourd'hui : la dernière observation satellite n'est pas assez récente ou vérifiée. Vérifie l'heure de la mesure avant de te déplacer.",
         "I can't recommend a beach for today: the latest satellite observation is not recent or verified enough. Check its timestamp before travelling.",
         "No puedo recomendar una playa para hoy: la última observación satelital no es lo bastante reciente o verificada. Comprueba su hora antes de desplazarte."
       ),chips:[{k:"root",label:t("← Autre question","← Another question","← Otra pregunta")}]}
       if(cleans.length){
         const top=cleans.slice(0,3)
-        return{text:t(
-          `Aujourd'hui, ${cleans.length} plage${cleans.length>1?"s":""} propre${cleans.length>1?"s":""}. Mon top : ${top.map(b=>`${b.name}${b.score!=null?` (${b.score}/100)`:""}`).join(", ")}.`,
+        return{text:datedPrefix+t(
+          `À la dernière mesure, ${cleans.length} plage${cleans.length>1?"s":""} propre${cleans.length>1?"s":""}. Mon top : ${top.map(b=>`${b.name}${b.score!=null?` (${b.score}/100)`:""}`).join(", ")}.`,
           `${cleans.length} clean beach${cleans.length>1?"es":""} today. My top picks: ${top.map(b=>`${b.name}${b.score!=null?` (${b.score}/100)`:""}`).join(", ")}.`,
           `Hoy hay ${cleans.length} playa${cleans.length>1?"s":""} limpia${cleans.length>1?"s":""}. Mi top: ${top.map(b=>`${b.name}${b.score!=null?` (${b.score}/100)`:""}`).join(", ")}.`),
           chips:[{k:"open:"+top[0].id,label:t("Ouvrir "+top[0].name+" →","Open "+top[0].name+" →","Abrir "+top[0].name+" →")},{k:"root",label:t("← Autre question","← Another question","← Otra pregunta")}]}
       }
       const best=[...cands].sort((a,b)=>(b.score||0)-(a.score||0))[0]
-      return{text:t(
-        "Aucune plage 100% propre aujourd'hui — journée compliquée. La moins touchée reste "+(best?best.name:"…")+".",
+      return{text:datedPrefix+t(
+        "Aucune plage 100% propre à la dernière mesure — journée compliquée. La moins touchée reste "+(best?best.name:"…")+".",
         "No fully clean beach today — rough day. The least affected is "+(best?best.name:"…")+".",
         "Ninguna playa 100% limpia hoy — día difícil. La menos afectada es "+(best?best.name:"…")+"."),
         chips:[...(best?[{k:"open:"+best.id,label:t("Voir "+best.name+" →","See "+best.name+" →","Ver "+best.name+" →")}]:[]),{k:"root",label:t("← Autre question","← Another question","← Otra pregunta")}]}
     }
     if(k==="tomorrow"){
-      if(!dataFresh12h)return{text:t(
+      if(!dataShowable)return{text:t(
         "Je ne publie pas de prévision pour demain à partir d'une observation ancienne ou non vérifiée. Reviens lorsque la prochaine observation aura été validée.",
         "I won't publish a forecast for tomorrow from an old or unverified observation. Check again when the next observation has been validated.",
         "No publico un pronóstico para mañana a partir de una observación antigua o no verificada. Vuelve cuando se haya validado la próxima observación."
@@ -115,7 +118,7 @@ export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,o
         if(f==="clean")stay++;else turn++
       }
       const has=stay+turn>0
-      return{text:has?t(
+      return{text:has?datedPrefix+t(
         `Prévision satellite pour demain : ${stay} plage${stay>1?"s":""} propre${stay>1?"s":""} le reste${stay>1?"nt":""}${turn?`, ${turn} se dégrade${turn>1?"nt":""} ⚠️`:" — ça tient."}`,
         `Satellite forecast for tomorrow: ${stay} beach${stay>1?"es":""} stay${stay>1?"":"s"} clean${turn?`, ${turn} turn${turn>1?"":"s"} worse ⚠️`:" — holding."}`,
         `Pronóstico satelital para mañana: ${stay} playa${stay>1?"s":""} sigue${stay>1?"n":""} limpia${stay>1?"s":""}${turn?`, ${turn} empeora${turn>1?"n":""} ⚠️`:" — se mantiene."}`):t(
@@ -286,7 +289,7 @@ export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,o
             <div style={{minWidth:0}}>
               <strong style={{fontSize:14,color:"#fff",lineHeight:1.2,display:"block"}}>{t("Le Veilleur","The Watchman","El Vigía")}</strong>
               <span style={{display:"inline-flex",alignItems:"center",gap:5,marginTop:2,fontSize:14,fontWeight:800,letterSpacing:".04em",color:dataFresh12h?"#1EC8B0":"#B87A00",textTransform:"uppercase"}}>
-                <span style={{width:6,height:6,borderRadius:"50%",background:dataFresh12h?"#009E8E":"#B87A00"}}/>{dataFresh12h?t("En direct","Live","En vivo"):t("Pas de statut actuel","No current status","Sin estado actual")}
+                <span style={{width:6,height:6,borderRadius:"50%",background:dataFresh12h?"#009E8E":"#B87A00"}}/>{dataFresh12h?t("En direct","Live","En vivo"):dataShowable?t(`Verdict daté · il y a ${Math.round(satAgeH)} h`,`Dated verdict · ${Math.round(satAgeH)}h ago`,`Veredicto fechado · hace ${Math.round(satAgeH)} h`):t("Pas de statut actuel","No current status","Sin estado actual")}
               </span>
             </div>
           </div>

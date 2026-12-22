@@ -192,6 +192,24 @@ function decideAgainstLive({ candidateTimestamp, mainTimestamp } = {}) {
 }
 
 /**
+ * Même garde anti-republication, évaluée AVANT l'ouverture de la PR et
+ * l'attente des 4 checks. Mesuré 2026-12-15→22 : 53 des 60 PR de données
+ * étaient des republications (observation candidate == main) fermées non
+ * fusionnées après ~4 min de checks chacune, le slot de concurrency du
+ * workflow de capture restant occupé pendant ce temps. La sémantique est
+ * strictement celle de `decideAgainstLive` (déjà publié = rien à merger,
+ * candidat illisible = refus fail-closed) ; seule l'heure de la décision
+ * change. La garde post-checks reste en place pour la course où main
+ * avancerait pendant l'attente des checks.
+ */
+function decideEarlyPublication({ candidateTimestamp, mainTimestamp } = {}) {
+  const decision = decideAgainstLive({ candidateTimestamp, mainTimestamp });
+  if (decision.allowed) return { action: 'proceed', reason: decision.reason };
+  if (decision.alreadyPublished) return { action: 'skip-already-published', reason: decision.reason };
+  return { action: 'fail', reason: decision.reason };
+}
+
+/**
  * Autorise le déclenchement production UNIQUEMENT après un merge vérifié :
  * `main` doit pointer exactement sur le SHA fusionné.
  */
@@ -215,5 +233,6 @@ module.exports = {
   evaluateRequiredChecks,
   decideMerge,
   decideAgainstLive,
+  decideEarlyPublication,
   decideDeploy,
 };

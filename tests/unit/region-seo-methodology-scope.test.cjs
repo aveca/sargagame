@@ -37,16 +37,16 @@ assert.equal(formatSatelliteObservationLabel(republishedOldObservation, 'fr', fr
 
 const withinSla = getSatelliteObservationFreshness({
   source: 'erddap-live',
-  erddapTimestamp: new Date(freshnessNow - 899 * 60000).toISOString(),
+  erddapTimestamp: new Date(freshnessNow - 719 * 60000).toISOString(),
   stale: false,
 }, freshnessNow)
-assert.equal(withinSla.state, 'fresh', '899 minutes remains inside the 900-minute operational SLA')
+assert.equal(withinSla.state, 'fresh', '<12h is fresh')
 const atSla = getSatelliteObservationFreshness({
   source: 'erddap-live',
-  erddapTimestamp: new Date(freshnessNow - 900 * 60000).toISOString(),
+  erddapTimestamp: new Date(freshnessNow - 2160 * 60000).toISOString(),
   stale: false,
 }, freshnessNow)
-assert.equal(atSla.state, 'delayed', 'the exact 900-minute SLA boundary is delayed')
+assert.equal(atSla.state, 'delayed', '2160 minutes is suspended')
 assert.equal(getSatelliteObservationFreshness({
   source: 'erddap-live',
   erddapTimestamp: new Date(freshnessNow - 1 * 60000).toISOString(),
@@ -326,7 +326,7 @@ assert.doesNotMatch(generatorSource, /status: b\.lv\.status \|\| 'clean'/,
   'generated beach pages must never default an unavailable observation to clean')
 assert.doesNotMatch(generatorSource, /typeof b\.lv\.afai === 'number' \? b\.lv\.afai : \(typeof b\.afai === 'number' \? b\.afai : 0\.2\)/,
   'generated beach pages must never fabricate a fallback AFAI value')
-assert.match(generatorSource, /updatedAt: observationFreshness\.state === 'fresh' \? data\.erddapTimestamp : null/)
+assert.match(generatorSource, /updatedAt: \(observationFreshness\.state === 'fresh' \|\| observationFreshness\.state === 'dated'\) \? data\.erddapTimestamp : null/)
 assert.doesNotMatch(generatorSource, /LIVE · satellite \$\{liveHHMM\}/,
   'generated beach pages must not label publication time as a LIVE satellite observation')
 

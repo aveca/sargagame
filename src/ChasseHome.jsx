@@ -21,7 +21,7 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback} from "react"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { beachPageUrl } from "./lib/slug-resolver.js"
-import { chasseMapCtaSummary, datedObservationView, isSatelliteFresh12h, isSatelliteStale36h, lcDetailFreshnessLabel, lcLastObservationLabel, lcOfferCtaCopy, satelliteAgeHours } from "./lib/format-freshness.mjs"
+import { chasseMapCtaSummary, datedObservationView, isSatelliteFresh12h, isSatelliteShowable36h, isSatelliteStale36h, lcDetailFreshnessLabel, lcLastObservationLabel, lcOfferCtaCopy, satelliteAgeHours } from "./lib/format-freshness.mjs"
 import { lowConfidenceAlertLabel, lowConfidenceAlertText } from "./lib/forecast-alert-honesty.mjs"
 import { derivePremiumStatus } from "./lib/premium-status.mjs"
 import { resolveBeachPhoto } from "./lib/beach-photo.js"
@@ -600,7 +600,7 @@ function SeasonRepere({beach,sargData,lang,followed,onFollow,track}){
 
 export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool=[],track,sargData,isPremium=false,favorites=[],onToggleFav,ReportComp,HeroVideoComp,communityReports={}}){
   const v2Enabled=(()=>{try{return !/[?&]sguxv2=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()
-  const satelliteDecisionCurrent=sargData?.source==="erddap-live"&&sargData?.stale===false&&isSatelliteFresh12h(sargData)&&["clean","moderate","avoid"].includes(beach?.status)
+  const satelliteDecisionCurrent=sargData?.source==="erddap-live"&&sargData?.stale===false&&isSatelliteShowable36h(sargData)&&["clean","moderate","avoid"].includes(beach?.status) // montrable daté <36h
   /* Continuité d'information plage (décision fondateur 2026-12-10) : entre 12 et
      36 h, l'observation n'est plus courante mais reste une mesure réelle. On
      affiche un état DATÉ explicite (date UTC, âge, confiance, dernier état
@@ -683,7 +683,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
   }
   const pw=satelliteDecisionCurrent?powers(beach,lang):[]
   const head = !satelliteDecisionCurrent ? {fr:"À VÉRIFIER",en:"CHECK REQUIRED",es:"POR VERIFICAR"}
-    : beach.status==="avoid" ? {fr:"ÉVITE CE MATIN",en:"AVOID THIS MORNING",es:"EVITA HOY"}
+    : beach.status==="avoid" ? (dated?{fr:"ÉVITE · VERDICT DATÉ",en:"AVOID · DATED VERDICT",es:"EVITA · VEREDICTO FECHADO"}:{fr:"ÉVITE CE MATIN",en:"AVOID THIS MORNING",es:"EVITA HOY"})
     : beach.status==="moderate" ? {fr:"À SURVEILLER",en:"KEEP AN EYE",es:"A VIGILAR"}
     : {fr:"BAIGNADE OK",en:"SWIM OK",es:"BAÑO OK"}
   useEffect(()=>{ try{ document.body.style.overflow="hidden" }catch(_){}; return ()=>{ try{ document.body.style.overflow="" }catch(_){} } },[])
@@ -712,13 +712,13 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
     // domaine partenaire si plage de l'autre île), jamais l'accueil. Rollback : ?sharelink=0.
     let url=origin
     try{if(!/[?&]sharelink=0/.test(window.location.search)){const link=beachPageUrl(beach);if(link)url=link}}catch(_){}
-    const txt=satelliteDecisionCurrent
+    const txt=satelliteDecisionCurrent&&isSatelliteFresh12h(sargData)
       ? _t({fr:beach.name+" — "+_t(head)+" ce matin. Vérifié au satellite par Le Veilleur",
             en:beach.name+" — "+_t(head)+" this morning. Satellite-checked by Le Veilleur",
             es:beach.name+" — "+_t(head)+" esta mañana. Verificado por satélite"})
-      : _t({fr:beach.name+" — état historique. "+lcDetailFreshnessLabel(sargData,lang)+".",
-            en:beach.name+" — historical state. "+lcDetailFreshnessLabel(sargData,lang)+".",
-            es:beach.name+" — estado histórico. "+lcDetailFreshnessLabel(sargData,lang)+"."})
+      : _t({fr:beach.name+" — "+_t(head)+". "+lcDetailFreshnessLabel(sargData,lang),
+            en:beach.name+" — "+_t(head)+". "+lcDetailFreshnessLabel(sargData,lang),
+            es:beach.name+" — "+_t(head)+". "+lcDetailFreshnessLabel(sargData,lang)})
     try{
       if(navigator.share){ navigator.share({title:"Le Veilleur",text:txt,url}).catch(()=>{}) }
       else if(navigator.clipboard){ navigator.clipboard.writeText(txt+" "+url); setShared(true); setTimeout(()=>setShared(false),1800) }
@@ -831,10 +831,11 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
               {datedRel.map((b,i)=>{const bv=vof(b.status)
                 return(
                   <button type="button" key={b.id} className={"lc-nr-chip s-"+bv.st}
-                    aria-label={b.name+" · "+_t(bv)+(b.score!=null?" · "+Math.round(b.score)+"/100":"")+" · "+_t({fr:"mesure datée",en:"dated reading",es:"medición fechada"})}
+                    aria-label={b.name+" · "+_t(bv)+(b._src==="interpolated"?" · "+_t({fr:"estimé",en:"estimated",es:"estimado"}):"")+(b.score!=null?" · "+Math.round(b.score)+"/100":"")+" · "+_t({fr:"mesure datée",en:"dated reading",es:"medición fechada"})}
                     onClick={()=>{ if(track)try{track("sg_chasse_nearby_pick",{from:beach.id,to:b.id,rank:i,kind:"dated"})}catch(_){}; onRelated&&onRelated(b) }}>
                     <span className="lc-nr-dot" aria-hidden="true"/>
                     <span className="lc-nr-name">{b.name}</span>
+                    {b._src==="interpolated"&&<span className="lc-nr-est">{_t({fr:"estimé",en:"estimated",es:"estimado"})}</span>}
                     {b.score!=null&&<b className="lc-nr-score">{Math.round(b.score)}</b>}
                   </button>
               )})}
@@ -859,10 +860,11 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
               {(planB.length>0?planB:rel).map((b,i)=>{const bv=vof(b.status)
                 return(
                   <button type="button" key={b.id} className={"lc-nr-chip s-"+bv.st}
-                    aria-label={b.name+" · "+_t(bv)+(b.score!=null?" · "+Math.round(b.score)+"/100":"")}
+                    aria-label={b.name+" · "+_t(bv)+(b._src==="interpolated"?" · "+_t({fr:"estimé",en:"estimated",es:"estimado"}):"")+(b.score!=null?" · "+Math.round(b.score)+"/100":"")}
                     onClick={()=>{ if(track)try{track("sg_chasse_nearby_pick",{from:beach.id,to:b.id,rank:i,kind:planB.length>0?"planb":"nearby"})}catch(_){}; onRelated&&onRelated(b) }}>
                     <span className="lc-nr-dot" aria-hidden="true"/>
                     <span className="lc-nr-name">{b.name}</span>
+                    {b._src==="interpolated"&&<span className="lc-nr-est">{_t({fr:"estimé",en:"estimated",es:"estimado"})}</span>}
                     {b.score!=null&&<b className="lc-nr-score">{Math.round(b.score)}</b>}
                   </button>
               )})}
@@ -1688,7 +1690,7 @@ export default function ChasseHome(props){
   const track = props && props.track;
   const current = sargData?.source === "erddap-live"
     && sargData?.stale === false
-    && isSatelliteFresh12h(sargData);
+    && isSatelliteShowable36h(sargData); // daté <36h, suspendu >=36h
   /* BUG-2026-015 — l'offre commerciale ne dépend PAS de la fraîcheur satellite :
      seule la surface de JEU est suspendue, le tunnel d'achat reste ouvert. */
   const offer = lcOfferCtaCopy(sargData, lang);
@@ -1800,7 +1802,7 @@ function ChasseHomeFresh(props){
   const fresh = useMemo(()=>{
     // Observation satellite SEULE (isSatelliteFresh12h) : updatedAt = republication,
     // jamais une preuve d'observation (défaut mixte prod 2026-10-12).
-    try{ if(!isSatelliteFresh12h(sargData)) return null
+    try{ if(!isSatelliteShowable36h(sargData)) return null
       const u=sargData&&sargData.erddapTimestamp; if(!u) return null
       const age=(Date.now()-new Date(u).getTime())/36e5; if(!isFinite(age)||age<0) return null
       return age<1 ? _t({fr:"il y a "+Math.max(1,Math.round(age*60))+" min",en:Math.max(1,Math.round(age*60))+" min ago",es:"hace "+Math.max(1,Math.round(age*60))+" min"})
@@ -2533,6 +2535,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-nr-chip.s-mod .lc-nr-dot{background:var(--org)}
 .lc-nr-chip.s-bad .lc-nr-dot{background:var(--red)}
 .lc-nr-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lc-nr-est{flex:none;font-size:10px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;padding:1px 5px;background:#E7E3D8}
 .lc-nr-score{flex:none;font-family:"AntonLC",system-ui,sans-serif;font-size:14px;line-height:1}
 .lc-why{margin:0 0 16px}
 .lc-why .lc-season-body a{color:inherit;font-weight:800}

@@ -102,7 +102,9 @@ assert.ok(
 // map_stale_offer. La fiche suspend ses prévisions dès 12 h ; le paywall doit
 // le dire au même seuil pour TOUTE entrée, sinon il promet « Prévision 7 jours
 // ✓ » pendant que la fiche affiche « suspendues ». ?pwstale=0 reste le rollback.
-assert.match(code, /const staleCtx=pwStale&&satAge!=null&&satAge>=12/,
+assert.match(code, /const datedCtx=pwStale&&satAge!=null&&satAge>=12&&satAge<36/,
+  'bloc daté 12-36h')
+assert.match(code, /const staleCtx=pwStale&&satAge!=null&&satAge>=36/,
   'le bloc doit être gaté sur l\'âge satellite ≥ 12 h (condition EXACTE de la fiche et du bandeau carte)')
 assert.match(code, /\/\[\?&\]pwstale=0\(\?:&\|\$\)\/\.test\(SG_QS\(\)\)/,
   'rollback ?pwstale=0 manquant (même pattern SG_QS que les autres flags du paywall)')
@@ -116,7 +118,7 @@ assert.match(code, /import \{[^}]*formatObservationTimestamp[^}]*satelliteAgeHou
   'la fraîcheur doit venir du helper PARTAGÉ avec la carte (src/lib/format-freshness.mjs)')
 
 // ── 2. Extraction du bloc RENDU (bornes réelles, pas de regex globale) ──────
-const iBlock = code.indexOf('const staleAnswer = staleCtx && (')
+const iBlock = code.indexOf('const staleAnswer = (staleCtx||datedCtx) && (')
 assert.ok(iBlock > 0, 'bloc de réponse (data-testid="pass-stale-answer") absent du rendu')
 const iBlockEnd = code.indexOf('\n  )\n', iBlock)
 assert.ok(iBlockEnd > iBlock, 'borne de fin du bloc de réponse introuvable')
@@ -137,7 +139,7 @@ assert.ok(iAbove > iV2 && iAbove < iCards,
   'en position legacy (?pwstaleorder=0) la réponse doit être rendue AVANT les passes')
 assert.ok(iBelow > iCards,
   'par défaut la réponse doit être rendue APRÈS les passes (le clic « Voir l\'offre » atterrit sur l\'offre)')
-assert.equal(code.split('const staleAnswer = staleCtx && (').length - 1, 1,
+assert.equal(code.split('const staleAnswer = (staleCtx||datedCtx) && (').length - 1, 1,
   'le bloc doit être défini UNE seule fois (pas de duplication du JSX entre les deux positions)')
 
 // ── 3. Date RÉELLE, jamais fabriquée ───────────────────────────────────────

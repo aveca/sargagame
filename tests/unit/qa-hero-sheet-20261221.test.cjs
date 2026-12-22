@@ -42,7 +42,7 @@ t(/\.hh-root\{[^}]*max-height:min\(58svh,560px\)/.test(hero), 'bandeau toujours 
 t(prod.includes('const datedNeutral=datedNoTerrain||status==="_loading"'), 'état daté/chargement = neutre')
 t(prod.includes('const verdictBg=datedNeutral?"#F3E5C0"'), 'fond verdict neutre en état daté')
 t(prod.includes('background:verdictBg'), 'bandeau verdict sur verdictBg')
-t(prod.includes('<ComicStatusGlyph status={datedNeutral?"_loading":status}'), 'glyphe neutre en état daté')
+t(prod.includes('<ComicStatusGlyph status={status}') && prod.includes('" · daté"'), 'chip daté : statut daté explicite, fond neutre (fresh36)')
 t(prod.includes('background:datedNeutral?"#F3E5C0":sc'), 'chip en-tête neutre en état daté')
 t(prod.includes('"Dernier relevé : "') && prod.includes('c:datedNoTerrain?COMIC.loading'),
   'chip facteurs daté : « Dernier relevé », pastille neutre')

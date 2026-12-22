@@ -13,10 +13,10 @@ const path = require("node:path");
     erddapTimestamp: "2026-10-27T12:00:00.000Z",
   };
   const stale = homeAzFreshness(republishedOldObservation, "en", now);
-  assert.equal(stale.state, "stale", "recent republication must not hide an old observation");
+  assert.equal(stale.state, "recent", "33h observation is dated, republication does not make it live");
   assert.equal(stale.live, false);
-  assert.equal(stale.badge, "SATELLITE DELAYED");
-  assert.match(stale.label, /delayed/i);
+  assert.equal(stale.badge, "SATELLITE READING");
+  assert.match(stale.label, /dated verdict/i);
   count += 4;
 
   const live = homeAzFreshness({ erddapTimestamp: "2026-10-28T20:00:00.000Z" }, "fr", now);
@@ -32,8 +32,8 @@ const path = require("node:path");
   count += 3;
 
   const fifteenHours = homeAzFreshness({ erddapTimestamp: "2026-10-28T06:50:00.000Z" }, "es", now);
-  assert.equal(fifteenHours.state, "stale", "15 h reaches the operational delay threshold");
-  assert.equal(fifteenHours.badge, "SATÉLITE ATRASADO");
+  assert.equal(fifteenHours.state, "recent", "15 h is dated, suspension only at 36 h");
+  assert.equal(fifteenHours.badge, "MEDICIÓN SATELITAL");
   count += 2;
 
   for (const value of [undefined, null, "", "not-a-date", "2026-10-28T22:00:00.000Z"]) {
@@ -48,10 +48,10 @@ const path = require("node:path");
   ok(/UTC/.test(observationLabel), "hero timestamp explicitly labels UTC");
   ok(nextHomeAzFreshnessBoundaryDelayMs({erddapTimestamp: new Date(now - (12 * 3600000 - 1000)).toISOString()}, now) === 1050,
     "fresh state schedules a recheck just after the 12h boundary");
-  ok(nextHomeAzFreshnessBoundaryDelayMs({erddapTimestamp: new Date(now - 12 * 3600000).toISOString()}, now) === 3 * 3600000 + 50,
-    "at 12h the next recheck targets the 15h boundary");
-  ok(nextHomeAzFreshnessBoundaryDelayMs({erddapTimestamp: new Date(now - 15 * 3600000).toISOString()}, now) === null,
-    "at 15h no further timer is needed because the state is terminally stale");
+  ok(nextHomeAzFreshnessBoundaryDelayMs({erddapTimestamp: new Date(now - 12 * 3600000).toISOString()}, now) === 24 * 3600000 + 50,
+    "at 12h the next recheck targets the 36h boundary");
+  ok(nextHomeAzFreshnessBoundaryDelayMs({erddapTimestamp: new Date(now - 36 * 3600000).toISOString()}, now) === null,
+    "at 36h no further timer is needed because the state is terminally stale");
   ok(nextHomeAzFreshnessBoundaryDelayMs({erddapTimestamp: new Date(now + 60000).toISOString()}, now) === null,
     "future timestamps do not schedule a transition to LIVE");
   const source = fs.readFileSync(path.join(__dirname, "..", "..", "src", "HomeAZ.jsx"), "utf8");
@@ -68,7 +68,7 @@ const path = require("node:path");
    ok(source.includes("Data: satellite observation · UTC time shown"), "footer uses provider-neutral observation attribution");
   ok(!/COPERNICUS SATELLITE|SATELLITE COPERNICUS|Copernicus Marine/.test(source), "HomeAZ does not misattribute the active ERDDAP payload to Copernicus");
   ok(source.includes("scheduleFreshnessRefresh();"), "HomeAZ schedules freshness revalidation independently of animation");
-  ok(source.includes("nextHomeAzFreshnessBoundaryDelayMs"), "HomeAZ uses tested 12h/15h boundary calculation");
+  ok(source.includes("nextHomeAzFreshnessBoundaryDelayMs"), "HomeAZ uses tested 12h/36h boundary calculation");
   ok(source.includes("formatObservationTimestamp(HOME.erddapTimestamp, LANG)"), "HomeAZ formats the source timestamp rather than publication/current date");
   ok(source.includes('on(document,"visibilitychange",function(){ if(!document.hidden) applyCopy(); });'), "HomeAZ rechecks freshness when a throttled tab becomes visible");
   ok(source.includes("clearTimeout(freshnessTimer)"), "HomeAZ cancels the freshness timer on reschedule and teardown");

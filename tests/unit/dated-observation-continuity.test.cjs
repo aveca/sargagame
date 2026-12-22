@@ -78,7 +78,7 @@ async function main() {
   t(wm.includes('datedObservationView({ source, erddapTimestamp }, lang)'), 'carte : état daté dérivé du helper partagé')
   t(wm.includes('datedObsOff ? null : datedObservationView'), 'carte : rollback ?datedobs=0')
   t(wm.includes('const currentStatus=(wmDecisionAvailable||datedStatus)&&b.status||null'), 'carte : dernier état daté seulement dans la fenêtre du helper')
-  t(wm.includes('{dated?wmDated.ageLabel:STATUS_LBL[st]?.[li]}'), 'carte : le libellé daté est l âge, jamais GO/ÉVITER')
+  t(wm.includes('STATUS_LBL[st]?.[li]') && wm.includes('wmDated.ageLabel'), 'carte : libellé daté = statut + âge')
   t(chasse.includes('datedObservationView(sargData,lang)'), 'fiche : état daté dérivé du helper partagé')
   t(chasse.includes('data-testid="lc-detail-dated"'), 'fiche : bloc daté explicite rendu')
   t(chasse.includes('data-testid="lc-nearby-row-dated"'), 'fiche : alternatives voisines datées disponibles')

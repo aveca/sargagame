@@ -25,11 +25,12 @@ const assert = require('node:assert/strict');
   const t = (cond, label) => { n++; assert.ok(cond, label); };
 
   // 1. BeachSheetComic rend le VRAI ForecastCred avec les vraies données.
-  const bsc = src.slice(src.indexOf('function BeachSheetComic'));
+  const bscStart = src.indexOf('function BeachSheetComic');
+  const bsc = src.slice(bscStart, src.indexOf('\nfunction BeachSheet(', bscStart)); // borne réelle, pas fenêtre magique
   t(/function BeachSheetComic/.test(src), 'BeachSheetComic present');
-  t(bsc.slice(0, 32000).includes('weeklyData&&<ForecastCred weeklyData={weeklyData} lang={lang} sargData={sargData}/>'),
+  t(bsc.includes('weeklyData&&<ForecastCred weeklyData={weeklyData} lang={lang} sargData={sargData}/>'),
     'BeachSheetComic rend le vrai ForecastCred (selecteur A/B), weeklyData reel + sargData');
-  t(bsc.slice(0, 32000).includes("sargData?._enrichedWeekly?.[`_interp_${beach.id}`]"),
+  t(bsc.includes("sargData?._enrichedWeekly?.[`_interp_${beach.id}`]"),
     'weeklyData = weekly reel -> interpole, jamais fabrique');
   // Pas de duplication : ForecastCred reste le SEUL point d entree Cadran (A/B inchange).
   const fcAll = [...src.matchAll(/<ForecastCred /g)].length;
@@ -45,7 +46,7 @@ const assert = require('node:assert/strict');
   const cvStart = src.indexOf('function CadranVeilleur');
   const cvEnd = src.indexOf('function SciFooter') > cvStart ? src.indexOf('function SciFooter') : cvStart + 6000;
   const cv = src.slice(cvStart, cvEnd);
-  t(cv.includes('satelliteAgeHours(sargData)') && cv.includes('isSatelliteStale36h(sargData)') && cv.includes('isSatelliteFresh12h(sargData)'),
+  t(cv.includes('satelliteAgeHours(sargData)') && cv.includes('isSatelliteStale36h(sargData)') && cv.includes('isSatelliteShowable36h(sargData)'),
     'CadranVeilleur: predicats partages uniquement');
   // Lectures REELLES interdites : sargData.updatedAt / .stale / .dataAgeMinutes
   // (la variable locale `updatedAt` est alimentée par erddapTimestamp seul).

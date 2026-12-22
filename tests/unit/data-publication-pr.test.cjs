@@ -21,6 +21,7 @@ const {
   evaluateRequiredChecks,
   decideMerge,
   decideAgainstLive,
+  decideEarlyPublication,
   decideDeploy,
 } = require('../../scripts/lib/data-publication-pr.cjs');
 
@@ -110,6 +111,21 @@ assert.equal(decideAgainstLive({ candidateTimestamp: NEW, mainTimestamp: null })
   'main sans observation comparable ne bloque pas');
 assert.equal(decideAgainstLive({ candidateTimestamp: null, mainTimestamp: OLD }).allowed, false,
   'une observation candidate non datée n\'est jamais publiée');
+
+// ── 5b-bis. Garde anticipée : même sémantique, avant PR + 4 checks ────────
+// Mesuré 2026-12-15→22 : 53/60 PR de données étaient des republications
+// fermées non fusionnées après ~4 min de checks. La décision anticipée doit
+// aboutir exactement aux mêmes issues que la garde post-checks.
+assert.equal(decideEarlyPublication({ candidateTimestamp: NEW, mainTimestamp: OLD }).action, 'proceed',
+  'une observation plus récente passe à la PR protégée');
+assert.equal(decideEarlyPublication({ candidateTimestamp: NEW, mainTimestamp: NEW }).action,
+  'skip-already-published', 'republier la même observation est évité avant PR/checks');
+assert.equal(decideEarlyPublication({ candidateTimestamp: MID, mainTimestamp: NEW }).action,
+  'skip-already-published', 'une observation plus ancienne que main est évitée avant PR/checks');
+assert.equal(decideEarlyPublication({ candidateTimestamp: NEW, mainTimestamp: null }).action, 'proceed',
+  'main sans observation comparable ne bloque pas');
+assert.equal(decideEarlyPublication({ candidateTimestamp: null, mainTimestamp: OLD }).action, 'fail',
+  'une observation candidate non datée échoue avant PR, jamais publiée');
 
 // ── 5c. Approbation des runs `pull_request` en attente ────────────────────
 // Prouvé sur #1799 : sans approbation, ces runs maintiennent les 4 contextes

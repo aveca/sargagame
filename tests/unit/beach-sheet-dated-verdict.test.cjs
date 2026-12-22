@@ -103,8 +103,8 @@ function check(name, cond, detail) {
         satLabel: 'Derniere observation satellite il y a 18 h',
         comicVerdict: () => ({ big: 'verdict' }), daypart: 'matin',
         c: false, d: true, _terrainStatus: null, datedNoTerrain: true })
-      check('dated sans terrain : titre À vérifier, mention historique conservée',
-        typeof r === 'object' && /vérifier/.test(String(r.big)) && /Dernier statut observé/.test(String(r.when)), JSON.stringify(r))
+      check('dated sans terrain : verdict daté affiché avec âge',
+        typeof r === 'object' && /Verdict daté/.test(String(r.when)) && /18 h/.test(String(r.when)), JSON.stringify(r))
     } catch (e) {
       check('dated sans terrain : le bloc verdict s Evalue sans ReferenceError', false, String(e && e.message))
     }
@@ -161,7 +161,7 @@ function check(name, cond, detail) {
   // (showVerdict) mais pas les prévisions ; la présentation fiche/reco ne
   // doit jamais le hisser en recommandation actuelle (voir §3 ci-dessus :
   // titre daté = « À vérifier », score masqué, recos hero/strip coupées).
-  check('dated 12-36h : helper en etat date (historique), previsions coupees', dated.state === 'dated' && dated.showVerdict === true && dated.showForecast === false,
+  check('dated 12-36h : verdict + prévision datés', dated.state === 'dated' && dated.showVerdict === true && dated.showForecast === true,
     JSON.stringify(dated))
   check('stale >=36h masque le verdict', stale.state === 'stale' && stale.showVerdict === false, JSON.stringify(stale))
 

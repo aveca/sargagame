@@ -64,7 +64,7 @@ function buildFrBeachHeroVerdict({ beach, data, level, forecastLine = '', now = 
     // Dire « suspendu … tant qu'une observation récente n'est pas
     // disponible » contredisait la date fraîche affichée sur la même fiche
     // (115 fiches MQ/GP le 2026-12-21, observation du jour à 12:00 UTC).
-    const noBeachStatus = decision.freshness.state === 'fresh';
+    const noBeachStatus = decision.freshness.state === 'fresh' || decision.freshness.state === 'dated';
     const dated = noBeachStatus
       ? `Pas de verdict plage par plage pour cette plage — dernière observation satellite régionale : ${observationLabel}.`
       : observationLabel
@@ -111,7 +111,7 @@ function buildFrBeachHeroVerdict({ beach, data, level, forecastLine = '', now = 
     svgData: { updatedAt: data.erddapTimestamp },
     svgLabel: 'OBSERVATION',
     verdictHtml: `<div class="sg-verdict"><p class="sg-verdict-name">${name}</p>`
-      + `<div class="sg-stat">Sargasses aujourd'hui : ${esc(statusFR)}${scoreTxt}</div>`
+      + `<div class="sg-stat">${decision.freshness.state === 'dated' ? 'Verdict daté' : "Sargasses aujourd'hui"} : ${esc(statusFR)}${scoreTxt}</div>`
       // Score toujours daté en toutes lettres (les fiches EN/ES affichent la
       // date complète ; le badge SVG FR ne portait que « 12:00 UTC »).
       + (observationLabel ? `<p class="sg-line">Observation satellite : ${esc(observationLabel)}.</p>` : '')

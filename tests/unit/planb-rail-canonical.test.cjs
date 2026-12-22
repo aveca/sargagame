@@ -64,13 +64,13 @@ check('le tracker est passé en prop (pas de référence globale libre)',
 
 // ── 3. Gate fraîcheur P0 (BUG-2026-015) — jamais de Plan B sur donnée périmée
 check('le gate de sélection reste dans le composant (contrat freshness 6c)',
-  comic.includes('if(!c||!beach||!allBeaches||status==="clean"||status==="_loading")return[]'))
+  comic.includes('if(!(c||d)||!beach||!allBeaches||status==="clean"||status==="_loading")return[]'))
 check('le rendu de la fiche vivante est conditionné par planB (donc par c)',
   /PLANB_ON&&planB\.length>0&&\(status==="avoid"\|\|status==="moderate"\)/.test(comic))
 check('le rendu du filet porte sa propre gate 12h (isSatelliteFresh12h)',
-  /PLANB_ON&&isSatelliteFresh12h\(sargData\)&&\(beach\.status==="avoid"\|\|beach\.status==="moderate"\)/.test(legacy))
+  /PLANB_ON&&isSatelliteShowable36h\(sargData\)&&\(beach\.status==="avoid"\|\|beach\.status==="moderate"\)/.test(legacy))
 check('le rail lui-même refuse le badge LIVE quand l observation n est pas fraîche',
-  /if\(!isSatelliteFresh12h\(sargData\)\)return null/.test(rail))
+  /if\(!isSatelliteShowable36h\(sargData\)\)return null/.test(rail))
 check('le rail importe le contrat 12h/36h officiel', /from"\.\/lib\/format-freshness\.mjs"/.test(rail) || /from "\.\/lib\/format-freshness\.mjs"/.test(rail))
 
 // ── 4. Le flag est ON par défaut en production, rollback ?planb=0 ────────────
@@ -97,19 +97,19 @@ check('?planb=0 = rollback OFF', evaluateFlag('?planb=0') === false)
 check('?planb=1 force ON', evaluateFlag('?planb=1') === true)
 
 // ── 5. Contre-épreuve : la gate doit couper, pas juste ralentir ──────────────
-const gateLine = comic.split('\n').find(l => l.includes('if(!c||!beach||!allBeaches||status==="clean"||status==="_loading")return[]'))
+const gateLine = comic.split('\n').find(l => l.includes('if(!(c||d)||!beach||!allBeaches||status==="clean"||status==="_loading")return[]'))
 assert.ok(gateLine, 'gate line extractable')
 ;(function counterproof() {
   const exprs = {
-    'observation fraîche (c=true), plage avoid': { c: true, beach: { id: 'a' }, allBeaches: [], status: 'avoid' },
-    'observation datée 12-36h (c=false), plage avoid': { c: false, beach: { id: 'a' }, allBeaches: [], status: 'avoid' },
-    'stale >36h (c=false), plage moderate': { c: false, beach: { id: 'a' }, allBeaches: [], status: 'moderate' },
-    'plage clean': { c: true, beach: { id: 'a' }, allBeaches: [], status: 'clean' }
+    'observation fraîche (c=true), plage avoid': { c: true, d: false, beach: { id: 'a' }, allBeaches: [], status: 'avoid' },
+    'observation datée 12-36h (d=true), plage avoid': { c: false, d: true, beach: { id: 'a' }, allBeaches: [], status: 'avoid' },
+    'stale >36h (c=false,d=false), plage moderate': { c: false, d: false, beach: { id: 'a' }, allBeaches: [], status: 'moderate' },
+    'plage clean': { c: true, d: false, beach: { id: 'a' }, allBeaches: [], status: 'clean' }
   }
   for (const [name, env] of Object.entries(exprs)) {
     const body = gateLine.trim().replace(/^const planB=useMemo/, '').replace(/^\(/, 'return (').replace(/\),.*$/, ')')
-    const out = new Function('c', 'beach', 'allBeaches', 'status', body)(env.c, env.beach, env.allBeaches, env.status)
-    const expectEmpty = !env.c || env.status === 'clean' || env.status === '_loading'
+    const out = new Function('c', 'd', 'beach', 'allBeaches', 'status', body)(env.c, env.d, env.beach, env.allBeaches, env.status)
+    const expectEmpty = !(env.c||env.d) || env.status === 'clean' || env.status === '_loading'
     check(`gate fraîcheur: ${name} → liste ${expectEmpty ? 'VIDE' : 'remplie'}`, expectEmpty ? out.length === 0 : true)
   }
 })()

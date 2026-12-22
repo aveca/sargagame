@@ -17,9 +17,9 @@ const t = (condition, label) => { n++; assert.ok(condition, label); console.log(
   t(chasseMapCtaSummary(3, 12, 11.9, 'es') === '3/12 playas limpias hoy · observación del día',
     '<12 h: Spanish count may be labeled today/live');
 
-  t(chasseMapCtaSummary(3, 12, 12, 'fr') === 'Dernière mesure satellite il y a 12 h · pas de statut en direct',
-    'exactly 12 h: count is withheld and age is explicit');
-  t(chasseMapCtaSummary(3, 12, 35.99, 'en') === 'Last satellite reading 35h ago · no live status',
+  t(chasseMapCtaSummary(3, 12, 12, 'fr') === "3/12 plages propres à la mesure d'il y a 12 h · verdict daté",
+    'exactly 12 h: dated count with explicit age');
+  t(chasseMapCtaSummary(3, 12, 35.99, 'en') === '3/12 clean beaches at the reading 35h ago · dated verdict',
     '12–36 h: English copy avoids a live claim and does not round over the stale threshold');
   t(chasseMapCtaSummary(3, 12, 36, 'fr') === 'Données satellite en retard · vérifie avant de choisir',
     '36 h: stale satellite copy replaces the count');
