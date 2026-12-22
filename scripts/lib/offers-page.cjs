@@ -277,6 +277,7 @@ ${COMMERCIAL_CSS}
 .cmp p{margin:0;font-size:15px;line-height:1.45;color:var(--oi-ink-2)}
 .cmp .is-pass{border:2px solid var(--oi-gold);background:var(--oi-surface)}
 #pass article.is-stay{border:2px solid var(--oi-gold)}
+@media (max-width:767px){.story{padding:var(--oi-s-3);margin:var(--oi-s-3) 0}.story p{font-size:15px}.cmp{gap:var(--oi-s-1);margin:var(--oi-s-3) 0}.cmp article{padding:var(--oi-s-2) var(--oi-s-3)}.oi-section{margin:var(--oi-s-3) 0}.grid{margin:var(--oi-s-3) 0}#pass article{padding:var(--oi-s-3)}}
 .note{font-size:14px;color:var(--oi-ink-2);margin:var(--oi-s-2) 0}
 #how{margin-top:var(--oi-s-5)}
 #how h3{margin:0 0 var(--oi-s-2)}
