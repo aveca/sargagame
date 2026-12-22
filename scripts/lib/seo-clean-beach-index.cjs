@@ -95,7 +95,49 @@ function cleanBeachSections({
       `<p style="margin:10px 0 0;font-size:14px">Prévision 7 jours par plage et alerte dès qu'une nouvelle observation arrive. Un pass ne crée pas un verdict actuel : il couvre les jours qui viennent.</p></div>`
     : '';
 
-  return { summary, hero, mqList, gpList, totalClean, satelliteFresh: freshness.satelliteFresh };
+  return {
+    summary, hero, mqList, gpList, totalClean,
+    satelliteFresh: freshness.satelliteFresh,
+    satelliteLabel: freshness.satelliteLabel,
+    bestMq: cleanByIsland.mq[0] || null,
+    bestGp: cleanByIsland.gp[0] || null,
+  };
+}
+
+
+// Partage daté + rituel sur les pages intent FR (aujourd'hui / plages
+// propres) : baseline live 2026-12-22 = aucun partage en SSR sur ces pages,
+// alors que home (#2090), prévisions (#2086) et fiches plage en ont un.
+// Liens directs sans JS (l'article vit dans <noscript>) : WhatsApp/X/mail.
+// Honnêteté : le texte partagé porte TOUJOURS l'étiquette d'observation
+// datée ; sélection suspendue = aucune plage revendiquée propre, le partage
+// dit la suspension. URL canonique MQ (contenu bi-îles, miroir GP exclu du
+// swap aveugle). Cibles >=44px, contrastes >=4,5:1, focus visible.
+// KPI J+7 (2026-12-29) : sessions utm_source=share sur ces 2 pages et
+// clics /offres/ depuis elles, vs baseline 0 partage SSR. Rollback : revert.
+function buildShareBlock({ pagePath, medium, satelliteFresh, satelliteLabel, bestMq, bestGp, totalClean }) {
+  const shareUrl = 'https://sargasses-martinique.com' + pagePath
+    + '?utm_source=share&utm_medium=' + medium + '&utm_campaign=dated_verdict';
+  const best = (label, beach) => beach
+    ? label + ' : ' + beach.name + (beach.score != null ? ' (score ' + beach.score + '/100)' : '')
+    : null;
+  const picks = [best('Martinique', bestMq), best('Guadeloupe', bestGp)].filter(Boolean);
+  const text = satelliteFresh && totalClean > 0
+    ? 'Plages classées propres (verdict daté) — ' + picks.join(' · ')
+      + '. ' + satelliteLabel + '.'
+    : 'Sélection des plages propres suspendue jusqu\'à une observation satellite récente. '
+      + satelliteLabel + '.';
+  const enc = encodeURIComponent(text + ' ' + shareUrl);
+  const btn = 'display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:999px;border:2px solid #1b2522;font-weight:800;font-size:15px;line-height:1.2;text-decoration:none;box-sizing:border-box';
+  return '<section class="sg-share-today" aria-label="Partager ce verdict daté">'
+    + '<style>.sg-share-today a:focus-visible{outline:3px solid #1b6bff;outline-offset:3px}.sg-share-today a:hover{filter:brightness(1.06)}</style>'
+    + '<h2>Partage le verdict daté</h2>'
+    + '<p>Un nouveau composite satellite est publié chaque jour : envoie ce verdict daté à ton groupe, puis revérifie demain matin avant de partir.</p>'
+    + '<p style="display:flex;flex-wrap:wrap;gap:10px;margin:14px 0">'
+    + '<a href="https://wa.me/?text=' + enc + '" target="_blank" rel="noopener" style="' + btn + ';background:#0b6b3a;color:#ffffff">WhatsApp</a>'
+    + '<a href="https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&amp;url=' + encodeURIComponent(shareUrl) + '" target="_blank" rel="noopener" style="' + btn + ';background:#1b2522;color:#ffffff">X</a>'
+    + '<a href="mailto:?subject=' + encodeURIComponent('Sargasses : verdict daté Martinique et Guadeloupe') + '&amp;body=' + enc + '" style="' + btn + ';background:#ffffff;color:#1b2522">Email</a>'
+    + '</p></section>';
 }
 
 // Existing prices only (founder gate: never change here). CTA -> /offres/
@@ -103,9 +145,11 @@ function cleanBeachSections({
 const PASS_CTA = `<p><strong>Partir sans deviner demain :</strong> prévisions 7 jours par plage et alertes dès qu'une observation arrive, avec le <a href="/offres/">Pass 7 jours à 7,99&nbsp;€</a> (30 jours : 14,99&nbsp;€). Un pass ne crée pas un verdict actuel : il couvre les prévisions et l'alerte à la prochaine lecture.</p>`;
 
 function renderCleanBeachIndex(args = {}) {
-  const { summary, hero, mqList, gpList } = cleanBeachSections(args);
+  const sections = cleanBeachSections(args);
+  const { summary, hero, mqList, gpList } = sections;
+  const share = buildShareBlock({ pagePath: '/plages-sans-sargasses/', medium: 'clean_index', ...sections });
   return `<article><h1>Plages sans sargasses en Martinique et Guadeloupe — où se baigner aujourd'hui</h1>` +
-    summary + hero + mqList + gpList +
+    summary + hero + mqList + gpList + share +
     `<p><strong>Avant de choisir une plage :</strong> consultez la <a href="/carte-sargasses/">carte</a>, l'<a href="/sargasses-aujourdhui/">état daté du jour</a> et l'horodatage de la dernière observation. Les observations satellite sont intermittentes et ne confirment pas à elles seules l'état du sable.</p>` +
     PASS_CTA +
     `<p><a href="/previsions/">Prévisions 7 jours par plage</a> · <a href="/alertes/">Alertes push</a> · <a href="/bulletin-sargasses-martinique/">Bulletin Martinique</a> · <a href="/bulletin-sargasses-guadeloupe/">Bulletin Guadeloupe</a></p></article>`;
@@ -117,10 +161,12 @@ function renderCleanBeachIndex(args = {}) {
  * the 36 h window, suspended (never relabelled current) beyond it.
  */
 function renderTodayIndex(args = {}) {
-  const { summary, hero, mqList, gpList } = cleanBeachSections(args);
+  const sections = cleanBeachSections(args);
+  const { summary, hero, mqList, gpList } = sections;
+  const share = buildShareBlock({ pagePath: '/sargasses-aujourdhui/', medium: 'today_index', ...sections });
   return `<article><h1>Sargasses aujourd'hui en Martinique et Guadeloupe — où se baigner</h1>` +
     `<p>Vous cherchez une <strong>plage propre aujourd'hui</strong> en Martinique ou en Guadeloupe ? Voici le verdict <strong>daté</strong> de la dernière observation satellite, plage par plage : l'horodatage ci-dessous dit exactement de quand date la lecture.</p>` +
-    summary + hero + mqList + gpList +
+    summary + hero + mqList + gpList + share +
     `<p><strong>Comment lire ce verdict :</strong> une plage classée propre l'est dans l'observation horodatée ci-dessus. Les passages satellite sont intermittents, l'état du sable peut changer entre deux lectures, et au-delà de 36&nbsp;h sans nouvelle observation la sélection est suspendue plutôt que présentée comme actuelle. Vérifiez aussi la <a href="/carte-sargasses/">carte datée</a> et la <a href="/plages-sans-sargasses/">liste complète des plages propres</a>.</p>` +
     PASS_CTA +
     `<p><a href="/previsions/">Prévisions 7 jours par plage</a> · <a href="/alertes/">Alertes push</a> · <a href="/meteo-sargasses-martinique/">Météo des sargasses Martinique</a> · <a href="/meteo-sargasses-guadeloupe/">Météo des sargasses Guadeloupe</a> · <a href="/sargasses-pres-de-moi/">Plages propres près de moi</a></p></article>`;

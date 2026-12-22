@@ -122,4 +122,24 @@ assert.doesNotMatch(viteConfig, /État des plages en direct/);
 assert.ok(viteConfig.includes('/sargasses-aujourdhui/</loc>'), 'today page in sitemap');
 assert.ok(viteConfig.includes('/sargasses-pres-de-moi/</loc>'), 'near-me page in sitemap');
 
+
+// Partage daté + rituel (2026-12-22) : présent sur les 2 pages intent,
+// texte partagé toujours daté, suspendu = aucune plage revendiquée.
+for (const [label, html, medium] of [
+  ['today', todayFresh, 'today_index'],
+  ['clean', freshHtml, 'clean_index'],
+]) {
+  assert.match(html, /Partage le verdict daté/, label);
+  assert.match(html, /revérifie demain matin/, label);
+  assert.match(html, /https:\/\/wa\.me\/\?text=/, label);
+  assert.ok(html.includes('utm_medium%3D' + medium), label + ' utm medium');
+  const wa = decodeURIComponent(html.match(/wa\.me\/\?text=([^"]+)/)[1]);
+  assert.match(wa, /Dernière observation satellite/, label + ' share dated');
+  assert.match(wa, /Anse Mitan/, label + ' share best mq');
+  assert.match(wa, /Malendure/, label + ' share best gp');
+}
+const todayStaleWa = decodeURIComponent(todayStale.match(/wa\.me\/\?text=([^"]+)/)[1]);
+assert.match(todayStaleWa, /suspendue/);
+assert.doesNotMatch(todayStaleWa, /Anse Mitan|Malendure|score/);
+
 console.log('SEO_CLEAN_BEACH_INDEX_FRESHNESS PASS');
