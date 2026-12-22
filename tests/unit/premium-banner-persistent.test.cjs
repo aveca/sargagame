@@ -127,13 +127,19 @@ assert.match(code, /track&&track\("sg_premium_banner_dismiss",\{src:SRC\}\)/,
 assert.match(code, /track\(e,\{src:SRC\}|try\{track&&track\("sg_premium_banner_cta",\{src:SRC\}\)\}catch/,
   'chaque événement doit porter src=SRC (entrée lisible dans les MÊMES logs funnel que map_stale_offer)')
 
-// ── 8. Géométrie : sous les fiches/modales, au-dessus du monde, FAB libres ─
+// ── 8. Géométrie : sous les fiches/modales, au-dessus du monde, pile bas libre ─
+// REVUE INTERFACE 2026-12-22 (front 4) : l'ancien bottom:118px + flexWrap
+// donnait 155px de haut à 390px et recouvrait pastilles jours + chip hôtel +
+// légende (clic +2j intercepté) ; desktop 83px recouvrait aussi les
+// pastilles. Nouvelle géométrie : barre slim une rangée à bottom:12px, SOUS
+// Trouve ta plage (76-120) et les pastilles (120-164), remontée par
+// --sg-consent-h avec le reste de la pile.
 assert.match(code, /zIndex:1040/,
   'z-index 1040 attendu : sous les fiches (1050) et modales, au-dessus du monde (1005) et du FAB chat (1030)')
-assert.match(code, /right:70/,
-  'right:70 attendu : la colonne de FAB (droite) doit rester libre')
-assert.match(code, /bottom:"calc\(118px \+ var\(--sg-consent-h,0px\) \+ env\(safe-area-inset-bottom\)\)"/,
-  'bottom doit dégager le dock carte, l\'indice de tap éphémère ET la barre de consentement (--sg-consent-h)')
+assert.match(code, /bottom:"calc\(12px \+ var\(--sg-consent-h,0px\) \+ env\(safe-area-inset-bottom\)\)"/,
+  'bottom:12px + consentement attendu : barre slim sous la pile carte, jamais sur les pastilles jours')
+assert.ok(!/bottom:"calc\(118px/.test(code),
+  'ancien bottom:118px interdit : il plaçait la bannière SUR les pastilles jours (défaut mesuré 2026-12-22)')
 assert.match(code, /animation:"slideUp \.4s ease"/,
   'animation slideUp .4s attendue (tuée globalement par prefers-reduced-motion, app-runtime.css)')
 
@@ -211,8 +217,13 @@ assert.equal(openPremiumDefs.length, 1,
 // CE VERROU : la bannière doit pouvoir passer le CTA à la ligne (flexWrap),
 // garder une base de colonne texte ≥ 160 px (jamais écrasée) et ne JAMAIS
 // re-clamper le texte (pas de mécanisme de troncature).
-assert.match(render, /gap:10,flexWrap:"wrap"/,
-  'le conteneur doit passer à la ligne (flexWrap:"wrap") : le CTA cède la place au texte, jamais l\'inverse')
+// 2026-12-22 : flexWrap:"wrap" faisait grandir la barre à 155px sur les
+// pastilles ; la rangée unique slim (nowrap, sous-titre masqué <1025px)
+// garde le texte entier sans jamais recouvrir la pile carte.
+assert.match(render, /gap:8,flexWrap:"nowrap"/,
+  'le conteneur doit tenir en UNE rangée slim (flexWrap:"nowrap") : jamais 155px sur les pastilles jours')
+assert.match(render, /className="sg-pbanner-sub" style=\{\{\s*\n\s*display:"none"/,
+  'le sous-titre doit être masqué en slim (<1025px) : le titre porte l\'offre')
 const colMatch = render.match(/flex:"1 1 (\d+)px",minWidth:0/)
 assert.ok(colMatch, 'la colonne texte doit être flexible avec une base explicite (flex:"1 1 <n>px",minWidth:0)')
 assert.ok(Number(colMatch[1]) >= 160,

@@ -120,7 +120,15 @@ const HH_CSS = `
    pleine largeur : la colonne de FAB à droite reste visible et cliquable
    (mesuré : 1 748–2 116 px² de recouvrement avant), et la carte respire autour.
    Rollback : ?homeherov2=0. */
-@media (min-width:641px){.hh-root{left:50%;right:auto;max-width:720px;margin:0 auto;transform:translateX(-50%)}}
+/* Revue interface 2026-12-22 (front 4) : le bandeau ne couvre plus la
+   navigation carte. Desktop : il descend sous la rangée fraîcheur+recherche
+   (top 12 + 44 = 56, +8 d'air) — recherche, segment MQ/GP et cluster
+   alertes/accès/thème/langue restent visibles ET cliquables hero ouvert.
+   Mobile : même principe sous les DEUX rangées (barre 12-56, cluster 62-106,
+   +8 d'air = 114) dans le bloc max-width:640px plus bas. Avant : recherche
+   recouverte desktop+mobile, toute la nav invisible sous le hero mobile
+   (mesuré Playwright 390×844 + 1365×900, elementFromPoint + rects). */
+@media (min-width:641px){.hh-root{left:50%;right:auto;max-width:720px;margin:0 auto;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));border:3px solid ${INK};border-radius:20px}}
 @media (min-width:641px){.hh-title{font-size:clamp(30px,3.4vw,38px)}}
 /* Desktop : primaire + secondaire alignés, bénéfice en pleine largeur dessous.
    Avant : empilés, le secondaire tombait sous le pli du bandeau 58svh (1280x800). */
@@ -366,8 +374,15 @@ const HH_CSS = `
 @media (max-width: 640px){
   .hh-root{
     /* The banner is visually over the map, not an interaction shield. Let map
-       controls beneath its transparent area receive taps; keep its own CTAs live. */
+       controls beneath its transparent area receive taps; keep its own CTAs live.
+       Revue 2026-12-22 : carte flottante SOUS la navigation carte (deux
+       rangées : fraîcheur+recherche 12-56, MQ/GP+cluster 62-106) — la nav
+       n'est plus invisible sous le hero, plus besoin de fermer un ✕ sans
+       libellé pour chercher une plage ou changer d'île. */
     pointer-events:none;
+    top:calc(114px + env(safe-area-inset-top));
+    left:8px;right:8px;width:auto;
+    border:3px solid ${INK};border-radius:20px;
     max-height:min(40svh,338px);
     padding:6px 12px 9px;
     overflow-y:auto;
