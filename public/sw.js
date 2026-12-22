@@ -93,6 +93,17 @@ self.addEventListener('fetch', (e) => {
   }
   const url = new URL(e.request.url)
 
+  // Cross-origin (gtag, Clarity, fonts…) : JAMAIS intercepté, sauf Open-Meteo
+  // (network-first ci-dessous). Mesuré en prod le 2026-12-21 sur la fiche
+  // Salines : la requête gtag tombait dans la branche HTML, le fetch rejetait
+  // et le fallback servait la coquille SPA text/html à la place du script →
+  // erreur console MIME, analytics mort sur la page. Le navigateur gère le
+  // cross-origin directement, comme sans SW.
+  const isOpenMeteo = url.hostname === 'api.open-meteo.com' || url.hostname === 'marine-api.open-meteo.com'
+  if (url.origin !== self.location.origin && !isOpenMeteo) {
+    return
+  }
+
   // Stale-while-revalidate for /data/ files (beaches-list, images)
   if (url.pathname.startsWith('/data/')) {
     e.respondWith(
@@ -156,7 +167,9 @@ self.addEventListener('fetch', (e) => {
       }
       return res
     }).catch(() => caches.match(e.request)
-      .then(r => r || caches.match('/index.html'))
-      .then(r => r || caches.match('/')))
+      // La coquille SPA ne remplace QUE une navigation : servie à un script,
+      // une image ou un JSON same-origin, elle produit une erreur MIME.
+      .then(r => r || (e.request.mode === 'navigate' ? caches.match('/index.html') : undefined))
+      .then(r => r || (e.request.mode === 'navigate' ? caches.match('/') : Response.error())))
   )
 })

@@ -48,7 +48,7 @@ function response(status, body = '') {
  * Charge public/sw.js dans une VM avec des dépendances factices et retourne
  * les listeners enregistrés + la trace de tous les cache.put.
  */
-function loadServiceWorker(fetchImpl) {
+function loadServiceWorker(fetchImpl, origin = 'https://sargasses-martinique.com') {
   const stores = new Map(); // nom du cache -> Map(url -> réponse)
   const puts = [];
   const storeFor = name => {
@@ -75,6 +75,7 @@ function loadServiceWorker(fetchImpl) {
   };
   const listeners = {};
   const self = {
+    location: { origin },
     addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
     skipWaiting() {},
     clients: { claim: async () => {}, matchAll: async () => [] },
@@ -88,8 +89,8 @@ function loadServiceWorker(fetchImpl) {
   return { listeners, puts, stores };
 }
 
-async function dispatchFetch(listeners, url, method = 'GET') {
-  const request = { url, method };
+async function dispatchFetch(listeners, url, method = 'GET', mode = 'navigate') {
+  const request = { url, method, mode };
   let responded;
   const event = { request, respondWith(promise) { responded = promise; } };
   listeners.fetch[0](event);
@@ -100,7 +101,7 @@ async function dispatchFetch(listeners, url, method = 'GET') {
 async function main() {
   console.log('1) Navigation HTML : jamais une erreur en cache');
   {
-    const sw = loadServiceWorker(async () => response(404, 'not found'));
+    const sw = loadServiceWorker(async () => response(404, 'not found'), 'https://sargazotulum.com');
     const out = await dispatchFetch(sw.listeners, 'https://sargazotulum.com/beach/inconnue/');
     await flush();
     check(out.responded && out.response.status === 404, 'le 404 réseau est bien rendu en ligne');
@@ -120,7 +121,7 @@ async function main() {
     check(sw.puts[0].res !== out.response, 'c est le clone qui est stocké, pas la réponse rendue');
   }
   {
-    const sw = loadServiceWorker(async () => { throw new Error('offline'); });
+    const sw = loadServiceWorker(async () => { throw new Error('offline'); }, 'https://sargassummiami.com');
     await cachesFrom(sw).open(SW_CACHE).then(c => c.put('/index.html', response(200, 'shell')));
     const out = await dispatchFetch(sw.listeners, 'https://sargassummiami.com/plage/x/?demo=1');
     check(out.responded && out.response.body === 'shell', 'hors ligne : la coquille SPA est servie');
@@ -190,6 +191,29 @@ async function main() {
     const extras = stamp.match(/for \(const extra of \[([^\]]*)\]\)/);
     check(Boolean(extras), 'la liste des entrées hachées est déclarée');
     check(extras[1].includes("'public/sw.js'"), 'public/sw.js fait partie du hash → activate purge l ancien cache');
+  }
+
+  console.log('6) Cross-origin jamais intercepté, coquille réservée aux navigations');
+  {
+    // Cas mesuré en prod 2026-12-21 (fiche Salines) : gtag tombait dans la
+    // branche HTML et recevait la coquille SPA text/html → erreur MIME.
+    const sw = loadServiceWorker(async () => { throw new Error('offline'); });
+    await cachesFrom(sw).open(SW_CACHE).then(c => c.put('/index.html', response(200, 'shell')));
+    const out = await dispatchFetch(sw.listeners, 'https://www.googletagmanager.com/gtag/js?id=G-X', 'GET', 'no-cors');
+    check(out.responded === false, 'gtag cross-origin : le SW ne répond pas (navigateur direct)');
+    check(sw.puts.length === 0, 'gtag cross-origin : rien en cache');
+  }
+  {
+    const sw = loadServiceWorker(async () => response(200, '{"temp":28}'));
+    const out = await dispatchFetch(sw.listeners, 'https://api.open-meteo.com/v1/forecast?latitude=14.6', 'GET', 'cors');
+    await flush();
+    check(out.responded && out.response.status === 200, 'Open-Meteo cross-origin : network-first préservé');
+  }
+  {
+    const sw = loadServiceWorker(async () => { throw new Error('offline'); });
+    await cachesFrom(sw).open(SW_CACHE).then(c => c.put('/index.html', response(200, 'shell')));
+    const out = await dispatchFetch(sw.listeners, 'https://sargasses-martinique.com/quelque-chose.json', 'GET', 'cors');
+    check(out.responded && out.response.body !== 'shell', 'non-navigation same-origin hors ligne : pas de coquille HTML');
   }
 
   console.log(`\nSW_CACHE_ERROR_POISONING=PASS (${checks} assertions)`);
