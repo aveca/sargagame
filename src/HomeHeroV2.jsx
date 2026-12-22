@@ -106,7 +106,7 @@ const HH_CSS = `
 .hh-inner{position:relative;z-index:1;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;max-width:680px;width:100%;margin:0 auto}
 .hh-top{position:sticky;top:0;z-index:3;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 -16px 12px;padding:12px 16px 8px;background:${PAPER};border-bottom:1.5px solid rgba(13,13,13,.10)}
 .hh-brand{font-family:Anton,sans-serif;font-weight:400;font-size:19px;line-height:1;letter-spacing:.02em;text-transform:uppercase;color:${INK}}
-.hh-brand-sub{margin-top:4px;font-size:9.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.62)}
+.hh-brand-sub{margin-top:4px;font-size:9.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.74)}
 .hh-top-right{display:flex;align-items:center;gap:10px}
 .hh-stamp{font-family:Anton,sans-serif;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:${PAPER};background:${INK};padding:5px 9px;border-radius:4px;transform:rotate(-2.5deg);box-shadow:2px 2px 0 rgba(13,13,13,.28);white-space:nowrap}
 .hh-close{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 auto;padding:0;background:#fff;border:2.5px solid ${INK};border-radius:10px;color:${INK};cursor:pointer;box-shadow:3px 3px 0 ${INK}}
@@ -122,11 +122,19 @@ const HH_CSS = `
    Rollback : ?homeherov2=0. */
 @media (min-width:641px){.hh-root{left:50%;right:auto;max-width:720px;margin:0 auto;transform:translateX(-50%)}}
 @media (min-width:641px){.hh-title{font-size:clamp(30px,3.4vw,38px)}}
+/* Desktop : primaire + secondaire alignés, bénéfice en pleine largeur dessous.
+   Avant : empilés, le secondaire tombait sous le pli du bandeau 58svh (1280x800). */
+@media (min-width:641px){.hh-root .hh-acts{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:6px;margin-bottom:10px;align-items:stretch}.hh-root .hh-go.gbtn{grid-column:1;grid-row:1;max-width:none!important;height:100%}.hh-root .hh-ghost{grid-column:2;grid-row:1;width:auto;max-width:none;margin:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}.hh-root .hh-hint{grid-column:1/-1;grid-row:2}.hh-root .hh-hero-frame{margin-bottom:8px}}
 @media (min-width:1025px){.hh-title{font-size:38px}}
 .hh-acts{display:flex;flex-direction:column;gap:9px;margin:0 0 14px}
 .hh-root .hh-go.gbtn{width:100%!important;max-width:360px!important;margin:0 auto!important;padding:15px 22px!important;font-family:Anton,"Bricolage Grotesque",sans-serif!important;font-size:15px!important;font-weight:400!important;letter-spacing:.05em!important;text-transform:uppercase!important;color:${INK}!important;background:linear-gradient(180deg,#FFE47A 0%,#FFC72C 55%,#E8A800 100%)!important;border:2.5px solid ${INK}!important;border-radius:14px!important;box-shadow:4px 4px 0 ${INK}!important}
 .hh-root .hh-go.gbtn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 ${INK}!important}
-.hh-hint{text-align:center;font-size:11px;font-weight:500;color:rgba(13,13,13,.68);margin:0}
+.hh-hint{text-align:center;font-size:12.5px;font-weight:700;line-height:1.35;color:rgba(13,13,13,.80);margin:0}
+/* État périmé : le CTA porte déjà bénéfice+prix, la ligne bénéfice ferait doublon. */
+.hh-root.hh-stale-on .hh-hint{display:none}
+/* Focus clavier visible + hover (front impeccable 2026-12-22). */
+.hh-root .hh-go:focus-visible,.hh-root .hh-ghost:focus-visible,.hh-root .hh-close:focus-visible,.hh-root .hh-offres:focus-visible{outline:3px solid #00786C;outline-offset:2px}
+@media (hover:hover){.hh-root .hh-ghost:hover,.hh-root .hh-close:hover{background:#FFEFC2!important}.hh-root .hh-go.gbtn:hover{filter:brightness(1.04)}}
 /* S2 (2026-12-20) — offre périmée VISIBLE dans le hero : le bandeau hero
    (z 1425) recouvre la carte stale de WorldMapView sur mobile ; le bénéfice
    + le prix vivent donc ici, au-dessus du CTA, en état périmé seulement. */
@@ -182,7 +190,9 @@ const HH_CSS = `
 .hh-now-chip.avoid{background:#E8522A}
 /* Statut daté : neutre, plus jamais la couleur d'un verdict actuel. */
 .hh-now-chip.aged{background:#E7E3D8!important;color:${INK};border:1.5px solid ${INK}}
-.hh-now-age{flex:0 0 auto;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;font-weight:700;letter-spacing:0;color:rgba(13,13,13,.62);white-space:nowrap}
+.hh-now-age{flex:0 0 auto;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;font-weight:700;letter-spacing:0;color:rgba(13,13,13,.76);white-space:nowrap}
+/* Puce datée neutre : la pastille porte la couleur du statut MESURÉ (légende carte), le fond reste sable + « daté » — jamais un verdict actuel. */
+.hh-now-dot{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid #0D0D0D;margin-right:6px;vertical-align:-1px}
 /* Neutralisation du skin global theme-comic (button !important) : mêmes props
    que .hh-close/.hh-ghost ci-dessous, spécificité supérieure. */
 .hh-root .hh-now{font-family:inherit!important;border:2.5px solid ${INK}!important;border-radius:12px!important;box-shadow:3px 3px 0 ${INK}!important;color:${INK}!important;background:#fff!important;text-shadow:none!important}
@@ -352,7 +362,7 @@ const HH_CSS = `
     padding:6px 12px 9px;
     overflow-y:auto;
   }
-  .hh-root button{pointer-events:auto}
+  .hh-root button,.hh-root a{pointer-events:auto}
   .hh-top{
     margin:0 -12px 7px;
     padding:6px 12px 5px;
@@ -366,7 +376,6 @@ const HH_CSS = `
   .hh-stamp{font-size:14px;padding:4px 8px}
   .hh-close{width:44px;height:44px}
   .hh-hero-frame,
-  .hh-hint,
   .hh-fresh,
   .hh-rail-title,
   .hh-rails,
@@ -392,8 +401,11 @@ const HH_CSS = `
     margin:0 0 10px;
   }
   .hh-now-name{font-size:15px}
-  .hh-now-chip{font-size:14px;padding:3px 7px}
-  .hh-now-age{font-size:14px}
+  /* Chip + âge sur UNE ligne (avant : 3 lignes, âge seul en bas) : la place
+     gagnée rend le bénéfice+prix visible sans pousser le secondaire hors pli. */
+  .hh-now-chip{font-size:11.5px;padding:4px 8px}
+  .hh-now-age{font-size:12px}
+  .hh-hint{font-size:12.5px}
   .hh-acts{
     gap:7px;
     margin:0;
@@ -407,15 +419,11 @@ const HH_CSS = `
     border-radius:12px!important;
     box-shadow:3px 3px 0 ${INK}!important;
   }
-  .hh-ghost{
-    width:100%;
-    max-width:none;
-    min-height:44px;
-    padding:8px 12px;
-    font-size:14px;
-    border-radius:11px;
-    box-shadow:2px 2px 0 ${INK};
-  }
+  /* Secondaire = doublon de la croix (même sortie carte, handleMap) : retiré
+     du premier écran mobile pour que verdict daté + CTA + bénéfice+prix
+     tiennent ENTIERS dans le bandeau 40svh (avant : secondaire coupé à
+     bottom 374 pour un bandeau de 338, mesuré 390x844). Desktop le garde. */
+  .hh-ghost{display:none!important}
 }
 @media (max-width: 640px) and (max-height: 650px){
   .hh-root{max-height:min(42svh,260px)}
@@ -751,7 +759,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
           <div className="hh-top-right">
             {/* Tampon comic : l'île réelle (REGION_LABELS), pas une invention. */}
             <span className="hh-stamp">{regionName}</span>
-            <a href="/offres/" className="hh-offres" style={{color:INK, textDecoration:"none", borderBottom:"1.5px solid rgba(13,13,13,.45)", paddingBlock:"5px", marginBlock:"-5px"}}>{t.offres}</a>
+            <a href="/offres/" className="hh-offres" style={{color:INK, textDecoration:"none", borderBottom:"1.5px solid rgba(13,13,13,.45)", display:"inline-flex", alignItems:"center", minHeight:"44px", padding:"0 6px", fontWeight:600}}>{t.offres}</a>
             <button className="hh-close" onClick={handleDismiss} aria-label={t.close}>
               <Glyph name="close" size={16} />
             </button>
@@ -789,6 +797,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
                 « propre » d'aujourd'hui (la carte, elle, ne publie aucun
                 verdict actuel dans cet état). */}
             <span className={`hh-now-chip ${best.status}${best.current ? "" : " aged"}`}>
+              {!best.current && <span className="hh-now-dot" style={{ background: STATUS[best.status] || STATUS.avoid }} aria-hidden="true" />}
               {statusChip(best.status, l)}{best.estimated ? ` · ${t.estimated}` : ""}{best.current ? "" : ` · ${t.aged}`}
             </span>
             <span className="hh-now-age">{best.current ? "" : t.measured + " "}{best.age || t.ageUnknown}</span>
