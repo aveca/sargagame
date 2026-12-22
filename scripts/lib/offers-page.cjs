@@ -306,6 +306,7 @@ ${COMMERCIAL_CSS}
 <main id="main" class="oi-page">
 <div class="oi-alert oi-alert--dated" role="status"><span class="oi-alert__dot" aria-hidden="true"></span><p class="obs">${obs}</p></div>
 <h1>${escapeHtml(copy.h1)}</h1>
+<div class="story"><p>${escapeHtml(copy.story)}</p></div>
 <section class="oi-section">
   <h2>${escapeHtml(copy.paidH)}</h2>
   <!-- anchor cible des liens de récupération de panier : la grille des passes B2C -->
