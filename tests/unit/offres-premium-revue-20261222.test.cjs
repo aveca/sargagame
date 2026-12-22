@@ -46,7 +46,7 @@ for (const id of ['mq', 'gp', 'florida', 'puntacana', 'rivieramaya', 'tulum']) {
 
   const premium = buildPage(Object.assign({}, region, { primaryLang: lang }), { trackRecord: null })
   assert.match(premium, /\.offers\{[^}]*scroll-margin-top:132px/, id + ' : ancre #offers dégagée du header')
-  assert.match(premium, /\.oi button\.buy\.active,\.oi button\.buy\.active:hover\{[^}]*background:var\(--oi-accent\)/, id + ' : pass sélectionné lisible au survol/tap')
+  assert.match(premium, /\.oi button\.buy\.active:hover\{[^}]*background:var\(--oi-accent\)/, id + ' : pass sélectionné lisible au survol/tap')
   assert.ok(premium.includes('placeholder="' + exp.ph + '"'), id + ' : placeholder email [' + lang + ']')
   assert.ok(premium.includes('oi-brand__name">' + exp.brand + ' '), id + ' : marque premium [' + lang + ']')
   if (lang !== 'fr') {

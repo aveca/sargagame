@@ -483,7 +483,8 @@ ${COMMERCIAL_CSS}
 /* .oi button.buy.active (0,3,1) : a egalite avec :hover, sinon le survol/tap
    du pass preselectionne ecrase le fond accent par accent-dim et le texte
    blanc devient illisible (capture live 2026-12-22, Miami 390 px). */
-.oi button.buy.active,.oi button.buy.active:hover{outline:3px solid #FFC72C;outline-offset:2px;background:var(--oi-accent);color:var(--oi-ink-invert)}
+.oi button.buy.active{outline:3px solid #FFC72C;outline-offset:2px;background:var(--oi-accent);color:var(--oi-ink-invert)}
+.oi button.buy.active:hover{background:var(--oi-accent);color:var(--oi-ink-invert)}
 button.buy:disabled{opacity:.6;cursor:not-allowed}
 /* #msg vit DANS #payForm (sticky mobile) : mesure 2026-12-21, 390x844,
    /premium/ live — hors formulaire, l'erreur « email valide » s'affichait
