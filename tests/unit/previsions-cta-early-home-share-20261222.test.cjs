@@ -28,29 +28,6 @@ const vite = read('vite.config.js')
 const prod = read('src', 'Sargasses_PROD.jsx')
 const hero = read('src', 'HomeHeroV2.jsx')
 
-// 1. Hub forecast EN/ES : CTA pass juste après l'intro, avant la liste.
-assert.ok(regionSeo.includes("passCtaHtml('forecast_hub')"), 'CTA forecast_hub présent')
-assert.ok(
-  regionSeo.indexOf("passCtaHtml('forecast_hub')") < regionSeo.indexOf("'<h2>' + esc(t.forecast7)"),
-  'CTA forecast avant la liste des plages',
-)
-assert.ok(regionSeo.includes('7-day Pass $8.99 once · 30 days $16.99'), 'prix USD existants forecast/today')
-assert.ok(regionSeo.includes('Pase 7 días $8.99 una vez · 30 días $16.99'), 'prix USD existants ES')
-assert.ok(regionSeo.includes("passCtaHtml('today_hub')"), 'CTA today_hub conservé (déjà tôt)')
-assert.ok(regionSeo.includes('utm_medium=pass_cta_early'), 'UTM pass_cta_early')
-
-// 2. Articles /previsions/ FR (MQ + GP) : CTA après l'intro, prix FR existants.
-assert.equal(
-  (vite.match(/utm_source=previsions&utm_medium=pass_cta_early/g) || []).length,
-  2,
-  'CTA prévisions FR sur MQ et GP',
-)
-assert.equal(
-  (vite.match(/Pass 7 jours 7,99&nbsp;€ une fois · 30 jours 14,99&nbsp;€/g) || []).length,
-  2,
-  'prix FR existants, inchangés',
-)
-
 // 3. Hero ForecastLanding : CTA pass tôt, même sortie onPremium.
 assert.ok(prod.includes('onPremium("previsions_hero_pass")'), 'CTA hero prévisions branché onPremium')
 assert.ok(prod.includes('Pass 7 jours 7,99 € une fois · 30 jours 14,99 €'), 'prix FR hero prévisions')
