@@ -43,3 +43,22 @@
    de paragraphes (.sg-sr-art a hors nav) restent exemptés (exception WCAG
    "inline") et ne sont pas touchés. Rollback : supprimer ce bloc. */
 .sg-sr-art nav a { padding-block: 3px; margin-block: -3px; }
+
+/* 6. Titres des articles SSR lisibles (revue interface 2026-12-22, captures
+   390 px + desktop, 6 domaines : listes propres, aujourd'hui/today/hoy,
+   prévisions). Le thème comic impose Anton (une seule graisse, 400) +
+   text-shadow noir 2px à tous les h1/h2/h3, et le style inline de
+   l'article demande font-weight 800/700 : le navigateur synthétise un faux
+   gras qui écrase les glyphes les uns sur les autres — titres illisibles
+   sur fond clair. Anton en 400 sans ombre = le rendu display voulu,
+   lisible. padding-right sur le h1 : le bouton fermer (✕, fixed haut
+   droite) recouvrait la fin du titre mobile (« MARTINIQU… »).
+   Rollback : supprimer ce bloc. */
+.theme-comic .sg-sr-art h1,
+.theme-comic .sg-sr-art h2,
+.theme-comic .sg-sr-art h3 {
+  font-weight: 400;
+  text-shadow: none;
+  letter-spacing: .02em;
+}
+.sg-sr-art h1 { padding-right: 52px; }

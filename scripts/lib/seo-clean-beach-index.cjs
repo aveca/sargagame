@@ -74,7 +74,28 @@ function cleanBeachSections({
     ? `<h2>Guadeloupe — Plages classées propres dans la dernière observation</h2><ul>${renderList(cleanByIsland.gp)}</ul>`
     : '';
 
-  return { summary, mqList, gpList, totalClean, satelliteFresh: freshness.satelliteFresh };
+  // Hero « commence par… » + CTA pass au-dessus de la ligne de flottaison,
+  // parité avec les listes propres EN/ES (revue interface 2026-12-22 : en FR
+  // le premier CTA pass était un lien texte de 19 px à ~1 500 px de scroll,
+  // contre une carte hero + CTA pleine largeur dès ~350 px en EN/ES).
+  // Prix existants uniquement, inchangés ; aucun verdict créé : le hero ne
+  // fait que relayer la sélection datée ci-dessus, et disparaît avec elle
+  // quand l'observation sort de la fenêtre 36 h.
+  const bestLine = (items, islandLabel) => items.length
+    ? `<p style="margin:0 0 6px"><strong>${islandLabel} :</strong> commence par <a href="/plages/${escapeHtml(items[0].slug)}/" style="color:#fff;font-weight:700">${escapeHtml(items[0].name)}</a> — ${escapeHtml(items[0].commune)}` +
+      (items[0].score != null ? ` · score ${items[0].score}/100` : '') +
+      ` (${items.length} plage${items.length > 1 ? 's' : ''} classée${items.length > 1 ? 's' : ''} propre${items.length > 1 ? 's' : ''})</p>`
+    : '';
+  const hero = freshness.satelliteFresh && totalClean > 0
+    ? `<div style="background:#0b6e63;color:#fff;border-radius:16px;padding:16px;margin:0 0 16px">` +
+      `<p style="margin:0 0 8px;font-size:19px;font-weight:800">Aujourd'hui, commence par la mieux notée</p>` +
+      bestLine(cleanByIsland.mq, 'Martinique') +
+      bestLine(cleanByIsland.gp, 'Guadeloupe') +
+      `<a href="/offres/" style="display:block;background:#fff;color:#0b6e63;font-weight:800;text-align:center;border-radius:999px;padding:14px 16px;margin-top:12px;text-decoration:none">Pass 7 jours 7,99&nbsp;€ une fois · 30 jours 14,99&nbsp;€ →</a>` +
+      `<p style="margin:10px 0 0;font-size:14px">Prévision 7 jours par plage et alerte dès qu'une nouvelle observation arrive. Un pass ne crée pas un verdict actuel : il couvre les jours qui viennent.</p></div>`
+    : '';
+
+  return { summary, hero, mqList, gpList, totalClean, satelliteFresh: freshness.satelliteFresh };
 }
 
 // Existing prices only (founder gate: never change here). CTA -> /offres/
@@ -82,9 +103,9 @@ function cleanBeachSections({
 const PASS_CTA = `<p><strong>Partir sans deviner demain :</strong> prévisions 7 jours par plage et alertes dès qu'une observation arrive, avec le <a href="/offres/">Pass 7 jours à 7,99&nbsp;€</a> (30 jours : 14,99&nbsp;€). Un pass ne crée pas un verdict actuel : il couvre les prévisions et l'alerte à la prochaine lecture.</p>`;
 
 function renderCleanBeachIndex(args = {}) {
-  const { summary, mqList, gpList } = cleanBeachSections(args);
+  const { summary, hero, mqList, gpList } = cleanBeachSections(args);
   return `<article><h1>Plages sans sargasses en Martinique et Guadeloupe — où se baigner aujourd'hui</h1>` +
-    summary + mqList + gpList +
+    summary + hero + mqList + gpList +
     `<p><strong>Avant de choisir une plage :</strong> consultez la <a href="/carte-sargasses/">carte</a>, l'<a href="/sargasses-aujourdhui/">état daté du jour</a> et l'horodatage de la dernière observation. Les observations satellite sont intermittentes et ne confirment pas à elles seules l'état du sable.</p>` +
     PASS_CTA +
     `<p><a href="/previsions/">Prévisions 7 jours par plage</a> · <a href="/alertes/">Alertes push</a> · <a href="/bulletin-sargasses-martinique/">Bulletin Martinique</a> · <a href="/bulletin-sargasses-guadeloupe/">Bulletin Guadeloupe</a></p></article>`;
@@ -96,10 +117,10 @@ function renderCleanBeachIndex(args = {}) {
  * the 36 h window, suspended (never relabelled current) beyond it.
  */
 function renderTodayIndex(args = {}) {
-  const { summary, mqList, gpList } = cleanBeachSections(args);
+  const { summary, hero, mqList, gpList } = cleanBeachSections(args);
   return `<article><h1>Sargasses aujourd'hui en Martinique et Guadeloupe — où se baigner</h1>` +
     `<p>Vous cherchez une <strong>plage propre aujourd'hui</strong> en Martinique ou en Guadeloupe ? Voici le verdict <strong>daté</strong> de la dernière observation satellite, plage par plage : l'horodatage ci-dessous dit exactement de quand date la lecture.</p>` +
-    summary + mqList + gpList +
+    summary + hero + mqList + gpList +
     `<p><strong>Comment lire ce verdict :</strong> une plage classée propre l'est dans l'observation horodatée ci-dessus. Les passages satellite sont intermittents, l'état du sable peut changer entre deux lectures, et au-delà de 36&nbsp;h sans nouvelle observation la sélection est suspendue plutôt que présentée comme actuelle. Vérifiez aussi la <a href="/carte-sargasses/">carte datée</a> et la <a href="/plages-sans-sargasses/">liste complète des plages propres</a>.</p>` +
     PASS_CTA +
     `<p><a href="/previsions/">Prévisions 7 jours par plage</a> · <a href="/alertes/">Alertes push</a> · <a href="/meteo-sargasses-martinique/">Météo des sargasses Martinique</a> · <a href="/meteo-sargasses-guadeloupe/">Météo des sargasses Guadeloupe</a> · <a href="/sargasses-pres-de-moi/">Plages propres près de moi</a></p></article>`;
