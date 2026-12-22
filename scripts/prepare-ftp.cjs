@@ -939,6 +939,20 @@ function prepareNewRegion(region) {
   // oracle (region-langs.cjs) que region-seo-pages → cohérence build ↔ déploiement.
   for (const d of require('./lib/region-langs.cjs').secondaryLangDirs(region)) skip.delete(d)
   copyRecursive(dist, out, skip)
+  // /a-propos/ (page confiance FR) est purgée ci-dessus, mais ses tokens
+  // colors_and_type.css sont liés par les pages /pro/* (30 pages) et
+  // /research/ livrées sur les domaines USD : sans ce seul fichier, elles
+  // chargent un 404 text/html (erreur console MIME mesurée en prod le
+  // 2026-12-21 sur puntacana/miami/cancun/tulum /pro/). On livre le CSS
+  // seul, jamais la page FR (index.html reste purgé).
+  {
+    const cssSrc = path.join(dist, 'a-propos', 'colors_and_type.css')
+    if (fs.existsSync(cssSrc)) {
+      const cssDestDir = path.join(out, 'a-propos')
+      fs.mkdirSync(cssDestDir, { recursive: true })
+      fs.copyFileSync(cssSrc, path.join(cssDestDir, 'colors_and_type.css'))
+    }
+  }
   const { writeCommercialPages } = require('./lib/write-commercial-pages.cjs')
   writeCommercialPages(out, region, root)
   const merciSrc = path.join(root, 'public', 'merci')
