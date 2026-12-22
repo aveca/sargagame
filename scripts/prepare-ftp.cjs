@@ -744,10 +744,11 @@ function writeRegionIndex(region, out) {
         }
       });
     }
+    // GA/bridge : 1re interaction OU timer 6 s (pas requestIdleCallback :
+    // rIC part dès le premier idle ~0,6-2 s, timeout = plafond, pas délai).
     var _booted=false;function _bootOnce(){if(_booted)return;_booted=true;boot()}
     ['pointerdown','keydown','touchstart'].forEach(function(ev){window.addEventListener(ev,_bootOnce,{once:true,passive:true})});
-    if('requestIdleCallback' in window)requestIdleCallback(_bootOnce,{timeout:6000});
-    else setTimeout(_bootOnce,4000);
+    setTimeout(_bootOnce,6000);
   })();
   </script>
   <script type="module" crossorigin src="${scriptSrc}"></script>${modulePreloads}

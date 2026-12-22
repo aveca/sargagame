@@ -238,7 +238,7 @@
       };document.head.appendChild(s);
     };
   </script>
-  <!-- Google Analytics 4 — gtag.js (159 Ko !) DIFFÉRÉ à l'idle (injecté dans boot() ci-dessous)
+  <!-- Google Analytics 4 — gtag.js (159 Ko !) DIFFÉRÉ : 1re interaction ou timer 6 s (injecté dans boot() ci-dessous)
        pour le sortir du chemin critique de chargement. Le stub gtag() + dataLayer queue les events
        en attendant → ils partent quand gtag.js arrive (zéro perte). GA4 reste branché pour le funnel.
        GDPR : consent par défaut DENIED — le banner cookie (sg_cookie_consent) grant analytics. -->
@@ -259,7 +259,7 @@
   <script>
   (function(){
     function boot(){
-      // GA4 gtag.js — injecté ICI (idle) au lieu du <head> eager : 159 Ko sortis du chemin critique.
+      // GA4 gtag.js — injecté ICI (différé) au lieu du <head> eager : 159 Ko sortis du chemin critique.
       var _ga=document.createElement('script');_ga.async=true;_ga.src='https://www.googletagmanager.com/gtag/js?id=G-V8JGMDZZ2Y';document.head.appendChild(_ga);
       // Clarity = replay de session : UNIQUEMENT après consentement accepté
       // (RGPD + perf : ~1,2 s de scripting et cookies tiers retirés du 1er écran).
@@ -306,12 +306,14 @@
         }
       });
     }
-    // GA/bridge : 1re interaction OU idle long (6 s) — hors du chemin critique
+    // GA/bridge : 1re interaction OU timer 6 s — hors du chemin critique
     // et du TBT du 1er écran ; le stub gtag queue les events (zéro perte).
+    // Timer, PAS requestIdleCallback : rIC se déclenche dès le premier idle
+    // (~0,6-2 s), son timeout est un plafond, pas un délai (mesuré 2026-12-21 :
+    // requête GA ~2,0 s -> ~6,2 s, blocage main-thread 5 s : 2512 -> 1544 ms).
     var _booted=false;function _bootOnce(){if(_booted)return;_booted=true;boot()}
     ['pointerdown','keydown','touchstart'].forEach(function(ev){window.addEventListener(ev,_bootOnce,{once:true,passive:true})});
-    if('requestIdleCallback' in window)requestIdleCallback(_bootOnce,{timeout:6000});
-    else setTimeout(_bootOnce,4000);
+    setTimeout(_bootOnce,6000);
   })();
   </script>
 </head>
