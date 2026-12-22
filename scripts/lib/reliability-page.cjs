@@ -404,7 +404,13 @@ function renderPage({ lang, domain, siteName, slug, title, desc, data, bt, regio
   const altTags = Array.isArray(alternates) && alternates.length
     ? '\n' + alternates.map(a => `<link rel="alternate" hreflang="${a.lang}" href="${a.href}"/>`).join('\n') +
         `\n<link rel="alternate" hreflang="x-default" href="${(alternates.find(a => a.xDefault) || alternates[0]).href}"/>`
-    : ''
+    // MQ/GP : pas de sœur de langue (régions distinctes) — hreflang auto-référent
+    // + x-default, même contrat que les pages régionales EN/ES (S8, 2026-12-21 :
+    // 0 hreflang mesuré en live sur /fiabilite/ MQ+GP, 3 sur EN/ES).
+    : `\n<link rel="alternate" hreflang="${lang}" href="${canonical}"/>` +
+        `\n<link rel="alternate" hreflang="x-default" href="${canonical}"/>`
+  const ogLocale = (LOCALES[lang] || 'fr-FR').replace('-', '_')
+  const ogImage = `https://${domain}/og-image.png`
   const updatedISO = data && data.updatedAt ? data.updatedAt : new Date().toISOString()
   const ldPage = JSON.stringify({
     '@context': 'https://schema.org', '@type': 'WebPage', name: title, description: desc,
@@ -609,6 +615,15 @@ if (capForm) {
 <meta property="article:published_time" content="2026-03-01"/>
 <meta property="article:modified_time" content="${updatedISO}"/>
 <meta property="og:site_name" content="${esc(siteName)}"/>
+<meta property="og:locale" content="${ogLocale}"/>
+<meta property="og:image" content="${ogImage}"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="${esc(title)}"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="${esc(title)}"/>
+<meta name="twitter:description" content="${esc(desc)}"/>
+<meta name="twitter:image" content="${ogImage}"/>
 <script type="application/ld+json">${ldPage}</script>
 <script type="application/ld+json">${ldCrumb}</script>
 <style>
