@@ -30,3 +30,11 @@ Une entrée par front : date, front, PR, preuve live, KPI + date de lecture J+7.
 - Par source (ouvertures → clics CTA) : **`map_stale_offer` 1 091 → 6 (0,55 %)** [déjà le front « cycle fuite stale » de Muse, ne pas doubler] ; `home_hero_v2` 45 → 21 (46,7 %) ; `deeplink` 217 → 3 ; `value_moment_verdict` 161 → **0** ; `alertes_landing` 23 → 0 ; `deeplink_landing_pass` 21 → 0 ; `banner_persistent` 7 → 2 ; `beach_sheet` 7 → 0.
 - Apple Pay (lecture seule, aucun déploiement) : `.well-known/apple-developer-merchantid-domain-association` répond **200 en HTTPS public sur les 6 domaines** ; contenu hex-JSON `{"pspId":"D9C7F701…","version":1,"createdOn":2024-05-08,"signature":…}` avec le pspId Mollie. Procédure Mollie officielle : fichier public sur le domaine + Apple Pay activé sur le profil du site dans le dashboard Mollie. **Correctif fichier proposé : aucun** (déjà conforme) ; action restante = dashboard Mollie (Yacov). Risque/rollback : sans objet tant qu'aucun déploiement.
 - KPI J+7 (2026-12-29) : `map_stale_offer` modal→CTA (baseline 0,55 %), `value_moment_verdict` (0 %), `home_hero_v2` (46,7 %), `sg_conversion` (0).
+
+### Front : isolement du déploiement du Worker paiement `sg-payments` (P0)
+- Branche : `local/isolate-sg-payments-deploy-20261222` ; base `origin/main` @ `7248c0305`.
+- Cause racine : job `deploy-sg-payments` dans `cloudflare-production.yml` (sans détection de changement) ; le run `51190519906` l'a exécuté sur un simple merge front (#2090).
+- Correctif : job retiré du parcours front ; workflow isolé `.github/workflows/sg-payments.yml` (push `workers/sg-payments/**` → dry-run seulement ; déploiement réel = dispatch + confirmation + `vars.CLOUDFLARE_DEPLOY_ENABLED`) ; contrat `tests/unit/sg-payments-deploy-isolation.test.cjs`.
+- Tests locaux : 12/12 verts (nouveau contrat + 11 contrats existants du workflow).
+- PR : (à compléter) — **AUCUN merge automatique** (mission). `SargaLocal-Cycle30` désactivée et `SargaSession-Autonome` en pause pendant la revue.
+- Rollback : `git revert` du commit de merge ; le parcours front reprend tel quel (aucune donnée ni secret touché).

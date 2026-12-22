@@ -1,0 +1,84 @@
+name: SG Payments (isole)
+
+# ARCHITECTURE DU DECLENCHEMENT (P0 2026-12-22, preuve run 51190519906) :
+#
+#   AVANT : `deploy-sg-payments` etait un job de cloudflare-production.yml sans
+#   detection de changement -> chaque merge front sur main redeployait le Worker
+#   paiement (`wrangler deploy --keep-vars`). Un correctif CSS ou documentation
+#   redeployait la caisse. Contraire au runbook .ai/runbooks/sg-payments-deploy.md
+#   (deploiement MANUEL, dry-run obligatoire, --keep-vars, rollback documente).
+#
+#   APRES : le Worker paiement vit ici, isole :
+#   - push sur `workers/sg-payments/**` -> job `validate` uniquement
+#     (wrangler deploy --dry-run : bundle + validation, AUCUN deploiement) ;
+#   - deploiement reel -> `workflow_dispatch` avec confirmation explicite
+#     (`confirm: deploy-sg-payments`) + `vars.CLOUDFLARE_DEPLOY_ENABLED`.
+#     Un merge front ne peut donc plus JAMAIS redeployer la caisse.
+#
+# Garde-fou de non-regression : tests/unit/sg-payments-deploy-isolation.test.cjs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/sg-payments/**'
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Tape deploy-sg-payments pour autoriser le deploiement reel"
+        required: true
+        default: ''
+
+permissions:
+  contents: read
+
+# Jamais deux deploiements de la caisse en parallele.
+concurrency:
+  group: sg-payments-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Toujours execute (push ou dispatch) : valide le bundle SANS deployer.
+  # Aucun secret Cloudflare n'est expose a ce job.
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Dry-run (bundle et validation, aucun deploiement)
+        working-directory: workers/sg-payments
+        run: npx --yes wrangler@latest deploy --dry-run --keep-vars
+
+  # Deploiement RÉEL : uniquement sur dispatch manuel confirmé, jamais depuis
+  # un push. Fail-closed si jeton/configuration absents.
+  deploy:
+    needs: [validate]
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.confirm == 'deploy-sg-payments' && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Fail-closed - jeton et compte Cloudflare requis
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${CLOUDFLARE_API_TOKEN:-}" || { echo "::error::CLOUDFLARE_API_TOKEN manquant"; exit 1; }
+          test -n "${CLOUDFLARE_ACCOUNT_ID:-}" || { echo "::error::CLOUDFLARE_ACCOUNT_ID manquant"; exit 1; }
+          echo "Jeton et compte presents; valeurs non affichees."
+      - name: Dry-run avant deploiement (runbook)
+        working-directory: workers/sg-payments
+        run: npx --yes wrangler@latest deploy --dry-run --keep-vars
+      - name: Deploy sg-payments (--keep-vars)
+        working-directory: workers/sg-payments
+        run: npx --yes wrangler@latest deploy --keep-vars
+      - name: Rappel rollback
+        run: echo "Rollback : npx wrangler rollback --name sg-payments (cf. .ai/runbooks/sg-payments-deploy.md)"
