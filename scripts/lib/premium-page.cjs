@@ -83,6 +83,27 @@ const T = {
     inclH: 'Ce que ton pass ouvre',
     incl1: 'Prévision 7 jours, plage par plage',
     incl2: 'Alerte si ta plage bascule',
+    incl3: 'Accès immédiat par email après le paiement',
+    incl4: 'Carte satellite, sans publicité',
+    veilleur: "Ton Veilleur lit l'observation satellite datée et te dit, plage par plage, où aller — sans jamais inventer un état.",
+    heroCta: (p) => `Voir les passes — dès ${p}`,
+    cmpH: 'Gratuit, pass ou Pro ?',
+    cmpFree: 'Gratuit', cmpPass: 'Pass', cmpPro: 'Pro',
+    cmpRows: [
+      ['Verdict du jour, plage par plage', '✓', '✓', '✓'],
+      ['Prévision 7 jours (J+1 à J+7)', '—', '✓', '✓'],
+      ['Alerte si ta plage bascule', '—', '✓', '✓'],
+      ['Accès immédiat par email', '—', '✓', '✓'],
+      ['Pour hôtels et pros qui accueillent des voyageurs', '—', '—', '✓'],
+    ],
+    cmpNote: 'Le gratuit te dit où aller aujourd’hui. Le pass te dit où aller toute la semaine. Le Pro est fait pour les pros.',
+    faqH: 'Questions avant de payer',
+    faq: [
+      ["C'est un abonnement ?", "Non. Tu paies une fois, l'accès dure 7, 30 ou 210 jours selon le pass choisi, puis il s'arrête. Aucune reconduction automatique, rien à résilier."],
+      ["Quand est-ce que je reçois l'accès ?", "Juste après le paiement : ton accès part par email, à l'adresse que tu saisis ici. Garde cet email, c'est ta clé."],
+      ["Et si l'observation satellite est ancienne ?", "Le verdict est suspendu et la date de l'observation reste affichée : aucun état n'est inventé, même pour les passes."],
+      ["Quelle durée choisir ?", "Les trois passes ouvrent exactement les mêmes fonctions. 7 jours pour un séjour, 30 jours pour un mois sur place, 210 jours pour toute la saison."],
+    ],
     inclSame: 'Les trois passes ouvrent exactement les mêmes fonctions — seule la durée change.',
     inclLimit: "Si l'observation satellite est ancienne, le verdict est suspendu : aucun état n'est inventé.",
     proofH: 'Pourquoi nous croire',
@@ -116,6 +137,27 @@ const T = {
     inclH: 'What your pass unlocks',
     incl1: '7-day forecast, beach by beach',
     incl2: 'Alert when your beach flips',
+    incl3: 'Instant access by email after payment',
+    incl4: 'Satellite map, no ads',
+    veilleur: 'Your Watcher reads the dated satellite observation and tells you, beach by beach, where to go — never inventing a status.',
+    heroCta: (p) => `See the passes — from ${p}`,
+    cmpH: 'Free, pass or Pro?',
+    cmpFree: 'Free', cmpPass: 'Pass', cmpPro: 'Pro',
+    cmpRows: [
+      ['Today’s verdict, beach by beach', '✓', '✓', '✓'],
+      ['7-day forecast (day +1 to +7)', '—', '✓', '✓'],
+      ['Alert when your beach flips', '—', '✓', '✓'],
+      ['Instant access by email', '—', '✓', '✓'],
+      ['For hotels and pros hosting travellers', '—', '—', '✓'],
+    ],
+    cmpNote: 'Free tells you where to go today. The pass tells you where to go all week. Pro is built for businesses.',
+    faqH: 'Questions before you pay',
+    faq: [
+      ['Is this a subscription?', 'No. You pay once, access lasts 7, 30 or 210 days depending on the pass, then it stops. No automatic renewal, nothing to cancel.'],
+      ['When do I get access?', 'Right after payment: your access is sent by email, to the address you enter here. Keep that email, it is your key.'],
+      ['What if the satellite observation is old?', 'The verdict is paused and the observation date stays visible: no status is invented, even for passes.'],
+      ['Which duration should I pick?', 'All three passes unlock exactly the same features. 7 days for a trip, 30 days for a month on site, 210 days for the whole season.'],
+    ],
     inclSame: 'All three passes unlock exactly the same features — only the duration changes.',
     inclLimit: 'If the satellite observation is old, the verdict is paused: no status is invented.',
     proofH: 'Why trust us',
@@ -149,6 +191,27 @@ const T = {
     inclH: 'Lo que abre tu pase',
     incl1: 'Pronóstico de 7 días, playa por playa',
     incl2: 'Alerta si tu playa cambia',
+    incl3: 'Acceso inmediato por email tras el pago',
+    incl4: 'Mapa satelital, sin publicidad',
+    veilleur: 'Tu Vigía lee la observación satelital fechada y te dice, playa por playa, dónde ir — sin inventar nunca un estado.',
+    heroCta: (p) => `Ver los pases — desde ${p}`,
+    cmpH: '¿Gratis, pase o Pro?',
+    cmpFree: 'Gratis', cmpPass: 'Pase', cmpPro: 'Pro',
+    cmpRows: [
+      ['Veredicto del día, playa por playa', '✓', '✓', '✓'],
+      ['Pronóstico de 7 días (J+1 a J+7)', '—', '✓', '✓'],
+      ['Alerta si tu playa cambia', '—', '✓', '✓'],
+      ['Acceso inmediato por email', '—', '✓', '✓'],
+      ['Para hoteles y pros que reciben viajeros', '—', '—', '✓'],
+    ],
+    cmpNote: 'El gratis te dice dónde ir hoy. El pase te dice dónde ir toda la semana. El Pro es para profesionales.',
+    faqH: 'Preguntas antes de pagar',
+    faq: [
+      ['¿Es una suscripción?', 'No. Pagas una vez, el acceso dura 7, 30 o 210 días según el pase, y luego se detiene. Sin renovación automática, nada que cancelar.'],
+      ['¿Cuándo recibo el acceso?', 'Justo después del pago: tu acceso llega por email, a la dirección que escribes aquí. Guarda ese email, es tu clave.'],
+      ['¿Y si la observación satelital es antigua?', 'El veredicto se suspende y la fecha de la observación sigue visible: no se inventa ningún estado, ni siquiera para los pases.'],
+      ['¿Qué duración elegir?', 'Los tres pases abren exactamente las mismas funciones. 7 días para un viaje, 30 días para un mes en el lugar, 210 días para toda la temporada.'],
+    ],
     inclSame: 'Los tres pases abren exactamente las mismas funciones — solo cambia la duración.',
     inclLimit: 'Si la observación satelital es antigua, el veredicto se suspende: no se inventa ningún estado.',
     proofH: 'Por qué confiar',
@@ -295,6 +358,30 @@ function proofHtml(region, lang, trackRecord) {
   </section>`;
 }
 
+// Comparatif Gratuit / Pass / Pro + objections (2026-12-22, front /premium/).
+// Memes lignes auditees que le comparatif de la modale (TASK-P1-014) :
+// verdict du jour gratuit, prevision 7 jours et alerte reservees au pass.
+// Aucun prix nouveau : seuls les libelles, les prix vivent dans la grille.
+function compareHtml(Tl) {
+  const rows = Tl.cmpRows.map((r) => `<tr><th scope="row">${escapeHtml(r[0])}</th><td>${escapeHtml(r[1])}</td><td class="cmp-pass">${escapeHtml(r[2])}</td><td>${escapeHtml(r[3])}</td></tr>`).join('');
+  return `<section class="cmp" aria-labelledby="cmp-h">
+    <h2 id="cmp-h">${escapeHtml(Tl.cmpH)}</h2>
+    <div class="cmp-wrap"><table class="cmp-table">
+      <thead><tr><th scope="col"><span class="cmp-sr">${escapeHtml(Tl.cmpH)}</span></th><th scope="col">${escapeHtml(Tl.cmpFree)}</th><th scope="col" class="cmp-pass">${escapeHtml(Tl.cmpPass)}</th><th scope="col">${escapeHtml(Tl.cmpPro)}</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <p class="note">${escapeHtml(Tl.cmpNote)}</p>
+  </section>`;
+}
+
+function faqHtml(Tl) {
+  const items = Tl.faq.map((qa) => `<details class="faq-item"><summary>${escapeHtml(qa[0])}</summary><p>${escapeHtml(qa[1])}</p></details>`).join('');
+  return `<section class="faq" aria-labelledby="faq-h">
+    <h2 id="faq-h">${escapeHtml(Tl.faqH)}</h2>
+    ${items}
+  </section>`;
+}
+
 // Prix par jour affiche : cents/days arrondi au centime, jamais un prix
 // invente (7,99/7 = 1,14 EUR/j ; 14,99/30 = 0,50 ; 24,99/210 = 0,12).
 function perDayCents(offer) {
@@ -340,16 +427,37 @@ ${shareMetaTags({ title: Tl.title(region.name), description: Tl.meta(region.name
 <style>
 ${COMMERCIAL_CSS}
 /* ── /premium/ : page d'achat des passes (tokens --oi-*, aucun prix ici) ── */
-.sub{color:var(--oi-ink-2);font-size:var(--oi-t-lead);margin:0 0 var(--oi-s-5)}
-.incl,.proof{background:var(--oi-surface-2);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-4);margin:var(--oi-s-4) 0}
-.incl h2,.proof h2{font-family:var(--oi-font-body);font-size:var(--oi-t-h3);font-weight:800;letter-spacing:-.01em;text-transform:none;margin:0 0 var(--oi-s-2)}
-.incl ul{margin:0 0 var(--oi-s-3);padding-left:var(--oi-s-5)}
-.incl li{margin:var(--oi-s-1) 0;font-size:14px;color:var(--oi-ink-2)}
+.sub{color:var(--oi-ink-2);font-size:var(--oi-t-lead);margin:0 0 var(--oi-s-3)}
+.veilleur{color:var(--oi-ink-2);font-size:15px;line-height:1.55;margin:0 0 var(--oi-s-4);max-width:62ch}
+.oi a.hero-cta{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:var(--oi-s-3) var(--oi-s-5);margin:0 0 var(--oi-s-4);border-radius:var(--oi-r-ctl);background:var(--oi-action);color:var(--oi-on-action);font-weight:800;font-size:15px;text-decoration:none}
+.oi a.hero-cta:hover{background:var(--oi-action-2)}
+.oi a.hero-cta:focus-visible,.pro-bridge:focus-visible,.proof a:focus-visible{outline:3px solid var(--oi-focus);outline-offset:2px}
+@media (max-width:767px){.oi a.hero-cta{display:flex;width:100%;box-sizing:border-box}h1{font-size:clamp(26px,7.4vw,32px)}}
+.incl,.proof,.cmp,.faq{background:var(--oi-surface-2);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-4);margin:var(--oi-s-4) 0}
+.incl h2,.proof h2,.cmp h2,.faq h2{font-family:var(--oi-font-body);font-size:var(--oi-t-h3);font-weight:800;letter-spacing:-.01em;text-transform:none;margin:0 0 var(--oi-s-2)}
+.incl ul{margin:0 0 var(--oi-s-3);padding:0;list-style:none;display:grid;gap:var(--oi-s-2)}
+@media (min-width:640px){.incl ul{grid-template-columns:1fr 1fr}}
+.incl li{margin:0;font-size:15px;font-weight:600;color:var(--oi-ink);padding-left:26px;position:relative;line-height:1.4}
+.incl li::before{content:"✓";position:absolute;left:0;top:0;color:var(--oi-accent);font-weight:800}
+.cmp-wrap{overflow-x:auto}
+.cmp-table{width:100%;border-collapse:collapse;font-size:14px}
+.cmp-table th,.cmp-table td{padding:10px 8px;border-bottom:1px solid var(--oi-line);text-align:center;color:var(--oi-ink-2);vertical-align:middle}
+.cmp-table th[scope=row]{text-align:left;font-weight:600;color:var(--oi-ink);padding-left:0}
+.cmp-table thead th{font-weight:800;color:var(--oi-ink);border-bottom:2px solid var(--oi-line-strong)}
+.cmp-table .cmp-pass{background:var(--oi-accent-dim);color:var(--oi-ink);font-weight:800}
+.cmp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.faq-item{border-top:1px solid var(--oi-line)}
+.faq-item summary{display:flex;align-items:center;min-height:48px;padding:var(--oi-s-2) 0;font-weight:700;font-size:15px;color:var(--oi-ink);cursor:pointer}
+.faq-item summary:focus-visible{outline:3px solid var(--oi-focus);outline-offset:2px}
+.faq-item summary::after{content:"▾";margin-left:auto;padding-left:var(--oi-s-3);color:var(--oi-accent);font-weight:800}
+.faq-item[open] summary::after{content:"▴"}
+.faq-item p{margin:0 0 var(--oi-s-3);font-size:14px;line-height:1.55;color:var(--oi-ink-2)}
+.proof a{display:inline-flex;align-items:center;min-height:44px}
 .note{color:var(--oi-ink-2);font-size:14px;margin:var(--oi-s-2) 0 0}
 .proof p{margin:var(--oi-s-2) 0 0}
 .proof strong{color:var(--oi-ink);font-weight:800}
 .proof a,.incl a{color:var(--oi-accent)}
-.offers{display:grid;gap:var(--oi-s-3);margin:var(--oi-s-4) 0}
+.offers{display:grid;gap:var(--oi-s-3);margin:var(--oi-s-4) 0;scroll-margin-top:72px}
 @media (min-width:768px){.offers{grid-template-columns:repeat(3,1fr)}}
 .offer{position:relative;display:flex;flex-direction:column;gap:var(--oi-s-2);background:var(--oi-surface);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-5) var(--oi-s-4) var(--oi-s-4);box-shadow:var(--oi-shadow-1)}
 .offer.best{border-color:var(--oi-accent);box-shadow:inset 0 0 0 1px var(--oi-accent),var(--oi-shadow-1)}
@@ -359,8 +467,13 @@ ${COMMERCIAL_CSS}
 .badge{position:absolute;top:calc(-1 * var(--oi-s-2));right:var(--oi-s-3);background:var(--oi-gold-bg);color:var(--oi-gold-ink);border:1px solid var(--oi-gold-deep);border-radius:var(--oi-r-pill);padding:var(--oi-s-1) var(--oi-s-3);font-size:14px;font-weight:800}
 .hi{display:none;color:var(--oi-ink-3);font-size:14px;margin:-6px 0 10px}
 .hi.on{display:block}
-button.buy{width:100%;min-height:var(--oi-ctl-h);margin-top:auto;padding:var(--oi-s-3) var(--oi-s-4);border:0;border-radius:var(--oi-r-ctl);background:var(--oi-action);color:var(--oi-on-action);font-weight:800;font-size:15px;cursor:pointer}
-button.buy:hover{background:var(--oi-action-2)}
+/* Specificite .oi button.buy : le reset .oi button:not(.oi-btn) du design
+   system (0,2,1) ecrasait button.buy (0,1,1) — mesure live 2026-12-22,
+   les 2 passes non preselectionnes avaient un fond transparent et ne
+   ressemblaient pas a des boutons. */
+.oi button.buy{width:100%;min-height:var(--oi-ctl-h);margin-top:auto;padding:var(--oi-s-3) var(--oi-s-4);border:2px solid var(--oi-action);border-radius:var(--oi-r-ctl);background:var(--oi-surface);color:var(--oi-action);font-weight:800;font-size:15px;cursor:pointer}
+.oi button.buy:hover{background:var(--oi-accent-dim)}
+.oi button.buy:focus-visible{outline:3px solid var(--oi-focus);outline-offset:2px}
 button.buy.active{outline:3px solid #FFC72C;outline-offset:2px;background:var(--oi-accent);color:var(--oi-ink-invert)}
 button.buy:disabled{opacity:.6;cursor:not-allowed}
 /* #msg vit DANS #payForm (sticky mobile) : mesure 2026-12-21, 390x844,
@@ -399,16 +512,19 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
 <main id="main" class="oi-page">
   <h1>${escapeHtml(Tl.h1(region.name))}</h1>
   <p class="sub">${escapeHtml(Tl.sub)}</p>
+  <p class="veilleur">${escapeHtml(Tl.veilleur)}</p>
+  <a class="hero-cta" href="#offers">${escapeHtml(Tl.heroCta(money((region.currency === 'USD' ? USD_OFFERS : OFFERS)[0].cents, region.currency === 'USD' ? 'USD' : 'EUR', lang)))}</a>
   <section class="incl" aria-labelledby="incl-h">
     <h2 id="incl-h">${escapeHtml(Tl.inclH)}</h2>
     <ul>
       <li>${escapeHtml(Tl.incl1)}</li>
       <li>${escapeHtml(Tl.incl2)}</li>
+      <li>${escapeHtml(Tl.incl3)}</li>
+      <li>${escapeHtml(Tl.incl4)}</li>
     </ul>
     <p class="note">${escapeHtml(Tl.inclSame)}</p>
     <p class="note">${escapeHtml(Tl.inclLimit)}</p>
   </section>
-  ${proofHtml(region, lang, trackRecord)}
   <div class="offers" id="offers">${offersHtml(region, Tl, lang)}</div>
   <form id="payForm">
     <div id="msg" class="msg" role="status" aria-live="polite"></div>
@@ -418,6 +534,9 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
     <p class="note" style="margin:0">${escapeHtml(Tl.secure)}</p>
   </form>
   <div id="status"></div>
+  ${proofHtml(region, lang, trackRecord)}
+  ${compareHtml(Tl)}
+  ${faqHtml(Tl)}
   <p class="legal-note">${escapeHtml(Tl.legal)}</p>
   <a class="pro-bridge" id="proBridge" href="${lang === 'en' ? '/pro/en/pricing/' : lang === 'es' ? '/pro/es/pricing/' : '/pro/pricing/'}">${escapeHtml(Tl.proBridge(region.currency === 'USD' ? 'usd' : 'eur'))}</a>
 </main>

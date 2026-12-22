@@ -317,7 +317,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 12 }}>
         <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#FFC72C", display: "inline-block" }} />
         <h2 style={{ font: "800 20px/1.1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: "-.01em", color: "#fff", margin: 0 }}>
-          {_t(lang, "Choisissez votre pass", "Choose your pass", "Elige tu pase")}
+          {_t(lang, "Choisis ton pass", "Choose your pass", "Elige tu pase")}
         </h2>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }}>
@@ -447,7 +447,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 5 }}>
         <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#FFC72C", display: "inline-block" }} />
         <h2 style={{ font: "800 20px/1.1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: "-.01em", color: "#fff", margin: 0 }}>
-          {_t(lang, "Choisissez votre pass", "Choose your pass", "Elige tu pase")}
+          {_t(lang, "Choisis ton pass", "Choose your pass", "Elige tu pase")}
         </h2>
       </div>
       {/* Sous-titre daté en contexte périmé (baseline 2026-12-19 : source
@@ -567,7 +567,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
                 <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
                   <h3 style={{ margin: 0, font: "800 14px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff" }}>{copy.title}</h3>
                   {bestRate && (
-                    <span style={{ font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".06em", textTransform: "uppercase", color: "#7CE0A0", border: "1px solid rgba(124,224,160,.4)", padding: "4px 8px", borderRadius: 999 }}>
+                    <span style={{ font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".06em", textTransform: "uppercase", color: "#7CE0A0", border: "1px solid rgba(124,224,160,.4)", padding: "4px 8px", borderRadius: 999, whiteSpace: "nowrap" }}>
                       {_t(lang, "Le moins cher par jour", "Lowest cost per day", "El más barato por día")}
                     </span>
                   )}

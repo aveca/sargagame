@@ -197,7 +197,12 @@ for (const id of REGIONS) {
   const proBridge = offerLang(region) === 'fr' && cur === 'eur'
     ? [PRO[cur].month, PRO[cur].year]
     : (offerLang(region) === 'en' && cur === 'usd' ? ['$89', '$790'] : [])
-  const expectedPremium = [...OFFERS.map((o) => o.price), ...USD_OFFERS.map((o) => o.price), metaMoney[0], metaMoney[0], metaMoney[0], ...staticPremium, ...proBridge]
+  // Front /premium/ 2026-12-22 : CTA hero ancré #offers répète le prix
+  // d'entrée du catalogue (même montant, aucune grille nouvelle) pour que
+  // l'offre soit évidente dans le premier écran mobile. Format EN+EUR
+  // « €7.99 » non capturé par MONEY (aucune région EN+EUR).
+  const heroMoney = offerLang(region) === 'en' && cur === 'eur' ? [] : [regionOffers[0].price]
+  const expectedPremium = [...OFFERS.map((o) => o.price), ...USD_OFFERS.map((o) => o.price), metaMoney[0], metaMoney[0], metaMoney[0], ...staticPremium, ...proBridge, ...heroMoney]
   assert.deepEqual(moneySet(premium), expectedPremium.sort(), `${id} : montants /premium/ exactement ceux du catalogue`)
 }
 assert.deepEqual(OFFERS.map((o) => [o.pass, o.cents]), [['trip7', 799], ['p30', 1499], ['season', 2499]], 'grille EUR officielle')
