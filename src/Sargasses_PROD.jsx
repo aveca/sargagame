@@ -4684,12 +4684,8 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   // même règle que ChasseDetail (score masqué, tête « À vérifier »).
   const datedNoTerrain=d&&!_terrainStatus
   const sc=comicStatusColor(status)
-  // QA 2026-12-21 : bloc verdict VERT « À VÉRIFIER · PROPRE » contradictoire
-  // en état daté — la couleur suivait le dernier statut observé (clean)
-  // alors que le mot dit « pas une confirmation actuelle ». En état daté ou
-  // chargement, fond neutre sable + glyphe neutre : le statut historique
-  // reste cité en texte, jamais en couleur de verdict actuel. Seuil 12 h
-  // inchangé (décision fondateur isolée).
+  // QA 2026-12-21 : bloc VERT « À VÉRIFIER · PROPRE » contradictoire en daté
+  // → neutre, statut historique en texte seulement. Seuil 12 h inchangé.
   const datedNeutral=datedNoTerrain||status==="_loading"
   const verdictBg=datedNeutral?"#F3E5C0":status==="avoid"?"linear-gradient(135deg, #FF3B30 0%, #C70000 100%)":sc
   const hasScore=c&&typeof beach?.score==="number"
@@ -4738,8 +4734,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
     // + bleu pour l'info neutre (température). Plus de rainbow vert/ambre/rouge sous le
     // bandeau verdict (retour fondateur « trop de couleurs sur la carte plage »).
     const sgBase=status==="clean"?_t(lang,"Sargasses faibles","Low sargassum","Sargazo bajo"):status==="moderate"?_t(lang,"Sargasses modérées","Moderate sargassum","Sargazo moderado"):status==="avoid"?_t(lang,"Sargasses fortes","Heavy sargassum","Sargazo fuerte"):null
-    // État daté : le niveau cité est le DERNIER relevé, pas l'état actuel —
-    // préfixe explicite + pastille neutre (jamais le vert « propre »).
+    // Daté : « Dernier relevé », pastille neutre.
     const sgLvl=sgBase?{t:datedNoTerrain?_t(lang,"Dernier relevé : ","Last reading: ","Última medición: ")+sgBase.toLowerCase():sgBase,c:datedNoTerrain?COMIC.loading:status==="clean"?COMIC.clean:COMIC.orange}:null
     if(sgLvl && status !== "_loading") out.push(sgLvl)
     if(weather){
