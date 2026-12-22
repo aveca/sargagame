@@ -497,7 +497,17 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
 #payForm{margin-top:var(--oi-s-5);display:grid;gap:var(--oi-s-2);max-width:560px}
 /* S3 : email + Payer sticky en bas sur mobile — le bouton de paiement
    (avec prix) reste atteignable pendant le scroll des offres/preuves. */
-@media (max-width:767px){#payForm{position:sticky;bottom:0;background:var(--oi-surface);border-top:1px solid var(--oi-line);padding:var(--oi-s-3) 0 calc(var(--oi-s-3) + env(safe-area-inset-bottom));z-index:5}}
+@media (max-width:767px){#payForm{position:sticky;bottom:0;background:var(--oi-surface);border-top:1px solid var(--oi-line);padding:var(--oi-s-3) 0 calc(var(--oi-s-3) + env(safe-area-inset-bottom));z-index:5;transition:transform .25s ease,visibility .25s}}
+/* Revue 2026-12-22 (mobile 390 px) : le sticky Payer (prix du pass
+   preselectionne) etait visible des l'arrivee, AVANT les cartes (1er bouton
+   pass y=867, pli 844) alors que le hero annonce le prix d'entree — effet
+   appat. Presentation
+   seulement : la barre attend hors ecran (.paybar-wait, posee par le script
+   ci-dessous uniquement si IntersectionObserver existe) et se revele des
+   que les cartes entrent dans le viewport ou qu'un pass est choisi.
+   Prix, preselection, email et checkout inchanges. */
+@media (max-width:767px){#payForm.paybar-wait{transform:translateY(calc(100% + 24px));visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#payForm{transition:none}}
 #payForm .oi-field__label{font-size:14px}
 #status{margin-top:var(--oi-s-3);font-size:14px;color:var(--oi-ink-3)}
 .legal-note{margin-top:var(--oi-s-4);color:var(--oi-ink-3);font-size:14px}
@@ -611,6 +621,27 @@ document.querySelectorAll('.buy').forEach(function(b) { b.addEventListener('clic
 }); });
 var _bestBtn = document.querySelector('.buy[data-pass="' + _featured.pass + '"]');
 if (_bestBtn) selectOffer(_bestBtn, false);
+// Barre de paiement mobile : masquee tant que les cartes n'ont pas ete vues
+// (voir .paybar-wait). Reveal permanent des que #offers entre dans le
+// viewport (scroll, ancre hero, arrivee #offers) ou qu'un pass est choisi.
+// Sans IntersectionObserver, la barre reste visible comme avant (fail-open :
+// jamais de caisse inatteignable).
+(function(){
+  var form = document.getElementById('payForm');
+  if (!form || !window.matchMedia || !window.matchMedia('(max-width:767px)').matches) return;
+  if (!('IntersectionObserver' in window)) return;
+  form.classList.add('paybar-wait');
+  var shown = false;
+  function reveal(){ if (shown) return; shown = true; form.classList.remove('paybar-wait'); }
+  function offersSeen(){ var r = host.getBoundingClientRect(); return r.top < window.innerHeight; }
+  if (offersSeen()) { reveal(); return; }
+  var io = new IntersectionObserver(function(entries){
+    if (entries.some(function(en){ return en.isIntersecting || en.boundingClientRect.top < 0; })) { reveal(); io.disconnect(); }
+  }, { threshold: 0 });
+  io.observe(host);
+  window.addEventListener('scroll', function(){ if (offersSeen()) reveal(); }, { passive: true });
+  document.querySelectorAll('.buy').forEach(function(b){ b.addEventListener('click', reveal); });
+})();
 function showMsg(text, type) {
   msg.textContent = text; msg.className = 'msg ' + type; msg.style.display = 'block';
   setTimeout(function(){ msg.style.display = 'none'; }, 5000);
