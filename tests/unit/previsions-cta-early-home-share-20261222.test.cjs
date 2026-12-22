@@ -62,8 +62,9 @@ assert.ok(
 
 // 4. Partage daté accueil mobile : bouton, texte daté réel, UTM, événement.
 assert.ok(hero.includes('className="hh-share"'), 'bouton partage accueil présent')
+assert.ok(hero.indexOf('className="hh-share"') < hero.indexOf('className="hh-fresh'), 'partage hors .hh-fresh (display:none mobile)')
 assert.ok(hero.includes('@media (max-width:640px){.hh-share{display:inline-flex'), 'partage mobile uniquement')
-assert.ok(hero.includes('utm_source=home_share&utm_medium=share'), 'UTM share accueil')
+assert.ok(hero.includes('utm_source=share&utm_medium=home_hero&utm_campaign=dated_verdict'), 'UTM share accueil')
 assert.ok(hero.includes('const text = `${regionName} — ${freshLabel}`'), 'texte partagé daté réel (freshLabel)')
 assert.ok(hero.includes('track("sg_share", { source: "home_hero"'), 'événement sg_share home_hero')
 for (const label of ['share: "Partager"', 'share: "Share"', 'share: "Compartir"']) {

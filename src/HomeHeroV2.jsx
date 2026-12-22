@@ -171,7 +171,8 @@ const HH_CSS = `
 .hh-ghost{display:block;width:100%;max-width:360px;margin:0 auto;background:${PAPER};color:${INK};border:2.5px solid ${INK};border-radius:12px;padding:12px 18px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:3px 3px 0 ${INK};min-height:44px}
 .hh-ghost:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
 .hh-share{display:none}
-@media (max-width:640px){.hh-share{display:inline-flex;align-items:center;gap:6px;margin-left:auto;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(13,13,13,.35);background:transparent;color:#0D0D0D;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;flex-shrink:0}}
+@media (max-width:640px){.hh-share{display:inline-flex;align-items:center;justify-content:center;gap:6px;align-self:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(13,13,13,.35);background:transparent;color:#0D0D0D;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}}
+.hh-share:focus-visible{outline:3px solid #1EC8B0;outline-offset:2px}
 .hh-fresh{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:500;color:rgba(13,13,13,.70);margin:0 0 18px;line-height:1.35}
 /* ── SYNTHÈSE AHA (SARG-AHA-FOR-ALL-20261214-01) ─────────────────────────────
    Plage nommée + état + âge réel, AU-DESSUS du CTA : le premier écran du
@@ -795,7 +796,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
   // inventée, jamais « en direct »). UTM share pour la lecture KPI J+7.
   const [shareCopied, setShareCopied] = useState(false)
   const handleShare = async () => {
-    const url = `${window.location.origin}/?utm_source=home_share&utm_medium=share&utm_campaign=dated_verdict`
+    const url = `${window.location.origin}/?utm_source=share&utm_medium=home_hero&utm_campaign=dated_verdict`
     const text = `${regionName} — ${freshLabel}`
     try {
       if (navigator.share) {
@@ -885,16 +886,18 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
             <Glyph name="arrow" size={17} color={INK} style={{ marginLeft: 2 }} />
           </button>
           <p className="hh-hint">{t.ctaSub}</p>
+          {/* Partage daté : dans .hh-acts car .hh-fresh est display:none en
+              mobile (bandeau compact) — le bouton y serait invisible. */}
+          <button className="hh-share" onClick={handleShare} aria-label={t.share}>
+            <Glyph name="share" size={16} />
+            {shareCopied ? t.shareCopied : t.share}
+          </button>
           <button className="hh-ghost" onClick={handleMap}>{t.mapCta}</button>
         </div>
 
         <div className="hh-fresh hh-in">
           <span className="hh-pulse" aria-hidden="true" />
           <span>{freshLabel}</span>
-          <button className="hh-share" onClick={handleShare} aria-label={t.share}>
-            <Glyph name="share" size={16} />
-            {shareCopied ? t.shareCopied : t.share}
-          </button>
         </div>
 
         {/* Acte 2 — Rangées horizontales de plages réelles (scroll mobile / grille desktop).
