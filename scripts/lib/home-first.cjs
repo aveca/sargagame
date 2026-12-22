@@ -143,10 +143,16 @@ function firstPaintInner(region, iso, langOverride) {
 
 function injectFirstPaint(html, region, iso, langOverride) {
   const inner = firstPaintInner(region, iso, langOverride)
-  const boot = `<div id="sg-first" style="position:fixed;inset:0;z-index:2;overflow:auto;background:#14110e;padding:28px 16px 24px;text-align:center">${inner}</div>`
+  // No-JS : #sg-first masqué par défaut, révélé par le script inline ci-dessous
+  // (même pattern que #sg-boot dans index.html). Sans JS, l'article fiche /
+  // le <noscript> SEO restent lisibles au lieu d'être masqués par l'overlay
+  // fixe (défaut prouvé captures front fiches 2026-12-22, Miami no-JS mobile :
+  // chevauchement SOUTH BEACH / statut / CTA). Avec JS, révélation immédiate
+  // avant le bundle, React retire le bloc au montage comme avant.
+  const boot = `<div id="sg-first" style="display:none;position:fixed;inset:0;z-index:2;overflow:auto;background:#14110e;padding:28px 16px 24px;text-align:center">${inner}</div><script>(function(){var b=document.getElementById('sg-first');if(b)b.style.display='block'})()</script>`
   let out = String(html)
   if (out.includes('id="sg-first"')) {
-    out = out.replace(/<div id="sg-first"[\s\S]*?<\/div>\s*(?=<div id="sg-boot")/, boot + '\n      ')
+    out = out.replace(/<div id="sg-first"[\s\S]*?<\/div>(?:<script>\(function\(\)\{var b=document\.getElementById\('sg-first'\);if\(b\)b\.style\.display='block'\}\)\(\)<\/script>)?\s*(?=<div id="sg-boot")/, boot + '\n      ')
   } else {
     out = out.replace('<div id="sg-boot"', boot + '\n      <div id="sg-boot"')
   }
