@@ -58,6 +58,8 @@ test('fiche FR fraîche (2 h) : verdict actuel inchangé, badge = heure d’obse
   assert.equal(v.available, true);
   assert.match(v.verdictHtml, /Sargasses aujourd'hui : Propre/);
   assert.match(v.verdictHtml, /73\/100/);
+  // Score daté en toutes lettres, comme les fiches EN/ES (pas que l'heure SVG).
+  assert.match(v.verdictHtml, /Observation satellite : 20 décembre 2026 à 05:00 UTC/);
   assert.match(v.verdictHtml, /Prévision 7 j — dim\. Propre/);
   assert.match(v.verdictHtml, /LIVE · satellite 05:00 UTC/);
   const svg = buildHeroSvg(beach, v.svgLv, v.svgData, { label: v.svgLabel });
@@ -65,10 +67,27 @@ test('fiche FR fraîche (2 h) : verdict actuel inchangé, badge = heure d’obse
   assert.doesNotMatch(svg, /06:46/); // jamais l'heure de republication
 });
 
-test('fiche FR fraîche sans statut live valide : suspendu, pas de fallback « clean »', () => {
+test('fiche FR fraîche sans statut live valide : pas de verdict plage par plage, pas « suspendu »', () => {
+  // QA cohérence 2026-12-21 : observation du jour fraîche affichée sur la
+  // fiche, mais 115 fiches MQ/GP disaient « verdict suspendu … tant qu'une
+  // observation récente n'est pas disponible » — la raison réelle est le
+  // périmètre surveillé, pas un retard satellite (distinction EN/ES).
   const v = buildFrBeachHeroVerdict({ beach, data: freshData, level: null, forecastLine, now: NOW });
   assert.equal(v.available, false);
+  assert.equal(v.unavailableReason, 'no-beach-status');
+  assert.match(v.verdictHtml, /Pas de verdict plage par plage pour cette plage/);
+  assert.match(v.verdictHtml, /dernière observation satellite régionale : 20 décembre 2026 à 05:00 UTC/);
+  assert.match(v.verdictHtml, /périmètre surveillé plage par plage/);
+  assert.doesNotMatch(v.verdictHtml, /Verdict suspendu/);
+  assert.doesNotMatch(v.verdictHtml, /tant qu'une observation récente n'est pas disponible/);
   assert.doesNotMatch(v.verdictHtml, /Propre ·|73\/100|LIVE/);
+});
+
+test('fiche FR non fraîche : raison stale-observation, wording suspendu conservé', () => {
+  const v = buildFrBeachHeroVerdict({ beach, data: staleData, level: null, forecastLine, now: NOW });
+  assert.equal(v.available, false);
+  assert.equal(v.unavailableReason, 'stale-observation');
+  assert.match(v.verdictHtml, /Verdict suspendu/);
 });
 
 test('vite.config.js : le hero fiche FR passe par la décision datée, desc/JSON-LD sans « temps réel » émis', () => {
@@ -79,6 +98,9 @@ test('vite.config.js : le hero fiche FR passe par la décision datée, desc/JSON
   assert.doesNotMatch(vite, /État en temps réel et prévisions/);
   assert.doesNotMatch(vite, /état en temps réel<\/h1>/);
   assert.match(vite, /_heroLive\.source = _lj\.source/);
+  // Meta/FAQ/Conditions : même distinction périmètre vs retard satellite.
+  assert.ok((vite.match(/unavailableReason === 'no-beach-status'/g) || []).length >= 3);
+  assert.match(vite, /pas de verdict plage par plage pour cette plage/);
 });
 
 test('HomeHeroV2 : statusChip localisé FR/EN/ES, aucun appel sans langue', () => {

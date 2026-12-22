@@ -7,8 +7,13 @@
  * (region-seo-pages.cjs:getPublishableBeachDecision) : statut, score et
  * prévision ne sont présentés comme actuels que si l'observation satellite
  * ERDDAP est fraîche (SLA opérationnel) ET qu'un statut valide existe pour
- * la plage. Sinon : verdict suspendu et daté, aucun score, aucune prévision
- * présentée comme actuelle, aucun badge LIVE.
+ * la plage. Sinon : aucun score, aucune prévision présentée comme actuelle,
+ * aucun badge LIVE — et la raison est dite telle quelle (QA cohérence
+ * 2026-12-21) : observation fraîche mais plage hors périmètre surveillé
+ * plage par plage ≠ « verdict suspendu » (même distinction que
+ * region-seo-pages.cjs:unavailableBeachDecisionLabel en EN/ES). Le verdict
+ * publié porte toujours sa date d'observation complète, pas seulement
+ * l'heure du badge SVG.
  *
  * Le badge SVG, quand il existe, porte l'heure de l'OBSERVATION
  * (erddapTimestamp), jamais updatedAt (heure de republication du payload).
@@ -55,11 +60,22 @@ function buildFrBeachHeroVerdict({ beach, data, level, forecastLine = '', now = 
   const name = esc(beach && beach.name);
 
   if (!decision.available) {
-    const dated = observationLabel
-      ? `Verdict suspendu — dernière observation satellite : ${observationLabel}.`
-      : 'Verdict suspendu — aucune observation satellite récente disponible.';
+    // Fraîche mais pas de statut plage : ce n'est pas un retard satellite.
+    // Dire « suspendu … tant qu'une observation récente n'est pas
+    // disponible » contredisait la date fraîche affichée sur la même fiche
+    // (115 fiches MQ/GP le 2026-12-21, observation du jour à 12:00 UTC).
+    const noBeachStatus = decision.freshness.state === 'fresh';
+    const dated = noBeachStatus
+      ? `Pas de verdict plage par plage pour cette plage — dernière observation satellite régionale : ${observationLabel}.`
+      : observationLabel
+        ? `Verdict suspendu — dernière observation satellite : ${observationLabel}.`
+        : 'Verdict suspendu — aucune observation satellite récente disponible.';
+    const line = noBeachStatus
+      ? "Cette plage n'est pas dans le périmètre surveillé plage par plage : aucun statut, score ni prévision n'est inventé pour elle. Les plages surveillées affichent leur verdict daté sur la carte."
+      : "Statut, score et prévision ne sont pas présentés comme actuels tant qu'une observation récente n'est pas disponible.";
     return {
       available: false,
+      unavailableReason: noBeachStatus ? 'no-beach-status' : 'stale-observation',
       decision,
       observationLabel,
       // status null explicite : scene-svg ne doit peindre ni acteur de statut
@@ -69,7 +85,7 @@ function buildFrBeachHeroVerdict({ beach, data, level, forecastLine = '', now = 
       svgLabel: null,
       verdictHtml: `<div class="sg-verdict"><p class="sg-verdict-name">${name}</p>`
         + `<div class="sg-stat">${esc(dated)}</div>`
-        + `<p class="sg-line">Statut, score et prévision ne sont pas présentés comme actuels tant qu'une observation récente n'est pas disponible.</p>`
+        + `<p class="sg-line">${esc(line)}</p>`
         + `</div>`,
     };
   }
@@ -83,6 +99,7 @@ function buildFrBeachHeroVerdict({ beach, data, level, forecastLine = '', now = 
   const liveTxt = liveHHMM ? `<div class="sg-live">LIVE · satellite ${liveHHMM} UTC</div>` : '';
   return {
     available: true,
+    unavailableReason: null,
     decision,
     observationLabel,
     svgLv: {
@@ -95,6 +112,9 @@ function buildFrBeachHeroVerdict({ beach, data, level, forecastLine = '', now = 
     svgLabel: 'OBSERVATION',
     verdictHtml: `<div class="sg-verdict"><p class="sg-verdict-name">${name}</p>`
       + `<div class="sg-stat">Sargasses aujourd'hui : ${esc(statusFR)}${scoreTxt}</div>`
+      // Score toujours daté en toutes lettres (les fiches EN/ES affichent la
+      // date complète ; le badge SVG FR ne portait que « 12:00 UTC »).
+      + (observationLabel ? `<p class="sg-line">Observation satellite : ${esc(observationLabel)}.</p>` : '')
       + (forecastLine ? `<p class="sg-line">Prévision 7 j — ${esc(forecastLine)}</p>` : '')
       + liveTxt
       + `</div>`,
