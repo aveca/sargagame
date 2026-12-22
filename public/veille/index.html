@@ -9,6 +9,16 @@
 <meta name="theme-color" content="#0B2230" />
 <title>Le Veilleur veille ta plage chaque matin — gratuit · Sargasses</title>
 <meta name="description" content="Laisse ton email : un satellite veille l'Atlantique pendant que tu dors et te dit chaque matin où l'eau est propre. Mesuré au satellite (Copernicus), pas deviné. Gratuit, sans spam." />
+<meta property="og:title" content="Le Veilleur veille ta plage chaque matin — gratuit · Sargasses" />
+<meta property="og:description" content="Laisse ton email : un satellite veille l'Atlantique pendant que tu dors et te dit chaque matin où l'eau est propre. Mesuré au satellite (Copernicus), pas deviné. Gratuit, sans spam." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://sargasses-martinique.com/social-share.png" />
+<meta property="og:image:alt" content="Le Veilleur, satellite qui veille la mer et les plages de sargasses" />
+<meta property="og:locale" content="fr_FR" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Le Veilleur veille ta plage chaque matin — gratuit · Sargasses" />
+<meta name="twitter:description" content="Laisse ton email : un satellite veille l'Atlantique pendant que tu dors et te dit chaque matin où l'eau est propre. Mesuré au satellite (Copernicus), pas deviné. Gratuit, sans spam." />
+<meta name="twitter:image" content="https://sargasses-martinique.com/social-share.png" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
@@ -62,7 +72,9 @@
   .micro{ text-align:center; font-size:11px; color:#7A6B4A; margin-top:11px; }
   .micro a{ color:#B87A00; }
   .alt{ position:relative; z-index:1; text-align:center; margin-top:16px; }
-  .alt a{ color:rgba(255,255,255,.7); font-size:13px; font-weight:600; text-decoration:none; }
+  .alt a{ color:rgba(255,255,255,.85); font-size:13px; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; min-height:44px; padding:0 10px; }
+  .alt a:focus-visible, button:focus-visible{ outline:3px solid var(--goldL); outline-offset:2px; }
+  .sharebtn{ margin-top:12px; padding:11px 18px; min-height:44px; background:transparent; border:2px solid rgba(232,168,0,.55); box-shadow:none; color:#8A5A00; font-size:13.5px; }
   /* success */
   .ladder{ display:none; }
   .step{ display:flex; gap:12px; align-items:flex-start; }
@@ -117,6 +129,7 @@
       </form>
       <p id="em-error" class="form-error" role="alert">Entre un email valide (ex. prenom@exemple.com) pour recevoir le verdict du matin.</p>
       <div class="micro">Pas de carte bancaire, juste ton email · Désabonnement en 1 clic · On ne revend jamais ton email.</div>
+      <div style="text-align:center"><button type="button" id="share" class="sharebtn">Partager la veille — datée du jour</button><div id="share-msg" class="micro" aria-live="polite"></div></div>
     </div>
 
     <div id="done" class="ladder">
@@ -124,11 +137,11 @@
         <span style="font-size:19px">✅</span> La veille est lancée.
       </div>
       <div class="step now"><div style="display:flex;flex-direction:column;align-items:center"><div class="dot"></div><div class="bar"></div></div>
-        <div><div class="sd">Maintenant</div><div class="st">Le Veilleur commence à veiller ta plage. Confirmation dans ta boîte.</div></div></div>
+        <div><div class="sd">Maintenant</div><div class="st">Le Veilleur commence à veiller ta plage. Garde un œil sur ta boîte pour la confirmation.</div></div></div>
       <div class="step"><div style="display:flex;flex-direction:column;align-items:center"><div class="dot"></div><div class="bar"></div></div>
-        <div><div class="sd">Dans 3 jours</div><div class="st">Ta première dépêche du matin : les plages propres, vérifiées au satellite.</div></div></div>
+        <div><div class="sd">À la prochaine mesure</div><div class="st">Dès la prochaine observation satellite publiée, ton verdict daté arrive — avec l'âge réel de l'observation, jamais présenté comme du direct.</div></div></div>
       <div class="step"><div style="display:flex;flex-direction:column;align-items:center"><div class="dot"></div></div>
-        <div><div class="sd">Chaque semaine</div><div class="st">Ton récap + l'alerte le matin où ça bascule. En saison calme, peu d'alertes — et on te le dit franchement.</div></div></div>
+        <div><div class="sd">Quand ça bascule</div><div class="st">L'alerte le matin du changement + ton récap. En saison calme, peu d'alertes — et on te le dit franchement.</div></div></div>
       <div style="text-align:center;margin-top:16px">
         <a href="/?utm_source=veille_done" style="display:inline-block;padding:12px 22px;border-radius:12px;background:linear-gradient(158deg,#FFE47A,#FFC72C,#E89400);color:#07201E;font-weight:800;font-size:14px;text-decoration:none">Voir le verdict de ma plage →</a>
       </div>
@@ -155,6 +168,22 @@
   // Déjà inscrit ? on saute direct au succès (pas de re-demande).
   try{ if(localStorage.getItem("sg_email_prompt")) showDone(); }catch(e){}
   track("sg_email_view",{source:"landing_veille"});
+
+  // Partage toujours daté : le texte partagé porte la date du jour, jamais
+  // un verdict présenté comme « en direct ».
+  var shareBtn=document.getElementById("share");
+  if(shareBtn) shareBtn.addEventListener("click",function(){
+    var d=new Date().toLocaleDateString(document.documentElement.lang||"fr",{day:"numeric",month:"long",year:"numeric"});
+    var text="Partagé le "+d+" — Le Veilleur veille ta plage chaque matin : verdict sargasses daté, mesuré au satellite, jamais présenté comme du direct.";
+    var url=location.origin+"/veille/?utm_source=veille_share";
+    track("sg_veille_share",{source:"landing_veille"});
+    if(navigator.share){ navigator.share({title:document.title,text:text,url:url}).catch(function(){}); }
+    else if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text+" "+url).then(function(){
+        document.getElementById("share-msg").textContent="Lien daté copié — colle-le où tu veux.";
+      }).catch(function(){});
+    }
+  });
 
   document.getElementById("f").addEventListener("submit",function(e){
     e.preventDefault();
