@@ -2071,7 +2071,7 @@ export default function WorldMapView({
           </div>
           {/* P7 — Recherche plage par nom (carte-monde) */}
           <div style={{position:"relative",flex:1,minWidth:0,margin:"0 8px",maxWidth:260,pointerEvents:"auto"}}>
-            <div style={{display:"flex",alignItems:"center",gap:6,background:"#fdf6e3",border:`2.5px solid ${INK}`,boxShadow:`3px 3px 0 ${INK}`,borderRadius:10,padding:"6px 10px"}}>
+            <div style={{display:"flex",alignItems:"center",gap:6,background:"#fdf6e3",border:`2.5px solid ${INK}`,boxShadow:`3px 3px 0 ${INK}`,borderRadius:10,padding:"6px 10px",minHeight:44,boxSizing:"border-box"}}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={INK} strokeWidth="2.4" strokeLinecap="round" style={{opacity:.5,flexShrink:0}}><circle cx="10" cy="10" r="6.5"/><path d="m20 20-5-5"/></svg>
               <input value={query} onChange={e=>setQuery(e.target.value)}
                 aria-label={_t(lang,"Chercher une plage","Search for a beach","Buscar una playa")}
@@ -2080,17 +2080,22 @@ export default function WorldMapView({
                    focus a un font-size < 16px, et NE réinitialise PAS ce zoom quand l'overlay
                    plein écran (ChasseDetail, position:fixed) s'ouvre au clic d'un résultat →
                    fiche « zoomée »/décalée, interface cassée. Garder ≥16px. */
-                style={{flex:1,minWidth:0,background:"none",border:"none",outline:"none",font:"700 16px/1 'Bricolage Grotesque',system-ui,sans-serif",color:INK}}/>
-              {query&&<button type="button" onClick={()=>setQuery("")} aria-label="clear" style={{background:"none",border:"none",color:INK,opacity:.5,cursor:"pointer",fontSize:14,lineHeight:1,padding:0}}>✕</button>}
+                style={{flex:1,minWidth:0,minHeight:32,background:"none",border:"none",outline:"none",font:"700 16px/1 'Bricolage Grotesque',system-ui,sans-serif",color:INK}}/>
+              {query&&<button type="button" onClick={()=>setQuery("")} aria-label={_t(lang,"Effacer la recherche","Clear search","Borrar búsqueda")} style={{background:"none",border:"none",color:INK,opacity:.5,cursor:"pointer",fontSize:14,lineHeight:1,padding:0,width:32,height:32,flexShrink:0}}>✕</button>}
             </div>
             {matches.length>0&&(
-              <div style={{position:"absolute",top:"calc(100% + 6px)",left:0,right:0,background:"#fdf6e3",border:`2.5px solid ${INK}`,boxShadow:`3px 4px 0 ${INK}`,borderRadius:12,overflow:"hidden",zIndex:20}}>
+              /* Revue 2026-12-22 : dropdown ancré au bord droit du champ mais
+                 élargi (min 340px / viewport-24) — avant, largeur du champ
+                 mobile (~140px) enroulait « Grande Anse du Carbet » sur
+                 4 lignes (nom 45×60px mesuré). Nom sur 1-2 lignes, commune
+                 jamais écrasée, cible ≥44px. */
+              <div role="listbox" aria-label={_t(lang,"Résultats de recherche","Search results","Resultados de búsqueda")} style={{position:"absolute",top:"calc(100% + 6px)",left:"auto",right:-8,width:"min(340px,calc(100vw - 24px))",background:"#fdf6e3",border:`2.5px solid ${INK}`,boxShadow:`3px 4px 0 ${INK}`,borderRadius:12,overflow:"hidden",zIndex:20}}>
                 {matches.map(b=>(
-                  <button type="button" key={b.id} onClick={()=>{try{track&&track("sg_map_search_open",{id:b.id})}catch(_){}; setQuery(""); onOpenBeach&&onOpenBeach(b)}}
-                    style={{display:"flex",alignItems:"center",gap:8,width:"100%",textAlign:"left",background:"none",border:"none",borderBottom:"1px solid rgba(13,11,20,.12)",padding:"9px 11px",cursor:"pointer",font:"700 12.5px/1.2 'Bricolage Grotesque',system-ui,sans-serif",color:INK}}>
+                  <button type="button" role="option" aria-selected="false" key={b.id} onClick={()=>{try{track&&track("sg_map_search_open",{id:b.id})}catch(_){}; setQuery(""); onOpenBeach&&onOpenBeach(b)}}
+                    style={{display:"flex",alignItems:"center",gap:8,width:"100%",minHeight:44,boxSizing:"border-box",textAlign:"left",background:"none",border:"none",borderBottom:"1px solid rgba(13,11,20,.12)",padding:"10px 12px",cursor:"pointer",font:"700 14px/1.25 'Bricolage Grotesque',system-ui,sans-serif",color:INK}}>
                     <span style={{width:9,height:9,borderRadius:"50%",background:STATUS_C[b.status]||"#9aa0a8",flexShrink:0}}/>
-                    <span style={{flex:1}}>{b.name}</span>
-                    {b.commune&&<span style={{opacity:.5,fontWeight:600,fontSize:11}}>{b.commune}</span>}
+                    <span style={{flex:1,minWidth:0}}>{b.name}</span>
+                    {b.commune&&<span style={{opacity:.55,fontWeight:600,fontSize:12,flexShrink:0}}>{b.commune}</span>}
                   </button>
                 ))}
               </div>
@@ -2483,7 +2488,7 @@ export default function WorldMapView({
         <button type="button" aria-label={muted?_t(lang,"Activer le son d'échouage","Enable beaching sound","Activar sonido"):_t(lang,"Couper le son d'échouage","Mute beaching sound","Silenciar")}
           onClick={()=>{ const m=!muted; setMuted(m); mutedRef.current=m; if(!m){ ensureAudio(); playBoump(.9) } }}
           style={{
-            position:"absolute",right:16,bottom:"calc(124px + env(safe-area-inset-bottom))",
+            position:"absolute",right:16,bottom:"calc(124px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))",
             pointerEvents:"auto",width:42,height:42,display:"inline-flex",alignItems:"center",justifyContent:"center",
             background:"#fdf6e3",color:INK,border:`2.5px solid ${INK}`,fontSize:17,
             borderRadius:999,cursor:"pointer",boxShadow:`3px 3px 0 ${INK}`,
@@ -2508,7 +2513,11 @@ export default function WorldMapView({
             Premium (mapPremium) : 6 jours déverrouillés, prévision RÉELLE par plage,
             ZÉRO cadenas. C'est LE bénéfice premium visible sur la home (la carte). */}
         <div style={{
-          position:"absolute",left:0,right:0,bottom:"calc(120px + env(safe-area-inset-bottom))",
+          /* --sg-consent-h : la frise remonte AVEC Trouve ta plage/légende
+             tant que la bannière cookies est là (avant : elle restait à
+             120px et le CTA remonté la recouvrait). Pile bas cohérente :
+             offre slim 12-72 · Trouve 76-120 · pastilles 120-164 · légende 164+. */
+          position:"absolute",left:0,right:0,bottom:"calc(120px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))",
           display:"flex",flexDirection:"column",alignItems:"center",gap:7,pointerEvents:"none",
         }}>
           {/* DÉCISION — pastille « Ta semaine » COMPACTE + PROACTIVE (griefs fondateur : ne pas
