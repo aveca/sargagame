@@ -79,7 +79,7 @@ function buildOffersPage(region, iso) {
     h1: `Ofertas para ${name}`,
     freeH: 'Gratis',
     freeP: 'El mapa y el veredicto fechado, con la hora de la observación. Si pasan más de 36 h sin nueva lectura, el veredicto se suspende en vez de inventarse.',
-    story: 'Cada mañana, el Vigía lee el mar antes que tú y fecha la lectura: qué playa elegir, cuál evitar. Gratis hoy; el pase abre mañana.',
+    story: 'El Vigía lee el mar antes que tú y fecha la lectura: qué playa elegir, cuál evitar. Gratis hoy; el pase abre mañana.',
     cmpFree: 'Veredicto fechado de hoy, playa por playa',
     cmpPass: 'Pronóstico 7 días + alerta si tu playa cambia',
     cmpPro: 'Widget fechado + alertas para tus clientes',
@@ -114,7 +114,7 @@ function buildOffersPage(region, iso) {
     h1: `Offers for ${name}`,
     freeH: 'Free',
     freeP: 'The map and the dated verdict, with the observation time. Past 36 h without a new reading, the verdict is paused rather than invented.',
-    story: 'Every morning, the Watchman reads the sea before you do and dates the reading: which beach to pick, which to skip. Free today; the pass opens tomorrow.',
+    story: 'The Watchman reads the sea before you do and dates the reading: which beach to pick, which to skip. Free today; the pass opens tomorrow.',
     cmpFree: 'Today\'s dated verdict, beach by beach',
     cmpPass: '7-day forecast + alert if your beach turns',
     cmpPro: 'Dated widget + alerts for your guests',
@@ -149,7 +149,7 @@ function buildOffersPage(region, iso) {
     h1: `Offres pour ${name}`,
     freeH: 'Gratuit',
     freeP: 'La carte et le verdict daté, avec l\'heure d\'observation. Au-delà de 36 h sans nouvelle lecture, le verdict est suspendu plutôt qu\'inventé.',
-    story: 'Chaque matin, le Veilleur lit la mer avant toi et date la lecture : quelle plage choisir, laquelle éviter. Gratuit aujourd\'hui ; le pass ouvre demain.',
+    story: 'Le Veilleur lit la mer avant toi et date la lecture : quelle plage choisir, laquelle éviter. Gratuit aujourd\'hui ; le pass ouvre demain.',
     cmpFree: 'Verdict daté du jour, plage par plage',
     cmpPass: 'Prévision 7 jours + alerte si ta plage bascule',
     cmpPro: 'Widget daté + alertes pour tes clients',
@@ -273,7 +273,7 @@ ${COMMERCIAL_CSS}
 .cmp{display:grid;gap:var(--oi-s-2);margin:var(--oi-s-4) 0}
 @media (min-width:768px){.cmp{grid-template-columns:repeat(3,1fr)}}
 .cmp article{display:flex;align-items:baseline;gap:var(--oi-s-3);background:var(--oi-surface-2);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-3) var(--oi-s-4)}
-.cmp h3{margin:0;min-width:64px;font-size:15px;text-transform:uppercase;letter-spacing:.04em}
+.cmp strong{min-width:64px;font-size:15px;text-transform:uppercase;letter-spacing:.04em}
 .cmp p{margin:0;font-size:15px;line-height:1.45;color:var(--oi-ink-2)}
 .cmp .is-pass{border:2px solid var(--oi-gold);background:var(--oi-surface)}
 #pass article.is-stay{border:2px solid var(--oi-gold)}
@@ -308,9 +308,9 @@ ${COMMERCIAL_CSS}
 <h1>${escapeHtml(copy.h1)}</h1>
 <div class="story"><p>${escapeHtml(copy.story)}</p></div>
 <div class="cmp">
-  <article><h3>${escapeHtml(copy.freeH)}</h3><p>${escapeHtml(copy.cmpFree)}</p></article>
-  <article class="is-pass"><h3>Pass</h3><p>${escapeHtml(copy.cmpPass)}</p></article>
-  <article><h3>Pro</h3><p>${escapeHtml(copy.cmpPro)}</p></article>
+  <article><strong>${escapeHtml(copy.freeH)}</strong><p>${escapeHtml(copy.cmpFree)}</p></article>
+  <article class="is-pass"><strong>Pass</strong><p>${escapeHtml(copy.cmpPass)}</p></article>
+  <article><strong>Pro</strong><p>${escapeHtml(copy.cmpPro)}</p></article>
 </div>
 <section class="oi-section">
   <h2>${escapeHtml(copy.paidH)}</h2>
