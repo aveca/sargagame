@@ -863,15 +863,7 @@ function writeRegionIndex(region, out) {
   try {
     const gpRegion = JSON.parse(fs.readFileSync(path.join(root, 'regions', 'gp.json'), 'utf8'))
     const { injectFirstPaint, readObservationIso } = require('./lib/home-first.cjs')
-    // /veille/ localisée (QA 2026-12-21 : 404 prouvé sur les 4 domaines USD,
-  // la page FR étant purgée ci-dessus sans équivalent). Même page, traduite
-  // EN/ES selon la région, island code régional, prix USD catalogué.
-  {
-    const { writeVeillePage } = require('./lib/veille-page.cjs')
-    const veille = writeVeillePage(out, region, root)
-    if (veille.written) console.log(`   → /veille/ en ${veille.lang} pour ${region.domain}`)
-  }
-  const { writeCommercialPages } = require('./lib/write-commercial-pages.cjs')
+    const { writeCommercialPages } = require('./lib/write-commercial-pages.cjs')
     const iso = readObservationIso(root)
     const gpHtml = fs.readFileSync(path.join(out, 'index.html'), 'utf8')
     fs.writeFileSync(path.join(out, 'index.html'), injectFirstPaint(gpHtml, gpRegion, iso), 'utf8')
@@ -960,6 +952,17 @@ function prepareNewRegion(region) {
       fs.mkdirSync(cssDestDir, { recursive: true })
       fs.copyFileSync(cssSrc, path.join(cssDestDir, 'colors_and_type.css'))
     }
+  }
+  // /veille/ localisée (QA 2026-12-21 : 404 prouvé sur les 4 domaines USD,
+  // la page FR étant purgée ci-dessus sans équivalent). Même page, traduite
+  // EN/ES selon la région, island code régional, prix USD catalogué.
+  // ATTENTION : cet appel doit vivre dans prepareNewRegion — la première
+  // version (#2027) l'avait posé dans le chemin partagé MQ/GP (no-op fr),
+  // /veille/ restait 404 en live malgré CI verte. Garde : qa-veille-pro.
+  {
+    const { writeVeillePage } = require('./lib/veille-page.cjs')
+    const veille = writeVeillePage(out, region, root)
+    if (veille.written) console.log(`   → /veille/ en ${veille.lang} pour ${region.domain}`)
   }
   const { writeCommercialPages } = require('./lib/write-commercial-pages.cjs')
   writeCommercialPages(out, region, root)
