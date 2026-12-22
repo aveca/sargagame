@@ -218,6 +218,52 @@ function formatSatelliteObservationLabel(data, lang = 'en', now = Date.now()) {
   return copy.latest + ': ' + stamp + ' UTC' + (freshness.state === 'delayed' ? copy.delayed : freshness.state === 'dated' ? (locale === 'es' ? ' · veredicto fechado' : locale === 'fr' ? ' · verdict daté' : ' · dated verdict') : '');
 }
 
+// Partage daté + rituel + CTA pass bénéfice sur la fiche plage statique
+// (surface intent Google/no-JS : l'article vit dans <noscript>, donc liens
+// directs sans JS — WhatsApp/X/mail — jamais un bouton mort). Honnêteté :
+// le texte partagé porte TOUJOURS l'étiquette d'observation datée ; verdict
+// suspendu = aucun statut revendiqué. Rollback : revert (aucun flag runtime
+// possible dans un noscript). Cibles ≥44px, contrastes ≥4,5:1, focus visible.
+function buildBeachShareBlock({ beachName, statusWord, score, available, observationLabel, pageUrl, lang = 'en' }) {
+  const es = lang === 'es'
+  const shareUrl = pageUrl + '?utm_source=share&utm_medium=beach_fiche&utm_campaign=dated_verdict'
+  const text = available
+    ? (es
+      ? `${beachName}: ${statusWord}${score != null ? ` (Beach Score ${score}/100)` : ''}. ${observationLabel}.`
+      : `${beachName}: ${statusWord}${score != null ? ` (Beach Score ${score}/100)` : ''}. ${observationLabel}.`)
+    : (es
+      ? `El estado de sargazo en ${beachName} está en pausa hasta una observación satelital reciente. ${observationLabel}.`
+      : `The sargassum status at ${beachName} is paused until a fresh satellite observation. ${observationLabel}.`)
+  const enc = encodeURIComponent(text + ' ' + shareUrl)
+  const encUrl = encodeURIComponent(shareUrl)
+  const encText = encodeURIComponent(text)
+  const btn = 'display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:999px;border:2px solid #1b2522;font-weight:800;font-size:15px;line-height:1.2;text-decoration:none;box-sizing:border-box'
+  const ritual = es
+    ? 'Un nuevo compuesto satelital se publica cada día: vuelve a comprobarlo por la mañana antes de salir.'
+    : 'A new satellite composite is published daily — recheck in the morning before you go.'
+  const cta = es
+    ? 'Recibe el aviso la víspera del cambio — ver el pase único'
+    : 'Get warned the day before it changes — see the one-time pass'
+  return `<section class="sg-share" aria-label="${es ? 'Compartir este veredicto fechado' : 'Share this dated verdict'}">`
+    + `<style>.sg-share a:focus-visible,.sg-nearby a:focus-visible{outline:3px solid #1b6bff;outline-offset:3px}.sg-share a:hover{filter:brightness(1.06)}.sg-nearby{list-style:none;padding:0}.sg-nearby li{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-height:44px}.sg-nearby a{color:#7dd3fc;font-weight:700;display:inline-flex;align-items:center;min-height:44px}</style>`
+    + `<h2>${es ? 'Comparte el veredicto fechado' : 'Share the dated verdict'}</h2>`
+    + `<p>${esc(ritual)}</p>`
+    + `<p style="display:flex;flex-wrap:wrap;gap:10px;margin:14px 0">`
+    + `<a href="https://wa.me/?text=${enc}" target="_blank" rel="noopener" style="${btn};background:#0b6b3a;color:#ffffff">WhatsApp</a>`
+    + `<a href="https://twitter.com/intent/tweet?text=${encText}&amp;url=${encUrl}" target="_blank" rel="noopener" style="${btn};background:#1b2522;color:#ffffff">X</a>`
+    + `<a href="mailto:?subject=${encodeURIComponent((es ? 'Sargazo en ' : 'Sargassum at ') + beachName)}&amp;body=${enc}" style="${btn};background:#ffffff;color:#1b2522">${es ? 'Correo' : 'Email'}</a>`
+    + `</p>`
+    + `<p><a href="/offres/?utm_source=beach_fiche&amp;utm_medium=seo&amp;utm_campaign=pass_benefit" style="${btn};background:#ffc72c;color:#1b2522">${esc(cta)} →</a></p>`
+    + `</section>`
+}
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  if ([lat1, lng1, lat2, lng2].some(v => typeof v !== 'number' || !Number.isFinite(v))) return null
+  const R = 6371, p = Math.PI / 180
+  const h = Math.sin((lat2 - lat1) * p / 2) ** 2 + Math.cos(lat1 * p) * Math.cos(lat2 * p) * Math.sin((lng2 - lng1) * p / 2) ** 2
+  return 2 * R * Math.asin(Math.sqrt(Math.min(1, h)))
+}
+
 function unavailableBeachDecisionLabel(data, lang = 'en', now = Date.now()) {
   const freshness = getSatelliteObservationFreshness(data, now)
   if (freshness.state === 'fresh' || freshness.state === 'dated') {
@@ -1469,15 +1515,28 @@ ${hubLinks('season')}${networkFooter(region, t, lang)}</article>`,
       : ''
     const nearbyHtml = nearby.map(n => {
       const nearbyDecision = getPublishableBeachDecision(data, n.lv, now)
-      return `<li>${beachLink(n)}${nearbyDecision.available ? ` — ${esc(sw(nearbyDecision.status))}` : ''}</li>`
+      const km = haversineKm(b.lat, b.lng, n.lat, n.lng)
+      const dist = km != null ? ` · ${km < 10 ? km.toFixed(1) : Math.round(km)} km` : ''
+      const score = nearbyDecision.available && nearbyDecision.score != null ? ` · ${nearbyDecision.score}/100` : ''
+      return `<li>${beachLink(n)}${nearbyDecision.available ? ` — ${esc(sw(nearbyDecision.status))}` : ''}${score}${dist}</li>`
     }).join('')
+    const shareBlock = buildBeachShareBlock({
+      beachName: b.name,
+      statusWord: beachDecision.available ? sw(beachDecision.status) : null,
+      score: beachDecision.available ? beachDecision.score : null,
+      available: beachDecision.available,
+      observationLabel,
+      pageUrl: `https://${domain}${pathname}`,
+      lang,
+    })
     const articleHtml = `<article><h1>${esc(title)}</h1><p><em>${t.updated(today)}</em></p>${photo}
 ${statusHtml}
 ${observationHtml}
 <p>${esc(blurb)}</p>
+${shareBlock}
 ${forecastHtml}
 ${beachResorts.length ? `<h2>${t.resortsAt}</h2><ul>${beachResorts.map(r => `<li><a href="${prefix}/${t.resortsDir}/${r.slug}/">${esc(r.name)}</a></li>`).join('')}</ul>` : ''}
-<h2>${t.nearby}</h2><ul>${nearbyHtml}</ul>
+<h2>${t.nearby}</h2><ul class="sg-nearby">${nearbyHtml}</ul>
 ${beachFaqHtml}
 ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
     // Video-as-SEO : clip d'ambiance /videos/hero/{id}.mp4 (rail hero-loops déjà sur prod),
@@ -1709,5 +1768,5 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
   }
 }
 
-module.exports = { buildResortDirectory, generateRegionSeoPages, resolveNextArrival, getSatelliteObservationFreshness, getPublishableBeachDecision, getPublishableTodayRows, buildBeachIndexItems, buildTodayHubState, formatSatelliteObservationLabel }
+module.exports = { buildResortDirectory, generateRegionSeoPages, resolveNextArrival, getSatelliteObservationFreshness, getPublishableBeachDecision, getPublishableTodayRows, buildBeachIndexItems, buildTodayHubState, formatSatelliteObservationLabel, buildBeachShareBlock, haversineKm }
 
