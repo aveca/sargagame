@@ -1,0 +1,37 @@
+# Sargasses — prévisions d'échouage de sargasses par plage / Sargassum beach forecasts / Pronósticos de sargazo por playa
+
+> Six sites régionaux indépendants qui publient, plage par plage, un verdict d'échouage de sargasses fondé sur l'observation satellite Copernicus/ERDDAP, avec la date et l'âge réel de l'observation affichés. Le verdict est daté, jamais présenté comme du direct : au-delà de 36 h sans observation fraîche, le verdict est suspendu honnêtement et seuls les scores datés restent affichés comme datés. Un pass payant débloque les prévisions à 7 jours et les alertes ; une offre Pro sert les hôtels et professionnels du littoral, 100 % en ligne.
+>
+> Six independent regional sites publishing, beach by beach, a sargassum landing verdict based on Copernicus/ERDDAP satellite observation, with the real date and age of the observation shown. The verdict is dated, never presented as live: beyond 36 h without a fresh observation, the verdict is honestly suspended and only dated scores remain, shown as dated. A paid pass unlocks 7-day forecasts and alerts; a Pro offer serves hotels and coastal professionals, 100% online.
+>
+> Seis sitios regionales independientes que publican, playa por playa, un veredicto de llegada de sargazo basado en la observación satelital Copernicus/ERDDAP, con la fecha y la edad real de la observación. El veredicto está fechado, nunca presentado como en directo: pasadas 36 h sin observación reciente, el veredicto se suspende honestamente y solo quedan las puntuaciones fechadas. Un pase de pago desbloquea los pronósticos a 7 días y las alertas; una oferta Pro sirve a hoteles y profesionales del litoral, 100 % en línea.
+
+## Sites régionaux / Regional sites / Sitios regionales
+
+- [Sargasses Martinique](https://sargasses-martinique.com/): verdict du jour, carte et fiches plages de Martinique (français).
+- [Sargasses Guadeloupe](https://sargasses-guadeloupe.com/): verdict du jour, carte et fiches plages de Guadeloupe (français).
+- [Sargassum Punta Cana](https://sargassumpuntacana.com/): today's verdict, map and beach pages for Punta Cana (English / español).
+- [Sargassum Miami](https://sargassummiami.com/): today's verdict, map and beach pages for Miami (English).
+- [Sargassum Cancún](https://sargassumcancun.com/): veredicto de hoy, mapa y fichas de playas de Cancún (español / English).
+- [Sargazo Tulum](https://sargazotulum.com/): veredicto de hoy, mapa y fichas de playas de Tulum (español).
+
+## Pages clés / Key pages / Páginas clave
+
+- [Verdict et carte Martinique](https://sargasses-martinique.com/carte-sargasses/): carte des plages et verdict daté.
+- [Prévisions Martinique](https://sargasses-martinique.com/previsions/): prévisions d'échouage par plage.
+- [Pass et offres Martinique](https://sargasses-martinique.com/offres/): pass 7 jours, 30 jours et saison, prix affichés sur la page.
+- [FAQ Martinique](https://sargasses-martinique.com/faq/): méthode, fraîcheur des données et questions fréquentes.
+- [Offre Pro Martinique](https://sargasses-martinique.com/pro/): suivi sargasses pour hôtels et professionnels, en ligne.
+- [Passes and offers Miami](https://sargassummiami.com/offers/): 7-day, 30-day and season passes, prices shown on the page.
+- [FAQ Miami](https://sargassummiami.com/faq/): method, data freshness and frequent questions.
+- [Pro offer Miami](https://sargassummiami.com/pro/): sargassum monitoring for hotels and professionals, online.
+- [Pases y ofertas Tulum](https://sargazotulum.com/ofertas/): pases de 7 días, 30 días y temporada, precios en la página.
+
+## Méthode et honnêteté des données / Method and data honesty / Método y honestidad de los datos
+
+- Source d'observation : satellite Copernicus via ERDDAP, cadence quotidienne avec un décalage structurel d'environ 12 h en amont.
+- Chaque verdict affiche la date d'observation et son âge réel ; un verdict de 12 à 36 h est présenté comme daté, pas en direct ; au-delà de 36 h, il est suspendu.
+- Aucun score, aucune observation et aucune prévision ne sont inventés : sans donnée fraîche, le site le dit.
+- Les prix en vigueur sont ceux affichés sur la page offres de chaque site régional ; ce fichier ne fixe aucun prix.
+- Observation source: Copernicus satellite via ERDDAP, daily cadence with a structural upstream lag of about 12 h. Every verdict shows its observation date and real age; a 12–36 h verdict is presented as dated, not live; beyond 36 h it is suspended. Nothing is invented: without fresh data, the site says so. Current prices are those shown on each regional site's offers page; this file sets no price.
+- Fuente de observación: satélite Copernicus vía ERDDAP, cadencia diaria con un retraso estructural de unas 12 h. Cada veredicto muestra su fecha y edad real; un veredicto de 12 a 36 h se presenta como fechado, no en directo; pasadas 36 h se suspende. Nada se inventa: sin datos recientes, el sitio lo dice. Los precios vigentes son los de la página de ofertas de cada sitio regional; este archivo no fija ningún precio.
