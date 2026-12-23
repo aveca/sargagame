@@ -227,7 +227,7 @@ assert.ok(desktopRules.some((r) => r.selector === '.oi-modal' && /max-width/.tes
 const pageBase = rules.find((r) => r.selector === '.oi-page' && !r.media)
 assert.ok(pageBase && /padding:[^;]*var\(--oi-gutter\)/.test(pageBase.body), 'la gouttière mobile doit venir de --oi-gutter')
 
-assert.equal(D['target'], '44px', '--oi-target doit valoir 44 px (cible tactile)')
+assert.equal(D['target'], '48px', '--oi-target doit valoir 48 px (cible tactile, refonte zéro 2026-12-23)')
 for (const rule of rulesOutsideTokens) {
   if (!/oi-(btn|tab|icon-btn|input|search|region-switch|segmented|modal__close|field)/.test(rule.selector)) continue
   for (const { prop, value } of parseDecls(rule.body)) {

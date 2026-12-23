@@ -257,9 +257,9 @@ function runChecks(css) {
   for (const name of ['--oi-ink', '--oi-ink-2', '--oi-ink-3', '--oi-accent', '--oi-gold', '--oi-gold-deep', '--oi-ok', '--oi-warn', '--oi-bad', '--oi-dated', '--oi-glass', '--oi-surface', '--oi-line', '--oi-line-strong', '--oi-gold-ink']) {
     check(norm(localTokens[name]) === norm(D1_DARK[name]), `token ${name} ancré sur la valeur sombre D1 (${localTokens[name]} vs ${D1_DARK[name]})`)
   }
-  // 2. Toute la géométrie passe par le token partagé (44 px dans les 2 thèmes).
+  // 2. Toute la géométrie passe par le token partagé (48 px dans les 2 thèmes, refonte zéro 2026-12-23).
   const targetLight = D1_LIGHT['--oi-target'] || D1_DARK['--oi-target'] // partagé : déclaré une fois
-  check(resolve(D1_DARK['--oi-target'], D1_DARK) === '44px' && resolve(targetLight, D1_LIGHT) === '44px', '--oi-target = 44px sombre ET clair')
+  check(resolve(D1_DARK['--oi-target'], D1_DARK) === '48px' && resolve(targetLight, D1_LIGHT) === '48px', '--oi-target = 48px sombre ET clair')
 
   // 3. Contrastes des paires critiques.
   const alpha = (c) => (c[3] == null ? 1 : c[3])
