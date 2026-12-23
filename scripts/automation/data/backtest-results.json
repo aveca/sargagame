@@ -1,414 +1,342 @@
 {
-  "totalPairs": 2856,
+  "totalPairs": 2730,
   "windowDays": 30,
   "archiveDays": 28,
   "historyDays": 29,
   "dateRange": {
-    "archiveFrom": "2026-11-20",
-    "archiveTo": "2026-12-19"
+    "archiveFrom": "2026-11-25",
+    "archiveTo": "2026-12-22"
   },
   "lifetime": {
     "totalPairs": 3423,
     "statusHitRate": 99,
-    "days": 70,
+    "days": 74,
     "from": "2026-07-27",
-    "to": "2026-12-19"
+    "to": "2026-12-23"
   },
   "byHorizon": {
     "day1": {
-      "statusHitRate": 99,
+      "statusHitRate": 100,
       "afaiMAE": 0.005,
-      "avgConfidence": 60,
-      "pairs": 546
+      "avgConfidence": 61,
+      "pairs": 525
     },
     "day2": {
-      "statusHitRate": 99,
+      "statusHitRate": 100,
       "afaiMAE": 0.006,
       "avgConfidence": 60,
-      "pairs": 504
-    },
-    "day3": {
-      "statusHitRate": 99,
-      "afaiMAE": 0.007,
-      "avgConfidence": 56,
       "pairs": 483
     },
-    "day4": {
-      "statusHitRate": 99,
+    "day3": {
+      "statusHitRate": 100,
       "afaiMAE": 0.006,
-      "avgConfidence": 50,
+      "avgConfidence": 56,
       "pairs": 462
     },
+    "day4": {
+      "statusHitRate": 100,
+      "afaiMAE": 0.007,
+      "avgConfidence": 50,
+      "pairs": 441
+    },
     "day5": {
-      "statusHitRate": 99,
+      "statusHitRate": 100,
       "afaiMAE": 0.006,
       "avgConfidence": 44,
-      "pairs": 441
+      "pairs": 420
     },
     "day6": {
       "statusHitRate": 99,
-      "afaiMAE": 0.005,
+      "afaiMAE": 0.006,
       "avgConfidence": 40,
-      "pairs": 420
+      "pairs": 399
     }
   },
   "byBeach": {
     "grande-anse": {
       "statusHitRate": 100,
       "afaiMAE": 0.003,
-      "pairs": 136
+      "pairs": 130
     },
     "anse-mitan": {
       "statusHitRate": 100,
-      "afaiMAE": 0.004,
-      "pairs": 136
+      "afaiMAE": 0.005,
+      "pairs": 130
     },
     "anse-noire": {
       "statusHitRate": 100,
       "afaiMAE": 0.004,
-      "pairs": 136
+      "pairs": 130
     },
     "tartane": {
       "statusHitRate": 100,
       "afaiMAE": 0,
-      "pairs": 136
+      "pairs": 130
     },
     "anse-madame": {
       "statusHitRate": 100,
       "afaiMAE": 0.007,
-      "pairs": 136
+      "pairs": 130
     },
     "diamant": {
       "statusHitRate": 100,
-      "afaiMAE": 0.004,
-      "pairs": 136
+      "afaiMAE": 0.002,
+      "pairs": 130
     },
     "pt-marin": {
       "statusHitRate": 100,
-      "afaiMAE": 0.002,
-      "pairs": 136
+      "afaiMAE": 0,
+      "pairs": 130
     },
     "sainte-anne": {
-      "statusHitRate": 96,
-      "afaiMAE": 0.006,
-      "pairs": 136
+      "statusHitRate": 100,
+      "afaiMAE": 0,
+      "pairs": 130
     },
     "les-salines": {
       "statusHitRate": 100,
-      "afaiMAE": 0,
-      "pairs": 136
+      "afaiMAE": 0.001,
+      "pairs": 130
     },
     "vauclin": {
       "statusHitRate": 100,
       "afaiMAE": 0,
-      "pairs": 136
+      "pairs": 130
     },
     "precheur": {
       "statusHitRate": 100,
-      "afaiMAE": 0.005,
-      "pairs": 136
+      "afaiMAE": 0.006,
+      "pairs": 130
     },
     "gp-grande-anse": {
       "statusHitRate": 100,
-      "afaiMAE": 0.01,
-      "pairs": 136
+      "afaiMAE": 0.011,
+      "pairs": 130
     },
     "gp-malendure": {
       "statusHitRate": 100,
       "afaiMAE": 0.01,
-      "pairs": 136
+      "pairs": 130
     },
     "gp-sainte-anne": {
       "statusHitRate": 100,
-      "afaiMAE": 0.006,
-      "pairs": 136
+      "afaiMAE": 0.007,
+      "pairs": 130
     },
     "gp-pt-chateaux": {
       "statusHitRate": 100,
-      "afaiMAE": 0.005,
-      "pairs": 136
+      "afaiMAE": 0.006,
+      "pairs": 130
     },
     "gp-gosier": {
       "statusHitRate": 100,
-      "afaiMAE": 0.006,
-      "pairs": 136
+      "afaiMAE": 0.007,
+      "pairs": 130
     },
     "gp-caravelle": {
       "statusHitRate": 100,
-      "afaiMAE": 0.006,
-      "pairs": 136
+      "afaiMAE": 0.008,
+      "pairs": 130
     },
     "gp-bas-du-fort": {
       "statusHitRate": 100,
       "afaiMAE": 0.01,
-      "pairs": 136
+      "pairs": 130
     },
     "gp-deshaies": {
       "statusHitRate": 100,
       "afaiMAE": 0.009,
-      "pairs": 136
+      "pairs": 130
     },
     "gp-moule": {
       "statusHitRate": 91,
-      "afaiMAE": 0.021,
-      "pairs": 136
+      "afaiMAE": 0.023,
+      "pairs": 130
     },
     "gp-vieux-fort": {
       "statusHitRate": 100,
-      "afaiMAE": 0.005,
-      "pairs": 136
+      "afaiMAE": 0.006,
+      "pairs": 130
     }
   },
   "overall": {
-    "statusHitRate": 99,
+    "statusHitRate": 100,
     "afaiMAE": 0.006
   },
   "byRegime": {
-    "unknown": {
-      "n": 126,
-      "hit": 126,
-      "falseAlarm": 0,
-      "actClean": 126
-    },
     "calm": {
       "n": 2730,
-      "hit": 2712,
-      "falseAlarm": 18,
+      "hit": 2718,
+      "falseAlarm": 12,
       "actClean": 2730
     }
   },
   "byRegimeDirection": {
-    "unknown|clean": {
-      "n": 126,
-      "hit": 126
-    },
     "calm|clean": {
-      "n": 2712,
-      "hit": 2712
+      "n": 2718,
+      "hit": 2718
     },
     "calm|ALERT": {
-      "n": 18,
+      "n": 12,
       "hit": 0
     }
   },
   "regimeReliability": {
     "note": "Reliability conditioned on each beach's OWN recent regime (calm/transition/high), split by predicted direction. Publish THIS, never a single global %, which blends regimes and hides that calm-season ALERTS are far less reliable than calm-season CLEAN calls. Always bind the figure to its window; for the freshest current-model number cite the reforecast output, not the archive blend.",
     "method": "archive",
-    "window": "2026-11-20 → 2026-12-19",
+    "window": "2026-11-25 → 2026-12-22",
     "regimes": {
-      "unknown": {
-        "samples": 126,
-        "cleanReliabilityPct": 100,
-        "cleanSamples": 126,
-        "alertReliabilityPct": null,
-        "alertSamples": 0,
-        "falseAlarmRatePct": 0
-      },
       "calm": {
         "samples": 2730,
         "cleanReliabilityPct": 100,
-        "cleanSamples": 2712,
+        "cleanSamples": 2718,
         "alertReliabilityPct": 0,
-        "alertSamples": 18,
-        "falseAlarmRatePct": 1
+        "alertSamples": 12,
+        "falseAlarmRatePct": 0
       }
     },
     "headline": {
-      "fr": "100% de nos prévisions « mer propre » (saison calme, 2026-11-20 → 2026-12-19) se sont vérifiées (sur 2712) ; les rares alertes restent signalées à faible confiance tant que la donnée ne les confirme pas.",
-      "en": "100% of our \"clean water\" forecasts (calm season, 2026-11-20 → 2026-12-19) proved correct (over 2712); the rare alerts stay flagged low-confidence until the data confirms them.",
-      "es": "El 100% de nuestros pronósticos de \"agua limpia\" (temporada tranquila, 2026-11-20 → 2026-12-19) resultaron correctos (sobre 2712); las raras alertas se marcan con baja confianza hasta que el dato las confirma."
+      "fr": "100% de nos prévisions « mer propre » (saison calme, 2026-11-25 → 2026-12-22) se sont vérifiées (sur 2718) ; les rares alertes restent signalées à faible confiance tant que la donnée ne les confirme pas.",
+      "en": "100% of our \"clean water\" forecasts (calm season, 2026-11-25 → 2026-12-22) proved correct (over 2718); the rare alerts stay flagged low-confidence until the data confirms them.",
+      "es": "El 100% de nuestros pronósticos de \"agua limpia\" (temporada tranquila, 2026-11-25 → 2026-12-22) resultaron correctos (sobre 2718); las raras alertas se marcan con baja confianza hasta que el dato las confirma."
     }
   },
-  "computed": "2026-12-19T23:47:08.195Z",
+  "computed": "2026-12-23T17:07:32.899Z",
   "pairs": [
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-22",
       "beach": "les-salines",
       "horizon": 3,
       "regime": "calm",
       "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 56
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-17",
-      "beach": "vauclin",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 68
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-18",
-      "beach": "vauclin",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 62
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-19",
-      "beach": "vauclin",
-      "horizon": 3,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 56
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-17",
-      "beach": "precheur",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 68
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-18",
-      "beach": "precheur",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 62
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-19",
-      "beach": "precheur",
-      "horizon": 3,
-      "regime": "calm",
-      "predicted": {
         "afai": 0.06,
         "status": "clean",
         "confidence": 56
       },
       "actual": {
-        "afai": 0.07,
+        "afai": 0.05,
         "status": "clean"
       },
       "statusHit": 1,
       "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-17",
-      "beach": "gp-grande-anse",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-20",
+      "beach": "vauclin",
       "horizon": 1,
       "regime": "calm",
       "predicted": {
-        "afai": 0.07,
+        "afai": 0.05,
         "status": "clean",
         "confidence": 68
       },
       "actual": {
-        "afai": 0.07,
+        "afai": 0.05,
         "status": "clean"
       },
       "statusHit": 1,
       "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-18",
-      "beach": "gp-grande-anse",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-21",
+      "beach": "vauclin",
       "horizon": 2,
       "regime": "calm",
       "predicted": {
-        "afai": 0.07,
+        "afai": 0.05,
         "status": "clean",
         "confidence": 62
       },
       "actual": {
-        "afai": 0.07,
+        "afai": 0.05,
         "status": "clean"
       },
       "statusHit": 1,
       "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-19",
-      "beach": "gp-grande-anse",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-22",
+      "beach": "vauclin",
       "horizon": 3,
       "regime": "calm",
       "predicted": {
-        "afai": 0.06,
+        "afai": 0.05,
         "status": "clean",
         "confidence": 56
       },
       "actual": {
+        "afai": 0.05,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-20",
+      "beach": "precheur",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-21",
+      "beach": "precheur",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-22",
+      "beach": "precheur",
+      "horizon": 3,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 56
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-20",
+      "beach": "gp-grande-anse",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
         "afai": 0.08,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.02
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-17",
-      "beach": "gp-malendure",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.07,
         "status": "clean",
         "confidence": 68
       },
@@ -417,88 +345,34 @@
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0
+      "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-18",
-      "beach": "gp-malendure",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-21",
+      "beach": "gp-grande-anse",
       "horizon": 2,
       "regime": "calm",
       "predicted": {
-        "afai": 0.07,
-        "status": "clean",
-        "confidence": 62
-      },
-      "actual": {
-        "afai": 0.07,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-19",
-      "beach": "gp-malendure",
-      "horizon": 3,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 56
-      },
-      "actual": {
         "afai": 0.08,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.02
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-17",
-      "beach": "gp-sainte-anne",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 68
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-18",
-      "beach": "gp-sainte-anne",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
         "status": "clean",
         "confidence": 62
       },
       "actual": {
-        "afai": 0.06,
+        "afai": 0.07,
         "status": "clean"
       },
       "statusHit": 1,
       "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-19",
-      "beach": "gp-sainte-anne",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-22",
+      "beach": "gp-grande-anse",
       "horizon": 3,
       "regime": "calm",
       "predicted": {
-        "afai": 0.05,
+        "afai": 0.08,
         "status": "clean",
         "confidence": 56
       },
@@ -507,11 +381,119 @@
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0.02
+      "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-17",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-20",
+      "beach": "gp-malendure",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.08,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-21",
+      "beach": "gp-malendure",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.08,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-22",
+      "beach": "gp-malendure",
+      "horizon": 3,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.08,
+        "status": "clean",
+        "confidence": 56
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-20",
+      "beach": "gp-sainte-anne",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.07,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-21",
+      "beach": "gp-sainte-anne",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.07,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-22",
+      "beach": "gp-sainte-anne",
+      "horizon": 3,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 56
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-20",
       "beach": "gp-pt-chateaux",
       "horizon": 1,
       "regime": "calm",
@@ -521,15 +503,15 @@
         "confidence": 68
       },
       "actual": {
-        "afai": 0.05,
+        "afai": 0.06,
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0
+      "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-21",
       "beach": "gp-pt-chateaux",
       "horizon": 2,
       "regime": "calm",
@@ -546,8 +528,8 @@
       "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-22",
       "beach": "gp-pt-chateaux",
       "horizon": 3,
       "regime": "calm",
@@ -564,153 +546,45 @@
       "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-17",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-20",
       "beach": "gp-gosier",
       "horizon": 1,
       "regime": "calm",
       "predicted": {
-        "afai": 0.05,
+        "afai": 0.07,
         "status": "clean",
         "confidence": 68
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-18",
-      "beach": "gp-gosier",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 62
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-19",
-      "beach": "gp-gosier",
-      "horizon": 3,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 56
       },
       "actual": {
         "afai": 0.07,
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0.02
+      "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-17",
-      "beach": "gp-caravelle",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 68
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-18",
-      "beach": "gp-caravelle",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-21",
+      "beach": "gp-gosier",
       "horizon": 2,
       "regime": "calm",
       "predicted": {
-        "afai": 0.05,
+        "afai": 0.07,
         "status": "clean",
         "confidence": 62
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-19",
-      "beach": "gp-caravelle",
-      "horizon": 3,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 56
       },
       "actual": {
         "afai": 0.07,
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0.02
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-17",
-      "beach": "gp-bas-du-fort",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 68
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
       "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-18",
-      "beach": "gp-bas-du-fort",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 62
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-19",
-      "beach": "gp-bas-du-fort",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-22",
+      "beach": "gp-gosier",
       "horizon": 3,
       "regime": "calm",
       "predicted": {
@@ -726,8 +600,116 @@
       "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-17",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-20",
+      "beach": "gp-caravelle",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.07,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-21",
+      "beach": "gp-caravelle",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.07,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-22",
+      "beach": "gp-caravelle",
+      "horizon": 3,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 56
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-20",
+      "beach": "gp-bas-du-fort",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.07,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-21",
+      "beach": "gp-bas-du-fort",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.07,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-22",
+      "beach": "gp-bas-du-fort",
+      "horizon": 3,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.07,
+        "status": "clean",
+        "confidence": 56
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-20",
       "beach": "gp-deshaies",
       "horizon": 1,
       "regime": "calm",
@@ -744,8 +726,8 @@
       "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-21",
       "beach": "gp-deshaies",
       "horizon": 2,
       "regime": "calm",
@@ -762,8 +744,8 @@
       "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-22",
       "beach": "gp-deshaies",
       "horizon": 3,
       "regime": "calm",
@@ -780,8 +762,8 @@
       "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-17",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-20",
       "beach": "gp-moule",
       "horizon": 1,
       "regime": "calm",
@@ -791,15 +773,15 @@
         "confidence": 68
       },
       "actual": {
-        "afai": 0.06,
+        "afai": 0.07,
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0.01
+      "afaiError": 0.02
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-21",
       "beach": "gp-moule",
       "horizon": 2,
       "regime": "calm",
@@ -809,15 +791,15 @@
         "confidence": 62
       },
       "actual": {
-        "afai": 0.06,
+        "afai": 0.07,
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0.01
+      "afaiError": 0.02
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-22",
       "beach": "gp-moule",
       "horizon": 3,
       "regime": "calm",
@@ -834,8 +816,8 @@
       "afaiError": 0.02
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-17",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-20",
       "beach": "gp-vieux-fort",
       "horizon": 1,
       "regime": "calm",
@@ -845,15 +827,15 @@
         "confidence": 68
       },
       "actual": {
-        "afai": 0.05,
+        "afai": 0.06,
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0
+      "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-18",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-21",
       "beach": "gp-vieux-fort",
       "horizon": 2,
       "regime": "calm",
@@ -870,8 +852,8 @@
       "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-16",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-19",
+      "targetDate": "2026-12-22",
       "beach": "gp-vieux-fort",
       "horizon": 3,
       "regime": "calm",
@@ -888,769 +870,49 @@
       "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "grande-anse",
       "horizon": 1,
       "regime": "calm",
       "predicted": {
-        "afai": 0.06,
+        "afai": 0.05,
         "status": "clean",
-        "confidence": 60
+        "confidence": 68
       },
       "actual": {
         "afai": 0.06,
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0
+      "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
       "beach": "grande-anse",
       "horizon": 2,
       "regime": "calm",
       "predicted": {
-        "afai": 0.06,
+        "afai": 0.05,
         "status": "clean",
-        "confidence": 60
+        "confidence": 62
       },
       "actual": {
         "afai": 0.06,
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0
+      "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "anse-mitan",
       "horizon": 1,
       "regime": "calm",
       "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "anse-mitan",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
         "afai": 0.07,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "anse-noire",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "anse-noire",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "tartane",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "tartane",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "anse-madame",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "anse-madame",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.07,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "diamant",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "diamant",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "pt-marin",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "pt-marin",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "sainte-anne",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "sainte-anne",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "les-salines",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "les-salines",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "vauclin",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "vauclin",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.05,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "precheur",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "precheur",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.07,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.02
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "gp-grande-anse",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.07,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.07,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "gp-grande-anse",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.07,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.08,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "gp-malendure",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.07,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.07,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "gp-malendure",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.07,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.08,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "gp-sainte-anne",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "gp-sainte-anne",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.07,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "gp-pt-chateaux",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "gp-pt-chateaux",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "gp-gosier",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "gp-gosier",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.07,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.07,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "gp-caravelle",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.07,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "gp-caravelle",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.07,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.07,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "gp-bas-du-fort",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.07,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "gp-bas-du-fort",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.08,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.07,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "gp-deshaies",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "gp-deshaies",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "gp-moule",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "gp-moule",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.07,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.02
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-18",
-      "beach": "gp-vieux-fort",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-17",
-      "targetDate": "2026-12-19",
-      "beach": "gp-vieux-fort",
-      "horizon": 2,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.05,
-        "status": "clean",
-        "confidence": 60
-      },
-      "actual": {
-        "afai": 0.06,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.01
-    },
-    {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
-      "beach": "grande-anse",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
         "status": "clean",
         "confidence": 68
       },
@@ -1659,34 +921,34 @@
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0
+      "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
       "beach": "anse-mitan",
-      "horizon": 1,
+      "horizon": 2,
       "regime": "calm",
       "predicted": {
-        "afai": 0.06,
+        "afai": 0.07,
         "status": "clean",
-        "confidence": 68
+        "confidence": 62
       },
       "actual": {
-        "afai": 0.07,
+        "afai": 0.06,
         "status": "clean"
       },
       "statusHit": 1,
       "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "anse-noire",
       "horizon": 1,
       "regime": "calm",
       "predicted": {
-        "afai": 0.06,
+        "afai": 0.07,
         "status": "clean",
         "confidence": 68
       },
@@ -1695,11 +957,29 @@
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0
+      "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "anse-noire",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.07,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "tartane",
       "horizon": 1,
       "regime": "calm",
@@ -1716,26 +996,62 @@
       "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "tartane",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.05,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "anse-madame",
       "horizon": 1,
       "regime": "calm",
       "predicted": {
-        "afai": 0.06,
+        "afai": 0.07,
         "status": "clean",
         "confidence": 68
       },
       "actual": {
-        "afai": 0.07,
+        "afai": 0.06,
         "status": "clean"
       },
       "statusHit": 1,
       "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "anse-madame",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.07,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "diamant",
       "horizon": 1,
       "regime": "calm",
@@ -1745,15 +1061,33 @@
         "confidence": 68
       },
       "actual": {
-        "afai": 0.06,
+        "afai": 0.05,
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0.01
+      "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "diamant",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.05,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "pt-marin",
       "horizon": 1,
       "regime": "calm",
@@ -1770,8 +1104,26 @@
       "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "pt-marin",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.05,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "sainte-anne",
       "horizon": 1,
       "regime": "calm",
@@ -1788,8 +1140,26 @@
       "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "sainte-anne",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.05,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "les-salines",
       "horizon": 1,
       "regime": "calm",
@@ -1806,8 +1176,26 @@
       "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "les-salines",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.05,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "vauclin",
       "horizon": 1,
       "regime": "calm",
@@ -1824,63 +1212,63 @@
       "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "vauclin",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.05,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "precheur",
       "horizon": 1,
       "regime": "calm",
       "predicted": {
-        "afai": 0.06,
+        "afai": 0.07,
         "status": "clean",
         "confidence": 68
       },
       "actual": {
-        "afai": 0.07,
+        "afai": 0.06,
         "status": "clean"
       },
       "statusHit": 1,
       "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "precheur",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.07,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "gp-grande-anse",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 68
-      },
-      "actual": {
-        "afai": 0.08,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.02
-    },
-    {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
-      "beach": "gp-malendure",
-      "horizon": 1,
-      "regime": "calm",
-      "predicted": {
-        "afai": 0.06,
-        "status": "clean",
-        "confidence": 68
-      },
-      "actual": {
-        "afai": 0.08,
-        "status": "clean"
-      },
-      "statusHit": 1,
-      "afaiError": 0.02
-    },
-    {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
-      "beach": "gp-sainte-anne",
       "horizon": 1,
       "regime": "calm",
       "predicted": {
@@ -1896,8 +1284,98 @@
       "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "gp-grande-anse",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.07,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
+      "beach": "gp-malendure",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.07,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "gp-malendure",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.07,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
+      "beach": "gp-sainte-anne",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "gp-sainte-anne",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.02
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "gp-pt-chateaux",
       "horizon": 1,
       "regime": "calm",
@@ -1914,13 +1392,31 @@
       "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "gp-pt-chateaux",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "gp-gosier",
       "horizon": 1,
       "regime": "calm",
       "predicted": {
-        "afai": 0.07,
+        "afai": 0.06,
         "status": "clean",
         "confidence": 68
       },
@@ -1929,16 +1425,34 @@
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0
+      "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "gp-gosier",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.02
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "gp-caravelle",
       "horizon": 1,
       "regime": "calm",
       "predicted": {
-        "afai": 0.07,
+        "afai": 0.06,
         "status": "clean",
         "confidence": 68
       },
@@ -1947,16 +1461,34 @@
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0
+      "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "gp-caravelle",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.02
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
       "beach": "gp-bas-du-fort",
       "horizon": 1,
       "regime": "calm",
       "predicted": {
-        "afai": 0.07,
+        "afai": 0.06,
         "status": "clean",
         "confidence": 68
       },
@@ -1965,11 +1497,461 @@
         "status": "clean"
       },
       "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "gp-bas-du-fort",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.02
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
+      "beach": "gp-deshaies",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
       "afaiError": 0
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "gp-deshaies",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
+      "beach": "gp-moule",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "gp-moule",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.02
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-21",
+      "beach": "gp-vieux-fort",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-20",
+      "targetDate": "2026-12-22",
+      "beach": "gp-vieux-fort",
+      "horizon": 2,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 62
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "grande-anse",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "anse-mitan",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "anse-noire",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "tartane",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.05,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "anse-madame",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "diamant",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.05,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "pt-marin",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.05,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "sainte-anne",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.05,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "les-salines",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.05,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "vauclin",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.05,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "precheur",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "gp-grande-anse",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "gp-malendure",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "gp-sainte-anne",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "gp-pt-chateaux",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.05,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.06,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "gp-gosier",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "gp-caravelle",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
+      "beach": "gp-bas-du-fort",
+      "horizon": 1,
+      "regime": "calm",
+      "predicted": {
+        "afai": 0.06,
+        "status": "clean",
+        "confidence": 68
+      },
+      "actual": {
+        "afai": 0.07,
+        "status": "clean"
+      },
+      "statusHit": 1,
+      "afaiError": 0.01
+    },
+    {
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
       "beach": "gp-deshaies",
       "horizon": 1,
       "regime": "calm",
@@ -1986,13 +1968,13 @@
       "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
       "beach": "gp-moule",
       "horizon": 1,
       "regime": "calm",
       "predicted": {
-        "afai": 0.05,
+        "afai": 0.06,
         "status": "clean",
         "confidence": 68
       },
@@ -2001,16 +1983,16 @@
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0.02
+      "afaiError": 0.01
     },
     {
-      "snapshotDate": "2026-12-18",
-      "targetDate": "2026-12-19",
+      "snapshotDate": "2026-12-21",
+      "targetDate": "2026-12-22",
       "beach": "gp-vieux-fort",
       "horizon": 1,
       "regime": "calm",
       "predicted": {
-        "afai": 0.06,
+        "afai": 0.05,
         "status": "clean",
         "confidence": 68
       },
@@ -2019,7 +2001,7 @@
         "status": "clean"
       },
       "statusHit": 1,
-      "afaiError": 0
+      "afaiError": 0.01
     }
   ]
 }
