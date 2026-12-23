@@ -55,3 +55,7 @@ Une entrée par front : date, front, PR, preuve live, KPI + date de lecture J+7.
 - PR : #2116 — **MERGÉE 2026-12-23T05:36:31Z** (`2fd02a40`) ; déploiement production success.
 - Vérif live navigateur réel : `scripts/local-automation/verify-offres-6domains.cjs` → **12/12 PASS** (6 domaines × desktop 1280 + mobile 390 : /offres/ → /premium/, email + bouton Mollie présents, arrêt AVANT paiement).
 - KPI J+7 (2026-12-30) : clics CTA /offres/ → /premium/ et `sg_checkout_started` source `premium_page` ; baseline `sg_pass_cta` 34/7 j.
+
+### Audit playbook conversion (2026-12-23) + donnees fraiches value-moment
+- /premium/ (chemin unique depuis #2116), navigateur reel mobile 390 + desktop : apres selection, le point de decision affiche « Payer 7,99 EUR - acces 7 jours », champ email de livraison, « Paiement securise Mollie » ; le pass recommande est preselectionne a l'arrivee ; contraste AA mesure sur fond reel : 7/7 elements PASS (ratio 6,89 a 19,44). Aucun defaut prouve -> aucun changement fabrique.
+- value_moment_verdict (7 j) : 240 ouvertures, variante ab_pw_value_moment = 1 uniquement ; clics sg_pass_cta par variante (toutes sources) : 0 = 39, 1 = 4. Echantillon petit, attribution imparfaite -> experience possiblement pilotee par Muse, NE PAS tuer sans ses donnees. A relire J+7.
