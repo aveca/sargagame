@@ -486,8 +486,8 @@ const HH_CSS = `
 .hh-vivant:focus-visible{outline:3px solid #00786C;outline-offset:2px}
 .hh-vivant-eye{flex:0 0 auto;animation:hh-bob 4.6s ease-in-out infinite}
 @keyframes hh-bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-3px) rotate(1.5deg)}}
-.hh-vivant-lid{transform-origin:26px 24px;animation:hh-blink 4.8s ease-in-out infinite}
-@keyframes hh-blink{0%,92%,100%{transform:scaleY(0)}95%{transform:scaleY(1)}}
+.hh-vivant-iris{transform-origin:26px 27px;animation:hh-blink 4.8s ease-in-out infinite}
+@keyframes hh-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
 .hh-vivant-txt{flex:1 1 auto;min-width:0}
 .hh-vivant-t{display:block;font-size:14.5px;font-weight:900;line-height:1.28;color:${INK}}
 .hh-vivant-s{display:block;margin-top:2px;font-size:12.5px;font-weight:700;line-height:1.35;color:rgba(13,13,13,.82)}
@@ -525,11 +525,15 @@ const HH_CSS = `
      En état périmé mobile, le bloc bénéfice+CTA prime : récit masqué. */
   .hh-vivant-on .hh-sub{display:none}
   .hh-root.hh-stale-on .hh-vivant{display:none}
-  .hh-vivant{padding:8px 11px 12px;margin-bottom:9px}
+  .hh-vivant{padding:7px 11px 11px;margin-bottom:8px;gap:9px}
   .hh-vivant-t{font-size:14.5px}
+  .hh-vivant-eye{width:44px;height:auto}
+  .hh-vivant-orb,.hh-vivant-tap{display:none}
+  .hh-vivant-on .hh-title{margin-bottom:4px!important}
+  .hh-vivant-on .hh-now{margin-bottom:8px}
 }
 @media (prefers-reduced-motion:reduce){
-  .hh-vivant-eye,.hh-vivant-lid,.hh-vivant-wave,.hh-vivant-orb,.hh-root .hh-go svg,.hh-rail-card .frame-wave,.hh-hero-frame::before{animation:none!important}
+  .hh-vivant-eye,.hh-vivant-iris,.hh-vivant-wave,.hh-vivant-orb,.hh-root .hh-go svg,.hh-rail-card .frame-wave,.hh-hero-frame::before{animation:none!important}
   .hh-inner>.hh-in{animation-delay:0s!important}
   .hh-vivant:active{transform:none!important}
 }
@@ -967,14 +971,15 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
               <path d="M26 10 q2 -7 -2 -10" stroke="#0D0D0D" strokeWidth="3" fill="none" strokeLinecap="round" />
               <circle cx="23" cy="5" r="4" fill={scene.state === "frais" ? "#1EC8B0" : scene.state === "date" ? "#FFC72C" : "#E7E3D8"} stroke="#0D0D0D" strokeWidth="2" />
               <ellipse cx="26" cy="27" rx="21" ry="17" fill="#155A5A" stroke="#0D0D0D" strokeWidth="3" />
-              <circle cx={26 + scene.pupil.x} cy={27 + scene.pupil.y} r="10.5" fill="#0D0D0D" />
-              <circle cx={26 + scene.pupil.x} cy={27 + scene.pupil.y} r="6" fill="#34E0B0" />
-              <circle cx={29 + scene.pupil.x} cy={23 + scene.pupil.y} r="2.2" fill="#FDFCF7" />
-              <ellipse className="hh-vivant-lid" cx="26" cy="27" rx="21" ry="17" fill="#155A5A" />
+              <g className="hh-vivant-iris">
+                <circle cx={26 + scene.pupil.x} cy={27 + scene.pupil.y} r="10.5" fill="#0D0D0D" />
+                <circle cx={26 + scene.pupil.x} cy={27 + scene.pupil.y} r="6" fill="#34E0B0" />
+                <circle cx={29 + scene.pupil.x} cy={23 + scene.pupil.y} r="2.2" fill="#FDFCF7" />
+              </g>
             </svg>
             <span className="hh-vivant-txt">
               <span className="hh-vivant-t" aria-live="polite">{scene.phrases[phraseIdx % scene.phrases.length]}</span>
-              <span className="hh-vivant-s">{scene.chapterLabel} · {scene.momentLabel} · {t.vivantTap} ↻</span>
+              <span className="hh-vivant-s">{scene.chapterLabel} · {scene.momentLabel}<span className="hh-vivant-tap"> · {t.vivantTap} ↻</span></span>
             </span>
             <span className={`hh-vivant-orb ${scene.moment}`} aria-hidden="true" />
             <svg className="hh-vivant-wave" viewBox="0 0 720 12" preserveAspectRatio="none" aria-hidden="true">

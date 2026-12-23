@@ -24,12 +24,12 @@ const COPY = {
         "Je veille depuis l'orbite, toi tu choisis ta baignade.",
       ],
       date: [
-        "Le Veilleur garde la dernière lecture, datée.",
+        "Dernière lecture gardée, datée.",
         "Aucun verdict inventé : l'âge de la mesure est affiché.",
         "Nouvelle lecture chaque jour — reviens demain matin.",
       ],
       attente: [
-        "Le Veilleur attend la prochaine mesure.",
+        "En attente de la prochaine mesure.",
         "Pendant l'attente, aucun verdict n'est inventé.",
         "La carte garde la dernière mesure, avec sa date.",
       ],
@@ -55,12 +55,12 @@ const COPY = {
         "I watch from orbit, you pick your swim.",
       ],
       date: [
-        "The Watcher keeps the last reading, dated.",
+        "Last reading kept, dated.",
         "No invented verdict: the reading's age is shown.",
         "A new reading every day — come back tomorrow morning.",
       ],
       attente: [
-        "The Watcher is waiting for the next reading.",
+        "Waiting for the next reading.",
         "While waiting, no verdict is invented.",
         "The map keeps the last reading, with its date.",
       ],
@@ -86,12 +86,12 @@ const COPY = {
         "Yo vigilo desde la órbita, tú eliges tu baño.",
       ],
       date: [
-        "El Vigía guarda la última lectura, con fecha.",
+        "Última lectura guardada, con fecha.",
         "Sin veredicto inventado: se muestra la antigüedad.",
         "Nueva lectura cada día: vuelve mañana por la mañana.",
       ],
       attente: [
-        "El Vigía espera la próxima medición.",
+        "En espera de la próxima medición.",
         "Durante la espera, no se inventa ningún veredicto.",
         "El mapa guarda la última medición, con su fecha.",
       ],
