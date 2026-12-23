@@ -252,10 +252,13 @@ check(offres.includes('7,99 €'), '/offres/ affiche 7,99 € (Pass 7 jours)');
 check(offres.includes('24,99 €'), '/offres/ affiche 24,99 € (Pass Saison)');
 check(!/(?<![\d.,])4,99/.test(offres), '/offres/ n’affiche plus 4,99 € (ancien tarif)');
 check(!/(?<![\d.,])19,99/.test(offres), '/offres/ n’affiche plus 19,99 € (ancien tarif)');
-check(/pass=p30/.test(offres), '/offres/ : le CTA 30 jours porte ?pass=p30');
-check(/pass=trip7/.test(offres), '/offres/ : le CTA 7 jours porte ?pass=trip7');
-check(/pass=season/.test(offres), '/offres/ : le CTA saison porte ?pass=season (et NON ?pass=saison)');
-check(!/pass=saison/.test(offres), '/offres/ : aucune clé serveur invalide « saison »');
+// ⚠️ 2026-12-23 (decision fondateur « unifie ») : les CTA B2C de /offres/
+// passent par le parcours unique /premium/ (selection + email + Mollie) ;
+// plus aucun ?pass= direct vers la caisse. Prix affiches ci-dessus inchanges.
+check((offres.match(/href="\/premium\//g) || []).length >= 3,
+  '/offres/ : les 3 CTA B2C passent par le parcours unique /premium/');
+check(!/pass=(p30|trip7|season|saison)/.test(offres),
+  '/offres/ : plus aucun ?pass= direct (et aucune clé serveur invalide « saison »)');
 
 const cgv = read('public/cgv.html');
 check(cgv.includes('7,99 € (zone EUR)'), 'CGV : Pass 7 jours = 7,99 € (zone EUR)');
