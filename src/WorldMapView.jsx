@@ -2597,7 +2597,7 @@ export default function WorldMapView({
               ⭐ {_t(lang,"Premium actif — fais glisser les jours, la prévision est à toi.","Premium active — slide through the days, the forecast is yours.","Premium activo — desliza los días, el pronóstico es tuyo.")}
             </div>
           )}
-          {wmShowable&&(<div style={{
+          {wmShowable&&(<div className="sg-dayscrub" style={{
             pointerEvents:"auto",display:"flex",gap:4,
             background:"#fdf6e3",
             border:`2.5px solid ${INK}`,boxShadow:`3px 3px 0 ${INK}`,borderRadius:999,padding:4,
