@@ -87,7 +87,7 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
                 <span style={{ display: "block", fontSize: 19, fontWeight: 800, color: "#fff", lineHeight: 1.05 }}>
                   {copy.title}
                 </span>
-                <span style={{ display: "block", fontSize: 11.5, fontWeight: 700, color: "rgba(234,247,244,.6)", marginTop: 4 }}>
+                <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: "rgba(234,247,244,.6)", marginTop: 4 }}>
                   {copy.sub}
                 </span>
               </span>
@@ -129,7 +129,7 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
         </div>
 
         {(community > 0 || freshTs) && (
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 14px", margin: "14px 0 0", fontSize: 11.5, fontWeight: 600, color: "rgba(234,247,244,.62)" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 14px", margin: "14px 0 0", fontSize: 12, fontWeight: 600, color: "rgba(234,247,244,.62)" }}>
             {community > 0 && (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <span style={{ color: "#FFC72C", fontWeight: 800 }}>★</span>
@@ -156,7 +156,7 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
             saisonnier. L'ancien bandeau de surcoût est donc retiré (il
             affichait un montant différent de celui débité). */}
 
-        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "4px 12px", margin: "14px 0 2px", fontSize: 10.5, fontWeight: 700, letterSpacing: ".01em", color: "rgba(234,247,244,.42)", lineHeight: 1.5 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "4px 12px", margin: "14px 0 2px", fontSize: 12, fontWeight: 700, letterSpacing: ".01em", color: "rgba(234,247,244,.42)", lineHeight: 1.5 }}>
           <span>Mollie</span><span aria-hidden="true">·</span>
           <span>{_t(lang, "Pas d'abonnement", "No subscription", "Sin suscripción")}</span><span aria-hidden="true">·</span>
           <span>{copy.days}</span><span aria-hidden="true">·</span>
@@ -166,13 +166,13 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
 
       {!noSticky && (
         <div className="sg-sticky" style={{ position: "sticky", bottom: 0, zIndex: 10, background: "linear-gradient(180deg,rgba(10,26,20,.97),rgba(10,26,20,.99))", borderTop: "1px solid rgba(255,199,44,.25)", padding: "10px 14px", display: "flex", alignItems: "center", gap: 10, animation: "sgStickyIn .4s ease-out both" }}>
-          <span style={{ flex: 1, fontSize: 11.5, fontWeight: 700, color: "#EAF7F4", lineHeight: 1.3 }}>
+          <span style={{ flex: 1, fontSize: 12, fontWeight: 700, color: "#EAF7F4", lineHeight: 1.3 }}>
             {_t(lang, "Mollie · Sans engagement · 2 clics", "Mollie · No commitment · 2 clicks", "Mollie · Sin compromiso · 2 clics")}
           </span>
           <button onClick={buy} style={{ flex: "0 0 auto", padding: "9px 18px", borderRadius: 12, border: "none", background: "linear-gradient(135deg,#FFE47A,#FFC72C 50%,#E8A317)", color: "#0D0D0D", fontWeight: 800, fontSize: 12.5, cursor: "pointer", fontFamily: "inherit", boxShadow: "0 2px 0 0 rgba(0,0,0,.20)" }}>
             {_t(lang, "Voir le prix →", "See price →", "Ver precio →")}
           </button>
-          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", fontSize: 9.5, fontWeight: 700, color: "rgba(234,247,244,.55)" }}>
+          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", fontSize: 12, fontWeight: 700, color: "rgba(234,247,244,.55)" }}>
             <span>🔒 Mollie</span><span aria-hidden="true">·</span>
             <span>💳 {_t(lang,"Sans carte","No card","Sin tarjeta")}</span><span aria-hidden="true">·</span>
             <span>⚡ 2 {_t(lang,"clics","clicks","clics")}</span>

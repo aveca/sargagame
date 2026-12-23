@@ -2554,7 +2554,7 @@ export default function WorldMapView({
               display:"inline-flex",alignItems:"center",gap:6,whiteSpace:"nowrap",
               background:"#eafaf1",color:INK,border:`2px solid ${INK}`,boxShadow:`2px 2px 0 ${INK}`,
               borderRadius:999,padding:"7px 13px",
-              fontWeight:800,fontSize:11.5,lineHeight:1,fontFamily:"'Bricolage Grotesque',system-ui,sans-serif",
+              fontWeight:800,fontSize:12,lineHeight:1,fontFamily:"'Bricolage Grotesque',system-ui,sans-serif",
             }}>
               <span aria-hidden="true" style={{display:"inline-flex",flexShrink:0}}><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{glyph}</svg></span>
               <span>{lbl}</span>

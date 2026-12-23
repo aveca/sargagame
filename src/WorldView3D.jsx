@@ -429,7 +429,7 @@ export default function WorldView3D({
       )}
       {updatedAt && (
         <div style={{
-          position: 'absolute', bottom: 12, right: 12, fontSize: 10,
+          position: 'absolute', bottom: 12, right: 12, fontSize: 12,
           color: 'rgba(255,255,255,.3)', fontFamily: "'Bricolage Grotesque',sans-serif",
         }}>
           {_t(lang, 'Données satellite', 'Satellite data', 'Datos satelitales')} · {new Date(updatedAt).toLocaleDateString()}
