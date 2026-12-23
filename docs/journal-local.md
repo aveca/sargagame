@@ -36,7 +36,8 @@ Une entrée par front : date, front, PR, preuve live, KPI + date de lecture J+7.
 - Cause racine : job `deploy-sg-payments` dans `cloudflare-production.yml` (sans détection de changement) ; le run `51190519906` l'a exécuté sur un simple merge front (#2090).
 - Correctif : job retiré du parcours front ; workflow isolé `.github/workflows/sg-payments.yml` (push `workers/sg-payments/**` → dry-run seulement ; déploiement réel = dispatch + confirmation + `vars.CLOUDFLARE_DEPLOY_ENABLED`) ; contrat `tests/unit/sg-payments-deploy-isolation.test.cjs`.
 - Tests locaux : 12/12 verts (nouveau contrat + 11 contrats existants du workflow).
-- PR : #2093 — **AUCUN merge automatique** (mission). `SargaLocal-Cycle30` désactivée et `SargaSession-Autonome` en pause pendant la revue ; reprise après décision de Yacov.
+- PR : #2093 — **MERGÉE 2026-12-23T05:18:04Z** (`20ac91b96`) après validation fondateur ; `SargaLocal-Cycle30` réactivée et `SargaSession-Autonome` reprise (1 h).
+- Preuve live : run de production `51254886683` (SHA `20ac91b96`) → **0 occurrence `sg-payments`** (contre 1 job exécuté dans `51190519906`).
 - Rollback : `git revert` du commit de merge ; le parcours front reprend tel quel (aucune donnée ni secret touché).
 
 ### Front : retrait de la réécriture des secrets paiement à chaque livraison front
@@ -44,5 +45,19 @@ Une entrée par front : date, front, PR, preuve live, KPI + date de lecture J+7.
 - Décision fondateur 2026-12-23 : les secrets paiement vivent au dashboard Cloudflare.
 - Changement : `cloudflare-production.yml` — étape `Configure Worker secrets` retirée (`wrangler secret put` ×3) et `MOLLIE_API_KEY` / `SUPABASE_SERVICE_KEY` retirés de l'environnement du job `deploy`. `MOLLIE_WEBHOOK_SECRET` conservé : requis par `scripts/write-mollie-config.cjs` (config PHP, pas un secret Worker).
 - Tests : `tests/unit/no-worker-secret-rewrite.test.cjs` (nouveau) + garde-fou `autopilot-bridge-paths-ignore` inversé (l'étape ne doit plus exister) ; 13/13 contrats workflow verts.
-- PR : (à compléter) ; aucun déploiement paiement, aucune valeur de secret affichée.
+- PR : **#2114 — MERGÉE 2026-12-23T05:25:25Z** (`c8fdd9cd4`) ; aucun déploiement paiement, aucune valeur de secret affichée.
+- Preuve live : run de production `51256052566` (SHA `c8fdd9cd4`) → **0 occurrence « Configure Worker secrets »** et 0 `sg-payments`.
 - KPI : aucun secret réécrit sur les 6 Workers régionaux à J+7 (lecture 30 déc).
+
+### Front : parcours d'achat unique sur /offres/ vers /premium/
+- Branche : `local/offres-single-path-20261223` ; décision fondateur « unifie » 2026-12-23.
+- Changement : cartes B2C de `scripts/lib/offers-page.cjs` et `public/offres/index.html` → `/premium/` (récap + email + Mollie) ; prix affichés et CTA Pro inchangés.
+- Tests : 16 contrats `buildOffersPage` + `price-parity` verts ; non-déclenchement du lien caisse direct verrouillé.
+- PR : **#2116 — MERGÉE 2026-12-23T05:36:31Z** (`2fd02a40`) ; déploiement production success.
+- Vérif live navigateur réel : `scripts/local-automation/verify-offres-6domains.cjs` → **12/12 PASS** (6 domaines × desktop 1280 + mobile 390 : /offres/ → /premium/, email + bouton Mollie, arrêt AVANT paiement).
+- KPI J+7 (2026-12-30) : clics CTA /offres/ → /premium/ et `sg_checkout_started` source `premium_page` ; baseline `sg_pass_cta` 34/7 j.
+
+### Audit playbook conversion (2026-12-23) + données fraîches value-moment
+- `/premium/` (chemin unique depuis #2116), navigateur réel mobile 390 + desktop : après sélection d'un pass, le point de décision affiche « Payer 7,99 € — accès 7 jours », champ email de livraison, « Paiement sécurisé Mollie » → conforme playbook (récap exact, une fois, livraison). Aucun défaut prouvé → aucun changement fabriqué.
+- `value_moment_verdict` (7 j) : 240 ouvertures, variante A/B `ab_pw_value_moment` = 1 uniquement ; clics `sg_pass_cta` par variante (toutes sources) : variante 0 = 39, variante 1 = 4. Échantillon petit et attribution par variante non propre → expérience possiblement pilotée par Muse, NE PAS tuer sans leurs données. À relire J+7.
+- Journal clobbéré plusieurs fois par des merges de branches anciennes : les entrées ci-dessus sont rétablies ; préférer des PR journal immédiates.
