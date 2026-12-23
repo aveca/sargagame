@@ -12,7 +12,7 @@ import React, { useEffect, useRef, useState, useCallback } from "react"
 import { useSwipeClose } from "./useSwipeClose"
 import { derivePremiumStatus, premiumPlanKind } from "./lib/premium-status.mjs"
 
-const INK = "#0d0b14", PAPER = "#fdf6e3", GOLD = "#FFC72C", SUB = "#4a4458"
+const INK = "#0D0D0D", PAPER = "#FDFCF7", GOLD = "#FFC72C", SUB = "#404040"
 const _t = (lang, fr, en, es) => lang === "es" ? es : lang === "en" ? en : fr
 const card = { background:PAPER, border:`2.5px solid ${INK}`, boxShadow:`3px 3px 0 ${INK}`, borderRadius:14, padding:"14px 15px" }
 
@@ -93,11 +93,11 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
   const exit = (src)=>{ tk("sg_account_close",{src}); onClose && onClose() }
   const enableAlerts = ()=>{ tk("sg_account_notif_enable",{}); try{ onEnableNotif && onEnableNotif() }catch(_){}; setTimeout(()=>setPerm(readPerm()), 1600) }
 
-  const h2 = { font:"400 15px/1 'Anton','Bricolage Grotesque',sans-serif", letterSpacing:".01em", color:INK }
-  const subTxt = { font:"500 clamp(13px,3.6vw,14px)/1.45 'Bricolage Grotesque',system-ui,sans-serif", color:SUB }
-  const goldBtn = { font:"700 clamp(15px,4vw,16px)/1.15 'Bricolage Grotesque',system-ui,sans-serif", color:INK, background:GOLD, border:`2.5px solid ${INK}`, borderRadius:999, padding:"12px 16px", cursor:"pointer", minHeight:44, boxShadow:`3px 3px 0 ${INK}`, width:"100%" }
-  const ghostBtn = { ...goldBtn, background:"#fffbf0" }
-  const okBadge = (label)=>(<span style={{display:"inline-flex",alignItems:"center",gap:5,font:"700 11px/1 'Bricolage Grotesque',system-ui,sans-serif",color:"#0a7d33"}}><span aria-hidden="true">✓</span>{label}</span>)
+  const h2 = { font:"700 17px/1.2 'Bricolage Grotesque',system-ui,sans-serif", color:INK }
+  const subTxt = { font:"500 clamp(14px,3.8vw,15px)/1.5 'Bricolage Grotesque',system-ui,sans-serif", color:SUB }
+  const goldBtn = { font:"700 clamp(16px,4.2vw,17px)/1.15 'Bricolage Grotesque',system-ui,sans-serif", color:INK, background:GOLD, border:`2.5px solid ${INK}`, borderRadius:999, padding:"14px 16px", cursor:"pointer", minHeight:52, boxShadow:`3px 3px 0 ${INK}`, width:"100%" }
+  const ghostBtn = { ...goldBtn, background:PAPER }
+  const okBadge = (label)=>(<span style={{display:"inline-flex",alignItems:"center",gap:5,font:"700 14px/1 'Bricolage Grotesque',system-ui,sans-serif",color:"#0a5c26"}}><span aria-hidden="true">✓</span>{label}</span>)
 
   const planKind = premiumPlanKind(prem)
   const planLabel = planKind === "trial"
@@ -116,7 +116,7 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
       <div onClick={()=>exit("backdrop")} data-sg-live="1" style={{position:"fixed", inset:0, zIndex:1440, background:"rgba(10,11,20,.55)",
         animation: reduced.current ? "none" : "asFade .2s ease both"}}/>
       <div ref={setPanel} onTouchStart={swipe.onTouchStart} onTouchMove={swipe.onTouchMove} onTouchEnd={swipe.onTouchEnd}
-        style={{position:"fixed", left:0, right:0, bottom:0, zIndex:1445, maxHeight:"92vh", overflowY:"auto", WebkitOverflowScrolling:"touch",
+        style={{position:"fixed", left:0, right:0, bottom:0, zIndex:1445, maxWidth:560, marginInline:"auto", maxHeight:"92vh", overflowY:"auto", WebkitOverflowScrolling:"touch",
           background:PAPER, color:INK, fontFamily:"'Bricolage Grotesque',system-ui,sans-serif",
           borderTopLeftRadius:20, borderTopRightRadius:20, borderTop:`3px solid ${INK}`, boxShadow:`0 -6px 0 rgba(13,11,20,.12)`,
           padding:`0 0 calc(20px + env(safe-area-inset-bottom))`,
@@ -136,7 +136,7 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
                 <div style={{...subTxt, marginTop:2}}>{_t(lang,"Ton compte, tes alertes.","Your account, your alerts.","Tu cuenta, tus alertas.")}</div>
               </div>
               <button ref={closeRef} onClick={()=>exit("close")} aria-label={_t(lang,"Fermer","Close","Cerrar")}
-                style={{flexShrink:0, width:44, height:44, borderRadius:999, border:`2.5px solid ${INK}`, background:GOLD, color:INK, font:"700 17px/1 system-ui", cursor:"pointer", boxShadow:`2px 2px 0 ${INK}`}}>✕</button>
+                style={{flexShrink:0, width:48, height:48, borderRadius:999, border:`2.5px solid ${INK}`, background:PAPER, color:INK, font:"700 17px/1 system-ui", cursor:"pointer", boxShadow:`2px 2px 0 ${INK}`}}>✕</button>
             </div>
           </div>
 
@@ -144,9 +144,9 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
 
             {/* [A] STATUT + EMAIL */}
             {isPremium ? (
-              <div style={{...card, background:"linear-gradient(135deg,#fff6d8,#fdf6e3 60%)", outline:`2px solid ${GOLD}`, outlineOffset:-6}}>
+              <div style={{...card, background:"linear-gradient(135deg,#fff6d8,#FDFCF7 60%)", outline:`2px solid ${GOLD}`, outlineOffset:-6}}>
                 <div style={{display:"flex", alignItems:"center", gap:8, marginBottom:8}}>
-                  <span style={{display:"inline-flex", alignItems:"center", gap:5, font:"700 11px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing:".05em", textTransform:"uppercase", color:INK, background:GOLD, border:`2px solid ${INK}`, borderRadius:6, padding:"4px 8px"}}>⭐ {planLabel}</span>
+                  <span style={{display:"inline-flex", alignItems:"center", gap:5, font:"700 14px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing:".02em", textTransform:"uppercase", color:INK, background:GOLD, border:`2px solid ${INK}`, borderRadius:6, padding:"4px 8px"}}>⭐ {planLabel}</span>
                 </div>
                 {email ? (
                   <>
@@ -165,7 +165,7 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
                     <button onClick={()=>{ tk("sg_account_manage",{}); onManage() }} style={{...ghostBtn, width:"auto", flex:"1 1 auto"}}>{_t(lang,"Gérer / résilier","Manage / cancel","Gestionar / cancelar")}</button>
                   )}
                   {onRestore && (
-                    <button onClick={()=>{ tk("sg_account_restore",{ctx:"premium"}); onRestore() }} style={{background:"none", border:"none", padding:"11px 4px", minHeight:44, font:"700 12.5px/1.2 'Bricolage Grotesque',system-ui,sans-serif", color:INK, textDecoration:"underline", cursor:"pointer", flex:"1 1 auto"}}>{_t(lang,"Ce n'est pas toi ? Restaurer un autre accès","Not you? Restore another access","¿No eres tú? Restaurar otro acceso")}</button>
+                    <button onClick={()=>{ tk("sg_account_restore",{ctx:"premium"}); onRestore() }} style={{background:"none", border:"none", padding:"12px 4px", minHeight:48, font:"700 14px/1.3 'Bricolage Grotesque',system-ui,sans-serif", color:INK, textDecoration:"underline", cursor:"pointer", flex:"1 1 auto"}}>{_t(lang,"Ce n'est pas toi ? Restaurer un autre accès","Not you? Restore another access","¿No eres tú? Restaurar otro acceso")}</button>
                   )}
                 </div>
               </div>
@@ -176,7 +176,7 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
                 {passExpired && <div style={{...subTxt, color:"#a3320f", marginBottom:11}}>{_t(lang,"Ton dernier Pass a expiré le ","Your last Pass expired on ","Tu último Pase expiró el ")+fmtDate(passEndRaw)+". "}{_t(lang,"Un accès plus récent ? Retrouve-le avec ton email.","Newer access? Restore it with your email.","¿Acceso más reciente? Recupéralo con tu email.")}</div>}
                 {onRestore && <button onClick={()=>{ tk("sg_account_restore",{ctx:"free"}); onRestore() }} style={goldBtn}>{_t(lang,"Retrouver mon accès","Restore my access","Recuperar mi acceso")}</button>}
                 {onUpgrade && (
-                  <button onClick={()=>{ tk("sg_account_upgrade",{}); onUpgrade() }} style={{background:"none", border:"none", padding:"12px 4px 2px", minHeight:44, font:"700 12.5px/1.2 'Bricolage Grotesque',system-ui,sans-serif", color:INK, textDecoration:"underline", cursor:"pointer"}}>{_t(lang,"Pas encore de Pass ? Le découvrir →","No Pass yet? Discover it →","¿Sin Pase aún? Descúbrelo →")}</button>
+                  <button onClick={()=>{ tk("sg_account_upgrade",{}); onUpgrade() }} style={{background:"none", border:"none", padding:"12px 4px", minHeight:48, font:"700 14px/1.3 'Bricolage Grotesque',system-ui,sans-serif", color:INK, textDecoration:"underline", cursor:"pointer"}}>{_t(lang,"Pas encore de Pass ? Le découvrir →","No Pass yet? Discover it →","¿Sin Pase aún? Descúbrelo →")}</button>
                 )}
               </div>
             )}
@@ -202,22 +202,22 @@ export default function AccountSheet({ lang="fr", isPremium=false, onClose, onEn
               ) : iosBrowser ? (
                 <div style={{...subTxt, color:INK}}>{_t(lang,"Sur iPhone : Partager → « Sur l'écran d'accueil », puis reviens activer les alertes.","On iPhone: Share → 'Add to Home Screen', then come back to enable alerts.","En iPhone: Compartir → 'A pantalla de inicio', luego vuelve a activar las alertas.")}</div>
               ) : (
-                <button onClick={doToggle} style={goldBtn}>{_t(lang,"Activer les alertes","Enable alerts","Activar alertas")}</button>
+                <button onClick={doToggle} style={ghostBtn}>{_t(lang,"Activer les alertes","Enable alerts","Activar alertas")}</button>
               )}
             </div>
               )
             })()}
 
             {/* [C] CONTACT — jamais de cul-de-sac */}
-            <div style={{...card, background:"#fff8e8", borderStyle:"dashed"}}>
-              <div style={{...subTxt, color:"#3a3548"}}>{_t(lang,"Un souci d'accès ou de paiement ?","Access or payment issue?","¿Problema de acceso o pago?")}</div>
+            <div style={{...card, background:PAPER, borderStyle:"dashed"}}>
+              <div style={{...subTxt, color:"#404040"}}>{_t(lang,"Un souci d'accès ou de paiement ?","Access or payment issue?","¿Problema de acceso o pago?")}</div>
               <a href={`mailto:${supportEmail}`} onClick={()=>tk("sg_account_contact",{})}
-                style={{display:"inline-block", marginTop:6, font:"800 12.5px/1.2 'Bricolage Grotesque',system-ui,sans-serif", color:INK, textDecoration:"underline"}}>{supportEmail}</a>
+                style={{display:"inline-flex", alignItems:"center", minHeight:48, marginTop:2, font:"800 14px/1.3 'Bricolage Grotesque',system-ui,sans-serif", color:INK, textDecoration:"underline"}}>{supportEmail}</a>
             </div>
 
             {/* PIED honnêteté */}
             <div style={{textAlign:"center", padding:"2px 4px 0"}}>
-              <div style={{font:"600 10px/1.4 'Bricolage Grotesque',system-ui,sans-serif", color:"#3a3548"}}>{_t(lang,"Il regarde la mer, jamais tes vacances.","He watches the sea, never your holiday.","Mira el mar, nunca tus vacaciones.")}</div>
+              <div style={{font:"600 12px/1.45 'Bricolage Grotesque',system-ui,sans-serif", color:"#404040"}}>{_t(lang,"Il regarde la mer, jamais tes vacances.","He watches the sea, never your holiday.","Mira el mar, nunca tus vacaciones.")}</div>
             </div>
           </div>
         </div>
