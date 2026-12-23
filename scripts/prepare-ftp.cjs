@@ -965,6 +965,13 @@ function prepareNewRegion(region) {
     const veille = writeVeillePage(out, region, root)
     if (veille.written) console.log(`   → /veille/ en ${veille.lang} pour ${region.domain}`)
   }
+  // Pages alertes EN/ES : le préfixe de la langue primaire (/en/ Miami,
+  // /es/ Tulum) est purgé ci-dessus (landing MQ) — réécriture au packaging,
+  // sinon 404 live malgré génération au build (cas /veille/ #2027).
+  {
+    const { generateAlertsPages } = require('./lib/alerts-page.cjs')
+    generateAlertsPages(region, out)
+  }
   const { writeCommercialPages } = require('./lib/write-commercial-pages.cjs')
   writeCommercialPages(out, region, root)
   const merciSrc = path.join(root, 'public', 'merci')
