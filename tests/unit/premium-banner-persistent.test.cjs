@@ -71,9 +71,9 @@ const imports = code.match(/^import .*$/gm) || []
 assert.equal(imports.length, 3, `3 imports lazy attendus, trouvé : ${imports.join(' | ')}`)
 assert.match(imports[0], /^import React,\{useState,useEffect\}from"react"$/,
   'import React (useState, useEffect) attendu en premier')
-assert.equal(imports[1], 'import{PAY_CAPTURE_ONLY,PAY_CUR}from"./Sargasses_PROD.jsx"',
+assert.equal(imports[1], 'import {PAY_CAPTURE_ONLY,PAY_CUR} from "./Sargasses_PROD.jsx"',
   'devise + capture-only viennent des exports de l\'hôte (patron EngagementOverlays), jamais d\'une liste de domaines en dur')
-assert.equal(imports[2], 'import{PASS_DAYS,formatCents,passEffectiveCents}from"./lib/pricing.js"',
+assert.equal(imports[2], 'import {PASS_DAYS,formatCents,passEffectiveCents} from "./lib/pricing.js"',
   'le prix vient de la source de vérité pricing.js (miroir serveur), jamais en dur')
 
 // ── 2. Porte canonique unique : onPremium(SRC), SRC="banner_persistent" ────

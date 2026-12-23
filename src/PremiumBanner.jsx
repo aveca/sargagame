@@ -47,8 +47,8 @@
  * CÉDER la place, jamais empiler.
  */
 import React,{useState,useEffect}from"react"
-import{PAY_CAPTURE_ONLY,PAY_CUR}from"./Sargasses_PROD.jsx"
-import{PASS_DAYS,formatCents,passEffectiveCents}from"./lib/pricing.js"
+import {PAY_CAPTURE_ONLY,PAY_CUR} from "./Sargasses_PROD.jsx"
+import {PASS_DAYS,formatCents,passEffectiveCents} from "./lib/pricing.js"
 
 // Rollback immédiat, sans état : ?pbanner=0.
 const BANNER_OFF=(()=>{try{return /[?&]pbanner=0/.test(window.location.search)}catch(_){return false}})()
