@@ -132,12 +132,22 @@ const HH_CSS = `
 @media (min-width:641px){.hh-title{font-size:clamp(30px,3.4vw,38px)}}
 /* Desktop : primaire + secondaire alignés, bénéfice en pleine largeur dessous.
    Avant : empilés, le secondaire tombait sous le pli du bandeau 58svh (1280x800). */
-@media (min-width:641px){.hh-root .hh-acts{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:6px;margin-bottom:10px;align-items:stretch}.hh-root .hh-go.gbtn{grid-column:1;grid-row:1;max-width:none!important;height:100%}.hh-root .hh-ghost{grid-column:2;grid-row:1;width:auto;max-width:none;margin:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}.hh-root .hh-hint{grid-column:1/-1;grid-row:2}.hh-root .hh-hero-frame{margin-bottom:8px}.hh-root .hh-title{margin-bottom:7px}.hh-root .hh-sub{margin-bottom:9px!important}.hh-root .hh-now{margin-bottom:9px;padding-top:5px;padding-bottom:5px}}
+/* row-gap 6->4 et marge de la synthese 9->7 (mesure 2026-12-23) : le
+   sous-texte CTA en une ligne touchait encore le bord du bandeau 58svh
+   a 1440x900 ; ces 4 px lui rendent une marge nette sans changer la hauteur. */
+@media (min-width:641px){.hh-root .hh-acts{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:4px;margin-bottom:10px;align-items:stretch}.hh-root .hh-go.gbtn{grid-column:1;grid-row:1;max-width:none!important;height:100%}.hh-root .hh-ghost{grid-column:2;grid-row:1;width:auto;max-width:none;margin:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}.hh-root .hh-hint{grid-column:1/-1;grid-row:2}.hh-root .hh-hero-frame{margin-bottom:8px}.hh-root .hh-title{margin-bottom:7px}.hh-root .hh-sub{margin-bottom:9px!important}.hh-root .hh-now{margin-bottom:7px;padding-top:5px;padding-bottom:5px}}
 @media (min-width:1025px){.hh-title{font-size:38px}}
 .hh-acts{display:flex;flex-direction:column;gap:9px;margin:0 0 14px}
 .hh-root .hh-go.gbtn{width:100%!important;max-width:360px!important;margin:0 auto!important;padding:15px 22px!important;font-family:Anton,"Bricolage Grotesque",sans-serif!important;font-size:15px!important;font-weight:400!important;letter-spacing:.05em!important;text-transform:uppercase!important;color:${INK}!important;background:linear-gradient(180deg,#FFE47A 0%,#FFC72C 55%,#E8A800 100%)!important;border:2.5px solid ${INK}!important;border-radius:14px!important;box-shadow:4px 4px 0 ${INK}!important}
 .hh-root .hh-go.gbtn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 ${INK}!important}
-.hh-hint{text-align:center;font-size:12.5px;font-weight:700;line-height:1.35;color:rgba(13,13,13,.80);margin:0}
+/* Une seule ligne : en deux lignes le sous-texte tombait a moitie sous la limite
+   de hauteur du bandeau (mesure 2026-12-23 : 19/32 px visibles a 1440x900,
+   4/23 px a 390x844). Ellipsis si une locale deborde, jamais de coupure en plein mot. */
+.hh-hint{text-align:center;font-size:12.5px;font-weight:700;line-height:1.35;color:rgba(13,13,13,.80);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* La regle generique .sg-screen-1-hero p (sg-ctr-responsive.css) forcait le
+   hint a 21,6 px en !important (mesure 2026-12-23) : une ligne de 32 px,
+   coupee par le bandeau 58svh. Plus specifique, taille du composant rendue. */
+.hh-root .hh-hint{font-size:12.5px!important}
 /* État périmé : le CTA porte déjà bénéfice+prix, la ligne bénéfice ferait doublon. */
 .hh-root.hh-stale-on .hh-hint{display:none}
 /* Focus clavier visible + hover (front impeccable 2026-12-22). */
@@ -425,9 +435,14 @@ const HH_CSS = `
   .hh-now-age{font-size:12px}
   .hh-hint{font-size:12.5px}
   .hh-acts{
-    gap:7px;
+    gap:2px;
     margin:0;
   }
+  /* Compactage mesure 2026-12-23 : le hint (bénéfice+prix, garde
+     home-hero-benefit-visible) etait coupe a 4/23 px dans le bandeau 40svh.
+     Ces 4 economies le rendent ENTIER sans rien retirer. */
+  .hh-root .hh-now{padding-top:3px;padding-bottom:3px;margin-bottom:6px}
+  .hh-top{margin:0 -12px 4px}
   .hh-root .hh-go.gbtn{
     width:100%!important;
     max-width:none!important;
@@ -445,6 +460,13 @@ const HH_CSS = `
 }
 @media (max-width: 640px) and (max-height: 650px){
   .hh-root{max-height:min(42svh,260px)}
+  /* 360x640 mesure 2026-12-23 : le CTA etait entierement sous la limite (0 px
+     visible). Le récit du Veilleur est le seul bloc retirable sans perdre le
+     verdict, le CTA ni le bénéfice+prix. */
+  .hh-root .hh-vivant{display:none}
+  /* Le hint duplique le prix deja porte par le CTA : sur 640x360 de haut, le
+     garder coupe en deux serait pire que le retirer (mesure : 8/23 px). */
+  .hh-root .hh-hint{display:none}
   /* Très petit écran : le CTA Premium et la plage nommée restent ; le doublon
      de sortie (ghost) disparaît, la croix 44 px fait la même chose. */
   .hh-acts{gap:5px}
@@ -458,6 +480,14 @@ const HH_CSS = `
    exactement l'ancien bandeau. */
 @media (max-width:640px) and (max-height:700px){
   .hh-aha .hh-hero-frame{display:none}
+}
+/* Desktop court (1280x720 mesure 2026-12-23) : le CTA et son sous-texte
+   tombaient sous la limite 58svh (hint invisible, bouton coupe). Le panneau
+   destination cede la place a la synthese AHA ; la region reste dans le
+   panneau sous l'hero. ?aha=0 restaure l'ancien rendu. */
+@media (min-width:641px) and (max-height:760px){
+  .hh-aha .hh-hero-frame{display:none}
+  .hh-root .hh-acts{row-gap:4px}
 }
 
 /* ── LE VEILLEUR VIVANT (2026-12-23) ─────────────────────────────────────
@@ -513,12 +543,16 @@ const HH_CSS = `
      En état périmé mobile, le bloc bénéfice+CTA prime : récit masqué. */
   .hh-vivant-on .hh-sub{display:none}
   .hh-root.hh-stale-on .hh-vivant{display:none}
-  .hh-vivant{padding:7px 11px 11px;margin-bottom:8px;gap:9px}
+  /* Compactage mesure 2026-12-23 : le hint (benefice+prix, garde
+     home-hero-benefit-visible) etait coupe dans le bandeau 40svh. Ces
+     economies le rendent ENTIER sans rien retirer. Regles ici (apres les
+     bases) pour ne pas etre ecrasees par l'ordre de source. */
+  .hh-vivant{padding:4px 10px 6px;margin-bottom:6px;gap:9px}
   .hh-vivant-t{font-size:14.5px}
   .hh-vivant-eye{width:44px;height:auto}
   .hh-vivant-orb,.hh-vivant-tap{display:none}
-  .hh-vivant-on .hh-title{margin-bottom:4px!important}
-  .hh-vivant-on .hh-now{margin-bottom:8px}
+  .hh-vivant-on .hh-title{margin-bottom:2px!important}
+  .hh-vivant-on .hh-now{margin-bottom:6px}
 }
 @media (prefers-reduced-motion:reduce){
   .hh-vivant-eye,.hh-vivant-iris,.hh-vivant-wave,.hh-vivant-orb,.hh-root .hh-go svg,.hh-rail-card .frame-wave,.hh-hero-frame::before{animation:none!important}
