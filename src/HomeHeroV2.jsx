@@ -106,9 +106,9 @@ const HH_CSS = `
 .hh-inner{position:relative;z-index:1;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;max-width:680px;width:100%;margin:0 auto}
 .hh-top{position:sticky;top:0;z-index:3;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 -16px 12px;padding:12px 16px 8px;background:${PAPER};border-bottom:1.5px solid rgba(13,13,13,.10)}
 .hh-brand{font-family:Anton,sans-serif;font-weight:400;font-size:19px;line-height:1;letter-spacing:.02em;text-transform:uppercase;color:${INK}}
-.hh-brand-sub{margin-top:4px;font-size:9.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.74)}
+.hh-brand-sub{margin-top:4px;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.74)}
 .hh-top-right{display:flex;align-items:center;gap:10px}
-.hh-stamp{font-family:Anton,sans-serif;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:${PAPER};background:${INK};padding:5px 9px;border-radius:4px;transform:rotate(-2.5deg);box-shadow:2px 2px 0 rgba(13,13,13,.28);white-space:nowrap}
+.hh-stamp{font-family:Anton,sans-serif;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:${PAPER};background:${INK};padding:5px 9px;border-radius:4px;transform:rotate(-2.5deg);box-shadow:2px 2px 0 rgba(13,13,13,.28);white-space:nowrap}
 .hh-close{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 auto;padding:0;background:#fff;border:2.5px solid ${INK};border-radius:10px;color:${INK};cursor:pointer;box-shadow:3px 3px 0 ${INK}}
 .hh-close:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
 /* Taille EXPLICITE (le titre était un <h1> qui héritait de .sg-screen-1-hero h1
@@ -192,11 +192,11 @@ const HH_CSS = `
 .hh-now:focus-visible{outline:3px solid #1EC8B0;outline-offset:2px}
 /* Nom de plage : jamais tronqué. Deux lignes max (ellipsis retiré), la carte
    grandit de quelques px plutôt que de couper « Anse Charpentier ». */
-.hh-now-eyebrow{flex:1 1 100%;order:-2;text-align:left;font-size:10.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#00786C}
+.hh-now-eyebrow{flex:1 1 100%;order:-2;text-align:left;font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#00786C}
 .hh-now-name{flex:1 1 auto;min-width:0;overflow:hidden;overflow-wrap:anywhere;font-size:13px;font-weight:900;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* Texte ENCRE sur les statuts : blanc sur vert = 2,28:1 (échec AA mesuré) ;
    encre sur vert/ambre/rouge passe AA. Les couleurs de statut restent intactes. */
-.hh-now-chip{flex:0 0 auto;font-size:9.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:${INK};padding:3px 7px;border-radius:7px;box-shadow:2px 2px 0 rgba(0,0,0,.2)}
+.hh-now-chip{flex:0 0 auto;font-size:12px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:${INK};padding:3px 7px;border-radius:7px;box-shadow:2px 2px 0 rgba(0,0,0,.2)}
 .hh-now-chip.clean{background:#22C55E}
 .hh-now-chip.moderate{background:#B87A00}
 .hh-now-chip.avoid{background:#E8522A}
@@ -211,7 +211,7 @@ const HH_CSS = `
 .hh-root .hh-now:active{box-shadow:2px 2px 0 ${INK}!important;transform:translate(1px,1px)!important}
 .hh-pulse{position:relative;width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:#1EC8B0;box-shadow:0 0 0 2.5px rgba(30,200,176,.22)}
 .hh-legend{margin:0 0 18px}
-.hh-legend-t{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.60);margin:0 0 9px}
+.hh-legend-t{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.74);margin:0 0 9px}
 .hh-chip{display:flex;align-items:flex-start;gap:10px;background:#fff;border:2.5px solid ${INK};border-radius:12px;box-shadow:3px 3px 0 ${INK};padding:9px 11px;margin-bottom:9px}
 .hh-dot{width:18px;height:18px;flex:0 0 auto;margin-top:1px;border-radius:50%;border:2.5px solid ${INK}}
 .hh-chip-k{font-family:Anton,sans-serif;font-size:12px;font-weight:400;letter-spacing:.05em;text-transform:uppercase;color:${INK};margin-bottom:2px}
@@ -222,7 +222,7 @@ const HH_CSS = `
 .hh-card-t{font-family:Anton,sans-serif;font-size:12.5px;font-weight:400;letter-spacing:.03em;text-transform:uppercase;color:${INK};margin-bottom:2px}
 .hh-card-d{font-size:11.5px;line-height:1.35;color:rgba(13,13,13,.78)}
 .hh-prices{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.01em;text-align:center;color:rgba(13,13,13,.62);margin:0 0 14px}
-.hh-foot{display:flex;align-items:center;justify-content:center;gap:8px;font-size:10.5px;color:rgba(13,13,13,.56);border-top:1.5px solid rgba(13,13,13,.15);padding-top:14px}
+.hh-foot{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:rgba(13,13,13,.72);border-top:1.5px solid rgba(13,13,13,.15);padding-top:14px}
 /* SARG-8H-O3 hit-slop WCAG 2.5.8 : liens mesurés 14px < plancher AA 24px →
    +5px haut/bas compensés par marges négatives (boîte touchée 24px, layout
    inchangé). Rollback : retirer padding-block/margin-block. */
