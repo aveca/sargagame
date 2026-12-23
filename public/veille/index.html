@@ -6,7 +6,7 @@
 <!-- Landing de CAPTURE (Funnel A) — trafic ads/social/QR, découplée du paywall.
      noindex : page funnel, pas de contenu SEO (évite cannibalisation /alertes/). -->
 <meta name="robots" content="noindex, follow" />
-<meta name="theme-color" content="#0B2230" />
+<meta name="theme-color" content="#FDFCF7" />
 <title>Le Veilleur veille ta plage chaque matin — gratuit · Sargasses</title>
 <meta name="description" content="Laisse ton email : un satellite veille l'Atlantique pendant que tu dors et te dit chaque matin où l'eau est propre. Mesuré au satellite (Copernicus), pas deviné. Gratuit, sans spam." />
 <meta property="og:title" content="Le Veilleur veille ta plage chaque matin — gratuit · Sargasses" />
@@ -29,60 +29,58 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&display=swap" /></noscript>
 <style>
-  :root{ --gold:#E8A800; --goldL:#FFC72C; --goldLL:#FFE47A; --teal:#1EC8B0; --ink:#0D0D0D; --sun:#FFD884; }
+  :root{ --gold:#FFC72C; --gold-deep:#7A4D00; --ink:#0D0D0D; --paper:#FDFCF7; --ink-2:#2A2418; }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;min-height:100%}
   body{
     font-family:'Bricolage Grotesque',system-ui,-apple-system,sans-serif;
-    color:#fff; background:#0A1714;
-    background:linear-gradient(178deg,#0B2230 0%,#123F44 32%,#7E5A38 70%,#C97E3A 100%);
-    background-attachment:fixed;
+    color:var(--ink); background:var(--paper);
     -webkit-font-smoothing:antialiased; line-height:1.5;
   }
   .wrap{ max-width:480px; margin:0 auto; min-height:100dvh; display:flex; flex-direction:column;
     justify-content:center; padding:max(28px,7vh) 22px max(26px,env(safe-area-inset-bottom)); }
   .sun{ position:fixed; left:50%; bottom:-26%; width:150%; height:60%; transform:translateX(-50%);
-    background:radial-gradient(closest-side,rgba(255,216,132,.55),rgba(255,216,132,0)); pointer-events:none; z-index:0; }
+    background:radial-gradient(closest-side,rgba(255,199,44,.28),rgba(255,199,44,0)); pointer-events:none; z-index:0; }
   .veil{ display:flex; justify-content:center; margin-bottom:8px; position:relative; z-index:1; }
-  .eyebrow{ text-align:center; font-size:11.5px; font-weight:800; letter-spacing:.16em; text-transform:uppercase;
-    color:var(--sun); margin-bottom:8px; position:relative; z-index:1; }
+  .eyebrow{ text-align:center; font-size:12.5px; font-weight:800; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--gold-deep); margin-bottom:8px; position:relative; z-index:1; }
   h1{ position:relative; z-index:1; margin:0 0 10px; text-align:center;
     font-family:'Anton',Impact,Haettenschweiler,'Arial Narrow',sans-serif; font-weight:400;
-    text-transform:uppercase; letter-spacing:-.02em; line-height:1.0; color:#fff;
-    font-size:clamp(34px,9.5vw,48px); text-shadow:0 2px 26px rgba(0,0,0,.4); }
-  h1 em{ font-style:normal; color:var(--goldL); }
+    text-transform:uppercase; letter-spacing:-.02em; line-height:1.02; color:var(--ink);
+    font-size:clamp(38px,10.5vw,56px); }
+  h1 em{ font-style:normal; color:var(--ink); background:var(--gold); padding:0 .12em; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
   .sub{ position:relative; z-index:1; text-align:center; max-width:380px; margin:0 auto 22px;
-    font-size:15px; line-height:1.55; color:rgba(255,255,255,.85); }
-  .card{ position:relative; z-index:1; background:rgba(255,252,247,.97); border-radius:20px; padding:18px;
-    border:1px solid rgba(255,255,255,.5); box-shadow:0 14px 44px rgba(7,32,30,.34); }
+    font-size:16.5px; line-height:1.55; color:var(--ink-2); }
+  .card{ position:relative; z-index:1; background:#fff; border-radius:20px; padding:20px 18px;
+    border:2px solid var(--ink); box-shadow:6px 6px 0 var(--gold); }
   .chips{ display:flex; flex-wrap:wrap; gap:7px; justify-content:center; margin-bottom:14px; }
-  .chip{ font-size:11px; font-weight:700; color:#3A2E16; background:rgba(232,168,0,.12);
-    border:1px solid rgba(232,168,0,.28); border-radius:9px; padding:5px 10px; }
+  .chip{ font-size:12.5px; font-weight:700; color:var(--ink); background:rgba(255,199,44,.22);
+    border:1px solid rgba(13,13,13,.35); border-radius:9px; padding:6px 10px; }
   form{ display:flex; gap:8px; }
-  input[type=email]{ flex:1; min-width:0; padding:14px 15px; border-radius:13px; border:1.5px solid rgba(13,13,13,.14);
+  input[type=email]{ flex:1; min-width:0; padding:14px 12px; border-radius:13px; border:2px solid rgba(13,13,13,.55);
     font-size:16px; font-family:inherit; background:#fff; color:var(--ink); outline:none; }
-  input[type=email]:focus{ border-color:var(--gold); }
-  button{ padding:14px 18px; border:none; border-radius:13px; cursor:pointer; white-space:nowrap;
-    font-family:inherit; font-size:15px; font-weight:800; color:#07201E;
-    background:linear-gradient(158deg,#FFE47A,#FFC72C,#E89400); box-shadow:0 6px 18px rgba(232,168,0,.4); }
+  input[type=email]:focus{ border-color:var(--ink); box-shadow:0 0 0 3px var(--gold); }
+  button{ padding:14px 13px; border:none; border-radius:13px; cursor:pointer; white-space:nowrap;
+    font-family:inherit; font-size:16px; font-weight:800; color:var(--ink);
+    background:var(--gold); border:2px solid var(--ink); box-shadow:3px 3px 0 var(--ink); min-height:52px; }
   button:active{ transform:translateY(1px); }
   .form-error{ display:none; margin-top:10px; padding:10px 12px; border-radius:11px;
     background:#FDECEA; border:1px solid #E8A49C; color:#8A2A1E; font-size:14px; font-weight:600; text-align:left; }
   input[type=email][aria-invalid="true"]{ border-color:#C0392B; }
-  .micro{ text-align:center; font-size:11px; color:#7A6B4A; margin-top:11px; }
-  .micro a{ color:#B87A00; }
+  .micro{ text-align:center; font-size:12.5px; line-height:1.5; color:#4A4234; margin-top:11px; }
+  .micro a{ color:var(--gold-deep); text-decoration:underline; }
   .alt{ position:relative; z-index:1; text-align:center; margin-top:16px; }
-  .alt a{ color:rgba(255,255,255,.85); font-size:13px; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; min-height:44px; padding:0 10px; }
-  .alt a:focus-visible, button:focus-visible{ outline:3px solid var(--goldL); outline-offset:2px; }
-  .sharebtn{ margin-top:12px; padding:11px 18px; min-height:44px; background:transparent; border:2px solid rgba(232,168,0,.55); box-shadow:none; color:#8A5A00; font-size:13.5px; }
+  .alt a{ color:var(--ink); font-size:14px; text-decoration:underline; text-underline-offset:3px; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; min-height:44px; padding:0 10px; }
+  .alt a:focus-visible, button:focus-visible{ outline:3px solid var(--ink); outline-offset:2px; }
+  .sharebtn{ margin-top:12px; padding:11px 18px; min-height:48px; background:var(--paper); border:2px solid var(--ink); box-shadow:none; color:var(--ink); font-size:14px; }
   /* success */
   .ladder{ display:none; }
   .step{ display:flex; gap:12px; align-items:flex-start; }
   .dot{ width:11px; height:11px; border-radius:6px; margin-top:3px; flex-shrink:0; background:rgba(13,13,13,.16); }
-  .step.now .dot{ background:linear-gradient(180deg,#FFE47A,#E8A800); }
+  .step.now .dot{ background:var(--gold); border:1.5px solid var(--ink); }
   .bar{ width:2px; flex:1; min-height:16px; background:rgba(13,13,13,.1); margin-top:3px; }
-  .sd{ font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:#9A8252; }
-  .step.now .sd{ color:#B87A00; }
+  .sd{ font-size:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:#5C4A22; }
+  .step.now .sd{ color:var(--gold-deep); }
   .st{ font-size:13px; color:#2A2418; line-height:1.4; margin-top:1px; }
   @media (prefers-reduced-motion:reduce){ *{animation:none!important} }
 </style>
@@ -133,7 +131,7 @@
     </div>
 
     <div id="done" class="ladder">
-      <div style="font-size:14px;font-weight:800;color:#16A34A;display:flex;align-items:center;gap:8px;margin-bottom:13px">
+      <div style="font-size:15px;font-weight:800;color:#146C2E;display:flex;align-items:center;gap:8px;margin-bottom:13px">
         <span style="font-size:19px">✅</span> La veille est lancée.
       </div>
       <div class="step now"><div style="display:flex;flex-direction:column;align-items:center"><div class="dot"></div><div class="bar"></div></div>
@@ -143,11 +141,11 @@
       <div class="step"><div style="display:flex;flex-direction:column;align-items:center"><div class="dot"></div></div>
         <div><div class="sd">Quand ça bascule</div><div class="st">L'alerte le matin du changement + ton récap. En saison calme, peu d'alertes — et on te le dit franchement.</div></div></div>
       <div style="text-align:center;margin-top:16px">
-        <a href="/?utm_source=veille_done" style="display:inline-block;padding:12px 22px;border-radius:12px;background:linear-gradient(158deg,#FFE47A,#FFC72C,#E89400);color:#07201E;font-weight:800;font-size:14px;text-decoration:none">Voir le verdict de ma plage →</a>
+        <a href="/?utm_source=veille_done" style="display:inline-block;padding:12px 22px;border-radius:12px;background:#FFC72C;color:#0D0D0D;border:2px solid #0D0D0D;font-weight:800;font-size:15px;text-decoration:none">Voir le verdict de ma plage →</a>
       </div>
       <div style="text-align:center;margin-top:14px;padding-top:14px;border-top:1px dashed rgba(13,13,13,.14)">
         <div style="font-size:13px;color:#2A2418;line-height:1.45">Tu pars bientôt&nbsp;? La veille gratuite te prévient le matin même. Le <strong>Pass 7 jours</strong> ajoute les prévisions jour par jour pour choisir ta plage à l'avance.</div>
-        <a href="/?paywall=1&amp;pass=trip7&amp;utm_source=veille_done&amp;utm_medium=upsell&amp;utm_campaign=veille_pass" data-cta-id="veille-done-trip7" style="display:inline-block;margin-top:10px;padding:11px 20px;border-radius:12px;border:2px solid #E8A800;color:#8A5A00;font-weight:800;font-size:14px;text-decoration:none">Voir le Pass 7 jours — 7,99&nbsp;€ une fois →</a>
+        <a href="/?paywall=1&amp;pass=trip7&amp;utm_source=veille_done&amp;utm_medium=upsell&amp;utm_campaign=veille_pass" data-cta-id="veille-done-trip7" style="display:inline-block;margin-top:10px;padding:11px 20px;border-radius:12px;border:2px solid #0D0D0D;color:#7A4D00;background:#FDFCF7;font-weight:800;font-size:15px;text-decoration:none">Voir le Pass 7 jours — 7,99&nbsp;€ une fois →</a>
       </div>
     </div>
   </div>
