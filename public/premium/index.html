@@ -25,6 +25,10 @@ h1{font-size:2rem;margin:0 0 8px;line-height:1.2;}
 button.buy{width:100%;padding:14px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:1rem;cursor:pointer;}
 button.buy:hover{background:var(--accent2);}
 button.buy:disabled{opacity:.6;cursor:not-allowed;}
+.offer.selected{border-color:#FFC72C;box-shadow:inset 0 0 0 2px #FFC72C;}
+button.buy.active{outline:3px solid #FFC72C;outline-offset:2px;background:#FFC72C;color:#0D1E1C;}
+button.buy.active::before{content:'✓ ';}
+button.buy:focus-visible{outline:3px solid #FFC72C;outline-offset:2px;}
 .msg{margin-top:16px;padding:12px;border-radius:8px;display:none;}
 .msg.ok{background:#0b2a22;color:#a7f3d0;border:1px solid var(--accent);}
 .msg.err{background:#2a160e;color:#fecaca;border:1px solid var(--danger);}
@@ -44,7 +48,8 @@ footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.85rem;border-t
   <form id="payForm" style="margin-top:24px;">
     <label style="display:block;margin-bottom:8px;color:var(--ink);">Votre email (pour recevoir l’accès)</label>
     <input type="email" id="email" required placeholder="vous@exemple.com" style="width:100%;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#fff;font-size:1rem;">
-    <button type="button" id="payBtn" style="width:100%;padding:14px;margin-top:12px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:1rem;cursor:pointer;">Paiement sécurisé Mollie</button>
+    <button type="button" id="payBtn" style="width:100%;padding:14px;margin-top:12px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:1rem;cursor:pointer;">Payer 14,99 € — accès 30 jours</button>
+    <p style="margin:8px 0 0;color:var(--muted);font-size:.85rem;">Paiement sécurisé Mollie · paiement unique, sans reconduction</p>
   </form>
   <div id="status" style="margin-top:12px;font-size:.95rem;color:var(--muted);"></div>
   <p style="margin-top:18px;color:var(--muted);font-size:.85rem;">Accès à durée fixe — sans reconduction automatique.</p>
@@ -58,13 +63,14 @@ const CUR = IS_USD ? 'usd' : 'eur';
 const OFFERS = CATALOGUE[CUR];
 function money(c){ const v = c / 100; return CUR === 'usd' ? '$' + v.toFixed(2) : ("fr" === 'en' ? '€' + v.toFixed(2) : v.toFixed(2).replace('.', ',') + ' €'); }
 function label(o){ return o.days + ("fr" === 'en' ? ' days' : "fr" === 'es' ? ' días' : ' jours'); }
-function buyLabel(o){ return "Obtenir l'accès Y jours — X".replace('X', String(o.days)).replace('Y', money(o.cents)); }
+function buyLabel(o){ return "Obtenir l'accès X jours — Y".replace('X', String(o.days)).replace('Y', money(o.cents)); }
+function payLabel(o){ return "Payer Y — accès X jours".replace('X', String(o.days)).replace('Y', money(o.cents)); }
 const host = document.getElementById('offers');
 host.innerHTML = OFFERS.map(function(o){
   return '<div class="offer ' + (o.best ? 'best' : '') + '">' +
     '<div class="price">' + money(o.cents) + '</div>' +
     '<div class="days">' + label(o) + '</div>' +
-    '<button class="buy" data-pass="' + o.pass + '" data-cents="' + o.cents + '" data-cur="' + o.cur + '">' + buyLabel(o) + '</button>' +
+    '<button class="buy" aria-pressed="false" data-days="' + o.days + '" data-pass="' + o.pass + '" data-cents="' + o.cents + '" data-cur="' + o.cur + '">' + buyLabel(o) + '</button>' +
     (o.best ? '<span class="badge">' + "Le plus choisi" + '</span>' : '') +
     '</div>';
 }).join('');
@@ -72,11 +78,17 @@ const btn = document.getElementById('payBtn');
 const email = document.getElementById('email');
 const msg = document.getElementById('msg');
 let selected = null;
-document.querySelectorAll('.buy').forEach(function(b) { b.addEventListener('click', function() {
-  document.querySelectorAll('.buy').forEach(function(b2){ b2.classList.remove('active'); });
+function selectOffer(b) {
+  document.querySelectorAll('.buy').forEach(function(b2){ b2.classList.remove('active'); b2.setAttribute('aria-pressed','false'); if (b2.closest('.offer')) b2.closest('.offer').classList.remove('selected'); });
   b.classList.add('active');
-  selected = { pass: b.dataset.pass, cents: b.dataset.cents, cur: b.dataset.cur };
-}); });
+  b.setAttribute('aria-pressed','true');
+  if (b.closest('.offer')) b.closest('.offer').classList.add('selected');
+  selected = { pass: b.dataset.pass, cents: b.dataset.cents, cur: b.dataset.cur, days: b.dataset.days };
+  btn.textContent = payLabel({ cents: Number(b.dataset.cents), days: b.dataset.days });
+}
+document.querySelectorAll('.buy').forEach(function(b) { b.addEventListener('click', function() { selectOffer(b); }); });
+var _bestBtn = document.querySelector('.buy[data-pass="p30"]');
+if (_bestBtn) selectOffer(_bestBtn);
 function showMsg(text, type) {
   msg.textContent = text; msg.className = 'msg ' + type; msg.style.display = 'block';
   setTimeout(function(){ msg.style.display = 'none'; }, 5000);
@@ -103,7 +115,7 @@ btn.addEventListener('click', async function() {
     if (!r.ok) throw new Error(j.error || 'payment failed');
     if (j.checkoutUrl) { window.location.href = j.checkoutUrl; }
     else throw new Error(j.error || 'no checkout url');
-  } catch (e) { showMsg("Paiement impossible. Réessayez.", 'err'); btn.disabled = false; btn.textContent = "Paiement sécurisé Mollie"; }
+  } catch (e) { showMsg("Paiement impossible. Réessayez.", 'err'); btn.disabled = false; btn.textContent = selected ? payLabel({ cents: Number(selected.cents), days: selected.days }) : "Payer 14,99 € — accès 30 jours"; }
 });
 </script>
 </body>

@@ -147,14 +147,17 @@ for (const id of REGIONS) {
   const region = readRegion(id)
   const cur = currencyOf(region)
 
-  // /offres/ : prix des passes (carte + CTA nommé durée/prix) + prix/jour
-  // calculé + grille Pro, rien d'autre.
+  // /offres/ : prix des passes (carte + CTA nommé durée/prix), CTA d'entrée
+  // principal (qui répète le prix du premier pass), prix/jour calculés + Pro.
   const expected = []
   for (const o of B2C[cur]) {
     expected.push(o.price, o.price)
     const amount = parseFloat(String(o.price).replace(',', '.').replace(/[^0-9.]/g, ''))
     expected.push(perDay(region, amount, o.days))
   }
+  // Le CTA principal « dès [prix] » répète volontairement le prix du
+  // premier pass ; il doit être compté sans autoriser un montant différent.
+  expected.push(B2C[cur][0].price)
   expected.push(PRO[cur].month, PRO[cur].year)
   assert.deepEqual(moneySet(buildOffersPage(region, ISO)), expected.sort(), `${id} : montants /offres/ exactement ceux du catalogue`)
 

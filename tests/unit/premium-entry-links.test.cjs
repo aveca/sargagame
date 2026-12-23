@@ -26,12 +26,12 @@ const readRegion = (id) => JSON.parse(fs.readFileSync(path.join(ROOT, 'regions',
 
 // 1+2. Pages commerciales : au moins un lien entrant ET un lien retour, localisés.
 const PREMIUM_ANCHOR = {
-  mq: 'Voir les 3 passes et payer en ligne',
-  gp: 'Voir les 3 passes et payer en ligne',
-  florida: 'See all 3 passes and pay online',
-  puntacana: 'See all 3 passes and pay online',
-  rivieramaya: 'Ver los 3 pases y pagar en línea',
-  tulum: 'Ver los 3 pases y pagar en línea',
+  mq: 'Voir les 3 passes — dès 7,99 € et payer en ligne',
+  gp: 'Voir les 3 passes — dès 7,99 € et payer en ligne',
+  florida: 'See all 3 passes — from $8.99 and pay online',
+  puntacana: 'See all 3 passes — from $8.99 and pay online',
+  rivieramaya: 'Ver los 3 pases — desde $8.99 y pagar en línea',
+  tulum: 'Ver los 3 pases — desde $8.99 y pagar en línea',
 }
 const OFFERS_ANCHOR = {
   fr: 'Offres et tarifs',
