@@ -57,4 +57,38 @@ assert.ok(!prepare.includes("'llms.txt'"), 'prepare-ftp.cjs must not skip llms.t
 const assetsIgnore = fs.readFileSync(path.join(ROOT, 'public/.assetsignore'), 'utf8')
 assert.ok(!/llms/.test(assetsIgnore), '.assetsignore must not exclude llms.txt from Worker assets')
 
-console.log('llms-discovery: OK (6 domaines, honnêteté 36 h, aucun prix figé, aucune exclusion de copie)')
+
+// Pages intent par région (2026-12-23) : chaque domaine expose dans
+// llms.txt ses pages « aujourd'hui / sans sargasses / prévisions »,
+// exactement les URL de son sitemap live (vérifiées le 2026-12-23).
+// Baseline : seules Martinique/Miami/Tulum avaient des pages clés listées,
+// aucune page intent pour Guadeloupe, Punta Cana ni Cancún.
+const INTENT_PAGES = [
+  'https://sargasses-martinique.com/sargasses-aujourdhui/',
+  'https://sargasses-martinique.com/plages-sans-sargasses/',
+  'https://sargasses-martinique.com/meilleures-plages-martinique-sargasses/',
+  'https://sargasses-guadeloupe.com/sargasses-aujourdhui/',
+  'https://sargasses-guadeloupe.com/plages-sans-sargasses/',
+  'https://sargasses-guadeloupe.com/meilleures-plages-guadeloupe-sargasses/',
+  'https://sargassumpuntacana.com/beaches-without-sargassum-today/',
+  'https://sargassumpuntacana.com/best-beaches-no-sargassum-punta-cana/',
+  'https://sargassumpuntacana.com/sargassum-forecast/',
+  'https://sargassummiami.com/beaches-without-sargassum-today/',
+  'https://sargassummiami.com/best-beaches-no-sargassum-florida/',
+  'https://sargassummiami.com/sargassum-forecast/',
+  'https://sargassumcancun.com/playas-sin-sargazo-hoy/',
+  'https://sargassumcancun.com/mejores-playas-sin-sargazo-rivieramaya/',
+  'https://sargassumcancun.com/pronostico-sargazo/',
+  'https://sargazotulum.com/playas-sin-sargazo-hoy-tulum/',
+  'https://sargazotulum.com/mejores-playas-sin-sargazo-tulum/',
+  'https://sargazotulum.com/pronostico-sargazo-tulum/',
+]
+for (const url of INTENT_PAGES) {
+  assert.ok(llms.includes(`(${url})`), `llms.txt must link intent page ${url}`)
+}
+// La section intent répète l'honnêteté datée dans les 3 langues.
+assert.match(llms, /suspension au-delà de 36 h/, 'intent section must state 36 h suspension (FR)')
+assert.match(llms, /suspended beyond 36 h/, 'intent section must state 36 h suspension (EN)')
+assert.match(llms, /suspendido pasadas 36 h/, 'intent section must state 36 h suspension (ES)')
+
+console.log('llms-discovery: OK (6 domaines, 18 pages intent, honnêteté 36 h, aucun prix figé, aucune exclusion de copie)')
