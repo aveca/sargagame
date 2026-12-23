@@ -1211,7 +1211,7 @@ function B2BModal({lang,onClose,sargData=null,island=null,beach=null,source=""})
             {TIERS.filter(t=>t.id!==tier).map(t=>(
               <button key={t.id} className="b2f-row" onClick={()=>{setTier(t.id);try{track("sg_b2b_tier_select",{tier:t.id})}catch(_){}}}>
                 <span style={{font:"800 13px/1.35 'Bricolage Grotesque'"}}>{t.icon} {t.name} — {t.price}</span>
-                <span style={{font:"600 11.5px/1.35 'Bricolage Grotesque'",color:"#52525b",display:"block"}}>{t.id==="brief"
+                <span style={{font:"600 12px/1.35 'Bricolage Grotesque'",color:"#52525b",display:"block"}}>{t.id==="brief"
                   ?_t(lang,"Le brief quotidien par email. Gîtes, restos, clubs plage.","The daily brief by email. Guesthouses, restaurants, beach clubs.","El informe diario por email. Alojamientos, restaurantes, clubes de playa.")
                   :t.id==="territoire"?_t(lang,"Communes & offices de tourisme : multi-plages, rapports, API.","Towns & tourism boards: multi-beach, reports, API.","Municipios y oficinas de turismo: multi-playa, informes, API.")
                   :_t(lang,"Hôtels & resorts : app + brief + alertes + widget.","Hotels & resorts: app + brief + alerts + widget.","Hoteles y resorts: app + informe + alertas + widget.")}</span>
@@ -1226,7 +1226,7 @@ function B2BModal({lang,onClose,sargData=null,island=null,beach=null,source=""})
           <div ref={stepTitleRef} tabIndex={-1} style={titleStyle}>{_t(lang,"Votre accès s'ouvre maintenant.","Your access opens now.","Su acceso se abre ahora.")}</div>
           <button className="b2f-row" onClick={()=>goBack(4)} style={{marginBottom:10}} aria-label={_t(lang,"Modifier le format","Change format","Cambiar formato")}>
             <span style={{font:"800 12.5px/1.35 'Bricolage Grotesque'"}}>{cur.icon} {cur.name} · {cur.id==="pro"&&proPay&&proPay.amt?_t(lang,`79 €/mois ou ${proPay.amt}/an`,`€79/mo or ${proPay.amt}/yr`,`79 €/mes o ${proPay.amt}/año`):cur.price} · {_t(lang,"essai 30 j sans carte","30-day trial, no card","prueba 30 días sin tarjeta")}</span>
-            <span style={{font:"800 11.5px/1.35 'Bricolage Grotesque'",color:"#6a6478",display:"block",marginTop:2}}>{_t(lang,"Modifier ‹","Change ‹","Cambiar ‹")}</span>
+            <span style={{font:"800 12px/1.35 'Bricolage Grotesque'",color:"#6a6478",display:"block",marginTop:2}}>{_t(lang,"Modifier ‹","Change ‹","Cambiar ‹")}</span>
           </button>
           {tier==="pro"&&<>
             <div style={{border:`2.5px solid ${I.ink}`,borderRadius:14,overflow:"hidden",boxShadow:`3px 3px 0 ${I.ink}`,background:"#fff",marginBottom:5}}>
@@ -1368,7 +1368,7 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
          — miroir ADDITIF de .pwx-record (ComicPaywall) aux tokens golden/ink de World. */
       .pww-record{display:flex;align-items:center;gap:9px;margin:0 0 15px;padding:9px 12px;border-radius:12px;background:#fdf6e3;border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
       .pww-record .pww-rdot{color:var(--green);font-size:11px;flex:0 0 auto;filter:drop-shadow(0 0 3px rgba(34,197,94,.7))}
-      .pww-record b{display:block;font-size:11.5px;font-weight:800;color:var(--ink);line-height:1.25}
+      .pww-record b{display:block;font-size:12px;font-weight:800;color:var(--ink);line-height:1.25}
       .pww-record em{display:block;font-style:normal;font-size:10.5px;font-weight:700;color:#1f3a28;margin-top:2px}
       .pww-record a{display:inline-block;margin-top:4px;font-size:10.5px;font-weight:800;color:var(--green);text-decoration:underline}
       @keyframes pwwPulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.45)}70%{box-shadow:0 0 0 7px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
@@ -1695,13 +1695,13 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
       .pwx-pc{flex:1;min-width:0}
       .pwx-kick{display:block;font-size:9.5px;font-weight:800;letter-spacing:.08em;color:#9a5b12;margin-bottom:3px;text-transform:uppercase}
       .pwx-line{display:block;font-size:14.5px;font-weight:800;color:var(--ink);line-height:1.2}
-      .pwx-meta{display:block;font-size:11.5px;font-weight:700;color:#5a5566;margin-top:3px}
-      .pwx-proof{text-align:center;font-size:11.5px;font-weight:700;color:#0d2330;margin:4px 0 14px;opacity:.85}
+      .pwx-meta{display:block;font-size:12px;font-weight:700;color:#5a5566;margin-top:3px}
+      .pwx-proof{text-align:center;font-size:12px;font-weight:700;color:#0d2330;margin:4px 0 14px;opacity:.85}
       .pwx-record{display:flex;align-items:center;gap:9px;margin:6px 0 14px;padding:9px 12px;border-radius:12px;background:#fdf6e3;border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
       .pwx-record .pwx-rdot{color:var(--grn);font-size:11px;flex:0 0 auto;filter:drop-shadow(0 0 3px rgba(39,196,107,.7))}
-      .pwx-record b{display:block;font-size:11.5px;font-weight:800;color:var(--ink);line-height:1.25}
+      .pwx-record b{display:block;font-size:12px;font-weight:800;color:var(--ink);line-height:1.25}
       .pwx-record em{display:block;font-style:normal;font-size:10.5px;font-weight:700;color:#1f3a28;margin-top:2px}
-      .pwx-perday{text-align:center;font-size:11.5px;font-weight:800;color:var(--yel);margin-top:9px;letter-spacing:.2px}
+      .pwx-perday{text-align:center;font-size:12px;font-weight:800;color:var(--yel);margin-top:9px;letter-spacing:.2px}
       .pwx-act{margin:2px -22px 0;padding:16px 22px 22px;background:linear-gradient(180deg,rgba(13,11,20,0),rgba(13,11,20,.06) 8%,#0d0b14 26%);border-radius:18px 18px 0 0}
       .pwx-plans{display:flex;gap:9px;margin-bottom:13px}
       .pwx-plan{flex:1;border:2.5px solid var(--ink);border-radius:12px;padding:10px 8px;cursor:pointer;position:relative;background:var(--paper);color:var(--ink);box-shadow:2px 2px 0 var(--ink);font-family:inherit;forced-color-adjust:none;transition:transform .1s,box-shadow .1s}
@@ -1843,7 +1843,7 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
                 .pwx-beat-card:last-child{transform:rotate(.3deg)}
                 .pwx-beat-kick{display:block;font-size:9.5px;font-weight:800;letter-spacing:.08em;color:#9a5b12;margin-bottom:3px;text-transform:uppercase}
                 .pwx-beat-line{display:block;font-size:14.5px;font-weight:800;color:var(--ink);line-height:1.2}
-                .pwx-beat-meta{display:block;font-size:11.5px;font-weight:700;color:#5a5566;margin-top:3px}
+                .pwx-beat-meta{display:block;font-size:12px;font-weight:700;color:#5a5566;margin-top:3px}
                 .pwx-beat-cta{margin-top:16px;display:block;width:100%;border:2.5px solid var(--ink);border-radius:14px;padding:15px 18px;cursor:pointer;font-family:"AntonLC","Anton",system-ui,sans-serif;letter-spacing:.5px;text-transform:uppercase;text-align:center;background:linear-gradient(180deg,#ffe07a,var(--yel));color:var(--ink);box-shadow:0 5px 0 var(--ink),0 11px 20px rgba(13,11,20,.4);transform:rotate(-.8deg)}
                 @media(prefers-reduced-motion:no-preference){
                   .pwx-beat-card{animation:pwxInkOdd .34s var(--punch) both}

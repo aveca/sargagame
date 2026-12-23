@@ -517,11 +517,11 @@ function PartnerCard({beach,lang,track}){
           {p._preview&&<span style={{font:"800 8.5px/1 'Bricolage Grotesque'",letterSpacing:".06em",textTransform:"uppercase",color:"#b4540a"}}>{_t({fr:"aperçu",en:"preview",es:"vista previa"})}</span>}
         </div>
         <div style={{font:"800 13.5px/1.2 'Bricolage Grotesque'",color:ink,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{p.name}</div>
-        {p.tagline&&<div style={{font:"600 11.5px/1.35 'Bricolage Grotesque'",color:"#6b6b75",marginTop:1,overflow:"hidden",textOverflow:"ellipsis",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{p.tagline}</div>}
+        {p.tagline&&<div style={{font:"600 12px/1.35 'Bricolage Grotesque'",color:"#6b6b75",marginTop:1,overflow:"hidden",textOverflow:"ellipsis",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{p.tagline}</div>}
       </div>
       {p.url&&<a href={p.url} target="_blank" rel="noopener noreferrer sponsored"
         onClick={()=>{ if(track)try{track("sg_b2b_partner_click",{beach_id:beach&&beach.id,slug:p.slug||null})}catch(_){} }}
-        style={{flex:"0 0 auto",font:"800 11.5px/1 'Bricolage Grotesque'",color:ink,textDecoration:"none",border:`2px solid ${ink}`,borderRadius:10,padding:"8px 11px",boxShadow:`2px 2px 0 ${ink}`,whiteSpace:"nowrap"}}>{_t({fr:"Voir →",en:"View →",es:"Ver →"})}</a>}
+        style={{flex:"0 0 auto",font:"800 12px/1 'Bricolage Grotesque'",color:ink,textDecoration:"none",border:`2px solid ${ink}`,borderRadius:10,padding:"8px 11px",boxShadow:`2px 2px 0 ${ink}`,whiteSpace:"nowrap"}}>{_t({fr:"Voir →",en:"View →",es:"Ver →"})}</a>}
     </div>
   )
 }
@@ -2367,7 +2367,7 @@ export const CSS=`
 .lc-gomap-ic{flex:0 0 auto;font-size:26px;filter:drop-shadow(1px 2px 0 rgba(13,11,20,.5))}
 .lc-gomap-tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.1}
 .lc-gomap-tx b{font-family:"AntonLC",system-ui,sans-serif;font-size:16px;color:#fff;text-shadow:2px 2px 0 var(--ink);letter-spacing:.3px}
-.lc-gomap-tx small{font-weight:800;font-size:11.5px;color:#eaf7ff;margin-top:2px}
+.lc-gomap-tx small{font-weight:800;font-size:12px;color:#eaf7ff;margin-top:2px}
 .lc-gomap-go{flex:0 0 auto;font-family:"AntonLC",system-ui,sans-serif;font-size:26px;color:var(--ink);background:var(--yel);border:2.5px solid var(--ink);border-radius:9px;width:44px;height:44px;display:grid;place-items:center;box-shadow:2px 2px 0 var(--ink)}
 .lc-streak{flex:0 0 auto;background:var(--paper);border:2.5px solid var(--ink);border-radius:14px;padding:4px 10px;
   box-shadow:3px 3px 0 var(--ink);text-align:center;line-height:1}
@@ -2575,7 +2575,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-season-chev{font-family:"AntonLC",system-ui,sans-serif;font-size:17px;color:#6a6478;line-height:1;width:18px;text-align:center}
 .lc-season-body{margin-top:8px}
 .lc-season-body p{font-size:13px;line-height:1.5;color:#4a4458;margin:0 0 9px}
-.lc-season-disc{font-size:11.5px;font-style:italic;color:#8a8498;margin:10px 0 0}
+.lc-season-disc{font-size:12px;font-style:italic;color:#8a8498;margin:10px 0 0}
 .lc-season-follow{-webkit-appearance:none;appearance:none;background:#ece8f3;
   border:1.5px solid #b7b0c2;border-radius:9px;padding:8px 12px;color:#5a5468;
   font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer}
@@ -2640,7 +2640,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-detail-rel-card{position:relative;min-width:0}
 .lc-detail-rel-card .lc-card{width:100%}
 .lc-detail-planb .lc-detail-fc-h::before{content:"";display:inline-block;width:8px;height:8px;border-radius:4px;background:#E8522A;margin-right:7px;vertical-align:middle;box-shadow:0 0 0 2px var(--ink)}
-.lc-planb-sub{font-size:11.5px;font-weight:700;line-height:1.25;color:var(--ink);opacity:.82;margin:4px 0 2px}
+.lc-planb-sub{font-size:12px;font-weight:700;line-height:1.25;color:var(--ink);opacity:.82;margin:4px 0 2px}
 .lc-planb-best .lc-card{outline:2.5px solid #FFC72C;outline-offset:1px}
 .lc-planb-tag{position:absolute;top:-8px;left:50%;transform:translateX(-50%);z-index:3;font-size:8.5px;font-weight:800;letter-spacing:.04em;color:#1A2B26;background:#FFC72C;border:2px solid var(--ink);border-radius:6px;padding:2px 6px;white-space:nowrap}
 .lc-planb-dist{display:block;text-align:center;font-size:10px;font-weight:800;color:var(--ink);opacity:.66;margin-top:4px}
@@ -3043,7 +3043,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
   border:2px solid var(--ink);border-radius:6px;padding:1.5px 7px;letter-spacing:.3px}
 .lc-alert-arrow i.s-ok{background:var(--grn)}.lc-alert-arrow i.s-mod{background:var(--org);color:var(--ink);text-shadow:1px 1px 0 #fff}.lc-alert-arrow i.s-bad{background:var(--red)}
 .lc-alert-arrow em{font-style:normal;font-family:"AntonLC",system-ui,sans-serif;font-size:13px;color:var(--ink)}
-.lc-alert-detail{font-size:11.5px;font-weight:700;line-height:1.35;color:#5a5360;margin-top:2px}
+.lc-alert-detail{font-size:12px;font-weight:700;line-height:1.35;color:#5a5360;margin-top:2px}
 .lc-alert-open{align-self:flex-start;margin-top:7px;-webkit-appearance:none;appearance:none;cursor:pointer;
   font-family:"AntonLC",system-ui,sans-serif;font-size:10px;letter-spacing:.4px;text-transform:uppercase;color:var(--ink);
   background:var(--yel);border:2.5px solid var(--ink);border-radius:9px;padding:5px 11px;box-shadow:2px 2px 0 var(--ink);transition:transform .08s}

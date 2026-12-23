@@ -518,7 +518,7 @@ const BM_CSS=`
 .bm-row .bm-k{font-size:11px;font-weight:800;letter-spacing:.06em;color:#5A5A5A;text-transform:uppercase}
 .bm-row .bm-v{font-size:15px;line-height:1.35;font-weight:600;color:#0D0D0D}
 .bm-row .bm-v em{font-style:normal;font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700}
-.bm-hedge{font-size:11.5px;color:#5A5A5A;line-height:1.3;margin-top:1px}
+.bm-hedge{font-size:12px;color:#5A5A5A;line-height:1.3;margin-top:1px}
 #bm-rowPlanb .bm-v em{color:#009E8E}
 .bm-footline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px;padding-top:9px;border-top:1.5px dashed rgba(13,13,13,.18)}
 .bm-fresh{display:inline-flex;align-items:center;gap:6px;font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#5A5A5A}

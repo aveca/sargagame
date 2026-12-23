@@ -522,7 +522,7 @@ export default function BeachSheet({
           )}
 
           {/* Satellite freshness */}
-          <div style={{display:"flex",alignItems:"center",gap:7,font:"700 11.5px/1 'Bricolage Grotesque'",color:COMIC.sub,margin:"0 2px 14px"}}>
+          <div style={{display:"flex",alignItems:"center",gap:7,font:"700 12px/1 'Bricolage Grotesque'",color:COMIC.sub,margin:"0 2px 14px"}}>
             <span style={{width:7,height:7,borderRadius:"50%",background:COMIC.clean,boxShadow:`0 0 0 3px ${COMIC.clean}33`}}/>
             {_t(lang,"Donnée vérifiée","Verified data","Dato verificado")} · {satLabel}
           </div>
@@ -571,7 +571,7 @@ export default function BeachSheet({
               {ctaLabel} →
             </button>
             {!isPremium&&<>
-              <div style={{font:"600 11.5px/1.4 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",margin:"9px 8px 0"}}>
+              <div style={{font:"600 12px/1.4 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",margin:"9px 8px 0"}}>
                 {_t(lang,"Ne découvre plus les algues une fois sur place. Sois prévenu·e la veille.","Stop discovering the seaweed once you're there. Get warned the day before.","Deja de descubrir el sargazo al llegar. Te avisamos la víspera.")}
               </div>
               <div style={{font:"700 11px/1.3 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",marginTop:6}}>
