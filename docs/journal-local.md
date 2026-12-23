@@ -38,3 +38,11 @@ Une entrée par front : date, front, PR, preuve live, KPI + date de lecture J+7.
 - Tests locaux : 12/12 verts (nouveau contrat + 11 contrats existants du workflow).
 - PR : #2093 — **AUCUN merge automatique** (mission). `SargaLocal-Cycle30` désactivée et `SargaSession-Autonome` en pause pendant la revue ; reprise après décision de Yacov.
 - Rollback : `git revert` du commit de merge ; le parcours front reprend tel quel (aucune donnée ni secret touché).
+
+### Front : retrait de la réécriture des secrets paiement à chaque livraison front
+- Branche : `local/no-secret-rewrite-20261223` ; base `origin/main` (post-#2093).
+- Décision fondateur 2026-12-23 : les secrets paiement vivent au dashboard Cloudflare.
+- Changement : `cloudflare-production.yml` — étape `Configure Worker secrets` retirée (`wrangler secret put` ×3) et `MOLLIE_API_KEY` / `SUPABASE_SERVICE_KEY` retirés de l'environnement du job `deploy`. `MOLLIE_WEBHOOK_SECRET` conservé : requis par `scripts/write-mollie-config.cjs` (config PHP, pas un secret Worker).
+- Tests : `tests/unit/no-worker-secret-rewrite.test.cjs` (nouveau) + garde-fou `autopilot-bridge-paths-ignore` inversé (l'étape ne doit plus exister) ; 13/13 contrats workflow verts.
+- PR : (à compléter) ; aucun déploiement paiement, aucune valeur de secret affichée.
+- KPI : aucun secret réécrit sur les 6 Workers régionaux à J+7 (lecture 30 déc).

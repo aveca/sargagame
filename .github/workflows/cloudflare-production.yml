@@ -504,8 +504,10 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      MOLLIE_API_KEY: ${{ secrets.MOLLIE_API_KEY }}
-      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      # MOLLIE_API_KEY / SUPABASE_SERVICE_KEY ne sont plus passes a ce job :
+      # les secrets paiement vivent au dashboard (decision fondateur 2026-12-23),
+      # et ce job ne les reecrit plus. MOLLIE_WEBHOOK_SECRET reste requis par
+      # scripts/write-mollie-config.cjs (config PHP, pas un secret Worker).
       MOLLIE_WEBHOOK_SECRET: ${{ secrets.MOLLIE_WEBHOOK_SECRET }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -571,18 +573,12 @@ jobs:
         run: node scripts/autopilot/check-predeploy-satellite-freshness.cjs
       - name: Deploy Worker
         if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
-        # `--strict` abandonne le déploiement dès que le Worker a été modifié
-        # via l'API script (le `secret put` de l'étape suivante, ou un réglage
-        # dashboard). Depuis ce blocage, aucun asset ne part, y compris le JSON
-        # satellite. On déploie le Worker du dépôt puis on réécrit les secrets.
+        # Le Worker du depot est deploye tel quel. Les secrets paiement vivent
+        # au dashboard Cloudflare (decision fondateur 2026-12-23) : plus aucune
+        # réécriture de secret à chaque livraison front (voir contrat
+        # tests/unit/no-worker-secret-rewrite.test.cjs).
         # workers/sg-payments n'est pas ce Worker et n'est pas modifié ici.
         run: npx --yes wrangler@latest deploy --config wrangler.jsonc
-      - name: Configure Worker secrets
-        if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
-        run: |
-          printf '%s' "$MOLLIE_API_KEY" | npx --yes wrangler@latest secret put MOLLIE_API_KEY --config wrangler.jsonc
-          printf '%s' "$SUPABASE_SERVICE_KEY" | npx --yes wrangler@latest secret put SUPABASE_SERVICE_KEY --config wrangler.jsonc
-          printf '%s' "$MOLLIE_WEBHOOK_SECRET" | npx --yes wrangler@latest secret put MOLLIE_WEBHOOK_SECRET --config wrangler.jsonc
       - name: Smoke test
         if: contains(fromJson(needs.resolve-regions.outputs.regionsJson), matrix.region)
         run: |
