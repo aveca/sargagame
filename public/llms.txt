@@ -27,6 +27,29 @@
 - [Pro offer Miami](https://sargassummiami.com/pro/): sargassum monitoring for hotels and professionals, online.
 - [Pases y ofertas Tulum](https://sargazotulum.com/ofertas/): pases de 7 días, 30 días y temporada, precios en la página.
 
+## Pages intent par région / Regional intent pages / Páginas de intención por región
+
+> Pages « aujourd'hui / plages sans sargasses / prévisions » de chaque région, telles que listées dans le sitemap de chaque domaine. Le verdict y est daté (date et âge réel de l'observation, suspension au-delà de 36 h), jamais présenté comme du direct. / Each region's "today / beaches without sargassum / forecast" pages, as listed in each domain's sitemap. The verdict there is dated (real observation date and age, suspended beyond 36 h), never presented as live. / Páginas « hoy / playas sin sargazo / pronóstico » de cada región, tal como figuran en el sitemap de cada dominio. El veredicto está fechado (fecha y edad real de la observación, suspendido pasadas 36 h), nunca presentado como en directo.
+
+- [Sargasses aujourd'hui Martinique](https://sargasses-martinique.com/sargasses-aujourdhui/): verdict daté du jour, plage par plage.
+- [Plages sans sargasses Martinique](https://sargasses-martinique.com/plages-sans-sargasses/): plages les plus propres selon la dernière observation datée.
+- [Meilleures plages Martinique et sargasses](https://sargasses-martinique.com/meilleures-plages-martinique-sargasses/): classement daté des plages.
+- [Sargasses aujourd'hui Guadeloupe](https://sargasses-guadeloupe.com/sargasses-aujourdhui/): verdict daté du jour, plage par plage.
+- [Plages sans sargasses Guadeloupe](https://sargasses-guadeloupe.com/plages-sans-sargasses/): plages les plus propres selon la dernière observation datée.
+- [Meilleures plages Guadeloupe et sargasses](https://sargasses-guadeloupe.com/meilleures-plages-guadeloupe-sargasses/): classement daté des plages.
+- [Beaches without sargassum today Punta Cana](https://sargassumpuntacana.com/beaches-without-sargassum-today/): cleanest beaches per the latest dated observation.
+- [Best beaches no sargassum Punta Cana](https://sargassumpuntacana.com/best-beaches-no-sargassum-punta-cana/): dated beach ranking.
+- [Sargassum forecast Punta Cana](https://sargassumpuntacana.com/sargassum-forecast/): beach-by-beach landing forecast, dated.
+- [Beaches without sargassum today Miami](https://sargassummiami.com/beaches-without-sargassum-today/): cleanest beaches per the latest dated observation.
+- [Best beaches no sargassum Florida](https://sargassummiami.com/best-beaches-no-sargassum-florida/): dated beach ranking.
+- [Sargassum forecast Miami](https://sargassummiami.com/sargassum-forecast/): beach-by-beach landing forecast, dated.
+- [Playas sin sargazo hoy Cancún](https://sargassumcancun.com/playas-sin-sargazo-hoy/): playas más limpias según la última observación fechada.
+- [Mejores playas sin sargazo Riviera Maya](https://sargassumcancun.com/mejores-playas-sin-sargazo-rivieramaya/): clasificación fechada de playas.
+- [Pronóstico de sargazo Cancún](https://sargassumcancun.com/pronostico-sargazo/): pronóstico de llegada por playa, fechado.
+- [Playas sin sargazo hoy Tulum](https://sargazotulum.com/playas-sin-sargazo-hoy-tulum/): playas más limpias según la última observación fechada.
+- [Mejores playas sin sargazo Tulum](https://sargazotulum.com/mejores-playas-sin-sargazo-tulum/): clasificación fechada de playas.
+- [Pronóstico de sargazo Tulum](https://sargazotulum.com/pronostico-sargazo-tulum/): pronóstico de llegada por playa, fechado.
+
 ## Méthode et honnêteté des données / Method and data honesty / Método y honestidad de los datos
 
 - Source d'observation : satellite Copernicus via ERDDAP, cadence quotidienne avec un décalage structurel d'environ 12 h en amont.
