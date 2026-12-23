@@ -39,7 +39,7 @@ assert.match(fonts, /font-family: 'JetBrains Mono'/)
 assert.ok(fs.existsSync(path.join(root, 'public/fonts/jetbrainsmono-latin-500.woff2')))
 // 5. Labels hero accueil >= 12 px.
 const hero = read('src/HomeHeroV2.jsx')
-for (const cls of ['hh-brand-sub', 'hh-stamp', 'hh-now-chip', 'hh-legend-t', 'hh-foot']) {
+for (const cls of ['hh-brand-sub', 'hh-now-chip', 'hh-legend-t', 'hh-foot']) {
   const m = hero.match(new RegExp('\\.' + cls + '\\{[^}]*font-size:([\\d.]+)px'))
   assert.ok(m && parseFloat(m[1]) >= 12, `${cls} < 12px`)
 }

@@ -44,7 +44,8 @@ t(prod.includes('gap:10,paddingRight:52'), 'en-tête fiche dégagé du bouton fe
 t(prod.includes('padding:"10px 16px calc(20px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))"'),
   'sheet : padding bas dégage la bannière cookies')
 
-t(prod.includes('padding:"8px 12px",minHeight:36') && prod.includes('800 12.5px/1.35'),
-  'lien preuve : texte jamais rogné par le skin bouton')
+// 2026-12-23 restants accueil/fiche : cible preuve 39 px mesurés -> 48 px.
+t(prod.includes('padding:"12px 16px",minHeight:48') && prod.includes('800 12.5px/1.35'),
+  'lien preuve : cible 48 px, texte jamais rogné par le skin bouton')
 
 console.log(n + ' checks')

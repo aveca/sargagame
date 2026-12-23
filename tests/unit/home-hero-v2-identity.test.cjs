@@ -96,17 +96,19 @@ assert.ok(
   !/\?\s*"Guadeloupe"\s*:\s*"Martinique"/.test(bare),
   'un ternaire "Guadeloupe" : "Martinique" subsiste dans le code rendu',
 )
-// Le nom de la destination vient de REGION_LABELS, partout où il s'affiche.
-for (const use of [
-  'le tampon (.hh-stamp)',
-  'le badge (.hh-hero-badge)',
-  'le panneau destination (.hh-dest-name)',
-]) {
-  assert.ok(bare.includes('{regionName}'), `${use} doit afficher {regionName}`)
-}
+// Le nom de la destination vient de REGION_LABELS. Front B 2026-12-23 :
+// il s'affiche UNE fois dans le hero (panneau destination, sous le
+// bénéfice) — avant : tampon + badge + panneau = « MARTINIQUE » 3 fois
+// avant le bénéfice. Les cartes des rails le reçoivent en prop (commune).
 assert.ok(
-  (bare.match(/\{regionName\}/g) || []).length >= 5,
-  'regionName doit être utilisé au moins 5 fois (tampon, badge, panneau, 3 rails) — trouvé : ' + ((bare.match(/\{regionName\}/g) || []).length),
+  /<div className="hh-dest-name">\{regionName\}<\/div>/.test(bare),
+  'le panneau destination (.hh-dest-name) doit afficher {regionName}',
+)
+assert.ok(!bare.includes('hh-stamp') && !bare.includes('hh-hero-badge'),
+  'tampon/badge région supprimés (front B) : le nom ne doit plus être répété avant le bénéfice')
+assert.ok(
+  (bare.match(/\{regionName\}/g) || []).length >= 3,
+  'regionName doit être utilisé au moins 3 fois (panneau, 2 rails) — trouvé : ' + ((bare.match(/\{regionName\}/g) || []).length),
 )
 
 // ---------------------------------------------------------------------------
@@ -137,8 +139,8 @@ assert.ok(
   !/\.hh-hero-frame\{[^}]*height:\s*320px/.test(hero),
   '.hh-hero-frame a toujours une hauteur fixe de 320 px (desktop) : le CTA serait de nouveau coupé en deux à 1920×1000',
 )
-// Les classes verrouillées par le test scene-atlas survivent (cadre + halftone + badge).
-for (const cls of ['.hh-hero-frame{', '.hh-hero-halftone{', '.hh-hero-badge{']) {
+// Les classes verrouillées par le test scene-atlas survivent (cadre + halftone).
+for (const cls of ['.hh-hero-frame{', '.hh-hero-halftone{']) {
   assert.ok(hero.includes(cls), `la classe verrouillée ${cls} a disparu (test scene-atlas)`)
 }
 // Le cadre porte du contenu signifiant : il n'est plus aria-hidden…
@@ -146,10 +148,10 @@ assert.ok(
   /<div className="hh-hero-frame hh-in">/.test(bare),
   'le cadre hero doit être <div className="hh-hero-frame hh-in"> SANS aria-hidden (il porte le nom de la destination)',
 )
-// …et le badge, qui duplique le nom du panneau, est masqué aux lecteurs d'écran.
+// …et le bénéfice passe AVANT le panneau destination (front B 2026-12-23).
 assert.ok(
-  /<div className="hh-hero-badge" aria-hidden="true">\{regionName\}<\/div>/.test(bare),
-  'le badge île doit être aria-hidden (il duplique le nom du panneau destination)',
+  bare.indexOf('className="hh-title') < bare.indexOf('className="hh-hero-frame'),
+  'le titre bénéfice doit précéder le panneau destination',
 )
 
 // ---------------------------------------------------------------------------

@@ -12,7 +12,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'OK ' : 'FAIL ') + m); if 
 ok(hero.includes('decisionAvailable\n                ?') || hero.includes('decisionAvailable ?'), 'titre classement conditionné par decisionAvailable')
 ok(hero.includes('Les plus propres à la dernière mesure'), 'classement daté hors fenêtre')
 ok(hero.includes('À éviter à la dernière mesure'), 'éviter daté hors fenêtre')
-ok((hero.match(/dated=\{!decisionAvailable\}/g) || []).length === 3, '3 rangées datées hors fenêtre')
+ok((hero.match(/dated=\{!decisionAvailable\}/g) || []).length === 2, '2 rangées datées hors fenêtre (rail dupliqué supprimé front B)')
 ok(hero.includes('score daté'), 'score qualifié daté')
 ok(hero.includes('.hh-rail-card .chip.aged'), 'puce datée neutre (pas le vert actuel)')
 ok(!pres.includes('temps réel') && !pres.includes('ce matin'), 'pres-de-moi sans promesse temps réel/ce matin')

@@ -26,15 +26,15 @@ t(hero.includes('brand: "El Vigía"') && hero.includes('brandSub: "Sargazo"'), '
 t(hero.includes('<div className="hh-brand">{t.brand}</div>'), 'header rendu depuis la table de langue')
 t(!hero.includes('<div className="hh-brand">Le Veilleur</div>'), 'plus de marque FR en dur dans le header')
 
-// 2a. Badge dans le cadre, jamais en coordonnées négatives sous overflow:hidden.
-t(!/\.hh-hero-badge\{[^}]*top:-/.test(hero), 'badge destination : plus de top négatif tronqué')
-t(/\.hh-hero-badge\{\s*position:absolute;top:8px;left:10px/.test(hero), 'badge destination dans le cadre (8px/10px)')
-t(hero.includes('padding:38px 18px 16px'), 'cadre destination : padding haut réservé au badge')
+// 2a. Front B 2026-12-23 : plus de badge île (nom répété 3 fois avant le
+// bénéfice), cadre destination resserré.
+t(!hero.includes('hh-hero-badge'), 'badge destination supprimé (front B)')
+t(hero.includes('padding:16px 18px'), 'cadre destination : padding resserré sans badge')
 
 // 2b. Desktop état daté : sous-titre générique masqué, CTA dans le bandeau.
 t(/@media \(min-width:641px\)\{[\s\S]*?\.hh-root\.hh-stale-on \.hh-sub\{display:none\}/.test(hero),
   'desktop daté : sous-titre générique masqué (CTA visible sans scroll)')
-t(hero.includes('.hh-root.hh-stale-on .hh-hero-frame{padding:34px 18px 10px'),
+t(hero.includes('.hh-root.hh-stale-on .hh-hero-frame{padding:12px 18px 10px'),
   'desktop daté : cadre destination compacté')
 t(/\.hh-root\{[^}]*max-height:min\(58svh,560px\)/.test(hero), 'bandeau toujours borné 58svh (BUG-2026-021)')
 

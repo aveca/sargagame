@@ -4873,6 +4873,10 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         .bsc-gobtn:focus-visible,.bsc-sheet button:focus-visible{outline:3px solid #1b6bff;outline-offset:3px}
         /* iOS WebKit peint un fond BLANC natif sur tout <button> sans reset → fini le « blanc chelou » */
         .bsc-sheet button{-webkit-appearance:none;appearance:none;font-family:inherit}
+        /* Overlay prévisions verrouillées : transparent RÉEL (le skin thème peignait
+           un rectangle blanc opaque sur les barres floutées, révélé quand la barre
+           collante compacte a cessé de masquer les prévisions, 2026-12-23). */
+        .bsc-sheet .bsc-fc-gate{background:transparent!important;border:none!important;box-shadow:none!important}
         .bsc-sheet .bsc-close:focus-visible{outline:3px solid #00786C;outline-offset:2px}
         @media (prefers-reduced-motion:reduce){.bsc-chip,.bsc-bar,.bsc-row{animation:none!important}}
         ${deskFitOn?`@media (min-width:720px){
@@ -4982,7 +4986,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         <div style={{marginBottom:14}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:7}}>
             <div style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.ink,letterSpacing:".3px"}}>{_t(lang,"7 PROCHAINS JOURS","NEXT 7 DAYS","PRÓXIMOS 7 DÍAS")}</div>
-            {!isPremium&&<span style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.ink,background:COMIC.gold,border:`2px solid ${COMIC.ink}`,borderRadius:999,padding:"4px 8px",display:"inline-flex",alignItems:"center",gap:4}}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{_t(lang,"PREMIUM","PREMIUM","PREMIUM")}</span>}
+            {!isPremium&&<span style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.ink,background:"#fff",border:`2px solid ${COMIC.ink}`,borderRadius:999,padding:"4px 8px",display:"inline-flex",alignItems:"center",gap:4}}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{_t(lang,"PREMIUM","PREMIUM","PREMIUM")}</span>}
           </div>
           <div style={{display:"flex",gap:6,position:"relative"}}>
             {fcDays.map((d,i)=>{const gated=!isPremium&&i>0;return(
@@ -5006,7 +5010,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
                 }}/>
                 <span style={{display:"block",font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.sub,marginTop:5,textTransform:"uppercase",letterSpacing:".3px"}}>{i===0?_t(lang,"Auj","Now","Hoy"):(d.day||"").slice(0,3)}</span>
               </div>)})}
-            {!isPremium&&fcDays.length>1&&<button onClick={onCTA} style={{position:"absolute",right:0,top:0,bottom:18,left:"15%",border:"none",background:"transparent",cursor:"pointer"}} aria-label={_t(lang,"Débloquer les prévisions","Unlock forecast","Desbloquear pronóstico")}/>}
+            {!isPremium&&fcDays.length>1&&<button className="bsc-fc-gate" onClick={onCTA} style={{position:"absolute",right:0,top:0,bottom:18,left:"15%",border:"none",background:"transparent",cursor:"pointer"}} aria-label={_t(lang,"Débloquer les prévisions","Unlock forecast","Desbloquear pronóstico")}/>}
           </div>
         </div>
 
@@ -5042,24 +5046,31 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
             Alimente _communityOverride (« terrain prime », seuil ≥3). */}
         <BeachReport beach={beach} lang={lang} communityReports={communityReports}/>
 
-        {/* CTA collant — décision unique, or */}
-        {/* QA 2026-12-21 : le dégradé transparent laissait le contenu défiler
-            SOUS le CTA collant en texte-sur-texte (« Voir la preuve » sur le
-            bloc suivant, capture mobile). Barre opaque pleine largeur :
-            le contenu passe derrière proprement, rien n'est illisible. */}
+        {/* Bénéfice + preuve sociale + preuve : EN FLUX, avant le CTA collant
+            (2026-12-23, restant accueil/fiche). Avant, tout vivait DANS la
+            barre collante (230 px mesurés à 390x844) qui masquait les barres
+            « 7 prochains jours » au premier écran (54 px recouverts, capture
+            avant) : les prévisions — la valeur — disparaissaient derrière
+            l'argumentaire. La barre collante ne garde que la décision (CTA
+            or unique + ligne prix/jour) ; le reste se lit en défilant.
+            Cible « Voir la preuve » : 39 px mesurés -> 48 px (socle cibles). */}
+        {!isPremium&&<div style={{textAlign:"center",margin:"2px 8px 0"}}>
+          <div style={{font:"600 12.5px/1.4 'Bricolage Grotesque'",color:COMIC.sub}}>{_t(lang,"Ne découvre plus les algues une fois sur place. Sois prévenu·e la veille.","Stop discovering the seaweed once you're there. Get warned the day before.","Deja de descubrir el sargazo al llegar. Te avisamos la víspera.")}</div>
+          {!IS_NEW_REGION&&socialN>0&&<div style={{font:"800 12px/1.3 'Bricolage Grotesque'",color:COMIC.ink,marginTop:6,display:"flex",alignItems:"center",justifyContent:"center",gap:5}}><svg width="12" height="12" viewBox="0 0 24 24" fill="#E8A800" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>{_t(lang,`Déjà ${socialN}+ qui suivent leurs plages`,`${socialN}+ people track their beaches`,`${socialN}+ personas rastrean sus playas`)}</div>}
+        </div>}
+        <button onClick={()=>{setShowProof(v=>!v);trk("sg_beach_proof",{beach_id:beach.id,open:!showProof})}}
+          style={{display:"block",margin:"4px auto 0",padding:"12px 16px",minHeight:48,background:"none",border:"none",boxShadow:"none",color:COMIC.ink,font:"800 12.5px/1.35 'Bricolage Grotesque'",textDecoration:"underline",cursor:"pointer"}}>{_t(lang,"Voir la preuve · comment on mesure","See the proof · how we measure","Ver la prueba · cómo medimos")}</button>
+        {showProof&&<div style={{font:"600 12px/1.5 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",margin:"4px 6px 10px"}}>{_t(lang,
+          "Chaque jour, on lit les images satellite Sentinel/MODIS (algues en mer) au large de chaque plage, puis on projette la dérive sur 7 jours. C'est de la mesure, pas une estimation à la louche.",
+          "Every day we read Sentinel/MODIS satellite imagery (seaweed at sea) offshore of each beach, then project the drift over 7 days. It's measurement, not a rough guess.",
+          "Cada día leemos imágenes satelitales Sentinel/MODIS (algas en el mar) frente a cada playa, y proyectamos la deriva a 7 días. Es medición, no una estimación.")}</div>}
+
+        {/* CTA collant — décision unique, or. Barre opaque pleine largeur
+            (QA 2026-12-21 : le dégradé transparent laissait le contenu
+            défiler en texte-sur-texte) mais COMPACTE : CTA + prix/jour. */}
         <div style={{position:"sticky",bottom:0,padding:"10px 16px calc(12px + env(safe-area-inset-bottom))",margin:"4px -16px calc(-20px - env(safe-area-inset-bottom))",background:COMIC.cream,borderTop:`2.5px solid ${COMIC.ink}`,boxShadow:"0 -8px 18px rgba(13,11,20,.14)"}}>
           <button className="bsc-gobtn cta-premium ripple" onClick={onCTA} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8,position:"relative",zIndex:1}}><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>{ctaLabel} →</button>
-          {!isPremium&&<>
-            <div style={{font:"600 12.5px/1.4 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",margin:"9px 8px 0"}}>{_t(lang,"Ne découvre plus les algues une fois sur place. Sois prévenu·e la veille.","Stop discovering the seaweed once you're there. Get warned the day before.","Deja de descubrir el sargazo al llegar. Te avisamos la víspera.")}</div>
-            <div style={{font:"700 12px/1.3 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",marginTop:6}}>{perDaySeason?<>≈ {perDaySeason} / {_t(lang,"jour","day","día")} · </>:null}{_t(lang,"Pass Saison (210 j)","Season pass (210 days)","Pase Temporada (210 días)")} · {_t(lang,"sans abonnement · rien à résilier","no subscription · nothing to cancel","sin suscripción · nada que cancelar")}</div>
-            {!IS_NEW_REGION&&socialN>0&&<div style={{font:"800 12px/1.3 'Bricolage Grotesque'",color:COMIC.ink,textAlign:"center",marginTop:6,display:"flex",alignItems:"center",justifyContent:"center",gap:5}}><svg width="12" height="12" viewBox="0 0 24 24" fill="#E8A800" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>{_t(lang,`Déjà ${socialN}+ qui suivent leurs plages`,`${socialN}+ people track their beaches`,`${socialN}+ personas rastrean sus playas`)}</div>}
-          </>}
-          <button onClick={()=>{setShowProof(v=>!v);trk("sg_beach_proof",{beach_id:beach.id,open:!showProof})}}
-            style={{display:"block",margin:"8px auto 0",padding:"8px 12px",minHeight:36,background:"none",border:"none",boxShadow:"none",color:COMIC.ink,font:"800 12.5px/1.35 'Bricolage Grotesque'",textDecoration:"underline",cursor:"pointer"}}>{_t(lang,"Voir la preuve · comment on mesure","See the proof · how we measure","Ver la prueba · cómo medimos")}</button>
-          {showProof&&<div style={{font:"600 12px/1.5 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",margin:"10px 6px 0"}}>{_t(lang,
-            "Chaque jour, on lit les images satellite Sentinel/MODIS (algues en mer) au large de chaque plage, puis on projette la dérive sur 7 jours. C'est de la mesure, pas une estimation à la louche.",
-            "Every day we read Sentinel/MODIS satellite imagery (seaweed at sea) offshore of each beach, then project the drift over 7 days. It's measurement, not a rough guess.",
-            "Cada día leemos imágenes satelitales Sentinel/MODIS (algas en el mar) frente a cada playa, y proyectamos la deriva a 7 días. Es medición, no una estimación.")}</div>}
+          {!isPremium&&<div style={{font:"700 12px/1.3 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",marginTop:7}}>{perDaySeason?<>≈ {perDaySeason} / {_t(lang,"jour","day","día")} · </>:null}{_t(lang,"Pass Saison (210 j)","Season pass (210 days)","Pase Temporada (210 días)")} · {_t(lang,"sans abonnement · rien à résilier","no subscription · nothing to cancel","sin suscripción · nada que cancelar")}</div>}
         </div>
       </div>
     </>

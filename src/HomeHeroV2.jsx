@@ -72,7 +72,7 @@ const PAPER = "#FDFCF7"
 const STATUS = { clean: "#22C55E", moderate: "#B87A00", avoid: "#E8522A" }
 
 /* Photo hero : AUCUNE image scene-atlas — voir l'en-tête (#1602). Le cadre
-   `.hh-hero-frame` (teal + halftone + badge île) porte seul le visuel. */
+   `.hh-hero-frame` (teal + halftone) porte seul le visuel. */
 
 /* Données plage réelles : la liste `allBeaches` DÉJÀ mappée du parent (prop
    `beaches`, cf. hero-ranked-beaches.mjs) — jamais une re-jointure locale des
@@ -109,7 +109,6 @@ const HH_CSS = `
 .hh-brand{font-family:Anton,sans-serif;font-weight:400;font-size:19px;line-height:1;letter-spacing:.02em;text-transform:uppercase;color:${INK}}
 .hh-brand-sub{margin-top:4px;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(13,13,13,.74)}
 .hh-top-right{display:flex;align-items:center;gap:10px}
-.hh-stamp{font-family:Anton,sans-serif;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:${PAPER};background:${INK};padding:5px 9px;border-radius:4px;transform:rotate(-2.5deg);box-shadow:2px 2px 0 rgba(13,13,13,.28);white-space:nowrap}
 .hh-close{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 auto;padding:0;background:#fff;border:2.5px solid ${INK};border-radius:10px;color:${INK};cursor:pointer;box-shadow:3px 3px 0 ${INK}}
 .hh-close:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
 /* Taille EXPLICITE (le titre était un <h1> qui héritait de .sg-screen-1-hero h1
@@ -157,7 +156,7 @@ const HH_CSS = `
      générique cède la place au bloc daté, cadre destination compacté.
      Le bandeau reste borné 58svh (BUG-2026-021), la carte respire. */
   .hh-root.hh-stale-on .hh-sub{display:none}
-  .hh-root.hh-stale-on .hh-hero-frame{padding:34px 18px 10px;margin-bottom:10px}
+  .hh-root.hh-stale-on .hh-hero-frame{padding:12px 18px 10px;margin-bottom:10px}
   .hh-root.hh-stale-on .hh-title{margin-bottom:6px}
   .hh-root.hh-stale-on .hh-now{margin-bottom:8px}
   .hh-root.hh-stale-on .hh-stale{padding:8px 12px;margin-bottom:9px}
@@ -180,7 +179,7 @@ const HH_CSS = `
 .hh-ghost{display:block;width:100%;max-width:360px;margin:0 auto;background:${PAPER};color:${INK};border:2.5px solid ${INK};border-radius:12px;padding:12px 18px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:3px 3px 0 ${INK};min-height:44px}
 .hh-ghost:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}}
 .hh-share{display:none}
-@media (max-width:640px){.hh-share{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:10px;border:2px solid rgba(13,13,13,.35);background:#fff;color:#0D0D0D;cursor:pointer;flex-shrink:0}.hh-stamp{display:none}}
+@media (max-width:640px){.hh-share{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:10px;border:2px solid rgba(13,13,13,.35);background:#fff;color:#0D0D0D;cursor:pointer;flex-shrink:0}}
 .hh-share:focus-visible{outline:3px solid #1EC8B0;outline-offset:2px}
 .hh-fresh{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:rgba(13,13,13,.82);margin:0 0 18px;line-height:1.35}
 /* ── SYNTHÈSE AHA (SARG-AHA-FOR-ALL-20261214-01) ─────────────────────────────
@@ -256,8 +255,8 @@ const HH_CSS = `
    PANNEAU DESTINATION — le cadre teal encré porte désormais l'identité de la
    destination (nom + pays + nombre de plages suivies), au lieu d'un rectangle
    vide. Toujours AUCUNE image (cf. #1602 ci-dessus : les médias scene-atlas
-   ne sont pas déployés) : le visuel est le cadre lui-même (teal + halftone +
-   badge île), rempli par du contenu RÉEL — nom de la région (REGION_LABELS,
+   ne sont pas déployés) : le visuel est le cadre lui-même (teal + halftone),
+   rempli par du contenu RÉEL — nom de la région (REGION_LABELS,
    verrouillé contre regions/*.json par tests/unit/home-hero-v2-identity.test.cjs),
    pays (idem), nombre de plages (prop beachCount du parent = allBeaches de
    l'île, jamais inventé ; masqué tant que les données ne sont pas chargées).
@@ -274,10 +273,9 @@ const HH_CSS = `
   overflow:hidden;
   max-width:100%;
   margin:0 auto 14px;
-  /* QA 2026-12-21 : badge à top:-12px tronqué par overflow:hidden (badge
-     FLORIDA coupé sur Miami desktop). Badge DANS le cadre + padding haut
-     réservé : sticker lisible, nom de destination jamais recouvert. */
-  padding:38px 18px 16px;
+  /* Front B 2026-12-23 : plus de badge île (le nom de région était répété
+     3 fois avant le bénéfice) — padding haut resserré, nom une seule fois. */
+  padding:16px 18px;
 }
 .hh-dest{position:relative;z-index:1}
 .hh-dest-name{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(30px,8vw,40px);line-height:1;letter-spacing:.01em;text-transform:uppercase;color:${INK}}
@@ -286,14 +284,6 @@ const HH_CSS = `
   position:absolute;inset:0;
   background-image:radial-gradient(circle, rgba(13,13,13,.05) 1px, transparent 1px);
   background-size:10px 10px;pointer-events:none;
-}
-.hh-hero-badge{
-  position:absolute;top:8px;left:10px;z-index:2;
-  background:#FFC72C;color:${INK};
-  border:3px solid ${INK};border-radius:999px;
-  padding:4px 14px;font-size:12px;font-weight:900;
-  letter-spacing:.1em;text-transform:uppercase;
-  box-shadow:5px 5px 0 ${INK};
 }
 .hh-rail-title{
   font-family:Anton,sans-serif;
@@ -402,7 +392,6 @@ const HH_CSS = `
   /* Micro-libellé décoratif : inutile au premier écran, retiré plutôt que minuscule. */
   .hh-brand-sub{display:none}
   .hh-top-right{gap:8px}
-  .hh-stamp{font-size:14px;padding:4px 8px}
   .hh-close{width:44px;height:44px}
   .hh-hero-frame,
   .hh-fresh,
@@ -463,7 +452,7 @@ const HH_CSS = `
   .hh-ghost{display:none!important}
 }
 /* Écran court (ex. 360x640) : le panneau destination cède la place à la
-   synthèse AHA (l'identité de la région reste dans le tampon d'en-tête) pour
+   synthèse AHA (l'identité de la région reste dans le panneau, sous le bénéfice) pour
    que la plage nommée ET le CTA tiennent au premier écran sans scroll.
    Actif seulement quand la synthèse est rendue (.hh-aha) : ?aha=0 restaure
    exactement l'ancien bandeau. */
@@ -506,12 +495,11 @@ const HH_CSS = `
 .hh-inner>.hh-in:nth-child(4){animation-delay:.17s}
 .hh-inner>.hh-in:nth-child(5){animation-delay:.23s}
 .hh-inner>.hh-in:nth-child(6){animation-delay:.29s}
-/* Micro-interactions : flèche du CTA, vague des cartes, tampon région. */
+/* Micro-interactions : flèche du CTA, vague des cartes. */
 .hh-root .hh-go svg{animation:hh-nudge 2.4s ease-in-out infinite}
 @keyframes hh-nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
 .hh-rail-card .frame-wave{animation:hh-drift 5.5s ease-in-out infinite alternate}
 @keyframes hh-drift{from{transform:translateX(-7px)}to{transform:translateX(0)}}
-@media (hover:hover){.hh-stamp{transition:transform .25s}.hh-stamp:hover{transform:rotate(2deg) scale(1.06)}}
 /* Panneau destination : reflet qui traverse, comme le soleil sur l'eau. */
 .hh-hero-frame::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(253,252,247,.38) 50%,transparent 58%);transform:translateX(-110%);animation:hh-sheen 6.5s ease-in-out infinite}
 @keyframes hh-sheen{0%,55%{transform:translateX(-110%)}85%,100%{transform:translateX(110%)}}
@@ -557,7 +545,6 @@ const T = {
     estimated: "estimé",
     datedScore: "score daté",
     scoreWord: "indice",
-    railFollowed: "Vos plages suivies",
     railCleanestToday: "Les plus propres aujourd'hui",
     railCleanestLast: "Les plus propres à la dernière mesure",
     railAvoidToday: "À éviter aujourd'hui",
@@ -604,7 +591,6 @@ const T = {
     estimated: "estimated",
     datedScore: "dated score",
     scoreWord: "index",
-    railFollowed: "Your tracked beaches",
     railCleanestToday: "Cleanest today",
     railCleanestLast: "Cleanest at last measurement",
     railAvoidToday: "Avoid today",
@@ -651,7 +637,6 @@ const T = {
     estimated: "estimado",
     datedScore: "puntaje fechado",
     scoreWord: "índice",
-    railFollowed: "Tus playas seguidas",
     railCleanestToday: "Las más limpias hoy",
     railCleanestLast: "Las más limpias en la última medición",
     railAvoidToday: "Evitar hoy",
@@ -925,12 +910,12 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
             <div className="hh-brand-sub">{t.brandSub}</div>
           </div>
           <div className="hh-top-right">
-            {/* Tampon comic : l'île réelle (REGION_LABELS), pas une invention. */}
-            <span className="hh-stamp">{regionName}</span>
             {/* Partage daté mobile : en-tête, visible au premier écran.
                 Dans .hh-acts il tombait sous le pli du bandeau 338 px
-                (mesuré live y=467 pour un bandeau fini à ~465) ; le tampon
-                région est masqué en mobile pour lui faire la place. */}
+                (mesuré live y=467 pour un bandeau fini à ~465). Front B
+                2026-12-23 : le tampon région a disparu (nom répété 3 fois
+                avant le bénéfice) ; la région vit une fois, dans le panneau
+                destination sous le bénéfice. */}
             <button className="hh-share" onClick={handleShare} aria-label={shareCopied ? t.shareCopied : t.share} title={shareCopied ? t.shareCopied : t.share}>
               <Glyph name="share" size={18} />
             </button>
@@ -941,24 +926,26 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
           </div>
         </header>
 
-        {/* Acte 1 — Panneau destination (cadre teal + halftone, pas d'image :
-            les médias scene-atlas ne sont pas déployés — cf. en-tête #1602).
-            Contenu RÉEL : nom de la destination, pays, nombre de plages
-            suivies. Le cadre n'est plus un rectangle vide et reste compact
-            pour que le CTA Premium soit entièrement visible dans le bandeau. */}
+        {/* Bénéfice d'abord (front B 2026-12-23) : avant, « MARTINIQUE »
+            s'affichait 3 fois (tampon, badge, panneau) avant « Sache où te
+            baigner ». Le titre + bénéfice ouvrent, la destination suit une
+            seule fois. <h2> et NON <h1> : la home ne rend qu'UN SEUL <h1>
+            (le sr-only SEO de Sargasses_PROD). */}
+        <h2 className="hh-title hh-in">{t.title}</h2>
+        <p className="hh-sub hh-in">{t.sub}</p>
+
+        {/* Panneau destination (cadre teal + halftone, pas d'image : les
+            médias scene-atlas ne sont pas déployés — cf. en-tête #1602).
+            Contenu RÉEL, une seule fois : nom de la destination, pays,
+            nombre de plages suivies. Cadre compact pour que le CTA reste
+            entièrement visible dans le bandeau. */}
         <div className="hh-hero-frame hh-in">
           <div className="hh-hero-halftone" aria-hidden="true" />
-          <div className="hh-hero-badge" aria-hidden="true">{regionName}</div>
           <div className="hh-dest">
             <div className="hh-dest-name">{regionName}</div>
             <div className="hh-dest-sub">{nBeaches > 0 ? `${regionCountry} · ${nBeaches} ${t.followed}` : regionCountry}</div>
           </div>
         </div>
-
-        {/* <h2> et NON <h1> : la home ne rend qu'UN SEUL <h1> (le sr-only SEO de
-            Sargasses_PROD). Mesuré avant correctif : 2 <h1> avec le hero monté. */}
-        <h2 className="hh-title hh-in">{t.title}</h2>
-        <p className="hh-sub hh-in">{t.sub}</p>
 
         {/* LE VEILLEUR VIVANT — récit du jour : œil qui cligne et flotte,
             vague qui dérive, orbe selon l'heure du visiteur. La phrase dit
@@ -1031,19 +1018,13 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
 
         {/* Acte 2 — Rangées horizontales de plages réelles (scroll mobile / grille desktop).
             Chaque carte est un bouton : tap → fiche de la plage (même sortie que la carte).
-            En état daté, le titre porte l'âge réel (source carte) au lieu d'un verdict muet. */}
+            En état daté, le titre porte l'âge réel (source carte) au lieu d'un verdict muet.
+            Front B 2026-12-23 : le rail « Vos plages suivies » a disparu — il
+            rendait EXACTEMENT les mêmes 4 cartes (ranked.slice(0,4)) que
+            « N°1 Les plus propres », sous un libellé qui promettait un suivi
+            personnel inexistant. Un seul classement, honnête. */}
         {ranked.length > 0 && (
           <>
-            <section className="hh-rail-title hh-in">
-              {t.railFollowed}
-              {!decisionAvailable && <span className="hh-dated">{wmSatLbl} · {wmSatAge}</span>}
-            </section>
-            <div className="hh-rails hh-in">
-              {ranked.slice(0, 4).map((b) => (
-                <HeroBeachCard key={b.id} beach={b} regionName={regionName} onOpen={onOpenBeach} dated={!decisionAvailable} lang={l} t={t} />
-              ))}
-            </div>
-
             <section className="hh-rail-title hh-in">
               {decisionAvailable
                 ? <><span className="n1">N°1</span> {t.railCleanestToday}</>

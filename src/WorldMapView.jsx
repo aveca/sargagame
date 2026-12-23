@@ -2468,8 +2468,9 @@ export default function WorldMapView({
 
         {/* CTA PRINCIPAL « Trouve ta plage » (mission P0 refonte UX 2026-10-14) — une seule
             action dominante sur l'accueil : ouvre le parcours TrouvePlage IN-APP via onFind
-            (plus d'URL « secrète » ?recommend=1). La peinture (gradient or = action
-            libre, unique CTA dominant) vit dans la classe .sg-mapfind (app-runtime.css,
+            (plus d'URL « secrète » ?recommend=1). La peinture (sticker crème = action
+            libre SECONDAIRE depuis 2026-12-23, l'or restant au CTA premium du hero)
+            vit dans la classe .sg-mapfind (app-runtime.css,
             triple-classe + !important pour survivre au skin .theme-comic/.sg-onink-scope
             qui sinon strippe fond/bordure, cf. note sg-mapchip). Pleine largeur mobile,
             max 380, au-dessus de la frise des jours : bande 76-120px (frise 120-156,
@@ -2478,7 +2479,7 @@ export default function WorldMapView({
             Fallback nearMe (pastille géoloc historique) si onFind absent — rollback ?trouveplage=0. */}
         <button type="button" className="sg-mapfind" data-testid="cta-trouve-ta-plage"
           style={{
-          position:"absolute",left:0,right:0,maxWidth:380,width:"calc(100% - 32px)",margin:"0 auto",height:44,boxSizing:"border-box",
+          position:"absolute",left:0,right:0,maxWidth:380,width:"calc(100% - 32px)",margin:"0 auto",height:48,boxSizing:"border-box",
           bottom:"calc(76px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))",
           pointerEvents:"auto",display:"flex",alignItems:"center",justifyContent:"center",gap:9,
           font:"800 15.5px/1 'Bricolage Grotesque',system-ui,sans-serif",

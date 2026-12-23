@@ -174,7 +174,7 @@ if (localMedia.length === 0) {
 const hero = fs.readFileSync(path.join(SRC, 'HomeHeroV2.jsx'), 'utf8');
 check('le cadre hero encré (.hh-hero-frame) existe toujours', /\.hh-hero-frame\{/.test(hero));
 check('le halftone golden-hour du hero existe toujours', /\.hh-hero-halftone\{/.test(hero));
-check('le badge île du hero existe toujours', /\.hh-hero-badge\{/.test(hero));
+check('le badge île du hero a disparu (front B : nom une fois)', !/\.hh-hero-badge\{/.test(hero));
 check('le cadre des rails (.hh-rail-card .frame) existe toujours', /\.hh-rail-card \.frame\{/.test(hero));
 check('le CSS mort des images retirées a bien disparu', !/\.hh-hero-photo\{/.test(hero) && !/\.hh-rail-card \.pic\{/.test(hero));
 check('aucun <img> ne pointe vers scene-atlas dans le hero', !/<img[^>]*scene-atlas/i.test(hero));
