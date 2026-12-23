@@ -499,6 +499,13 @@ export default defineConfig({
             const { generateAlertsPages } = _require('./scripts/lib/alerts-page.cjs')
             generateAlertsPages(REGION, resolve(__dirname, 'dist'))
           } catch (e) { console.warn('   ⚠ pages alertes région:', e.message) }
+          // Page FAQ EN/ES (/faq/) — 404 prouvés 2026-12-22 sur les 4 domaines
+          // USD (200 FR MQ/GP). Réponses avant paiement, prix catalogue,
+          // observation datée. Sitemap patché.
+          try {
+            const { generateFaqPage } = _require('./scripts/lib/faq-page.cjs')
+            generateFaqPage(REGION, resolve(__dirname, 'dist'))
+          } catch (e) { console.warn('   ⚠ page FAQ région:', e.message) }
           // Pages légales/société (/terms/ /privacy/ /refund/ EN, /terminos/
           // /privacidad/ /reembolso/ ES) — Terms/Privacy/Refund par langue émise,
           // identité 97TECH + paiement neutre. Sitemap patché (appel APRÈS les
