@@ -532,9 +532,12 @@ export function moodFromStatus(s){return s==="clean"?"serein":s==="moderate"?"vi
 // Verdict doublé texte+couleur+forme+emoji (jamais couleur seule — a11y). FR/EN/ES.
 export function verdictMeta(status,lang){
   const M={
-    clean:{color:"#22C55E",emoji:"😎",verb:_t(lang,"Vas-y","Go","Adelante")},
-    moderate:{color:"#F59E0B",emoji:"😐",verb:_t(lang,"Prudence","Careful","Cuidado")},
-    avoid:{color:"#E8522A",emoji:"🚫",verb:_t(lang,"Pas aujourd'hui","Not today","Hoy no")},
+    // color = pastille/fond ; text = même statut en TEXTE sur fond clair
+    // (AA mesuré : #22C55E sur blanc 2,28:1 → #0E7A3D 5,43:1 ; ambre
+    // #F59E0B ~2,1:1 → #8A5A00 5,93:1 ; rouge #E8522A 3,7:1 → #B42318 6,57:1).
+    clean:{color:"#22C55E",text:"#0E7A3D",emoji:"😎",verb:_t(lang,"Vas-y","Go","Adelante")},
+    moderate:{color:"#F59E0B",text:"#8A5A00",emoji:"😐",verb:_t(lang,"Prudence","Careful","Cuidado")},
+    avoid:{color:"#E8522A",text:"#B42318",emoji:"🚫",verb:_t(lang,"Pas aujourd'hui","Not today","Hoy no")},
   }
   return M[status]||{color:"#1c7fb0",emoji:"🛰️",verb:_t(lang,"Le veilleur scanne","Scanning","Escaneando")}
 }
@@ -1613,15 +1616,15 @@ function beachStoryBeats(beach,forecast,lang){
 const ST={
   _loading:{c:"#666",bg:"rgba(100,100,100,.1)",l:"Chargement…",le:"Loading…",les:"Cargando…",e:"⏳",h2s:false,
     desc:"Données en cours de chargement…",descEn:"Loading data…",descEs:"Cargando datos…"},
-  clean:{c:C.green,bg:C.greenBg,l:"Propre",le:"Clean",les:"Limpia",e:"✅",h2s:false,
+  clean:{c:C.green,text:"#0E7A3D",bg:C.greenBg,l:"Propre",le:"Clean",les:"Limpia",e:"✅",h2s:false,
     desc:"Peu ou pas de sargasses détectées par satellite au large.",
     descEn:"Little to no sargassum detected by satellite offshore.",
     descEs:"Poco o nada de sargazo detectado por satélite en alta mar."},
-  moderate:{c:C.stMod,bg:C.amberBg,l:"Modéré",le:"Moderate",les:"Moderado",e:"⚠️",h2s:false,
+  moderate:{c:C.stMod,text:"#8A5A00",bg:C.amberBg,l:"Modéré",le:"Moderate",les:"Moderado",e:"⚠️",h2s:false,
     desc:"Présence modérée de sargasses détectée au large. Vérifiez sur place avant de vous baigner.",
     descEn:"Moderate sargassum detected offshore. Check conditions on site before swimming.",
     descEs:"Presencia moderada de sargazo detectada en alta mar. Verifique en el lugar antes de nadar."},
-  avoid:{c:C.red,bg:C.redBg,l:"Alerte",le:"Alert",les:"Alerta",e:"🚫",h2s:true,
+  avoid:{c:C.red,text:"#B42318",bg:C.redBg,l:"Alerte",le:"Alert",les:"Alerta",e:"🚫",h2s:true,
     desc:"Forte concentration de sargasses détectée au large. Échouages probables — vérifiez l'état de la plage sur place.",
     descEn:"High sargassum concentration detected offshore. Beaching likely — check beach conditions on site.",
     descEs:"Alta concentración de sargazo detectada en alta mar. Probable llegada a la playa — verifique las condiciones en el lugar."},
@@ -3651,7 +3654,7 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
               {dayTemp!=null&&<span style={{fontSize:9,fontWeight:700,color:"var(--sg-mid,#5A5A5A)",
                 letterSpacing:".01em"}}>{dayTemp}°</span>}
               <span style={{fontFamily:"'Anton',sans-serif",fontSize:13,lineHeight:1,
-                letterSpacing:"-.01em",color:st.c}}>
+                letterSpacing:"-.01em",color:st.text||st.c}}>
                 {Math.round(afai*100)}%
               </span>
               <div className="fc-bar" style={{width:"100%",height:h,
@@ -3659,7 +3662,7 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
                 borderRadius:"6px 6px 2px 2px",
                 boxShadow:`0 -4px 14px -6px ${st.c}88, inset 0 1px 0 rgba(255,255,255,.3)`}}/>
               <span className="anton" style={{fontSize:11,lineHeight:1,letterSpacing:".02em",
-                color:isLocked&&i===freeThreshold?"#FFC72C":"var(--sg-mid,#5A5A5A)",
+                color:isLocked&&i===freeThreshold?"#8A6508":"var(--sg-mid,#5A5A5A)",
                 textTransform:"uppercase",marginTop:2}}>
                 {fcDay(d,lang)}
                 {isLocked&&i===freeThreshold&&<span style={{fontSize:10,marginLeft:2,opacity:.85}}>{_dir}</span>}
@@ -3719,7 +3722,7 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
             return(
               <div key={i} style={{display:"flex",alignItems:"center",gap:3,filter:"blur(3px)",opacity:.65,pointerEvents:"none"}}>
                 <div style={{width:7,height:7,borderRadius:2,background:st.c,flexShrink:0}}/>
-                <span style={{fontSize:9,fontWeight:700,color:st.c}}>{fcDay(d,lang)}</span>
+                <span style={{fontSize:12,fontWeight:700,color:st.text||st.c}}>{fcDay(d,lang)}</span>
               </div>
             )
           })}
@@ -3863,7 +3866,7 @@ function ForecastLanding({beach,lang,island,sargData,isPremium,onPremium,onOpenB
             </div>
             <button onClick={()=>onOpenBeach(beach)} style={{background:"none",border:"none",padding:0,cursor:"pointer",textAlign:"left"}}>
               <div style={{fontFamily:"'Anton',sans-serif",fontSize:22,color:"var(--sg-ink,#0D0D0D)",marginTop:2}}>{beach?.name}</div>
-              <div style={{fontSize:13,fontWeight:600,color:vm.color,marginTop:2}}>{vm.emoji} {vm.verb}{typeof beach?.score==="number"?` · ${beach.score}/100`:""}</div>
+              <div style={{fontSize:13,fontWeight:600,color:vm.text||vm.color,marginTop:2}}>{vm.emoji} {vm.verb}{typeof beach?.score==="number"?` · ${beach.score}/100`:""}</div>
             </button>
           </div>
         </div>
@@ -3880,7 +3883,7 @@ function ForecastLanding({beach,lang,island,sargData,isPremium,onPremium,onOpenB
             {_t(lang,"Ton meilleur jour cette semaine","Your best day this week","Tu mejor día esta semana")}
           </div>
           {bestDay
-            ?<div style={{fontSize:15,fontWeight:700,color:ST.clean.c}}>
+            ?<div style={{fontSize:15,fontWeight:700,color:"#0E7A3D"}}>
                 {fcDay(bestDay,lang)}{bestDay.confidence!=null?` · ${Math.round(bestDay.confidence)}%`:``}
                 <span style={{display:"block",fontSize:12,fontWeight:500,color:"var(--sg-mid,#5A5A5A)",marginTop:4}}>
                   {_t(lang,"Le meilleur créneau de l'horizon fiable. Le Veilleur regarde la mer pour toi — au-delà, on estompe plutôt que d'inventer.","The best window within the reliable horizon. The Watcher looks at the sea for you — beyond it, we fade the days rather than fake them.","La mejor ventana del horizonte fiable. El Vigía mira el mar por ti — más allá, lo difuminamos en vez de inventarlo.")}

@@ -347,7 +347,7 @@ export default function BeachSheet({
         {!/[?&]decisioncard=0(?:&|$)/.test(typeof window!=="undefined"?window.location.search:"")&&(
         <div style={{padding:"0 20px",marginTop:14}}>
           <div className="bs-card" style={{maxWidth:400,margin:"0 auto",padding:"14px 16px 12px",display:"flex",alignItems:"center",gap:14}}>
-            <div style={{flexShrink:0,width:58,height:58,borderRadius:"50%",border:`3px solid ${COMIC.ink}`,background:vmeta.color,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",color:status==="avoid"?"#fff":COMIC.ink}}>
+            <div style={{flexShrink:0,width:58,height:58,borderRadius:"50%",border:`3px solid ${COMIC.ink}`,background:vmeta.color,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",color:COMIC.ink}}>
               <div style={{fontFamily:"'Anton',sans-serif",fontSize:24,lineHeight:1}}>{hasScore?beach.score:"–"}</div>
               <div style={{font:"800 7px/1 'Bricolage Grotesque'",letterSpacing:".08em",marginTop:2,opacity:.85}}>SCORE</div>
             </div>
@@ -395,9 +395,9 @@ export default function BeachSheet({
               <div style={{position:"absolute",top:"-50%",left:"-20%",width:"140%",height:"200%",
                 background:`radial-gradient(ellipse at 50% 50%, rgba(255,255,255,.18) 0%, transparent 60%)`,pointerEvents:"none"}}/>
               <div style={{fontSize:48,lineHeight:1,marginBottom:8}}>{vmeta.emoji}</div>
-              <div style={{fontFamily:"'Anton',sans-serif",fontSize:"clamp(32px,7vw,44px)",lineHeight:.95,color:status==="avoid"?"#fff":COMIC.ink,textTransform:"uppercase",letterSpacing:"-.3px"}}>{vmeta.verb}</div>
-              <div style={{font:"700 14px/1.2 'Bricolage Grotesque'",color:status==="avoid"?"rgba(255,255,255,.82)":COMIC.ink,opacity:.85,marginTop:8,textTransform:"uppercase",letterSpacing:".4px"}}>{stLabelLong(status,lang)}</div>
-              <div style={{font:"700 11px/1 'Bricolage Grotesque'",color:status==="avoid"?"rgba(255,255,255,.65)":COMIC.ink,opacity:.7,marginTop:6}}>
+              <div style={{fontFamily:"'Anton',sans-serif",fontSize:"clamp(32px,7vw,44px)",lineHeight:.95,color:COMIC.ink,textTransform:"uppercase",letterSpacing:"-.3px"}}>{vmeta.verb}</div>
+              <div style={{font:"700 14px/1.2 'Bricolage Grotesque'",color:COMIC.ink,marginTop:8,textTransform:"uppercase",letterSpacing:".4px"}}>{stLabelLong(status,lang)}</div>
+              <div style={{font:"700 11px/1 'Bricolage Grotesque'",color:COMIC.ink,marginTop:6}}>
                 <span style={{display:"inline-flex",alignItems:"center",gap:5}}>
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h0"/></svg>
                   {satLabel}
@@ -498,8 +498,8 @@ export default function BeachSheet({
           <div style={{display:"flex",alignItems:"center",gap:10,padding:"12px 14px",marginBottom:12,background:comicStatusColor(status),border:`2.5px solid ${COMIC.ink}`,borderRadius:14,boxShadow:`3px 3px 0 ${COMIC.ink}`}}>
             <Veilleur mood={moodFromScore(hasScore?beach.score:null)} size={44}/>
             <div>
-              <div style={{font:"800 20px/1 'Bricolage Grotesque'",color:status==="avoid"?"#fff":COMIC.ink,textTransform:"uppercase",letterSpacing:"-.2px"}}>{stLabelLong(status,lang)}</div>
-              <div style={{font:"700 11px/1 'Bricolage Grotesque'",color:status==="avoid"?"rgba(255,255,255,.75)":COMIC.ink,opacity:.75,marginTop:2}}>
+              <div style={{font:"800 20px/1 'Bricolage Grotesque'",color:COMIC.ink,textTransform:"uppercase",letterSpacing:"-.2px"}}>{stLabelLong(status,lang)}</div>
+              <div style={{font:"700 11px/1 'Bricolage Grotesque'",color:COMIC.ink,marginTop:2}}>
                 <span style={{display:"inline-flex",alignItems:"center",gap:4}}>
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h0"/></svg>
                   {satLabel}
