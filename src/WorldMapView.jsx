@@ -2208,9 +2208,9 @@ export default function WorldMapView({
               <div style={{display:"inline-flex",alignItems:"center",gap:8,padding:"7px 13px 8px",background:"#eafaf1",
                 border:`2.5px solid ${INK}`,borderRadius:12,boxShadow:`3px 3px 0 ${INK}`}}>
                 <b style={{fontFamily:"'AntonLC','Anton',sans-serif",fontWeight:400,fontSize:26,lineHeight:1,color:"#177A42"}}>{cleanCnt}</b>
-                <span style={{font:"800 10px/1.15 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".04em",
-                  textTransform:"uppercase",color:"#177A42"}}>{_t(lang,"plages propres","clean beaches","playas limpias")}<br/>
-                  <span style={{opacity:.72,fontWeight:700,letterSpacing:".02em",textTransform:"none"}}>{dayLbl}</span></span>
+                <span style={{font:"800 12px/1.15 'Bricolage Grotesque',system-ui,sans-serif",letterSpacing:".04em",
+                  textTransform:"uppercase",color:"#0E5C2E"}}>{_t(lang,"plages propres","clean beaches","playas limpias")}<br/>
+                  <span style={{fontWeight:700,letterSpacing:".02em",textTransform:"none",color:"#0E5C2E"}}>{dayLbl}</span></span>
               </div>
               <span aria-label={_t(lang,`${avoidCnt} plages à éviter ${dayLbl}`,`${avoidCnt} beaches to avoid ${dayLbl}`,`${avoidCnt} playas que evitar ${dayLbl}`)}
                 style={{
@@ -2418,8 +2418,12 @@ export default function WorldMapView({
             adverse 2026-07-02). Constant aussi plage sélectionnée (le digest s'y
             cache) : pas de chrome qui saute au tap. */}
         <div style={{
-          position:"absolute",left:16,bottom:`calc(${mapPremium&&!mapDecideOff?210:164}px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))`,
+          position:"absolute",left:16,bottom:`calc(${mapPremium&&!mapDecideOff?196:150}px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))`,
           display:"flex",flexDirection:"column",gap:5,pointerEvents:"none",
+          // Contraste 2026-12-22 : texte blanc directement sur la carte
+          // (vert/teal clair, ~2:1) illisible. Pastille sombre opaque :
+          // blanc sur #06131B ≈ 17:1 quel que soit le fond de carte.
+          background:"rgba(6,19,27,.88)",borderRadius:12,padding:"6px 10px",
         }}>
           {/* Couche AFAI en état DATÉ (12–36 h) : la couche est visible mais
               estompée, et cette horloge dit SON âge — jamais « actuel ».
