@@ -33,7 +33,8 @@ assert.doesNotMatch(html, /Riviera Maya/, 'rivieramaya : plus aucune mention Riv
 for (const cta of ['Tomar 7 días — $8.99', 'Tomar 30 días — $16.99', 'Tomar 210 días — $27.99']) {
   assert.ok(html.includes('>' + cta + '</a>'), 'rivieramaya : CTA inchangé « ' + cta + ' »')
 }
-assert.match(html, /\/api\/mollie-pay\?plan=p30&amp;cur=/, 'rivieramaya : href Mollie inchangé')
+assert.ok(html.includes('href="/premium/"'), 'rivieramaya : parcours unique /premium/ (decision fondateur 2026-12-23)')
+assert.doesNotMatch(html, /\/api\/mollie-pay\?plan=p30/, 'rivieramaya : plus de caisse directe 30 j')
 
 const tulum = buildOffersPage(load('tulum'), iso)
 assert.match(tulum, /<h1>Ofertas para Tulum<\/h1>/, 'tulum : H1 inchangé')

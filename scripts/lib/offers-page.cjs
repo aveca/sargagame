@@ -199,7 +199,12 @@ function buildOffersPage(region, iso) {
   const reassure = lang === 'es' ? 'Pago único · sin suscripción · nada que cancelar.' : lang === 'en' ? 'One-time payment · no subscription · nothing to cancel.' : 'Paiement unique · sans abonnement · rien à annuler.'
   const cards = passes.map((o) => {
     const days = lang === 'es' ? `${o.days} días` : lang === 'en' ? `${o.days} days` : `${o.days} jours`
-    const href = `/api/mollie-pay?plan=${o.pass}&cur=${cur}`
+    // PARCOURS UNIQUE (decision fondateur 2026-12-23) : les cartes B2C menent a
+    // /premium/ (recap + email + Mollie), jamais directement a la caisse.
+    // L'ancien href /api/mollie-pay ouvrait un paiement sans email ni recap,
+    // en concurrence avec /premium/ (double chemin). Les CTA Pro (B2B, plus
+    // bas) restent inchanges : c'est une autre offre.
+    const href = '/premium/'
     const perDay = perDayLabel(o, lang)
     const cta = `${copy.take} ${days} — ${o.price}`
     return `<article${o.days === 30 ? ' class="is-stay"' : ''}><h3>${escapeHtml(o.price)}</h3><p>${days}</p>${perDay ? `<p class="perday">${escapeHtml(perDay)}</p>` : ''}<a class="oi-btn oi-btn--gold oi-btn--block" href="${escapeHtml(href)}">${escapeHtml(cta)}</a></article>`

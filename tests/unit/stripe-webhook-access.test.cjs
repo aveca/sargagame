@@ -154,9 +154,13 @@ async function main() {
     // La caisse Sargagame est Mollie : les CTA commerciaux pointent la page de
     // paiement self-serve, JAMAIS un Payment Link Stripe (compte bloqué depuis
     // le 24/06, partagé avec BOT-WOW).
+    // ⚠️ 2026-12-23 (decision fondateur « unifie ») : les passes B2C passent par
+    // le parcours unique /premium/ (recap + email + Mollie), plus par un lien
+    // direct vers la caisse. Les plans Pro (B2B) restent directs.
     for (const pass of ['trip7', 'p30', 'season']) {
-      t(html.includes('/api/mollie-pay?plan=' + pass + '&amp;cur=' + cur), domain + ' : pass ' + pass + ' via Mollie')
+      t(!html.includes('/api/mollie-pay?plan=' + pass), domain + ' : pass ' + pass + ' ne va plus directement a la caisse')
     }
+    t(html.includes('href="/premium/"'), domain + ' : parcours unique /premium/ present')
     for (const plan of ['pro_monthly', 'pro_annual']) {
       const key = cur === 'usd' ? plan + '_usd' : plan
       t(html.includes('/api/mollie-pay?plan=' + key), domain + ' : ' + key + ' via Mollie')
