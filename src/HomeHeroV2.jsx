@@ -182,7 +182,7 @@ const HH_CSS = `
 .hh-share{display:none}
 @media (max-width:640px){.hh-share{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:10px;border:2px solid rgba(13,13,13,.35);background:#fff;color:#0D0D0D;cursor:pointer;flex-shrink:0}.hh-stamp{display:none}}
 .hh-share:focus-visible{outline:3px solid #1EC8B0;outline-offset:2px}
-.hh-fresh{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:500;color:rgba(13,13,13,.70);margin:0 0 18px;line-height:1.35}
+.hh-fresh{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:rgba(13,13,13,.82);margin:0 0 18px;line-height:1.35}
 /* ── SYNTHÈSE AHA (SARG-AHA-FOR-ALL-20261214-01) ─────────────────────────────
    Plage nommée + état + âge réel, AU-DESSUS du CTA : le premier écran du
    bandeau répond « où me baigner » sans scroll. L'âge est toujours affiché
@@ -203,7 +203,7 @@ const HH_CSS = `
 .hh-now-chip.avoid{background:#E8522A}
 /* Statut daté : neutre, plus jamais la couleur d'un verdict actuel. */
 .hh-now-chip.aged{background:#E7E3D8!important;color:${INK};border:1.5px solid ${INK}}
-.hh-now-age{flex:0 0 auto;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;font-weight:700;letter-spacing:0;color:rgba(13,13,13,.76);white-space:nowrap}
+.hh-now-age{flex:0 0 auto;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;font-weight:700;letter-spacing:0;color:rgba(13,13,13,.76);white-space:nowrap}
 /* Puce datée neutre : la pastille porte la couleur du statut MESURÉ (légende carte), le fond reste sable + « daté » — jamais un verdict actuel. */
 .hh-now-dot{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid #0D0D0D;margin-right:6px;vertical-align:-1px}
 /* Neutralisation du skin global theme-comic (button !important) : mêmes props
@@ -216,13 +216,13 @@ const HH_CSS = `
 .hh-chip{display:flex;align-items:flex-start;gap:10px;background:#fff;border:2.5px solid ${INK};border-radius:12px;box-shadow:3px 3px 0 ${INK};padding:9px 11px;margin-bottom:9px}
 .hh-dot{width:18px;height:18px;flex:0 0 auto;margin-top:1px;border-radius:50%;border:2.5px solid ${INK}}
 .hh-chip-k{font-family:Anton,sans-serif;font-size:12px;font-weight:400;letter-spacing:.05em;text-transform:uppercase;color:${INK};margin-bottom:2px}
-.hh-chip-d{font-size:11.5px;line-height:1.35;color:rgba(13,13,13,.78)}
+.hh-chip-d{font-size:12.5px;line-height:1.35;color:rgba(13,13,13,.78)}
 .hh-cards{display:grid;gap:9px;margin:0 0 18px}
 .hh-card{display:flex;align-items:flex-start;gap:11px;background:${PAPER};border:2.5px solid ${INK};border-radius:12px;box-shadow:3px 3px 0 ${INK};padding:11px 12px}
 .hh-card-ic{flex:0 0 auto;margin-top:1px}
 .hh-card-t{font-family:Anton,sans-serif;font-size:12.5px;font-weight:400;letter-spacing:.03em;text-transform:uppercase;color:${INK};margin-bottom:2px}
-.hh-card-d{font-size:11.5px;line-height:1.35;color:rgba(13,13,13,.78)}
-.hh-prices{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.01em;text-align:center;color:rgba(13,13,13,.62);margin:0 0 14px}
+.hh-card-d{font-size:12.5px;line-height:1.35;color:rgba(13,13,13,.78)}
+.hh-prices{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;letter-spacing:.01em;text-align:center;color:rgba(13,13,13,.82);margin:0 0 14px}
 .hh-foot{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:rgba(13,13,13,.72);border-top:1.5px solid rgba(13,13,13,.15);padding-top:14px}
 /* SARG-8H-O3 hit-slop WCAG 2.5.8 : liens mesurés 14px < plancher AA 24px →
    +5px haut/bas compensés par marges négatives (boîte touchée 24px, layout
@@ -291,7 +291,7 @@ const HH_CSS = `
   position:absolute;top:8px;left:10px;z-index:2;
   background:#FFC72C;color:${INK};
   border:3px solid ${INK};border-radius:999px;
-  padding:4px 14px;font-size:11px;font-weight:900;
+  padding:4px 14px;font-size:12px;font-weight:900;
   letter-spacing:.1em;text-transform:uppercase;
   box-shadow:5px 5px 0 ${INK};
 }
@@ -303,7 +303,7 @@ const HH_CSS = `
 /* N°1 : l'or sur papier = 1,52:1 (échec AA mesuré) → l'or devient un FOND de
    badge, l'encre porte le texte (contraste élevé, accent premium conservé). */
 .hh-rail-title .n1{color:${INK};background:#FFC72C;border:1.5px solid ${INK};border-radius:5px;padding:1px 6px;font-size:15px}
-.hh-dated{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;font-weight:700;letter-spacing:.02em;text-transform:none;color:rgba(13,13,13,.62);margin-left:auto}
+.hh-dated{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:none;color:rgba(13,13,13,.82);margin-left:auto}
 .hh-rails{
   display:flex;gap:12px;overflow-x:auto;padding-bottom:16px;
   margin-bottom:10px;scrollbar-width:none;
@@ -329,21 +329,21 @@ const HH_CSS = `
 }
 .hh-rail-card .frame-score{font-family:Anton,sans-serif;font-size:42px;line-height:1;color:${INK}}
 .hh-rail-card .frame-score small{font-size:15px;opacity:.72}
-.hh-rail-card .frame-cap{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:rgba(13,13,13,.80)}
+.hh-rail-card .frame-cap{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:rgba(13,13,13,.80)}
 .hh-rail-card .frame-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid ${INK};flex:0 0 auto}
 .hh-rail-card .frame-wave{position:absolute;left:0;right:0;bottom:-2px;width:100%;height:16px;pointer-events:none}
 .hh-rail-card .badge-n1{
   position:absolute;top:8px;left:8px;z-index:3;
   background:#FFC72C;color:${INK};border:3px solid ${INK};border-radius:999px;
-  padding:3px 9px;font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
+  padding:3px 9px;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
   box-shadow:3px 3px 0 ${INK};
 }
 .hh-rail-card .info{padding:8px 8px 6px}
 .hh-rail-card .name{font-size:13px;font-weight:900;color:${INK};line-height:1.3;margin-bottom:2px}
-.hh-rail-card .commune{font-size:10px;color:#666;margin-bottom:6px}
+.hh-rail-card .commune{font-size:12px;color:#444;margin-bottom:6px}
 .hh-rail-card .chip{
   display:inline-flex;align-items:center;gap:5px;
-  font-size:10px;font-weight:900;padding:3px 7px;border-radius:8px;
+  font-size:12px;font-weight:900;padding:3px 7px;border-radius:8px;
   letter-spacing:.04em;text-transform:uppercase;box-shadow:2px 2px 0 rgba(0,0,0,.2)
 }
 /* Contraste AA (mesuré Chromium 390x844, 2026-12-14) : blanc sur ces trois
@@ -354,7 +354,7 @@ const HH_CSS = `
 .hh-rail-card .chip.moderate{background:#B87A00;color:${INK}}
 .hh-rail-card .chip.avoid{background:#E8522A;color:${INK}}
 .hh-rail-card .chip.aged{background:#E7E3D8!important;color:${INK};border:1.5px solid ${INK}}
-.hh-rail-card .meta{font-size:10px;color:${INK};display:flex;gap:8px;margin-top:6px}
+.hh-rail-card .meta{font-size:12px;color:${INK};display:flex;gap:8px;margin-top:6px}
 .hh-rail-card .meta b{color:#00786C}
 
 /* Desktop : rangées en grille (le panneau destination reste compact, piloté par son contenu). */
@@ -363,10 +363,10 @@ const HH_CSS = `
   .hh-rail-card{width:180px;min-height:230px}
   .hh-rail-card .frame{height:118px}
   .hh-rail-card .name{font-size:15px}
-  .hh-rail-card .commune{font-size:11px}
-  .hh-rail-card .chip{font-size:11px;padding:4px 8px}
-  .hh-rail-card .meta{font-size:11px}
-  .hh-rail-card .badge-n1{font-size:11px;padding:4px 10px}
+  .hh-rail-card .commune{font-size:12px}
+  .hh-rail-card .chip{font-size:12px;padding:4px 8px}
+  .hh-rail-card .meta{font-size:12px}
+  .hh-rail-card .badge-n1{font-size:12px;padding:4px 10px}
 }
 
 /* ════════════════════════════════════════════════════════════════════════════════════
@@ -432,7 +432,7 @@ const HH_CSS = `
   .hh-now-name{font-size:15px}
   /* Chip + âge sur UNE ligne (avant : 3 lignes, âge seul en bas) : la place
      gagnée rend le bénéfice+prix visible sans pousser le secondaire hors pli. */
-  .hh-now-chip{font-size:11.5px;padding:4px 8px}
+  .hh-now-chip{font-size:12px;padding:4px 7px}
   .hh-now-age{font-size:12px}
   .hh-hint{font-size:12.5px}
   .hh-acts{
@@ -544,7 +544,7 @@ const T = {
     /* Titre Anton : 4 mots maximum, un seul par écran. */
     title: "Sache où te baigner",
     sub: "Le Veilleur lit la mer avant toi : satellite + prévision 7 jours, plage par plage, toujours datés.",
-    cta: "Découvrir Premium",
+    cta: "Voir mes 7 jours · 7,99 €",
     staleTitle: "Observation en retard — être alerté dès la prochaine mesure",
     datedTitle: age => `Dernière mesure satellite ${age} — verdict daté, pas en retard`,
     staleSub: "Le pass ne crée pas de verdict actuel : prévision 7 jours + alerte dès la prochaine mesure publiée.",
@@ -591,7 +591,7 @@ const T = {
   en: {
     title: "Know where to swim",
     sub: "The Watcher reads the sea before you: satellite + 7-day forecast, beach by beach, always dated.",
-    cta: "Discover Premium",
+    cta: "See my 7 days · $8.99",
     staleTitle: "Observation delayed — get alerted at the next reading",
     datedTitle: age => `Last satellite reading ${age} — dated verdict, not delayed`,
     staleSub: "A pass doesn't create a current verdict: 7-day forecast + alert as soon as the next reading is published.",
@@ -638,7 +638,7 @@ const T = {
   es: {
     title: "Sabe dónde bañarte",
     sub: "El Vigía lee el mar antes que tú: satélite + pronóstico de 7 días, playa por playa, siempre con fecha.",
-    cta: "Descubrir Premium",
+    cta: "Ver mis 7 días · $8.99",
     staleTitle: "Observación atrasada — recibe la alerta en la próxima medición",
     datedTitle: age => `Última medición satelital ${age} — veredicto fechado, sin retraso`,
     staleSub: "El pase no crea un veredicto actual: pronóstico de 7 días + alerta en cuanto se publique la próxima medición.",

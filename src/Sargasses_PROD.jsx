@@ -3060,7 +3060,7 @@ function ForecastCredibility({weeklyData,lang,sargData}){
     <div style={{marginTop:10,padding:"10px 12px",borderRadius:12,
       background:"var(--sg-bgD,#F7F5EF)",border:"1px solid var(--sg-border,rgba(0,0,0,.06))"}}>
       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-        <span style={{fontSize:10,fontWeight:700,color:"var(--sg-mid,#5A5A5A)",minWidth:52,letterSpacing:".03em",textTransform:"uppercase"}}>{LL.reliabilityLabel}</span>
+        <span style={{fontSize:12,fontWeight:700,color:"var(--sg-mid,#5A5A5A)",minWidth:52,letterSpacing:".03em",textTransform:"uppercase"}}>{LL.reliabilityLabel}</span>
         <div style={{flex:1,height:5,borderRadius:3,background:"var(--sg-border,rgba(0,0,0,.08))",overflow:"hidden"}}>
           <div style={{width:`${barPct}%`,height:"100%",borderRadius:3,
             background:`linear-gradient(90deg,${levelColor},${levelColor}cc)`,
@@ -3068,21 +3068,21 @@ function ForecastCredibility({weeklyData,lang,sargData}){
         </div>
         <button onClick={()=>setShowTip(!showTip)} style={{
           background:"none",border:"none",cursor:"pointer",padding:0,
-          fontSize:10,fontWeight:800,color:levelColor,display:"flex",alignItems:"center",gap:3,
+          fontSize:12,fontWeight:800,color:levelColor,display:"flex",alignItems:"center",gap:3,
           fontFamily:"inherit"}}>
           {levelLabel}
-          <span style={{fontSize:9,opacity:.6}}>ⓘ</span>
+          <span style={{fontSize:12,opacity:.85}}>ⓘ</span>
         </button>
       </div>
       {showTip&&(
-        <div style={{fontSize:11,color:"var(--sg-mid,#5A5A5A)",marginBottom:6,lineHeight:1.5,
+        <div style={{fontSize:12.5,color:"var(--sg-mid,#5A5A5A)",marginBottom:6,lineHeight:1.5,
           padding:"8px 10px",borderRadius:8,background:"var(--sg-card,#fff)",
           animation:"slideUp .25s cubic-bezier(.22,1,.36,1)"}}>
           {levelDesc}
-          <div style={{marginTop:4,opacity:.7,fontSize:10}}>{_t(lang,"Méthode","Method","Método")} · {methodLabel}</div>
+          <div style={{marginTop:4,opacity:.85,fontSize:12}}>{_t(lang,"Méthode","Method","Método")} · {methodLabel}</div>
         </div>
       )}
-      <div style={{fontSize:9.5,color:"var(--sg-mid,#999)",display:"flex",alignItems:"center",gap:5,flexWrap:"wrap"}}>
+      <div style={{fontSize:12,color:"var(--sg-mid,#5A5A5A)",display:"flex",alignItems:"center",gap:5,flexWrap:"wrap"}}>
         {/* Picto SVG maison — BIBLE : zéro emoji OS. */}
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><rect x="9" y="9" width="6" height="6"/><path d="M7.4 9.6 5 7.2M16.6 14.4l2.4 2.4"/><path d="M14.4 7.6c1.5-1.5 4.3-1.3 5.6 0"/><path d="M15.8 5.6c2.2-2 5.6-1.8 7.1 0" opacity=".55"/></svg>
         <span style={{fontWeight:700}}>Copernicus OLCI</span>
@@ -3181,7 +3181,7 @@ function CadranVeilleur({weeklyData,lang,sargData}){
       <div style={{fontSize:9,color:"var(--sg-mid,#999)",textAlign:"center",marginTop:5,lineHeight:1.35}}>
         {_t(lang,"Au-delà de 3 jours : tendance, pas prévision.","Beyond 3 days: trend, not forecast.","Más allá de 3 días: tendencia, no previsión.")}
       </div>
-      <div style={{fontSize:9.5,color:"var(--sg-mid,#999)",display:"flex",alignItems:"center",gap:5,flexWrap:"wrap",marginTop:6,justifyContent:"center"}}>
+      <div style={{fontSize:12,color:"var(--sg-mid,#5A5A5A)",display:"flex",alignItems:"center",gap:5,flexWrap:"wrap",marginTop:6,justifyContent:"center"}}>
         {/* Picto SVG maison — BIBLE : zéro emoji OS. */}
         <span style={{fontWeight:700,color:"var(--sg-ink,#13241F)",display:"inline-flex",alignItems:"center",gap:5}}>
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--sg-ink,#13241F)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><rect x="9" y="9" width="6" height="6"/><path d="M7.4 9.6 5 7.2M16.6 14.4l2.4 2.4"/><path d="M14.4 7.6c1.5-1.5 4.3-1.3 5.6 0"/><path d="M15.8 5.6c2.2-2 5.6-1.8 7.1 0" opacity=".55"/></svg>
@@ -4840,7 +4840,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   //   avec son pass : « ≈ 0,12 €/jour · Pass Saison (210 j) ».
   const socialN=__COMM
   const perDaySeason=pricePerDay()
-  const ctaLabel=isPremium?_t(lang,"Voir mes alertes","My alerts","Mis alertas"):_t(lang,"Activer mon alerte","Turn on my alert","Activar mi alerta")
+  const ctaLabel=isPremium?_t(lang,"Voir mes alertes","My alerts","Mis alertas"):_t(lang,`Activer mon alerte · dès ${PRICE_TRIP||PRICE_TRIP_EUR}`,`Turn on my alert · from ${PRICE_TRIP||PRICE_TRIP_EUR}`,`Activar mi alerta · desde ${PRICE_TRIP||PRICE_TRIP_EUR}`)
   // Premium : « Voir mes alertes » ne fait plus SEULEMENT fermer (promesse morte —
   // grief fondateur 2026-07-02) : il garantit d'abord permission push + nudge install
   // (onEnsureAlerts → ensurePushAlerts, no-op si ?alertpush=0), puis ferme.
@@ -4901,9 +4901,9 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:10,paddingRight:52}}>
           <div style={{minWidth:0}}>
             <div style={{fontFamily:"'Anton',sans-serif",fontSize:23,lineHeight:.96,color:COMIC.ink,textTransform:"uppercase",letterSpacing:"-.3px",wordBreak:"break-word"}}>{beach.name}</div>
-            {locLine&&<div style={{font:"700 11.5px/1.2 'Bricolage Grotesque'",color:COMIC.sub,marginTop:4,display:"flex",alignItems:"center",gap:5,flexWrap:"wrap",rowGap:4}}><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>{locLine}{!userPos&&beach?.lat&&onRequestGeo&&<GeoSoftAsk lang={lang} onAsk={onRequestGeo} src="beach_dive" style={{padding:"2px 8px",fontSize:11,marginLeft:2}}/>}</div>}
+            {locLine&&<div style={{font:"700 12.5px/1.2 'Bricolage Grotesque'",color:COMIC.sub,marginTop:4,display:"flex",alignItems:"center",gap:5,flexWrap:"wrap",rowGap:4}}><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>{locLine}{!userPos&&beach?.lat&&onRequestGeo&&<GeoSoftAsk lang={lang} onAsk={onRequestGeo} src="beach_dive" style={{padding:"6px 10px",fontSize:12,marginLeft:2,minHeight:32}}/>}</div>}
           </div>
-          <span style={{font:"800 11px/1 'Bricolage Grotesque'",padding:"7px 11px",borderRadius:999,border:`2.5px solid ${COMIC.ink}`,boxShadow:`2px 2px 0 ${COMIC.ink}`,background:datedNeutral?"#F3E5C0":sc,color:status==="avoid"&&!datedNeutral?"#fff":COMIC.ink,whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",gap:5}}><ComicStatusGlyph status={status} size={13} color={status==="avoid"&&!datedNeutral?"#fff":COMIC.ink}/>{status==="_loading"?_t(lang,"À vérifier","Check first","Verificar"):(ST[status]||ST._loading)[lang==="en"?"le":lang==="es"?"les":"l"]+(datedNoTerrain?_t(lang," · daté"," · dated"," · fechado"):"")}</span>
+          <span style={{font:"800 12px/1 'Bricolage Grotesque'",padding:"7px 11px",borderRadius:999,border:`2.5px solid ${COMIC.ink}`,boxShadow:`2px 2px 0 ${COMIC.ink}`,background:datedNeutral?"#F3E5C0":sc,color:status==="avoid"&&!datedNeutral?"#fff":COMIC.ink,whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",gap:5}}><ComicStatusGlyph status={status} size={13} color={status==="avoid"&&!datedNeutral?"#fff":COMIC.ink}/>{status==="_loading"?_t(lang,"À vérifier","Check first","Verificar"):(ST[status]||ST._loading)[lang==="en"?"le":lang==="es"?"les":"l"]+(datedNoTerrain?_t(lang," · daté"," · dated"," · fechado"):"")}</span>
         </div>
 
         {/* VERDICT — bandeau couleur haute lisibilité (traffic-light + mot, le pattern
@@ -4934,7 +4934,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         {beach._satBlind&&status==="clean"&&!beach._communityOverride&&!_terrainStatus&&c&&(
           <div style={{display:"flex",gap:9,padding:"11px 13px",margin:"0 0 12px",background:COMIC.cream,border:`2.5px solid ${COMIC.ink}`,borderRadius:14,boxShadow:`3px 3px 0 ${COMIC.ink}`}}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={COMIC.blue} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0,marginTop:1}}><path d="M5 13l-2-2a2.8 2.8 0 0 1 0-4l2-2a2.8 2.8 0 0 1 4 0l2 2a2.8 2.8 0 0 1 0 4l-2 2a2.8 2.8 0 0 1-4 0z"/><path d="M11 11l4 4M13 7l4 4a2.8 2.8 0 0 1 0 4M9 17a2.8 2.8 0 0 1-4 0"/></svg>
-            <div style={{font:"700 11.5px/1.45 'Bricolage Grotesque'",color:COMIC.ink}}>{_t(lang,
+            <div style={{font:"700 12.5px/1.45 'Bricolage Grotesque'",color:COMIC.ink}}>{_t(lang,
               "Vu du ciel, rien au large ici. Mais le sargasse déjà échoué sur le sable ne se voit pas du satellite — si tu y es, signale-le pour les autres.",
               "From the sky, nothing offshore here. But sargassum already on the sand isn't visible by satellite — if you're there, report it for others.",
               "Desde el cielo, nada mar adentro aquí. Pero el sargazo ya varado no se ve por satélite — si estás ahí, repórtalo para los demás.")}</div>
@@ -4953,10 +4953,10 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
               lineHeight:.85,
               letterSpacing:"-1.5px",
               fontVariantNumeric:"tabular-nums",
-              color: status==="clean"?"#00B086":status==="moderate"?"#FF9500":"#FF3B30",
+              color: status==="clean"?"#007A5C":status==="moderate"?"#9A5B00":"#C92A1B",
               transition:"color 0.3s ease",
             }}>{scoreAnim}<span style={{fontSize:14,color:COMIC.sub,fontWeight:600}}>/100</span></div>
-            <div style={{font:"800 9px/1 'Bricolage Grotesque'",color:COMIC.sub,letterSpacing:".8px",marginTop:4,textTransform:"uppercase"}}>{_t(lang,"INDICE","SCORE","ÍNDICE")}</div>
+            <div style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.sub,letterSpacing:".8px",marginTop:4,textTransform:"uppercase"}}>{_t(lang,"INDICE","SCORE","ÍNDICE")}</div>
           </div>}
           <div style={{display:"flex",flexWrap:"wrap",gap:7,flex:1}}>
             {chips.length?chips.map((c,i)=><span key={i} className="bsc-chip ripple" style={{animationDelay:(.18+i*.07)+"s",cursor:"default"}}><i style={{width:8,height:8,borderRadius:"50%",background:c.c,display:"inline-block",boxShadow:`0 0 6px ${c.c}`}}/>{c.t}</span>)
@@ -4968,10 +4968,10 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         {/* + lien permanent réel vers la fiche canonique (URL stable/
             partageable/indexable, pas seulement la modale : vrai <a href>,
             copiable, ouvrable en nouvel onglet). */}
-        <div style={{display:"flex",alignItems:"center",gap:7,font:"700 11.5px/1 'Bricolage Grotesque'",color:COMIC.sub,margin:"0 2px 6px"}}>
+        <div style={{display:"flex",alignItems:"center",gap:7,font:"700 12.5px/1 'Bricolage Grotesque'",color:COMIC.sub,margin:"0 2px 6px"}}>
           <span style={{width:7,height:7,borderRadius:"50%",background:satFresh?COMIC.clean:COMIC.orange,boxShadow:`0 0 0 3px ${(satFresh?COMIC.clean:COMIC.orange)}33`}}/>{satLabel}
         </div>
-        <div style={{font:"700 11.5px/1 'Bricolage Grotesque'",margin:"0 2px 14px"}}>
+        <div style={{font:"700 12.5px/1 'Bricolage Grotesque'",margin:"0 2px 14px"}}>
           <a href={_fichePageUrl(beach)} data-testid="beach-sheet-permanent-link" style={{color:COMIC.blue,textDecoration:"underline",textUnderlineOffset:2}}>{_t(lang,"Lien permanent de cette plage","Permanent link to this beach","Enlace permanente de esta playa")}</a>
         </div>
 
@@ -4982,7 +4982,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         <div style={{marginBottom:14}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:7}}>
             <div style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.ink,letterSpacing:".3px"}}>{_t(lang,"7 PROCHAINS JOURS","NEXT 7 DAYS","PRÓXIMOS 7 DÍAS")}</div>
-            {!isPremium&&<span style={{font:"800 9.5px/1 'Bricolage Grotesque'",color:COMIC.ink,background:COMIC.gold,border:`2px solid ${COMIC.ink}`,borderRadius:999,padding:"4px 8px",display:"inline-flex",alignItems:"center",gap:4}}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{_t(lang,"PREMIUM","PREMIUM","PREMIUM")}</span>}
+            {!isPremium&&<span style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.ink,background:COMIC.gold,border:`2px solid ${COMIC.ink}`,borderRadius:999,padding:"4px 8px",display:"inline-flex",alignItems:"center",gap:4}}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{_t(lang,"PREMIUM","PREMIUM","PREMIUM")}</span>}
           </div>
           <div style={{display:"flex",gap:6,position:"relative"}}>
             {fcDays.map((d,i)=>{const gated=!isPremium&&i>0;return(
@@ -5004,7 +5004,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
                   animationDelay:(.32+i*.05)+"s",
                   boxShadow: i===0?`0 4px 12px ${comicStatusColor(d.status)}66`:"none",
                 }}/>
-                <span style={{display:"block",font:"800 9.5px/1 'Bricolage Grotesque'",color:COMIC.sub,marginTop:5,textTransform:"uppercase",letterSpacing:".3px"}}>{i===0?_t(lang,"Auj","Now","Hoy"):(d.day||"").slice(0,3)}</span>
+                <span style={{display:"block",font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.sub,marginTop:5,textTransform:"uppercase",letterSpacing:".3px"}}>{i===0?_t(lang,"Auj","Now","Hoy"):(d.day||"").slice(0,3)}</span>
               </div>)})}
             {!isPremium&&fcDays.length>1&&<button onClick={onCTA} style={{position:"absolute",right:0,top:0,bottom:18,left:"15%",border:"none",background:"transparent",cursor:"pointer"}} aria-label={_t(lang,"Débloquer les prévisions","Unlock forecast","Desbloquear pronóstico")}/>}
           </div>
@@ -5050,9 +5050,9 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         <div style={{position:"sticky",bottom:0,padding:"10px 16px calc(12px + env(safe-area-inset-bottom))",margin:"4px -16px calc(-20px - env(safe-area-inset-bottom))",background:COMIC.cream,borderTop:`2.5px solid ${COMIC.ink}`,boxShadow:"0 -8px 18px rgba(13,11,20,.14)"}}>
           <button className="bsc-gobtn cta-premium ripple" onClick={onCTA} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8,position:"relative",zIndex:1}}><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>{ctaLabel} →</button>
           {!isPremium&&<>
-            <div style={{font:"600 11.5px/1.4 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",margin:"9px 8px 0"}}>{_t(lang,"Ne découvre plus les algues une fois sur place. Sois prévenu·e la veille.","Stop discovering the seaweed once you're there. Get warned the day before.","Deja de descubrir el sargazo al llegar. Te avisamos la víspera.")}</div>
-            <div style={{font:"700 11px/1.3 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",marginTop:6}}>{perDaySeason?<>≈ {perDaySeason} / {_t(lang,"jour","day","día")} · </>:null}{_t(lang,"Pass Saison (210 j)","Season pass (210 days)","Pase Temporada (210 días)")} · {_t(lang,"sans abonnement · rien à résilier","no subscription · nothing to cancel","sin suscripción · nada que cancelar")}</div>
-            {!IS_NEW_REGION&&socialN>0&&<div style={{font:"800 11px/1.3 'Bricolage Grotesque'",color:COMIC.ink,textAlign:"center",marginTop:6,display:"flex",alignItems:"center",justifyContent:"center",gap:5}}><svg width="12" height="12" viewBox="0 0 24 24" fill="#E8A800" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>{_t(lang,`Déjà ${socialN}+ qui suivent leurs plages`,`${socialN}+ people track their beaches`,`${socialN}+ personas rastrean sus playas`)}</div>}
+            <div style={{font:"600 12.5px/1.4 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",margin:"9px 8px 0"}}>{_t(lang,"Ne découvre plus les algues une fois sur place. Sois prévenu·e la veille.","Stop discovering the seaweed once you're there. Get warned the day before.","Deja de descubrir el sargazo al llegar. Te avisamos la víspera.")}</div>
+            <div style={{font:"700 12px/1.3 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",marginTop:6}}>{perDaySeason?<>≈ {perDaySeason} / {_t(lang,"jour","day","día")} · </>:null}{_t(lang,"Pass Saison (210 j)","Season pass (210 days)","Pase Temporada (210 días)")} · {_t(lang,"sans abonnement · rien à résilier","no subscription · nothing to cancel","sin suscripción · nada que cancelar")}</div>
+            {!IS_NEW_REGION&&socialN>0&&<div style={{font:"800 12px/1.3 'Bricolage Grotesque'",color:COMIC.ink,textAlign:"center",marginTop:6,display:"flex",alignItems:"center",justifyContent:"center",gap:5}}><svg width="12" height="12" viewBox="0 0 24 24" fill="#E8A800" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>{_t(lang,`Déjà ${socialN}+ qui suivent leurs plages`,`${socialN}+ people track their beaches`,`${socialN}+ personas rastrean sus playas`)}</div>}
           </>}
           <button onClick={()=>{setShowProof(v=>!v);trk("sg_beach_proof",{beach_id:beach.id,open:!showProof})}}
             style={{display:"block",margin:"8px auto 0",padding:"8px 12px",minHeight:36,background:"none",border:"none",boxShadow:"none",color:COMIC.ink,font:"800 12.5px/1.35 'Bricolage Grotesque'",textDecoration:"underline",cursor:"pointer"}}>{_t(lang,"Voir la preuve · comment on mesure","See the proof · how we measure","Ver la prueba · cómo medimos")}</button>
