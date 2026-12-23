@@ -64,6 +64,7 @@ import { formatFreshnessAge, lcLastObservationLabel, satelliteAgeHours } from ".
 import { rankBeachesForHero } from "./lib/hero-ranked-beaches.mjs"
 import { heroBestBeach } from "./lib/hero-best-beach.mjs"
 import { worldMapFreshness } from "./lib/world-map-freshness.mjs"
+import { vivantScene } from "./lib/veilleur-vivant.mjs"
 
 const INK = "#0D0D0D"
 const PAPER = "#FDFCF7"
@@ -469,6 +470,69 @@ const HH_CSS = `
 @media (max-width:640px) and (max-height:700px){
   .hh-aha .hh-hero-frame{display:none}
 }
+
+/* ── LE VEILLEUR VIVANT (2026-12-23) ─────────────────────────────────────
+   Récit animé journalier + saisonnier (demande fondateur : « pas animés,
+   pas amusant »). État = âge réel de l'observation (lib veilleur-vivant,
+   contrat daté 36 h), moment = horloge visiteur, chapitre = calendrier.
+   Lisibilité d'abord (principes marketingmania transposés) : fond plein
+   #FFF3D6, encre #0D0D0D (contraste > 12:1), phrase 14,5 px, sous-texte
+   12,5 px en encre 0,82, une seule action (toucher = phrase suivante),
+   aucun prix, aucun second CTA. Animations transform/opacity uniquement,
+   zéro dépendance, zéro timer. Rollback : ?vivant=0. */
+.hh-vivant{position:relative;display:flex;gap:11px;align-items:center;width:100%;text-align:left;background:#FFF3D6;color:${INK};border:2.5px solid ${INK};border-radius:14px;box-shadow:3px 3px 0 ${INK};padding:9px 12px 13px;margin:0 0 11px;font-family:inherit;cursor:pointer;overflow:hidden}
+.hh-root .hh-vivant{font-family:inherit!important;border:2.5px solid ${INK}!important;border-radius:14px!important;box-shadow:3px 3px 0 ${INK}!important;color:${INK}!important;background:#FFF3D6!important;text-shadow:none!important}
+.hh-vivant:active{transform:translate(1px,1px);box-shadow:2px 2px 0 ${INK}!important}
+.hh-vivant:focus-visible{outline:3px solid #00786C;outline-offset:2px}
+.hh-vivant-eye{flex:0 0 auto;animation:hh-bob 4.6s ease-in-out infinite}
+@keyframes hh-bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-3px) rotate(1.5deg)}}
+.hh-vivant-lid{transform-origin:26px 24px;animation:hh-blink 4.8s ease-in-out infinite}
+@keyframes hh-blink{0%,92%,100%{transform:scaleY(0)}95%{transform:scaleY(1)}}
+.hh-vivant-txt{flex:1 1 auto;min-width:0}
+.hh-vivant-t{display:block;font-size:14.5px;font-weight:900;line-height:1.28;color:${INK}}
+.hh-vivant-s{display:block;margin-top:2px;font-size:12.5px;font-weight:700;line-height:1.35;color:rgba(13,13,13,.82)}
+.hh-vivant-wave{position:absolute;left:0;bottom:-3px;width:200%;height:12px;pointer-events:none;animation:hh-wave 7s linear infinite}
+@keyframes hh-wave{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.hh-vivant-orb{position:absolute;top:7px;right:10px;width:15px;height:15px;border-radius:50%;border:2px solid ${INK};pointer-events:none}
+.hh-vivant-orb.matin{background:#FFD23F;animation:hh-rise 5s ease-in-out infinite alternate}
+.hh-vivant-orb.jour{background:#FFC72C;animation:hh-spin 14s linear infinite}
+.hh-vivant-orb.soir{background:#FF8A4D;animation:hh-rise 6s ease-in-out infinite alternate-reverse}
+.hh-vivant-orb.nuit{background:#155A5A;box-shadow:inset -4px 2px 0 #FDFCF7}
+@keyframes hh-rise{from{transform:translateY(3px)}to{transform:translateY(-2px)}}
+@keyframes hh-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+/* Entrée en cascade du bandeau (storytelling : les actes arrivent en ordre). */
+.hh-inner>.hh-in:nth-child(2){animation-delay:.05s}
+.hh-inner>.hh-in:nth-child(3){animation-delay:.11s}
+.hh-inner>.hh-in:nth-child(4){animation-delay:.17s}
+.hh-inner>.hh-in:nth-child(5){animation-delay:.23s}
+.hh-inner>.hh-in:nth-child(6){animation-delay:.29s}
+/* Micro-interactions : flèche du CTA, vague des cartes, tampon région. */
+.hh-root .hh-go svg{animation:hh-nudge 2.4s ease-in-out infinite}
+@keyframes hh-nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
+.hh-rail-card .frame-wave{animation:hh-drift 5.5s ease-in-out infinite alternate}
+@keyframes hh-drift{from{transform:translateX(-7px)}to{transform:translateX(0)}}
+@media (hover:hover){.hh-stamp{transition:transform .25s}.hh-stamp:hover{transform:rotate(2deg) scale(1.06)}}
+/* Panneau destination : reflet qui traverse, comme le soleil sur l'eau. */
+.hh-hero-frame::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(253,252,247,.38) 50%,transparent 58%);transform:translateX(-110%);animation:hh-sheen 6.5s ease-in-out infinite}
+@keyframes hh-sheen{0%,55%{transform:translateX(-110%)}85%,100%{transform:translateX(110%)}}
+@media (min-width:641px){
+  /* Desktop état périmé : récit compacté (sous-texte masqué), CTA dans le bandeau. */
+  .hh-root.hh-stale-on .hh-vivant-s{display:none}
+}
+@media (max-width:640px){
+  /* Mobile 390 px : le récit REMPLACE le sous-titre générique (même hauteur
+     de bandeau, CTA toujours au premier écran) — soustraction, pas empilement.
+     En état périmé mobile, le bloc bénéfice+CTA prime : récit masqué. */
+  .hh-vivant-on .hh-sub{display:none}
+  .hh-root.hh-stale-on .hh-vivant{display:none}
+  .hh-vivant{padding:8px 11px 12px;margin-bottom:9px}
+  .hh-vivant-t{font-size:14.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .hh-vivant-eye,.hh-vivant-lid,.hh-vivant-wave,.hh-vivant-orb,.hh-root .hh-go svg,.hh-rail-card .frame-wave,.hh-hero-frame::before{animation:none!important}
+  .hh-inner>.hh-in{animation-delay:0s!important}
+  .hh-vivant:active{transform:none!important}
+}
 `
 
 const T = {
@@ -517,6 +581,8 @@ const T = {
     shareCopied: "Lien copié",
     brand: "Le Veilleur",
     brandSub: "Sargasses",
+    vivantTap: "touche le Veilleur",
+    vivantAria: "Le Veilleur raconte : toucher pour la suite",
   },
   en: {
     title: "Know where to swim",
@@ -562,6 +628,8 @@ const T = {
     shareCopied: "Link copied",
     brand: "The Watcher",
     brandSub: "Sargassum",
+    vivantTap: "tap the Watcher",
+    vivantAria: "The Watcher tells a story: tap for more",
   },
   es: {
     title: "Sabe dónde bañarte",
@@ -607,6 +675,8 @@ const T = {
     shareCopied: "Enlace copiado",
     brand: "El Vigía",
     brandSub: "Sargazo",
+    vivantTap: "toca al Vigía",
+    vivantAria: "El Vigía cuenta: toca para seguir",
   },
 }
 
@@ -825,11 +895,22 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
       }
     } catch (_) {}
   }
+  // LE VEILLEUR VIVANT : récit animé journalier/saisonnier, état = âge réel
+  // de l'observation (satAgeH, même source que le bloc daté). Rollback ?vivant=0.
+  const vivantOn = useMemo(() => {
+    try { return typeof window === "undefined" || new URLSearchParams(window.location.search).get("vivant") !== "0" } catch (_) { return true }
+  }, [])
+  const scene = useMemo(() => vivantScene({ ageH: satAgeH, now: new Date(), lang: l }), [satAgeH, l])
+  const [phraseIdx, setPhraseIdx] = useState(0)
+  const handleVivant = () => {
+    try { track && track("sg_vivant_tap", { state: scene.state, moment: scene.moment, chapter: scene.chapter }) } catch (_) {}
+    setPhraseIdx(i => i + 1)
+  }
   // Fermer le hero = revenir à la carte (même sortie que le CTA secondaire).
   const handleDismiss = handleMap
 
   return (
-    <div className={"hh-root" + (ahaOn ? " hh-aha" : "") + (showStaleOffer ? " hh-stale-on" : "")}>
+    <div className={"hh-root" + (ahaOn ? " hh-aha" : "") + (showStaleOffer ? " hh-stale-on" : "") + (vivantOn ? " hh-vivant-on" : "")}>
       <style>{HH_CSS}</style>
       <div className="hh-bg" aria-hidden="true" />
 
@@ -874,6 +955,33 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
             Sargasses_PROD). Mesuré avant correctif : 2 <h1> avec le hero monté. */}
         <h2 className="hh-title hh-in">{t.title}</h2>
         <p className="hh-sub hh-in">{t.sub}</p>
+
+        {/* LE VEILLEUR VIVANT — récit du jour : œil qui cligne et flotte,
+            vague qui dérive, orbe selon l'heure du visiteur. La phrase dit
+            l'état RÉEL de la mesure (frais / daté / attente, contrat 36 h),
+            le sous-texte le chapitre de saison. Toucher = phrase suivante.
+            Aucun prix, aucun verdict inventé. Rollback ?vivant=0. */}
+        {vivantOn && (
+          <button className="hh-vivant hh-in" onClick={handleVivant} aria-label={t.vivantAria}>
+            <svg className="hh-vivant-eye" width="52" height="48" viewBox="0 0 52 48" aria-hidden="true">
+              <path d="M26 10 q2 -7 -2 -10" stroke="#0D0D0D" strokeWidth="3" fill="none" strokeLinecap="round" />
+              <circle cx="23" cy="5" r="4" fill={scene.state === "frais" ? "#1EC8B0" : scene.state === "date" ? "#FFC72C" : "#E7E3D8"} stroke="#0D0D0D" strokeWidth="2" />
+              <ellipse cx="26" cy="27" rx="21" ry="17" fill="#155A5A" stroke="#0D0D0D" strokeWidth="3" />
+              <circle cx={26 + scene.pupil.x} cy={27 + scene.pupil.y} r="10.5" fill="#0D0D0D" />
+              <circle cx={26 + scene.pupil.x} cy={27 + scene.pupil.y} r="6" fill="#34E0B0" />
+              <circle cx={29 + scene.pupil.x} cy={23 + scene.pupil.y} r="2.2" fill="#FDFCF7" />
+              <ellipse className="hh-vivant-lid" cx="26" cy="27" rx="21" ry="17" fill="#155A5A" />
+            </svg>
+            <span className="hh-vivant-txt">
+              <span className="hh-vivant-t" aria-live="polite">{scene.phrases[phraseIdx % scene.phrases.length]}</span>
+              <span className="hh-vivant-s">{scene.chapterLabel} · {scene.momentLabel} · {t.vivantTap} ↻</span>
+            </span>
+            <span className={`hh-vivant-orb ${scene.moment}`} aria-hidden="true" />
+            <svg className="hh-vivant-wave" viewBox="0 0 720 12" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 7 Q 45 1 90 7 T 180 7 T 270 7 T 360 7 T 450 7 T 540 7 T 630 7 T 720 7 V12 H0 Z" fill="rgba(21,90,90,.28)" />
+            </svg>
+          </button>
+        )}
 
         {/* Synthèse AHA : une plage NOMMÉE, son état, l'âge réel de la mesure.
             Tap = même sortie que les cartes (fiche de la plage). Hors fenêtre
