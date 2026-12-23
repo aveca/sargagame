@@ -2945,12 +2945,12 @@
       "levels": [
         {
           "id": "fl001",
-          "afai": 0.03,
+          "afai": 0.05,
           "status": "clean"
         },
         {
           "id": "fl002",
-          "afai": 0.03,
+          "afai": 0.05,
           "status": "clean"
         },
         {
@@ -3010,7 +3010,7 @@
         },
         {
           "id": "fl014",
-          "afai": 0.02,
+          "afai": 0.05,
           "status": "clean"
         },
         {
@@ -3035,7 +3035,7 @@
         },
         {
           "id": "fl019",
-          "afai": 0.03,
+          "afai": 0.05,
           "status": "clean"
         },
         {
