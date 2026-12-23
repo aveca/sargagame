@@ -22,6 +22,7 @@ const { publishedMonthPages } = require('./month-pages.cjs')
 const { resolvePublicAccuracy } = require('./regional-track-record.cjs')
 const { HALF_LIFE_DAYS } = require('./confidence.cjs') // demi-vie des bancs flottants (5,0 j), pas des échouages
 const { trimAtWord: serpTrim } = require('./serp-title.cjs')
+const { B2C, currencyOf } = require('./commercial-catalog.cjs') // prix pass dérivés, jamais codés en dur ici
 const path = require('path')
 const HL_FR = String(HALF_LIFE_DAYS).replace('.', ',') // 5,0 → "5"
 const HL_NUM = String(HALF_LIFE_DAYS)
@@ -114,6 +115,10 @@ const I18N = {
     agoLt1: "il y a moins d'1 h", agoTpl: 'il y a {h} h',
     fPoints: n => `${n} points de mesure suivis · horodatage de l'observation satellite affiché ci-dessus.`,
     cta: 'Voir la carte des plages →',
+    passLbl: 'Le pass',
+    passTitle: 'La carte du jour est gratuite. Pour demain et les jours suivants, le pass ouvre les prévisions par plage et les alertes.',
+    passCta: (price, days) => `Pass ${days} jours — ${price} une fois →`,
+    passNote: 'Paiement unique, sans abonnement ni reconduction automatique. Verdict daté, pas en direct : suspendu si l’observation a 36 h ou plus — un pass ne crée pas un verdict actuel.',
     fdata: 'Données : Copernicus Marine & NOAA ERDDAP · backtest recalculé automatiquement',
     scopeNote: scope => `Périmètre de validation publié : ${scope}. Résultats agrégés dans ce périmètre, pas une garantie plage par plage.`,
     rgClean: 'Prévisions « Propre »',
@@ -159,6 +164,10 @@ const I18N = {
     agoLt1: 'less than 1 h ago', agoTpl: '{h} h ago',
     fPoints: n => `${n} monitored sampling points · the satellite observation timestamp is shown above.`,
     cta: 'See the beach map →',
+    passLbl: 'The pass',
+    passTitle: "Today's map is free. For tomorrow and the days after, the pass opens beach-by-beach forecasts and alerts.",
+    passCta: (price, days) => `${days}-day Pass — ${price} once →`,
+    passNote: 'One-time payment, no subscription or auto-renewal. Dated verdict, not live: suspended when the observation is 36 h old or more — a pass does not create a current verdict.',
     fdata: 'Data: Copernicus Marine & NOAA ERDDAP · backtest recomputed automatically',
     scopeNote: scope => `Published validation scope: ${scope}. Results are aggregated for that scope, not a per-beach guarantee.`,
     rgClean: '"Clean" Forecasts',
@@ -204,6 +213,10 @@ const I18N = {
     agoLt1: 'hace menos de 1 h', agoTpl: 'hace {h} h',
     fPoints: n => `${n} puntos de medición monitoreados · la hora de la observación satelital se muestra arriba.`,
     cta: 'Ver el mapa de playas →',
+    passLbl: 'El pase',
+    passTitle: 'El mapa de hoy es gratis. Para mañana y los días siguientes, el pase abre los pronósticos por playa y las alertas.',
+    passCta: (price, days) => `Pase ${days} días — ${price} una vez →`,
+    passNote: 'Pago único, sin suscripción ni renovación automática. Veredicto fechado, no en directo: suspendido si la observación tiene 36 h o más — un pase no crea un veredicto actual.',
     fdata: 'Datos: Copernicus Marine & NOAA ERDDAP · backtest recalculado automáticamente',
     scopeNote: scope => `Alcance de validación publicado: ${scope}. Los resultados son agregados para ese alcance, no una garantía por playa.`,
     rgClean: 'Pronósticos «Limpia»',
@@ -373,6 +386,23 @@ function freshnessSection(lang, data, slug) {
   </section>`
 }
 
+/** Section pass — la page de confiance ne proposait que la carte gratuite
+ * (mesuré live 2026-12-22 : 6/6 domaines, 1 seul CTA, aucun prix). Prix et
+ * durée dérivés de commercial-catalog (trip7), devise de la région ; aucun
+ * montant codé en dur ici, aucune promesse de verdict actuel. */
+function passSection(lang, slug, currency) {
+  const t = I18N[lang]
+  const cur = currency === 'usd' ? 'usd' : 'eur'
+  const trip7 = (B2C[cur] || []).find(o => o.pass === 'trip7')
+  if (!trip7) return ''
+  return `<section>
+    <div class="lbl">${esc(t.passLbl)}</div>
+    <p>${esc(t.passTitle)}</p>
+    <a class="cta" href="/offres/?utm_source=${esc(slug)}-pass">${esc(t.passCta(trip7.price, trip7.days))}</a>
+    <p class="note">${esc(t.passNote)}</p>
+  </section>`
+}
+
 /**
  * Section « Archives mensuelles » — liste des pages mois RÉELLEMENT publiées
  * (publishedMonthPages lit history.json, aucune page inventée). C'est le lien
@@ -395,7 +425,7 @@ function monthlyArchiveSection(lang, months) {
   </section>`
 }
 
-function renderPage({ lang, domain, siteName, slug, title, desc, data, bt, regionName, alternates, islandCode, months }) {
+function renderPage({ lang, domain, siteName, slug, title, desc, data, bt, regionName, alternates, islandCode, months, currency }) {
   const t = I18N[lang]
   const canonical = `https://${domain}/${slug}/`
   // hreflang : régions bilingues — chaque variante de langue (/reliability/ EN,
@@ -856,6 +886,8 @@ if (capForm) {
 
   ${freshnessSection(lang, data, slug)}
 
+  ${passSection(lang, slug, currency || (lang === 'fr' ? 'eur' : 'usd'))}
+
   ${monthlyArchiveSection(lang, months)}
 
   <div class="v2 capture-card">
@@ -950,14 +982,14 @@ function generateReliabilityPages(region, distDir) {
     const mqMeta = buildMeta('fr', mqBt, 'Martinique')
     writePage(distDir, 'fiabilite', renderPage({
       lang: 'fr', domain: 'sargasses-martinique.com', siteName: 'Sargasses Martinique',
-      slug: 'fiabilite', title: serpTrim(mqMeta.title), desc: mqMeta.desc, data, bt: mqBt, islandCode: 'MQ', months
+      slug: 'fiabilite', title: serpTrim(mqMeta.title), desc: mqMeta.desc, data, bt: mqBt, islandCode: 'MQ', months, currency: 'eur'
     }))
     // GP — miroir dist/_gp/ : métrique uniquement si le registre couvre GP seul.
     const gpBt = readBacktest('gp')
     const gpMeta = buildMeta('fr', gpBt, 'Guadeloupe')
     writePage(path.join(distDir, '_gp'), 'fiabilite', renderPage({
       lang: 'fr', domain: 'sargasses-guadeloupe.com', siteName: 'Sargasses Guadeloupe',
-      slug: 'fiabilite', title: serpTrim(gpMeta.title), desc: gpMeta.desc, data, bt: gpBt, islandCode: 'GP', months
+      slug: 'fiabilite', title: serpTrim(gpMeta.title), desc: gpMeta.desc, data, bt: gpBt, islandCode: 'GP', months, currency: 'eur'
     }))
     console.log(`   → /fiabilite/ générée (MQ + miroir GP) · ${months.length} bilan(s) mensuel(s) listé(s) · précision régionale ${mqBt || gpBt ? 'disponible selon le registre' : 'masquée (registre absent, périmé ou multi-régions)'}`)
     return
@@ -989,7 +1021,7 @@ function generateReliabilityPages(region, distDir) {
     const title = serpTrim(meta.title)
     writePage(distDir, slug, renderPage({
       lang: l, domain: region.domain, siteName, slug, title, desc: meta.desc,
-      data, bt, regionName: region.name, alternates, islandCode: region.id.toUpperCase(), months
+      data, bt, regionName: region.name, alternates, islandCode: region.id.toUpperCase(), months, currency: currencyOf(region)
     }))
     const inSitemap = appendToRegionSitemap(distDir, region.domain, slug)
     done.push(`/${slug}/${inSitemap ? '' : ' (sitemap absent)'}`)
