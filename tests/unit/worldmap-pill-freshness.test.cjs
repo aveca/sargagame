@@ -105,7 +105,7 @@ async function main() {
   t(wm.includes('id="wmLandStale"') && wm.includes('fill={wmShowable ? "url(#wmLand)" : "url(#wmLandStale)"}'), 'surface neutralisée seulement >=36h')
   t(wm.includes('no current verdict is available'), 'aria-label ne promet plus de verdict lorsque la mesure est stale')
   t(wm.includes('if(!wmShowable)setSelected(null)'), 'tooltip fermé >=36h')
-  t(wm.includes('{wmShowable&&(<div style={{'), 'scrubber prévision datée <36h')
+  t(/\{wmShowable&&\(<div (className="[^"]*" )?style=\{\{/.test(wm), 'scrubber prévision datée <36h')
   t(/const friseOn = mapPremium && !mapFriseOff/.test(wm), 'frise et claims de prévision masqués si la source ne permet pas de décision')
   t(/if\(!afaiGridVisible\|\|!toVB\|\|!afaiGrid/.test(wm) && wm.includes('afaiGridDisplayState(afaiGrid'), 'couche AFAI : masquée hors fenêtre prouvée, datée 12–36h seulement avec horodatage valide')
   t(wm.includes('const mapPremium = !!isPremium && !mapForecastOff && wmShowable') && wm.includes('if(mapDecideOff||!selected) return null'), 'prévisions et plan B bloqués lorsque la source ne permet pas de décision')
