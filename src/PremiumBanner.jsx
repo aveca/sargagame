@@ -13,15 +13,20 @@
  *   toutes les surfaces, pour les non-premium.
  *
  * CE QU'ELLE NE FAIT PAS (interdictions produit) :
- *   • ZÉRO prix, ZÉRO montant, ZÉRO durée facturable : les prix vivent UNIQUEMENT
- *     dans PremiumModal/PassOffer (miroir src/lib/pricing.js ↔ serveur). Une
- *     bannière qui annonce « à partir de X » mentirait sur au moins une région
- *     (MQ/GP : mensuel 4,99 € < pass 7 j 7,99 €) → verrouillé par le test unitaire.
+ *   • PRIX D'ENTRÉE DÉRIVÉ, jamais en dur (front 2026-12-22) : le CTA nomme
+ *     la durée et le prix du pass d'entrée (trip7) dérivés de src/lib/pricing.js
+ *     (miroir serveur) dans la devise de la région (PAY_CUR). L'ancien verrou
+ *     « zéro prix » reposait sur le mensuel 4,99 €, retiré le 2026-12-08
+ *     (paiement unique) : le CTA « Voir l'offre » cachait le prix jusqu'à la
+ *     modale, sur la surface persistante de toutes les pages. Régions sans
+ *     caisse (PAY_CAPTURE_ONLY) : libellé historique, aucune promesse de prix.
+ *     Verrouillé par le test unitaire (aucun montant littéral).
  *   • ZÉRO logique paiement/checkout : la SEULE porte est onPremium(src), la
  *     porte canonique de l'app (openPremium dans Sargasses_PROD.jsx) — même
  *     tracking, même funnel que les autres entrées.
- *   • ZÉRO import : composant autonome (0 octet de dépendance ajoutée, pas même
- *     pricing.js — le chemin critique eager reste sous le budget 210 Ko).
+ *   • Imports LAZY uniquement : ce composant est chargé en lazy (Suspense) ;
+ *     pricing.js + PAY_CUR/PAY_CAPTURE_ONLY (exports de l'hôte, même patron
+ *     qu'EngagementOverlays) vivent dans le chunk lazy, zéro octet eager.
  *
  * MESURE : chaque impression/CTA/dismiss est tracké avec src="banner_persistent"
  * → l'entrée est lisible dans les MÊmes logs funnel que `map_stale_offer`.
@@ -42,6 +47,8 @@
  * CÉDER la place, jamais empiler.
  */
 import React,{useState,useEffect}from"react"
+import {PAY_CAPTURE_ONLY,PAY_CUR} from "./Sargasses_PROD.jsx"
+import {PASS_DAYS,formatCents,passEffectiveCents} from "./lib/pricing.js"
 
 // Rollback immédiat, sans état : ?pbanner=0.
 const BANNER_OFF=(()=>{try{return /[?&]pbanner=0/.test(window.location.search)}catch(_){return false}})()
@@ -77,6 +84,9 @@ export default function PremiumBanner({lang,isPremium=false,blocked=false,onPrem
     setVisible(false)
     try{track&&track("sg_premium_banner_dismiss",{src:SRC})}catch(_){}
   }
+  // Prix d'entrée dérivé du catalogue (trip7, devise région) — aucun montant
+  // en dur ; capture-only = libellé historique sans prix (pas de caisse).
+  const entryPrice=PAY_CAPTURE_ONLY?null:formatCents(passEffectiveCents("trip7",PAY_CUR),PAY_CUR,lang)
   const cta=()=>{
     try{track&&track("sg_premium_banner_cta",{src:SRC})}catch(_){}
     onPremium&&onPremium(SRC) // porte canonique → openPremium(src) (tracking funnel inchangé)
@@ -131,7 +141,9 @@ export default function PremiumBanner({lang,isPremium=false,blocked=false,onPrem
           boxShadow:`2px 2px 0 ${INK}`,cursor:"pointer",touchAction:"manipulation",
           font:`800 14px/1 ${FONT}`,
         }}>
-        {_t(lang,"Voir l'offre","See the offer","Ver la oferta")} <span aria-hidden="true">→</span>
+        {entryPrice
+          ? _t(lang,`${PASS_DAYS.trip7} j · ${entryPrice}`,`${PASS_DAYS.trip7} days · ${entryPrice}`,`${PASS_DAYS.trip7} días · ${entryPrice}`)
+          : _t(lang,"Voir l'offre","See the offer","Ver la oferta")} <span aria-hidden="true">→</span>
       </button>
       <button type="button" data-testid="premium-banner-dismiss" onClick={dismiss}
         aria-label={_t(lang,"Fermer la bannière premium","Close the premium banner","Cerrar el banner premium")}

@@ -18,11 +18,12 @@
  *   1. une seule porte : onPremium(src) → openPremium("banner_persistent"),
  *      la porte canonique de l'app (même tracking funnel que les autres
  *      entrées, aucun nouveau chemin de paiement) ;
- *   2. AUCUN prix, AUCUN montant, AUCUNE durée facturable dans le rendu —
- *      les prix vivent UNIQUEMENT dans PremiumModal/PassOffer (miroir
- *      src/lib/pricing.js ↔ serveur). Une bannière « à partir de X »
- *      mentirait sur au moins une région (MQ/GP : mensuel 4,99 € < pass
- *      7 j 7,99 €) ;
+ *   2. PRIX D'ENTRÉE DÉRIVÉ du catalogue (front 2026-12-22) : le CTA nomme
+ *      durée + prix du pass trip7 via src/lib/pricing.js (miroir serveur) et
+ *      PAY_CUR (devise région) ; AUCUN montant littéral en dur. L'ancien
+ *      verrou « zéro prix » reposait sur le mensuel 4,99 € retiré le
+ *      2026-12-08. Régions sans caisse (PAY_CAPTURE_ONLY) : libellé
+ *      historique sans prix ;
  *   3. rendu NULL pour les premium (jamais de re-proposition d'un achat
  *      déjà fait) ;
  *   4. rendu NULL quand `blocked` (paywall, modales, surfaces plein écran,
@@ -33,8 +34,8 @@
  *   6. dismiss utilisateur persistant — clé localStorage TTL 7 jours :
  *      un non-premium qui ferme la bannière ne la subit pas pendant 7 jours
  *      (jamais collant) ;
- *   7. zéro dépendance ajoutée : le seul import est react (le chemin
- *      critique eager reste sous le budget 210 Ko) ;
+ *   7. imports lazy uniquement : react + pricing.js + PAY_CUR/PAY_CAPTURE_ONLY
+ *      de l'hôte (chunk lazy, zéro octet sur le chemin critique eager) ;
  *   8. cibles tactiles ≥ 44 px (CTA et ✕) — règle du produit, identique à
  *      la bannière referral et au bandeau carte ;
  *   9. aucune urgence artificielle (pas de compte à rebours, pas de
@@ -63,13 +64,17 @@ const RETURN_AT = code.indexOf('\n  return(')
 assert.ok(RETURN_AT > 0, 'le composant doit avoir un `return(` de rendu JSX')
 const render = code.slice(RETURN_AT)
 
-// ── 1. Le composant existe et n'importe que React ───────────────────────────
+// ── 1. Le composant existe ; imports lazy uniquement ────────────────────────
 assert.match(code, /export default function PremiumBanner\(\{[^}]*\}\)\{/,
   'le composant doit être un export default function PremiumBanner')
 const imports = code.match(/^import .*$/gm) || []
-assert.equal(imports.length, 1, `un seul import attendu (react), trouvé : ${imports.join(' | ')}`)
+assert.equal(imports.length, 3, `3 imports lazy attendus, trouvé : ${imports.join(' | ')}`)
 assert.match(imports[0], /^import React,\{useState,useEffect\}from"react"$/,
-  'le seul import autorisé est React (useState, useEffect) — zéro dépendance ajoutée')
+  'import React (useState, useEffect) attendu en premier')
+assert.equal(imports[1], 'import {PAY_CAPTURE_ONLY,PAY_CUR} from "./Sargasses_PROD.jsx"',
+  'devise + capture-only viennent des exports de l\'hôte (patron EngagementOverlays), jamais d\'une liste de domaines en dur')
+assert.equal(imports[2], 'import {PASS_DAYS,formatCents,passEffectiveCents} from "./lib/pricing.js"',
+  'le prix vient de la source de vérité pricing.js (miroir serveur), jamais en dur')
 
 // ── 2. Porte canonique unique : onPremium(SRC), SRC="banner_persistent" ────
 assert.match(code, /const SRC="banner_persistent"/,
@@ -79,18 +84,22 @@ assert.ok(/onPremium&&onPremium\(SRC\)/.test(code),
 assert.ok(!/mollie|stripe|paypal|checkout|paymentLink/i.test(render),
   'le rendu ne doit contenir AUCUN appel de paiement (la caisse ne passe pas par ici)')
 
-// ── 3. AUCUN prix / montant / durée facturable AFFICHÉ ─────────────────────
-assert.ok(!/formatCents|passBaseCents|pricing\.js|from "\.\/lib/.test(render),
-  'le rendu ne doit PAS importer ni appeler la source de vérité prix (les prix restent dans PremiumModal)')
+// ── 3. PRIX D'ENTRÉE DÉRIVÉ (trip7, devise région), aucun montant en dur ───
+assert.match(code, /const entryPrice=PAY_CAPTURE_ONLY\?null:formatCents\(passEffectiveCents\("trip7",PAY_CUR\),PAY_CUR,lang\)/,
+  'le prix affiché doit être dérivé : passEffectiveCents("trip7", PAY_CUR) formaté, null en capture-only (pas de caisse, pas de promesse)')
+assert.match(render, /PASS_DAYS\.trip7/,
+  'la durée affichée doit venir de PASS_DAYS.trip7 (catalogue), pas d\'un littéral')
+assert.ok(render.includes('Voir l\'offre') && render.includes('See the offer') && render.includes('Ver la oferta'),
+  'le libellé historique sans prix doit rester le repli capture-only (3 langues)')
 // On cible la COPIE (littéraux chaînes), pas les valeurs de style (les couleurs
 // rgba(13,11,20,.06) contiennent des virgules+2 chiffres et ne sont pas des montants).
 const literals = (code.match(/"[^"\n]*"/g) || []).join('\n')
 assert.ok(!/[€$]\s*\d|EUR\s*\d|USD\s*\d/i.test(literals),
-  'la copie ne doit afficher AUCUN montant (€/$) — une bannière « à partir de X » mentirait sur au moins une région')
+  'la copie ne doit contenir AUCUN montant littéral (€/$) — le seul montant affiché est dérivé du catalogue')
 assert.ok(!/\d+[.,]\d{2}\s*(?:€|\$|EUR|USD)/i.test(literals),
   'la copie ne doit contenir aucun montant formaté')
 assert.ok(!/à partir de|desde|starting at|from only/i.test(literals),
-  'la copie ne doit contenir aucune amorce de prix (« à partir de… »)')
+  'la copie ne doit contenir aucune amorce de prix (« à partir de… ») : le prix nommé est celui du pass d\'entrée, exact')
 assert.ok(!/gratuit|free of charge|libre de cargo/i.test(literals),
   'pas de promesse de gratuité dans la copie : la bannière annonce une OFFRE, pas un accès')
 
@@ -247,4 +256,4 @@ for (const size of fontSizes) {
   assert.ok(size >= 14, `aucune taille de police du rendu sous 14 px (reçu ${size} px) : lisibilité mobile`)
 }
 
-console.log('OK — SG-CRO-PREMIUM-BANNER-001 : bannière premium persistante verrouillée (porte canonique unique, zéro prix, zéro urgence, tap targets ≥44px, blocked respecté, rollback ?pbanner=0, dismiss 7 j).')
+console.log('OK — SG-CRO-PREMIUM-BANNER-001 : bannière premium persistante verrouillée (porte canonique unique, prix d\'entrée dérivé catalogue, zéro urgence, tap targets ≥44px, blocked respecté, rollback ?pbanner=0, dismiss 7 j).')
