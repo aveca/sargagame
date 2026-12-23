@@ -492,6 +492,13 @@ export default defineConfig({
             const { generateHealthPages } = _require('./scripts/lib/health-page.cjs')
             generateHealthPages(REGION, resolve(__dirname, 'dist'))
           } catch (e) { console.warn('   ⚠ page santé région:', e.message) }
+          // Pages alertes EN/ES (/en/sargassum-alerts/, /es/alertas-sargazo/) —
+          // 404 prouvés 2026-12-22 sur les 4 domaines USD. Observation datée,
+          // CTA pass durée+prix dérivé du catalogue. Sitemap patché.
+          try {
+            const { generateAlertsPages } = _require('./scripts/lib/alerts-page.cjs')
+            generateAlertsPages(REGION, resolve(__dirname, 'dist'))
+          } catch (e) { console.warn('   ⚠ pages alertes région:', e.message) }
           // Pages légales/société (/terms/ /privacy/ /refund/ EN, /terminos/
           // /privacidad/ /reembolso/ ES) — Terms/Privacy/Refund par langue émise,
           // identité 97TECH + paiement neutre. Sitemap patché (appel APRÈS les
