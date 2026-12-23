@@ -585,11 +585,11 @@ export default function WeekHub({
               <Watcher size={40}/>
               <span style={{flex:1, minWidth:0}}>
                 <span style={{display:"block", font:"400 16px/1.05 'Anton','Bricolage Grotesque',sans-serif"}}>{_t(lang,"Ton Veilleur personnel","Your personal Watcher","Tu Vigía personal")}</span>
-                <span style={{display:"block", font:"600 11.5px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color:"#4a4458", marginTop:4}}>{_t(lang,
+                <span style={{display:"block", font:"600 12px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color:"#4a4458", marginTop:4}}>{_t(lang,
                   "Sois prévenu la veille du jour où ta plage bascule — deviens celui qui ne se trompe jamais de crique.",
                   "Get warned the day before your beach turns — be the one who never picks the wrong cove.",
                   "Recibe el aviso la víspera del día en que tu playa cambia — sé quien nunca se equivoca de cala.")}</span>
-                <span style={{display:"inline-block", marginTop:8, font:"800 11.5px/1 'Bricolage Grotesque',system-ui,sans-serif", color:INK, background:GOLD, border:`2px solid ${INK}`, borderRadius:999, padding:"7px 12px", boxShadow:`2px 2px 0 ${INK}`}}>{_t(lang,"Activer mon alerte","Turn on my alert","Activar mi aviso")} →</span>
+                <span style={{display:"inline-block", marginTop:8, font:"800 12px/1 'Bricolage Grotesque',system-ui,sans-serif", color:INK, background:GOLD, border:`2px solid ${INK}`, borderRadius:999, padding:"7px 12px", boxShadow:`2px 2px 0 ${INK}`}}>{_t(lang,"Activer mon alerte","Turn on my alert","Activar mi aviso")} →</span>
               </span>
             </button>
           )}
@@ -643,7 +643,7 @@ export default function WeekHub({
                           border:m.chosen?`2.5px solid ${INK}`:"1.5px solid rgba(13,11,20,.35)",
                           boxShadow:m.chosen?`0 0 0 2px ${GOLD}`:"none",
                           display:svgMois?"flex":undefined, flexDirection:svgMois?"column":undefined, justifyContent:svgMois?"space-between":undefined,
-                          font:`${m.chosen?"800":"700"} 11.5px/1 'Bricolage Grotesque',system-ui,sans-serif`, color:INK}}>
+                          font:`${m.chosen?"800":"700"} 12px/1 'Bricolage Grotesque',system-ui,sans-serif`, color:INK}}>
                         {svgMois?<>
                           <span style={{display:"block", padding:"5px 0 2px"}}>{m.label}</span>
                           <MonthCell phase={m.phase}/>
@@ -693,7 +693,7 @@ export default function WeekHub({
               {monthFirst && planMonth!=null && !(showExactDate||planDate) && (
                 <button type="button" className="wk-link" onClick={()=>setShowExactDate(true)}
                   style={{marginTop:9, width:"100%", minHeight:44, textAlign:"left", background:"none", border:"none", padding:"6px 2px", cursor:"pointer",
-                    font:"700 11.5px/1.4 'Bricolage Grotesque',system-ui,sans-serif", color:INK, textDecoration:"underline"}}>
+                    font:"700 12px/1.4 'Bricolage Grotesque',system-ui,sans-serif", color:INK, textDecoration:"underline"}}>
                   {_t(lang,"Tu connais ton jour d'arrivée ? Précise-le — ton verdict fiable s'ouvre 7 jours avant.","Know your arrival day? Set it — your reliable verdict opens 7 days before.","¿Sabes tu día de llegada? Indícalo — tu veredicto fiable se abre 7 días antes.")}
                 </button>
               )}
@@ -727,7 +727,7 @@ export default function WeekHub({
 
           {/* PIED honnêteté */}
           <div style={{textAlign:"center", padding:"2px 4px 0"}}>
-            <a href="/fiabilite/" style={{font:"800 11.5px/1 'Bricolage Grotesque',system-ui,sans-serif", color:INK, textDecoration:"underline"}}>{_t(lang,"Va voir ce qu'on vaut vraiment →","See what we're really worth →","Mira lo que valemos de verdad →")}</a>
+            <a href="/fiabilite/" style={{font:"800 12px/1 'Bricolage Grotesque',system-ui,sans-serif", color:INK, textDecoration:"underline"}}>{_t(lang,"Va voir ce qu'on vaut vraiment →","See what we're really worth →","Mira lo que valemos de verdad →")}</a>
             <div style={{font:"600 10.5px/1.4 'Bricolage Grotesque',system-ui,sans-serif", color:"#3a3548", marginTop:6}}>{_t(lang,"76 à 79 % de justesse selon la saison · confiance forte J0-J3, indicative au-delà.","76-79% accuracy by season · strong confidence D0-D3, indicative beyond.","76-79 % de acierto según temporada · confianza alta D0-D3, indicativa más allá.")}</div>
           </div>
 
