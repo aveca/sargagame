@@ -252,11 +252,15 @@ html.sg-standalone .sheet{bottom:calc(100dvh - var(--sg-vh,100dvh));padding-bott
    fondateur 2026-12-16) : le clamp 11-12px ci-dessus datait de l'audit 2026-10-26.
    Mesuré à 390x844 : 11,31px pour « Vous gérez un hôtel ? ». Desktop inchangé. */
 @media (max-width:640px){.sg-mapchip.sg-mapchip.sg-mapchip{font-size:14px !important}}
-/* CTA primaire « Trouve ta plage » (mission P0 refonte UX 2026-10-14) : gradient or =
-   action libre. Texte ink foncé sur or = contraste garanti. Triple-classe (0,3,0)
-   obligatoire : cf. note sg-mapchip — le skin .theme-comic/.sg-onink-scope strippe
-   sinon fond/bordure/ombre. */
-.sg-mapfind.sg-mapfind.sg-mapfind{background:linear-gradient(135deg,#FFE47A 0%,#FFC72C 50%,#E8A317 100%) !important;color:#0B2230 !important;
+/* CTA secondaire « Trouve ta plage » (2026-12-23, restant accueil/fiche) :
+   l'or est réservé au CTA premium unique (hero « Voir mes 7 jours ») ; ce
+   second CTA or pleine largeur le concurrençait au premier écran (mesuré
+   390px : 2 dégradés or simultanés). Dégradé en sticker crème/encre —
+   action libre toujours visible sur la carte, hiérarchie nette. Texte ink
+   sur crème = contraste garanti. Triple-classe (0,3,0) obligatoire :
+   cf. note sg-mapchip — le skin .theme-comic/.sg-onink-scope strippe sinon
+   fond/bordure/ombre. Rollback : rétablir le dégradé or ci-dessus. */
+.sg-mapfind.sg-mapfind.sg-mapfind{background:#fdf6e3 !important;color:#0B2230 !important;
   border:2.5px solid #0d0b14 !important;box-shadow:3px 3px 0 #0d0b14 !important;
   text-shadow:none !important;-webkit-text-fill-color:#0B2230 !important;border-radius:999px !important}
 .sg-mapfind.sg-mapfind svg{stroke:#0B2230 !important;fill:none !important}

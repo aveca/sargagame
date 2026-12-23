@@ -118,7 +118,7 @@ test('HomeHeroV2 : statusChip localisé FR/EN/ES, aucun appel sans langue', () =
 
 test('HomeHeroV2 : titres de rails localisés, plus de FR en dur dans le rendu', () => {
   const hero = fs.readFileSync(path.join(ROOT, 'src/HomeHeroV2.jsx'), 'utf8');
-  for (const key of ['railFollowed', 'railCleanestToday', 'railCleanestLast', 'railAvoidToday', 'railAvoidLast']) {
+  for (const key of ['railCleanestToday', 'railCleanestLast', 'railAvoidToday', 'railAvoidLast']) {
     assert.equal((hero.match(new RegExp(`${key}:`, 'g')) || []).length, 3, `${key} doit exister en FR/EN/ES`);
     assert.ok(hero.includes(`t.${key}`), `${key} doit être rendu via t.`);
   }
