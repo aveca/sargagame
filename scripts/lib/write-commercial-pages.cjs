@@ -8,6 +8,7 @@ const { buildComparatifPage, COMPARATIF_SLUG } = require('./comparatif-page.cjs'
 const { readObservationIso } = require('./home-first.cjs')
 const { offerLang } = require('./commercial-catalog.cjs')
 const { writeOiAssets } = require('./oi-commercial.cjs')
+const { offersAliasSlug, buildOffersAliasPage } = require('./offers-alias-page.cjs')
 
 function writeCommercialPages(outDir, region, root) {
   const iso = readObservationIso(root || path.resolve(__dirname, '../..'), region && region.id)
@@ -22,6 +23,13 @@ function writeCommercialPages(outDir, region, root) {
   const cmpSlug = COMPARATIF_SLUG[offerLang(region)]
   fs.mkdirSync(path.join(outDir, cmpSlug), { recursive: true })
   fs.writeFileSync(path.join(outDir, cmpSlug, 'index.html'), buildComparatifPage(region, iso), 'utf8')
+  // Alias slug naturel EN/ES (/offers/, /ofertas/) : redirection vers /offres/,
+  // canonique unique, utm préservés. FR : /offres/ est déjà le slug natif.
+  const aliasSlug = offersAliasSlug(region)
+  if (aliasSlug) {
+    fs.mkdirSync(path.join(outDir, aliasSlug), { recursive: true })
+    fs.writeFileSync(path.join(outDir, aliasSlug, 'index.html'), buildOffersAliasPage(region), 'utf8')
+  }
 }
 
 module.exports = { writeCommercialPages }
