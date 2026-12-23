@@ -972,6 +972,13 @@ function prepareNewRegion(region) {
     const { generateAlertsPages } = require('./lib/alerts-page.cjs')
     generateAlertsPages(region, out)
   }
+  // Page /faq/ EN/ES : réécriture au packaging comme les alertes ci-dessus,
+  // sinon la page build seule peut rester 404 en live (404 prouvés
+  // 2026-12-22 sur les 4 domaines USD, 200 FR MQ/GP).
+  {
+    const { generateFaqPage } = require('./lib/faq-page.cjs')
+    generateFaqPage(region, out)
+  }
   const { writeCommercialPages } = require('./lib/write-commercial-pages.cjs')
   writeCommercialPages(out, region, root)
   const merciSrc = path.join(root, 'public', 'merci')
