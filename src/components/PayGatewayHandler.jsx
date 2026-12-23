@@ -140,7 +140,7 @@ export function PayGatewayHandler({
           "Se enviará un correo de confirmación y acceso después del pago."
         )}
       </div>
-      <div style={{ fontSize: 10, color: "rgba(255,199,44,.6)", marginTop: 6, textAlign: "center" }}>
+      <div style={{ fontSize: 12, color: "rgba(255,199,44,.6)", marginTop: 6, textAlign: "center" }}>
         🔒{" "}
         {_t(
           lang,
@@ -197,7 +197,7 @@ export function PayGatewayHandler({
         }}
       >
         <span style={{ fontSize: 16 }}>🔁</span>
-        <span style={{ fontSize: 11.5, fontWeight: 600, color: "#86efac" }}>
+        <span style={{ fontSize: 12, fontWeight: 600, color: "#86efac" }}>
           {_t(
             lang,
             "Pas satisfait ? Remboursé sous 48h — sans justification.",

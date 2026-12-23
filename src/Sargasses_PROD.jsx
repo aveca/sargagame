@@ -420,7 +420,7 @@ export const MOL_FIELD={width:"100%",boxSizing:"border-box",minHeight:46,padding
   // Fond SOLIDE (matche le backgroundColor posé sur l'input Mollie dans l'iframe) :
   // l'input opaque tue le blanc d'autofill iOS sans laisser de couture de teinte.
   background:"#0B2230",display:"flex",alignItems:"center"}
-export const MOL_LABEL={display:"block",fontSize:11.5,fontWeight:600,color:"rgba(255,255,255,.62)",marginBottom:6,letterSpacing:".01em"}
+export const MOL_LABEL={display:"block",fontSize:12,fontWeight:600,color:"rgba(255,255,255,.62)",marginBottom:6,letterSpacing:".01em"}
 // PayPal SDK (bouton abo) : vault + intent=subscription. Le client-id détermine
 // l'environnement (sandbox vs live) — pas de flag séparé.
 let _ppSdkPromise=null
@@ -3762,7 +3762,7 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
           </svg>
           <div style={{padding:"12px 16px 16px",textAlign:"center"}}>
             <div style={{fontSize:15,fontWeight:800,color:"#fff",lineHeight:1.3}}>{promiseEl}</div>
-            <div style={{fontSize:11.5,color:"rgba(255,255,255,.55)",marginTop:5,fontFamily:"ui-monospace,monospace"}}>{proof}</div>
+            <div style={{fontSize:12,color:"rgba(255,255,255,.55)",marginTop:5,fontFamily:"ui-monospace,monospace"}}>{proof}</div>
             <button onClick={()=>{try{track("sg_beat_cta",{conf:Math.round(firstConf)})}catch(_){};onPremiumClick("forecast_beat")}} className="gbtn" style={{display:"block",width:"100%",marginTop:13,padding:"13px",borderRadius:13,border:"none",cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:15}}>
               {_t(lang,"Voir la prévision de ma côte","See my coast's forecast","Ver el pronóstico de mi costa")}
             </button>
@@ -4597,7 +4597,7 @@ function H2SBadge({beach,lang,weather,onPremiumClick}){
               background:"linear-gradient(158deg,#FFE47A 0%,#FFC72C 42%,#E89400 100%)",boxShadow:"0 8px 24px rgba(232,148,0,.34),inset 0 1px 0 rgba(255,255,255,.55)",borderRadius:14,padding:"12px 15px"}}>
             <span style={{flex:"1 1 auto"}}>
               <span style={{display:"block",fontSize:14,fontWeight:800,lineHeight:1.15}}>{ctaK}</span>
-              <span style={{display:"block",fontSize:11.5,fontWeight:600,opacity:.8,marginTop:1}}>{_t(lang,"Alerte santé Premium — la veille, sur TA plage","Premium health alert — the day before, on YOUR beach","Alerta de salud Premium — la víspera, en TU playa")}</span>
+              <span style={{display:"block",fontSize:12,fontWeight:600,opacity:.8,marginTop:1}}>{_t(lang,"Alerte santé Premium — la veille, sur TA plage","Premium health alert — the day before, on YOUR beach","Alerta de salud Premium — la víspera, en TU playa")}</span>
             </span>
             <span style={{flex:"0 0 auto",fontWeight:800,fontSize:18}}>→</span>
           </button>
@@ -5362,7 +5362,7 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
             {!userPos&&beach.lat&&onRequestGeo&&<>
               <span style={{width:3,height:3,borderRadius:2,background:"var(--sg-mid,#999)",opacity:.5}}/>
               <GeoSoftAsk lang={lang} onAsk={onRequestGeo} src="beach_sheet"
-                style={{padding:"2px 8px",fontSize:11.5}}/>
+                style={{padding:"2px 8px",fontSize:12}}/>
             </>}
           </p>
 
@@ -9322,7 +9322,7 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
                   <span style={{width:12,height:12,flexShrink:0,borderRadius:6,background:statusCol(b),boxShadow:`0 0 10px ${statusCol(b)}`}}/>
                   <span style={{flex:1,minWidth:0}}>
                     <span style={{display:"block",fontWeight:800,fontSize:15,color:"#fff",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{b.name}</span>
-                    <span style={{display:"block",fontSize:11.5,color:"rgba(255,255,255,.52)",marginTop:1,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
+                    <span style={{display:"block",fontSize:12,color:"rgba(255,255,255,.52)",marginTop:1,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
                       {statusShort(b)}{b.commune?` · ${b.commune}`:""}{distTxt(b)?` · ${distTxt(b)}`:""}
                     </span>
                   </span>
@@ -9628,7 +9628,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
         <div style={{display:"flex",alignItems:"center",gap:10,justifyContent:"space-between",
           padding:"calc(8px + env(safe-area-inset-top)) 16px 8px",background:"rgba(10,23,20,.88)",
           backdropFilter:"blur(12px)",borderBottom:"1px solid rgba(255,255,255,.08)"}}>
-          <span style={{fontFamily:"'Anton',sans-serif",fontSize:11.5,letterSpacing:".12em",color:"#fff",opacity:.92,
+          <span style={{fontFamily:"'Anton',sans-serif",fontSize:12,letterSpacing:".12em",color:"#fff",opacity:.92,
             whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{wordmark}</span>
           <button onClick={onShowMap} style={{flexShrink:0,background:"#FFC72C",color:"#0D0D0D",border:"none",
             cursor:"pointer",fontFamily:"inherit",fontWeight:800,fontSize:13,padding:"9px 16px",borderRadius:999}}>
@@ -9753,7 +9753,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
               background:"#FFC72C",color:"#0D0D0D",border:"none",cursor:"pointer",fontFamily:"inherit",
               fontWeight:800,fontSize:17,padding:"16px 24px",borderRadius:18,boxShadow:"0 8px 28px rgba(255,199,44,.32)"}}>
               {_t(lang,"Voir cette plage","See this beach","Ver esta playa")}
-              <span style={{display:"block",fontWeight:500,fontSize:11.5,opacity:.75,marginTop:3}}>
+              <span style={{display:"block",fontWeight:500,fontSize:12,opacity:.75,marginTop:3}}>
                 {_t(lang,"état complet · météo · prévisions 7 jours","full status · weather · 7-day forecast","estado completo · clima · pronóstico 7 días")}
               </span>
             </button>
@@ -9761,7 +9761,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
               background:"rgba(10,23,20,.45)",color:"#fff",border:"1.5px solid rgba(255,255,255,.35)",
               fontWeight:700,fontSize:15,padding:"16px 18px",borderRadius:18,backdropFilter:"blur(6px)"}}>
               <BrandIcon name="map" size={15} accent="#0D0D0D" style={{verticalAlign:"-2px",marginRight:6,display:"inline-block"}}/>{_t(lang,"Ouvrir la carte satellite","Open the satellite map","Abrir el mapa satelital")}
-              <span style={{display:"block",fontWeight:500,fontSize:11.5,opacity:.7,marginTop:3}}>
+              <span style={{display:"block",fontWeight:500,fontSize:12,opacity:.7,marginTop:3}}>
                 {_t(lang,"toutes les plages, par satellite","every beach, by satellite","todas las playas, por satélite")}
               </span>
             </button>
@@ -9772,7 +9772,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
               background:"#FFC72C",color:"#0D0D0D",border:"none",cursor:"pointer",fontFamily:"inherit",
               fontWeight:800,fontSize:17,padding:"16px 24px",borderRadius:18,boxShadow:"0 8px 28px rgba(255,199,44,.32)"}}>
               {_t(lang,"Voir cette plage","See this beach","Ver esta playa")}
-              <span style={{display:"block",fontWeight:500,fontSize:11.5,opacity:.75,marginTop:3}}>
+              <span style={{display:"block",fontWeight:500,fontSize:12,opacity:.75,marginTop:3}}>
                 {_t(lang,"état complet · météo · prévisions 7 jours","full status · weather · 7-day forecast","estado completo · clima · pronóstico 7 días")}
               </span>
             </button>
@@ -9816,7 +9816,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
                 </div>
                 <div style={{padding:"10px 12px 12px"}}>
                   <div style={{fontWeight:800,fontSize:14,color:"#fff",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{b.name}</div>
-                  {b.commune&&<div style={{fontSize:11.5,color:"rgba(255,255,255,.5)",marginTop:2}}>{b.commune}</div>}
+                  {b.commune&&<div style={{fontSize:12,color:"rgba(255,255,255,.5)",marginTop:2}}>{b.commune}</div>}
                 </div>
               </button>
             ))}
@@ -9866,7 +9866,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
                     <span style={{flex:1,minWidth:0}}>
                       <span style={{display:"block",fontWeight:700,fontSize:14,color:"#fff",whiteSpace:"nowrap",
                         overflow:"hidden",textOverflow:"ellipsis"}}>{b.name}</span>
-                      {b.commune&&<span style={{display:"block",fontSize:11.5,color:"rgba(255,255,255,.5)",
+                      {b.commune&&<span style={{display:"block",fontSize:12,color:"rgba(255,255,255,.5)",
                         whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{b.commune}{typeof b.drive==="number"?` · ${b.drive} min`:""}</span>}
                     </span>
                     <span style={{fontFamily:"'Anton',sans-serif",fontSize:17,color:statusCol(b),letterSpacing:".02em"}}>{b.score}</span>
@@ -9946,7 +9946,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
             {_t(lang,"Découvrir Premium","Discover Premium","Descubrir Premium")}
           </button>
         )}
-        <div className="sg-rv" style={{textAlign:"center",fontSize:11.5,color:"rgba(255,255,255,.45)",marginTop:10}}>
+        <div className="sg-rv" style={{textAlign:"center",fontSize:12,color:"rgba(255,255,255,.45)",marginTop:10}}>
           {PAY_CAPTURE_ONLY?_t(lang,"Sans carte — juste ton email","No card — just your email","Sin tarjeta — solo tu email"):_t(lang,"Paiement unique — sans abonnement, rien à résilier","One-time payment — no subscription, nothing to cancel","Pago único — sin suscripción, nada que cancelar")}
         </div>
       </section>
@@ -10070,7 +10070,7 @@ function WorldCard({beach,lang,active,index,onCarnet,phaseGrad}){
         </div>
         <WorldAfaiGauge afai={beach.afai} lang={lang}/>
         <a href={reliabilityHref(lang)} onClick={e=>{e.stopPropagation();try{track("sg_reliability_open",{from:"world_card"})}catch(_){}}}
-          style={{display:"inline-flex",alignItems:"center",gap:7,marginTop:10,fontSize:11.5,fontWeight:700,color:"rgba(255,255,255,.92)",textDecoration:"none"}}>
+          style={{display:"inline-flex",alignItems:"center",gap:7,marginTop:10,fontSize:12,fontWeight:700,color:"rgba(255,255,255,.92)",textDecoration:"none"}}>
           🛰️ <span>{_t(lang,"Scan satellite • recoupé chaque jour","Satellite scan • cross-checked daily","Escaneo satélite • contrastado a diario")}</span> <span style={{color:"#3fd07f"}}>→</span>
         </a>
         <button onClick={()=>{try{track("sg_world_carnet",{beach_id:beach.id,status})}catch(_){}; onCarnet&&onCarnet(beach)}}
@@ -10108,7 +10108,7 @@ function WorldInfoCard({fact,lang}){
         <div style={{fontSize:54,lineHeight:1}}>{fact.emoji}</div>
         <h2 style={{margin:"16px 0 0",fontFamily:"'Anton',system-ui,sans-serif",fontSize:32,lineHeight:1.05}}>{fact.t(lang)}</h2>
         <p style={{margin:"12px 0 0",fontSize:15,lineHeight:1.55,color:"rgba(255,255,255,.88)"}}>{fact.b(lang)}</p>
-        <div style={{marginTop:22,fontSize:11.5,fontWeight:700,letterSpacing:".08em",color:"rgba(255,255,255,.55)"}}>{_t(lang,"CONTINUE ↓","CONTINUE ↓","SIGUE ↓")}</div>
+        <div style={{marginTop:22,fontSize:12,fontWeight:700,letterSpacing:".08em",color:"rgba(255,255,255,.55)"}}>{_t(lang,"CONTINUE ↓","CONTINUE ↓","SIGUE ↓")}</div>
       </div>
     </section>
   )
@@ -10158,7 +10158,7 @@ function VerdictDuJourCard({beach,lang}){
   return(
     <div style={{margin:"0 0 14px",padding:"14px 16px",borderRadius:16,background:"rgba(255,255,255,.62)",backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",border:"1px solid rgba(0,0,0,.06)"}}>
       <style>{`@keyframes vdjPop{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}.vdj-pop{animation:vdjPop .22s cubic-bezier(.34,1.56,.64,1) both}@media(prefers-reduced-motion:reduce){.vdj-pop{animation:none}}`}</style>
-      <div style={{fontSize:11.5,fontWeight:800,letterSpacing:".06em",color:"#C97E3A"}}>🎯 {_t(lang,"VERDICT DU JOUR","TODAY'S VERDICT","VEREDICTO DE HOY")}{best>0?" · 🔥 "+best:""}</div>
+      <div style={{fontSize:12,fontWeight:800,letterSpacing:".06em",color:"#C97E3A"}}>🎯 {_t(lang,"VERDICT DU JOUR","TODAY'S VERDICT","VEREDICTO DE HOY")}{best>0?" · 🔥 "+best:""}</div>
       {!guess?(
         <div>
           <p style={{margin:"8px 0 10px",fontSize:14,fontWeight:700,color:"var(--sg-ink,#13241F)"}}>{_t(lang,"À ton avis, c'est comment ici aujourd'hui ?","Your call for this beach today?","¿Cómo crees que está hoy aquí?")}</p>
@@ -10180,7 +10180,7 @@ function VerdictDuJourCard({beach,lang}){
           {!correct&&<button onClick={async()=>{try{track("sg_share",{variant:"missed",beach_id:beach.id,guess})}catch(_){};try{await buildShareCard({variant:"missed",guess,streak:g("sg_vdj_streak",0)||0,lang})}catch(_){}}}
             style={{display:"block",width:"100%",marginTop:12,padding:"11px",borderRadius:12,border:"1px solid rgba(201,126,58,.4)",cursor:"pointer",background:"rgba(201,126,58,.08)",color:"#C97E3A",fontWeight:800,fontSize:13,fontFamily:"inherit"}}>
             🌊 {_t(lang,"La mer m'a eu — tu ferais mieux ?","The sea fooled me — beat it?","El mar me engañó — ¿lo haces mejor?")}</button>}
-          <div style={{marginTop:10,fontSize:11.5,fontWeight:700,color:"var(--sg-mid,#9a9a9a)"}}>↓ {_t(lang,"Le détail ci-dessous","Full data below","Detalle abajo")}</div>
+          <div style={{marginTop:10,fontSize:12,fontWeight:700,color:"var(--sg-mid,#9a9a9a)"}}>↓ {_t(lang,"Le détail ci-dessous","Full data below","Detalle abajo")}</div>
         </div>
       )}
     </div>
@@ -14691,7 +14691,7 @@ export default function App(){
             background:"linear-gradient(180deg,rgba(13,17,23,.96),rgba(13,17,23,.99))",
 borderTop:"1px solid rgba(255,199,44,.2)",padding:"10px max(12px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom))",
 display:"flex",flexDirection:"column",gap:8,backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"}}>
-<div style={{fontSize:11.5,lineHeight:1.35,color:"rgba(255,255,255,.72)"}}>
+<div style={{fontSize:12,lineHeight:1.35,color:"rgba(255,255,255,.72)"}}>
               {_t(lang,
                 "Nous utilisons des cookies pour améliorer l'expérience et mesurer l'audience. Tu peux accepter ou refuser.",
                 "We use cookies to improve experience and measure analytics. You can accept or decline.",

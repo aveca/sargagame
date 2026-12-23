@@ -328,7 +328,7 @@ export function ExitVeilleurCard({lang,pick,forecast,onClose,trigger="exit"}){
                 )
               })}
             </div>
-            <div style={{fontFamily:"'Bricolage Grotesque',sans-serif",fontSize:11.5,color:"#6b6478",marginBottom:12}}>
+            <div style={{fontFamily:"'Bricolage Grotesque',sans-serif",fontSize:12,color:"#6b6478",marginBottom:12}}>
               {_t(lang,"5 jours déverrouillés par e-mail · confiance affichée honnêtement","5 days unlocked by email · confidence shown honestly","5 días por email · confianza mostrada con honestidad")}
             </div>
             <div style={{fontFamily:"'Bricolage Grotesque',sans-serif",fontSize:14,color:"#3a2f1a",lineHeight:1.35,marginBottom:12}}>
@@ -353,7 +353,7 @@ export function ExitVeilleurCard({lang,pick,forecast,onClose,trigger="exit"}){
                 {_t(lang,"Déverrouille ma semaine","Unlock my week","Desbloquea mi semana")}
               </button>
             </form>
-            <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:7,fontFamily:"'Bricolage Grotesque',sans-serif",fontSize:11.5,color:"#6b6478",marginTop:11}}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:7,fontFamily:"'Bricolage Grotesque',sans-serif",fontSize:12,color:"#6b6478",marginTop:11}}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6b6478" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}>
                 <path d="M12 3a6 6 0 0 0-6 6c0 5-2 6-2 6h16s-2-1-2-6a6 6 0 0 0-6-6z"/><path d="M10 20a2 2 0 0 0 4 0"/>
               </svg>
@@ -431,7 +431,7 @@ export function FeedbackWidget(){
               </button>
             ))}
           </div>
-          <div style={{display:"flex",justifyContent:"space-between",fontSize:10,color:"var(--sg-mid)",marginTop:4,padding:"0 4px"}}>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:"var(--sg-mid)",marginTop:4,padding:"0 4px"}}>
             <span>{_t(lang,"Pas du tout","Not at all","Para nada")}</span><span>{_t(lang,"Indispensable","Essential","Imprescindible")}</span>
           </div>
         </div>
@@ -1033,7 +1033,7 @@ export function ScoreReveal({beach,lang}){
       </div>
       {/* AFAI bar */}
       <div style={{marginBottom:10}}>
-        <div style={{display:"flex",justifyContent:"space-between",fontSize:10,
+        <div style={{display:"flex",justifyContent:"space-between",fontSize:12,
           color:"var(--sg-mid,#5A5A5A)",marginBottom:4}}>
           <span>{T3("Propre","Clean","Limpia")} ← AFAI</span>
           <span style={{fontWeight:700,color:zoneColor}}>
@@ -1066,7 +1066,7 @@ export function ScoreReveal({beach,lang}){
           </span>
         ))}
       </div>
-      <div style={{fontSize:10,color:"var(--sg-mid,#999)",fontStyle:"italic"}}>
+      <div style={{fontSize:12,color:"var(--sg-mid,#999)",fontStyle:"italic"}}>
         {T3("Mis à jour à chaque image satellite · MODIS NASA + Copernicus ESA","Updated with each satellite image · MODIS NASA + Copernicus ESA","Actualizado con cada imagen satelital · MODIS NASA + Copernicus ESA")}
       </div>
     </div>

@@ -1359,7 +1359,7 @@ function SpaceSheet({favorites=[],beaches=[],isPremium,alertCount=0,lang,track,o
               <div style={{fontWeight:700,fontSize:14,marginBottom:2}}><Svg html={SVG_GIFT} style={{verticalAlign:"-2px",marginRight:6}} />{_t({fr:"Invite un proche, offre-lui la mer claire",en:"Gift a friend a clear sea",es:"Regala a alguien el mar tranquilo"})}</div>
               <div style={{fontSize:12.5,opacity:.8,marginBottom:10}}>{_t({fr:"Invite un proche : vous gagnez tous les deux un Pass 30 jours offert.",en:"Invite a friend: you both get a free 30-day Pass.",es:"Invita a alguien: los dos ganáis un Pase de 30 días gratis."})}</div>
               <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
-                <code style={{flex:"1 1 170px",fontSize:11.5,background:"rgba(0,0,0,.18)",padding:"8px 10px",borderRadius:8,wordBreak:"break-all"}}>{url}</code>
+                <code style={{flex:"1 1 170px",fontSize:12,background:"rgba(0,0,0,.18)",padding:"8px 10px",borderRadius:8,wordBreak:"break-all"}}>{url}</code>
                 <button type="button" onClick={onShare} className="lc-cta yel" style={{whiteSpace:"nowrap"}}>
                   {refCopied?(<span><Svg html={SVG_CHECK} style={{verticalAlign:"-3px",marginRight:6}} />{_t({fr:"Lien copié",en:"Link copied",es:"Enlace copiado"})}</span>):_t({fr:"Partager mon invitation",en:"Share my invite",es:"Compartir mi invitación"})}
                 </button>

@@ -1610,7 +1610,7 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
         {onSeason&&<button type="button" className="pww-season-alt" onClick={onSeason}>
           <span style={{display:"flex",flexDirection:"column",gap:2,minWidth:0}}>
             <b style={{fontSize:13.5,color:"#0D0D0D",fontWeight:800}}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0D0D0D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{verticalAlign:"-2px",marginRight:3}}><path d="M12 5v2M6 11l1 1M2 18h20M18 11l-1 1M8.5 18a3.5 3.5 0 0 1 7 0"/></svg>{_t(lang,"Plutôt un pass saison ?","Prefer a season pass?","¿Mejor un pase de temporada?")}</b>
-            <em style={{fontSize:11.5,color:"#5A5A5A",fontStyle:"normal"}}>{_t(lang,"24,99 € une fois · soit 0,12 €/jour · toute la saison · sans abonnement","€24.99 once · €0.12/day · all season · no subscription","24,99 € una vez · 0,12 €/día · toda la temporada · sin suscripción")}</em>
+            <em style={{fontSize:12,color:"#5A5A5A",fontStyle:"normal"}}>{_t(lang,"24,99 € une fois · soit 0,12 €/jour · toute la saison · sans abonnement","€24.99 once · €0.12/day · all season · no subscription","24,99 € una vez · 0,12 €/día · toda la temporada · sin suscripción")}</em>
           </span>
           <span style={{fontSize:18,fontWeight:800,color:"#0D0D0D",flexShrink:0}}>→</span>
         </button>}
@@ -1932,7 +1932,7 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
         {/* Preuve au point de décision : le PALMARÈS auditable (note + volume +
             registre public) > snapshot du jour. « mesuré au satellite, pas deviné ». */}
         {recordProof
-          ?<div className="pwx-record"><span className="pwx-rdot">●</span><span><b>{recordProof}</b><em>{_t(lang,"La seule carte qui publie aussi ses erreurs.","The only map that also publishes its misses.","El único mapa que también publica sus errores.")}</em>{(typeof window==="undefined"||!/[?&]pwrel=0/.test(SG_QS()))&&<a href={_relHref(lang)} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_reliability_open",{from:"paywall_record"})}catch(_){}}} style={{display:"inline-block",marginTop:4,fontSize:10.5,fontWeight:800,color:"var(--grn)",textDecoration:"underline"}}>{_t(lang,"Vérifier le registre →","Check the record →","Ver el registro →")}</a>}</span></div>
+          ?<div className="pwx-record"><span className="pwx-rdot">●</span><span><b>{recordProof}</b><em>{_t(lang,"La seule carte qui publie aussi ses erreurs.","The only map that also publishes its misses.","El único mapa que también publica sus errores.")}</em>{(typeof window==="undefined"||!/[?&]pwrel=0/.test(SG_QS()))&&<a href={_relHref(lang)} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_reliability_open",{from:"paywall_record"})}catch(_){}}} style={{display:"inline-block",marginTop:4,fontSize:12,fontWeight:800,color:"var(--grn)",textDecoration:"underline"}}>{_t(lang,"Vérifier le registre →","Check the record →","Ver el registro →")}</a>}</span></div>
           :totalCount>0&&<div className="pwx-proof">{cleanCount>0
             ?_t(lang,`${cleanCount}/${totalCount} plages propres en ce moment · dernière observation satellite`,`${cleanCount}/${totalCount} beaches clean right now · latest satellite observation`,`${cleanCount}/${totalCount} playas limpias ahora · última observación satelital`)
             :_t(lang,`${totalCount} plages suivies · dernière observation satellite · prévision 7 jours`,`${totalCount} beaches tracked · latest satellite observation · 7-day forecast`,`${totalCount} playas · última observación satelital · pronóstico 7 días`)}</div>}
@@ -1972,13 +1972,13 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
             <span style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
               <span style={{display:"flex",flexDirection:"column",gap:2,minWidth:0}}>
                 <b style={{fontSize:13.5,color:"#0d0b14",fontWeight:800}}>🌅 {_t(lang,"Plutôt un pass saison ?","Prefer a season pass?","¿Mejor un pase de temporada?")}</b>
-                <em style={{fontSize:11.5,color:"rgba(13,11,20,.62)",fontStyle:"normal"}}>{_t(lang,"24,99 € une fois · soit 0,12 €/jour · toute la saison · sans abonnement","€24.99 once · €0.12/day · all season · no subscription","24,99 € una vez · 0,12 €/día · toda la temporada · sin suscripción")}</em>
+                <em style={{fontSize:12,color:"rgba(13,11,20,.62)",fontStyle:"normal"}}>{_t(lang,"24,99 € une fois · soit 0,12 €/jour · toute la saison · sans abonnement","€24.99 once · €0.12/day · all season · no subscription","24,99 € una vez · 0,12 €/día · toda la temporada · sin suscripción")}</em>
               </span>
               <span style={{fontSize:18,fontWeight:800,color:"#0d0b14",flexShrink:0}}>→</span>
             </span>
           </button>}
            <button type="button" className="pwx-foot" onClick={onAlready}>{_t(lang,"J'ai déjà un pass","I already have a pass","Ya tengo un pase")}</button>
-           {onB2B&&<button type="button" className="pwx-foot" style={{marginTop:7,opacity:.78,fontSize:11.5}} onClick={onB2B}>🏨 {_t(lang,"Hôtel ou collectivité ? →","Hotel or town? →","¿Hotel o municipio? →")}</button>}
+           {onB2B&&<button type="button" className="pwx-foot" style={{marginTop:7,opacity:.78,fontSize:12}} onClick={onB2B}>🏨 {_t(lang,"Hôtel ou collectivité ? →","Hotel or town? →","¿Hotel o municipio? →")}</button>}
            <div className="pwx-secure">🔒 {captureMode
              ?_t(lang,"Accès offert le temps qu'on rouvre · sans carte","Free access while we reopen · no card","Acceso gratis mientras reabrimos · sin tarjeta")
              :_t(lang,"Paiement sécurisé "+PAY_LABEL+" · Sans engagement","Secure "+PAY_LABEL+" payment · No commitment","Pago seguro "+PAY_LABEL+" · Sin compromiso")}</div>
@@ -3173,7 +3173,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           <div style={{marginTop:5,fontSize:12,lineHeight:1.45,color:"rgba(234,242,238,.88)",fontFamily:"inherit",fontWeight:600}}>
             {retryCopy.body}
           </div>
-          <div style={{marginTop:6,fontSize:11.5,lineHeight:1.4,color:"rgba(255,210,90,.92)",fontFamily:"inherit",fontWeight:700}}>
+          <div style={{marginTop:6,fontSize:12,lineHeight:1.4,color:"rgba(255,210,90,.92)",fontFamily:"inherit",fontWeight:700}}>
             {_t(lang,"Ton accès premium s'active dès la validation du paiement.","Your premium access activates as soon as the payment is confirmed.","Tu acceso premium se activa en cuanto se confirma el pago.")}
           </div>
         </div>}
@@ -3344,7 +3344,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                   ?_t(lang,`Ta meilleure plage : ${REGION.beaches?.[0]?.name||REGION.name}`,`Your best beach today: ${REGION.beaches?.[0]?.name||REGION.name}`,`Tu mejor playa hoy: ${REGION.beaches?.[0]?.name||REGION.name}`)
                   :_t(lang,"Ta meilleure plage : Anse Dufour","Your best beach today: Anse Dufour","Tu mejor playa hoy: Anse Dufour")}
               </div>
-              <div style={{fontSize:11.5,color:"rgba(255,255,255,.5)",marginTop:3}}>
+              <div style={{fontSize:12,color:"rgba(255,255,255,.5)",marginTop:3}}>
                 {_topScore
                   ?_t(lang,`Score ${_topScore}/100 · satellite`,`Score ${_topScore}/100 · satellite-verified`,`Score ${_topScore}/100 · verificado por satélite`)
                   :_t(lang,"Propre · 12 min · mer calme","Clean · 12 min drive · calm sea","Limpia · a 12 min · mar tranquilo")}
@@ -3373,7 +3373,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               <div style={{fontSize:14.5,fontWeight:700,color:"#fff",lineHeight:1.25}}>
                 {_t(lang,"Ta plage favorite a changé","Your saved beach just changed","Tu playa favorita cambió")}
               </div>
-              <div style={{fontSize:11.5,color:"rgba(255,255,255,.5)",marginTop:3}}>
+              <div style={{fontSize:12,color:"rgba(255,255,255,.5)",marginTop:3}}>
                 {_exSwitch
                   ?_t(lang,`Propre → Modéré — va à ${_exSwitch}`,`Clean → Moderate — switch to ${_exSwitch}`,`Limpia → Moderada — mejor ve a ${_exSwitch}`)
                   :_t(lang,"Propre → Modéré","Clean → Moderate","Limpia → Moderada")}
@@ -3405,7 +3405,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                   ?_t(lang,`Samedi : ${_wkend.name}`,`Best for Saturday: ${_wkend.name}`,`El sábado: ${_wkend.name}`)
                   :_t(lang,"Samedi : ta meilleure plage","Best for Saturday: your top beach","El sábado: tu mejor playa")}
               </div>
-              <div style={{fontSize:11.5,color:"rgba(255,255,255,.5)",marginTop:3}}>
+              <div style={{fontSize:12,color:"rgba(255,255,255,.5)",marginTop:3}}>
                 {_wkend
                   ?(_wkend.allClean
                     ?_t(lang,`Propre tout le weekend${_wkend.kids?" · idéal enfants":""}`,`Clean all weekend${_wkend.kids?" · great for kids":""}`,`Limpia todo el fin de semana${_wkend.kids?" · ideal con niños":""}`)
@@ -3520,7 +3520,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             oublier d'annuler"). "2 clics" = le portail Stripe réel ("1 clic"
             était invérifiable). Une seule occurrence de l'idée d'annulation
             sous le CTA (remplace l'ancien trust foot dupliqué). */}
-        <div style={{textAlign:"center",marginTop:12,fontSize:10.5,
+        <div style={{textAlign:"center",marginTop:12,fontSize:12,
           color:"rgba(255,255,255,.48)",letterSpacing:".01em"}}>
           {_t(lang,"Paiement unique · Sans abonnement · Paiement sécurisé "+PAY_LABEL,"One-time payment · No subscription · Secure "+PAY_LABEL+" payment","Pago único · Sin suscripción · Pago seguro "+PAY_LABEL)}
         </div>
@@ -3549,7 +3549,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             (jamais rendue en mode pass-only) → AUCUN impact live aujourd'hui. */}
         <div style={{display:"flex",justifyContent:"center",alignItems:"center",gap:6,marginTop:8}}>
           <span style={{display:"inline-flex",alignItems:"center",gap:4,
-            fontSize:10,color:"rgba(255,255,255,.6)",fontWeight:500}}>
+            fontSize:12,color:"rgba(255,255,255,.6)",fontWeight:500}}>
             <span>🔒</span>{_t(lang,"Paiement sécurisé "+PAY_LABEL,"Secure "+PAY_LABEL+" payment","Pago seguro "+PAY_LABEL)}
           </span>
         </div>
@@ -3974,7 +3974,7 @@ function PremiumRenderError({lang,source,retries,maxRetries,onRetry}){
             {_t(lang,"Réessayer","Retry","Reintentar")}
           </button>
         ):null}
-        <button onClick={()=>{location.reload()}} style={{marginTop:canRetry?7:0,background:"none",border:"1px solid rgba(255,255,255,.2)",borderRadius:10,color:"rgba(255,255,255,.5)",fontSize:11.5,fontWeight:500,padding:"7px 11px",minHeight:44,cursor:"pointer",fontFamily:"inherit"}}>
+        <button onClick={()=>{location.reload()}} style={{marginTop:canRetry?7:0,background:"none",border:"1px solid rgba(255,255,255,.2)",borderRadius:10,color:"rgba(255,255,255,.5)",fontSize:12,fontWeight:500,padding:"7px 11px",minHeight:44,cursor:"pointer",fontFamily:"inherit"}}>
           {_t(lang,"Rafraîchir la page","Refresh page","Actualizar página")}
         </button>
       </div>

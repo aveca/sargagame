@@ -90,7 +90,7 @@ export default function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBea
         <span style={{color:"#E8A800"}}>{_t(lang,clean.length+" plages propres",clean.length+" clean beaches",clean.length+" playas limpias")}</span>
         {_t(lang," près de toi"," near you"," cerca de ti")}
       </h3>
-      {fresh&&<div style={{fontSize:11.5,fontWeight:700,color:"var(--sg-mid,#5A5A5A)",margin:"0 0 10px"}}>{fresh}</div>}
+      {fresh&&<div style={{fontSize:12,fontWeight:700,color:"var(--sg-mid,#5A5A5A)",margin:"0 0 10px"}}>{fresh}</div>}
       {/* Soft-ask géoloc : sans position, le rail est trié par score → on propose de
           trier par proximité (prompt natif au tap seulement). */}
       {!userPos&&onRequestGeo&&<div style={{margin:"0 0 10px"}}>
@@ -127,7 +127,7 @@ export default function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBea
           background:"transparent",border:"1px dashed rgba(13,13,13,.2)",boxShadow:"none",color:"var(--sg-mid,#5A5A5A)"}}
           onClick={()=>{track&&track("sg_planb_more",{from:beach.id});onClose&&onClose()}}>
           <span style={{fontSize:22}}>🗺️</span>
-          <span style={{fontSize:11.5,fontWeight:700,textAlign:"center",padding:"0 8px"}}>{_t(lang,"Voir sur la carte","See on the map","Ver en el mapa")}</span>
+          <span style={{fontSize:12,fontWeight:700,textAlign:"center",padding:"0 8px"}}>{_t(lang,"Voir sur la carte","See on the map","Ver en el mapa")}</span>
         </button>
       </div>
     </div>
