@@ -4976,7 +4976,10 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
           <span style={{width:7,height:7,borderRadius:"50%",background:satFresh?COMIC.clean:COMIC.orange,boxShadow:`0 0 0 3px ${(satFresh?COMIC.clean:COMIC.orange)}33`}}/>{satLabel}
         </div>
         <div style={{font:"700 12.5px/1 'Bricolage Grotesque'",margin:"0 2px 14px"}}>
-          <a href={_fichePageUrl(beach)} data-testid="beach-sheet-permanent-link" style={{color:COMIC.blue,textDecoration:"underline",textUnderlineOffset:2}}>{_t(lang,"Lien permanent de cette plage","Permanent link to this beach","Enlace permanente de esta playa")}</a>
+          {/* Teal encre pour le texte : COMIC.blue (#009E8E) sur papier
+              #FDF6E3 = 3,1:1, sous AA (mesure 2026-12-23, 12,5 px) ;
+              #00786C = 4,99:1. Le token partage n'est pas modifie. */}
+          <a href={_fichePageUrl(beach)} data-testid="beach-sheet-permanent-link" style={{color:"#00786C",textDecoration:"underline",textUnderlineOffset:2}}>{_t(lang,"Lien permanent de cette plage","Permanent link to this beach","Enlace permanente de esta playa")}</a>
         </div>
 
         {/* Les prévisions dépendent de la fraîcheur de l'observation source. */}
