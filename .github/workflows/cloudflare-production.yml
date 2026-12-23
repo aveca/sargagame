@@ -32,6 +32,18 @@ on:
         description: 'Région(s) à déployer (séparées par des virgules, vide = toutes les 6)'
         required: false
         default: ''
+      # Livraison Worker-only (Sargasses #1250) : le job `deploy` reste
+      # inchange (meme preparation d'assets, meme garde de fraicheur, meme
+      # verification d'empreinte) mais `deploy-pages` est ecarte. Aucun push
+      # sur main n'est cree, donc sg-payments.yml n'est pas declenche. Le
+      # Worker sert les assets prepares ; sauter prepare-ftp ou
+      # write-mollie-config retirerait des fichiers du manifest d'assets
+      # (api/mollie-config.php) : interdit, ces etapes restent.
+      worker_only:
+        description: 'Ne livrer que le Worker (saute deploy-pages, pas de release Pages)'
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -729,7 +741,10 @@ jobs:
 
   deploy-pages:
     needs: [build, certification-gate, scope, mollie-live-gate, resolve-regions]
-    if: always() && needs.scope.result == 'success' && needs.scope.outputs.production == 'true' && needs.certification-gate.result == 'success' && needs.mollie-live-gate.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
+    # Worker-only (#1250) : sur dispatch avec worker_only=true, la release
+    # Pages est sautee ; push et workflow_run gardent le parcours complet
+    # (github.event.inputs vide hors dispatch).
+    if: always() && github.event.inputs.worker_only != 'true' && needs.scope.result == 'success' && needs.scope.outputs.production == 'true' && needs.certification-gate.result == 'success' && needs.mollie-live-gate.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
