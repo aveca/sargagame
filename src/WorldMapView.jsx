@@ -2217,7 +2217,7 @@ export default function WorldMapView({
                   display:"inline-flex",alignItems:"center",gap:4,whiteSpace:"nowrap",
                   padding:"7px 11px 8px",border:`2.5px solid ${INK}`,borderRadius:12,boxShadow:`3px 3px 0 ${INK}`,
                   background:avoidCnt>0?"#ffe0db":"#e5f8eb",
-                  color:avoidCnt>0?"#a62b20":"#177A42",font:"800 11.5px/1 'Bricolage Grotesque',system-ui,sans-serif",
+                  color:avoidCnt>0?"#a62b20":"#177A42",font:"800 12px/1 'Bricolage Grotesque',system-ui,sans-serif",
                   letterSpacing:".04em",textTransform:"uppercase",
                 }}>
                 <b style={{fontFamily:"'AntonLC','Anton',sans-serif",fontWeight:400,fontSize:22,lineHeight:1}}>{avoidCnt}</b>
