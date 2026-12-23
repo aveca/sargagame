@@ -110,10 +110,11 @@
 }
 
 /* ============================ TOKENS · CLAIR ============================= */
-/* Surfaces commerciales adaptées (direction B). Mêmes noms de tokens, mêmes
-   composants : seuls les tokens changent. */
+/* Surfaces commerciales : MÊME marque que l'app (Anton display, encre
+   #0D0D0D, papier #FDFCF7, or CTA #FFC72C, micro-texte >= 12 px).
+   Seuls les fonds/contrastes s'adaptent au clair, jamais la typo. */
 :root[data-oi-theme="light"] {
-  --oi-bg: #FAF8F1;
+  --oi-bg: #FDFCF7;
   --oi-bg-deep: #F3EFE4;
   --oi-surface: #FFFFFF;
   --oi-surface-2: #F7F4EC;
@@ -123,11 +124,11 @@
   --oi-line: #E4DED0;
   --oi-line-strong: #CFC7B4;
   --oi-control-line: #8F856C;
-  --oi-ink: #0E2430;
-  --oi-ink-2: #3E5863;
-  --oi-ink-3: #556D76;
+  --oi-ink: #0D0D0D;
+  --oi-ink-2: #2E3B42;
+  --oi-ink-3: #4A5D66;
   --oi-ink-invert: #FFFFFF;
-  --oi-accent: #0E7C74;
+  --oi-accent: #00786C;
   --oi-accent-2: #116A8A;
   --oi-accent-dim: #E3F0EC;
   --oi-action: #0B4A66;
@@ -135,9 +136,9 @@
   --oi-on-action: #FFFFFF;
   --oi-gold: #B8860B;
   --oi-gold-deep: #8A6508;
-  --oi-gold-bg: #F2C94C;
+  --oi-gold-bg: #FFC72C;
   --oi-gold-soft: #F7EDD2;
-  --oi-gold-ink: #6B4A00;
+  --oi-gold-ink: #0D0D0D;
   --oi-ok: #1D7A44;
   --oi-warn: #8A5A00;
   --oi-bad: #A63A1E;
@@ -155,11 +156,10 @@
   --oi-shadow-2: 0 24px 70px rgba(14, 36, 48, .14);
   --oi-glow: 0 0 0 3px rgba(11, 74, 102, .22);
   --oi-glow-gold: 0 8px 20px rgba(184, 134, 11, .16);
-  --oi-font-display: 'Bricolage Grotesque', system-ui, sans-serif;
   --oi-t-lead: 18px;
   --oi-t-body: 16px;
-  --oi-t-small: 13.5px;
-  --oi-t-micro: 11.5px;
+  --oi-t-small: 14px;
+  --oi-t-micro: 12px;
   --oi-lh-body: 1.6;
   --oi-r-ctl: 10px;
   --oi-r-card: 14px;
@@ -265,8 +265,8 @@
   text-transform: uppercase;
 }
 .oi-brand__sub {
-  margin-top: var(--oi-s-1); font-family: var(--oi-font-mono); font-size: 10px;
-  letter-spacing: .22em; text-transform: uppercase; color: var(--oi-ink-3);
+  margin-top: var(--oi-s-1); font-family: var(--oi-font-mono); font-size: 12px;
+  letter-spacing: .18em; text-transform: uppercase; color: var(--oi-ink-3);
 }
 .oi-header__tools { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .oi-icon-btn {
@@ -348,11 +348,11 @@
   border-radius: var(--oi-r-ctl); padding: 10px 12px;
 }
 .oi-metric__k {
-  font-family: var(--oi-font-mono); font-size: 10.5px; letter-spacing: .1em;
+  font-family: var(--oi-font-mono); font-size: 12px; letter-spacing: .08em;
   text-transform: uppercase; color: var(--oi-ink-3);
 }
 .oi-metric__v { display: flex; align-items: center; gap: 6px; margin-top: var(--oi-s-1); font-size: 16px; font-weight: 800; }
-.oi-metric__v small { font-family: var(--oi-font-mono); font-size: 11px; font-weight: 500; color: var(--oi-ink-3); }
+.oi-metric__v small { font-family: var(--oi-font-mono); font-size: 12px; font-weight: 500; color: var(--oi-ink-3); }
 
 /* ============================ BADGES / PASTILLES ========================= */
 .oi-pill {

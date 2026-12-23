@@ -47,8 +47,8 @@ function writeOiAssets(outDir) {
 const COMMERCIAL_CSS = `
 html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;background:var(--oi-bg);background-image:radial-gradient(var(--oi-line) 1px,transparent 1px);background-size:22px 22px}
-h1{font-family:var(--oi-font-display);font-size:var(--oi-t-h1);line-height:var(--oi-lh-head);letter-spacing:.005em;text-transform:uppercase;text-wrap:balance;margin:0 0 var(--oi-s-2);color:var(--oi-ink)}
-h2{font-family:var(--oi-font-display);font-size:var(--oi-t-h2);line-height:1.15;letter-spacing:.01em;text-transform:uppercase;text-wrap:balance;margin:0 0 var(--oi-s-2);color:var(--oi-ink)}
+h1{font-family:var(--oi-font-display);font-weight:400;letter-spacing:.02em;font-size:var(--oi-t-h1);line-height:var(--oi-lh-head);letter-spacing:.005em;text-transform:uppercase;text-wrap:balance;margin:0 0 var(--oi-s-2);color:var(--oi-ink)}
+h2{font-family:var(--oi-font-display);font-weight:400;letter-spacing:.02em;font-size:var(--oi-t-h2);line-height:1.15;letter-spacing:.01em;text-transform:uppercase;text-wrap:balance;margin:0 0 var(--oi-s-2);color:var(--oi-ink)}
 h3{font-family:var(--oi-font-body);font-size:var(--oi-t-h3);font-weight:800;line-height:1.3;margin:0 0 var(--oi-s-2);color:var(--oi-ink)}
 p{margin:0 0 var(--oi-s-3);color:var(--oi-ink-2)}
 .oi-header{position:sticky;top:0;z-index:var(--oi-z-header);background:var(--oi-glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--oi-line)}
@@ -56,7 +56,7 @@ p{margin:0 0 var(--oi-s-3);color:var(--oi-ink-2)}
 .oi-header__tools{margin-left:auto;display:flex;align-items:center;gap:var(--oi-s-1);flex-wrap:wrap}
 .oi-brand{display:flex;align-items:center;gap:var(--oi-s-2);color:var(--oi-ink);text-decoration:none}
 .oi-brand__mark{display:grid;place-items:center;width:34px;height:34px;border-radius:var(--oi-r-ctl);background:var(--oi-surface-2);border:1px solid var(--oi-line-strong);color:var(--oi-accent)}
-.oi-brand__name{font-family:var(--oi-font-display);font-size:17px;line-height:1;letter-spacing:.06em;text-transform:uppercase}
+.oi-brand__name{font-family:var(--oi-font-display);font-weight:400;font-size:17px;line-height:1;letter-spacing:.06em;text-transform:uppercase}
 .oi-icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--oi-s-1);min-width:var(--oi-target);min-height:var(--oi-target);padding:0 var(--oi-s-2);border-radius:var(--oi-r-ctl);border:1px solid transparent;color:var(--oi-ink-2);font-size:14px;font-weight:700;text-decoration:none}
 .oi-icon-btn:hover{background:var(--oi-surface-2);color:var(--oi-ink)}
 .oi-icon-btn svg{width:20px;height:20px}
