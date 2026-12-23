@@ -84,13 +84,19 @@ assert.match(home, /<h1>old<\/h1>/)
 // Caisse Mollie : aucune page /offres/ générée n'expose un Payment Link Stripe
 // (CTA B2C comme Pro) ; chaque CTA porte le plan et la devise, le prix restant
 // résolu côté serveur par PASS_PRICES / B2B_PLANS.
+// ⚠️ 2026-12-23 (decision fondateur « unifie ») : les CTA B2C ne vont PLUS
+// directement a la caisse (/api/mollie-pay?plan=...) : parcours unique
+// /premium/ (recap + email + Mollie). Test de NON-DECLENCHEMENT : aucun lien
+// paiement direct pour les passes B2C. Les CTA Pro (B2B) restent inchanges.
 for (const id of ['gp', 'florida', 'rivieramaya', 'tulum', 'puntacana']) {
   const html = buildOffersPage(regions[id], iso)
   const cur = regions[id].currency === 'USD' ? 'usd' : 'eur'
   assert.doesNotMatch(html, /buy\.stripe\.com/, id + ' offres : aucun Payment Link Stripe')
   for (const pass of ['trip7', 'p30', 'season']) {
-    assert.ok(html.includes(`/api/mollie-pay?plan=${pass}&amp;cur=${cur}`), id + ' offres : CTA ' + pass + ' via Mollie')
+    assert.ok(!html.includes(`/api/mollie-pay?plan=${pass}`),
+      id + ' offres : le CTA ' + pass + ' ne doit PAS ouvrir la caisse directement (parcours unique /premium/)')
   }
+  assert.match(html, /href="\/premium\/"/, id + ' offres : le parcours unique /premium/ est present')
   assert.ok(html.includes(`/api/mollie-pay?plan=pro_monthly${cur === 'usd' ? '_usd' : ''}`), id + ' offres : CTA Pro mensuel via Mollie')
   assert.ok(html.includes(`/api/mollie-pay?plan=pro_annual${cur === 'usd' ? '_usd' : ''}`), id + ' offres : CTA Pro annuel via Mollie')
 }

@@ -68,7 +68,10 @@ for (const id of ['mq', 'gp', 'florida', 'puntacana', 'rivieramaya', 'tulum']) {
     assert.ok(!offres.includes('jours d acces'), id + ' : plus de JSON-LD français')
   }
   // Prix et hrefs inchangés.
-  assert.match(offres, /\/api\/mollie-pay\?plan=trip7&amp;cur=/, id + ' : href Mollie 7 j inchangé')
+  // ⚠️ 2026-12-23 (decision fondateur « unifie ») : le CTA B2C mene au parcours
+  // unique /premium/ (recap + email + Mollie), plus directement a la caisse.
+  assert.ok(offres.includes('href="/premium/"'), id + ' : href /premium/ (parcours unique)')
+  assert.doesNotMatch(offres, /\/api\/mollie-pay\?plan=trip7/, id + ' : plus de lien caisse direct 7 j')
 }
 
 console.log('OK : revue offres/premium 2026-12-22 (ancres, marque/placeholder/JSON-LD localisés, cibles 44 px)')

@@ -44,9 +44,12 @@ for (const c of cases) {
   assert.doesNotMatch(html, /Choisir ce pass|Choose this pass|Elegir este pase/,
     c.id + ' : plus aucun CTA générique')
   assert.match(html, c.fresh, c.id + ' : objection fraîcheur alignée 36 h')
-  assert.match(html, /\/api\/mollie-pay\?plan=trip7&amp;cur=/, c.id + ' : href Mollie 7 j inchangé')
-  assert.match(html, /\/api\/mollie-pay\?plan=p30&amp;cur=/, c.id + ' : href Mollie 30 j inchangé')
-  assert.match(html, /\/api\/mollie-pay\?plan=season&amp;cur=/, c.id + ' : href Mollie saison inchangé')
+  // ⚠️ 2026-12-23 (decision fondateur « unifie ») : parcours unique /premium/,
+  // plus de lien direct vers la caisse pour les passes B2C.
+  assert.ok(html.includes('href="/premium/"'), c.id + ' : parcours unique /premium/')
+  for (const pass of ['trip7', 'p30', 'season']) {
+    assert.doesNotMatch(html, new RegExp('/api/mollie-pay\\?plan=' + pass), c.id + ' : plus de caisse directe ' + pass)
+  }
 }
 
 console.log('OK : /offres/ récit daté + comparatif + CTA durée/prix, hrefs Mollie inchangés (FR/EN/ES)')
