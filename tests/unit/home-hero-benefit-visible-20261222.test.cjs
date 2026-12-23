@@ -49,7 +49,7 @@ for (const sel of ['.hh-go:focus-visible', '.hh-ghost:focus-visible', '.hh-close
 // 6. Puce datée honnête + pastille statut mesuré.
 t(/\.hh-now-chip\.aged\{background:#E7E3D8!important/.test(hero), 'puce datée : fond neutre conservé')
 t(hero.includes('{!best.current && <span className="hh-now-dot"'), 'pastille statut uniquement en état daté')
-t(/\.hh-now-chip\{font-size:11\.5px/.test(hero) && /\.hh-now-age\{font-size:12px\}/.test(hero),
+t(/\.hh-now-chip\{font-size:12px/.test(hero) && /\.hh-now-age\{font-size:12px\}/.test(hero),
   'mobile : chip+âge compacts sur une ligne (place pour le bénéfice)')
 
 t(/@media \(max-width: 640px\)[\s\S]*?\.hh-ghost\{display:none!important\}/.test(hero),

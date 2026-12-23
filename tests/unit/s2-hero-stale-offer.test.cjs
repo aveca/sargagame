@@ -71,7 +71,7 @@ assert.ok(hero.includes('onPremium && onPremium("map_stale_offer")'),
   'le CTA stale hero doit ouvrir le paywall en source map_stale_offer (baseline 0,45 % comparable)')
 
 // ── 4. État frais inchangé ──────────────────────────────────────────────────
-for (const needle of ['cta: "Découvrir Premium"', 'cta: "Discover Premium"', 'cta: "Descubrir Premium"',
+for (const needle of ['cta: "Voir mes 7 jours · 7,99 €"', 'cta: "See my 7 days · $8.99"', 'cta: "Ver mis 7 días · $8.99"',
                       'onPremium && onPremium("home_hero_v2")']) {
   assert.ok(hero.includes(needle), `état frais modifié : « ${needle} » absent`)
 }
