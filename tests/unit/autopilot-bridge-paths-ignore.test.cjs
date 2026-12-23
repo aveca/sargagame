@@ -175,10 +175,14 @@ assert.match(
   /Deploy Worker/,
   'cloudflare-production.yml must keep its Worker deployment step (this guard only adds exclusions)',
 )
-assert.match(
+// ⚠️ 2026-12-23 (decision fondateur) : les secrets paiement vivent au dashboard
+// Cloudflare. L'ancien contrat exigeait l'ETAPE « Configure Worker secrets » ;
+// elle est retiree volontairement (plus de reecriture a chaque livraison front).
+// Contrat inverse : tests/unit/no-worker-secret-rewrite.test.cjs.
+assert.doesNotMatch(
   production,
-  /Configure Worker secrets/,
-  'cloudflare-production.yml must keep its Worker secrets step (this guard only adds exclusions)',
+  /wrangler@latest secret put/,
+  'cloudflare-production.yml must NOT rewrite Worker secrets anymore (secrets live in the dashboard)',
 )
 
 // ── 6. Le pont autonome GitHub <-> Factory V3 <-> OpenCode est neutralisé ──
