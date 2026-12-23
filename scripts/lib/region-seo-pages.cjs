@@ -257,6 +257,43 @@ function buildBeachShareBlock({ beachName, statusWord, score, available, observa
     + `</section>`
 }
 
+// Partage daté + rituel prochaine mesure sur le hub today/hoy EN/ES
+// (Miami, Punta Cana, Cancún, Tulum + secondaires) : baseline live
+// 2026-12-23 = 0 lien de partage sur ces pages, alors que le miroir FR
+// /sargasses-aujourdhui/ et les fiches plage EN/ES en ont un. Article
+// noscript => liens directs sans JS (WhatsApp/X/mail). Honnêteté : le
+// texte partagé porte TOUJOURS l'étiquette d'observation datée ; verdict
+// suspendu = aucune plage revendiquée propre. Aucun prix/checkout ici.
+// KPI J+7 (2026-12-30) : sessions utm_source=share&utm_medium=today_hub
+// vs baseline 0. Rollback : revert. Cibles >=44px, focus visible.
+function buildTodayShareBlock({ regionName, bestName, bestScore, cleanCount, totalCount, available, observationLabel, pageUrl, lang = 'en' }) {
+  const es = lang === 'es'
+  const shareUrl = pageUrl + '?utm_source=share&utm_medium=today_hub&utm_campaign=dated_verdict'
+  const text = available
+    ? (es
+      ? `Playas limpias en ${regionName} hoy (veredicto fechado): empieza por ${bestName}${bestScore != null ? ` (Beach Score ${bestScore}/100)` : ''}, ${cleanCount} de ${totalCount} limpias. ${observationLabel}.`
+      : `Clean beaches in ${regionName} today (dated verdict): start with ${bestName}${bestScore != null ? ` (Beach Score ${bestScore}/100)` : ''}, ${cleanCount} of ${totalCount} clean. ${observationLabel}.`)
+    : (es
+      ? `La clasificación de playas limpias en ${regionName} está en pausa hasta una observación satelital reciente. ${observationLabel}.`
+      : `The clean-beach ranking in ${regionName} is paused until a fresh satellite observation. ${observationLabel}.`)
+  const enc = encodeURIComponent(text + ' ' + shareUrl)
+  const encUrl = encodeURIComponent(shareUrl)
+  const encText = encodeURIComponent(text)
+  const btn = 'display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:999px;border:2px solid #1b2522;font-weight:800;font-size:15px;line-height:1.2;text-decoration:none;box-sizing:border-box'
+  const ritual = es
+    ? 'Un nuevo compuesto satelital se publica cada día: envía este veredicto fechado a tu grupo y vuelve a comprobarlo mañana por la mañana antes de salir.'
+    : 'A new satellite composite is published daily: send this dated verdict to your group, then recheck tomorrow morning before you go.'
+  return `<section class="sg-share-today-hub" aria-label="${es ? 'Compartir este veredicto fechado' : 'Share this dated verdict'}">`
+    + `<style>.sg-share-today-hub a:focus-visible{outline:3px solid #1b6bff;outline-offset:3px}.sg-share-today-hub a:hover{filter:brightness(1.06)}</style>`
+    + `<h2>${es ? 'Comparte el veredicto fechado' : 'Share the dated verdict'}</h2>`
+    + `<p>${esc(ritual)}</p>`
+    + `<p style="display:flex;flex-wrap:wrap;gap:10px;margin:14px 0">`
+    + `<a href="https://wa.me/?text=${enc}" target="_blank" rel="noopener" style="${btn};background:#0b6b3a;color:#ffffff">WhatsApp</a>`
+    + `<a href="https://twitter.com/intent/tweet?text=${encText}&amp;url=${encUrl}" target="_blank" rel="noopener" style="${btn};background:#1b2522;color:#ffffff">X</a>`
+    + `<a href="mailto:?subject=${encodeURIComponent((es ? 'Sargazo en ' : 'Sargassum in ') + regionName)}&amp;body=${enc}" style="${btn};background:#ffffff;color:#1b2522">${es ? 'Correo' : 'Email'}</a>`
+    + `</p></section>`
+}
+
 function haversineKm(lat1, lng1, lat2, lng2) {
   if ([lat1, lng1, lat2, lng2].some(v => typeof v !== 'number' || !Number.isFinite(v))) return null
   const R = 6371, p = Math.PI / 180
@@ -1153,6 +1190,7 @@ function emitLangPages(ctx) {
     slug: p.today.slug, title: todayTitle, desc: todayState.desc,
     noscript: '<article><h1>' + esc(todayState.h1) + '</h1><p class="sg-observation sg-observation--' + observationFreshness.state + '">' + esc(observationLabel) + '</p>' +
       todayAnswerHtml + passCtaHtml('today_hub') + '<p>' + esc(todayState.intro) + '</p>' +
+      buildTodayShareBlock({ regionName: region.name, bestName: hasPublishableRows ? todayState.best.beach.name : null, bestScore: hasPublishableRows ? todayState.best.decision.score : null, cleanCount: todayState.cleanCount, totalCount: publishableRows.length, available: hasPublishableRows, observationLabel, pageUrl: 'https://' + domain + prefix + '/' + p.today.slug + '/', lang }) +
       todayCleanHtml + todayListHtml + passCtaHtml('today_hub') + hubLinks('today') + networkFooter(region, t, lang) + '</article>',
   })
 
@@ -1788,5 +1826,5 @@ ${hubLinks(null)}${networkFooter(region, t, lang)}</article>`
   }
 }
 
-module.exports = { buildResortDirectory, generateRegionSeoPages, resolveNextArrival, getSatelliteObservationFreshness, getPublishableBeachDecision, getPublishableTodayRows, buildBeachIndexItems, buildTodayHubState, formatSatelliteObservationLabel, buildBeachShareBlock, haversineKm }
+module.exports = { buildResortDirectory, generateRegionSeoPages, resolveNextArrival, getSatelliteObservationFreshness, getPublishableBeachDecision, getPublishableTodayRows, buildBeachIndexItems, buildTodayHubState, formatSatelliteObservationLabel, buildBeachShareBlock, buildTodayShareBlock, haversineKm }
 
