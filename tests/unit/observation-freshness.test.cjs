@@ -18,6 +18,23 @@ async function main() {
  assert.equal(getObservationFreshness({erddapTimestamp:'invalid'},now).reason,'unknown')
  assert.equal(getObservationFreshness({erddapTimestamp:new Date(now+60000).toISOString()},now).reason,'unknown')
  assert.equal(getObservationFreshness({erddapTimestamp:atAge(5),dataAgeMinutes:'bad'},now).reason,'unknown')
+ // Timestamps numériques (epoch ms, format ERDDAP brut) : acceptés comme
+ // tous les autres helpers du produit (satelliteAgeHours, satelliteFreshness,
+ // datedObservationView…). Rejetés avant : reason 'unknown', pas d'âge affiché
+ // sur BeachSheet — défaut #2071/#2053 (état daté 12-36h sans âge réel visible).
+ const recentNum = now - 2 * 60 * 60 * 1000          // il y a 2 h (fresh)
+ const datedNum = now - 18 * 60 * 60 * 1000          // il y a 18 h (daté 12-36h)
+ const staleNum = now - 40 * 60 * 60 * 1000          // il y a 40 h (>=36h, stale)
+ const boundaryNum = now - 36 * 60 * 60 * 1000       // exactement 36 h (stale)
+ assert.equal(getObservationFreshness({erddapTimestamp:recentNum},now).fresh,true)
+ assert.equal(getObservationFreshness({erddapTimestamp:datedNum},now).fresh,true)
+ assert.equal(getObservationFreshness({erddapTimestamp:datedNum},now).reason,'fresh')
+ assert.equal(getObservationFreshness({erddapTimestamp:staleNum},now).fresh,false)
+ assert.equal(getObservationFreshness({erddapTimestamp:staleNum},now).reason,'stale')
+ assert.equal(getObservationFreshness({erddapTimestamp:boundaryNum},now).fresh,false)
+ assert.equal(getObservationFreshness({erddapTimestamp:boundaryNum},now).reason,'stale')
+ assert.equal(getObservationFreshness({erddapTimestamp:NaN},now).reason,'unknown')
+ assert.equal(getObservationFreshness({erddapTimestamp:now+60000},now).reason,'unknown')
  // Aucune copie privée du SLA dans le module navigateur : il ne lit que la
  // constante injectée, et le câblage de build vient de la source unique.
  const browserSource = fs.readFileSync(path.resolve(__dirname,'../../src/observation-freshness.js'),'utf8')
