@@ -2641,7 +2641,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-fc-line.hope{background:#d8eef0}
 /* WOW-TEASER : pill débloque explicite (blanc, pas d'or concurrent — l'or reste
    au CTA .lc-cta unique). Cible 44px, presse comic 2px comme .lc-detail-full. */
-.lc-fc-unlock{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:10px 18px;border-radius:999px;
+.lc-fc-unlock{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;gap:7px;box-sizing:border-box;min-height:48px;padding:10px 18px;border-radius:999px;
   border:2.5px solid var(--ink);background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--ink);
   font:800 13px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:.2px;cursor:pointer;transition:transform .08s,box-shadow .08s}
 .lc-fc-unlock:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}

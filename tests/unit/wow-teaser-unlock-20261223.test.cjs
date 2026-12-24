@@ -25,7 +25,7 @@ t(ch.includes('/[?&]wowteaser=0/'), 'rollback ?wowteaser=0 documenté dans le co
 t(ch.includes('Débloquer J+1 → J+6') && ch.includes('Unlock D+1 → D+6') && ch.includes('Desbloquear D+1 → D+6'),
   'libellé FR/EN/ES cohérent (J+1→J+6 verrouillés, J0 reste affiché)')
 const css = ch.slice(ch.indexOf('.lc-fc-unlock{'))
-t(css.startsWith('.lc-fc-unlock{') && css.includes('min-height:44px'), 'cible tactile 44px')
+t(css.startsWith('.lc-fc-unlock{') && css.includes('min-height:48px') && css.includes('box-sizing:border-box'), 'cible tactile 48px border-box (mesuré 43,2px sans border-box explicite, e2e 2026-12-24)')
 t(css.includes('background:#fff') && !css.slice(0, 600).includes('FFC72C'), 'fond blanc : pas d\'or concurrent au CTA unique')
 t((ch.match(/\{wowTeaserPill\}/g) || []).length >= 2, 'pill présente sur les 2 branches prévision (fc7 réel + repli cadenas)')
 t(!/lc-fc-unlock[^}]*€/.test(ch.slice(ch.indexOf('.lc-fc-unlock{'), ch.indexOf('.lc-fc-unlock{') + 800)), 'aucun prix dans la pill (prix = paywall, source unique)')
