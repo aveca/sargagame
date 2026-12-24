@@ -4853,6 +4853,10 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   // grief fondateur 2026-07-02) : il garantit d'abord permission push + nudge install
   // (onEnsureAlerts → ensurePushAlerts, no-op si ?alertpush=0), puis ferme.
   const onCTA=()=>{trk("sg_beach_cta",{beach_id:beach.id,status,premium:!!isPremium});if(isPremium){try{onEnsureAlerts&&onEnsureAlerts()}catch(_){};onClose&&onClose()}else{onPremiumClick&&onPremiumClick("beach_sheet")}}
+  // J+1..J+7 étaient un overlay transparent : barres floues, zéro libellé.
+  // Le tap est une intention chaude déjà connue (forecast_lock), pas un auto-open.
+  // Le CTA or collant (alerte) garde sa source beach_sheet.
+  const onForecastLock=()=>{trk("sg_forecast_lock_click",{beach_id:beach.id,variant:"fiche_gate"});onPremiumClick&&onPremiumClick("forecast_lock")}
 
   // Desktop : la feuille était full-width (1440px+) → verdict/barres/CTA étirés,
   // illisible (grief fondateur 2026-07-01). Colonne centrée ≤560px au-delà de 720px,
@@ -5021,7 +5025,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
                 }}/>
                 <span style={{display:"block",font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.sub,marginTop:5,textTransform:"uppercase",letterSpacing:".3px"}}>{i===0?_t(lang,"Auj","Now","Hoy"):(d.day||"").slice(0,3)}</span>
               </div>)})}
-            {!isPremium&&fcDays.length>1&&<button className="bsc-fc-gate" onClick={onCTA} style={{position:"absolute",right:0,top:0,bottom:18,left:"15%",border:"none",background:"transparent",cursor:"pointer"}} aria-label={_t(lang,"Débloquer les prévisions","Unlock forecast","Desbloquear pronóstico")}/>}
+            {!isPremium&&fcDays.length>1&&<button className="bsc-fc-gate" data-testid="fiche-forecast-lock" onClick={onForecastLock} style={{position:"absolute",right:0,top:0,bottom:18,left:"15%",border:"none",background:"transparent",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}} aria-label={_t(lang,"Débloquer les prévisions","Unlock forecast","Desbloquear pronóstico")}><span style={{pointerEvents:"none",display:"inline-flex",alignItems:"center",gap:5,padding:"7px 10px",borderRadius:999,border:`2.5px solid ${COMIC.ink}`,background:"#fff",color:COMIC.ink,font:"800 12px/1 'Bricolage Grotesque'",boxShadow:`2px 2px 0 ${COMIC.ink}`}}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{_t(lang,"Débloquer","Unlock","Desbloquear")}</span></button>}
           </div>
         </div>
 
@@ -5038,6 +5042,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
               : (satAge>=12&&satAge<36)
                 ? _t(lang,`Dernière mesure satellite il y a ${Math.round(satAge)} h : verdict daté ci-dessus, prévision réactualisée à la prochaine mesure.`,`Last satellite reading ${Math.round(satAge)}h ago: dated verdict above, forecast refreshed at the next reading.`,`Última medición satelital hace ${Math.round(satAge)} h: veredicto fechado arriba, pronóstico actualizado en la próxima medición.`)
                 : _t(lang,"Observation satellite trop ancienne : les prévisions sont masquées jusqu'à une nouvelle mesure.","Satellite observation is too old: forecasts are hidden until a new reading.","La observación satelital es demasiado antigua: el pronóstico se oculta hasta una nueva medición.")}</div>
+            {!isPremium&&<button type="button" data-testid="fiche-paused-alert" onClick={onCTA} style={{display:"flex",width:"100%",marginTop:10,minHeight:48,alignItems:"center",justifyContent:"center",padding:"12px 14px",borderRadius:12,border:`2.5px solid ${COMIC.ink}`,background:"#fff",color:COMIC.ink,font:"800 14px/1.2 'Bricolage Grotesque'",cursor:"pointer",boxShadow:`2px 2px 0 ${COMIC.ink}`}}>{_t(lang,"Être prévenu à la prochaine mesure","Get warned at the next reading","Avísame en la próxima medición")}</button>}
           </div>
         )}
         {(c||d)&&weeklyData&&<ForecastCred weeklyData={weeklyData} lang={lang} sargData={sargData}/>}
