@@ -1004,6 +1004,9 @@ function emitLangPages(ctx) {
   // (vite.config.js, buildSitemap). Une seule entrée racine : /offres/
   // n'existe pas sous /<lang>/.
   if (prefix === '') pushUrl('/offres/', { priority: '0.8' })
+  // /premium/ : même règle (page racine auto-canonique sur chaque région,
+  // constat live 2026-12-24 : absente des 6 sitemaps alors que /offres/ y est).
+  if (prefix === '') pushUrl('/premium/', { priority: '0.8' })
   // Page comparatif honnête (writeCommercialPages, slug localisé racine) :
   // même règle que /offres/, une seule entrée racine par domaine.
   if (prefix === '') pushUrl('/' + (primary === 'es' ? 'comparativa' : 'comparison') + '/', { priority: '0.7' })
