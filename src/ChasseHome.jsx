@@ -670,7 +670,10 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
   const v=satelliteDecisionCurrent?vof(beach.status):{st:"mod",mood:"scan"}
   const r=satelliteDecisionCurrent?rarity(beach.score):{lbl:{fr:"HISTORIQUE",en:"HISTORICAL",es:"HISTÓRICO"},stars:""}
   const sc=satelliteDecisionCurrent&&beach.score!=null?Math.round(beach.score):null
-  const openFc=()=>{ if(!satelliteDecisionCurrent)return; if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id,from:"fcstrip",fc:fc7?1:0})}catch(_){}; onPremium&&onPremium("chasse_detail_fc") }
+  /* from explicite : la pill wow-teaser émet "fcstrip_pill" (défaut "fcstrip" =
+     tap rangée) — sans attribution distincte, l'effet pill est inmesurable dans
+     analytics_events (même event, même from). Aucun changement UX/paywall. */
+  const openFc=(from)=>{ if(!satelliteDecisionCurrent)return; if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id,from:typeof from==="string"&&from?from:"fcstrip",fc:fc7?1:0})}catch(_){}; onPremium&&onPremium("chasse_detail_fc") }
   /* a11y : la rangée 7 jours est la porte paywall du strip ; en <div onClick> elle
      n'était ni focusable ni annoncée (clavier/lecteur d'écran sans chemin). Même
      action (openFc), tap inchangé ; clavier = Entrée/Espace. Premium → rangée
@@ -678,9 +681,24 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
   const fcRowA11y = isPremium ? {} : {
     role:"button", tabIndex:0,
     "aria-label":_t({fr:"Voir la prévision des 7 prochains jours",en:"See the next 7 days forecast",es:"Ver el pronóstico de los próximos 7 días"}),
-    onClick:openFc,
+    onClick:()=>openFc("fcstrip"),
     onKeyDown:(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openFc() } },
   }
+  /* WOW-TEASER (2026-12-23) : la rangée teaser J+1..J+6 est tappable (openFc →
+     paywall) mais son cadenas 11px ne se lit pas comme une affordance — mesuré
+     390px : rangée 354×59, 0 texte « débloquer ». Pill explicite 44px, même
+     handler openFc (tracking from:"fcstrip_pill", distinct du tap rangée pour
+     la mesure), fond blanc (l'or reste au CTA unique .lc-cta).
+     Rollback ?wowteaser=0 → comportement antérieur exact. */
+  const wowTeaserOn=(()=>{try{return !/[?&]wowteaser=0/.test(window.location.search)}catch(_){return true}})()
+  const wowTeaserPill=!isPremium&&wowTeaserOn?(
+    <div style={{textAlign:"center",marginTop:10}}>
+      <button type="button" data-testid="lc-fc-unlock-hint" className="lc-fc-unlock" onClick={()=>openFc("fcstrip_pill")}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" style={{flexShrink:0}}><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        {_t({fr:"Débloquer J+1 → J+6",en:"Unlock D+1 → D+6",es:"Desbloquear D+1 → D+6"})}
+      </button>
+    </div>
+  ):null
   const pw=satelliteDecisionCurrent?powers(beach,lang):[]
   const head = !satelliteDecisionCurrent ? {fr:"À VÉRIFIER",en:"CHECK REQUIRED",es:"POR VERIFICAR"}
     : beach.status==="avoid" ? (dated?{fr:"ÉVITE · VERDICT DATÉ",en:"AVOID · DATED VERDICT",es:"EVITA · VEREDICTO FECHADO"}:{fr:"ÉVITE CE MATIN",en:"AVOID THIS MORNING",es:"EVITA HOY"})
@@ -923,6 +941,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
                 )
               })}
             </div>
+            {wowTeaserPill}
             {/* Légende tiers de confiance — lève l'ambiguïté « ce chiffre, c'est un score ou un % ? »
                 (finding audit Vague 2 : les tiers montrés partout mais jamais expliqués in-context).
                 Même grammaire que la légende du hub La Vigie. Rollback : ?conflegend=0. */}
@@ -967,6 +986,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
                 )
               })}
             </div>
+            {wowTeaserPill}
             {isPremium&&<div className="lc-fc-line ok">{_t({fr:"Estimation jour par jour — confiance basse, jamais de trou. On affine chaque matin.",en:"Day-by-day estimate — low confidence, never blank. We sharpen it each morning.",es:"Estimación día a día — confianza baja, nunca en blanco. La afinamos cada mañana."})}</div>}
           </div>
         ) : (
@@ -2619,6 +2639,13 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-fc-line.ok{background:#dff6e8}
 .lc-fc-line.warn{background:#ffe6c7}
 .lc-fc-line.hope{background:#d8eef0}
+/* WOW-TEASER : pill débloque explicite (blanc, pas d'or concurrent — l'or reste
+   au CTA .lc-cta unique). Cible 44px, presse comic 2px comme .lc-detail-full. */
+.lc-fc-unlock{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;gap:7px;box-sizing:border-box;min-height:48px;padding:10px 18px;border-radius:999px;
+  border:2.5px solid var(--ink);background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--ink);
+  font:800 13px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:.2px;cursor:pointer;transition:transform .08s,box-shadow .08s}
+.lc-fc-unlock:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.lc-fc-unlock:focus-visible{outline:3px solid #1b6bff;outline-offset:2px}
 /* repère santé H₂S (case BD — plages à éviter / à surveiller) */
 .lc-h2s{margin:2px 0 18px;border:3px solid var(--ink);border-radius:13px;padding:11px 13px 12px;box-shadow:0 4px 0 var(--ink);forced-color-adjust:none}
 .lc-h2s.bad{background:#fff0ed}
