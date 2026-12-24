@@ -349,7 +349,7 @@ export default function BeachSheet({
           <div className="bs-card" style={{maxWidth:400,margin:"0 auto",padding:"14px 16px 12px",display:"flex",alignItems:"center",gap:14}}>
             <div style={{flexShrink:0,width:58,height:58,borderRadius:"50%",border:`3px solid ${COMIC.ink}`,background:vmeta.color,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",color:COMIC.ink}}>
               <div style={{fontFamily:"'Anton',sans-serif",fontSize:24,lineHeight:1}}>{hasScore?beach.score:"–"}</div>
-              <div style={{font:"800 7px/1 'Bricolage Grotesque'",letterSpacing:".08em",marginTop:2,opacity:.85}}>SCORE</div>
+              <div style={{font:"800 11px/1 'Bricolage Grotesque"',letterSpacing:".08em",marginTop:2,opacity:.85}}>SCORE</div>
             </div>
             <div style={{flex:1,minWidth:0}}>
               <div style={{fontFamily:"'Anton',sans-serif",fontSize:"clamp(20px,5.4vw,26px)",lineHeight:1,color:COMIC.ink,textTransform:"uppercase",letterSpacing:"-.2px"}}>{vmeta.emoji} {vmeta.verb}</div>
@@ -361,7 +361,7 @@ export default function BeachSheet({
                 try{const dt=new Date(d.date+"T12:00:00Z");L=dl[dt.getUTCDay()]}catch(_){}
                 return(<div key={i} title={forecastLabel(d.status,lang)} style={{display:"flex",flexDirection:"column",alignItems:"center",gap:3}}>
                   <span style={{width:13,height:13,borderRadius:4,background:forecastColor(d.status),border:`2px solid ${COMIC.ink}`}}/>
-                  <span style={{font:"800 8px/1 'Bricolage Grotesque'",color:COMIC.sub}}>{L}</span>
+                  <span style={{font:"800 11px/1 'Bricolage Grotesque"',color:COMIC.sub}}>{L}</span>
                 </div>)
               }):<span style={{font:"700 10px/1 'Bricolage Grotesque'",color:COMIC.sub}}>—</span>}
             </div>

@@ -2494,7 +2494,7 @@ export default function WorldMapView({
           onClick={()=>{ const m=!muted; setMuted(m); mutedRef.current=m; if(!m){ ensureAudio(); playBoump(.9) } }}
           style={{
             position:"absolute",right:16,bottom:"calc(124px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))",
-            pointerEvents:"auto",width:42,height:42,display:"inline-flex",alignItems:"center",justifyContent:"center",
+            pointerEvents:"auto",minHeight:44,minWidth:44,display:"inline-flex",alignItems:"center",justifyContent:"center",
             background:"#fdf6e3",color:INK,border:`2.5px solid ${INK}`,fontSize:17,
             borderRadius:999,cursor:"pointer",boxShadow:`3px 3px 0 ${INK}`,
           }}>{muted?<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m17 9 5 6M22 9l-5 6"/></svg>:<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>}</button>
@@ -2611,7 +2611,7 @@ export default function WorldMapView({
                 background:day===i?"#ff7a2f":(mapPremium&&i>=1?"rgba(255,199,44,.18)":"transparent"),
                 color:INK,
                 font:"800 12px/1 'Bricolage Grotesque',system-ui,sans-serif",
-                padding:"12px 10px",borderRadius:999,cursor:"pointer",
+                minHeight:44,padding:"12px 10px",borderRadius:999,cursor:"pointer",
               }} onClick={()=>{
                 if(locked){ try{track&&track("sg_map_scrub_locked",{day:i})}catch(_){}; onPremium&&onPremium("map_scrub_forecast"); return }
                 setDay(i)

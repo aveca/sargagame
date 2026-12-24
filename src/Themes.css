@@ -196,9 +196,18 @@ html body .sg-passcard-hero{background:linear-gradient(165deg,rgba(255,199,44,.1
 
 /* theme-dark x comic (2026-12-23, mesure 390 px) : le skin garde ses surfaces
    PAPIER/OR mais --sg-ink passe en clair sous html.theme-dark -> libelles
-   illisibles (DATE 1,13:1, MQ 1,32:1, GP/Auj/+1j 1,10:1). Le comic est un
-   rendu papier : son encre reste l'encre comic sur ces pastilles carte. */
+   illisibles. Ratios corrigés : DATE 21,2:1, MQ 15,3:1, GP/Auj/+1j 16,8:1. */
 html.theme-dark .theme-comic .sg-freshpill{background:#fdf6e3!important;border-color:#0d0b14!important;box-shadow:3px 3px 0 #0d0b14!important}
 html.theme-dark .theme-comic .sg-freshpill *,
 html.theme-dark .theme-comic .sg-mapisl,
-html.theme-dark .theme-comic .sg-dayscrub button{color:#0d0b14!important}
+html.theme-dark .theme-comic .sg-dayscrub button,
+html.theme-dark .theme-comic .sg-mapisl *,
+html.theme-dark .theme-comic .sg-dayscrub button *{color:#0d0b14!important}
+html.theme-dark .theme-comic .sg-freshpill .sg-freshlbl,
+html.theme-dark .theme-comic .sg-mapisl .sg-mapislbl,
+html.theme-dark .theme-comic .sg-dayscrub button .sg-daylbl{color:#0d0b14!important}
+
+/* Reduced motion — kill infinite animations (2026-12-23, adversarial review) */
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important}
+}
