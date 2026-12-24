@@ -14,6 +14,7 @@ const {
 assert.ok(FUNNEL_KEYS.includes('checkout_started'), 'on-site checkout starts must be aggregated')
 assert.ok(FUNNEL_KEYS.includes('payment_failed'), 'payment failures must be aggregated')
 assert.ok(FUNNEL_KEYS.includes('sos_checkout_start'), 'SOS checkout starts must be aggregated')
+assert.ok(FUNNEL_KEYS.includes('chasse_detail_premium'), 'fiche dive premium entries must be aggregated (miroir SG_FUNNEL_EVENTS #2140)')
 
 assert.equal(normalizeHost('https://WWW.SARGAZOTULUM.COM/path?q=1'), 'sargazotulum.com')
 assert.equal(normalizeRegion('MQ'), 'mq')
@@ -141,4 +142,16 @@ console.log('PASS: modal opens/CTAs ventilés par source (production uniquement,
   assert.ok(appSrc.includes('track("sg_premium_modal_open",{source:"gate_cb"})'),
     'le chemin gate_cb doit émettre sg_premium_modal_open avec sa source')
   console.log('PASS: émission app sg_premium_modal_open porte {source} aux deux sites (openPremium + gate_cb)')
+}
+
+// Fiche dive (2026-12-24) : sg_chasse_detail_premium compté par le snapshot —
+// pill (from=fcstrip_pill) + rangée (from=fcstrip) = même event, total seul
+// ici ; la ventilation par `from` se lit en requête directe sur params.
+{
+  const dive = computeFunnel([
+    { event: 'sg_chasse_detail_premium', island: 'MQ', params: { hostname: 'sargasses-martinique.com', beach_id: 'mq001', from: 'fcstrip_pill', fc: 1, d: '{"sid":"dive-1","region":"mq"}' } },
+    { event: 'sg_chasse_detail_premium', island: 'MQ', params: { hostname: 'sargasses-martinique.com', beach_id: 'mq001', from: 'fcstrip', fc: 1, d: '{"sid":"dive-2","region":"mq"}' } },
+  ])
+  assert.equal(dive.counts.chasse_detail_premium, 2, 'pill + rangée comptées dans le snapshot funnel')
+  console.log('PASS: sg_chasse_detail_premium agrégé par funnel-from-supabase (total, ventilation from en SQL direct)')
 }

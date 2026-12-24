@@ -63,6 +63,13 @@ const FUNNEL_KEYS = [
   // de relance affichées (statut + pass) = la mesure du correctif de retour.
   // Miroir exact de SG_FUNNEL_EVENTS (contrat : les deux moitiés synchronisées).
   'payment_retry_view',
+  // 2026-12-24 — FICHE DIVE : sg_chasse_detail_premium (ports paywall de la
+  // fiche vivante ChasseDetail : pill wow-teaser #2139 from=fcstrip_pill,
+  // rangée 7j from=fcstrip, early_cta, offre) allowlisté côté front dans le
+  // même lot (#2140) — sans cette clé, les lignes Supabase restent brutes et
+  // le snapshot ne les compte jamais. La ventilation par `from` reste en
+  // requête directe sur params (pas de bloc by-source dédié ici).
+  'chasse_detail_premium',
 ]
 
 async function fetchAll(cutoffIso) {
