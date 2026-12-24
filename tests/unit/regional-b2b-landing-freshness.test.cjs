@@ -93,4 +93,12 @@ for (const page of pages) {
   }
 }
 
+// SEO snippet contract for the Punta Cana hotel landing page.
+const puntaCanaSeo = fs.readFileSync(path.join(ROOT, 'public/pro/en/sargassum-forecast-punta-cana-hotels/index.html'), 'utf8')
+const seoTitle = puntaCanaSeo.match(/<title>([^<]+)<\\/title>/)
+const seoDescription = puntaCanaSeo.match(/<meta name="description" content="([^"]+)"\\/>/)
+assert.ok(seoTitle && seoTitle[1] === 'Punta Cana Sargassum Forecast | Hotel Beach Alerts', 'Punta Cana SEO title must lead with the market and service')
+assert.ok(seoDescription && seoDescription[1].length <= 160, 'Punta Cana SEO description must stay within 160 characters')
+assert.ok(seoDescription[1].includes('latest satellite observations') && seoDescription[1].includes('freshness-aware alerts'), 'Punta Cana SEO snippet must describe the real freshness-aware offer')
+
 console.log('REGIONAL_B2B_LANDING_FRESHNESS_TESTS PASS (' + pages.length + ' pages)')
