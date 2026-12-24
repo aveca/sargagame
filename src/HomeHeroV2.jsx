@@ -488,6 +488,16 @@ const HH_CSS = `
 @media (min-width:641px) and (max-height:760px){
   .hh-aha .hh-hero-frame{display:none}
   .hh-root .hh-acts{row-gap:4px}
+  /* Desktop court 1365x647 mesure 2026-12-23 19:28 -04 : les deux boutons
+     coupes par le bord du bandeau 58svh (375 px). Meme soustraction que
+     mobile : le recit remplace le sous-titre generique, recit et titre
+     compactes. Verdict date, CTA prix et benefice entiers sans scroll. */
+  .hh-vivant-on .hh-sub{display:none}
+  .hh-root .hh-vivant{padding:4px 12px 6px;margin-bottom:6px}
+  .hh-root .hh-vivant-eye{width:40px;height:auto}
+  .hh-root .hh-title{font-size:30px;margin-bottom:4px}
+  .hh-root .hh-top{margin-bottom:6px}
+  .hh-root .hh-now{margin-bottom:6px}
 }
 
 /* ── LE VEILLEUR VIVANT (2026-12-23) ─────────────────────────────────────
