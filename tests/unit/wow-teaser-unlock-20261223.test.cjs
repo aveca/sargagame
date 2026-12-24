@@ -31,7 +31,10 @@ t((ch.match(/\{wowTeaserPill\}/g) || []).length >= 2, 'pill présente sur les 2 
 t(!/lc-fc-unlock[^}]*€/.test(ch.slice(ch.indexOf('.lc-fc-unlock{'), ch.indexOf('.lc-fc-unlock{') + 800)), 'aucun prix dans la pill (prix = paywall, source unique)')
 // Attribution serveur (2026-12-24) : sans allowlist, sg_chasse_detail_premium
 // n'atteint jamais analytics_events (source de vérité) — précédent S5/S7.
-t(prod.includes('"sg_chasse_detail_premium"]'), 'sg_chasse_detail_premium dans SG_FUNNEL_EVENTS (lignes Supabase réelles)')
-t(!prod.includes('"sg_chasse_detail_premium",\n'), 'allowlist : entrée unique en fin de set (pas de doublon)')
+t(prod.includes('"sg_chasse_detail_premium",'), 'sg_chasse_detail_premium dans SG_FUNNEL_EVENTS (lignes Supabase réelles)')
+t((prod.split('"sg_chasse_detail_premium"').length - 1) === 1, 'allowlist : entrée unique (pas de doublon)')
+// Ordre verrouillé par s7-cleanlist-share (/"sg_share"\]/) : sg_share dernier
+// du set — l'échec CI run 51496792852 venait de l'ordre inverse (2026-12-24).
+t(prod.includes('"sg_share"])'), 'sg_share reste dernière entrée du set (contrat s7-cleanlist-share)')
 
 console.log(`\n${n}/${n} checks OK`)

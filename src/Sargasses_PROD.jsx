@@ -2198,17 +2198,18 @@ const SG_FUNNEL_EVENTS=new Set(["sg_session_start","sg_forecast_lock_click","sg_
   // les bannières de relance affichées (statut + pass) : c'est la mesure du
   // correctif « retour de paiement muet ». Mesure pure, aucun effet paiement.
   "sg_payment_retry_view",  // bannière de relance affichée après retour échoué
-  // S7 (2026-12-21) : sg_share était émis (carte verdict #1979, CleanList)
-  // mais absent de l'allowlist → 0 ligne Supabase all-time (mesuré
-  // 2026-12-21), KPI reach illisible hors GA4. Mesure pure, aucun effet UI.
-  "sg_share",
   // 2026-12-24 — TROU DE MESURE FICHE DIVE : sg_chasse_detail_premium (ports
   // d'entrée paywall de la fiche vivante : from=fcstrip rangée 7j,
   // fcstrip_pill pill wow-teaser #2139, early_cta, offre) était émis mais
   // absent de l'allowlist → 0 ligne Supabase, effet pill (#2139, mergée
   // db6f98a5) IMMESURABLE côté serveur. Même classe que S5/S7 ci-dessus.
   // Mesure pure : aucun effet UI/paiement, params non-PII (beach_id/from/fc).
-  "sg_chasse_detail_premium"])
+  // NB ordre : sg_share reste DERNIER du set (contrat s7-cleanlist-share).
+  "sg_chasse_detail_premium",
+  // S7 (2026-12-21) : sg_share était émis (carte verdict #1979, CleanList)
+  // mais absent de l'allowlist → 0 ligne Supabase all-time (mesuré
+  // 2026-12-21), KPI reach illisible hors GA4. Mesure pure, aucun effet UI.
+  "sg_share"])
 function sgCorrelation(){
   try{
     let id=sessionStorage.getItem("sg_corr")
