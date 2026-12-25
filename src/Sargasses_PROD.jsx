@@ -2051,6 +2051,7 @@ const AB_FREEZE_MAP = {
   // sans que personne ne le sache. Sans entrée, un futur tirage retombe sur
   // variants[0] (control) = défaut SÛR. Verrouillé par le test dormant.
   "pass_copy": null,          // PassOffer CTA/transparency copy — 85% benefit / 15% control
+  "cro_cta_price": null,      // CRO paywall : prix dans le libellé CTA (Variant A) — 50/50 control / price_in_cta. Rollback ?crocta=0.
   // SARG-CRO-PAYWALL-TRIGGER-20261210-01 : déclencheur de l'offre. `null` = test
   // ACTIF ; les poids [.9,.1] du tirage donnent 10 % de variante « value » (offre
   // au moment de valeur de la fiche) et 90 % de control (bandeau stale carte,
