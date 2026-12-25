@@ -600,11 +600,21 @@ jobs:
         # pour l'anti-doublon). PAS de continue-on-error ici : un échec définitif
         # de publication DOIT faire échouer le workflow. Une annotation ::error
         # sans code de sortie non nul ne suffisait pas.
-        if: github.event_name == 'schedule' && github.event.schedule == '0 18 * * *'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
           BRANCH: ${{ github.ref_name }}
         timeout-minutes: 10
         run: |
+          # Fenêtre du soir UTC 18..23 : le cron 18h publie le snapshot quotidien ;
+          # les runs schedule 0/6/12h (et dispatch hors fenêtre) sortent proprement.
+          # (L'API Actions ne renvoie pas le cron déclencheur : ne pas y conditionner.)
+          case "$(date -u +%H)" in
+            18|19|20|21|22|23) ;;
+            *)
+              echo "fenetre du soir non atteinte (UTC $(date -u +%H:%M)) — snapshot non publié ce run."
+              exit 0
+              ;;
+          esac
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           M=scripts/automation/data/daily-metrics.json
