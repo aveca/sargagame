@@ -15,11 +15,13 @@ assert.deepEqual(
   { status: 'fresh', ageLabel: 'il y a 1 h' },
   'fraîcheur calculée depuis erddapTimestamp'
 );
-assert.equal(statusAtAge(899), 'fresh', '899 minutes restent dans le SLA');
-assert.equal(statusAtAge(900), 'fresh', 'la borne exacte de 900 minutes est admissible');
-assert.equal(statusAtAge(901), 'stale', '901 minutes dépassent le SLA');
-assert.equal(statusAtAge(1080), 'stale', '18 heures dépassent le SLA');
-assert.equal(statusAtAge(2160), 'stale', '36 heures dépassent le SLA');
+assert.equal(statusAtAge(899), 'fresh', '899 minutes dans la fenêtre publique 36 h');
+assert.equal(statusAtAge(900), 'fresh', '900 minutes dans la fenêtre publique 36 h');
+assert.equal(statusAtAge(901), 'fresh', '901 minutes dans la fenêtre publique 36 h (avant : stale à 900 min SLA opérationnel)');
+assert.equal(statusAtAge(1080), 'fresh', '18 heures dans la fenêtre publique 36 h (avant : stale à 900 min SLA opérationnel)');
+assert.equal(statusAtAge(2159), 'fresh', '2159 minutes juste sous 36 h : encore showable');
+assert.equal(statusAtAge(2160), 'stale', '2160 minutes = 36 h exactement : hors fenêtre publique');
+assert.equal(statusAtAge(2161), 'stale', '2161 minutes juste au-delà de 36 h : stale');
 assert.equal(
   getSatelliteFreshness('invalid-date', now).status,
   'unknown',
@@ -143,7 +145,7 @@ const alertMetricHtml = render({
 });
 assert.match(alertMetricHtml, /0%<\/b> sur 20 cas/);
 
-console.log('OK — SLA scientifique 900 min : 899/900 frais, 901/1080/2160 périmés');
+console.log('OK — contrat public 36 h : 899/900/901/1080/2159 frais, 2160/2161 périmés (aligné Semáforo)');
 console.log('OK — échantillon minimum de 20 pour publier les taux de fiabilité');
 console.log('OK — aucune promesse fixe de cadence ou de temps réel');
 console.log('OK — canonicals, prix EUR et attribution CTA conservés');
