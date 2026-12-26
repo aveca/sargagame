@@ -29,7 +29,7 @@ const STATUS_COLOR = { clean: '#16A34A', moderate: '#D97706', avoid: '#DC2626', 
 const MIN_RELIABILITY_SAMPLES = 20
 
 // La fraîcheur est calculée depuis l'observation satellite, jamais depuis l'heure du build.
-const { operationalSatelliteFreshness } = require('./satellite-freshness.cjs')
+const { publicSatelliteFreshness } = require('./satellite-freshness.cjs')
 const { trimAtWord: serpTrim } = require('./serp-title.cjs')
 
 function getSatelliteFreshness(observation, nowMs = Date.now()) {
@@ -38,13 +38,13 @@ function getSatelliteFreshness(observation, nowMs = Date.now()) {
   const payload = typeof observation === 'string'
     ? { source: 'erddap-live', erddapTimestamp: observation }
     : observation
-  const result = operationalSatelliteFreshness(payload, nowMs)
+  const result = publicSatelliteFreshness(payload, nowMs)
   if (!Number.isFinite(result.ageMinutes)) return { status: 'unknown', ageLabel: '' }
   const ageMinutes = result.ageMinutes
   const ageLabel = ageMinutes < 60
     ? 'il y a ' + Math.max(1, Math.round(ageMinutes)) + ' min'
     : 'il y a ' + Math.max(1, Math.round(ageMinutes / 60)) + ' h'
-  return { status: result.fresh ? 'fresh' : 'stale', ageLabel }
+  return { status: result.showable ? 'fresh' : 'stale', ageLabel }
 }
 
 /**
@@ -110,7 +110,7 @@ function buildHotelLandingFr(o) {
     ['Dois-je mettre « algues » ou un widget sur mon site ?',
      'Non. Par défaut, rien n\'est public — votre équipe consulte un brief privé horodaté et les alertes si elles sont activées. Le badge public optionnel reprend le statut neutre disponible ; si l\'observation est ancienne ou inconnue, il affiche « À vérifier » ou n\'est pas publié. Vous choisissez de l\'afficher, jamais son contenu.'],
     ['En quoi est-ce différent des données gratuites de Météo-France / NOAA ?',
-     'Nous associons les observations disponibles à une couverture par plage et à une tendance lorsque les données le permettent. Chaque statut affiché est rattaché à l\'heure réelle de l\'observation ; au-delà de 900 minutes, ou si le timestamp est absent, invalide ou futur, la plage reste « À vérifier » sans score actuel. Le palmarès de fiabilité est daté par régime et type de verdict, avec le nombre de cas mesurés.'],
+     'Nous associons les observations disponibles à une couverture par plage et à une tendance lorsque les données le permettent. Chaque statut affiché est rattaché à l\'heure réelle de l\'observation ; au-delà de 36 heures, ou si le timestamp est absent, invalide ou futur, la plage reste « À vérifier » sans score actuel. Le palmarès de fiabilité est daté par régime et type de verdict, avec le nombre de cas mesurés.'],
   ]
   const faqHtml = faqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')
   const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }
@@ -129,7 +129,7 @@ ${ld}
 <body><div class="wrap">
 <div class="hd"><div class="k">${esc(islandName)} · pour les hôtels &amp; resorts</div><h1>${esc(h1)}</h1><p>Mesuré au satellite, pas deviné. Privé par défaut.</p><div class="fresh ${freshness}"><span class="dot"></span>${esc(freshnessLabel)}</div></div>
 <div class="bd">
-<p>Une famille qui réserve ${esc(islandName)} ce week-end cherche déjà des informations sur les sargasses de sa plage. Nous utilisons les dernières observations satellite disponibles et affichons leur horodatage réel. Si l'observation dépasse 900 minutes, est absente ou invalide, les statuts et scores actuels sont masqués : la plage passe « À vérifier » plutôt que d'afficher un verdict périmé.</p>
+<p>Une famille qui réserve ${esc(islandName)} ce week-end cherche déjà des informations sur les sargasses de sa plage. Nous utilisons les dernières observations satellite disponibles et affichons leur horodatage réel. Si l'observation dépasse 36 heures, est absente ou invalide, les statuts et scores actuels sont masqués : la plage passe « À vérifier » plutôt que d'afficher un verdict périmé.</p>
 <a class="cta" href="${pro('hero')}">Activer mon essai 30 j — configurer ma plage →</a>
 
 <h2>Privé d'abord : un brief daté + des alertes staff — aucun widget, aucun développeur</h2>
