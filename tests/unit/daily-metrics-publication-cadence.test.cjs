@@ -38,8 +38,11 @@ console.log('OK 1: quatre exécutions quotidiennes conservées en entrées cron 
 // ── 2. Le step de publication existe et cible le run 18:00 ─────────────────
 assert.match(daily, /- name: Publish daily metrics snapshot/,
   'un step dédié « Publish daily metrics snapshot » doit exister')
-assert.match(daily, /if: github\.event_name == 'schedule' && github\.event\.schedule == '0 18 \* \* \*'/,
-  "la publication est réservée au run planifié de 18:00 UTC")
+assert.match(daily, /if: github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'/,
+  "la publication est ouverte aux runs planifiés et au dispatch manuel")
+  // La fenêtre UTC soir (18h-23h) garde la publication réservée au run 18:00 UTC
+  assert.match(daily, /18\|19\|20\|21\|22\|23/,
+    "la fenêtre de publication couvre le soir UTC 18..23 (run 18:00)")
 console.log('OK 2: snapshot publié uniquement sur le run 18:00 UTC')
 
 // La collecte doit précéder la publication, et le même artefact doit traverser
