@@ -78,6 +78,11 @@ const btn = document.getElementById('payBtn');
 const email = document.getElementById('email');
 const msg = document.getElementById('msg');
 let selected = null;
+// SARG-EMAIL-PREFILL : si l'email est déjà connu (capturé sur le site ou dans
+// le modal), on le pré-remplit pour éviter une ressaisie au paiement.
+// Aucune donnée nouvelle, aucun envoi, aucune analytics : on relit une saisie
+// du visiteur stockée en localStorage (même origine).
+try{const _k=localStorage.getItem('sg_email')||'';if(_k)email.value=_k}catch(_){}
 function selectOffer(b) {
   document.querySelectorAll('.buy').forEach(function(b2){ b2.classList.remove('active'); b2.setAttribute('aria-pressed','false'); if (b2.closest('.offer')) b2.closest('.offer').classList.remove('selected'); });
   b.classList.add('active');
