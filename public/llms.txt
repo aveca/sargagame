@@ -22,6 +22,7 @@
 - [Pass et offres Martinique](https://sargasses-martinique.com/offres/): pass 7 jours, 30 jours et saison, prix affichés sur la page.
 - [FAQ Martinique](https://sargasses-martinique.com/faq/): méthode, fraîcheur des données et questions fréquentes.
 - [Offre Pro Martinique](https://sargasses-martinique.com/pro/): suivi sargasses pour hôtels et professionnels, en ligne.
+- [Page Premium Martinique](https://sargasses-martinique.com/premium/): page commerciale pour l'offre Pro et les prévisions 7 jours.
 - [Passes and offers Miami](https://sargassummiami.com/offers/): 7-day, 30-day and season passes, prices shown on the page.
 - [FAQ Miami](https://sargassummiami.com/faq/): method, data freshness and frequent questions.
 - [Pro offer Miami](https://sargassummiami.com/pro/): sargassum monitoring for hotels and professionals, online.
