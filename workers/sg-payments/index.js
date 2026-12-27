@@ -367,8 +367,9 @@ function isRevokingWebhookEvent(event) {
 }
 __name(isRevokingWebhookEvent, "isRevokingWebhookEvent");
 var RATE_LIMIT_CACHE = /* @__PURE__ */ new Map();
-var FLUSH_INTERVAL_MS = 6e4;
-var FLUSH_THRESHOLD = 100;
+// Persist rate-limit counters only once per 1,000 accepted requests per isolate.
+ // KV free tier allows 1,000 writes/day; a 60s flush timer caused write amplification.
+var FLUSH_THRESHOLD = 1000;
 async function rateLimit(env, key, limit, windowSec = 86400) {
   const day = Math.floor(Date.now() / 864e5);
   const bucketKey = `ratelimit:${key}:${day}`;
@@ -388,7 +389,7 @@ async function rateLimit(env, key, limit, windowSec = 86400) {
   if (entry.count >= limit) return false;
   entry.count++;
   const now = Date.now();
-  const shouldFlush = entry.count % FLUSH_THRESHOLD === 0 || now - entry.lastFlush > FLUSH_INTERVAL_MS;
+  const shouldFlush = entry.count % FLUSH_THRESHOLD === 0;
   if (shouldFlush) {
     entry.lastFlush = now;
     kv(env).put(bucketKey, String(entry.count), { expirationTtl: 86400 * 2 }).catch((e) => {
