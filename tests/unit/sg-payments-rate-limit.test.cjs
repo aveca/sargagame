@@ -56,6 +56,16 @@ function loadRateLimit({ failGet = false, failPut = false } = {}) {
     assert.equal(t.calls.put, 1, 'global bucket flushes once per 1,000 accepted requests');
   }
   {
+    const t = loadRateLimit();
+    const concurrent = await Promise.all(Array.from({ length: 100 }, () =>
+      t.rateLimit(t.env, 'parallel-visitor', 100)
+    ));
+    assert.ok(concurrent.every(Boolean), '100 concurrent requests under the limit are accepted');
+    assert.equal(t.calls.get, 1, 'concurrent cold start shares one KV read');
+    assert.equal(t.calls.put, 1, 'concurrent requests persist the threshold once');
+    assert.equal(await t.rateLimit(t.env, 'parallel-visitor', 100), false);
+  }
+  {
     const t = loadRateLimit({ failGet: true });
     assert.equal(await t.rateLimit(t.env, 'read-failure', 10), false, 'KV read failure fails closed');
     assert.equal(t.calls.put, 0);
