@@ -7721,7 +7721,7 @@ function SeasonBanner({lang}){
    AUCUNE logique de paiement modifiée : code déplacé tel quel, deps importées via
    exports nommés de ce module (cf. import statique côté PremiumModal.jsx). ── */
 const PremiumModal=lazyWithRetry(()=>import("./PremiumModal.jsx"))
-const B2BModal=lazyWithRetry(()=>import("./PremiumModal.jsx").then(m=>({default:m.B2BModal})))
+const B2BModal=lazyWithRetry(()=>import("./B2BModal.jsx").then(m=>({default:m.B2BModal})))
 
 
 /* ═══════════════════════════════════════════════════════════════════════════
