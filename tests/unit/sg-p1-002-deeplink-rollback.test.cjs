@@ -19,7 +19,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const root = path.resolve(__dirname, '../..')
-const src = fs.readFileSync(path.join(root, 'src/PremiumModal.jsx'), 'utf8')
+const src = fs.readFileSync(path.join(root, 'src/PremiumModalBody.jsx'), 'utf8')
 const main = fs.readFileSync(path.join(root, 'src/main.jsx'), 'utf8')
 
 assert.ok(

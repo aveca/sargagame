@@ -101,9 +101,9 @@ assert.deepEqual(USD_OFFERS.map((o) => [o.pass, o.cents]), [['trip7', 899], ['p3
 // ── 2. les 2 fonctions listées sont celles du comparatif audité du paywall ─
 // Même source de vérité que PremiumModal (TASK-P1-014) : si la page vend autre
 // chose que ce que le paywall a audité, ce test casse.
-const modal = fs.readFileSync(path.join(ROOT, 'src/PremiumModal.jsx'), 'utf8')
-assert.match(modal, /CompareRow lang=\{lang\} ink=\{ink\} label=\{_t\(lang,"Prévision 7 jours","7-day forecast","Pronóstico 7 días"\)\} free=\{false\} pro=\{true\}\/>/)
-assert.match(modal, /CompareRow lang=\{lang\} ink=\{ink\} label=\{_t\(lang,"Alerte si ta plage bascule","Alert when your beach flips","Alerta si tu playa cambia"\)\} free=\{false\} pro=\{true\}\/>/)
+const modal = fs.readFileSync(path.join(ROOT, 'src/PremiumPaywallShared.jsx'), 'utf8')
+assert.match(modal, /CompareRow lang=\{lang\} ink=\{ink\} label=\{_t\(lang,\s*"Prévision 7 jours",\s*"7-day forecast",\s*"Pronóstico 7 días"\)\} free=\{false\} pro=\{true\}\s*\/>/)
+assert.match(modal, /CompareRow lang=\{lang\} ink=\{ink\} label=\{_t\(lang,\s*"Alerte si ta plage bascule",\s*"Alert when your beach flips",\s*"Alerta si tu playa cambia"\)\} free=\{false\} pro=\{true\}\s*\/>/)
 
 console.log('PREMIUM_PAGE_INCLUDED_VALUE PASS')
 console.log('OK : bloc « inclus » localisé sur les 6 régions, avant les prix')

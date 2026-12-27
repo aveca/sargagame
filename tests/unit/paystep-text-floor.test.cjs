@@ -24,7 +24,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const root = path.resolve(__dirname, '../..')
-const src = fs.readFileSync(path.join(root, 'src/PremiumModal.jsx'), 'utf8').replace(/\r\n/g, '\n')
+const src = fs.readFileSync(path.join(root, 'src/PremiumModalBody.jsx'), 'utf8').replace(/\r\n/g, '\n')
 
 const start = src.indexOf('Étape paiement ON-SITE')
 const end = src.indexOf('class PremiumRenderGuard')

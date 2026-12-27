@@ -50,7 +50,8 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '..', '..')
-const modal = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModal.jsx'), 'utf8')
+const modal = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModalBody.jsx'), 'utf8')
+const b2b = fs.readFileSync(path.join(ROOT, 'src', 'B2BModal.jsx'), 'utf8')
 const offer = fs.readFileSync(path.join(ROOT, 'src', 'PassOffer.jsx'), 'utf8')
 
 // Dépile les commentaires (guillemets, templates, //, /*) : seules les
@@ -77,6 +78,7 @@ function stripComments(src) {
   return out
 }
 const modalCode = stripComments(modal)
+const b2bCode = stripComments(b2b)
 
 // Props réellement acceptées par PassOffer (signature destrurée).
 const sigMatch = offer.match(/function\s+PassOffer\s*\(\s*\{([^}]*)\}\s*\)/)
@@ -140,10 +142,10 @@ assert.ok(/2026-11-09/.test(fs.readFileSync(path.join(ROOT, 'src', 'lib', 'prici
   'src/lib/pricing.js doit conserver la trace de la suppression (2026-11-09)')
 
 // ── 5. pas de sur-nettoyage : les imports voisins restent NÉCESSAIRES ────────
-assert.ok(/^import\s*\{[^}]*\bSeqDots\b[^}]*\}\s*from\s*"\.\/SeqPrimitives\.jsx"/m.test(modal),
+assert.ok(/^import\s*\{[^}]*\bSeqDots\b[^}]*\}\s*from\s*"\.\/SeqPrimitives\.jsx"/m.test(b2b),
   'import `SeqDots` perdu : il sert encore au funnel B2B (preuve séquentielle). ' +
   'Un nettoyage trop large du bloc passseq l\'a emporté — casse le B2B')
-assert.ok(/<SeqDots\b/.test(modalCode),
+assert.ok(/<SeqDots\b/.test(b2bCode),
   '`SeqDots` n\'est plus RENDU : le funnel B2B a perdu son indicateur de séquence')
 assert.ok(/^import\s+React,\{[^}]*\buseMemo\b/m.test(modal),
   'import `useMemo` perdu : il sert encore ailleurs dans PremiumModal')

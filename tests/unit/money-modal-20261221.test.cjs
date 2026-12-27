@@ -12,7 +12,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const read = (rel) => fs.readFileSync(path.join(__dirname, rel), 'utf8');
-const modal = read('../../src/PremiumModal.jsx');
+const modal = read('../../src/PremiumModalBody.jsx');
+const storefront = read('../../src/PassStorefront.jsx');
 const hero = read('../../src/HomeHeroV2.jsx');
 let n = 0;
 const check = (cond, msg) => { n++; assert.ok(cond, msg); };
@@ -20,11 +21,11 @@ const check = (cond, msg) => { n++; assert.ok(cond, msg); };
 // 1. Modale compacte 390 px
 check(modal.includes('maxHeight:"92vh"'), 'panneau 92vh : 3 durees visibles');
 check(!modal.includes('maxHeight:"85vh"'), 'ancien plafond 85vh retire');
-check(modal.includes('flexDirection: "column", gap: 7'), 'espacement passes resserre');
-check(modal.includes('`Débloquer — ${price} →`'), 'CTA secondaire court FR, prix derive conserve');
-check(modal.includes('`Unlock — ${price} →`'), 'CTA secondaire court EN');
-check(modal.includes('`Débloquer ${days} jours — ${price} →`'), 'CTA recommande nomme duree + prix (inchange)');
-check(modal.includes('aria-label={aria}'), 'aria-label distinct par pass conserve');
+check(storefront.includes('flexDirection: "column", gap: 7'), 'espacement passes resserre');
+check(storefront.includes('`Débloquer — ${price} →`'), 'CTA secondaire court FR, prix derive conserve');
+check(storefront.includes('`Unlock — ${price} →`'), 'CTA secondaire court EN');
+check(storefront.includes('`Débloquer ${days} jours — ${price} →`'), 'CTA recommande nomme duree + prix (inchange)');
+check(storefront.includes('aria-label={aria}'), 'aria-label distinct par pass conserve');
 
 // 2. Ancre hero alignee sur sa duree, prix inchanges
 for (const s of ['dès 7,99 € (7 j)', 'from $8.99 (7 d)', 'desde $8.99 (7 d)'])
@@ -42,7 +43,7 @@ check(pausedIdx > 0 && pausedStart > 0 && !modal.slice(pausedStart, pausedIdx).i
   'note prevision en pause toujours affichee (decouplee)');
 
 // 4. Mecanisme intact : onBuy -> payStep, aucun montant en dur ajoute
-check(modal.includes('passCtxRef.current = { pass: key, cents: base, eff, days, cur }'),
+check(storefront.includes('passCtxRef.current = { pass: key, cents: base, eff, days, cur }'),
   'onBuy inchange (passCtxRef derive de pricing.js)');
 check(modal.includes('setPayStep(true)'), 'transition checkout inchangee');
 

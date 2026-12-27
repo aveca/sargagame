@@ -95,7 +95,7 @@ check(!/'\s*sos'\s*=>/.test(cfgExample), 'le template de configuration ne docume
 // 3. AUCUN CHEMIN SIMULANT UN PAIEMENT RÉUSSI
 // ─────────────────────────────────────────────────────────────────────────────
 console.log('\n3. Aucun chemin simulant un succès de paiement');
-for (const f of ['src/Sargasses_PROD.jsx', 'src/BeachSheet.jsx', 'src/PremiumModal.jsx', 'src/PassOffer.jsx']) {
+for (const f of ['src/Sargasses_PROD.jsx', 'src/BeachSheet.jsx', 'src/PremiumModalBody.jsx', 'src/PassOffer.jsx']) {
   const s = read(f);
   check(!/sos_success/.test(s), f + ' : aucun marqueur « sos_success » (succès simulé)');
 }

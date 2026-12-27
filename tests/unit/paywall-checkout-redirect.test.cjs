@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const src = fs.readFileSync(path.join(__dirname, '../../src/PremiumModal.jsx'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '../../src/PremiumModalBody.jsx'), 'utf8');
 let n = 0;
 const check = (cond, msg) => { n++; assert.ok(cond, msg); };
 

@@ -46,7 +46,8 @@ for (const id of ['mq', 'florida', 'tulum']) {
   assert.ok(/14[.,]99|16\.99/.test(premium), id + ' : prix 30 j inchangé')
 }
 
-const modal = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModal.jsx'), 'utf8')
+const modal = fs.readFileSync(path.join(ROOT, 'src', 'PassStorefront.jsx'), 'utf8')
+const modalBody = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModalBody.jsx'), 'utf8')
 // 2. Modale compactée mobile : les 3 CTA dans le 1er écran 390×844.
 assert.match(modal, /@media \(max-width:767px\)\{[\s\S]*?\.sg-modal-panel\{padding:12px 16px 14px!important\}/,
   'modale : panneau resserré mobile')
@@ -57,7 +58,7 @@ assert.match(modal, /\.sg-pass-cta\{padding:11px 12px!important;font-size:15px!i
 assert.ok(modal.includes('className="sg-pass-cta"'), 'modale : CTA porte la classe compacte')
 assert.ok(modal.includes('minHeight: 44'), 'modale : cibles CTA >= 44 px conservées')
 // 3. CGV >= 44 px.
-assert.match(modal, /_legalHref\("terms",lang\)[\s\S]{0,220}?minHeight:44/,
+assert.match(modalBody, /_legalHref\("terms",lang\)[\s\S]{0,220}?minHeight:44/,
   'modale : lien CGV/Terms >= 44 px')
 
 console.log('premium-mobile-sticky-modal-compact-20261222: OK')

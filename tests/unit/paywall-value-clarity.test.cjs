@@ -26,8 +26,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..', '..');
-const pw = fs.readFileSync(path.join(root, 'src', 'PremiumModal.jsx'), 'utf8');
+const pw = fs.readFileSync(path.join(root, 'src', 'WorldPaywall.jsx'), 'utf8');
 const pricing = fs.readFileSync(path.join(root, 'src', 'lib', 'pricing.js'), 'utf8');
+const storefront = fs.readFileSync(path.join(root, 'src', 'PassStorefront.jsx'), 'utf8');
+const modalBody = fs.readFileSync(path.join(root, 'src', 'PremiumModalBody.jsx'), 'utf8');
 
 // ── 1. Ordre décisionnel des avantages ─────────────────────────────────────
 const perksStart = pw.indexOf('<div className="pww-perks">');
@@ -78,17 +80,17 @@ for (const [re, what] of [
   [/Puis .* dans 7 jours/, '« Puis … dans 7 jours »'],
 ]) assert.ok(!re.test(live), `aucun ${what} ne doit survivre dans le code vivant`);
 // Les 3 passes sont bien affichées par le storefront, aux prix pricing.js.
-assert.ok(/passBaseCents\(key, cur\)/.test(pw), 'PassStorefront dérive les prix de passBaseCents');
-assert.ok(/showPassStorefront/.test(pw), 'la porte showPassStorefront existe');
+assert.ok(/passBaseCents\(key, cur\)/.test(storefront), 'PassStorefront dérive les prix de passBaseCents');
+assert.ok(/showPassStorefront/.test(modalBody), 'la porte showPassStorefront existe');
 assert.ok(/Pass dès 7,99 € · paiement unique, sans abonnement/.test(pw),
   'le CTA skin affiche le pass dès 7,99 €, paiement unique');
 // Le lien Pro discret pointe vers la page /pro/ localisée, prix réels.
-assert.ok(/\/pro\/pricing\/|proLink/.test(pw), 'le lien Pro vers /pro/pricing/ existe');
+assert.ok(/\/pro\/pricing\/|proLink/.test(storefront), 'le lien Pro vers /pro/pricing/ existe');
 
 // ── 3. Grille des passes via PassStorefront (plus d'économie annuelle) ────
 assert.ok(!/saveYr/.test(live), 'saveYr (économie annuelle) est supprimé avec le toggle');
-assert.ok(/<PassStorefront lang=\{lang\}/.test(pw), 'PassStorefront est rendu dans le modal');
-assert.ok(/PASS_DAYS|PASS_KEYS/.test(pw), 'le modal importe les clés/durées des passes depuis pricing.js');
+assert.ok(/<PassStorefront lang=\{lang\}/.test(modalBody), 'PassStorefront est rendu dans le modal');
+assert.ok(/PASS_DAYS|PASS_KEYS/.test(storefront), 'le modal importe les clés/durées des passes depuis pricing.js');
 
 // ── 4. CTA contextualisé (action réelle, date réelle) ──────────────────────
 assert.ok(/wkend&&wkend\.name\s*\n\?_t\(lang,`Vérifier \$\{wkend\.name\} pour ma plage →`/.test(pw),

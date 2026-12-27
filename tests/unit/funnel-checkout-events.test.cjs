@@ -84,7 +84,7 @@ assert.ok(/startsWith\("sg_checkout"\)/.test(criticalBlock),
 // « checkout », alors que c'est bien une intention de paiement. Depuis la
 // même date, le contrat porte sur TOUT `sg_pay_*` émis par les composants de
 // paiement, pas sur un seul nom : chaque événement doit être dans l allowlist.
-const payComponents = ['src/PremiumModal.jsx', 'src/PassOffer.jsx'];
+const payComponents = ['src/PremiumModalBody.jsx', 'src/PassOffer.jsx'];
 const allowlisted = new Set(
   (allowlist.match(/"sg_[a-z0-9_]+"/g) || []).map((s) => s.slice(1, -1))
 );
@@ -132,7 +132,7 @@ assert.deepStrictEqual(missing, [],
 // le champ email ne provoque aucun re-render). Le chemin de paiement le plus
 // court n'etait donc PAS GARANTI d'etre offert. Correctif : la detection est
 // resolue en state par un effet. Ce contrat interdit la regression.
-const modal = fs.readFileSync(path.join(root, 'src', 'PremiumModal.jsx'), 'utf8');
+const modal = fs.readFileSync(path.join(root, 'src', 'PremiumModalBody.jsx'), 'utf8');
 const renderUses = modal.match(/^\s*(?:const|let)\s+w\s*=\s*walletAvail\(\)/gm) || [];
 assert.deepStrictEqual(renderUses, [],
   '`const w = walletAvail()` dans PremiumModal : c est une PROMISE, pas un ' +

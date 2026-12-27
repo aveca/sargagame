@@ -3,9 +3,10 @@
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const root = path.join(__dirname, '..', '..');
 (async () => {
-  const m = await import(path.join(root, 'src/lib/format-freshness.mjs'));
+  const m = await import(pathToFileURL(path.join(root, 'src/lib/format-freshness.mjs')).href);
   const now = Date.parse('2026-12-21T12:00:00Z');
   const at = h => ({ erddapTimestamp: new Date(now - h * 36e5).toISOString() });
   const beaches = [{ name: 'Salines' }, { name: 'Anse Caritan' }, { name: 'Pointe Marin' }, { name: 'Extra' }];

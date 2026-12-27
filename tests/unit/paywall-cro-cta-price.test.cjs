@@ -20,7 +20,7 @@ const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '..', '..')
 const app = fs.readFileSync(path.join(ROOT, 'src', 'Sargasses_PROD.jsx'), 'utf8')
-const modal = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModal.jsx'), 'utf8')
+const modal = fs.readFileSync(path.join(ROOT, 'src', 'PassStorefront.jsx'), 'utf8')
 const pricing = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'pricing.js'), 'utf8')
 
 // ── 1. cro_cta_price est dans AB_FREEZE_MAP avec valeur null (test actif) ──

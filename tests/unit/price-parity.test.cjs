@@ -303,11 +303,12 @@ for (const [f, needle] of entrySurfaces) {
   check(!/(?<![\d.,])4,99/.test(s) && !/(?<![\d.,])5\.99/.test(s),
     f + ' : n’affiche plus l’ancien prix d’entrée (4,99 € / $5.99)');
 }
-const premiumModalSrc = read('src/PremiumModal.jsx');
-check(premiumModalSrc.includes('"7,99 € · 7 jours"'), 'PremiumModal : le CTA trip7 EUR affiche 7,99 €');
-check(premiumModalSrc.includes('"24,99 € une fois'), 'PremiumModal : le CTA saison EUR affiche 24,99 €');
-check(!/"4,99 € · 7 jours"/.test(premiumModalSrc), 'PremiumModal : plus de CTA trip7 à 4,99 €');
-check(!/19,99 € une fois/.test(premiumModalSrc), 'PremiumModal : plus de CTA saison à 19,99 €');
+const premiumModalSrc = read('src/PremiumModalBody.jsx');
+const comicPaywallSrc = read('src/ComicPaywall.jsx');
+check(premiumModalSrc.includes('"7,99 € · 7 jours"'), 'PassStorefront : le CTA trip7 EUR affiche 7,99 €');
+check(comicPaywallSrc.includes('24,99 € une fois'), 'PassStorefront : le CTA saison EUR affiche 24,99 €');
+check(!/"4,99 € · 7 jours"/.test(premiumModalSrc), 'PassStorefront : plus de CTA trip7 à 4,99 €');
+check(!/19,99 € une fois/.test(premiumModalSrc), 'PassStorefront : plus de CTA saison à 19,99 €');
 
 // ── 8. Le client envoie le montant affiché = montant débité ──────────────────
 console.log('\n8. Contrat affichage/débit (client)');
@@ -321,14 +322,14 @@ check(!/cents: \{ eur: 1499, usd: 1199 \}/.test(passOffer),
 check(!/passHasSurcharge/.test(passOffer), 'PassOffer n’affiche plus de bandeau « +15 % »');
 check(!/\+15/.test(passOffer), 'PassOffer ne mentionne plus le « +15 % »');
 
-const premiumModal = read('src/PremiumModal.jsx');
-check(/resolvePass/.test(premiumModal), 'PremiumModal résout le pass demandé via pricing.js');
-check(!/'saison'/.test(premiumModal), 'PremiumModal n’utilise jamais la clé serveur invalide « saison »');
+const premiumModal = read('src/PremiumModalBody.jsx');
+check(/resolvePass/.test(premiumModal), 'PassStorefront résout le pass demandé via pricing.js');
+check(!/'saison'/.test(premiumModal), 'PassStorefront n’utilise jamais la clé serveur invalide « saison »');
 check(!/_passTable\s*=\s*\{\s*p30:\s*\{\s*cents:\s*1499/.test(premiumModal),
-  'PremiumModal ne fige plus les centimes en dur dans la présélection URL');
-check(/passBaseCents\("season","eur"\)/.test(premiumModal), 'PremiumModal prend le prix saison dans pricing.js');
-check(/passBaseCents\("trip7","usd"\)/.test(premiumModal), 'PremiumModal prend le prix trip7 USD dans pricing.js');
-check(/passBaseCents\("trip7","eur"\)/.test(premiumModal), 'PremiumModal prend le prix trip7 EUR dans pricing.js');
+  'PassStorefront ne fige plus les centimes en dur dans la présélection URL');
+check(/passBaseCents\("season","eur"\)/.test(premiumModal), 'PassStorefront prend le prix saison dans pricing.js');
+check(/passBaseCents\("trip7","usd"\)/.test(premiumModal), 'PassStorefront prend le prix trip7 USD dans pricing.js');
+check(/passBaseCents\("trip7","eur"\)/.test(premiumModal), 'PassStorefront prend le prix trip7 EUR dans pricing.js');
 
 const prod = read('src/Sargasses_PROD.jsx');
 const eurTrip = /export const EUR_TRIP_CENTS=(\d+)/.exec(prod);

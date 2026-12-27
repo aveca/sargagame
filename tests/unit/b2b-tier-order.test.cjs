@@ -13,11 +13,11 @@ const path = require('path');
 const assert = require('node:assert/strict');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const src = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModal.jsx'), 'utf8');
+const src = fs.readFileSync(path.join(ROOT, 'src', 'B2BModal.jsx'), 'utf8');
 
 // Extraire le tableau TIERS : tout ce qui se trouve entre "const TIERS=[" et le "];" qui suit
-const tiersMatch = src.match(/const TIERS=\[([\s\S]*?)\];/m);
-assert.ok(tiersMatch, 'tableau TIERS non trouvé dans PremiumModal.jsx');
+const tiersMatch = src.match(/const TIERS=\[([\s\S]*?)\]/m);
+assert.ok(tiersMatch, 'tableau TIERS non trouvé dans B2BModal.jsx');
 
 const tiersBlock = tiersMatch[1];
 

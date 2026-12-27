@@ -64,7 +64,7 @@ function checkButton(source, label, name, expectPadding) {
 }
 
 function main() {
-  const modal = read('src/PremiumModal.jsx')
+  const modal = read('src/PremiumModalBody.jsx')
   const payErrorModal = read('src/components/PayErrorModal.jsx')
 
   console.log('\nA. PremiumModal - erreur de paiement (action unique de récupération)')

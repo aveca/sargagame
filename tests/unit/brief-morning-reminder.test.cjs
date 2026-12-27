@@ -3,9 +3,10 @@
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const root = path.join(__dirname, '..', '..');
 (async () => {
-  const m = await import(path.join(root, 'src/lib/brief-reminder.mjs'));
+  const m = await import(pathToFileURL(path.join(root, 'src/lib/brief-reminder.mjs')).href);
   const now = new Date(2026, 11, 21, 17, 15, 0); // local
   assert.equal(m.nextMorning7(now), '20261222T070000');
   const ics = m.briefReminderIcs({ beach: 'Plage des Salines', lang: 'fr', origin: 'https://sargasses-martinique.com', now });

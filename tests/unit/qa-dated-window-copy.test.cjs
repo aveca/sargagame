@@ -29,9 +29,9 @@ test('WorldMapView : message daté en 12-36 h', () => {
 });
 
 test('PremiumModal : réponse datée en 12-36 h', () => {
-  const s = read('src/PremiumModal.jsx');
-  assert.match(s, /satAge >= 12 && satAge < 36/);
-  assert.match(s, /verdict daté, pas en retard/);
+  const s = read('src/PassStorefront.jsx');
+  assert.match(s, /satAge\s*>=\s*12\s*&&\s*satAge\s*<\s*36/);
+  assert.match(s, /verdict daté, pas en direct/);
 });
 
 test('Fiche plage : « Prévision datée » en 12-36 h, suspendue seulement au-delà', () => {

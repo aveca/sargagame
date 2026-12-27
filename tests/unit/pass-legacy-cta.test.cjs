@@ -18,7 +18,7 @@ const path = require('node:path');
 
 const REPO = path.resolve(__dirname, '..', '..');
 const html = fs.readFileSync(path.join(REPO, 'public', 'pass', 'index.html'), 'utf8');
-const modal = fs.readFileSync(path.join(REPO, 'src', 'PremiumModal.jsx'), 'utf8');
+const modal = fs.readFileSync(path.join(REPO, 'src', 'PremiumModalBody.jsx'), 'utf8');
 
 assert.match(html, /<meta name="robots" content="noindex, follow">/,
   'la landing /pass/ legacy doit porter noindex');

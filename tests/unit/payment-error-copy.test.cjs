@@ -53,7 +53,7 @@ const SUPPORT = 'alerte@sargasses-martinique.com'
   assert.equal(paymentErrorCopy('Components are not yet loaded', 'fr', SUPPORT), 'Le paiement sécurisé se charge… patiente un instant.')
 
   // 6. Verrou source : le chemin Mollie (caisse active) passe par le helper.
-  const modal = fs.readFileSync(path.join(ROOT, 'src/PremiumModal.jsx'), 'utf8')
+  const modal = fs.readFileSync(path.join(ROOT, 'src/PremiumModalBody.jsx'), 'utf8')
   assert.ok(modal.includes('paymentErrorCopy(msg,lang,SUPPORT_EMAIL)'), 'catch Mollie ne passe pas par le helper')
   assert.ok(modal.includes('errMsg||paymentErrorCopy("",lang,SUPPORT_EMAIL)'), 'fallback serveur Mollie ne passe pas par le helper')
   assert.ok(!modal.includes('setPayError(/not yet loaded|not loaded/i.test(msg)'), 'ancien ternaire d\'erreur encore câblé')

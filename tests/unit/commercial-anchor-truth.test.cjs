@@ -62,7 +62,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\
   assert.equal(perDayPassLabel(1499, undefined, 'eur', 'fr'), '')
 
   // ── 2. Le paywall V2 consomme cette source, pas un recalcul local ────────
-  const modal = read('src/PremiumModal.jsx')
+  const modal = read('src/PremiumModalBody.jsx') + '\n' + read('src/PassStorefront.jsx') + '\n' + read('src/PremiumPaywallShared.jsx')
   assert.match(modal, /import \{[^}]*perDayPassLabel[^}]*\} from "\.\/lib\/pricing\.js"/,
     'le paywall doit importer perDayPassLabel (source unique src/lib/pricing.js)')
   assert.match(modal, /const perDayLabel=\(cents,days\)=>perDayPassLabel\(cents,days,cur,lang\)/,
@@ -96,7 +96,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\
     '__COMMUNITY__ doit venir des leads email réels (daily-metrics), pas d\'un littéral')
   assert.match(vite, /if \(_emails && _emails >= 50\) COMMUNITY = Math\.floor\(_emails \/ 10\) \* 10/,
     'le plancher communautaire doit rester un arrondi INFÉRIEUR à la dizaine, 0 sous 50')
-  for (const rel of ['src/Sargasses_PROD.jsx', 'src/PremiumModal.jsx']) {
+  for (const rel of ['src/Sargasses_PROD.jsx', 'src/PremiumModalBody.jsx', 'src/PassStorefront.jsx']) {
     assert.doesNotMatch(read(rel), /Rejoint par 200\+|Déjà 650\+|650\+ qui suivent/,
       `littéral de communauté sans source dans ${rel}`)
     assert.doesNotMatch(read(rel), /socialN=200|__COMM=650/, `valeur de communauté en dur dans ${rel}`)
@@ -130,7 +130,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\
   assert.match(prod, /const h=satelliteAgeHours\(sargData\),c=h!=null&&h<12/,
     'la fiche suspend ses prévisions dès 12 h : le paywall doit suivre ce seuil')
   // L'avantage bien réel n'est PAS retiré de la table de comparaison.
-  assert.match(modal, /label=\{_t\(lang,"Prévision 7 jours"/,
+  assert.match(modal, /label=\{_t\(lang\s*,\s*"Prévision 7 jours"/,
     'la ligne « Prévision 7 jours » reste dans les offres : on explique la pause, on ne retire pas l\'avantage')
 
   console.log('commercial-anchor-truth.test.cjs — OK (€/jour attribué à son pass, preuve sociale unique, suspension dite honnêtement)')

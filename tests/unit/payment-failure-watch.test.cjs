@@ -44,7 +44,7 @@ function eq(a, b, msg) { checks++; assert.equal(a, b, msg) }
 {
   eq(W.EVENTS.join(','), 'sg_payment_failed,sg_pay_onsite_error', 'EVENTS = les 2 noms réellement tracés (pas de sg_pay_onsite_fail fantôme)')
 
-  const src = ['src/lib/use-pay-gateway.js', 'src/PremiumModal.jsx', 'src/Sargasses_PROD.jsx']
+  const src = ['src/lib/use-pay-gateway.js', 'src/PremiumModalBody.jsx', 'src/Sargasses_PROD.jsx']
     .map((f) => { try { return fs.readFileSync(path.join(REPO, f), 'utf8') } catch { return '' } })
     .join('\n')
 

@@ -132,7 +132,7 @@ const t = (condition, label) => { n++; assert.ok(condition, label); console.log(
     'staleOfferOff combine la suppression value et le rollback ?wmstaleoffer=0')
 
   // ── 6. Mesure : événements EXISTANTS, zéro nom inventé ────────────────────
-  const modal = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModal.jsx'), 'utf8')
+  const modal = fs.readFileSync(path.join(ROOT, 'src', 'PassStorefront.jsx'), 'utf8')
   const offer = fs.readFileSync(path.join(ROOT, 'src', 'PassOffer.jsx'), 'utf8')
   t(modal.includes('sg_pass_offer_view'), 'sg_pass_offer_view reste émis par le storefront existant')
   t(modal.includes('sg_pass_cta') || offer.includes('sg_pass_cta'), 'sg_pass_cta reste émis par le CTA existant')

@@ -37,7 +37,7 @@ const path = require('path')
 const ROOT = path.resolve(__dirname, '..', '..')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n')
 const map = read('src/WorldMapView.jsx')
-const modal = read('src/PremiumModal.jsx')
+const modal = read('src/PassStorefront.jsx')
 const pricing = read('src/lib/pricing.js')
 
 // ── 1. Carte stale : bloc rendu extrait par ses bornes réelles ──────────────

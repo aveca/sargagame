@@ -19,7 +19,8 @@
 const fs = require('fs')
 const path = require('path')
 const ROOT = path.resolve(__dirname, '..', '..')
-const modal = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModal.jsx'), 'utf8')
+const modal = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModalBody.jsx'), 'utf8')
+const storefront = fs.readFileSync(path.join(ROOT, 'src', 'PassStorefront.jsx'), 'utf8')
 const pricing = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'pricing.js'), 'utf8')
 
 let failures = 0
@@ -31,9 +32,9 @@ function check(ok, label) {
 console.log('PassStorefront Variante A — lisibilité, hiérarchie, prix dérivés')
 
 // ── 0. Périmètres ────────────────────────────────────────────────────────────
-const storefront = modal.slice(modal.indexOf('const PassStorefront'), modal.indexOf('const _relHref'))
+const shared = fs.readFileSync(path.join(ROOT, 'src', 'PremiumPaywallShared.jsx'), 'utf8')
 const v2 = storefront.slice(storefront.indexOf('const trustRow'))
-const compare = modal.slice(modal.indexOf('const CompareRow='), modal.indexOf('// Skeleton during prewarm'))
+const compare = shared.slice(shared.indexOf('export const CompareRow ='), shared.indexOf('// Skeleton during prewarm'))
 check(storefront.length > 500, 'PassStorefront block is locatable')
 check(v2.length > 500, 'V2 storefront render block is locatable')
 check(compare.length > 300, 'CompareRow/CompareTable block is locatable')

@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, '..', '..')
 const FILES = [
   'src/WeekHub.jsx',
   'src/ChasseHome.jsx',
-  'src/PremiumModal.jsx',
+  'src/PremiumModalBody.jsx',
   'src/BeachSheet.jsx',
   'src/BriefMatin.jsx',
 ]

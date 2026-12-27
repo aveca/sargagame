@@ -7,7 +7,10 @@
 const fs = require('fs')
 const path = require('path')
 const ROOT = path.resolve(__dirname, '..', '..')
-const modal = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModal.jsx'), 'utf8')
+const storefrontSrc = fs.readFileSync(path.join(ROOT, 'src', 'PassStorefront.jsx'), 'utf8')
+const sharedSrc = fs.readFileSync(path.join(ROOT, 'src', 'PremiumPaywallShared.jsx'), 'utf8')
+const modal = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModalBody.jsx'), 'utf8')
+const combined = storefrontSrc + '\n' + sharedSrc + '\n' + modal
 const main = fs.readFileSync(path.join(ROOT, 'src', 'main.jsx'), 'utf8')
 const pricing = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'pricing.js'), 'utf8')
 
@@ -20,22 +23,22 @@ function check(ok, label) {
 console.log('PassStorefront V2 — regression checks')
 
 // ── 1. Rollback documenté (?passui=0) — contrat AGENTS.md ───────────────────
-check(modal.includes('[?&]passui=0(?:&|$)'), 'rollback flag ?passui=0 is honoured')
-check(modal.includes('if (!passUIV2) return ('), 'the classic layout is preserved behind the flag')
-check(modal.includes('Le plus populaire') && modal.includes('Most popular') && modal.includes('Más popular'),
+check(combined.includes('[?&]passui=0(?:&|$)'), 'rollback flag ?passui=0 is honoured')
+check(combined.includes('if (!passUIV2) return ('), 'the classic layout is preserved behind the flag')
+check(combined.includes('Le plus populaire') && combined.includes('Most popular') && combined.includes('Más popular'),
   'classic badge ("Le plus populaire") survives for an honest A/B of layouts')
 
 // Le flag doit survivre au nettoyage d'URL des deep-links (?paywall=1 → pathname
 // nu), sinon ?passui=0 serait lu aprés replaceState et donc ignoré sans trace.
 check(main.includes('window.__SG_INITIAL_QS'), 'entry module snapshots the original query (flags survive URL cleaning)')
-check(/__SG_INITIAL_QS[^\n]*location\.search/.test(modal), 'PassStorefront reads the snapshot before the live search')
+check(/__SG_INITIAL_QS[^\n]*location\.search/.test(combined), 'PassStorefront reads the snapshot before the live search')
 
 // ── 2. Aucun prix codé en dur dans l'affichage ─────────────────────────────
 // 1499/799/2499 = cents p30/trip7/season : ils n'ont le droit d'exister que
 // dans pricing.js (source unique). Le paywall doit seulement les DÉRIVER.
 // Périmètre = le composant PassStorefront (d'autres surfaces de PremiumModal
 // portent des mentions historiques vérifiées par leurs propres tests).
-const storefront = modal.slice(modal.indexOf('const PassStorefront'), modal.indexOf('const _relHref'))
+const storefront = combined.slice(combined.indexOf('const PassStorefront'), combined.indexOf('const _relHref'))
 check(storefront.length > 500, 'PassStorefront block is locatable')
 check(!/\b(1499|799|2499)\b/.test(storefront), 'no hardcoded pass cents in PassStorefront')
 check(!/14,99|7,99|24,99/.test(storefront), 'no hardcoded formatted price in PassStorefront')
@@ -52,8 +55,8 @@ check(pricing.includes('PASS_DAYS = Object.freeze({ p30: 30, trip7: 7, season: 2
 
 // ── 4. Chemin de l'argent intact (seule la mise en page change) ─────────────
 check(storefront.includes('onClick={() => onBuy(key)}'), 'every card still calls the same onBuy(key)')
-check(/from\s*["']\.\/lib\/pricing\.js["']/.test(modal), 'pricing still imported from the single source')
-check(modal.includes('Débloquer'), 'CTA label "Débloquer" preserved (e2e funnel-payment.spec.ts selector)')
+check(/from\s*["']\.\/lib\/pricing\.js["']/.test(combined), 'pricing still imported from the single source')
+check(combined.includes('Débloquer'), 'CTA label "Débloquer" preserved (e2e funnel-payment.spec.ts selector)')
 check(storefront.includes('track("sg_pass_cta"'), 'CTA beacon preserved')
 
 // ── 5. A11y : 3 CTA au nom accessible identique = piège lecteur d'écran ─────

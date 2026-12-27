@@ -6,6 +6,7 @@ import { submitB2BWithAck, b2bAckMessage } from "./lib/b2b-ack.js"
 import * as SG from "./Sargasses_PROD.jsx"
 const { COMIC, REGION, BEACH_TO_SARG, SARG_TO_BEACH, IS_NEW_REGION, BEACHES_FALLBACK, _t, track, submitLead } = SG
 import { SG_QS, useModalA11y } from "./PremiumPaywallShared.jsx"
+import { SeqDots } from "./SeqPrimitives.jsx"
 
 // B2BModal — OFFRE PRO réelle et chiffrée (pivot B2B, juin 2026). 3 tiers (Widget
 // gratuit / Pro Alertes 79€/mois / Territoire sur devis). Capture d'INTENTION HAUTE

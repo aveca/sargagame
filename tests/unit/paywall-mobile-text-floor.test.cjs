@@ -20,7 +20,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '..', '..')
-const src = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModal.jsx'), 'utf8')
+const src = fs.readFileSync(path.join(ROOT, 'src', 'PassStorefront.jsx'), 'utf8')
 
 for (const copy of ['Notre recommandation', 'Le moins cher par jour']) {
   // lastIndexOf : la copie peut aussi apparaître en commentaire plus haut.

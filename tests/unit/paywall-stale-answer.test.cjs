@@ -63,8 +63,10 @@ const fs = require('node:fs')
 const path = require('path')
 
 const ROOT = path.resolve(__dirname, '..', '..')
-const modal = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModal.jsx'), 'utf8')
+const modal = fs.readFileSync(path.join(ROOT, 'src', 'PassStorefront.jsx'), 'utf8')
 const code = modal.replace(/\r\n/g, '\n')
+const modalBody = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModalBody.jsx'), 'utf8')
+const codeBody = modalBody.replace(/\r\n/g, '\n')
 
 // ── 0. La copie honnête existe, dans les 3 langues ──────────────────────────
 const STALE_STATUS = [
@@ -177,19 +179,19 @@ assert.ok(!/startCheckout|doSubscribe|setPayStep|window\.location|paylink/.test(
   'le bloc ne doit toucher NI la caisse NI le parcours de paiement')
 
 // ── 6. Sorties du modal : toutes mesurées, attribuées par `via` ─────────────
-const iSwipe = code.indexOf('const onTouchEndModal=')
+const iSwipe = codeBody.indexOf('const onTouchEndModal=')
 assert.ok(iSwipe > 0, 'handler de swipe introuvable')
-const swipeFn = code.slice(iSwipe, iSwipe + 900)
+const swipeFn = codeBody.slice(iSwipe, iSwipe + 900)
 assert.match(swipeFn, /if\(dy>60\)\{const ts=Math\.round\(\(Date\.now\(\)-modalOpenedAt\.current\)\/1000\);const maxScroll=[\s\S]{0,340}?track\("sg_premium_modal_close"[\s\S]{0,220}?via:"swipe"[\s\S]{0,80}?onClose\(\)\}/,
   'la sortie par SWIPE doit être trackée (sg_premium_modal_close + via "swipe") AVANT onClose — sortie mobile invisible avant ce patch')
-assert.ok(code.includes('track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,scroll_depth:maxScroll,via:"backdrop"})'),
+assert.ok(codeBody.includes('track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,scroll_depth:maxScroll,via:"backdrop"})'),
   'la sortie par BACKDROP doit porter via "backdrop" + scroll_depth')
-assert.ok(code.includes('time_spent:ts,scroll_depth:maxScroll,via:"escape"'),
+assert.ok(codeBody.includes('time_spent:ts,scroll_depth:maxScroll,via:"escape"'),
   'la sortie par ÉCHAP doit porter via "escape" + scroll_depth')
-assert.ok(code.includes('via:"close_x"'), 'la sortie par le ✕ doit rester attribuée (close_x)')
-assert.ok(code.includes('via:"footer_close"'), 'la sortie par le bouton Fermer doit être attribuée (footer_close)')
+assert.ok(codeBody.includes('via:"close_x"'), 'la sortie par le ✕ doit rester attribuée (close_x)')
+assert.ok(codeBody.includes('via:"footer_close"'), 'la sortie par le bouton Fermer doit être attribuée (footer_close)')
 // Chaque voie de fermeture du modal porte une attribution `via`.
-const closeTracks = [...code.matchAll(/track\("sg_premium_modal_close",\{([^}]*)\}/g)]
+const closeTracks = [...codeBody.matchAll(/track\("sg_premium_modal_close",\{([^}]*)\}/g)]
 assert.ok(closeTracks.length >= 6, `6 voies de fermeture attendues, trouvées : ${closeTracks.length}`)
 const withoutVia = closeTracks.filter(m => !/via:/.test(m[1]))
 assert.equal(withoutVia.length, 0,
@@ -231,7 +233,7 @@ for (const name of new Set(emitted)) {
 // 2026-12-08 (paiement unique) : UN SEUL point de rendu survit — le rendu
 // classique mort `{!PAY_CAPTURE_ONLY&&pwPass&&<PassStorefront…}` (jamais rendu :
 // pwPass ⇒ passOnly) est supprimé. Le storefront unique reçoit sargData.
-const callSites = code.match(/<PassStorefront[^>]*sargData=\{sargData\}[^>]*\/>/g) || []
+const callSites = codeBody.match(/<PassStorefront[^>]*sargData=\{sargData\}[^>]*\/>/g) || []
 assert.equal(callSites.length, 1,
   'le point de rendu unique de PassStorefront (showPassStorefront) doit recevoir la donnée réelle (sargData)')
 assert.match(code, /const PassStorefront = memo\(function PassStorefront\(\{ lang = "fr", currency = "eur", source = "unknown", setPayStep, passCtxRef, highlightedKey, sargData = null, onAlready \}\)/,

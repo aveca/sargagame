@@ -24,6 +24,11 @@ const B2BModal=lazy(()=>import("./B2BModal.jsx"))
 const WorldPaywall=lazy(()=>import("./WorldPaywall.jsx"))
 const ComicPaywall=lazy(()=>import("./ComicPaywall.jsx"))
 
+// ── Flags d'honnêteté du paywall (déplacés de l'ancien PremiumModal.jsx) ─────
+const PAY_PROMISE_HONEST=(()=>{try{return !/[?&]pwhonest=0/.test(SG_QS())}catch(_){return true}})()
+const PAY_VALUE_RECAP=(()=>{try{return /[?&]payrecap=1/.test(SG_QS())}catch(_){return false}})()
+const MOLLIE_WALLETS_ENABLED=false
+
 function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach,retryCtx}){
   // ── Bannière de relance après paiement NON abouti (2026-12-17) ────────────
   // CONTRAT RÉPARÉ. Avant ce correctif, trois défauts se combinaient et le

@@ -6,7 +6,7 @@ const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
 const files = [
-  'src/PremiumModal.jsx',
+  'src/PremiumModalBody.jsx',
   'src/PassOffer.jsx',
   'src/PaidOnboarding.jsx',
   'src/WelcomePoste.jsx',

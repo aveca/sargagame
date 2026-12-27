@@ -4,28 +4,28 @@ import React from "react"
 import * as SG from "./Sargasses_PROD.jsx"
 const { _t, PAY_LABEL, track } = SG
 import { SG_QS, compareTableOn, CompareTable } from "./PremiumPaywallShared.jsx"
-﻿// â”€â”€ WorldPaywall â€” skin Â« continuitÃ© du monde SVG Â» (A/B pw_world). Jury winner.
-// MÃŠME signature de props que ComicPaywall â†’ ZÃ‰RO logique de paiement ici (le CTA
-// onStart ouvre le storefront des passes â€” paiement unique, 2026-12-08). Le paywall
+﻿// â”€â”€ WorldPaywall — skin « continuité du monde SVG » (A/B pw_world). Jury winner.
+// MÊME signature de props que ComicPaywall → ZÉRO logique de paiement ici (le CTA
+// onStart ouvre le storefront des passes — paiement unique, 2026-12-08). Le paywall
 // PROLONGE l'univers
-// de la carte : mÃªme mer golden-hour, mÃªme langage comic, mÃªme Veilleur. On VEND la prÃ©vision
-// en la MONTRANT (aperÃ§u 7 jours, Auj/Dem rÃ©vÃ©lÃ©s verts, J+2â€¦J+6 verrouillÃ©s). Classes .pww-*
-// pour ne pas collisionner avec ComicPaywall (.pwx-*). reduced-motion respectÃ© (tableau, pas
-// aquarium). Asset validÃ© : design/wow-candidates/paywall-world-continuity.html.
+// de la carte : même mer golden-hour, même langage comic, même Veilleur. On VEND la prévision
+// en la MONTRANT (aperçu 7 jours, Auj/Dem révélés verts, J+2…J+6 verrouillés). Classes .pww-*
+// pour ne pas collisionner avec ComicPaywall (.pwx-*). reduced-motion respecté (tableau, pas
+// aquarium). Asset validé : design/wow-candidates/paywall-world-continuity.html.
 function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxStatus,cleanCount,totalCount,recordProof,allCalm,pwCalm,seasonMsg,onStart,onAlready,onClose,onB2B,onSeason,captureMode}){
-   // Verdict plage (depuis le contexte d'ouverture) â†’ loc affichÃ©e dans l'aperÃ§u 7 jours.
+   // Verdict plage (depuis le contexte d'ouverture) → loc affichée dans l'aperçu 7 jours.
    const ST=ctxStatus||(beach&&beach.status)||null
    const ctxLoc=ctxName||topName||null
-   // RETIRÃ‰ 2026-12-08 (paiement unique) : les dÃ©rivations d'abonnement (pMo/pYr/
-  // saveYr/eqMo/perDay/ctaSub) et le toggle Mensuel/Annuel. L'abonnement 4,99 â‚¬/49 â‚¬
+   // RETIRÉ 2026-12-08 (paiement unique) : les dérivations d'abonnement (pMo/pYr/
+  // saveYr/eqMo/perDay/ctaSub) et le toggle Mensuel/Annuel. L'abonnement 4,99 €/49 €
   // n'a jamais eu de checkout fonctionnel (diagnostic sargagame-paywall) ; le CTA
-  // ouvre dÃ©sormais le storefront des passes (onStart â†’ showPass, parent).
-  // Cadenas SVG rÃ©utilisÃ© (jours verrouillÃ©s + bandeau + footer secure).
+  // ouvre désormais le storefront des passes (onStart → showPass, parent).
+  // Cadenas SVG réutilisé (jours verrouillés + bandeau + footer secure).
   const Lock=({s})=>(<svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>)
-  // AperÃ§u 7 jours = STATIQUE / illustratif (pas de fausse donnÃ©e live), Auj/Dem verts.
-  const dayNames=lang==="en"?["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]:lang==="es"?["Lun","Mar","MiÃ©","Jue","Vie","SÃ¡b","Dom"]:["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"]
+  // Aperçu 7 jours = STATIQUE / illustratif (pas de fausse donnée live), Auj/Dem verts.
+  const dayNames=lang==="en"?["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]:lang==="es"?["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"]:["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"]
   const today=new Date().getDay() // 0=Dim
-  const dn=i=>{if(i===0)return _t(lang,"Auj","Today","Hoy");if(i===1)return _t(lang,"Dem","Tom","MaÃ±");return dayNames[(today+i)%7]}
+  const dn=i=>{if(i===0)return _t(lang,"Auj","Today","Hoy");if(i===1)return _t(lang,"Dem","Tom","Mañ");return dayNames[(today+i)%7]}
   const previewDots=["ok","ok","mod","bad","bad","mod","ok"] // illustratif
   return(<>
     <style>{`
@@ -49,7 +49,7 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
       .pww-title em{font-style:normal;color:var(--coral);text-shadow:2px 2px 0 var(--goldLL),4px 4px 0 var(--ink)}
       .pww-sub{font-size:13px;font-weight:600;color:#1c2c2c;margin:0 0 13px;line-height:1.32}
       .pww-sub b{color:var(--ink)}
-      /* APERÃ‡U 7 JOURS */
+      /* APERÇU 7 JOURS */
       .pww-fcast{position:relative;border:2.5px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:4px 4px 0 var(--ink);background:#fff;margin-bottom:13px;cursor:pointer}
       .pww-fcast:focus-visible{outline:2px solid var(--gold,#FFC72C);outline-offset:2px}
       .pww-fcast-top{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:linear-gradient(180deg,#10343a,#0c272b);border-bottom:2.5px solid var(--ink)}
@@ -66,13 +66,13 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
       .pww-day.lock .ddot{background:repeating-linear-gradient(45deg,#cfcabb,#cfcabb 3px,#e4e0d4 3px,#e4e0d4 6px)}
       .pww-day.lock .dvd{display:flex;justify-content:center;color:#9a9484}
       .pww-lockdiv{position:absolute;z-index:2;top:38px;bottom:9px;left:calc(2/7*100%);border-left:2.5px dashed var(--ink);opacity:.7;pointer-events:none}
-      /* .pww-lockbar (ex-.pww-lockcta) : RENOMMÃ‰E pour Ã©chapper Ã  .theme-X [class*="cta"]
-         qui en faisait un CTA plein recolorÃ© (manga noir, arcade magenta, sticker rose)
+      /* .pww-lockbar (ex-.pww-lockcta) : RENOMMÉE pour échapper à .theme-X [class*="cta"]
+         qui en faisait un CTA plein recoloré (manga noir, arcade magenta, sticker rose)
          avec un <b> ink illisible. Garde le bandeau golden + texte ink (>9:1). */
       .pww-lockbar{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;gap:7px;padding:7px 10px;background:linear-gradient(180deg,var(--goldLL),var(--goldL));border-top:2.5px solid var(--ink);color:var(--ink)}
       .pww-lockbar b{font-size:10.5px;font-weight:800;color:var(--ink);letter-spacing:.2px}
       /* PERKS */
-      /* Ã‰conomie annuelle (mesurÃ©e, calculÃ©e depuis les prix rÃ©els de la rÃ©gion) */
+      /* Économie annuelle (mesurée, calculée depuis les prix réels de la région) */
   .pww-save{display:block;margin-top:3px;font:800 10px/1.25 "Bricolage Grotesque",sans-serif;color:#0b6b3a;letter-spacing:.2px}
   .pww-perks{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
       .pww-perk{display:flex;align-items:center;gap:10px;background:#fff;border:2.5px solid var(--ink);border-radius:13px;padding:9px 12px;box-shadow:3px 3px 0 var(--ink)}
@@ -82,8 +82,8 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
       .pww-perk em{display:block;font-style:normal;font-size:11px;font-weight:600;color:var(--mid);margin-top:1px;line-height:1.25}
       .pww-proof{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 15px;font-size:11px;font-weight:700;color:#1c2c2c;text-align:center}
       .pww-proof .pls{width:8px;height:8px;border-radius:50%;background:var(--green);flex:0 0 auto;box-shadow:0 0 0 0 rgba(34,197,94,.5);animation:pwwPulse 2.4s infinite}
-      /* .pww-record : palmarÃ¨s auditÃ© (moat Â« publie aussi ses erreurs Â», temps #5)
-         â€” miroir ADDITIF de .pwx-record (ComicPaywall) aux tokens golden/ink de World. */
+      /* .pww-record : palmarès audité (moat « publie aussi ses erreurs », temps #5)
+         — miroir ADDITIF de .pwx-record (ComicPaywall) aux tokens golden/ink de World. */
       .pww-record{display:flex;align-items:center;gap:9px;margin:0 0 15px;padding:9px 12px;border-radius:12px;background:#fdf6e3;border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
       .pww-record .pww-rdot{color:var(--green);font-size:11px;flex:0 0 auto;filter:drop-shadow(0 0 3px rgba(34,197,94,.7))}
       .pww-record b{display:block;font-size:12px;font-weight:800;color:var(--ink);line-height:1.25}
@@ -108,9 +108,9 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
       .pww-selck svg{width:11px;height:11px;display:block}
       .pww-plan.on .pww-selck{opacity:1;transform:scale(1)}
       /* CTA */
-      /* CTA premium = OR dans TOUS les arms du A/B thÃ¨mes (bible : or = action premium).
-         .pww-wrap .pww-gobtn (0,2,0) + !important bat les rÃ¨gles .theme-X button (0,1,1) ;
-         le nom sans "cta" Ã©chappe Ã  .theme-X [class*="cta"]. */
+      /* CTA premium = OR dans TOUS les arms du A/B thèmes (bible : or = action premium).
+         .pww-wrap .pww-gobtn (0,2,0) + !important bat les règles .theme-X button (0,1,1) ;
+         le nom sans "cta" échappe à .theme-X [class*="cta"]. */
       .pww-wrap .pww-gobtn{display:block;width:100%;border:3px solid var(--ink)!important;border-radius:15px!important;padding:14px 16px 13px;cursor:pointer;font-family:inherit;text-align:center;background:linear-gradient(180deg,var(--goldLL) 0%,var(--goldL) 55%,var(--gold) 100%)!important;color:var(--ink)!important;box-shadow:0 6px 0 var(--ink),0 13px 22px rgba(13,13,13,.34)!important;transition:transform .08s,box-shadow .08s}
       .pww-gobtn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink),0 4px 10px rgba(13,13,13,.3)}
       .pww-gobtn .big{display:block;font-size:18px;line-height:1.02}
@@ -138,12 +138,12 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
       .pww-breathe{animation:pwwBreathe 6s ease-in-out infinite;transform-origin:60px 70px}
       @keyframes pwwBreathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
       @media(prefers-reduced-motion:reduce){.pww-breathe{animation:none}.pww-proof .pls{animation:none}}
-      /* â•â•â• BLINDAGE PAYWALL vs A/B THÃˆMES â•â•â•
-         Les <button> non-primaires (.pww-plan / .pww-season-alt / .pww-link) sont captÃ©s
-         par .theme-X button{bg/color/border !important} â†’ fond imposÃ© (manga noir, arcade
-         magenta, sticker rose) avec texte ink hardcodÃ© illisible (â‰ˆ1:1). On RE-SPÃ‰CIFIE
-         le fond papier/none + couleur des enfants Ã  spÃ©cificitÃ© (0,2,x) qui bat .theme-X
-         button (0,1,1), avec !important. MÃªme stratÃ©gie Ã©prouvÃ©e que .pww-gobtn. */
+      /* â•â•â• BLINDAGE PAYWALL vs A/B THÈMES â•â•â•
+         Les <button> non-primaires (.pww-plan / .pww-season-alt / .pww-link) sont captés
+         par .theme-X button{bg/color/border !important} → fond imposé (manga noir, arcade
+         magenta, sticker rose) avec texte ink hardcodé illisible (â‰ˆ1:1). On RE-SPÉCIFIE
+         le fond papier/none + couleur des enfants à spécificité (0,2,x) qui bat .theme-X
+         button (0,1,1), avec !important. Même stratégie éprouvée que .pww-gobtn. */
       .pww-wrap .pww-plan{background:#fff!important;color:var(--ink)!important;border:2.5px solid var(--ink)!important;border-radius:13px!important;box-shadow:2px 2px 0 var(--ink)!important;text-shadow:none!important;text-transform:none!important;letter-spacing:normal!important;font-family:inherit!important}
       .pww-wrap .pww-plan.on{background:linear-gradient(180deg,var(--goldLL),var(--goldL))!important;box-shadow:0 4px 0 var(--ink)!important}
       .pww-wrap .pww-plan .pww-pn,.pww-wrap .pww-plan .pww-pr,.pww-wrap .pww-plan .pww-pr small{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important}
@@ -152,13 +152,13 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
       .pww-wrap .pww-season-alt{background:rgba(13,13,13,.04)!important;border:1.5px dashed rgba(13,13,13,.34)!important;border-radius:12px!important;box-shadow:none!important;text-shadow:none!important;text-transform:none!important;letter-spacing:normal!important;font-family:inherit!important}
       .pww-wrap .pww-season-alt b,.pww-wrap .pww-season-alt span{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important}
       .pww-wrap .pww-season-alt em{color:#5A5A5A!important;-webkit-text-fill-color:#5A5A5A!important}
-      /* Les liens secondaires ne doivent JAMAIS devenir des pavÃ©s pleins â†’ fond/bordure neutralisÃ©s,
+      /* Les liens secondaires ne doivent JAMAIS devenir des pavés pleins → fond/bordure neutralisés,
          couleur encre lisible sur papier (le teal b2b vire encre aussi pour battre arcade/sticker). */
        .pww-wrap .pww-link{background:none!important;border:none!important;box-shadow:none!important;color:#16323a!important;-webkit-text-fill-color:#16323a!important;text-shadow:none!important;text-transform:none!important;letter-spacing:normal!important;border-radius:0!important;font-family:inherit!important}
        .pww-wrap .pww-link.b2b{color:#0f3d38!important;-webkit-text-fill-color:#0f3d38!important}
      `}</style>
     <div className="pww-wrap">
-      {/* HERO : la mÃªme mer golden-hour que la carte */}
+      {/* HERO : la même mer golden-hour que la carte */}
       <div className="pww-hero">
         <svg className="pww-sc" viewBox="0 0 380 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
@@ -194,9 +194,9 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
             <path d="M0 -16 L11 -3 L0 -3 Z" fill="#FFE47A" stroke="#0D0D0D" strokeWidth="1.6"/>
           </g>
         </svg>
-        <span className="pww-eyebrow pww-anton">{_t(lang,"Le Veilleur â€” Pass","The Watcher â€” Pass","El VigÃ­a â€” Pase")}</span>
-        <span className="pww-season">{seasonMsg||_t(lang,"La saison est lÃ ","Season is here","La temporada estÃ¡ aquÃ­")}</span>
-        <div className="pww-vbubble">{_t(lang,<>Ta plage, vÃ©rifiÃ©e chaque matin â€” <b>avant</b> que tu partes.</>,<>Your beach, checked every morning â€” <b>before</b> you leave.</>,<>Tu playa, verificada cada maÃ±ana â€” <b>antes</b> de que salgas.</>)}</div>
+        <span className="pww-eyebrow pww-anton">{_t(lang,"Le Veilleur — Pass","The Watcher — Pass","El Vigía — Pase")}</span>
+        <span className="pww-season">{seasonMsg||_t(lang,"La saison est là","Season is here","La temporada está aquí")}</span>
+        <div className="pww-vbubble">{_t(lang,<>Ta plage, vérifiée chaque matin — <b>avant</b> que tu partes.</>,<>Your beach, checked every morning — <b>before</b> you leave.</>,<>Tu playa, verificada cada mañana — <b>antes</b> de que salgas.</>)}</div>
         <span className="pww-veil">
           <svg viewBox="0 0 120 90" width="78" height="58" aria-hidden="true">
             <g className="pww-breathe">
@@ -224,13 +224,13 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
 
       {/* BODY */}
       <div className="pww-body">
-        <h2 className="pww-title pww-anton">{_t(lang,<>Vois ta plage<br/><em>7 jours d'avance</em></>,<>See your beach<br/><em>7 days ahead</em></>,<>Ve tu playa<br/><em>7 dÃ­as antes</em></>)}</h2>
-        <p className="pww-sub">{_t(lang,<>Le gratuit te dit <b>aujourd'hui</b>. Le Veilleur te montre toute ta semaine â€” et t'alerte le jour oÃ¹ Ã§a bascule.</>,<>Free tells you <b>today</b>. The Watcher shows you your whole week â€” and alerts you the day it flips.</>,<>Lo gratis te dice <b>hoy</b>. El VigÃ­a te muestra toda tu semana â€” y te avisa el dÃ­a que cambia.</>)}</p>
+        <h2 className="pww-title pww-anton">{_t(lang,<>Vois ta plage<br/><em>7 jours d'avance</em></>,<>See your beach<br/><em>7 days ahead</em></>,<>Ve tu playa<br/><em>7 días antes</em></>)}</h2>
+        <p className="pww-sub">{_t(lang,<>Le gratuit te dit <b>aujourd'hui</b>. Le Veilleur te montre toute ta semaine — et t'alerte le jour où ça bascule.</>,<>Free tells you <b>today</b>. The Watcher shows you your whole week — and alerts you the day it flips.</>,<>Lo gratis te dice <b>hoy</b>. El Vigía te muestra toda tu semana — y te avisa el día que cambia.</>)}</p>
 
-        {/* APERÃ‡U PRÃ‰VISION 7 JOURS â€” illustratif (Auj/Dem verts, J+2â€¦J+6 verrouillÃ©s) */}
-        <div className="pww-fcast" role="button" tabIndex={0} onClick={()=>onStart()} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onStart()}}} aria-label={_t(lang,"AperÃ§u de la prÃ©vision 7 jours â€” dÃ©bloquer","7-day forecast preview â€” unlock","Vista previa pronÃ³stico 7 dÃ­as â€” desbloquear")}>
+        {/* APERÇU PRÉVISION 7 JOURS — illustratif (Auj/Dem verts, J+2…J+6 verrouillés) */}
+        <div className="pww-fcast" role="button" tabIndex={0} onClick={()=>onStart()} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onStart()}}} aria-label={_t(lang,"Aperçu de la prévision 7 jours — débloquer","7-day forecast preview — unlock","Vista previa pronóstico 7 días — desbloquear")}>
           <div className="pww-fcast-top">
-            <span className="ttl pww-anton">{_t(lang,"Ta prÃ©vision Â· 7 jours","Your forecast Â· 7 days","Tu pronÃ³stico Â· 7 dÃ­as")}</span>
+            <span className="ttl pww-anton">{_t(lang,"Ta prévision · 7 jours","Your forecast · 7 days","Tu pronóstico · 7 días")}</span>
             {ctxLoc&&<span className="loc">{ctxLoc}</span>}
           </div>
           <svg className="pww-fcast-curve" viewBox="0 0 340 64" preserveAspectRatio="none" aria-hidden="true">
@@ -256,92 +256,92 @@ function WorldPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
               </div>
             ))}
           </div>
-          <div className="pww-lockbar"><Lock s={13}/><b>{_t(lang,"Vois 5 jours d'avance","See 5 days ahead","Ve 5 dÃ­as por delante")}</b></div>
+          <div className="pww-lockbar"><Lock s={13}/><b>{_t(lang,"Vois 5 jours d'avance","See 5 days ahead","Ve 5 días por delante")}</b></div>
         </div>
 
         {/* 3 PERKS */}
         <div className="pww-perks">
           <div className="pww-perk c">
             <span className="pic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#0D0D0D" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/><path d="M7.5 14h3M13.5 14h3M7.5 18h3"/></svg></span>
-            <span><b>{wkend?_t(lang,`Samedi : ${wkend.name}`,`Saturday: ${wkend.name}`,`El sÃ¡bado: ${wkend.name}`):_t(lang,"Toute ta semaine, plage par plage","Your whole week, beach by beach","Toda tu semana, playa por playa")}</b><em>{_t(lang,"Cale ton weekend sur 7 jours vÃ©rifiÃ©s satellite.","Plan your weekend on 7 satellite-verified days.","Planifica tu finde con 7 dÃ­as verificados por satÃ©lite.")}</em></span>
+            <span><b>{wkend?_t(lang,`Samedi : ${wkend.name}`,`Saturday: ${wkend.name}`,`El sábado: ${wkend.name}`):_t(lang,"Toute ta semaine, plage par plage","Your whole week, beach by beach","Toda tu semana, playa por playa")}</b><em>{_t(lang,"Cale ton weekend sur 7 jours vérifiés satellite.","Plan your weekend on 7 satellite-verified days.","Planifica tu finde con 7 días verificados por satélite.")}</em></span>
           </div>
         </div>
 <div className="pww-perk a">
             <span className="pic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#0D0D0D" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 9V2M12 2 9.5 4.5M12 2l2.5 2.5"/><path d="M2 18h2M20 18h2M4.5 11.5 6 13M19.5 11.5 18 13M1 22h22"/></svg></span>
-            <span><b>{_t(lang,"Ton brief chaque matin Â· 7h","Your brief every morning Â· 7am","Tu resumen cada maÃ±ana Â· 7h")}</b><em>{_t(lang,"Ta meilleure plage du jour, prÃªte avant ton cafÃ©.","Your best beach of the day, ready before your coffee.","Tu mejor playa del dÃ­a, lista antes de tu cafÃ©.")}</em></span>
+            <span><b>{_t(lang,"Ton brief chaque matin · 7h","Your brief every morning · 7am","Tu resumen cada mañana · 7h")}</b><em>{_t(lang,"Ta meilleure plage du jour, prête avant ton café.","Your best beach of the day, ready before your coffee.","Tu mejor playa del día, lista antes de tu café.")}</em></span>
           </div>
 <div className="pww-perk b">
             <span className="pic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#0D0D0D" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></span>
-            <span><b>{_t(lang,"Alerte le jour oÃ¹ Ã§a bascule","Alert the day it flips","Alerta el dÃ­a que cambia")}</b><em>{exSwitch?_t(lang,`Ta plage favorite change ? Va plutÃ´t Ã  ${exSwitch}.`,`Your favorite beach changes? Switch to ${exSwitch}.`,`Â¿Tu playa favorita cambia? Mejor ve a ${exSwitch}.`):_t(lang,"Ta plage favorite change ? Tu le sais avant d'y aller.","Your favorite beach changes? You know before you go.","Â¿Tu playa favorita cambia? Lo sabes antes de ir.")}</em></span>
+            <span><b>{_t(lang,"Alerte le jour où ça bascule","Alert the day it flips","Alerta el día que cambia")}</b><em>{exSwitch?_t(lang,`Ta plage favorite change ? Va plutôt à ${exSwitch}.`,`Your favorite beach changes? Switch to ${exSwitch}.`,`Â¿Tu playa favorita cambia? Mejor ve a ${exSwitch}.`):_t(lang,"Ta plage favorite change ? Tu le sais avant d'y aller.","Your favorite beach changes? You know before you go.","Â¿Tu playa favorita cambia? Lo sabes antes de ir.")}</em></span>
           </div>
 
-        {/* PREUVE â€” palmarÃ¨s AUDITÃ‰ prioritaire (le moat : Â« publie aussi ses erreurs Â»,
+        {/* PREUVE — palmarès AUDITÉ prioritaire (le moat : « publie aussi ses erreurs »,
             doctrine storytelling temps #5), sinon repli sur le clean-count live. Miroir
             ADDITIF du bloc .pwx-record de ComicPaywall pour restaurer la preuve-moat sur
-            l'Ã©cran de dÃ©cision de l'arm World (capture/rollback). Gate lien = ?pwrel=0. */}
+            l'écran de décision de l'arm World (capture/rollback). Gate lien = ?pwrel=0. */}
         {recordProof
-          ?<div className="pww-record"><span className="pww-rdot">â—</span><span><b>{recordProof}</b><em>{_t(lang,"La seule carte qui publie aussi ses erreurs.","The only map that also publishes its misses.","El Ãºnico mapa que tambiÃ©n publica sus errores.")}</em>{(typeof window==="undefined"||!/[?&]pwrel=0/.test(SG_QS()))&&<a href={_relHref(lang)} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_reliability_open",{from:"paywall_world_record"})}catch(_){}}}>{_t(lang,"VÃ©rifier le registre â†’","Check the record â†’","Ver el registro â†’")}</a>}</span></div>
+          ?<div className="pww-record"><span className="pww-rdot">●</span><span><b>{recordProof}</b><em>{_t(lang,"La seule carte qui publie aussi ses erreurs.","The only map that also publishes its misses.","El único mapa que también publica sus errores.")}</em>{(typeof window==="undefined"||!/[?&]pwrel=0/.test(SG_QS()))&&<a href={_relHref(lang)} target="_blank" rel="noopener noreferrer" onClick={()=>{try{track("sg_reliability_open",{from:"paywall_world_record"})}catch(_){}}}>{_t(lang,"Vérifier le registre →","Check the record →","Ver el registro →")}</a>}</span></div>
           :totalCount>0&&<div className="pww-proof"><span className="pls"></span>{cleanCount>0
-          ?_t(lang,`${cleanCount}/${totalCount} plages propres en ce moment Â· derniÃ¨re observation satellite`,`${cleanCount}/${totalCount} beaches clean right now Â· latest satellite observation`,`${cleanCount}/${totalCount} playas limpias ahora Â· Ãºltima observaciÃ³n satelital`)
-          :_t(lang,`${totalCount} plages suivies Â· derniÃ¨re observation satellite`,`${totalCount} beaches tracked Â· latest satellite observation`,`${totalCount} playas seguidas Â· Ãºltima observaciÃ³n satelital`)}</div>}
+          ?_t(lang,`${cleanCount}/${totalCount} plages propres en ce moment · dernière observation satellite`,`${cleanCount}/${totalCount} beaches clean right now · latest satellite observation`,`${cleanCount}/${totalCount} playas limpias ahora · última observación satelital`)
+          :_t(lang,`${totalCount} plages suivies · dernière observation satellite`,`${totalCount} beaches tracked · latest satellite observation`,`${totalCount} playas seguidas · última observación satelital`)}</div>}
 
-        {/* PLANS â€” masquÃ©s en mode capture : rien n'est facturÃ© (la 2e Ã©tape offre 7 j
+        {/* PLANS — masqués en mode capture : rien n'est facturé (la 2e étape offre 7 j
             contre l'email), donc afficher des prix serait du bait-and-switch + plombe le
-            clic modalâ†’CTA. RÃ©versible avec tout le reste via ?pay_capture=0. */}
+            clic modal→CTA. Réversible avec tout le reste via ?pay_capture=0. */}
 
-        {/* CTA â€” en capture, framing GRATUIT (juste l'email, sans carte) = exactement ce
-            que la 2e Ã©tape dÃ©livre, et lÃ¨ve la friction prix du goulot modalâ†’CTA. */}
+        {/* CTA — en capture, framing GRATUIT (juste l'email, sans carte) = exactement ce
+            que la 2e étape délivre, et lève la friction prix du goulot modal→CTA. */}
         <button type="button" className="pww-gobtn" onClick={()=>onStart()}>
           <span className="big pww-anton">{captureMode
-            ?_t(lang,"DÃ©bloquer 7 jours â€” offert â†’","Unlock 7 days â€” on us â†’","Desbloquear 7 dÃ­as â€” gratis â†’")
+            ?_t(lang,"Débloquer 7 jours — offert →","Unlock 7 days — on us →","Desbloquear 7 días — gratis →")
             :wkend&&wkend.name
-?_t(lang,`VÃ©rifier ${wkend.name} pour ma plage â†’`,`Check ${wkend.name} for my beach â†’`,`Ver ${wkend.name} para mi playa â†’`)
-:_t(lang,"VÃ©rifier la prÃ©vision de ma plage â†’","Check the forecast for my beach â†’","Ver el pronÃ³stico de mi playa â†’")}</span>
+?_t(lang,`Vérifier ${wkend.name} pour ma plage →`,`Check ${wkend.name} for my beach →`,`Ver ${wkend.name} para mi playa →`)
+:_t(lang,"Vérifier la prévision de ma plage →","Check the forecast for my beach →","Ver el pronóstico de mi playa →")}</span>
           <span className="s1">{captureMode
-            ?_t(lang,"Juste ton email Â· sans carte","Just your email Â· no card","Solo tu email Â· sin tarjeta")
+            ?_t(lang,"Juste ton email · sans carte","Just your email · no card","Solo tu email · sin tarjeta")
             :PAY_CUR==="usd"
-            ?_t(lang,"Pass dÃ¨s 8,99 $ Â· paiement unique, sans abonnement","Pass from $8.99 Â· one-time, no subscription","Pase desde 8,99 $ Â· pago Ãºnico, sin suscripciÃ³n")
-            :_t(lang,"Pass dÃ¨s 7,99 â‚¬ Â· paiement unique, sans abonnement","Pass from â‚¬7.99 Â· one-time, no subscription","Pase desde 7,99 â‚¬ Â· pago Ãºnico, sin suscripciÃ³n")}</span>
+            ?_t(lang,"Pass dès 8,99 $ · paiement unique, sans abonnement","Pass from $8.99 · one-time, no subscription","Pase desde 8,99 $ · pago único, sin suscripción")
+            :_t(lang,"Pass dès 7,99 € · paiement unique, sans abonnement","Pass from €7.99 · one-time, no subscription","Pase desde 7,99 € · pago único, sin suscripción")}</span>
         </button>
 
-        {/* 3 RASSURANCES â€” en capture, on remplace les rassurances Â« paiement Â» (sÃ©curisÃ© /
-            remboursÃ© / annule) par les rassurances Â« gratuit Â» (offert / sans carte / sans
-            engagement). MÃªmes icÃ´nes, texte honnÃªte vis-Ã -vis de ce qui se passe rÃ©ellement. */}
+        {/* 3 RASSURANCES — en capture, on remplace les rassurances « paiement » (sécurisé /
+            remboursé / annule) par les rassurances « gratuit » (offert / sans carte / sans
+            engagement). Mêmes icônes, texte honnête vis-à-vis de ce qui se passe réellement. */}
         <div className="pww-trust">
-          <div className="pww-tc"><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="#0D0D0D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg><b>{captureMode?_t(lang,"Offert","On us","Gratis"):PAY_LABEL}</b><em>{captureMode?_t(lang,"7 jours premium","7 days premium","7 dÃ­as premium"):_t(lang,"Paiement sÃ©curisÃ©","Secure payment","Pago seguro")}</em></div>
-          <div className="pww-tc"><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="#009E8E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><b>{captureMode?_t(lang,"Sans carte","No card","Sin tarjeta"):_t(lang,"Paiement unique","One-time","Pago Ãºnico")}</b><em>{captureMode?_t(lang,"juste ton email","just your email","solo tu email"):_t(lang,"Sans abonnement","No subscription","Sin suscripciÃ³n")}</em></div>
-          <div className="pww-tc"><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><b>{captureMode?_t(lang,"Sans engagement","No strings","Sin compromiso"):_t(lang,"AccÃ¨s immÃ©diat","Instant access","Acceso inmediato")}</b><em>{captureMode?_t(lang,"stop quand tu veux","stop anytime","para cuando quieras"):_t(lang,"DÃ¨s le paiement","Right after payment","Nada mÃ¡s pagar")}</em></div>
+          <div className="pww-tc"><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="#0D0D0D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg><b>{captureMode?_t(lang,"Offert","On us","Gratis"):PAY_LABEL}</b><em>{captureMode?_t(lang,"7 jours premium","7 days premium","7 días premium"):_t(lang,"Paiement sécurisé","Secure payment","Pago seguro")}</em></div>
+          <div className="pww-tc"><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="#009E8E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><b>{captureMode?_t(lang,"Sans carte","No card","Sin tarjeta"):_t(lang,"Paiement unique","One-time","Pago único")}</b><em>{captureMode?_t(lang,"juste ton email","just your email","solo tu email"):_t(lang,"Sans abonnement","No subscription","Sin suscripción")}</em></div>
+          <div className="pww-tc"><svg className="ic" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><b>{captureMode?_t(lang,"Sans engagement","No strings","Sin compromiso"):_t(lang,"Accès immédiat","Instant access","Acceso inmediato")}</b><em>{captureMode?_t(lang,"stop quand tu veux","stop anytime","para cuando quieras"):_t(lang,"Dès le paiement","Right after payment","Nada más pagar")}</em></div>
         </div>
 
-        {/* Comparatif Gratuit/Premium honnÃªte â€” MÃŠME table que PassStorefront
-            (CompareTable, dÃ©finition unique des 4 lignes). Rendu AUSSI en mode
-            capture (ex. Tulum, rÃ©gion sans caisse Mollie) : les 4 lignes y
-            restent exactes â€” le pass 7 j offert dÃ©bloque exactement ce que la
+        {/* Comparatif Gratuit/Premium honnête — MÊME table que PassStorefront
+            (CompareTable, définition unique des 4 lignes). Rendu AUSSI en mode
+            capture (ex. Tulum, région sans caisse Mollie) : les 4 lignes y
+            restent exactes — le pass 7 j offert débloque exactement ce que la
             colonne Premium promet. Rollback : ?premiumcompare=0. */}
         {compareTableOn&&<CompareTable lang={lang} ink/>}
 
-        {/* Garantie Â« satisfait ou remboursÃ© Â» RETIRÃ‰E (dÃ©cision 2026-06-29) : modÃ¨le pass
-            one-time, accÃ¨s numÃ©rique consommÃ© immÃ©diatement â†’ pas de garantie de remboursement
-            volontaire. RÃ©assurance honnÃªte portÃ©e par le CTA + les 3 badges ci-dessus. */}
+        {/* Garantie « satisfait ou remboursé » RETIRÉE (décision 2026-06-29) : modèle pass
+            one-time, accès numérique consommé immédiatement → pas de garantie de remboursement
+            volontaire. Réassurance honnête portée par le CTA + les 3 badges ci-dessus. */}
 
-        {/* A/B pw_season : alternative pass saison (cash d'avance, zÃ©ro churn) */}
+        {/* A/B pw_season : alternative pass saison (cash d'avance, zéro churn) */}
         {onSeason&&<button type="button" className="pww-season-alt" onClick={onSeason}>
           <span style={{display:"flex",flexDirection:"column",gap:2,minWidth:0}}>
-            <b style={{fontSize:13.5,color:"#0D0D0D",fontWeight:800}}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0D0D0D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{verticalAlign:"-2px",marginRight:3}}><path d="M12 5v2M6 11l1 1M2 18h20M18 11l-1 1M8.5 18a3.5 3.5 0 0 1 7 0"/></svg>{_t(lang,"PlutÃ´t un pass saison ?","Prefer a season pass?","Â¿Mejor un pase de temporada?")}</b>
-            <em style={{fontSize:12,color:"#5A5A5A",fontStyle:"normal"}}>{_t(lang,"24,99 â‚¬ une fois Â· soit 0,12 â‚¬/jour Â· toute la saison Â· sans abonnement","â‚¬24.99 once Â· â‚¬0.12/day Â· all season Â· no subscription","24,99 â‚¬ una vez Â· 0,12 â‚¬/dÃ­a Â· toda la temporada Â· sin suscripciÃ³n")}</em>
+            <b style={{fontSize:13.5,color:"#0D0D0D",fontWeight:800}}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0D0D0D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{verticalAlign:"-2px",marginRight:3}}><path d="M12 5v2M6 11l1 1M2 18h20M18 11l-1 1M8.5 18a3.5 3.5 0 0 1 7 0"/></svg>{_t(lang,"Plutôt un pass saison ?","Prefer a season pass?","Â¿Mejor un pase de temporada?")}</b>
+            <em style={{fontSize:12,color:"#5A5A5A",fontStyle:"normal"}}>{_t(lang,"24,99 € une fois · soit 0,12 €/jour · toute la saison · sans abonnement","€24.99 once · €0.12/day · all season · no subscription","24,99 € una vez · 0,12 €/día · toda la temporada · sin suscripción")}</em>
           </span>
-          <span style={{fontSize:18,fontWeight:800,color:"#0D0D0D",flexShrink:0}}>â†’</span>
+          <span style={{fontSize:18,fontWeight:800,color:"#0D0D0D",flexShrink:0}}>→</span>
         </button>}
 
         {/* LIENS SECONDAIRES */}
         <div className="pww-links">
-          <button type="button" className="pww-link" onClick={onAlready}>{_t(lang,"J'ai dÃ©jÃ  un pass","I already have a pass","Ya tengo un pase")}</button>
-          {onB2B&&<button type="button" className="pww-link b2b" onClick={onB2B}><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{verticalAlign:"-2px",marginRight:4}}><rect x="6" y="3" width="12" height="18" rx="1"/><path d="M10.5 21v-3h3v3"/></svg>{_t(lang,"HÃ´tel ou collectivitÃ© ? â†’","Hotel or town? â†’","Â¿Hotel o municipio? â†’")}</button>}
+          <button type="button" className="pww-link" onClick={onAlready}>{_t(lang,"J'ai déjà un pass","I already have a pass","Ya tengo un pase")}</button>
+          {onB2B&&<button type="button" className="pww-link b2b" onClick={onB2B}><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{verticalAlign:"-2px",marginRight:4}}><rect x="6" y="3" width="12" height="18" rx="1"/><path d="M10.5 21v-3h3v3"/></svg>{_t(lang,"Hôtel ou collectivité ? →","Hotel or town? →","Â¿Hotel o municipio? →")}</button>}
         </div>
 
         <div className="pww-secure"><Lock s={11}/>{captureMode
-          ?_t(lang,"AccÃ¨s offert le temps qu'on rouvre Â· sans carte","Free access while we reopen Â· no card","Acceso gratis mientras reabrimos Â· sin tarjeta")
-          :_t(lang,"Paiement sÃ©curisÃ© "+PAY_LABEL+" Â· Sans engagement","Secure "+PAY_LABEL+" payment Â· No commitment","Pago seguro "+PAY_LABEL+" Â· Sin compromiso")}</div>
+          ?_t(lang,"Accès offert le temps qu'on rouvre · sans carte","Free access while we reopen · no card","Acceso gratis mientras reabrimos · sin tarjeta")
+          :_t(lang,"Paiement sécurisé "+PAY_LABEL+" · Sans engagement","Secure "+PAY_LABEL+" payment · No commitment","Pago seguro "+PAY_LABEL+" · Sin compromiso")}</div>
       </div>
     </div>
   </>)

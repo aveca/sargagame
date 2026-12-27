@@ -15,7 +15,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('path')
 const ROOT = path.resolve(__dirname, '..', '..')
-const modal = fs.readFileSync(path.join(ROOT, 'src/PremiumModal.jsx'), 'utf8').replace(/\r\n/g, '\n')
+const modal = fs.readFileSync(path.join(ROOT, 'src/PassStorefront.jsx'), 'utf8').replace(/\r\n/g, '\n')
 
 assert.match(modal, /const deeplinkCtx=\(\(\)=>\{try\{return !\/\[\?&\]\pwdeeplink=0/,
   'gate deeplinkCtx + rollback ?pwdeeplink=0 absents')

@@ -16,7 +16,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
-const llms = fs.readFileSync(path.join(ROOT, 'public/llms.txt'), 'utf8')
+const llms = fs.readFileSync(path.join(ROOT, 'public/llms.txt'), 'utf8').replace(/\r\n/g, '\n')
 
 // Format llms.txt : un H1, puis un résumé en blockquote.
 assert.match(llms, /^# .+\n\n> /m, 'llms.txt must start with an H1 followed by a blockquote summary')

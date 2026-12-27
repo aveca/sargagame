@@ -3,7 +3,11 @@
 // prix inchangé, présent sur les 2 surfaces upsell saison FR/EN/ES.
 const fs = require('fs')
 const path = require('path')
-const app = fs.readFileSync(path.resolve(__dirname, '..', 'src/PremiumModal.jsx'), 'utf8')
+const app = [
+  fs.readFileSync(path.resolve(__dirname, '..', 'src/ComicPaywall.jsx'), 'utf8'),
+  fs.readFileSync(path.resolve(__dirname, '..', 'src/WorldPaywall.jsx'), 'utf8'),
+  fs.readFileSync(path.resolve(__dirname, '..', 'src/PassStorefront.jsx'), 'utf8'),
+].join('\n')
 let failed = 0
 const check = (n, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${n}`); if (!ok) failed++ }
 check('ancrage FR 0,12 €/jour x2', (app.match(/soit 0,12 €\/jour/g) || []).length === 2)

@@ -11,7 +11,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.resolve(__dirname, '..', '..')
-const code = fs.readFileSync(path.join(ROOT, 'src/PremiumModal.jsx'), 'utf8')
+const code = fs.readFileSync(path.join(ROOT, 'src/PassStorefront.jsx'), 'utf8')
 let n = 0
 function t(c, l) { n++; assert.ok(c, l); console.log('OK  ' + l) }
 

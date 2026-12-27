@@ -42,7 +42,8 @@ const path = require('node:path')
 const ROOT = path.resolve(__dirname, '..', '..')
 const app = fs.readFileSync(path.join(ROOT, 'src', 'Sargasses_PROD.jsx'), 'utf8')
 const offer = fs.readFileSync(path.join(ROOT, 'src', 'PassOffer.jsx'), 'utf8')
-const modal = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModal.jsx'), 'utf8')
+const modal = fs.readFileSync(path.join(ROOT, 'src', 'PassStorefront.jsx'), 'utf8')
+const modalBody = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModalBody.jsx'), 'utf8')
 
 // ── 1. sg_pass_cta doit être dans la liste `critical` ───────────────────────
 const criticalBlock = app.slice(
@@ -89,7 +90,7 @@ assert.ok(!/track\("sg_pass_cta",\{pass:item\./.test(modal),
     '(doublon : 2 lignes par clic, taux modal→CTA gonfle ×2)')
 assert.ok(!/track\("sg_pass_cta",\{[^}]*item\.(pass|cents|baseCents)/.test(modal),
   'aucune emission sg_pass_cta de PremiumModal ne doit lire le payload PassOffer (item.*)')
-assert.strictEqual((modal.match(/source=\{source\|\|"unknown"\}/g) || []).length, 1,
+assert.strictEqual((modalBody.match(/source=\{source\|\|"unknown"\}/g) || []).length, 1,
   'le point de montage unique de PassStorefront doit passer source, sinon la ' +
     'segmentation modale par source dans ?action=funnel perd le CTA ' +
     '(2026-12-08 : le 2e montage — rendu classique mort jamais affiché — est supprimé)')

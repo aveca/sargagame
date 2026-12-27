@@ -26,7 +26,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 
 const trial = read('public/api/b2b-trial.php')
 const lib = read('public/api/mollie-lib.php')
-const modal = read('src/PremiumModal.jsx')
+const modal = read('src/B2BModal.jsx')
 
 let failures = 0
 function check(ok, label) {

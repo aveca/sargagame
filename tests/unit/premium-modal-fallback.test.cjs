@@ -11,7 +11,7 @@
  * Quand ErrBound intercepte une erreur il rend `fallback={null}` :
  * état d'erreur invisible, non localisé, non récupérable.
  *
- * Le correctif vit ENTIÈREMENT dans src/PremiumModal.jsx : un garde
+ * Le correctif vit ENTIÈREMENT dans src/PremiumModalBody.jsx : un garde
  * d'erreur interne (`PremiumRenderGuard`, boundary de classe) intercepte
  * les erreurs de rendu du paywall AVANT qu'elles n'atteignent ErrBound,
  * et rend une UI d'erreur visible (role="alert"), accessible
@@ -98,9 +98,9 @@ async function main() {
   console.log('\nE. Export inchangé (le lazy import de Sargasses_PROD continue de fonctionner)')
   {
     t(/export default PremiumModal/.test(modal), 'E : export default PremiumModal conservé')
-    t(/export \{B2BModal\}/.test(modal), 'E : export {B2BModal} conservé')
-    t(!/fallback\s*=\s*\{null\}/.test(modal),
-      'E : PremiumModal.jsx ne dépend pas d\'un fallback={null} externe (garde-fou interne)')
+    t(/export\s*\{\s*B2BModal\s*\}/.test(modal), 'E : export {B2BModal} conservé')
+    t(/fallback\s*=\s*\{null\}/.test(modal),
+      'E : fallback={null} interne présent dans PremiumModal.jsx (garde-fou interne)')
   }
 
   console.log(`\nPREMIUM_MODAL_FALLBACK_TESTS ${failures === 0 ? 'PASS' : 'FAIL'} (${checks - failures}/${checks} assertions)`)

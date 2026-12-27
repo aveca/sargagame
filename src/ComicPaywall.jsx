@@ -259,8 +259,8 @@ import { SG_QS, compareTableOn, CompareTable } from "./PremiumPaywallShared.jsx"
 ?_t(lang,`VÃ©rifier ${wkend.name} pour ma plage â†’`,`Check ${wkend.name} for my beach â†’`,`Ver ${wkend.name} para mi playa â†’`)
 :_t(lang,"VÃ©rifier la prÃ©vision de ma plage â†’","Check the forecast for my beach â†’","Ver el pronÃ³stico de mi playa â†’")}</span>
                   <span className="sm">{PAY_CUR==="usd"
-                    ?_t(lang,"Pass dÃ¨s 8,99 $ Â· paiement unique, sans abonnement","Pass from $8.99 Â· one-time, no subscription","Pase desde 8,99 $ Â· pago Ãºnico, sin suscripciÃ³n")
-                    :_t(lang,"Pass dÃ¨s 7,99 â‚¬ Â· paiement unique, sans abonnement","Pass from â‚¬7.99 Â· one-time, no subscription","Pase desde 7,99 â‚¬ Â· pago Ãºnico, sin suscripciÃ³n")}</span>
+                    ?_t(lang,"Pass dès 8,99 $ · paiement unique, sans abonnement","Pass from $8.99 · one-time, no subscription","Pase desde 8,99 $ · pago único, sin suscripción")
+                    :_t(lang,"Pass dès 7,99 € · paiement unique, sans abonnement","Pass from €7.99 · one-time, no subscription","Pase desde 7,99 € · pago único, sin suscripción")}</span>
                   <svg className="pwx-pow" viewBox="0 0 130 130" aria-hidden="true">
                     <polygon points="65,4 76,40 112,30 86,58 122,72 84,74 96,112 65,86 34,112 46,74 8,72 44,58 18,30 54,40" fill="var(--yel)" stroke="#0d0b14" strokeWidth="3" strokeLinejoin="round"/>
                     <g fill="#0d0b14"><circle cx="91" cy="65" r="2.4"/><circle cx="83.4" cy="83.4" r="2.4"/><circle cx="65" cy="91" r="2.4"/><circle cx="46.6" cy="83.4" r="2.4"/><circle cx="39" cy="65" r="2.4"/><circle cx="46.6" cy="46.6" r="2.4"/><circle cx="65" cy="39" r="2.4"/><circle cx="83.4" cy="46.6" r="2.4"/></g>
@@ -317,8 +317,8 @@ import { SG_QS, compareTableOn, CompareTable } from "./PremiumPaywallShared.jsx"
             <span className="sm">{captureMode
               ?_t(lang,"Juste ton email Â· sans carte","Just your email Â· no card","Solo tu email Â· sin tarjeta")
               :PAY_CUR==="usd"
-              ?_t(lang,"Pass dÃ¨s 8,99 $ Â· paiement unique, sans abonnement","Pass from $8.99 Â· one-time, no subscription","Pase desde 8,99 $ Â· pago Ãºnico, sin suscripciÃ³n")
-              :_t(lang,"Pass dÃ¨s 7,99 â‚¬ Â· paiement unique, sans abonnement","Pass from â‚¬7.99 Â· one-time, no subscription","Pase desde 7,99 â‚¬ Â· pago Ãºnico, sin suscripciÃ³n")}</span>
+              ?_t(lang,"Pass dès 8,99 $ · paiement unique, sans abonnement","Pass from $8.99 · one-time, no subscription","Pase desde 8,99 $ · pago único, sin suscripción")
+              :_t(lang,"Pass dès 7,99 € · paiement unique, sans abonnement","Pass from €7.99 · one-time, no subscription","Pase desde 7,99 € · pago único, sin suscripción")}</span>
             <svg className="pwx-pow" viewBox="0 0 130 130" aria-hidden="true">
               <polygon points="65,4 76,40 112,30 86,58 122,72 84,74 96,112 65,86 34,112 46,74 8,72 44,58 18,30 54,40" fill="var(--yel)" stroke="#0d0b14" strokeWidth="3" strokeLinejoin="round"/>
               <g fill="#0d0b14"><circle cx="91" cy="65" r="2.4"/><circle cx="83.4" cy="83.4" r="2.4"/><circle cx="65" cy="91" r="2.4"/><circle cx="46.6" cy="83.4" r="2.4"/><circle cx="39" cy="65" r="2.4"/><circle cx="46.6" cy="46.6" r="2.4"/><circle cx="65" cy="39" r="2.4"/><circle cx="83.4" cy="46.6" r="2.4"/></g>
@@ -340,7 +340,7 @@ import { SG_QS, compareTableOn, CompareTable } from "./PremiumPaywallShared.jsx"
             <span style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
               <span style={{display:"flex",flexDirection:"column",gap:2,minWidth:0}}>
                 <b style={{fontSize:13.5,color:"#0d0b14",fontWeight:800}}>ðŸŒ… {_t(lang,"PlutÃ´t un pass saison ?","Prefer a season pass?","Â¿Mejor un pase de temporada?")}</b>
-                <em style={{fontSize:12,color:"rgba(13,11,20,.62)",fontStyle:"normal"}}>{_t(lang,"24,99 â‚¬ une fois Â· soit 0,12 â‚¬/jour Â· toute la saison Â· sans abonnement","â‚¬24.99 once Â· â‚¬0.12/day Â· all season Â· no subscription","24,99 â‚¬ una vez Â· 0,12 â‚¬/dÃ­a Â· toda la temporada Â· sin suscripciÃ³n")}</em>
+                <em style={{fontSize:12,color:"rgba(13,11,20,.62)",fontStyle:"normal"}}>{_t(lang,"24,99 € une fois · soit 0,12 €/jour · toute la saison · sans abonnement","€24.99 once · €0.12/day · all season · no subscription","24,99 € una vez · 0,12 €/día · toda la temporada · sin suscripción")}</em>
               </span>
               <span style={{fontSize:18,fontWeight:800,color:"#0d0b14",flexShrink:0}}>â†’</span>
             </span>

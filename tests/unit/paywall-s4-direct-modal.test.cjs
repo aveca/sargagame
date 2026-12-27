@@ -4,8 +4,8 @@
 // Baseline modal→CTA 0,54 % ; lecture J+7 par source/langue. Prix/checkout intacts.
 const fs = require('fs'); const path = require('path')
 const ROOT = path.resolve(__dirname, '..', '..')
-const modal = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModal.jsx'), 'utf8')
-const storefront = modal.slice(modal.indexOf('const PassStorefront'), modal.indexOf('const _relHref'))
+const modal = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModalBody.jsx'), 'utf8')
+const storefront = fs.readFileSync(path.join(ROOT, 'src', 'PassStorefront.jsx'), 'utf8')
 let failures = 0
 const check = (ok, label) => { if (ok) console.log('  OK ' + label); else { failures++; console.error('  X ' + label) } }
 console.log('S4 direct modal — regression checks')

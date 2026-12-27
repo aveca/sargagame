@@ -18,7 +18,7 @@
  *       soumission valide, réponse serveur négative, timeout, erreur réseau,
  *       absence de token, lead non enregistré (le trial n'est même pas tenté),
  *       consentement transmis, pas de doublon au réessai.
- *   B — CONTRAT SOURCE (`src/PremiumModal.jsx`) :
+ *   B — CONTRAT SOURCE (`src/PremiumModalBody.jsx`) :
  *       plus de succès inconditionnel, message d'erreur visible, anti-double-
  *       clic, tracking de conversion UNIQUEMENT après confirmation serveur.
  *   C — CONTRAT WORKERS :
@@ -237,8 +237,8 @@ async function main() {
   }
 
   // ── B : contrat source du modal React ──────────────────────────────────────
-  console.log('\nB. Contrat source — src/PremiumModal.jsx')
-  const modal = read('src/PremiumModal.jsx')
+  console.log('\nB. Contrat source — src/PremiumModalBody.jsx')
+  const modal = read('src/B2BModal.jsx')
   {
     t(!/\.then\(\(\)=>\{setBusy\(false\);setSent\(true\)\}\)/.test(modal),
       'B : le succès inconditionnel (then) a disparu')

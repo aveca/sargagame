@@ -149,7 +149,7 @@ const assert = require("node:assert/strict");
     // porter un champ email.
     const fsMod = require("node:fs");
     const pathMod = require("node:path");
-    const clientFiles = ["src/PremiumModal.jsx", "src/Sargasses_PROD.jsx"];
+    const clientFiles = ["src/PremiumModalBody.jsx", "src/Sargasses_PROD.jsx"];
     let auditedCalls = 0;
     for (const rel of clientFiles) {
       const src = fsMod.readFileSync(pathMod.resolve(__dirname, "..", "..", rel), "utf8");
