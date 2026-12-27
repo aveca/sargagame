@@ -22,6 +22,10 @@ on:
     branches: [main]
     paths:
       - 'workers/sg-payments/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'workers/sg-payments/**'
   workflow_dispatch:
     inputs:
       confirm:
