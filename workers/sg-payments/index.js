@@ -383,7 +383,7 @@ async function rateLimit(env, key, limit, windowSec = 86400) {
       const kvVal = await kv(env).get(bucketKey);
       const parsed = kvVal == null ? 0 : Number.parseInt(kvVal, 10);
       const count = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-      entry = { count, day };
+      entry = { count, lastFlushedCount: count, day };
       RATE_LIMIT_CACHE.set(bucketKey, entry);
     } catch (e) {
       console.log("rateLimit KV init KO — fail-closed:", e?.message);
@@ -393,9 +393,10 @@ async function rateLimit(env, key, limit, windowSec = 86400) {
   if (entry.count >= limit) return false;
   entry.count++;
   const flushThreshold = Math.min(FLUSH_THRESHOLD, Math.max(1, limit));
-  if (entry.count % flushThreshold === 0) {
+  if (entry.count - entry.lastFlushedCount >= flushThreshold || entry.count >= limit) {
     try {
       await kv(env).put(bucketKey, String(entry.count), { expirationTtl: 86400 * 2 });
+      entry.lastFlushedCount = entry.count;
     } catch (e) {
       console.log("rateLimit KV flush KO — fail-closed:", e?.message);
       return false;
