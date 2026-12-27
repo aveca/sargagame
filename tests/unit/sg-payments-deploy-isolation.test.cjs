@@ -50,7 +50,8 @@ assert.ok(!/needs:[^\n]*deploy-sg-payments/.test(productionCode),
 const paymentTrigger = payment.slice(payment.indexOf('on:'), payment.indexOf('permissions:'));
 assert.match(paymentTrigger, /push:[\s\S]*?paths:\s*\n(\s*-\s*'[^']+'\s*\n)+/,
   'sg-payments.yml doit declarer push.paths');
-const pushPaths = Array.from(paymentTrigger.matchAll(/^\s*-\s*'([^']+)'\s*$/gm), (m) => m[1]);
+const pushBlock = paymentTrigger.match(/push:[\s\S]*?(?=\n  pull_request:|$)/)?.[0] || '';
+const pushPaths = Array.from(pushBlock.matchAll(/^\s*-\s*'([^']+)'\s*$/gm), (m) => m[1]);
 assert.deepEqual(pushPaths, ['workers/sg-payments/**'],
   'push.paths doit etre EXACTEMENT workers/sg-payments/** : aucun autre chemin ne doit pouvoir declencher ce workflow');
 
