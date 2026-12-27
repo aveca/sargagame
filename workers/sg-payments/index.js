@@ -407,7 +407,7 @@ async function rateLimit(env, key, limit, windowSec = 86400) {
   const flushThreshold = Math.min(FLUSH_THRESHOLD, Math.max(1, limit));
   if (entry.count - entry.lastFlushedCount >= flushThreshold || entry.count >= limit) {
     try {
-      if (entry.flushPromise) await entry.flushPromise;
+      while (entry.flushPromise) await entry.flushPromise;
       if (entry.count - entry.lastFlushedCount >= flushThreshold || entry.count >= limit) {
         const snapshotCount = entry.count;
         entry.flushPromise = kv(env).put(bucketKey, String(snapshotCount), { expirationTtl: 86400 * 2 })
