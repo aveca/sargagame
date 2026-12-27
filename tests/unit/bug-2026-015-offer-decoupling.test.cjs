@@ -82,7 +82,22 @@ async function main() {
   t(lcLastObservationLabel({ erddapTimestamp: new Date(now + 3600000).toISOString() }, 'fr', now).includes('à vérifier'),
     'horodatage futur => « à vérifier » (fail-closed)')
 
-  // ── 6. Aucune régression sur les garde-fous de fraîcheur ───────────────────
+  // ── 6. Tests de fraîcheur : 0–12h, 12–24h, 24–36h, >36h ───────────────────
+  const at = (h) => ({ source: 'erddap-live', stale: false, erddapTimestamp: new Date(now - h * 3_600_000).toISOString() })
+  const h6  = lcOfferCtaCopy(at(6),  'fr', now)   // 0–12h : verdict courant
+  const h18 = lcOfferCtaCopy(at(18), 'fr', now)   // 12–24h : verdict daté
+  const h30 = lcOfferCtaCopy(at(30), 'fr', now)   // 24–36h : verdict daté
+  const h48 = lcOfferCtaCopy(at(48), 'fr', now)   // >36h : verdict suspendu
+  t(h6.forecastCurrent === true  && h6.label.includes('VOIR LES 7 PROCHAINS JOURS') && h6.note === '',
+    '0–12h : verdict courant, CTA prévision, pas de note de pause')
+  t(h18.forecastCurrent === true && h18.label.includes('VOIR LES 7 PROCHAINS JOURS') && h18.note.includes('datée'),
+    '12–24h : verdict daté, CTA prévision conservé, note d\'ancienneté affichée')
+  t(h30.forecastCurrent === true && h30.label.includes('VOIR LES 7 PROCHAINS JOURS') && h30.note.includes('datée'),
+    '24–36h : verdict daté, CTA prévision conservé, note d\'ancienneté affichée')
+  t(h48.forecastCurrent === false && !h48.label.includes('7 PROCHAINS JOURS') && h48.label.includes('PRÉPARER MES ALERTES') && h48.note.includes('pause'),
+    '>36h : verdict suspendu, CTA d\'achat maintenu (pas de prévision promise), note de pause')
+
+  // ── 6b. Aucune régression sur les garde-fous de fraîcheur ─────────────────
   t(isSatelliteFresh12h(old, now) === false, 'l\'observation ancienne reste non courante (gate 12h intact)')
   t(isSatelliteFresh12h(fresh, now) === true, 'l\'observation récente reste courante')
 
