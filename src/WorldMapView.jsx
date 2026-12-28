@@ -1726,7 +1726,7 @@ export default function WorldMapView({
               // jamais confondu avec un verdict courant.
               const datedDot=!wmDecisionAvailable&&st!=null
               return(
-                <g key={b.id} transform={`translate(${b.vx.toFixed(1)} ${b.vy.toFixed(1)})`} style={{cursor:"pointer"}}
+                <g key={b.id} data-wm-marker={b.id} transform={`translate(${b.vx.toFixed(1)} ${b.vy.toFixed(1)})`} style={{cursor:"pointer"}}
                   onClick={e=>openBeachFromMap(b,"map_dot",e)}>
                   <circle r={mapPinHitOff?"8":"12"} fill="transparent"/>
                   <circle r="3.2" fill={dotCol} stroke={INK} strokeWidth="1"/>
@@ -1740,7 +1740,7 @@ export default function WorldMapView({
             // se lit comme historique (estompé + contour pointillé + horloge).
             const dated=!wmDecisionAvailable&&st!=null
             return(
-              <g key={b.id}
+              <g key={b.id} data-wm-marker={b.id}
                 transform={`translate(${b.vx.toFixed(1)} ${b.vy.toFixed(1)})`}
                 style={{cursor:"pointer"}}
                 onClick={e=>{
