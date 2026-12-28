@@ -31,4 +31,18 @@ assert.doesNotMatch(
   'journey audit must not use legacy ChasseHome selectors',
 )
 
+assert.ok(
+  audit.includes("button[data-wm-pin]"),
+  'journey audit targets the actual accessible beach-pin button',
+)
+assert.ok(
+  audit.indexOf("button[data-wm-pin]") < audit.indexOf("'.sg-l-card'"),
+  'journey audit prefers the current WorldMapView control over legacy selectors',
+)
+assert.doesNotMatch(
+  audit,
+  /const pickers = \[[^\]]*\.sg-maplabel/,
+  'visual beach labels must not be treated as interactive controls',
+)
+
 console.log('USER_JOURNEY_STALE_SELECTOR_CONTRACT=PASS')
