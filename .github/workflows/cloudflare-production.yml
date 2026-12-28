@@ -79,6 +79,7 @@ on:
       - 'tests/unit/pages-code-only-change-guard.test.cjs'
       # Audit E2E/test-only : relancer les parcours sans redeployer sg-payments ni réécrire les secrets.
       - 'scripts/automation/user-journey-audit.cjs'
+      - 'tests/unit/user-journey-stale-selector-contract.test.cjs'
       - 'tests/unit/user-journey-report.test.cjs'
       - '.github/workflows/user-journey-audit.yml'
       # Memoire des agents (handoff, backlog, changelog) : une mise a jour de
