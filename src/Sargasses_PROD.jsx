@@ -2052,13 +2052,12 @@ const AB_FREEZE_MAP = {
   // variants[0] (control) = défaut SÛR. Verrouillé par le test dormant.
   "pass_copy": null,          // PassOffer CTA/transparency copy — 85% benefit / 15% control
   "cro_cta_price": null,      // CRO paywall : prix dans le libellé CTA (Variant A) — 50/50 control / price_in_cta. Rollback ?crocta=0.
-  // SARG-CRO-PAYWALL-TRIGGER-20261210-01 : déclencheur de l'offre. `null` = test
-  // ACTIF ; les poids [.9,.1] du tirage donnent 10 % de variante « value » (offre
-  // au moment de valeur de la fiche) et 90 % de control (bandeau stale carte,
-  // comportement actuel). Rollback : ?pwmoment=0. Toute mesure = événements
-  // EXISTANTS (sg_pass_offer_view → sg_pass_cta) + attribution ab_pw_value_moment
-  // ajoutée par track().
-  "pw_value_moment": null,
+  // SARG-CRO-PAYWALL-TRIGGER-20261210-01 : gel temporaire sur control.
+  // Sur les 30 derniers jours, 109 sessions consentantes ont reçu le paywall
+  // automatique après ouverture d'une fiche ; une seule a poursuivi jusqu'au
+  // checkout, puis a échoué. Aucune conversion payée attribuable à cette variante.
+  // Retour au test : remettre null ; QA value : ?pwmoment=1 (non promu en prod).
+  "pw_value_moment": "control",
 
   // TOUT LE RESTE → gelé sur control (index 0) sauf si promu (variante dominante)
   "dataviz": "control",
