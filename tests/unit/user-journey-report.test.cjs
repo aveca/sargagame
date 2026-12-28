@@ -111,8 +111,10 @@ for (const file of [
   'scripts/automation/user-journey-audit.cjs',
   'tests/unit/user-journey-report.test.cjs',
   '.github/workflows/user-journey-audit.yml',
+  'src/WorldMapView.jsx',
+  'src/Sargasses_PROD.jsx',
   'tests/unit/user-journey-stale-selector-contract.test.cjs',
-  'src/WorldMapView.jsx'
+  'tests/unit/paywall-value-moment-trigger.test.cjs'
 ]) {
   t(productionWorkflow.includes("- '" + file + "'"),
     'un changement audit-only sur ' + file + ' ne déclenche pas le déploiement financier')
