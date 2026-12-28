@@ -261,26 +261,23 @@ async function runJourney(browser, region, viewport) {
       await page.screenshot({ path: path.join(shotsDir, 'journey-' + region.id + '-' + viewport + '.png') }).catch(() => {})
     } else {
       // 3. Observation courante : le parcours normal plage → fiche reste exigé.
-      const pickers = ['.sg-maplabel', '.sg-l-card', 'button.lc-card', '.blv-row', '[data-beach]', '.hj-card']
+      const pickers = ['.sg-maplabel:visible', 'g[data-wm-marker]:visible', '.sg-l-card:visible', 'button.lc-card:visible', '.blv-row:visible', '[data-beach]:visible', '.hj-card:visible']
       let opened = false
       for (let attempt = 0; attempt < 3 && !opened; attempt++) {
         await closeChat()
         await page.waitForTimeout(1200)
         for (const sel of pickers) {
-          const el = await page.$(sel)
-          if (!el) continue
-          try { await el.click({ timeout: 4000 }); opened = true; steps.push({ step: 'pick-beach', ok: true, via: sel + (attempt ? '(retry' + attempt + ')' : '') }); break } catch (_) {}
-        }
-        if (!opened) {
-          // Fallback synthétique : la carte est couverte par un overlay récalcitrant.
-          opened = await page.evaluate((sels) => {
-            for (const sel of sels) {
-              const el = document.querySelector(sel)
-              if (el) { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); return sel }
-            }
-            return null
-          }, pickers)
-          if (opened) steps.push({ step: 'pick-beach', ok: true, via: opened + '(synthetic)' })
+          const locator = page.locator(sel).first()
+          try {
+            if (!(await locator.count())) continue
+            // Playwright performs a real pointer click on a visible beach label or
+            // visible SVG pin. Never click the invisible keyboard-only control or
+            // dispatch a synthetic DOM event: that would fake a successful journey.
+            await locator.click({ timeout: 4000 })
+            opened = true
+            steps.push({ step: 'pick-beach', ok: true, via: sel + (attempt ? '(retry' + attempt + ')' : '') })
+            break
+          } catch (_) {}
         }
       }
       await page.waitForTimeout(5000)
