@@ -8,16 +8,16 @@
         "beachName": "Plage des Salines",
         "commune": "Sainte-Anne",
         "island": "Martinique",
-        "beachQueriesCount": 6,
+        "beachQueriesCount": 5,
         "topBeachQueries": [
           {
             "query": "plage des salines sargasses",
-            "impressions": 13,
+            "impressions": 15,
             "clicks": 1
           },
           {
             "query": "plage des salines",
-            "impressions": 5,
+            "impressions": 4,
             "clicks": 0
           },
           {
@@ -27,11 +27,11 @@
           },
           {
             "query": "plage des salines martinique",
-            "impressions": 2,
+            "impressions": 1,
             "clicks": 0
           },
           {
-            "query": "plage des salines en martinique",
+            "query": "plage des salines martinique photos",
             "impressions": 1,
             "clicks": 0
           }
@@ -39,10 +39,10 @@
       },
       "result": {
         "title": "Plage des Salines Sainte-Anne — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage des Salines (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage des Salines (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage des salines sargasses\" (13 imp), \"plage des salines\" (5 imp), \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.802Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage des salines sargasses\" (15 imp), \"plage des salines\" (4 imp), \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
+      "timestamp": "2026-12-28T21:44:47.669Z"
     },
     {
       "rule": "beach-meta",
@@ -52,21 +52,26 @@
         "beachName": "Anse Caritan",
         "commune": "Sainte-Anne",
         "island": "Martinique",
-        "beachQueriesCount": 1,
+        "beachQueriesCount": 2,
         "topBeachQueries": [
           {
             "query": "anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique",
             "impressions": 2,
+            "clicks": 0
+          },
+          {
+            "query": "anse caritan martinique",
+            "impressions": 1,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Anse Caritan Sainte-Anne — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Caritan (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Caritan (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.803Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp), \"anse caritan martinique\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.670Z"
     },
     {
       "rule": "beach-meta",
@@ -76,17 +81,12 @@
         "beachName": "Anse Meunier",
         "commune": "Sainte-Anne",
         "island": "Martinique",
-        "beachQueriesCount": 3,
+        "beachQueriesCount": 2,
         "topBeachQueries": [
           {
             "query": "anse meunier",
-            "impressions": 41,
-            "clicks": 0
-          },
-          {
-            "query": "anse meunier martinique carte",
-            "impressions": 5,
-            "clicks": 0
+            "impressions": 23,
+            "clicks": 1
           },
           {
             "query": "anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique",
@@ -97,10 +97,10 @@
       },
       "result": {
         "title": "Anse Meunier Sainte-Anne — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Meunier (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Meunier (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse meunier\" (41 imp), \"anse meunier martinique carte\" (5 imp), \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.803Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse meunier\" (23 imp), \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
+      "timestamp": "2026-12-28T21:44:47.671Z"
     },
     {
       "rule": "beach-meta",
@@ -121,10 +121,10 @@
       },
       "result": {
         "title": "Plage du Bourg (Sainte-Anne) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage du Bourg (Sainte-Anne) (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage du Bourg (Sainte-Anne) (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.804Z"
+      "timestamp": "2026-12-28T21:44:47.671Z"
     },
     {
       "rule": "beach-meta",
@@ -137,18 +137,18 @@
         "beachQueriesCount": 4,
         "topBeachQueries": [
           {
+            "query": "anse trabaud",
+            "impressions": 6,
+            "clicks": 0
+          },
+          {
             "query": "anse trabaud sargasses",
             "impressions": 6,
             "clicks": 0
           },
           {
-            "query": "anse trabaud",
-            "impressions": 5,
-            "clicks": 0
-          },
-          {
             "query": "anse trabaud martinique",
-            "impressions": 3,
+            "impressions": 4,
             "clicks": 0
           },
           {
@@ -160,10 +160,10 @@
       },
       "result": {
         "title": "Anse Trabaud Sainte-Anne — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Trabaud (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Trabaud (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse trabaud sargasses\" (6 imp), \"anse trabaud\" (5 imp), \"anse trabaud martinique\" (3 imp).",
-      "timestamp": "2026-12-21T20:28:46.804Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse trabaud\" (6 imp), \"anse trabaud sargasses\" (6 imp), \"anse trabaud martinique\" (4 imp).",
+      "timestamp": "2026-12-28T21:44:47.671Z"
     },
     {
       "rule": "beach-meta",
@@ -189,10 +189,10 @@
       },
       "result": {
         "title": "Anse Macabou Sainte-Anne — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Macabou (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Macabou (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp), \"anse macabou\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.804Z"
+      "timestamp": "2026-12-28T21:44:47.672Z"
     },
     {
       "rule": "beach-meta",
@@ -206,22 +206,22 @@
         "topBeachQueries": [
           {
             "query": "anse michel sargasse",
-            "impressions": 21,
-            "clicks": 7
-          },
-          {
-            "query": "anse michel martinique sargasse",
-            "impressions": 17,
+            "impressions": 27,
             "clicks": 6
           },
           {
+            "query": "anse michel martinique sargasse",
+            "impressions": 16,
+            "clicks": 4
+          },
+          {
             "query": "anse michel",
-            "impressions": 15,
-            "clicks": 1
+            "impressions": 16,
+            "clicks": 2
           },
           {
             "query": "anse michel martinique",
-            "impressions": 12,
+            "impressions": 16,
             "clicks": 0
           },
           {
@@ -233,10 +233,10 @@
       },
       "result": {
         "title": "Anse Michel Sainte-Anne — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Michel (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Michel (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel sargasse\" (21 imp), \"anse michel martinique sargasse\" (17 imp), \"anse michel\" (15 imp).",
-      "timestamp": "2026-12-21T20:28:46.805Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel sargasse\" (27 imp), \"anse michel martinique sargasse\" (16 imp), \"anse michel\" (16 imp).",
+      "timestamp": "2026-12-28T21:44:47.672Z"
     },
     {
       "rule": "beach-meta",
@@ -257,10 +257,10 @@
       },
       "result": {
         "title": "Plage du Marin Le Marin — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage du Marin (Le Marin) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage du Marin (Le Marin) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Marin\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le marin\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.805Z"
+      "timestamp": "2026-12-28T21:44:47.672Z"
     },
     {
       "rule": "beach-meta",
@@ -274,7 +274,7 @@
         "topBeachQueries": [
           {
             "query": "anse figuier les saintes",
-            "impressions": 7,
+            "impressions": 9,
             "clicks": 0
           },
           {
@@ -286,10 +286,10 @@
       },
       "result": {
         "title": "Anse Figuier Rivière-Pilote — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Figuier (Rivière-Pilote) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Figuier (Rivière-Pilote) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Rivière-Pilote\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse figuier les saintes\" (7 imp), \"anse figuier plage\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.805Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Rivière-Pilote\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse figuier les saintes\" (9 imp), \"anse figuier plage\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.672Z"
     },
     {
       "rule": "beach-meta",
@@ -304,10 +304,10 @@
       },
       "result": {
         "title": "Anse à l'Âne Les Trois-Îlets — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse à l'Âne (Les Trois-Îlets) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse à l'Âne (Les Trois-Îlets) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Les Trois-Îlets\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.806Z"
+      "timestamp": "2026-12-28T21:44:47.673Z"
     },
     {
       "rule": "beach-meta",
@@ -328,10 +328,10 @@
       },
       "result": {
         "title": "Anse Mitan Les Trois-Îlets — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Mitan (Les Trois-Îlets) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Mitan (Les Trois-Îlets) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Les Trois-Îlets\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse mitan\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.806Z"
+      "timestamp": "2026-12-28T21:44:47.673Z"
     },
     {
       "rule": "beach-meta",
@@ -345,17 +345,17 @@
         "topBeachQueries": [
           {
             "query": "anse noire martinique",
-            "impressions": 2,
+            "impressions": 3,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Anse Noire Les Anses-d'Arlet — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Noire (Les Anses-d'Arlet) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Noire (Les Anses-d'Arlet) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Les Anses-d'Arlet\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse noire martinique\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.806Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Les Anses-d'Arlet\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse noire martinique\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.673Z"
     },
     {
       "rule": "beach-meta",
@@ -365,15 +365,21 @@
         "beachName": "Anse Dufour",
         "commune": "Les Anses-d'Arlet",
         "island": "Martinique",
-        "beachQueriesCount": 0,
-        "topBeachQueries": []
+        "beachQueriesCount": 1,
+        "topBeachQueries": [
+          {
+            "query": "anse dufour",
+            "impressions": 3,
+            "clicks": 0
+          }
+        ]
       },
       "result": {
         "title": "Anse Dufour Les Anses-d'Arlet — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Dufour (Les Anses-d'Arlet) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Dufour (Les Anses-d'Arlet) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Les Anses-d'Arlet\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.806Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Les Anses-d'Arlet\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse dufour\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.673Z"
     },
     {
       "rule": "beach-meta",
@@ -388,10 +394,10 @@
       },
       "result": {
         "title": "Grande Anse d'Arlet — Sargasses Martinique aujourd'hui 2026",
-        "description": "Sargasses Grande Anse d'Arlet (Les Anses-d'Arlet) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Grande Anse d'Arlet (Les Anses-d'Arlet) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Les Anses-d'Arlet\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.807Z"
+      "timestamp": "2026-12-28T21:44:47.674Z"
     },
     {
       "rule": "beach-meta",
@@ -406,10 +412,10 @@
       },
       "result": {
         "title": "Petite Anse d'Arlet — Sargasses Martinique aujourd'hui 2026",
-        "description": "Sargasses Petite Anse d'Arlet (Les Anses-d'Arlet) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Petite Anse d'Arlet (Les Anses-d'Arlet) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Les Anses-d'Arlet\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.807Z"
+      "timestamp": "2026-12-28T21:44:47.674Z"
     },
     {
       "rule": "beach-meta",
@@ -422,18 +428,18 @@
         "beachQueriesCount": 8,
         "topBeachQueries": [
           {
-            "query": "plage du diamant martinique sargasse",
-            "impressions": 12,
-            "clicks": 1
-          },
-          {
             "query": "plage du diamant sargasse",
-            "impressions": 11,
-            "clicks": 1
+            "impressions": 19,
+            "clicks": 2
           },
           {
-            "query": "plage du diamant",
-            "impressions": 3,
+            "query": "plage du diamant martinique sargasse",
+            "impressions": 8,
+            "clicks": 0
+          },
+          {
+            "query": "le diamant",
+            "impressions": 4,
             "clicks": 0
           },
           {
@@ -450,10 +456,10 @@
       },
       "result": {
         "title": "Plage du Diamant Le Diamant — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage du Diamant (Le Diamant) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage du Diamant (Le Diamant) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Diamant\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage du diamant martinique sargasse\" (12 imp), \"plage du diamant sargasse\" (11 imp), \"plage du diamant\" (3 imp).",
-      "timestamp": "2026-12-21T20:28:46.807Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Diamant\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage du diamant sargasse\" (19 imp), \"plage du diamant martinique sargasse\" (8 imp), \"le diamant\" (4 imp).",
+      "timestamp": "2026-12-28T21:44:47.674Z"
     },
     {
       "rule": "beach-meta",
@@ -466,6 +472,11 @@
         "beachQueriesCount": 5,
         "topBeachQueries": [
           {
+            "query": "le diamant",
+            "impressions": 4,
+            "clicks": 0
+          },
+          {
             "query": "et le diamant",
             "impressions": 2,
             "clicks": 0
@@ -476,17 +487,12 @@
             "clicks": 0
           },
           {
-            "query": "le diamant",
-            "impressions": 2,
-            "clicks": 0
-          },
-          {
             "query": "martinique le diamant",
             "impressions": 1,
             "clicks": 1
           },
           {
-            "query": "et le diamant ?",
+            "query": "jet ski le diamant",
             "impressions": 1,
             "clicks": 0
           }
@@ -494,10 +500,10 @@
       },
       "result": {
         "title": "Anse Cafard Le Diamant — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Cafard (Le Diamant) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Cafard (Le Diamant) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Diamant\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"et le diamant\" (2 imp), \"le diamant martinique\" (2 imp), \"le diamant\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.807Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Diamant\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le diamant\" (4 imp), \"et le diamant\" (2 imp), \"le diamant martinique\" (2 imp).",
+      "timestamp": "2026-12-28T21:44:47.674Z"
     },
     {
       "rule": "beach-meta",
@@ -525,15 +531,21 @@
         "beachName": "Anse Gros Raisins",
         "commune": "Sainte-Luce",
         "island": "Martinique",
-        "beachQueriesCount": 0,
-        "topBeachQueries": []
+        "beachQueriesCount": 1,
+        "topBeachQueries": [
+          {
+            "query": "anse corps de garde baie sainte-luce, martinique",
+            "impressions": 1,
+            "clicks": 0
+          }
+        ]
       },
       "result": {
         "title": "Anse Gros Raisins Sainte-Luce — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Gros Raisins (Sainte-Luce) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Gros Raisins (Sainte-Luce) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Luce\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.808Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Luce\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse corps de garde baie sainte-luce, martinique\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.675Z"
     },
     {
       "rule": "beach-meta",
@@ -543,15 +555,21 @@
         "beachName": "Plage de Sainte-Luce",
         "commune": "Sainte-Luce",
         "island": "Martinique",
-        "beachQueriesCount": 0,
-        "topBeachQueries": []
+        "beachQueriesCount": 1,
+        "topBeachQueries": [
+          {
+            "query": "anse corps de garde baie sainte-luce, martinique",
+            "impressions": 1,
+            "clicks": 0
+          }
+        ]
       },
       "result": {
         "title": "Plage de Sainte-Luce — Sargasses Martinique aujourd'hui 2026",
-        "description": "Sargasses Plage de Sainte-Luce (Sainte-Luce) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Sainte-Luce (Sainte-Luce) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Luce\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.808Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Luce\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse corps de garde baie sainte-luce, martinique\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.675Z"
     },
     {
       "rule": "beach-meta",
@@ -561,26 +579,31 @@
         "beachName": "Anse Corps de Garde",
         "commune": "Sainte-Luce",
         "island": "Martinique",
-        "beachQueriesCount": 2,
+        "beachQueriesCount": 3,
         "topBeachQueries": [
           {
             "query": "anse corps de garde",
-            "impressions": 9,
+            "impressions": 4,
             "clicks": 0
           },
           {
             "query": "anse corps de garde martinique",
             "impressions": 2,
             "clicks": 0
+          },
+          {
+            "query": "anse corps de garde baie sainte-luce, martinique",
+            "impressions": 1,
+            "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Anse Corps de Garde Sainte-Luce — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Corps de Garde (Sainte-Luce) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Corps de Garde (Sainte-Luce) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Luce\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse corps de garde\" (9 imp), \"anse corps de garde martinique\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.808Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Luce\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse corps de garde\" (4 imp), \"anse corps de garde martinique\" (2 imp), \"anse corps de garde baie sainte-luce, martinique\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.675Z"
     },
     {
       "rule": "beach-meta",
@@ -595,10 +618,10 @@
       },
       "result": {
         "title": "Pointe Borgnesse Rivière-Pilote — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Pointe Borgnesse (Rivière-Pilote) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Pointe Borgnesse (Rivière-Pilote) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Rivière-Pilote\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.808Z"
+      "timestamp": "2026-12-28T21:44:47.675Z"
     },
     {
       "rule": "beach-meta",
@@ -613,10 +636,10 @@
       },
       "result": {
         "title": "Plage de la Française — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de la Française (Fort-de-France) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de la Française (Fort-de-France) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Fort-de-France\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.808Z"
+      "timestamp": "2026-12-28T21:44:47.676Z"
     },
     {
       "rule": "beach-meta",
@@ -629,7 +652,7 @@
         "beachQueriesCount": 1,
         "topBeachQueries": [
           {
-            "query": "plage de l'anse madame",
+            "query": "plage schoelcher",
             "impressions": 1,
             "clicks": 0
           }
@@ -637,10 +660,10 @@
       },
       "result": {
         "title": "Anse Madame Schoelcher — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Madame (Schoelcher) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Madame (Schoelcher) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Schoelcher\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage de l'anse madame\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.809Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Schoelcher\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage schoelcher\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.676Z"
     },
     {
       "rule": "beach-meta",
@@ -655,10 +678,10 @@
       },
       "result": {
         "title": "Plage de Schœlcher Schœlcher — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Schœlcher (Schœlcher) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Schœlcher (Schœlcher) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Schœlcher\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.809Z"
+      "timestamp": "2026-12-28T21:44:47.677Z"
     },
     {
       "rule": "beach-meta",
@@ -668,21 +691,15 @@
         "beachName": "Anse Collat",
         "commune": "Schœlcher",
         "island": "Martinique",
-        "beachQueriesCount": 1,
-        "topBeachQueries": [
-          {
-            "query": "anse collat martinique",
-            "impressions": 1,
-            "clicks": 0
-          }
-        ]
+        "beachQueriesCount": 0,
+        "topBeachQueries": []
       },
       "result": {
         "title": "Anse Collat Schœlcher — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Collat (Schœlcher) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Collat (Schœlcher) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Schœlcher\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse collat martinique\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.810Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Schœlcher\" (local SEO). Includes year \"2026\" (freshness signal).",
+      "timestamp": "2026-12-28T21:44:47.677Z"
     },
     {
       "rule": "beach-meta",
@@ -692,15 +709,21 @@
         "beachName": "Grande Anse du Carbet",
         "commune": "Le Carbet",
         "island": "Martinique",
-        "beachQueriesCount": 0,
-        "topBeachQueries": []
+        "beachQueriesCount": 1,
+        "topBeachQueries": [
+          {
+            "query": "le carbet martinique",
+            "impressions": 1,
+            "clicks": 0
+          }
+        ]
       },
       "result": {
         "title": "Grande Anse du Carbet Le Carbet — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Grande Anse du Carbet (Le Carbet) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Grande Anse du Carbet (Le Carbet) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Carbet\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.810Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Carbet\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le carbet martinique\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.677Z"
     },
     {
       "rule": "beach-meta",
@@ -710,15 +733,21 @@
         "beachName": "Anse Turin",
         "commune": "Le Carbet",
         "island": "Martinique",
-        "beachQueriesCount": 0,
-        "topBeachQueries": []
+        "beachQueriesCount": 1,
+        "topBeachQueries": [
+          {
+            "query": "le carbet martinique",
+            "impressions": 1,
+            "clicks": 0
+          }
+        ]
       },
       "result": {
         "title": "Anse Turin Le Carbet — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Turin (Le Carbet) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Turin (Le Carbet) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Carbet\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.810Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Carbet\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le carbet martinique\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.677Z"
     },
     {
       "rule": "beach-meta",
@@ -733,10 +762,10 @@
       },
       "result": {
         "title": "Plage de Saint-Pierre — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Saint-Pierre (Saint-Pierre) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Saint-Pierre (Saint-Pierre) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-Pierre\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.810Z"
+      "timestamp": "2026-12-28T21:44:47.677Z"
     },
     {
       "rule": "beach-meta",
@@ -751,10 +780,10 @@
       },
       "result": {
         "title": "Anse Belleville Le Prêcheur — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Belleville (Le Prêcheur) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Belleville (Le Prêcheur) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Prêcheur\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.810Z"
+      "timestamp": "2026-12-28T21:44:47.678Z"
     },
     {
       "rule": "beach-meta",
@@ -769,10 +798,10 @@
       },
       "result": {
         "title": "Anse Couleuvre Le Prêcheur — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Couleuvre (Le Prêcheur) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Couleuvre (Le Prêcheur) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Prêcheur\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.810Z"
+      "timestamp": "2026-12-28T21:44:47.678Z"
     },
     {
       "rule": "beach-meta",
@@ -782,13 +811,8 @@
         "beachName": "Anse Céron",
         "commune": "Le Prêcheur",
         "island": "Martinique",
-        "beachQueriesCount": 2,
+        "beachQueriesCount": 1,
         "topBeachQueries": [
-          {
-            "query": "anse céron",
-            "impressions": 1,
-            "clicks": 0
-          },
           {
             "query": "anse céron martinique",
             "impressions": 1,
@@ -798,10 +822,10 @@
       },
       "result": {
         "title": "Anse Céron Le Prêcheur — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Céron (Le Prêcheur) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Céron (Le Prêcheur) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Prêcheur\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse céron\" (1 imp), \"anse céron martinique\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.811Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Prêcheur\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse céron martinique\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.678Z"
     },
     {
       "rule": "beach-meta",
@@ -816,10 +840,10 @@
       },
       "result": {
         "title": "Bourg de Tartane La Trinité — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Bourg de Tartane (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Bourg de Tartane (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"La Trinité\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.811Z"
+      "timestamp": "2026-12-28T21:44:47.678Z"
     },
     {
       "rule": "beach-meta",
@@ -834,10 +858,10 @@
       },
       "result": {
         "title": "Anse Bonneville La Trinité — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Bonneville (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Bonneville (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"La Trinité\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.811Z"
+      "timestamp": "2026-12-28T21:44:47.678Z"
     },
     {
       "rule": "beach-meta",
@@ -852,10 +876,10 @@
       },
       "result": {
         "title": "Anse L’Étang La Trinité — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse L’Étang (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse L’Étang (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"La Trinité\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.811Z"
+      "timestamp": "2026-12-28T21:44:47.679Z"
     },
     {
       "rule": "beach-meta",
@@ -870,10 +894,10 @@
       },
       "result": {
         "title": "Les Raisiniers La Trinité — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Les Raisiniers (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Les Raisiniers (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"La Trinité\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.811Z"
+      "timestamp": "2026-12-28T21:44:47.679Z"
     },
     {
       "rule": "beach-meta",
@@ -888,10 +912,10 @@
       },
       "result": {
         "title": "L’Autre Bord (Trinité) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses L’Autre Bord (Trinité) (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses L’Autre Bord (Trinité) (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"La Trinité\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.812Z"
+      "timestamp": "2026-12-28T21:44:47.679Z"
     },
     {
       "rule": "beach-meta",
@@ -912,10 +936,10 @@
       },
       "result": {
         "title": "Anse Cosmy La Trinité — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Cosmy (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Cosmy (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"La Trinité\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse cosmy martinique\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.812Z"
+      "timestamp": "2026-12-28T21:44:47.679Z"
     },
     {
       "rule": "beach-meta",
@@ -930,10 +954,10 @@
       },
       "result": {
         "title": "Anse Rivière (Trinité) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Rivière (Trinité) (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Rivière (Trinité) (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"La Trinité\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.812Z"
+      "timestamp": "2026-12-28T21:44:47.679Z"
     },
     {
       "rule": "beach-meta",
@@ -954,10 +978,10 @@
       },
       "result": {
         "title": "Baie Coco Le Robert — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Baie Coco (Le Robert) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Baie Coco (Le Robert) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Robert\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le robert martinique\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.812Z"
+      "timestamp": "2026-12-28T21:44:47.680Z"
     },
     {
       "rule": "beach-meta",
@@ -967,26 +991,26 @@
         "beachName": "Pointe Faula",
         "commune": "Le Vauclin",
         "island": "Martinique",
-        "beachQueriesCount": 7,
+        "beachQueriesCount": 6,
         "topBeachQueries": [
           {
             "query": "pointe faula",
-            "impressions": 58,
+            "impressions": 46,
             "clicks": 2
           },
           {
             "query": "pointe faula sargasses",
-            "impressions": 39,
-            "clicks": 6
+            "impressions": 42,
+            "clicks": 4
           },
           {
             "query": "plage pointe faula",
-            "impressions": 4,
+            "impressions": 5,
             "clicks": 1
           },
           {
             "query": "pointe faula martinique",
-            "impressions": 2,
+            "impressions": 3,
             "clicks": 1
           },
           {
@@ -998,10 +1022,10 @@
       },
       "result": {
         "title": "Pointe Faula Le Vauclin — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Pointe Faula (Le Vauclin) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Pointe Faula (Le Vauclin) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Vauclin\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"pointe faula\" (58 imp), \"pointe faula sargasses\" (39 imp), \"plage pointe faula\" (4 imp).",
-      "timestamp": "2026-12-21T20:28:46.812Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Vauclin\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"pointe faula\" (46 imp), \"pointe faula sargasses\" (42 imp), \"plage pointe faula\" (5 imp).",
+      "timestamp": "2026-12-28T21:44:47.680Z"
     },
     {
       "rule": "beach-meta",
@@ -1016,10 +1040,10 @@
       },
       "result": {
         "title": "Macabou Nord Le Vauclin — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Macabou Nord (Le Vauclin) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Macabou Nord (Le Vauclin) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Vauclin\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.813Z"
+      "timestamp": "2026-12-28T21:44:47.680Z"
     },
     {
       "rule": "beach-meta",
@@ -1033,17 +1057,17 @@
         "topBeachQueries": [
           {
             "query": "anse grosse roche",
-            "impressions": 10,
+            "impressions": 12,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Anse Grosse Roche Le Vauclin — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Grosse Roche (Le Vauclin) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Grosse Roche (Le Vauclin) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Vauclin\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse grosse roche\" (10 imp).",
-      "timestamp": "2026-12-21T20:28:46.813Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Vauclin\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse grosse roche\" (12 imp).",
+      "timestamp": "2026-12-28T21:44:47.680Z"
     },
     {
       "rule": "beach-meta",
@@ -1064,10 +1088,10 @@
       },
       "result": {
         "title": "Plage de Sinaï Grand’Rivière — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Sinaï (Grand’Rivière) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Sinaï (Grand’Rivière) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Grand’Rivière\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage de sinaï\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.813Z"
+      "timestamp": "2026-12-28T21:44:47.681Z"
     },
     {
       "rule": "beach-meta",
@@ -1082,10 +1106,10 @@
       },
       "result": {
         "title": "Plage de Grand’Rivière — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Grand’Rivière (Grand’Rivière) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Grand’Rivière (Grand’Rivière) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Grand’Rivière\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.813Z"
+      "timestamp": "2026-12-28T21:44:47.681Z"
     },
     {
       "rule": "beach-meta",
@@ -1099,22 +1123,22 @@
         "topBeachQueries": [
           {
             "query": "anse charpentier",
-            "impressions": 5,
+            "impressions": 7,
             "clicks": 0
           },
           {
             "query": "anse charpentier martinique",
-            "impressions": 5,
+            "impressions": 3,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Anse Charpentier Sainte-Marie — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Charpentier (Sainte-Marie) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Charpentier (Sainte-Marie) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Marie\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse charpentier\" (5 imp), \"anse charpentier martinique\" (5 imp).",
-      "timestamp": "2026-12-21T20:28:46.814Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Marie\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse charpentier\" (7 imp), \"anse charpentier martinique\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.681Z"
     },
     {
       "rule": "beach-meta",
@@ -1129,10 +1153,10 @@
       },
       "result": {
         "title": "Bourg Sainte-Marie Sainte-Marie — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Bourg Sainte-Marie (Sainte-Marie) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Bourg Sainte-Marie (Sainte-Marie) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Marie\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.814Z"
+      "timestamp": "2026-12-28T21:44:47.682Z"
     },
     {
       "rule": "beach-meta",
@@ -1142,15 +1166,20 @@
         "beachName": "Anse Mabouya",
         "commune": "Sainte-Luce",
         "island": "Martinique",
-        "beachQueriesCount": 5,
+        "beachQueriesCount": 6,
         "topBeachQueries": [
+          {
+            "query": "anse mabouya",
+            "impressions": 3,
+            "clicks": 0
+          },
           {
             "query": "anse mabouya sainte luce",
             "impressions": 2,
             "clicks": 0
           },
           {
-            "query": "anse mabouya",
+            "query": "anse corps de garde baie sainte-luce, martinique",
             "impressions": 1,
             "clicks": 0
           },
@@ -1163,20 +1192,15 @@
             "query": "anse mabouyas",
             "impressions": 1,
             "clicks": 0
-          },
-          {
-            "query": "plage anse mabouya",
-            "impressions": 1,
-            "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Anse Mabouya Sainte-Luce — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Mabouya (Sainte-Luce) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Mabouya (Sainte-Luce) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Luce\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse mabouya sainte luce\" (2 imp), \"anse mabouya\" (1 imp), \"anse mabouya sainte luce martinique\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.814Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Luce\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse mabouya\" (3 imp), \"anse mabouya sainte luce\" (2 imp), \"anse corps de garde baie sainte-luce, martinique\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.682Z"
     },
     {
       "rule": "beach-meta",
@@ -1207,10 +1231,10 @@
       },
       "result": {
         "title": "Plage des Boucaniers — Sargasses Martinique aujourd'hui 2026",
-        "description": "Sargasses Plage des Boucaniers (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage des Boucaniers (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp), \"plage des boucaniers martinique\" (1 imp), \"plage des boucaniers\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.814Z"
+      "timestamp": "2026-12-28T21:44:47.682Z"
     },
     {
       "rule": "beach-meta",
@@ -1225,10 +1249,10 @@
       },
       "result": {
         "title": "Pointe du Bout Les Trois-Îlets — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Pointe du Bout (Les Trois-Îlets) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Pointe du Bout (Les Trois-Îlets) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Les Trois-Îlets\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.814Z"
+      "timestamp": "2026-12-28T21:44:47.682Z"
     },
     {
       "rule": "beach-meta",
@@ -1243,10 +1267,10 @@
       },
       "result": {
         "title": "Bourg de Case-Pilote — Sargasses Martinique aujourd'hui 2026",
-        "description": "Sargasses Bourg de Case-Pilote (Case-Pilote) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Bourg de Case-Pilote (Case-Pilote) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Case-Pilote\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.815Z"
+      "timestamp": "2026-12-28T21:44:47.683Z"
     },
     {
       "rule": "beach-meta",
@@ -1261,10 +1285,10 @@
       },
       "result": {
         "title": "Plage du Vétiver Case-Pilote — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage du Vétiver (Case-Pilote) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage du Vétiver (Case-Pilote) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Case-Pilote\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.815Z"
+      "timestamp": "2026-12-28T21:44:47.683Z"
     },
     {
       "rule": "beach-meta",
@@ -1279,10 +1303,10 @@
       },
       "result": {
         "title": "Anse des Galets Le Prêcheur — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse des Galets (Le Prêcheur) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse des Galets (Le Prêcheur) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Prêcheur\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.815Z"
+      "timestamp": "2026-12-28T21:44:47.683Z"
     },
     {
       "rule": "beach-meta",
@@ -1295,12 +1319,12 @@
         "beachQueriesCount": 2,
         "topBeachQueries": [
           {
-            "query": "saint-françois",
-            "impressions": 1,
+            "query": "sargasse guadeloupe saint-françois",
+            "impressions": 2,
             "clicks": 1
           },
           {
-            "query": "sargasse guadeloupe saint-françois",
+            "query": "saint-françois",
             "impressions": 1,
             "clicks": 1
           }
@@ -1308,10 +1332,10 @@
       },
       "result": {
         "title": "Plage de Saint-François — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Saint-François (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Saint-François (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"saint-françois\" (1 imp), \"sargasse guadeloupe saint-françois\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.815Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"sargasse guadeloupe saint-françois\" (2 imp), \"saint-françois\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.683Z"
     },
     {
       "rule": "beach-meta",
@@ -1325,16 +1349,16 @@
         "topBeachQueries": [
           {
             "query": "plage des raisins clairs sargasses",
-            "impressions": 10,
+            "impressions": 9,
             "clicks": 3
           },
           {
-            "query": "saint-françois",
-            "impressions": 1,
+            "query": "sargasse guadeloupe saint-françois",
+            "impressions": 2,
             "clicks": 1
           },
           {
-            "query": "sargasse guadeloupe saint-françois",
+            "query": "saint-françois",
             "impressions": 1,
             "clicks": 1
           }
@@ -1342,10 +1366,10 @@
       },
       "result": {
         "title": "Plage des Raisins Clairs — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage des Raisins Clairs (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage des Raisins Clairs (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage des raisins clairs sargasses\" (10 imp), \"saint-françois\" (1 imp), \"sargasse guadeloupe saint-françois\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.815Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage des raisins clairs sargasses\" (9 imp), \"sargasse guadeloupe saint-françois\" (2 imp), \"saint-françois\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.683Z"
     },
     {
       "rule": "beach-meta",
@@ -1358,23 +1382,23 @@
         "beachQueriesCount": 2,
         "topBeachQueries": [
           {
-            "query": "la datcha",
-            "impressions": 2,
+            "query": "le gosier",
+            "impressions": 3,
             "clicks": 0
           },
           {
-            "query": "le gosier",
-            "impressions": 2,
+            "query": "la datcha",
+            "impressions": 1,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "La Datcha Le Gosier — Sargasses aujourd'hui 2026",
-        "description": "Sargasses La Datcha (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses La Datcha (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"la datcha\" (2 imp), \"le gosier\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.816Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (3 imp), \"la datcha\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.683Z"
     },
     {
       "rule": "beach-meta",
@@ -1388,16 +1412,16 @@
         "topBeachQueries": [
           {
             "query": "anse à la gourde",
-            "impressions": 30,
+            "impressions": 31,
             "clicks": 0
           },
           {
-            "query": "saint-françois",
-            "impressions": 1,
+            "query": "sargasse guadeloupe saint-françois",
+            "impressions": 2,
             "clicks": 1
           },
           {
-            "query": "sargasse guadeloupe saint-françois",
+            "query": "saint-françois",
             "impressions": 1,
             "clicks": 1
           }
@@ -1405,10 +1429,10 @@
       },
       "result": {
         "title": "Anse à la Gourde Saint-François — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse à la Gourde (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse à la Gourde (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse à la gourde\" (30 imp), \"saint-françois\" (1 imp), \"sargasse guadeloupe saint-françois\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.816Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse à la gourde\" (31 imp), \"sargasse guadeloupe saint-françois\" (2 imp), \"saint-françois\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.684Z"
     },
     {
       "rule": "beach-meta",
@@ -1421,12 +1445,12 @@
         "beachQueriesCount": 2,
         "topBeachQueries": [
           {
-            "query": "saint-françois",
-            "impressions": 1,
+            "query": "sargasse guadeloupe saint-françois",
+            "impressions": 2,
             "clicks": 1
           },
           {
-            "query": "sargasse guadeloupe saint-françois",
+            "query": "saint-françois",
             "impressions": 1,
             "clicks": 1
           }
@@ -1434,10 +1458,10 @@
       },
       "result": {
         "title": "Pointe des Châteaux — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Pointe des Châteaux (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Pointe des Châteaux (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"saint-françois\" (1 imp), \"sargasse guadeloupe saint-françois\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.816Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"sargasse guadeloupe saint-françois\" (2 imp), \"saint-françois\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.684Z"
     },
     {
       "rule": "beach-meta",
@@ -1450,12 +1474,12 @@
         "beachQueriesCount": 2,
         "topBeachQueries": [
           {
-            "query": "saint-françois",
-            "impressions": 1,
+            "query": "sargasse guadeloupe saint-françois",
+            "impressions": 2,
             "clicks": 1
           },
           {
-            "query": "sargasse guadeloupe saint-françois",
+            "query": "saint-françois",
             "impressions": 1,
             "clicks": 1
           }
@@ -1463,10 +1487,10 @@
       },
       "result": {
         "title": "Anse Tarare Saint-François — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Tarare (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Tarare (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"saint-françois\" (1 imp), \"sargasse guadeloupe saint-françois\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.816Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"sargasse guadeloupe saint-françois\" (2 imp), \"saint-françois\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.684Z"
     },
     {
       "rule": "beach-meta",
@@ -1487,10 +1511,10 @@
       },
       "result": {
         "title": "Plage Bois Jolan Sainte-Anne — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage Bois Jolan (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage Bois Jolan (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.816Z"
+      "timestamp": "2026-12-28T21:44:47.684Z"
     },
     {
       "rule": "beach-meta",
@@ -1500,26 +1524,21 @@
         "beachName": "Plage de la Caravelle",
         "commune": "Sainte-Anne",
         "island": "Guadeloupe",
-        "beachQueriesCount": 2,
+        "beachQueriesCount": 1,
         "topBeachQueries": [
           {
             "query": "anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique",
             "impressions": 2,
-            "clicks": 0
-          },
-          {
-            "query": "guadeloupe plage de la caravelle",
-            "impressions": 1,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Plage de la Caravelle — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de la Caravelle (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de la Caravelle (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp), \"guadeloupe plage de la caravelle\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.816Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
+      "timestamp": "2026-12-28T21:44:47.684Z"
     },
     {
       "rule": "beach-meta",
@@ -1540,10 +1559,10 @@
       },
       "result": {
         "title": "Plage de Sainte-Anne — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Plage de Sainte-Anne (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Sainte-Anne (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.816Z"
+      "timestamp": "2026-12-28T21:44:47.684Z"
     },
     {
       "rule": "beach-meta",
@@ -1556,12 +1575,12 @@
         "beachQueriesCount": 2,
         "topBeachQueries": [
           {
-            "query": "saint-françois",
-            "impressions": 1,
+            "query": "sargasse guadeloupe saint-françois",
+            "impressions": 2,
             "clicks": 1
           },
           {
-            "query": "sargasse guadeloupe saint-françois",
+            "query": "saint-françois",
             "impressions": 1,
             "clicks": 1
           }
@@ -1569,10 +1588,10 @@
       },
       "result": {
         "title": "Anse Kahouanne Saint-François — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Kahouanne (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Kahouanne (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"saint-françois\" (1 imp), \"sargasse guadeloupe saint-françois\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.817Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"sargasse guadeloupe saint-françois\" (2 imp), \"saint-françois\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.685Z"
     },
     {
       "rule": "beach-meta",
@@ -1586,17 +1605,17 @@
         "topBeachQueries": [
           {
             "query": "le gosier",
-            "impressions": 2,
+            "impressions": 3,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Plage du Gosier Le Gosier — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage du Gosier (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage du Gosier (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.817Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.685Z"
     },
     {
       "rule": "beach-meta",
@@ -1610,17 +1629,17 @@
         "topBeachQueries": [
           {
             "query": "le gosier",
-            "impressions": 2,
+            "impressions": 3,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Petit-Havre (Gosier) Le Gosier — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Petit-Havre (Gosier) (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Petit-Havre (Gosier) (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.817Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.685Z"
     },
     {
       "rule": "beach-meta",
@@ -1635,10 +1654,10 @@
       },
       "result": {
         "title": "Plage de Bas-du-Fort — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Plage de Bas-du-Fort (Pointe-à-Pitre) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Bas-du-Fort (Pointe-à-Pitre) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Pointe-à-Pitre\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.817Z"
+      "timestamp": "2026-12-28T21:44:47.685Z"
     },
     {
       "rule": "beach-meta",
@@ -1659,10 +1678,10 @@
       },
       "result": {
         "title": "Porte d'Enfer Anse-Bertrand — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Porte d'Enfer (Anse-Bertrand) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Porte d'Enfer (Anse-Bertrand) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Anse-Bertrand\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"porte d'enfer guadeloupe sargasse\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.817Z"
+      "timestamp": "2026-12-28T21:44:47.685Z"
     },
     {
       "rule": "beach-meta",
@@ -1677,10 +1696,10 @@
       },
       "result": {
         "title": "Anse Laborde Anse-Bertrand — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Laborde (Anse-Bertrand) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Laborde (Anse-Bertrand) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Anse-Bertrand\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.818Z"
+      "timestamp": "2026-12-28T21:44:47.686Z"
     },
     {
       "rule": "beach-meta",
@@ -1694,7 +1713,7 @@
         "topBeachQueries": [
           {
             "query": "plage le moule guadeloupe sargasse",
-            "impressions": 13,
+            "impressions": 17,
             "clicks": 2
           },
           {
@@ -1711,10 +1730,10 @@
       },
       "result": {
         "title": "Plage du Souffleur Le Moule — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage du Souffleur (Le Moule) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage du Souffleur (Le Moule) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Moule\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage le moule guadeloupe sargasse\" (13 imp), \"le moule guadeloupe\" (2 imp), \"le moule guadeloupe plage\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.818Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Moule\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage le moule guadeloupe sargasse\" (17 imp), \"le moule guadeloupe\" (2 imp), \"le moule guadeloupe plage\" (2 imp).",
+      "timestamp": "2026-12-28T21:44:47.686Z"
     },
     {
       "rule": "beach-meta",
@@ -1729,10 +1748,10 @@
       },
       "result": {
         "title": "Plage de Petit-Bourg — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Plage de Petit-Bourg (Petit-Bourg) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Petit-Bourg (Petit-Bourg) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Petit-Bourg\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.818Z"
+      "timestamp": "2026-12-28T21:44:47.686Z"
     },
     {
       "rule": "beach-meta",
@@ -1747,10 +1766,10 @@
       },
       "result": {
         "title": "Plage de La Désirade — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Plage de La Désirade (La Désirade) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de La Désirade (La Désirade) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"La Désirade\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.818Z"
+      "timestamp": "2026-12-28T21:44:47.686Z"
     },
     {
       "rule": "beach-meta",
@@ -1765,10 +1784,10 @@
       },
       "result": {
         "title": "Anse-Bertrand Nord — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Anse-Bertrand Nord (Anse-Bertrand) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse-Bertrand Nord (Anse-Bertrand) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Anse-Bertrand\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.818Z"
+      "timestamp": "2026-12-28T21:44:47.686Z"
     },
     {
       "rule": "beach-meta",
@@ -1783,10 +1802,10 @@
       },
       "result": {
         "title": "Plage de Grande Anse — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Plage de Grande Anse (Trois-Rivières) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Grande Anse (Trois-Rivières) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Trois-Rivières\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.818Z"
+      "timestamp": "2026-12-28T21:44:47.686Z"
     },
     {
       "rule": "beach-meta",
@@ -1807,10 +1826,10 @@
       },
       "result": {
         "title": "Anse à la Barque (Ste-Anne) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse à la Barque (Ste-Anne) (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse à la Barque (Ste-Anne) (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.819Z"
+      "timestamp": "2026-12-28T21:44:47.687Z"
     },
     {
       "rule": "beach-meta",
@@ -1824,17 +1843,17 @@
         "topBeachQueries": [
           {
             "query": "deshaies",
-            "impressions": 3,
+            "impressions": 4,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Plage de Deshaies Deshaies — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Deshaies (Deshaies) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Deshaies (Deshaies) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Deshaies\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"deshaies\" (3 imp).",
-      "timestamp": "2026-12-21T20:28:46.819Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Deshaies\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"deshaies\" (4 imp).",
+      "timestamp": "2026-12-28T21:44:47.687Z"
     },
     {
       "rule": "beach-meta",
@@ -1848,17 +1867,17 @@
         "topBeachQueries": [
           {
             "query": "deshaies",
-            "impressions": 3,
+            "impressions": 4,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "La Grande Anse (Deshaies) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses La Grande Anse (Deshaies) (Deshaies) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses La Grande Anse (Deshaies) (Deshaies) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Deshaies\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"deshaies\" (3 imp).",
-      "timestamp": "2026-12-21T20:28:46.819Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Deshaies\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"deshaies\" (4 imp).",
+      "timestamp": "2026-12-28T21:44:47.687Z"
     },
     {
       "rule": "beach-meta",
@@ -1872,17 +1891,17 @@
         "topBeachQueries": [
           {
             "query": "le gosier",
-            "impressions": 2,
+            "impressions": 3,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Plage de la Verdure Le Gosier — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de la Verdure (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de la Verdure (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.819Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.687Z"
     },
     {
       "rule": "beach-meta",
@@ -1897,10 +1916,10 @@
       },
       "result": {
         "title": "Plage de Clugny Sainte-Rose — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Clugny (Sainte-Rose) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Clugny (Sainte-Rose) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Rose\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.819Z"
+      "timestamp": "2026-12-28T21:44:47.687Z"
     },
     {
       "rule": "beach-meta",
@@ -1915,10 +1934,10 @@
       },
       "result": {
         "title": "Plage de Nogent Sainte-Rose — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Nogent (Sainte-Rose) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Nogent (Sainte-Rose) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Rose\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.819Z"
+      "timestamp": "2026-12-28T21:44:47.687Z"
     },
     {
       "rule": "beach-meta",
@@ -1933,10 +1952,10 @@
       },
       "result": {
         "title": "Plage de Baille-Argent — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Baille-Argent (Pointe-Noire) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Baille-Argent (Pointe-Noire) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Pointe-Noire\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.820Z"
+      "timestamp": "2026-12-28T21:44:47.688Z"
     },
     {
       "rule": "beach-meta",
@@ -1946,26 +1965,21 @@
         "beachName": "Plage de Malendure",
         "commune": "Bouillante",
         "island": "Guadeloupe",
-        "beachQueriesCount": 2,
+        "beachQueriesCount": 1,
         "topBeachQueries": [
           {
             "query": "plage de malendure bouillante",
             "impressions": 1,
             "clicks": 1
-          },
-          {
-            "query": "malendure bouillante",
-            "impressions": 1,
-            "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Plage de Malendure Bouillante — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Malendure (Bouillante) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Malendure (Bouillante) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Bouillante\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage de malendure bouillante\" (1 imp), \"malendure bouillante\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.820Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Bouillante\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage de malendure bouillante\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.688Z"
     },
     {
       "rule": "beach-meta",
@@ -1975,26 +1989,21 @@
         "beachName": "Anse à Sable",
         "commune": "Bouillante",
         "island": "Guadeloupe",
-        "beachQueriesCount": 2,
+        "beachQueriesCount": 1,
         "topBeachQueries": [
           {
             "query": "plage de malendure bouillante",
             "impressions": 1,
             "clicks": 1
-          },
-          {
-            "query": "malendure bouillante",
-            "impressions": 1,
-            "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Anse à Sable Bouillante — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse à Sable (Bouillante) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse à Sable (Bouillante) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Bouillante\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage de malendure bouillante\" (1 imp), \"malendure bouillante\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.820Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Bouillante\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage de malendure bouillante\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.688Z"
     },
     {
       "rule": "beach-meta",
@@ -2004,26 +2013,21 @@
         "beachName": "Petite Plage Malendure",
         "commune": "Bouillante",
         "island": "Guadeloupe",
-        "beachQueriesCount": 2,
+        "beachQueriesCount": 1,
         "topBeachQueries": [
           {
             "query": "plage de malendure bouillante",
             "impressions": 1,
             "clicks": 1
-          },
-          {
-            "query": "malendure bouillante",
-            "impressions": 1,
-            "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Petite Plage Malendure — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Petite Plage Malendure (Bouillante) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Petite Plage Malendure (Bouillante) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Bouillante\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage de malendure bouillante\" (1 imp), \"malendure bouillante\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.820Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Bouillante\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage de malendure bouillante\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.688Z"
     },
     {
       "rule": "beach-meta",
@@ -2033,26 +2037,21 @@
         "beachName": "Plage des Amandiers",
         "commune": "Bouillante",
         "island": "Guadeloupe",
-        "beachQueriesCount": 2,
+        "beachQueriesCount": 1,
         "topBeachQueries": [
           {
             "query": "plage de malendure bouillante",
             "impressions": 1,
             "clicks": 1
-          },
-          {
-            "query": "malendure bouillante",
-            "impressions": 1,
-            "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Plage des Amandiers Bouillante — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage des Amandiers (Bouillante) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage des Amandiers (Bouillante) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Bouillante\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage de malendure bouillante\" (1 imp), \"malendure bouillante\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.820Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Bouillante\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage de malendure bouillante\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.688Z"
     },
     {
       "rule": "beach-meta",
@@ -2067,10 +2066,10 @@
       },
       "result": {
         "title": "Plage de Capesterre-Belle-Eau — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Capesterre-Belle-Eau (Capesterre-Belle-Eau) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Capesterre-Belle-Eau (Capesterre-Belle-Eau) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Capesterre-Belle-Eau\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.820Z"
+      "timestamp": "2026-12-28T21:44:47.688Z"
     },
     {
       "rule": "beach-meta",
@@ -2085,10 +2084,10 @@
       },
       "result": {
         "title": "Plage de Capesterre (MG) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Capesterre (MG) (Capesterre-de-Marie-Galante) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Capesterre (MG) (Capesterre-de-Marie-Galante) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Capesterre-de-Marie-Galante\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.820Z"
+      "timestamp": "2026-12-28T21:44:47.688Z"
     },
     {
       "rule": "beach-meta",
@@ -2103,10 +2102,10 @@
       },
       "result": {
         "title": "Plage de Grand-Bourg — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Plage de Grand-Bourg (Grand-Bourg) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Grand-Bourg (Grand-Bourg) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Grand-Bourg\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.820Z"
+      "timestamp": "2026-12-28T21:44:47.689Z"
     },
     {
       "rule": "beach-meta",
@@ -2121,10 +2120,10 @@
       },
       "result": {
         "title": "Plage du Vieux-Fort Sainte-Rose — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage du Vieux-Fort (Sainte-Rose) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage du Vieux-Fort (Sainte-Rose) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Rose\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.821Z"
+      "timestamp": "2026-12-28T21:44:47.689Z"
     },
     {
       "rule": "beach-meta",
@@ -2139,10 +2138,10 @@
       },
       "result": {
         "title": "Anse Piton Saint-Louis — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Piton (Saint-Louis) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Piton (Saint-Louis) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-Louis\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.821Z"
+      "timestamp": "2026-12-28T21:44:47.689Z"
     },
     {
       "rule": "beach-meta",
@@ -2157,10 +2156,10 @@
       },
       "result": {
         "title": "Plage de Pompierre — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Plage de Pompierre (Terre-de-Haut (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Pompierre (Terre-de-Haut (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Terre-de-Haut (Les Saintes)\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.821Z"
+      "timestamp": "2026-12-28T21:44:47.689Z"
     },
     {
       "rule": "beach-meta",
@@ -2175,10 +2174,10 @@
       },
       "result": {
         "title": "Plage Pain de Sucre — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Plage Pain de Sucre (Terre-de-Haut (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage Pain de Sucre (Terre-de-Haut (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Terre-de-Haut (Les Saintes)\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.821Z"
+      "timestamp": "2026-12-28T21:44:47.689Z"
     },
     {
       "rule": "beach-meta",
@@ -2191,23 +2190,23 @@
         "beachQueriesCount": 2,
         "topBeachQueries": [
           {
-            "query": "anse rodrigue",
-            "impressions": 9,
+            "query": "anse rodrigue les saintes",
+            "impressions": 8,
             "clicks": 0
           },
           {
-            "query": "anse rodrigue les saintes",
-            "impressions": 1,
+            "query": "anse rodrigue",
+            "impressions": 5,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Anse Rodrigue — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Anse Rodrigue (Terre-de-Haut (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Rodrigue (Terre-de-Haut (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Terre-de-Haut (Les Saintes)\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse rodrigue\" (9 imp), \"anse rodrigue les saintes\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.822Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Terre-de-Haut (Les Saintes)\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse rodrigue les saintes\" (8 imp), \"anse rodrigue\" (5 imp).",
+      "timestamp": "2026-12-28T21:44:47.689Z"
     },
     {
       "rule": "beach-meta",
@@ -2228,10 +2227,10 @@
       },
       "result": {
         "title": "Anse Mire — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Anse Mire (Terre-de-Haut (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Mire (Terre-de-Haut (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Terre-de-Haut (Les Saintes)\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse mire\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.822Z"
+      "timestamp": "2026-12-28T21:44:47.690Z"
     },
     {
       "rule": "beach-meta",
@@ -2246,10 +2245,10 @@
       },
       "result": {
         "title": "Plage de Baie-Mahault (Désirade) — Sargasses aujourd'hui",
-        "description": "Sargasses Plage de Baie-Mahault (Désirade) (La Désirade) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Baie-Mahault (Désirade) (La Désirade) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"La Désirade\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.822Z"
+      "timestamp": "2026-12-28T21:44:47.690Z"
     },
     {
       "rule": "beach-meta",
@@ -2264,10 +2263,10 @@
       },
       "result": {
         "title": "Le Souffleur (Désirade) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Le Souffleur (Désirade) (La Désirade) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Le Souffleur (Désirade) (La Désirade) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"La Désirade\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.822Z"
+      "timestamp": "2026-12-28T21:44:47.690Z"
     },
     {
       "rule": "beach-meta",
@@ -2282,10 +2281,10 @@
       },
       "result": {
         "title": "L’Autre Bord Port-Louis — Sargasses aujourd'hui 2026",
-        "description": "Sargasses L’Autre Bord (Port-Louis) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses L’Autre Bord (Port-Louis) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Port-Louis\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.822Z"
+      "timestamp": "2026-12-28T21:44:47.690Z"
     },
     {
       "rule": "beach-meta",
@@ -2299,17 +2298,17 @@
         "topBeachQueries": [
           {
             "query": "le gosier",
-            "impressions": 2,
+            "impressions": 3,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Saint-Félix Le Gosier — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Saint-Félix (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Saint-Félix (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.822Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.691Z"
     },
     {
       "rule": "beach-meta",
@@ -2323,12 +2322,12 @@
         "topBeachQueries": [
           {
             "query": "anse champagne guadeloupe",
-            "impressions": 43,
+            "impressions": 58,
             "clicks": 0
           },
           {
             "query": "anse champagne",
-            "impressions": 22,
+            "impressions": 24,
             "clicks": 0
           },
           {
@@ -2340,10 +2339,10 @@
       },
       "result": {
         "title": "Anse Champagne Sainte-Anne — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Champagne (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Champagne (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse champagne guadeloupe\" (43 imp), \"anse champagne\" (22 imp), \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.823Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse champagne guadeloupe\" (58 imp), \"anse champagne\" (24 imp), \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
+      "timestamp": "2026-12-28T21:44:47.691Z"
     },
     {
       "rule": "beach-meta",
@@ -2356,12 +2355,12 @@
         "beachQueriesCount": 2,
         "topBeachQueries": [
           {
-            "query": "saint-françois",
-            "impressions": 1,
+            "query": "sargasse guadeloupe saint-françois",
+            "impressions": 2,
             "clicks": 1
           },
           {
-            "query": "sargasse guadeloupe saint-françois",
+            "query": "saint-françois",
             "impressions": 1,
             "clicks": 1
           }
@@ -2369,10 +2368,10 @@
       },
       "result": {
         "title": "Anse de la Baie Olive — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse de la Baie Olive (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse de la Baie Olive (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"saint-françois\" (1 imp), \"sargasse guadeloupe saint-françois\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.823Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"sargasse guadeloupe saint-françois\" (2 imp), \"saint-françois\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.691Z"
     },
     {
       "rule": "beach-meta",
@@ -2382,26 +2381,21 @@
         "beachName": "Anse de Pigeon",
         "commune": "Bouillante",
         "island": "Guadeloupe",
-        "beachQueriesCount": 2,
+        "beachQueriesCount": 1,
         "topBeachQueries": [
           {
             "query": "plage de malendure bouillante",
             "impressions": 1,
             "clicks": 1
-          },
-          {
-            "query": "malendure bouillante",
-            "impressions": 1,
-            "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Anse de Pigeon Bouillante — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse de Pigeon (Bouillante) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse de Pigeon (Bouillante) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Bouillante\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage de malendure bouillante\" (1 imp), \"malendure bouillante\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.823Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Bouillante\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage de malendure bouillante\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.691Z"
     },
     {
       "rule": "beach-meta",
@@ -2422,10 +2416,10 @@
       },
       "result": {
         "title": "Anse du Mancenillier — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Anse du Mancenillier (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse du Mancenillier (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.823Z"
+      "timestamp": "2026-12-28T21:44:47.691Z"
     },
     {
       "rule": "beach-meta",
@@ -2439,17 +2433,17 @@
         "topBeachQueries": [
           {
             "query": "deshaies",
-            "impressions": 3,
+            "impressions": 4,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Plage de la Perle Deshaies — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de la Perle (Deshaies) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de la Perle (Deshaies) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Deshaies\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"deshaies\" (3 imp).",
-      "timestamp": "2026-12-21T20:28:46.823Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Deshaies\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"deshaies\" (4 imp).",
+      "timestamp": "2026-12-28T21:44:47.691Z"
     },
     {
       "rule": "beach-meta",
@@ -2463,17 +2457,17 @@
         "topBeachQueries": [
           {
             "query": "le gosier",
-            "impressions": 2,
+            "impressions": 3,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Pointe de la Verdure Le Gosier — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Pointe de la Verdure (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Pointe de la Verdure (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.824Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.692Z"
     },
     {
       "rule": "beach-meta",
@@ -2488,10 +2482,10 @@
       },
       "result": {
         "title": "Anse Canot (Marie-Galante) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Canot (Marie-Galante) (Saint-Louis) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Canot (Marie-Galante) (Saint-Louis) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-Louis\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.824Z"
+      "timestamp": "2026-12-28T21:44:47.692Z"
     },
     {
       "rule": "beach-meta",
@@ -2505,17 +2499,17 @@
         "topBeachQueries": [
           {
             "query": "le gosier",
-            "impressions": 2,
+            "impressions": 3,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Saint-Félix Sud Le Gosier — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Saint-Félix Sud (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Saint-Félix Sud (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.824Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.692Z"
     },
     {
       "rule": "beach-meta",
@@ -2530,10 +2524,10 @@
       },
       "result": {
         "title": "Plage de Fouillole — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Plage de Fouillole (Pointe-à-Pitre) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Fouillole (Pointe-à-Pitre) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Pointe-à-Pitre\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.824Z"
+      "timestamp": "2026-12-28T21:44:47.692Z"
     },
     {
       "rule": "beach-meta",
@@ -2554,10 +2548,10 @@
       },
       "result": {
         "title": "Anse Gros Sable Sainte-Anne — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Gros Sable (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Gros Sable (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.824Z"
+      "timestamp": "2026-12-28T21:44:47.692Z"
     },
     {
       "rule": "beach-meta",
@@ -2571,17 +2565,17 @@
         "topBeachQueries": [
           {
             "query": "le gosier",
-            "impressions": 2,
+            "impressions": 3,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Petit-Havre Sud Le Gosier — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Petit-Havre Sud (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Petit-Havre Sud (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.824Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.692Z"
     },
     {
       "rule": "beach-meta",
@@ -2594,12 +2588,12 @@
         "beachQueriesCount": 2,
         "topBeachQueries": [
           {
-            "query": "saint-françois",
-            "impressions": 1,
+            "query": "sargasse guadeloupe saint-françois",
+            "impressions": 2,
             "clicks": 1
           },
           {
-            "query": "sargasse guadeloupe saint-françois",
+            "query": "saint-françois",
             "impressions": 1,
             "clicks": 1
           }
@@ -2607,10 +2601,10 @@
       },
       "result": {
         "title": "Anse Sainte-Marguerite — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Sainte-Marguerite (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Sainte-Marguerite (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"saint-françois\" (1 imp), \"sargasse guadeloupe saint-françois\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.825Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"sargasse guadeloupe saint-françois\" (2 imp), \"saint-françois\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.693Z"
     },
     {
       "rule": "beach-meta",
@@ -2623,12 +2617,12 @@
         "beachQueriesCount": 2,
         "topBeachQueries": [
           {
-            "query": "saint-françois",
-            "impressions": 1,
+            "query": "sargasse guadeloupe saint-françois",
+            "impressions": 2,
             "clicks": 1
           },
           {
-            "query": "sargasse guadeloupe saint-françois",
+            "query": "saint-françois",
             "impressions": 1,
             "clicks": 1
           }
@@ -2636,10 +2630,10 @@
       },
       "result": {
         "title": "Les Salines (Saint-François) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Les Salines (Saint-François) (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Les Salines (Saint-François) (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"saint-françois\" (1 imp), \"sargasse guadeloupe saint-françois\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.825Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"sargasse guadeloupe saint-françois\" (2 imp), \"saint-françois\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.693Z"
     },
     {
       "rule": "beach-meta",
@@ -2652,12 +2646,12 @@
         "beachQueriesCount": 2,
         "topBeachQueries": [
           {
-            "query": "saint-françois",
-            "impressions": 1,
+            "query": "sargasse guadeloupe saint-françois",
+            "impressions": 2,
             "clicks": 1
           },
           {
-            "query": "sargasse guadeloupe saint-françois",
+            "query": "saint-françois",
             "impressions": 1,
             "clicks": 1
           }
@@ -2665,10 +2659,10 @@
       },
       "result": {
         "title": "Anse à l’Eau Saint-François — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse à l’Eau (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse à l’Eau (Saint-François) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"saint-françois\" (1 imp), \"sargasse guadeloupe saint-françois\" (1 imp).",
-      "timestamp": "2026-12-21T20:28:46.825Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-François\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"sargasse guadeloupe saint-françois\" (2 imp), \"saint-françois\" (1 imp).",
+      "timestamp": "2026-12-28T21:44:47.693Z"
     },
     {
       "rule": "beach-meta",
@@ -2683,10 +2677,10 @@
       },
       "result": {
         "title": "Anse du Figuier (Saintes) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse du Figuier (Saintes) (Terre-de-Haut (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse du Figuier (Saintes) (Terre-de-Haut (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Terre-de-Haut (Les Saintes)\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.825Z"
+      "timestamp": "2026-12-28T21:44:47.693Z"
     },
     {
       "rule": "beach-meta",
@@ -2701,10 +2695,10 @@
       },
       "result": {
         "title": "Anse de Galet Petit-Canal — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse de Galet (Petit-Canal) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse de Galet (Petit-Canal) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Petit-Canal\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.825Z"
+      "timestamp": "2026-12-28T21:44:47.693Z"
     },
     {
       "rule": "beach-meta",
@@ -2718,7 +2712,7 @@
         "topBeachQueries": [
           {
             "query": "plage le moule guadeloupe sargasse",
-            "impressions": 13,
+            "impressions": 17,
             "clicks": 2
           },
           {
@@ -2735,10 +2729,10 @@
       },
       "result": {
         "title": "Plage du Moule Le Moule — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage du Moule (Le Moule) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage du Moule (Le Moule) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Moule\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage le moule guadeloupe sargasse\" (13 imp), \"le moule guadeloupe\" (2 imp), \"le moule guadeloupe plage\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.825Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Moule\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage le moule guadeloupe sargasse\" (17 imp), \"le moule guadeloupe\" (2 imp), \"le moule guadeloupe plage\" (2 imp).",
+      "timestamp": "2026-12-28T21:44:47.694Z"
     },
     {
       "rule": "beach-meta",
@@ -2753,10 +2747,10 @@
       },
       "result": {
         "title": "Anse Crawen — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses Anse Crawen (Terre-de-Haut (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Crawen (Terre-de-Haut (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Terre-de-Haut (Les Saintes)\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.826Z"
+      "timestamp": "2026-12-28T21:44:47.694Z"
     },
     {
       "rule": "beach-meta",
@@ -2771,10 +2765,10 @@
       },
       "result": {
         "title": "Anse à la Barque (VH) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse à la Barque (VH) (Vieux-Habitants) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse à la Barque (VH) (Vieux-Habitants) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Vieux-Habitants\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.826Z"
+      "timestamp": "2026-12-28T21:44:47.694Z"
     },
     {
       "rule": "beach-meta",
@@ -2789,10 +2783,10 @@
       },
       "result": {
         "title": "Plage de Bananier Basse-Terre — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Bananier (Basse-Terre) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Bananier (Basse-Terre) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Basse-Terre\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.826Z"
+      "timestamp": "2026-12-28T21:44:47.694Z"
     },
     {
       "rule": "beach-meta",
@@ -2807,10 +2801,10 @@
       },
       "result": {
         "title": "Anse Turlet Vieux-Habitants — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse Turlet (Vieux-Habitants) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse Turlet (Vieux-Habitants) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Vieux-Habitants\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.826Z"
+      "timestamp": "2026-12-28T21:44:47.694Z"
     },
     {
       "rule": "beach-meta",
@@ -2825,10 +2819,10 @@
       },
       "result": {
         "title": "Anse du Bourg (Saintes) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse du Bourg (Saintes) (Terre-de-Haut (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse du Bourg (Saintes) (Terre-de-Haut (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Terre-de-Haut (Les Saintes)\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.826Z"
+      "timestamp": "2026-12-28T21:44:47.695Z"
     },
     {
       "rule": "beach-meta",
@@ -2843,10 +2837,10 @@
       },
       "result": {
         "title": "Plage de Cluny Nord Sainte-Rose — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Cluny Nord (Sainte-Rose) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Cluny Nord (Sainte-Rose) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Rose\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.826Z"
+      "timestamp": "2026-12-28T21:44:47.695Z"
     },
     {
       "rule": "beach-meta",
@@ -2861,10 +2855,10 @@
       },
       "result": {
         "title": "Plage de Tillet Sainte-Rose — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Tillet (Sainte-Rose) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Tillet (Sainte-Rose) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Rose\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.827Z"
+      "timestamp": "2026-12-28T21:44:47.695Z"
     },
     {
       "rule": "beach-meta",
@@ -2878,22 +2872,22 @@
         "topBeachQueries": [
           {
             "query": "grand baie guadeloupe",
-            "impressions": 10,
+            "impressions": 23,
             "clicks": 0
           },
           {
             "query": "le gosier",
-            "impressions": 2,
+            "impressions": 3,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Grand Baie Le Gosier — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Grand Baie (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Grand Baie (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"grand baie guadeloupe\" (10 imp), \"le gosier\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.827Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"grand baie guadeloupe\" (23 imp), \"le gosier\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.695Z"
     },
     {
       "rule": "beach-meta",
@@ -2907,17 +2901,17 @@
         "topBeachQueries": [
           {
             "query": "le gosier",
-            "impressions": 2,
+            "impressions": 3,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Grand Baie Sud Le Gosier — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Grand Baie Sud (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Grand Baie Sud (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.827Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.695Z"
     },
     {
       "rule": "beach-meta",
@@ -2931,17 +2925,17 @@
         "topBeachQueries": [
           {
             "query": "le gosier",
-            "impressions": 2,
+            "impressions": 3,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Plage de Bas-du-Fort Sud — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Bas-du-Fort Sud (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Bas-du-Fort Sud (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.827Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.695Z"
     },
     {
       "rule": "beach-meta",
@@ -2956,10 +2950,10 @@
       },
       "result": {
         "title": "Plage de Moustique Saint-Louis — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Moustique (Saint-Louis) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Moustique (Saint-Louis) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-Louis\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.827Z"
+      "timestamp": "2026-12-28T21:44:47.696Z"
     },
     {
       "rule": "beach-meta",
@@ -2974,10 +2968,10 @@
       },
       "result": {
         "title": "Vieux-Fort (Sainte-Rose) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Vieux-Fort (Sainte-Rose) (Sainte-Rose) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Vieux-Fort (Sainte-Rose) (Sainte-Rose) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Rose\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.827Z"
+      "timestamp": "2026-12-28T21:44:47.696Z"
     },
     {
       "rule": "beach-meta",
@@ -2992,10 +2986,10 @@
       },
       "result": {
         "title": "Gros Cap Sainte-Rose — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Gros Cap (Sainte-Rose) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Gros Cap (Sainte-Rose) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Rose\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.828Z"
+      "timestamp": "2026-12-28T21:44:47.696Z"
     },
     {
       "rule": "beach-meta",
@@ -3010,10 +3004,10 @@
       },
       "result": {
         "title": "La Feuillère — Sargasses Guadeloupe aujourd'hui 2026",
-        "description": "Sargasses La Feuillère (Terre-de-Bas (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses La Feuillère (Terre-de-Bas (Les Saintes)) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Terre-de-Bas (Les Saintes)\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.828Z"
+      "timestamp": "2026-12-28T21:44:47.696Z"
     },
     {
       "rule": "beach-meta",
@@ -3034,10 +3028,10 @@
       },
       "result": {
         "title": "Plage du Manganao Sainte-Anne — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage du Manganao (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage du Manganao (Sainte-Anne) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Sainte-Anne\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"anse michel attraction touristique c5pf+vfm, sainte-anne 97227, martinique\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.828Z"
+      "timestamp": "2026-12-28T21:44:47.696Z"
     },
     {
       "rule": "beach-meta",
@@ -3051,17 +3045,17 @@
         "topBeachQueries": [
           {
             "query": "le gosier",
-            "impressions": 2,
+            "impressions": 3,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Pointe de la Verdure Sud — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Pointe de la Verdure Sud (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Pointe de la Verdure Sud (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.828Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.696Z"
     },
     {
       "rule": "beach-meta",
@@ -3075,17 +3069,17 @@
         "topBeachQueries": [
           {
             "query": "le gosier",
-            "impressions": 2,
+            "impressions": 3,
             "clicks": 0
           }
         ]
       },
       "result": {
         "title": "Plage de Sainte-Claire — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Sainte-Claire (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Sainte-Claire (Le Gosier) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.828Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Gosier\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"le gosier\" (3 imp).",
+      "timestamp": "2026-12-28T21:44:47.697Z"
     },
     {
       "rule": "beach-meta",
@@ -3100,10 +3094,10 @@
       },
       "result": {
         "title": "Anse de Vieux-Fort (MG) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Anse de Vieux-Fort (MG) (Saint-Louis) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Anse de Vieux-Fort (MG) (Saint-Louis) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Saint-Louis\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.828Z"
+      "timestamp": "2026-12-28T21:44:47.697Z"
     },
     {
       "rule": "beach-meta",
@@ -3117,7 +3111,7 @@
         "topBeachQueries": [
           {
             "query": "plage le moule guadeloupe sargasse",
-            "impressions": 13,
+            "impressions": 17,
             "clicks": 2
           },
           {
@@ -3134,10 +3128,10 @@
       },
       "result": {
         "title": "Plage de Babin Le Moule — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de Babin (Le Moule) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de Babin (Le Moule) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
-      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Moule\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage le moule guadeloupe sargasse\" (13 imp), \"le moule guadeloupe\" (2 imp), \"le moule guadeloupe plage\" (2 imp).",
-      "timestamp": "2026-12-21T20:28:46.828Z"
+      "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"Le Moule\" (local SEO). Includes year \"2026\" (freshness signal). Top GSC queries for this beach: \"plage le moule guadeloupe sargasse\" (17 imp), \"le moule guadeloupe\" (2 imp), \"le moule guadeloupe plage\" (2 imp).",
+      "timestamp": "2026-12-28T21:44:47.697Z"
     },
     {
       "rule": "beach-meta",
@@ -3152,10 +3146,10 @@
       },
       "result": {
         "title": "Plage de La Désirade Sud — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Plage de La Désirade Sud (La Désirade) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Plage de La Désirade Sud (La Désirade) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"La Désirade\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.829Z"
+      "timestamp": "2026-12-28T21:44:47.697Z"
     },
     {
       "rule": "beach-meta",
@@ -3170,10 +3164,10 @@
       },
       "result": {
         "title": "Grande Anse (Désirade) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Grande Anse (Désirade) (La Désirade) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Grande Anse (Désirade) (La Désirade) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"La Désirade\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.829Z"
+      "timestamp": "2026-12-28T21:44:47.697Z"
     },
     {
       "rule": "h1-suggestion",
@@ -3187,7 +3181,7 @@
         "h1": "Sargasses Martinique en temps réel — Carte et plages aujourd'hui"
       },
       "reason": "Homepage H1: combines top GSC keywords \"en temps réel\" (162 clicks) and \"aujourd'hui\" (30 clicks) with island name.",
-      "timestamp": "2026-12-21T20:28:46.829Z"
+      "timestamp": "2026-12-28T21:44:47.698Z"
     },
     {
       "rule": "h1-suggestion",
@@ -3198,10 +3192,10 @@
         "island": "Martinique"
       },
       "result": {
-        "h1": "Carte des sargasses Martinique en temps réel — 21 décembre 2026"
+        "h1": "Carte des sargasses Martinique en temps réel — 28 décembre 2026"
       },
       "reason": "Carte H1: \"carte\" is top search intent, combined with \"en temps réel\" and current date for freshness signal.",
-      "timestamp": "2026-12-21T20:28:46.829Z"
+      "timestamp": "2026-12-28T21:44:47.698Z"
     },
     {
       "rule": "h1-suggestion",
@@ -3215,7 +3209,7 @@
         "h1": "Alertes sargasses Martinique — la dépêche du matin, mesurée au satellite"
       },
       "reason": "Alertes H1: targets notification-seeking users with \"gratuites\" value prop and island name for local SEO.",
-      "timestamp": "2026-12-21T20:28:46.829Z"
+      "timestamp": "2026-12-28T21:44:47.698Z"
     },
     {
       "rule": "h1-suggestion",
@@ -3229,7 +3223,7 @@
         "h1": "Sargasses Guadeloupe en temps réel — Carte et plages aujourd'hui"
       },
       "reason": "Homepage H1: combines top GSC keywords \"en temps réel\" (162 clicks) and \"aujourd'hui\" (30 clicks) with island name.",
-      "timestamp": "2026-12-21T20:28:46.829Z"
+      "timestamp": "2026-12-28T21:44:47.698Z"
     },
     {
       "rule": "h1-suggestion",
@@ -3240,10 +3234,10 @@
         "island": "Guadeloupe"
       },
       "result": {
-        "h1": "Carte des sargasses Guadeloupe en temps réel — 21 décembre 2026"
+        "h1": "Carte des sargasses Guadeloupe en temps réel — 28 décembre 2026"
       },
       "reason": "Carte H1: \"carte\" is top search intent, combined with \"en temps réel\" and current date for freshness signal.",
-      "timestamp": "2026-12-21T20:28:46.829Z"
+      "timestamp": "2026-12-28T21:44:47.698Z"
     },
     {
       "rule": "h1-suggestion",
@@ -3257,7 +3251,7 @@
         "h1": "Alertes sargasses Guadeloupe — la dépêche du matin, mesurée au satellite"
       },
       "reason": "Alertes H1: targets notification-seeking users with \"gratuites\" value prop and island name for local SEO.",
-      "timestamp": "2026-12-21T20:28:46.829Z"
+      "timestamp": "2026-12-28T21:44:47.698Z"
     },
     {
       "rule": "beach-meta",
@@ -3272,10 +3266,10 @@
       },
       "result": {
         "title": "Île de la Petite Terre — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Île de la Petite Terre (La Désirade) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Île de la Petite Terre (La Désirade) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"La Désirade\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.829Z"
+      "timestamp": "2026-12-28T21:44:47.697Z"
     },
     {
       "rule": "beach-meta",
@@ -3290,11 +3284,11 @@
       },
       "result": {
         "title": "Pointe Fort (Caravelle) — Sargasses aujourd'hui 2026",
-        "description": "Sargasses Pointe Fort (Caravelle) (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 21 décembre 2026."
+        "description": "Sargasses Pointe Fort (Caravelle) (La Trinité) aujourd'hui. Carte en temps réel, prévisions 7 jours. Mis à jour le 28 décembre 2026."
       },
       "reason": "Includes \"aujourd'hui\" (GSC: 30 clicks proven). Includes \"en temps réel\" (GSC: 162 clicks proven). Includes commune \"La Trinité\" (local SEO). Includes year \"2026\" (freshness signal).",
-      "timestamp": "2026-12-21T20:28:46.829Z"
+      "timestamp": "2026-12-28T21:44:47.697Z"
     }
   ],
-  "lastRun": "2026-12-21T20:28:46.802Z"
+  "lastRun": "2026-12-28T21:44:47.669Z"
 }

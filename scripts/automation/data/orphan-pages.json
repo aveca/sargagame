@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T20:28:46.592Z",
+  "generatedAt": "2026-12-28T21:44:47.417Z",
   "sites": {
     "mq": {
       "sitemapSize": 15,
@@ -12,13 +12,8 @@
       "linkDonors": [
         {
           "url": "https://sargasses-martinique.com/",
-          "impressions": 3596,
-          "clicks": 296
-        },
-        {
-          "url": "https://sargasses-martinique.com/carte-sargasses/",
-          "impressions": 1017,
-          "clicks": 93
+          "impressions": 3914,
+          "clicks": 292
         }
       ],
       "orphans": [
@@ -28,8 +23,7 @@
           "clicks": 0,
           "kind": "editorial",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/",
-            "https://sargasses-martinique.com/carte-sargasses/"
+            "https://sargasses-martinique.com/"
           ]
         },
         {
@@ -38,8 +32,7 @@
           "clicks": 0,
           "kind": "editorial",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/",
-            "https://sargasses-martinique.com/carte-sargasses/"
+            "https://sargasses-martinique.com/"
           ]
         },
         {
@@ -48,8 +41,7 @@
           "clicks": 0,
           "kind": "editorial",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/",
-            "https://sargasses-martinique.com/carte-sargasses/"
+            "https://sargasses-martinique.com/"
           ]
         },
         {
@@ -58,28 +50,25 @@
           "clicks": 0,
           "kind": "other",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/",
-            "https://sargasses-martinique.com/carte-sargasses/"
+            "https://sargasses-martinique.com/"
           ]
         },
         {
           "url": "https://sargasses-martinique.com/en/best-beaches-no-sargassum/",
-          "impressions": 4,
+          "impressions": 5,
           "clicks": 0,
           "kind": "other",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/",
-            "https://sargasses-martinique.com/carte-sargasses/"
+            "https://sargasses-martinique.com/"
           ]
         },
         {
           "url": "https://sargasses-martinique.com/en/sargassum-season/",
-          "impressions": 0,
+          "impressions": 1,
           "clicks": 0,
           "kind": "other",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/",
-            "https://sargasses-martinique.com/carte-sargasses/"
+            "https://sargasses-martinique.com/"
           ]
         },
         {
@@ -88,30 +77,29 @@
           "clicks": 0,
           "kind": "other",
           "recommendedLinkSources": [
-            "https://sargasses-martinique.com/",
-            "https://sargasses-martinique.com/carte-sargasses/"
+            "https://sargasses-martinique.com/"
           ]
         }
       ]
     },
     "gp": {
       "sitemapSize": 15,
-      "orphanCount": 10,
+      "orphanCount": 9,
       "orphansByKind": {
-        "editorial": 5,
+        "editorial": 4,
         "beach": 0,
         "other": 5
       },
       "linkDonors": [
         {
           "url": "https://sargasses-guadeloupe.com/",
-          "impressions": 2932,
-          "clicks": 124
+          "impressions": 2983,
+          "clicks": 146
         },
         {
           "url": "https://sargasses-guadeloupe.com/carte-sargasses/",
-          "impressions": 2660,
-          "clicks": 202
+          "impressions": 2721,
+          "clicks": 226
         }
       ],
       "orphans": [
@@ -137,17 +125,7 @@
         },
         {
           "url": "https://sargasses-guadeloupe.com/plages-sans-sargasses/",
-          "impressions": 1,
-          "clicks": 0,
-          "kind": "editorial",
-          "recommendedLinkSources": [
-            "https://sargasses-guadeloupe.com/",
-            "https://sargasses-guadeloupe.com/carte-sargasses/"
-          ]
-        },
-        {
-          "url": "https://sargasses-guadeloupe.com/previsions/",
-          "impressions": 3,
+          "impressions": 2,
           "clicks": 0,
           "kind": "editorial",
           "recommendedLinkSources": [

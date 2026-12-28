@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-21T20:28:53.472Z",
+  "generatedAt": "2026-12-28T21:44:56.625Z",
   "sites": {
     "mq": {
-      "pageCount": 368,
+      "pageCount": 370,
       "pagesSkippedNoindex": 23,
-      "pagesWithCanonical": 174,
-      "pagesWithHreflang": 158,
-      "issueCount": 176,
+      "pagesWithCanonical": 176,
+      "pagesWithHreflang": 161,
+      "issueCount": 177,
       "byKind": {
         "missing-canonical": 171,
-        "canonical-mismatch": 5
+        "canonical-mismatch": 6
       },
       "issues": [
         {
@@ -57,6 +57,12 @@
           "kind": "canonical-mismatch",
           "canonical": "/carte-sargasses/",
           "pageUrl": "/sarg_carte_satellite_app.html"
+        },
+        {
+          "file": "tarifs/index.html",
+          "kind": "canonical-mismatch",
+          "canonical": "/offres/",
+          "pageUrl": "/tarifs/"
         },
         {
           "file": "veilleur/index.html",
@@ -216,23 +222,19 @@
         },
         {
           "file": "widget/embed/anse-du-figuier-saintes/index.html",
-          "kind": "missing-canonical"
-        },
-        {
-          "file": "widget/embed/anse-du-mancenillier/index.html",
           "kind": "missing-canonical"
         }
       ]
     },
     "gp": {
-      "pageCount": 407,
+      "pageCount": 409,
       "pagesSkippedNoindex": 23,
-      "pagesWithCanonical": 213,
-      "pagesWithHreflang": 197,
-      "issueCount": 176,
+      "pagesWithCanonical": 215,
+      "pagesWithHreflang": 200,
+      "issueCount": 177,
       "byKind": {
         "missing-canonical": 171,
-        "canonical-mismatch": 5
+        "canonical-mismatch": 6
       },
       "issues": [
         {
@@ -280,6 +282,12 @@
           "kind": "canonical-mismatch",
           "canonical": "/carte-sargasses/",
           "pageUrl": "/sarg_carte_satellite_app.html"
+        },
+        {
+          "file": "tarifs/index.html",
+          "kind": "canonical-mismatch",
+          "canonical": "/offres/",
+          "pageUrl": "/tarifs/"
         },
         {
           "file": "veilleur/index.html",
@@ -439,10 +447,6 @@
         },
         {
           "file": "widget/embed/anse-du-figuier-saintes/index.html",
-          "kind": "missing-canonical"
-        },
-        {
-          "file": "widget/embed/anse-du-mancenillier/index.html",
           "kind": "missing-canonical"
         }
       ]

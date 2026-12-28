@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T20:02:44.377Z",
+  "generatedAt": "2026-12-28T21:19:18.165Z",
   "sites": {
     "mq": {
       "domain": "sargasses-martinique.com",
@@ -51,82 +51,82 @@
         ],
         "lowCtrPages": [
           {
-            "page": "https://sargasses-martinique.com/plages/anse-meunier/",
-            "avgPosition": 8,
-            "actualCtr": 0,
-            "expectedCtr": 3,
-            "impressions": 24,
-            "clicks": 0,
+            "page": "https://sargasses-martinique.com/saison-sargasses-martinique/",
+            "avgPosition": 7,
+            "actualCtr": 1.59,
+            "expectedCtr": 4,
+            "impressions": 126,
+            "clicks": 2,
             "topQueries": [
               {
-                "query": "anse meunier",
+                "query": "période sargasse martinique",
+                "impressions": 18,
+                "clicks": 0,
+                "position": 6.388888888888889
+              },
+              {
+                "query": "saison sargasse martinique",
+                "impressions": 16,
+                "clicks": 0,
+                "position": 6.9375
+              },
+              {
+                "query": "sargasse martinique",
+                "impressions": 10,
+                "clicks": 1,
+                "position": 2.3
+              },
+              {
+                "query": "saison des sargasses martinique",
                 "impressions": 7,
                 "clicks": 0,
-                "position": 9.714285714285714
+                "position": 8.428571428571429
               },
               {
-                "query": "anse meunier",
-                "impressions": 5,
+                "query": "periode sargasses martinique",
+                "impressions": 4,
                 "clicks": 0,
-                "position": 13.4
-              },
-              {
-                "query": "anse meunier",
-                "impressions": 5,
-                "clicks": 0,
-                "position": 11.2
-              },
-              {
-                "query": "anse meunier",
-                "impressions": 3,
-                "clicks": 0,
-                "position": 11.333333333333334
-              },
-              {
-                "query": "anse meunier martinique carte",
-                "impressions": 2,
-                "clicks": 0,
-                "position": 2
+                "position": 8.25
               }
             ]
           },
           {
-            "page": "https://sargasses-martinique.com/plages/plage-de-sinai/",
-            "avgPosition": 10,
+            "page": "https://sargasses-martinique.com/plages-sans-sargasses/",
+            "avgPosition": 9,
             "actualCtr": 0,
-            "expectedCtr": 2,
-            "impressions": 41,
+            "expectedCtr": 3,
+            "impressions": 27,
             "clicks": 0,
             "topQueries": [
               {
-                "query": "anse sinai",
-                "impressions": 14,
+                "query": "29. anti-sargasses martinique",
+                "impressions": 8,
                 "clicks": 0,
-                "position": 9.928571428571429
+                "position": 76.875
               },
               {
-                "query": "anse sinai",
-                "impressions": 5,
-                "clicks": 0,
-                "position": 11
-              },
-              {
-                "query": "anse sinai martinique",
-                "impressions": 4,
-                "clicks": 0,
-                "position": 8
-              },
-              {
-                "query": "anse sinaï",
-                "impressions": 4,
-                "clicks": 0,
-                "position": 10.25
-              },
-              {
-                "query": "plage anse sinai martinique",
+                "query": "martinique sargasses",
                 "impressions": 2,
                 "clicks": 0,
-                "position": 11.5
+                "position": 3
+              },
+              {
+                "query": "periode sargasses martinique",
+                "impressions": 2,
+                "clicks": 0,
+                "position": 2
+              },
+              {
+                "query": "algues en martinique",
+                "impressions": 1,
+                "clicks": 0,
+                "position": 2
+              },
+              {
+                "query": "algues martinique",
+                "impressions": 1,
+                "clicks": 0,
+                "position": 2
               }
             ]
           },
@@ -135,20 +135,20 @@
             "avgPosition": 10,
             "actualCtr": 0,
             "expectedCtr": 2,
-            "impressions": 32,
+            "impressions": 51,
             "clicks": 0,
             "topQueries": [
               {
                 "query": "indice uv martinique",
-                "impressions": 18,
+                "impressions": 27,
                 "clicks": 0,
-                "position": 9.88888888888889
+                "position": 9.925925925925926
               },
               {
                 "query": "indice uv martinique",
-                "impressions": 6,
+                "impressions": 10,
                 "clicks": 0,
-                "position": 9.166666666666666
+                "position": 9.8
               },
               {
                 "query": "indice uv martinique",
@@ -158,15 +158,15 @@
               },
               {
                 "query": "indice uv martinique",
-                "impressions": 2,
+                "impressions": 3,
                 "clicks": 0,
-                "position": 9.5
+                "position": 9
               },
               {
                 "query": "indice uv martinique",
-                "impressions": 1,
+                "impressions": 3,
                 "clicks": 0,
-                "position": 11
+                "position": 9.666666666666666
               }
             ]
           }
@@ -178,7 +178,19 @@
             "event": "clarity_rage_click",
             "page": "/carte-sargasses/",
             "target": "",
+            "count": 5
+          },
+          {
+            "event": "clarity_rage_click",
+            "page": "/plages/plage-de-la-francaise/",
+            "target": "",
             "count": 4
+          },
+          {
+            "event": "clarity_rage_click",
+            "page": "/en/sargassum-season/",
+            "target": "",
+            "count": 3
           },
           {
             "event": "clarity_rage_click",
@@ -194,12 +206,6 @@
           },
           {
             "event": "clarity_rage_click",
-            "page": "/saison-sargasses-guadeloupe/",
-            "target": "",
-            "count": 1
-          },
-          {
-            "event": "clarity_rage_click",
             "page": "/sargasses-le-robert/",
             "target": "",
             "count": 1
@@ -210,19 +216,25 @@
             "event": "clarity_dead_click",
             "page": "/carte-sargasses/",
             "target": "",
-            "count": 36
+            "count": 42
           },
           {
             "event": "clarity_dead_click",
             "page": "/",
             "target": "",
-            "count": 27
+            "count": 34
           },
           {
             "event": "clarity_dead_click",
             "page": "/sargasses-le-robert/",
             "target": "",
             "count": 7
+          },
+          {
+            "event": "clarity_dead_click",
+            "page": "/plages/plage-de-la-francaise/",
+            "target": "",
+            "count": 5
           },
           {
             "event": "clarity_dead_click",
@@ -238,13 +250,19 @@
           },
           {
             "event": "clarity_dead_click",
-            "page": "/saison-sargasses-guadeloupe/",
+            "page": "/detection-satellite-sargasses/",
             "target": "",
             "count": 2
           },
           {
             "event": "clarity_dead_click",
-            "page": "/sargasses-basse-terre/",
+            "page": "/en/sargassum-season/",
+            "target": "",
+            "count": 2
+          },
+          {
+            "event": "clarity_dead_click",
+            "page": "/saison-sargasses-guadeloupe/",
             "target": "",
             "count": 2
           },
@@ -256,13 +274,13 @@
           },
           {
             "event": "clarity_dead_click",
-            "page": "/alertes/",
+            "page": "/sargasses-le-vauclin/",
             "target": "",
-            "count": 1
+            "count": 2
           },
           {
             "event": "clarity_dead_click",
-            "page": "/detection-satellite-sargasses/",
+            "page": "/alertes/",
             "target": "",
             "count": 1
           },
@@ -286,12 +304,6 @@
           },
           {
             "event": "clarity_dead_click",
-            "page": "/plages/pointe-fort-caravelle/",
-            "target": "",
-            "count": 1
-          },
-          {
-            "event": "clarity_dead_click",
             "page": "/saison-sargasses-martinique/",
             "target": "",
             "count": 1
@@ -307,16 +319,16 @@
       },
       "crux": {
         "formFactor": "PHONE",
-        "lcp": 1455,
-        "inp": 162,
+        "lcp": 1447,
+        "inp": 191,
         "cls": 0.01,
-        "ttfb": 602
+        "ttfb": 589
       },
       "sitemapStatus": [
         {
           "path": "https://sargasses-martinique.com/sitemap.xml",
           "lastSubmitted": "2026-02-18T16:45:01.910Z",
-          "lastDownloaded": "2026-12-20T20:49:00.680Z",
+          "lastDownloaded": "2026-12-25T09:02:01.941Z",
           "isPending": false,
           "warnings": "1",
           "errors": "0"
@@ -325,7 +337,7 @@
     },
     "gp": {
       "domain": "sargasses-guadeloupe.com",
-      "indexedCount": 80,
+      "indexedCount": 83,
       "totalUrls": 100,
       "findings": {
         "notIndexed": [],
@@ -357,76 +369,36 @@
         ],
         "lowCtrPages": [
           {
-            "page": "https://sargasses-guadeloupe.com/saison-sargasses-guadeloupe/",
-            "avgPosition": 6,
-            "actualCtr": 2.53,
-            "expectedCtr": 5,
-            "impressions": 79,
-            "clicks": 2,
-            "topQueries": [
-              {
-                "query": "sargasses guadeloupe",
-                "impressions": 21,
-                "clicks": 1,
-                "position": 5.809523809523809
-              },
-              {
-                "query": "guadeloupe sargasse periode",
-                "impressions": 15,
-                "clicks": 1,
-                "position": 5.133333333333334
-              },
-              {
-                "query": "algues guadeloupe",
-                "impressions": 3,
-                "clicks": 0,
-                "position": 2.333333333333333
-              },
-              {
-                "query": "carte sargasse guadeloupe 2026",
-                "impressions": 2,
-                "clicks": 0,
-                "position": 40.5
-              },
-              {
-                "query": "guadeloupe sargasse periode",
-                "impressions": 2,
-                "clicks": 0,
-                "position": 5
-              }
-            ]
-          },
-          {
             "page": "https://sargasses-guadeloupe.com/plages/anse-champagne/",
             "avgPosition": 10,
             "actualCtr": 0,
             "expectedCtr": 2,
-            "impressions": 35,
+            "impressions": 42,
             "clicks": 0,
             "topQueries": [
               {
                 "query": "anse champagne guadeloupe",
-                "impressions": 10,
+                "impressions": 15,
                 "clicks": 0,
-                "position": 9.6
+                "position": 10.533333333333333
               },
               {
                 "query": "anse champagne guadeloupe",
-                "impressions": 9,
+                "impressions": 13,
                 "clicks": 0,
-                "position": 10.444444444444445
+                "position": 10.846153846153847
               },
               {
                 "query": "anse champagne",
-                "impressions": 5,
+                "impressions": 6,
                 "clicks": 0,
-                "position": 10.8
+                "position": 8.666666666666668
               },
               {
                 "query": "anse champagne",
                 "impressions": 4,
                 "clicks": 0,
-                "position": 10.25
+                "position": 11.25
               },
               {
                 "query": "anse champagne",
@@ -438,41 +410,41 @@
           },
           {
             "page": "https://sargasses-guadeloupe.com/conditions/uv-fort/",
-            "avgPosition": 7,
+            "avgPosition": 10,
             "actualCtr": 0,
-            "expectedCtr": 4,
-            "impressions": 26,
+            "expectedCtr": 2,
+            "impressions": 39,
             "clicks": 0,
             "topQueries": [
               {
                 "query": "indice uv guadeloupe",
-                "impressions": 15,
+                "impressions": 23,
                 "clicks": 0,
-                "position": 7.866666666666666
+                "position": 10.043478260869565
               },
               {
                 "query": "indice uv guadeloupe",
-                "impressions": 6,
+                "impressions": 3,
                 "clicks": 0,
-                "position": 4.666666666666666
+                "position": 9
+              },
+              {
+                "query": "indice uv guadeloupe",
+                "impressions": 3,
+                "clicks": 0,
+                "position": 8.666666666666668
+              },
+              {
+                "query": "indice uv guadeloupe",
+                "impressions": 3,
+                "clicks": 0,
+                "position": 10
               },
               {
                 "query": "indice uv guadeloupe",
                 "impressions": 2,
                 "clicks": 0,
-                "position": 5
-              },
-              {
-                "query": "indice uv guadeloupe",
-                "impressions": 1,
-                "clicks": 0,
-                "position": 11
-              },
-              {
-                "query": "indice uv guadeloupe",
-                "impressions": 1,
-                "clicks": 0,
-                "position": 5
+                "position": 9.5
               }
             ]
           }
@@ -484,11 +456,11 @@
             "event": "clarity_rage_click",
             "page": "/",
             "target": "",
-            "count": 5
+            "count": 4
           },
           {
             "event": "clarity_rage_click",
-            "page": "/en/",
+            "page": "/plages/plage-bois-jolan/",
             "target": "",
             "count": 1
           }
@@ -498,13 +470,13 @@
             "event": "clarity_dead_click",
             "page": "/",
             "target": "",
-            "count": 96
+            "count": 89
           },
           {
             "event": "clarity_dead_click",
             "page": "/en/",
             "target": "",
-            "count": 7
+            "count": 5
           },
           {
             "event": "clarity_dead_click",
@@ -520,7 +492,13 @@
           },
           {
             "event": "clarity_dead_click",
-            "page": "/plages/la-datcha/",
+            "page": "/en/best-beaches-no-sargassum/",
+            "target": "",
+            "count": 1
+          },
+          {
+            "event": "clarity_dead_click",
+            "page": "/plages/ile-de-la-petite-terre/",
             "target": "",
             "count": 1
           },
@@ -529,22 +507,46 @@
             "page": "/plages/plage-de-la-caravelle/",
             "target": "",
             "count": 1
+          },
+          {
+            "event": "clarity_dead_click",
+            "page": "/plages/plage-de-la-desirade/",
+            "target": "",
+            "count": 1
+          },
+          {
+            "event": "clarity_dead_click",
+            "page": "/plages/plage-de-pompierre/",
+            "target": "",
+            "count": 1
+          },
+          {
+            "event": "clarity_dead_click",
+            "page": "/plages/plage-des-raisins-clairs/",
+            "target": "",
+            "count": 1
+          },
+          {
+            "event": "clarity_dead_click",
+            "page": "/plages/porte-d-enfer/",
+            "target": "",
+            "count": 1
           }
         ],
         "quickBounces": []
       },
       "crux": {
         "formFactor": "ALL",
-        "lcp": 1328,
-        "inp": 177,
-        "cls": 0,
-        "ttfb": 476
+        "lcp": 1281,
+        "inp": 191,
+        "cls": 0.01,
+        "ttfb": 509
       },
       "sitemapStatus": [
         {
           "path": "https://sargasses-guadeloupe.com/sitemap.xml",
           "lastSubmitted": "2026-02-23T06:03:02.704Z",
-          "lastDownloaded": "2026-12-21T13:53:34.160Z",
+          "lastDownloaded": "2026-12-27T10:37:22.225Z",
           "isPending": false,
           "warnings": "0",
           "errors": "0"
@@ -553,7 +555,7 @@
     },
     "florida": {
       "domain": "sargassummiami.com",
-      "indexedCount": 18,
+      "indexedCount": 16,
       "totalUrls": 24,
       "findings": {
         "notIndexed": [],
@@ -561,41 +563,41 @@
         "lowCtrPages": [
           {
             "page": "https://sargassummiami.com/es/temporada-sargazo-florida/",
-            "avgPosition": 6,
+            "avgPosition": 7,
             "actualCtr": 0,
-            "expectedCtr": 5,
-            "impressions": 60,
+            "expectedCtr": 4,
+            "impressions": 49,
             "clicks": 0,
             "topQueries": [
               {
                 "query": "epoca de sargazo en miami",
-                "impressions": 10,
+                "impressions": 9,
                 "clicks": 0,
-                "position": 9.3
+                "position": 9.333333333333334
               },
               {
                 "query": "cuando hay sargazo en miami",
-                "impressions": 5,
+                "impressions": 3,
                 "clicks": 0,
-                "position": 7.2
+                "position": 6.333333333333333
               },
               {
                 "query": "epoca de sargazo en miami",
-                "impressions": 4,
+                "impressions": 3,
                 "clicks": 0,
-                "position": 9.25
+                "position": 9.333333333333334
               },
               {
-                "query": "cuando hay sargazo en miami",
+                "query": "sargazo en miami",
                 "impressions": 2,
                 "clicks": 0,
-                "position": 10
+                "position": 2
               },
               {
-                "query": "hay sargazo?",
+                "query": "sargazo en miami hoy 2026",
                 "impressions": 2,
                 "clicks": 0,
-                "position": 6
+                "position": 18
               }
             ]
           }
@@ -620,7 +622,7 @@
             "event": "clarity_dead_click",
             "page": "/es/",
             "target": "",
-            "count": 4
+            "count": 3
           },
           {
             "event": "clarity_dead_click",
@@ -636,7 +638,7 @@
         {
           "path": "https://sargassummiami.com/sitemap.xml",
           "lastSubmitted": "2026-07-01T12:24:23.660Z",
-          "lastDownloaded": "2026-12-19T05:30:32.621Z",
+          "lastDownloaded": "2026-12-24T15:02:11.193Z",
           "isPending": false,
           "warnings": "0",
           "errors": "0"
@@ -645,129 +647,129 @@
     },
     "puntacana": {
       "domain": "sargassumpuntacana.com",
-      "indexedCount": 9,
+      "indexedCount": 8,
       "totalUrls": 16,
       "findings": {
         "notIndexed": [],
         "softErrors": [],
         "lowCtrPages": [
           {
-            "page": "https://sargassumpuntacana.com/does-bavaro-beach-have-sargassum/",
-            "avgPosition": 5,
-            "actualCtr": 4.17,
-            "expectedCtr": 6,
-            "impressions": 24,
-            "clicks": 1,
-            "topQueries": [
-              {
-                "query": "bavaro beach sargassum today",
-                "impressions": 4,
-                "clicks": 0,
-                "position": 6
-              },
-              {
-                "query": "bavaro beach sargassum today",
-                "impressions": 2,
-                "clicks": 1,
-                "position": 1
-              },
-              {
-                "query": "bavaro beach sargassum",
-                "impressions": 2,
-                "clicks": 0,
-                "position": 1
-              },
-              {
-                "query": "does bavaro beach have sargassum",
-                "impressions": 2,
-                "clicks": 0,
-                "position": 5.5
-              },
-              {
-                "query": "bavaro beach sargassum",
-                "impressions": 1,
-                "clicks": 0,
-                "position": 9
-              }
-            ]
-          },
-          {
             "page": "https://sargassumpuntacana.com/best-time-to-visit-punta-cana-avoid-sargassum/",
-            "avgPosition": 6,
-            "actualCtr": 2.38,
-            "expectedCtr": 5,
-            "impressions": 42,
+            "avgPosition": 7,
+            "actualCtr": 1.96,
+            "expectedCtr": 4,
+            "impressions": 51,
             "clicks": 1,
             "topQueries": [
               {
                 "query": "best time to go to punta cana to avoid seaweed",
                 "impressions": 11,
                 "clicks": 0,
-                "position": 9.454545454545455
+                "position": 9.636363636363637
               },
               {
                 "query": "best time to visit punta cana to avoid seaweed",
-                "impressions": 8,
+                "impressions": 10,
                 "clicks": 0,
-                "position": 5.125
+                "position": 5.5
               },
               {
                 "query": "best time to visit punta cana to avoid seaweed",
                 "impressions": 5,
                 "clicks": 0,
-                "position": 4.4
+                "position": 12.2
               },
               {
                 "query": "best time to visit punta cana to avoid seaweed",
                 "impressions": 4,
                 "clicks": 0,
-                "position": 8.5
+                "position": 2.75
               },
               {
-                "query": "best time to visit punta cana to avoid seaweed",
-                "impressions": 3,
+                "query": "best period",
+                "impressions": 2,
                 "clicks": 0,
-                "position": 6.666666666666667
+                "position": 2
+              }
+            ]
+          },
+          {
+            "page": "https://sargassumpuntacana.com/best-beaches-punta-cana-without-seaweed/",
+            "avgPosition": 8,
+            "actualCtr": 0,
+            "expectedCtr": 3,
+            "impressions": 21,
+            "clicks": 0,
+            "topQueries": [
+              {
+                "query": "best beach in punta cana without seaweed",
+                "impressions": 5,
+                "clicks": 0,
+                "position": 8.6
+              },
+              {
+                "query": "best beach in punta cana without seaweed",
+                "impressions": 2,
+                "clicks": 0,
+                "position": 5
+              },
+              {
+                "query": "best beach in punta cana without seaweed",
+                "impressions": 2,
+                "clicks": 0,
+                "position": 10
+              },
+              {
+                "query": "best beach in punta cana without seaweed",
+                "impressions": 2,
+                "clicks": 0,
+                "position": 9
+              },
+              {
+                "query": "best beaches in punta cana without seaweed",
+                "impressions": 2,
+                "clicks": 0,
+                "position": 9
               }
             ]
           },
           {
             "page": "https://sargassumpuntacana.com/es/cuando-hay-menos-sargazo-en-punta-cana/",
-            "avgPosition": 7,
+            "avgPosition": 8,
             "actualCtr": 0,
-            "expectedCtr": 4,
-            "impressions": 131,
+            "expectedCtr": 3,
+            "impressions": 77,
             "clicks": 0,
             "topQueries": [
               {
                 "query": "cuando no hay sargazo en punta cana",
-                "impressions": 13,
+                "impressions": 7,
                 "clicks": 0,
-                "position": 8.076923076923077
+                "position": 8.142857142857142
               },
               {
                 "query": "cuando no hay sargazo en punta cana",
-                "impressions": 6,
+                "impressions": 4,
                 "clicks": 0,
-                "position": 4.833333333333334
+                "position": 4.5
+              },
+              {
+                "query": "cuando no hay sargazo en punta cana",
+                "impressions": 3,
+                "clicks": 0,
+                "position": 12.333333333333334
+              },
+              {
+                "query": "cuando no hay sargazo en punta cana",
+                "impressions": 3,
+                "clicks": 0,
+                "position": 3.6666666666666665
               },
               {
                 "query": "en que meses no hay sargazo en punta cana",
-                "impressions": 6,
+                "impressions": 3,
                 "clicks": 0,
-                "position": 7.5
-              },
-              {
-                "query": "cuando no hay sargazo en punta cana",
-                "impressions": 5,
-                "clicks": 0,
-                "position": 10.4
-              },
-              {
-                "query": "cuando no hay sargazo en punta cana",
-                "impressions": 5,
-                "clicks": 0,
-                "position": 8
+                "position": 7
               }
             ]
           }
@@ -775,12 +777,6 @@
         "highBouncePages": [],
         "cwvIssues": [],
         "rageClicks": [
-          {
-            "event": "clarity_rage_click",
-            "page": "/sargassum-uvero-alto-today/",
-            "target": "",
-            "count": 2
-          },
           {
             "event": "clarity_rage_click",
             "page": "/",
@@ -799,23 +795,11 @@
             "event": "clarity_dead_click",
             "page": "/",
             "target": "",
-            "count": 23
+            "count": 21
           },
           {
             "event": "clarity_dead_click",
-            "page": "/sargassum-uvero-alto-today/",
-            "target": "",
-            "count": 4
-          },
-          {
-            "event": "clarity_dead_click",
-            "page": "/beaches/bavaro-beach/",
-            "target": "",
-            "count": 3
-          },
-          {
-            "event": "clarity_dead_click",
-            "page": "/es/playas/uvero-alto/",
+            "page": "/es/",
             "target": "",
             "count": 3
           },
@@ -827,13 +811,13 @@
           },
           {
             "event": "clarity_dead_click",
-            "page": "/sargassum-forecast/",
+            "page": "/beaches/arena-gorda/",
             "target": "",
-            "count": 3
+            "count": 2
           },
           {
             "event": "clarity_dead_click",
-            "page": "/beaches/arena-gorda/",
+            "page": "/beaches/bavaro-beach/",
             "target": "",
             "count": 2
           },
@@ -845,7 +829,7 @@
           },
           {
             "event": "clarity_dead_click",
-            "page": "/es/",
+            "page": "/es/playas/uvero-alto/",
             "target": "",
             "count": 2
           },
@@ -863,7 +847,19 @@
           },
           {
             "event": "clarity_dead_click",
-            "page": "/es/playas/cabeza-de-toro/",
+            "page": "/es/playas/macao-beach/",
+            "target": "",
+            "count": 1
+          },
+          {
+            "event": "clarity_dead_click",
+            "page": "/sargassum-bavaro-beach-today/",
+            "target": "",
+            "count": 1
+          },
+          {
+            "event": "clarity_dead_click",
+            "page": "/sargassum-forecast/",
             "target": "",
             "count": 1
           }
@@ -871,17 +867,17 @@
         "quickBounces": []
       },
       "crux": {
-        "formFactor": "PHONE",
-        "lcp": 1354,
-        "inp": 139,
-        "cls": 0,
-        "ttfb": 576
+        "formFactor": "ALL",
+        "lcp": 1520,
+        "inp": 136,
+        "cls": 0.01,
+        "ttfb": 588
       },
       "sitemapStatus": [
         {
           "path": "https://sargassumpuntacana.com/sitemap.xml",
           "lastSubmitted": "2026-07-01T12:24:20.671Z",
-          "lastDownloaded": "2026-12-21T16:16:17.395Z",
+          "lastDownloaded": "2026-12-27T08:41:00.305Z",
           "isPending": false,
           "warnings": "0",
           "errors": "0"
@@ -890,53 +886,12 @@
     },
     "rivieramaya": {
       "domain": "sargassumcancun.com",
-      "indexedCount": 16,
+      "indexedCount": 17,
       "totalUrls": 24,
       "findings": {
         "notIndexed": [],
         "softErrors": [],
-        "lowCtrPages": [
-          {
-            "page": "https://sargassumcancun.com/temporada-sargazo-rivieramaya/",
-            "avgPosition": 8,
-            "actualCtr": 0,
-            "expectedCtr": 3,
-            "impressions": 174,
-            "clicks": 0,
-            "topQueries": [
-              {
-                "query": "cuando es temporada de sargazo en cancun",
-                "impressions": 20,
-                "clicks": 0,
-                "position": 8.8
-              },
-              {
-                "query": "fechas de sargazo en cancun",
-                "impressions": 12,
-                "clicks": 0,
-                "position": 9.166666666666666
-              },
-              {
-                "query": "cuando es la temporada de sargazo en cancun",
-                "impressions": 8,
-                "clicks": 0,
-                "position": 10.5
-              },
-              {
-                "query": "cuando es la temporada de sargazo en cancun",
-                "impressions": 6,
-                "clicks": 0,
-                "position": 7.5
-              },
-              {
-                "query": "cual es la temporada de sargazo en cancun",
-                "impressions": 5,
-                "clicks": 0,
-                "position": 10.2
-              }
-            ]
-          }
-        ],
+        "lowCtrPages": [],
         "highBouncePages": [],
         "cwvIssues": [],
         "rageClicks": [],
@@ -944,6 +899,12 @@
           {
             "event": "clarity_dead_click",
             "page": "/en/",
+            "target": "",
+            "count": 1
+          },
+          {
+            "event": "clarity_dead_click",
+            "page": "/en/beaches/xpu-ha/",
             "target": "",
             "count": 1
           },
@@ -961,7 +922,7 @@
         {
           "path": "https://sargassumcancun.com/sitemap.xml",
           "lastSubmitted": "2026-07-01T12:24:26.285Z",
-          "lastDownloaded": "2026-12-21T13:10:04.396Z",
+          "lastDownloaded": "2026-12-27T16:41:59.800Z",
           "isPending": false,
           "warnings": "0",
           "errors": "0"
@@ -983,6 +944,12 @@
           {
             "event": "clarity_dead_click",
             "page": "/en/",
+            "target": "",
+            "count": 1
+          },
+          {
+            "event": "clarity_dead_click",
+            "page": "/en/beaches/xpu-ha/",
             "target": "",
             "count": 1
           },

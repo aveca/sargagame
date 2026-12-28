@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-21T20:28:53.325Z",
+  "generatedAt": "2026-12-28T21:44:56.444Z",
   "sites": {
     "mq": {
-      "pageCount": 368,
-      "uniqueTitles": 211,
-      "uniqueDescs": 188,
+      "pageCount": 370,
+      "uniqueTitles": 213,
+      "uniqueDescs": 189,
       "duplicateTitleGroups": 1,
       "duplicateDescGroups": 1,
       "duplicateTitlePages": 2,
@@ -190,9 +190,9 @@
       ]
     },
     "gp": {
-      "pageCount": 407,
-      "uniqueTitles": 250,
-      "uniqueDescs": 227,
+      "pageCount": 409,
+      "uniqueTitles": 252,
+      "uniqueDescs": 228,
       "duplicateTitleGroups": 1,
       "duplicateDescGroups": 1,
       "duplicateTitlePages": 2,
@@ -218,7 +218,7 @@
           ]
         }
       ],
-      "issueCount": 468,
+      "issueCount": 461,
       "issues": [
         {
           "file": "404.html",
