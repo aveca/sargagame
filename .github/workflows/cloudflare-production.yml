@@ -69,8 +69,14 @@ on:
       - 'scripts/lib/region-seo-pages.cjs'
       - 'scripts/automation/prepare-pages-code-only-payload.cjs'
       - 'scripts/automation/verify-pages-code-only-change.cjs'
-      - 'src/ChasseHome.jsx'
+      # UI frontend-only: these changes use Pages Code-Only Release, never
+      # redeploy Workers or rewrite payment secrets. The manual release has
+      # its own build/test/rollback gates.
       - 'src/WorldMapView.jsx'
+      - 'src/Sargasses_PROD.jsx'
+      - 'tests/unit/user-journey-stale-selector-contract.test.cjs'
+      - 'tests/unit/paywall-value-moment-trigger.test.cjs'
+      - 'src/ChasseHome.jsx'
       # Surface UI Pages-only : ne jamais redéployer les Workers ni réécrire
       # les secrets de paiement pour un correctif de panneau mobile.
       - 'src/world/AroundMeController.jsx'
@@ -80,7 +86,6 @@ on:
       - 'tests/unit/pages-code-only-change-guard.test.cjs'
       # Audit E2E/test-only : relancer les parcours sans redeployer sg-payments ni réécrire les secrets.
       - 'scripts/automation/user-journey-audit.cjs'
-      - 'tests/unit/user-journey-stale-selector-contract.test.cjs'
       - 'tests/unit/user-journey-report.test.cjs'
       - '.github/workflows/user-journey-audit.yml'
       # Memoire des agents (handoff, backlog, changelog) : une mise a jour de
