@@ -403,16 +403,27 @@ function collectRateLimit(key, limit, windowMs = 864e5) {
   const now = Date.now();
   let entry = COLLECT_RATE_LIMIT_CACHE.get(key);
   if (!entry || now - entry.startedAt >= windowMs) {
+    if (entry) COLLECT_RATE_LIMIT_CACHE.delete(key);
+    // Hard cap prevents attacker-controlled visitor keys from growing isolate memory.
+    if (COLLECT_RATE_LIMIT_CACHE.size >= 2000) {
+      for (const [cacheKey, cached] of COLLECT_RATE_LIMIT_CACHE) {
+        if (now - cached.startedAt >= windowMs) COLLECT_RATE_LIMIT_CACHE.delete(cacheKey);
+      }
+      while (COLLECT_RATE_LIMIT_CACHE.size >= 2000) {
+        const oldestKey = COLLECT_RATE_LIMIT_CACHE.keys().next().value;
+        if (oldestKey === undefined) break;
+        COLLECT_RATE_LIMIT_CACHE.delete(oldestKey);
+      }
+    }
     entry = { count: 0, startedAt: now };
+    COLLECT_RATE_LIMIT_CACHE.set(key, entry);
+  } else {
+    // Refresh insertion order so eviction prefers the least recently used key.
+    COLLECT_RATE_LIMIT_CACHE.delete(key);
     COLLECT_RATE_LIMIT_CACHE.set(key, entry);
   }
   if (entry.count >= limit) return false;
   entry.count++;
-  if (COLLECT_RATE_LIMIT_CACHE.size > 2000) {
-    for (const [cacheKey, cached] of COLLECT_RATE_LIMIT_CACHE) {
-      if (now - cached.startedAt >= windowMs) COLLECT_RATE_LIMIT_CACHE.delete(cacheKey);
-    }
-  }
   return true;
 }
 __name(collectRateLimit, "collectRateLimit");
