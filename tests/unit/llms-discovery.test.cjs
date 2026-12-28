@@ -91,4 +91,20 @@ assert.match(llms, /suspension au-delà de 36 h/, 'intent section must state 36 
 assert.match(llms, /suspended beyond 36 h/, 'intent section must state 36 h suspension (EN)')
 assert.match(llms, /suspendido pasadas 36 h/, 'intent section must state 36 h suspension (ES)')
 
-console.log('llms-discovery: OK (6 domaines, 18 pages intent, honnêteté 36 h, aucun prix figé, aucune exclusion de copie)')
+
+// Pages commerciales canoniques par domaine (2026-12-23, lisibilite agents) :
+// chaque domaine expose offres/pro/faq dans llms.txt, et les offres pointent
+// la page canonique /offres/ (prix + JSON-LD), jamais les stubs d'alias
+// /offers/ (Miami, 459 o) ni /ofertas/ (Tulum, 469 o) sans prix ni JSON-LD.
+// Baseline live 2026-12-23 : Guadeloupe, Punta Cana et Cancun n'avaient
+// aucune page offres/pro/faq listee ; Miami/Tulum pointaient les stubs.
+for (const domain of DOMAINS) {
+  for (const page of ['offres', 'pro', 'faq']) {
+    assert.ok(llms.includes(`(https://${domain}/${page}/)`),
+      `llms.txt must link canonical https://${domain}/${page}/`)
+  }
+}
+assert.ok(!llms.includes('sargassummiami.com/offers/'), 'llms.txt must not link the Miami /offers/ stub')
+assert.ok(!llms.includes('sargazotulum.com/ofertas/'), 'llms.txt must not link the Tulum /ofertas/ stub')
+
+console.log('llms-discovery: OK (6 domaines, 18 pages intent, offres/pro/faq canoniques 6/6, honnêteté 36 h, aucun prix figé, aucune exclusion de copie)')

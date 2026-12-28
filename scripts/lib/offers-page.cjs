@@ -241,7 +241,10 @@ ${JSON.stringify({
         "priceCurrency": cur === "usd" ? "USD" : "EUR",
         "availability": "https://schema.org/InStock",
         "url": `https://${domain}/premium/`,
-        "seller": { "@type": "Organization", "name": `${copy.brand} ${name}` }
+        "seller": { "@type": "Organization", "name": `${copy.brand} ${name}` },
+        // Pass a paiement unique : la duree d acces est machine-readable,
+        // sans laisser croire a un abonnement (aucun billingDuration ici).
+        "eligibleDuration": { "@type": "QuantitativeValue", "value": p.days, "unitCode": "DAY" }
       }
     }
   })).concat([{
@@ -253,14 +256,42 @@ ${JSON.stringify({
       "description": lang === 'en' ? "Professional access for hotels and beach clubs." : lang === 'es' ? "Acceso profesional para hoteles y clubs de playa." : "Acces professionnel hotels et clubs de plage.",
       "url": `https://${domain}/pro/`,
       "brand": { "@type": "Brand", "name": `Sargasses ${name}` },
-      "offers": {
-        "@type": "Offer",
-        "price": String(pro.monthAmount),
-        "priceCurrency": cur === "usd" ? "USD" : "EUR",
-        "availability": "https://schema.org/InStock",
-        "url": `https://${domain}/pro/`,
-        "seller": { "@type": "Organization", "name": `${copy.brand} ${name}` }
-      }
+      // Pro est un abonnement : mensuel ET annuel, chacun avec sa periode
+      // de facturation machine-readable. Avant, seul le mensuel etait emis
+      // sans periode — un agent le lisait comme un prix unique. Montants
+      // inchanges, lus du catalogue commercial (PRO), aucun prix invente.
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": lang === 'en' ? "Pro monthly" : lang === 'es' ? "Pro mensual" : "Pro mensuel",
+          "price": String(pro.monthAmount),
+          "priceCurrency": cur === "usd" ? "USD" : "EUR",
+          "availability": "https://schema.org/InStock",
+          "url": `https://${domain}/pro/`,
+          "seller": { "@type": "Organization", "name": `${copy.brand} ${name}` },
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
+            "price": String(pro.monthAmount),
+            "priceCurrency": cur === "usd" ? "USD" : "EUR",
+            "billingDuration": "P1M"
+          }
+        },
+        {
+          "@type": "Offer",
+          "name": lang === 'en' ? "Pro annual" : lang === 'es' ? "Pro anual" : "Pro annuel",
+          "price": String(pro.yearAmount),
+          "priceCurrency": cur === "usd" ? "USD" : "EUR",
+          "availability": "https://schema.org/InStock",
+          "url": `https://${domain}/pro/`,
+          "seller": { "@type": "Organization", "name": `${copy.brand} ${name}` },
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
+            "price": String(pro.yearAmount),
+            "priceCurrency": cur === "usd" ? "USD" : "EUR",
+            "billingDuration": "P1Y"
+          }
+        }
+      ]
     }
   }])
 })}
