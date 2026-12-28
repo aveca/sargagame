@@ -10,22 +10,28 @@
 
 - [Sargasses Martinique](https://sargasses-martinique.com/): verdict du jour, carte et fiches plages de Martinique (français).
 - [Sargasses Guadeloupe](https://sargasses-guadeloupe.com/): verdict du jour, carte et fiches plages de Guadeloupe (français).
+- [Offres Guadeloupe](https://sargasses-guadeloupe.com/offres/): pass 7 jours, 30 jours et saison, prix affichés sur la page.
+- [Offre Pro Guadeloupe](https://sargasses-guadeloupe.com/pro/): suivi sargasses pour hôtels et professionnels, en ligne.
 - [Sargassum Punta Cana](https://sargassumpuntacana.com/): today's verdict, map and beach pages for Punta Cana (English / español).
+- [Offres Punta Cana](https://sargassumpuntacana.com/offres/): 7-day, 30-day and season passes, prices shown on the page.
+- [Pro Punta Cana](https://sargassumpuntacana.com/pro/): sargassum monitoring for hotels and professionals, online.
 - [Sargassum Miami](https://sargassummiami.com/): today's verdict, map and beach pages for Miami (English).
+- [Offres Miami](https://sargassummiami.com/offres/): 7-day, 30-day and season passes, prices shown on the page.
+- [Pro Miami](https://sargassummiami.com/pro/): sargassum monitoring for hotels and professionals, online.
 - [Sargassum Cancún](https://sargassumcancun.com/): veredicto de hoy, mapa y fichas de playas de Cancún (español / English).
+- [Offres Cancún](https://sargassumcancun.com/offres/): pass 7 jours, 30 jours et saison, prix affichés sur la page.
+- [Pro Cancún](https://sargassumcancun.com/pro/): suivi sargasses pour hôtels et professionnels, en ligne.
 - [Sargazo Tulum](https://sargazotulum.com/): veredicto de hoy, mapa y fichas de playas de Tulum (español).
 
 ## Pages clés / Key pages / Páginas clave
 
 - [Verdict et carte Martinique](https://sargasses-martinique.com/carte-sargasses/): carte des plages et verdict daté.
 - [Prévisions Martinique](https://sargasses-martinique.com/previsions/): prévisions d'échouage par plage.
-- [Pass et offres Martinique](https://sargasses-martinique.com/offres/): pass 7 jours, 30 jours et saison, prix affichés sur la page.
+- [Passes and offers Martinique](https://sargasses-martinique.com/offres/): pass 7 jours, 30 jours et saison, prix affichés sur la page.
 - [FAQ Martinique](https://sargasses-martinique.com/faq/): méthode, fraîcheur des données et questions fréquentes.
 - [Offre Pro Martinique](https://sargasses-martinique.com/pro/): suivi sargasses pour hôtels et professionnels, en ligne.
-- [Page Premium Martinique](https://sargasses-martinique.com/premium/): page commerciale pour l'offre Pro et les prévisions 7 jours.
-- [Passes and offers Miami](https://sargassummiami.com/offers/): 7-day, 30-day and season passes, prices shown on the page.
-- [FAQ Miami](https://sargassummiami.com/faq/): method, data freshness and frequent questions.
-- [Pro offer Miami](https://sargassummiami.com/pro/): sargassum monitoring for hotels and professionals, online.
+- [Offres Miami](https://sargassummiami.com/offres/): 7-day, 30-day and season passes, prices shown on the page.
+- [Pro Miami](https://sargassummiami.com/pro/): sargassum monitoring for hotels and professionals, online.
 - [Pases y ofertas Tulum](https://sargazotulum.com/ofertas/): pases de 7 días, 30 días y temporada, precios en la página.
 
 ## Pages intent par région / Regional intent pages / Páginas de intención por región
