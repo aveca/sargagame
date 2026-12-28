@@ -70,6 +70,7 @@ on:
       - 'scripts/automation/prepare-pages-code-only-payload.cjs'
       - 'scripts/automation/verify-pages-code-only-change.cjs'
       - 'src/ChasseHome.jsx'
+      - 'src/WorldMapView.jsx'
       # Surface UI Pages-only : ne jamais redéployer les Workers ni réécrire
       # les secrets de paiement pour un correctif de panneau mobile.
       - 'src/world/AroundMeController.jsx'
