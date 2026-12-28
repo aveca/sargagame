@@ -5079,7 +5079,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         {/* CTA collant — décision unique, or. Barre opaque pleine largeur
             (QA 2026-12-21 : le dégradé transparent laissait le contenu
             défiler en texte-sur-texte) mais COMPACTE : CTA + prix/jour. */}
-        <div style={{position:"sticky",bottom:0,padding:"10px 16px calc(12px + env(safe-area-inset-bottom))",margin:"4px -16px calc(-20px - env(safe-area-inset-bottom))",background:COMIC.cream,borderTop:`2.5px solid ${COMIC.ink}`,boxShadow:"0 -8px 18px rgba(13,11,20,.14)"}}>
+        <div style={{position:"sticky",bottom:"calc(0px + var(--sg-consent-h,0px))",padding:"10px 16px calc(12px + env(safe-area-inset-bottom))",margin:"4px -16px calc(-20px - env(safe-area-inset-bottom))",background:COMIC.cream,borderTop:`2.5px solid ${COMIC.ink}`,boxShadow:"0 -8px 18px rgba(13,11,20,.14)"}}>
           <button className="bsc-gobtn cta-premium ripple" onClick={onCTA} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8,position:"relative",zIndex:1}}><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>{ctaLabel} →</button>
           {!isPremium&&<div style={{font:"700 12px/1.3 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",marginTop:7}}>{perDaySeason?<>≈ {perDaySeason} / {_t(lang,"jour","day","día")} · </>:null}{_t(lang,"Pass Saison (210 j)","Season pass (210 days)","Pase Temporada (210 días)")} · {_t(lang,"sans abonnement · rien à résilier","no subscription · nothing to cancel","sin suscripción · nada que cancelar")}</div>}
         </div>
