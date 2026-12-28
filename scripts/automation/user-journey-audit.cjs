@@ -261,7 +261,10 @@ async function runJourney(browser, region, viewport) {
       await page.screenshot({ path: path.join(shotsDir, 'journey-' + region.id + '-' + viewport + '.png') }).catch(() => {})
     } else {
       // 3. Observation courante : le parcours normal plage → fiche reste exigé.
-      const pickers = ['.sg-maplabel:visible', 'g[data-wm-marker]:visible', '.sg-l-card:visible', 'button.lc-card:visible', '.blv-row:visible', '[data-beach]:visible', '.hj-card:visible']
+      // Le pin de carte (hit-zone svg circle r=22 cy=-9) ouvre la fiche via openBeachFromMap(b,"map_pin")
+      // même quand les labels sont masqués (jour tout-clean, déclutter vue large). Il est placé en
+      // premier car le fallback synthétique (dispatchEvent click) prend le premier sélecteur qui matche.
+      const pickers = ['svg circle[r="22"][cy="-9"][fill="transparent"]', '.sg-maplabel:visible', 'g[data-wm-marker]:visible', '.sg-l-card:visible', 'button.lc-card:visible', '.blv-row:visible', '[data-beach]:visible', '.hj-card:visible']
       let opened = false
       for (let attempt = 0; attempt < 3 && !opened; attempt++) {
         await closeChat()
