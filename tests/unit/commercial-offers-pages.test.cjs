@@ -114,4 +114,44 @@ for (const rel of pricing) {
   assert.doesNotMatch(html, /2 mois offerts|two months free|dos meses gratis/i, rel)
 }
 
+
+// JSON-LD /offres/ machine-readable (2026-12-23, lisibilite agents) :
+// passes = paiement unique avec duree d acces eligibleDuration, aucun
+// billingDuration ; Pro = abonnement mensuel ET annuel avec
+// billingDuration P1M/P1Y. Baseline live : Pro n'emettait que le mensuel
+// sans periode (lu comme prix unique par un agent), annuel absent.
+// Montants = catalogue commercial, inchanges (EUR 7.99/14.99/24.99,
+// Pro 79/690 ; USD 8.99/16.99/27.99, Pro 89/790).
+{
+  const { B2C, PRO } = require('../../scripts/lib/commercial-catalog.cjs')
+  const cases = [
+    { region: regions.gp, cur: 'eur', currency: 'EUR' },
+    { region: regions.florida, cur: 'usd', currency: 'USD' },
+  ]
+  for (const { region, cur, currency } of cases) {
+    const html = buildOffersPage(region, iso)
+    const m = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)
+    assert.ok(m, region.id + ' offres : JSON-LD present')
+    const ld = JSON.parse(m[1])
+    assert.equal(ld['@type'], 'ItemList', region.id)
+    const items = ld.itemListElement.map((e) => e.item)
+    assert.equal(items.length, 4, region.id + ' : 3 passes + Pro')
+    B2C[cur].forEach((pass, i) => {
+      const offer = items[i].offers
+      assert.equal(offer.priceCurrency, currency, region.id + ' ' + pass.pass)
+      assert.equal(offer.price, pass.price.replace(/[^\d.,]/g, '').replace(',', '.'), region.id + ' ' + pass.pass)
+      assert.equal(offer.eligibleDuration.value, pass.days, region.id + ' ' + pass.pass + ' duree')
+      assert.equal(offer.eligibleDuration.unitCode, 'DAY')
+      assert.ok(!offer.priceSpecification, region.id + ' ' + pass.pass + ' : paiement unique, pas de billingDuration')
+    })
+    const proOffers = items[3].offers
+    assert.ok(Array.isArray(proOffers) && proOffers.length === 2, region.id + ' Pro : mensuel + annuel')
+    assert.equal(proOffers[0].price, String(PRO[cur].monthAmount), region.id + ' Pro mensuel')
+    assert.equal(proOffers[0].priceSpecification.billingDuration, 'P1M', region.id + ' Pro mensuel periode')
+    assert.equal(proOffers[1].price, String(PRO[cur].yearAmount), region.id + ' Pro annuel')
+    assert.equal(proOffers[1].priceSpecification.billingDuration, 'P1Y', region.id + ' Pro annuel periode')
+    for (const o of proOffers) assert.equal(o.priceCurrency, currency, region.id + ' Pro devise')
+  }
+}
+
 console.log('PASS commercial offers pages')
