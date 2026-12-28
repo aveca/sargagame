@@ -261,7 +261,7 @@ async function runJourney(browser, region, viewport) {
       await page.screenshot({ path: path.join(shotsDir, 'journey-' + region.id + '-' + viewport + '.png') }).catch(() => {})
     } else {
       // 3. Observation courante : le parcours normal plage → fiche reste exigé.
-      const pickers = ['.sg-maplabel', '.sg-l-card', 'button.lc-card', '.blv-row', '[data-beach]', '.hj-card']
+      const pickers = ['button[data-wm-pin]', '[data-wm-pin]', '.sg-l-card', 'button.lc-card', '.blv-row', '[data-beach]', '.hj-card']
       let opened = false
       for (let attempt = 0; attempt < 3 && !opened; attempt++) {
         await closeChat()
@@ -272,15 +272,17 @@ async function runJourney(browser, region, viewport) {
           try { await el.click({ timeout: 4000 }); opened = true; steps.push({ step: 'pick-beach', ok: true, via: sel + (attempt ? '(retry' + attempt + ')' : '') }); break } catch (_) {}
         }
         if (!opened) {
-          // Fallback synthétique : la carte est couverte par un overlay récalcitrant.
-          opened = await page.evaluate((sels) => {
-            for (const sel of sels) {
-              const el = document.querySelector(sel)
-              if (el) { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); return sel }
-            }
-            return null
-          }, pickers)
-          if (opened) steps.push({ step: 'pick-beach', ok: true, via: opened + '(synthetic)' })
+          // Fallback natif uniquement : activer le vrai bouton accessible de la carte.
+          // .sg-maplabel est un label visuel, pas le contrôle interactif (WorldMapView
+          // expose les boutons [data-wm-pin]); dispatcher un clic sur le label créait
+          // un faux succès ou un faux blocage selon le build.
+          opened = await page.evaluate(() => {
+            const pin = document.querySelector('button[data-wm-pin]')
+            if (!pin) return null
+            pin.click()
+            return 'button[data-wm-pin]'
+          })
+          if (opened) steps.push({ step: 'pick-beach', ok: true, via: opened + '(native-click)' })
         }
       }
       await page.waitForTimeout(5000)
