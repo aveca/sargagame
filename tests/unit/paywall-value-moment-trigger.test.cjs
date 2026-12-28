@@ -101,8 +101,8 @@ const t = (condition, label) => { n++; assert.ok(condition, label); console.log(
   const prodCode = stripComments(prod)
   t(prodCode.includes('abVariant(VALUE_MOMENT_TEST,VALUE_MOMENT_VARIANTS,VALUE_MOMENT_WEIGHTS)'),
     'le tirage passe par le mécanisme A/B EXISTANT (abVariant)')
-  t(/"pw_value_moment": null/.test(prodCode),
-    'AB_FREEZE_MAP déclare pw_value_moment (null = test actif, sinon tirage mort)')
+  t(/"pw_value_moment": "control"/.test(prodCode),
+    'AB_FREEZE_MAP gèle pw_value_moment sur control après mesure insuffisante de la variante value')
   t(prodCode.includes('openPremium(VALUE_MOMENT_SOURCE)'),
     'l’offre ouverte est celle du chemin EXISTANT openPremium (pas un nouveau checkout)')
   t(prodCode.includes('staleOfferSuppressed={_homeMsgs.hero||showHero||shouldSuppressStaleOffer('),
