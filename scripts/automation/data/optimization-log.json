@@ -28,7 +28,7 @@
       "data": {
         "page": "/",
         "target": "",
-        "metric": "27 dead clicks (page hotspot, element unknown) — /",
+        "metric": "34 dead clicks (page hotspot, element unknown) — /",
         "severity": "warning"
       },
       "result": {
@@ -38,8 +38,8 @@
           "Or change visual style (remove underline/blue color) if it should NOT be clickable"
         ]
       },
-      "reason": "Dead click detected: 27 dead clicks (page hotspot, element unknown) — /. Users expect \"\" to be interactive.",
-      "timestamp": "2026-12-21T20:28:46.755Z"
+      "reason": "Dead click detected: 34 dead clicks (page hotspot, element unknown) — /. Users expect \"\" to be interactive.",
+      "timestamp": "2026-12-28T21:44:47.612Z"
     },
     {
       "rule": "dead-clicks",
@@ -48,7 +48,7 @@
       "data": {
         "page": "/",
         "target": "",
-        "metric": "96 dead clicks (page hotspot, element unknown) — /",
+        "metric": "89 dead clicks (page hotspot, element unknown) — /",
         "severity": "warning"
       },
       "result": {
@@ -58,8 +58,8 @@
           "Or change visual style (remove underline/blue color) if it should NOT be clickable"
         ]
       },
-      "reason": "Dead click detected: 96 dead clicks (page hotspot, element unknown) — /. Users expect \"\" to be interactive.",
-      "timestamp": "2026-12-21T20:28:46.755Z"
+      "reason": "Dead click detected: 89 dead clicks (page hotspot, element unknown) — /. Users expect \"\" to be interactive.",
+      "timestamp": "2026-12-28T21:44:47.612Z"
     },
     {
       "rule": "dead-clicks",
@@ -130,7 +130,7 @@
       "data": {
         "page": "/en/",
         "target": "",
-        "metric": "7 dead clicks (page hotspot, element unknown) — /en/",
+        "metric": "5 dead clicks (page hotspot, element unknown) — /en/",
         "severity": "warning"
       },
       "result": {
@@ -140,8 +140,8 @@
           "Or change visual style (remove underline/blue color) if it should NOT be clickable"
         ]
       },
-      "reason": "Dead click detected: 7 dead clicks (page hotspot, element unknown) — /en/. Users expect \"\" to be interactive.",
-      "timestamp": "2026-12-21T20:28:46.755Z"
+      "reason": "Dead click detected: 5 dead clicks (page hotspot, element unknown) — /en/. Users expect \"\" to be interactive.",
+      "timestamp": "2026-12-28T21:44:47.612Z"
     },
     {
       "rule": "dead-clicks",
@@ -290,7 +290,7 @@
       "data": {
         "page": "/carte-sargasses/",
         "target": "",
-        "metric": "36 dead clicks (page hotspot, element unknown) — /carte-sargasses/",
+        "metric": "42 dead clicks (page hotspot, element unknown) — /carte-sargasses/",
         "severity": "warning"
       },
       "result": {
@@ -300,8 +300,8 @@
           "Or change visual style (remove underline/blue color) if it should NOT be clickable"
         ]
       },
-      "reason": "Dead click detected: 36 dead clicks (page hotspot, element unknown) — /carte-sargasses/. Users expect \"\" to be interactive.",
-      "timestamp": "2026-12-21T20:28:46.755Z"
+      "reason": "Dead click detected: 42 dead clicks (page hotspot, element unknown) — /carte-sargasses/. Users expect \"\" to be interactive.",
+      "timestamp": "2026-12-28T21:44:47.612Z"
     },
     {
       "rule": "dead-clicks",
@@ -1115,7 +1115,7 @@
       "data": {
         "page": "/",
         "target": "",
-        "metric": "23 dead clicks (page hotspot, element unknown) — /",
+        "metric": "21 dead clicks (page hotspot, element unknown) — /",
         "severity": "warning"
       },
       "result": {
@@ -1125,8 +1125,8 @@
           "Or change visual style (remove underline/blue color) if it should NOT be clickable"
         ]
       },
-      "reason": "Dead click detected: 23 dead clicks (page hotspot, element unknown) — /. Users expect \"\" to be interactive.",
-      "timestamp": "2026-12-21T20:28:46.755Z"
+      "reason": "Dead click detected: 21 dead clicks (page hotspot, element unknown) — /. Users expect \"\" to be interactive.",
+      "timestamp": "2026-12-28T21:44:47.612Z"
     },
     {
       "rule": "dead-clicks",
@@ -2588,7 +2588,7 @@
         ]
       },
       "reason": "Dead click detected: 5 dead clicks (page hotspot, element unknown) — /es/temporada-sargazo-florida/. Users expect \"\" to be interactive.",
-      "timestamp": "2026-12-21T20:28:46.755Z"
+      "timestamp": "2026-12-28T21:44:47.612Z"
     },
     {
       "rule": "dead-clicks",
@@ -3030,8 +3030,28 @@
         ]
       },
       "reason": "Dead click detected: 7 dead clicks (page hotspot, element unknown) — /sargasses-le-robert/. Users expect \"\" to be interactive.",
-      "timestamp": "2026-12-21T20:28:46.755Z"
+      "timestamp": "2026-12-28T21:44:47.612Z"
+    },
+    {
+      "rule": "dead-clicks",
+      "key": "mq:/plages/plage-de-la-francaise/:",
+      "action": "fix-affordance",
+      "data": {
+        "page": "/plages/plage-de-la-francaise/",
+        "target": "",
+        "metric": "5 dead clicks (page hotspot, element unknown) — /plages/plage-de-la-francaise/",
+        "severity": "warning"
+      },
+      "result": {
+        "recommendations": [
+          "Element \"\" receives clicks but is not interactive",
+          "Add cursor:pointer and hover state if it should be clickable",
+          "Or change visual style (remove underline/blue color) if it should NOT be clickable"
+        ]
+      },
+      "reason": "Dead click detected: 5 dead clicks (page hotspot, element unknown) — /plages/plage-de-la-francaise/. Users expect \"\" to be interactive.",
+      "timestamp": "2026-12-28T21:44:47.612Z"
     }
   ],
-  "lastRun": "2026-12-21T20:28:46.754Z"
+  "lastRun": "2026-12-28T21:44:47.611Z"
 }

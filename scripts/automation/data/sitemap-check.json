@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-21T20:28:53.893Z",
+  "generatedAt": "2026-12-28T21:44:57.118Z",
   "sites": {
     "mq": {
-      "sitemapSize": 161,
-      "ownDomainCount": 161,
+      "sitemapSize": 165,
+      "ownDomainCount": 165,
       "crossDomainCount": 0,
-      "diskCount": 344,
+      "diskCount": 346,
       "sitemapUrls404Count": 3,
-      "diskMissingCount": 186,
+      "diskMissingCount": 184,
       "sitemapUrls404": [
         "/mentions-legales",
         "/cgv",
@@ -26,12 +26,10 @@
         "/googlead132357ff9b38c4.html",
         "/jeu/",
         "/mentions-legales.html",
-        "/premium/",
         "/pro/pricing/",
         "/remboursement.html",
         "/sarg_carte_satellite_app.html",
-        "/sargasses-aujourdhui/",
-        "/sargasses-pres-de-moi/",
+        "/tarifs/",
         "/veilleur/",
         "/veilleur-mvp/anse-mitan/",
         "/veilleur-mvp/cancun/",
@@ -43,17 +41,19 @@
         "/veilleur-mvp/pointe-faula/",
         "/veilleur-mvp/punta-cana/",
         "/veilleur-mvp/sainte-anne-gp/",
-        "/veilleur-mvp/tulum/"
+        "/veilleur-mvp/tulum/",
+        "/veilleur-studio/",
+        "/weekend.html"
       ],
       "crossDomainSample": []
     },
     "gp": {
-      "sitemapSize": 190,
-      "ownDomainCount": 190,
+      "sitemapSize": 194,
+      "ownDomainCount": 194,
       "crossDomainCount": 0,
-      "diskCount": 374,
+      "diskCount": 376,
       "sitemapUrls404Count": 3,
-      "diskMissingCount": 187,
+      "diskMissingCount": 185,
       "sitemapUrls404": [
         "/mentions-legales",
         "/cgv",
@@ -73,12 +73,10 @@
         "/googlead132357ff9b38c4.html",
         "/jeu/",
         "/mentions-legales.html",
-        "/premium/",
         "/pro/pricing/",
         "/remboursement.html",
         "/sarg_carte_satellite_app.html",
-        "/sargasses-aujourdhui/",
-        "/sargasses-pres-de-moi/",
+        "/tarifs/",
         "/veilleur/",
         "/veilleur-mvp/anse-mitan/",
         "/veilleur-mvp/cancun/",
@@ -89,7 +87,9 @@
         "/veilleur-mvp/miami-beach/",
         "/veilleur-mvp/pointe-faula/",
         "/veilleur-mvp/punta-cana/",
-        "/veilleur-mvp/sainte-anne-gp/"
+        "/veilleur-mvp/sainte-anne-gp/",
+        "/veilleur-mvp/tulum/",
+        "/veilleur-studio/"
       ],
       "crossDomainSample": []
     }

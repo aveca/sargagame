@@ -1,186 +1,134 @@
 {
-  "generatedAt": "2026-12-21T20:28:46.552Z",
-  "comparedTo": "2026-12-08",
+  "generatedAt": "2026-12-28T21:44:47.371Z",
+  "comparedTo": "2026-12-21",
   "alerts": {
     "drops": [
       {
-        "site": "florida",
-        "page": "https://sargassummiami.com/hollywood-beach-sargassum-today/",
-        "prevPos": 5.9,
-        "currPos": 14.7,
-        "delta": 8.8,
-        "impressions": 75
-      },
-      {
-        "site": "florida",
-        "page": "https://sargassummiami.com/seaweed-map/",
-        "prevPos": 29.2,
-        "currPos": 39.9,
-        "delta": 10.7,
-        "impressions": 61
-      },
-      {
-        "site": "florida",
-        "page": "https://sargassummiami.com/is-there-sargassum-in-miami-today/",
-        "prevPos": 35.7,
-        "currPos": 57.9,
-        "delta": 22.2,
-        "impressions": 29
-      },
-      {
-        "site": "florida",
-        "page": "https://sargassummiami.com/miami-beach-seaweed-map-today/",
-        "prevPos": 17,
-        "currPos": 26.4,
-        "delta": 9.4,
-        "impressions": 67
-      },
-      {
         "site": "rivieramaya",
-        "page": "https://sargassumcancun.com/",
-        "prevPos": 13.7,
-        "currPos": 16.8,
-        "delta": 3.1,
-        "impressions": 169
-      },
-      {
-        "site": "florida",
-        "page": "https://sargassummiami.com/sargassum-season-florida/",
-        "prevPos": 11.9,
-        "currPos": 15.5,
-        "delta": 3.6,
-        "impressions": 97
-      },
-      {
-        "site": "puntacana",
-        "page": "https://sargassumpuntacana.com/es/sargazo-bavaro-hoy/",
-        "prevPos": 4.5,
-        "currPos": 8.8,
-        "delta": 4.3,
-        "impressions": 49
-      },
-      {
-        "site": "puntacana",
-        "page": "https://sargassumpuntacana.com/sargassum-forecast/",
-        "prevPos": 8.1,
-        "currPos": 12.8,
-        "delta": 4.7,
-        "impressions": 41
-      },
-      {
-        "site": "mq",
-        "page": "https://sargasses-martinique.com/en/best-beaches-martinique/",
-        "prevPos": 20.2,
-        "currPos": 26.4,
-        "delta": 6.2,
-        "impressions": 31
-      },
-      {
-        "site": "florida",
-        "page": "https://sargassummiami.com/es/mapa-sargazo/",
-        "prevPos": 8.1,
-        "currPos": 11.1,
-        "delta": 3,
-        "impressions": 43
-      }
-    ],
-    "gains": [
-      {
-        "site": "rivieramaya",
-        "page": "https://sargassumcancun.com/en/cancun-seaweed-today/",
-        "prevPos": 67.4,
-        "currPos": 49.8,
-        "delta": -17.6,
-        "impressions": 81
-      },
-      {
-        "site": "rivieramaya",
-        "page": "https://sargassumcancun.com/playas/",
-        "prevPos": 43.6,
-        "currPos": 32.9,
-        "delta": -10.7,
-        "impressions": 38
-      },
-      {
-        "site": "rivieramaya",
-        "page": "https://sargassumcancun.com/en/seaweed-map/",
-        "prevPos": 56.4,
-        "currPos": 49.8,
-        "delta": -6.6,
-        "impressions": 89
+        "page": "https://sargassumcancun.com/en/",
+        "prevPos": 17.9,
+        "currPos": 25.3,
+        "delta": 7.4,
+        "impressions": 515
       },
       {
         "site": "rivieramaya",
         "page": "https://sargassumcancun.com/en/sargassum-season-cancun/",
-        "prevPos": 22.5,
-        "currPos": 16.1,
-        "delta": -6.4,
-        "impressions": 202
-      }
-    ],
-    "appeared": [
-      {
-        "site": "florida",
-        "page": "https://sargassummiami.com/sargassum-forecast/",
-        "avgPos": 50.3,
-        "clicks": 0,
-        "impressions": 44
-      }
-    ],
-    "vanished": [
-      {
-        "site": "rivieramaya",
-        "page": "https://sargassumcancun.com/como-saber-si-hay-sargazo/",
-        "prevImpressions": 79
-      }
-    ],
-    "queryDrops": [
-      {
-        "site": "gp",
-        "page": "https://sargasses-guadeloupe.com/",
-        "query": "sargasse guadeloupe en direct",
-        "prevPos": 3.1,
-        "currPos": 4.7,
-        "delta": 1.6,
-        "prevImpressions": 128,
-        "impressions": 163,
-        "clicks": 14,
-        "prevClicks": 13
+        "prevPos": 16.1,
+        "currPos": 21.7,
+        "delta": 5.6,
+        "impressions": 293
       },
       {
         "site": "rivieramaya",
         "page": "https://sargassumcancun.com/",
-        "query": "hay sargazo en cancun hoy",
-        "prevPos": 7.3,
-        "currPos": 10.2,
-        "delta": 2.9,
-        "prevImpressions": 50,
-        "impressions": 50,
-        "clicks": 2,
-        "prevClicks": 2
-      }
-    ],
-    "queryGains": [
+        "prevPos": 16.8,
+        "currPos": 34.3,
+        "delta": 17.5,
+        "impressions": 69
+      },
       {
-        "site": "mq",
-        "page": "https://sargasses-martinique.com/carte-sargasses/",
-        "query": "sargasses martinique",
-        "prevPos": 10.7,
-        "currPos": 7.7,
-        "delta": -3,
-        "impressions": 186,
-        "clicks": 10
+        "site": "rivieramaya",
+        "page": "https://sargassumcancun.com/sargazo-riviera-maya/",
+        "prevPos": 32.2,
+        "currPos": 48.4,
+        "delta": 16.2,
+        "impressions": 37
+      },
+      {
+        "site": "florida",
+        "page": "https://sargassummiami.com/sargassum-season-florida/",
+        "prevPos": 15.5,
+        "currPos": 21.1,
+        "delta": 5.6,
+        "impressions": 89
+      },
+      {
+        "site": "rivieramaya",
+        "page": "https://sargassumcancun.com/temporada-sargazo-rivieramaya/",
+        "prevPos": 8.4,
+        "currPos": 14.1,
+        "delta": 5.7,
+        "impressions": 75
+      },
+      {
+        "site": "rivieramaya",
+        "page": "https://sargassumcancun.com/en/cancun-seaweed-map-2026/",
+        "prevPos": 29.1,
+        "currPos": 34.7,
+        "delta": 5.6,
+        "impressions": 63
+      },
+      {
+        "site": "florida",
+        "page": "https://sargassummiami.com/miami-beach-seaweed-map-today/",
+        "prevPos": 26.4,
+        "currPos": 30.4,
+        "delta": 4,
+        "impressions": 73
+      },
+      {
+        "site": "florida",
+        "page": "https://sargassummiami.com/seaweed-map/",
+        "prevPos": 39.9,
+        "currPos": 44,
+        "delta": 4.1,
+        "impressions": 62
+      },
+      {
+        "site": "puntacana",
+        "page": "https://sargassumpuntacana.com/sargassum-forecast/",
+        "prevPos": 12.8,
+        "currPos": 18.6,
+        "delta": 5.8,
+        "impressions": 43
       },
       {
         "site": "gp",
-        "page": "https://sargasses-guadeloupe.com/carte-sargasses/",
-        "query": "sargasse guadeloupe",
-        "prevPos": 7.5,
-        "currPos": 5.3,
-        "delta": -2.2,
-        "impressions": 366,
-        "clicks": 14
+        "page": "https://sargasses-guadeloupe.com/sarg_carte_satellite_app",
+        "prevPos": 20.9,
+        "currPos": 26.9,
+        "delta": 6,
+        "impressions": 36
+      },
+      {
+        "site": "puntacana",
+        "page": "https://sargassumpuntacana.com/es/sargazo-bavaro-hoy/",
+        "prevPos": 8.8,
+        "currPos": 14,
+        "delta": 5.2,
+        "impressions": 37
+      },
+      {
+        "site": "rivieramaya",
+        "page": "https://sargassumcancun.com/mapa-sargazo/",
+        "prevPos": 14.5,
+        "currPos": 18.7,
+        "delta": 4.2,
+        "impressions": 45
+      },
+      {
+        "site": "florida",
+        "page": "https://sargassummiami.com/is-there-sargassum-in-miami-today/",
+        "prevPos": 57.9,
+        "currPos": 61.2,
+        "delta": 3.3,
+        "impressions": 45
       }
-    ]
+    ],
+    "gains": [
+      {
+        "site": "mq",
+        "page": "https://sargasses-martinique.com/plages/anse-michel/",
+        "prevPos": 10.8,
+        "currPos": 4.2,
+        "delta": -6.6,
+        "impressions": 82
+      }
+    ],
+    "appeared": [],
+    "vanished": [],
+    "queryDrops": [],
+    "queryGains": []
   }
 }

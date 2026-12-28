@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T20:28:54.229Z",
+  "generatedAt": "2026-12-28T21:44:57.522Z",
   "sites": {
     "mq": {
       "donorCount": 5,
@@ -39,7 +39,7 @@
     },
     "gp": {
       "donorCount": 5,
-      "targetCount": 52,
+      "targetCount": 51,
       "injections": [
         {
           "donor": "/",
@@ -66,11 +66,11 @@
         "/alertes/",
         "/danger-sargasses-h2s/",
         "/plages-sans-sargasses/",
-        "/previsions/",
         "/saison-sargasses-martinique/",
         "/agir/",
         "/comic-cartes.html",
-        "/confidentialite/"
+        "/confidentialite/",
+        "/confirme/"
       ]
     }
   }

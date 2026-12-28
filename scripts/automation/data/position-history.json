@@ -7105,6 +7105,729 @@
         },
         "tulum": {}
       }
+    },
+    {
+      "date": "2026-12-28",
+      "sites": {
+        "mq": {
+          "https://sargasses-martinique.com/": {
+            "avgPos": 5.6,
+            "clicks": 292,
+            "impressions": 3914,
+            "queries": {
+              "sargasse martinique": {
+                "pos": 4.1,
+                "impressions": 974,
+                "clicks": 95
+              },
+              "sargasses martinique": {
+                "pos": 4.7,
+                "impressions": 1343,
+                "clicks": 46
+              },
+              "sargasse martinique en temps réel": {
+                "pos": 2.9,
+                "impressions": 285,
+                "clicks": 37
+              },
+              "carte sargasse martinique": {
+                "pos": 4.1,
+                "impressions": 121,
+                "clicks": 14
+              },
+              "meteo sargasses martinique": {
+                "pos": 3.1,
+                "impressions": 113,
+                "clicks": 15
+              },
+              "carte sargasses martinique": {
+                "pos": 3.2,
+                "impressions": 83,
+                "clicks": 13
+              },
+              "meteo sargasse martinique": {
+                "pos": 3.1,
+                "impressions": 79,
+                "clicks": 8
+              },
+              "sargasse martinique aujourd'hui": {
+                "pos": 3.1,
+                "impressions": 146,
+                "clicks": 13
+              },
+              "martinique sargasses": {
+                "pos": 5,
+                "impressions": 105,
+                "clicks": 3
+              },
+              "sargasse en martinique": {
+                "pos": 5.9,
+                "impressions": 74,
+                "clicks": 5
+              },
+              "martinique sargasse": {
+                "pos": 5,
+                "impressions": 83,
+                "clicks": 2
+              }
+            }
+          },
+          "https://sargasses-martinique.com/carte-sargasses/": {
+            "avgPos": 7.8,
+            "clicks": 71,
+            "impressions": 925,
+            "queries": {
+              "sargasse martinique en temps réel": {
+                "pos": 7.1,
+                "impressions": 264,
+                "clicks": 18
+              },
+              "carte sargasse martinique": {
+                "pos": 6.9,
+                "impressions": 76,
+                "clicks": 8
+              },
+              "sargasse martinique aujourd'hui": {
+                "pos": 5.6,
+                "impressions": 56,
+                "clicks": 8
+              },
+              "sargasses martinique": {
+                "pos": 6.7,
+                "impressions": 137,
+                "clicks": 7
+              },
+              "carte sargasses martinique": {
+                "pos": 7.3,
+                "impressions": 57,
+                "clicks": 2
+              }
+            }
+          },
+          "https://sargasses-martinique.com/plages/anse-michel/": {
+            "avgPos": 4.2,
+            "clicks": 13,
+            "impressions": 82,
+            "queries": {}
+          },
+          "https://sargasses-martinique.com/plages/pointe-faula/": {
+            "avgPos": 15.3,
+            "clicks": 7,
+            "impressions": 100,
+            "queries": {}
+          },
+          "https://sargasses-martinique.com/en/": {
+            "avgPos": 6.3,
+            "clicks": 11,
+            "impressions": 74,
+            "queries": {}
+          },
+          "https://sargasses-martinique.com/plages/plage-du-diamant/": {
+            "avgPos": 4.7,
+            "clicks": 4,
+            "impressions": 29,
+            "queries": {}
+          },
+          "https://sargasses-martinique.com/sargasses-record-2026/": {
+            "avgPos": 11,
+            "clicks": 8,
+            "impressions": 104,
+            "queries": {}
+          },
+          "https://sargasses-martinique.com/plages/anse-meunier/": {
+            "avgPos": 9.6,
+            "clicks": 1,
+            "impressions": 23,
+            "queries": {}
+          },
+          "https://sargasses-martinique.com/plages/plage-de-sinai/": {
+            "avgPos": 9.9,
+            "clicks": 1,
+            "impressions": 46,
+            "queries": {}
+          },
+          "https://sargasses-martinique.com/saison-sargasses-martinique/": {
+            "avgPos": 6.8,
+            "clicks": 2,
+            "impressions": 126,
+            "queries": {}
+          },
+          "https://sargasses-martinique.com/meilleures-plages-martinique-sargasses/": {
+            "avgPos": 10.3,
+            "clicks": 2,
+            "impressions": 40,
+            "queries": {}
+          },
+          "https://sargasses-martinique.com/pro/en/sargassum-forecast-punta-cana-hotels/": {
+            "avgPos": 9.7,
+            "clicks": 4,
+            "impressions": 169,
+            "queries": {
+              "punta cana sargassum today": {
+                "pos": 9.3,
+                "impressions": 67,
+                "clicks": 1
+              }
+            }
+          },
+          "https://sargasses-martinique.com/sargasses-le-diamant/": {
+            "avgPos": 4.2,
+            "clicks": 2,
+            "impressions": 35,
+            "queries": {}
+          },
+          "https://sargasses-martinique.com/plages-sans-sargasses/": {
+            "avgPos": 8.5,
+            "clicks": 0,
+            "impressions": 27,
+            "queries": {}
+          },
+          "https://sargasses-martinique.com/pro/es/pronostico-sargazo-punta-cana-hoteles/": {
+            "avgPos": 12,
+            "clicks": 0,
+            "impressions": 23,
+            "queries": {}
+          },
+          "https://sargasses-martinique.com/comprendre-sargasses/": {
+            "avgPos": 23.3,
+            "clicks": 0,
+            "impressions": 79,
+            "queries": {}
+          },
+          "https://sargasses-martinique.com/conditions/uv-fort/": {
+            "avgPos": 9.8,
+            "clicks": 0,
+            "impressions": 51,
+            "queries": {
+              "indice uv martinique": {
+                "pos": 9.8,
+                "impressions": 51,
+                "clicks": 0
+              }
+            }
+          }
+        },
+        "gp": {
+          "https://sargasses-guadeloupe.com/": {
+            "avgPos": 6.1,
+            "clicks": 146,
+            "impressions": 2983,
+            "queries": {
+              "sargasses guadeloupe": {
+                "pos": 4.6,
+                "impressions": 989,
+                "clicks": 40
+              },
+              "sargasse guadeloupe": {
+                "pos": 4.1,
+                "impressions": 866,
+                "clicks": 39
+              },
+              "sargasse guadeloupe en direct": {
+                "pos": 4.9,
+                "impressions": 213,
+                "clicks": 16
+              },
+              "carte sargasse guadeloupe": {
+                "pos": 6.8,
+                "impressions": 80,
+                "clicks": 5
+              },
+              "meteo sargasse guadeloupe": {
+                "pos": 3.3,
+                "impressions": 155,
+                "clicks": 6
+              },
+              "carte des sargasses guadeloupe": {
+                "pos": 7.2,
+                "impressions": 54,
+                "clicks": 1
+              },
+              "carte sargasse guadeloupe 2026": {
+                "pos": 5.2,
+                "impressions": 51,
+                "clicks": 1
+              },
+              "guadeloupe sargasses": {
+                "pos": 5.1,
+                "impressions": 57,
+                "clicks": 2
+              }
+            }
+          },
+          "https://sargasses-guadeloupe.com/carte-sargasses/": {
+            "avgPos": 5.1,
+            "clicks": 226,
+            "impressions": 2721,
+            "queries": {
+              "sargasses guadeloupe": {
+                "pos": 4.1,
+                "impressions": 722,
+                "clicks": 42
+              },
+              "carte sargasse guadeloupe": {
+                "pos": 3.3,
+                "impressions": 89,
+                "clicks": 18
+              },
+              "sargasse guadeloupe 2026": {
+                "pos": 2.2,
+                "impressions": 83,
+                "clicks": 15
+              },
+              "sargasse guadeloupe en direct": {
+                "pos": 4.2,
+                "impressions": 216,
+                "clicks": 21
+              },
+              "carte sargasse guadeloupe 2026": {
+                "pos": 2.4,
+                "impressions": 53,
+                "clicks": 12
+              },
+              "carte des sargasses guadeloupe": {
+                "pos": 3.7,
+                "impressions": 83,
+                "clicks": 9
+              },
+              "sargasses en guadeloupe aujourd'hui": {
+                "pos": 6,
+                "impressions": 136,
+                "clicks": 9
+              },
+              "sargasse guadeloupe": {
+                "pos": 5.1,
+                "impressions": 397,
+                "clicks": 14
+              },
+              "carte des sargasses": {
+                "pos": 8.2,
+                "impressions": 74,
+                "clicks": 2
+              },
+              "sargasse en temps réel": {
+                "pos": 6.7,
+                "impressions": 59,
+                "clicks": 4
+              },
+              "mer des sargasses carte": {
+                "pos": 10.2,
+                "impressions": 65,
+                "clicks": 0
+              }
+            }
+          },
+          "https://sargasses-guadeloupe.com/sargasses-marie-galante/": {
+            "avgPos": 3.6,
+            "clicks": 8,
+            "impressions": 68,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/en/": {
+            "avgPos": 4,
+            "clicks": 33,
+            "impressions": 103,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/en/best-beaches-guadeloupe/": {
+            "avgPos": 10,
+            "clicks": 3,
+            "impressions": 35,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/meilleures-plages-guadeloupe-sargasses/": {
+            "avgPos": 6.3,
+            "clicks": 5,
+            "impressions": 46,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/saison-sargasses-guadeloupe/": {
+            "avgPos": 5.7,
+            "clicks": 3,
+            "impressions": 82,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/en/sargassum-map/": {
+            "avgPos": 15.3,
+            "clicks": 1,
+            "impressions": 35,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/previsions-methode/": {
+            "avgPos": 7.8,
+            "clicks": 1,
+            "impressions": 32,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/plages/plage-de-la-caravelle/": {
+            "avgPos": 7.4,
+            "clicks": 2,
+            "impressions": 23,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/plages/plage-de-malendure/": {
+            "avgPos": 21.8,
+            "clicks": 1,
+            "impressions": 58,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/algues-guadeloupe/": {
+            "avgPos": 16.1,
+            "clicks": 0,
+            "impressions": 21,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/plages/anse-a-la-gourde/": {
+            "avgPos": 15.1,
+            "clicks": 0,
+            "impressions": 34,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/plages/anse-canot-marie-galante/": {
+            "avgPos": 14.9,
+            "clicks": 0,
+            "impressions": 44,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/plages/anse-champagne/": {
+            "avgPos": 10,
+            "clicks": 0,
+            "impressions": 42,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/sarg_carte_satellite_app": {
+            "avgPos": 26.9,
+            "clicks": 0,
+            "impressions": 36,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/plages/grand-baie/": {
+            "avgPos": 16.1,
+            "clicks": 0,
+            "impressions": 23,
+            "queries": {}
+          },
+          "https://sargasses-guadeloupe.com/conditions/uv-fort/": {
+            "avgPos": 9.8,
+            "clicks": 0,
+            "impressions": 39,
+            "queries": {}
+          }
+        },
+        "florida": {
+          "https://sargassummiami.com/hollywood-beach-sargassum-today/": {
+            "avgPos": 11.4,
+            "clicks": 8,
+            "impressions": 66,
+            "queries": {}
+          },
+          "https://sargassummiami.com/es/": {
+            "avgPos": 6.8,
+            "clicks": 18,
+            "impressions": 428,
+            "queries": {
+              "sargazo en miami": {
+                "pos": 5.6,
+                "impressions": 61,
+                "clicks": 1
+              },
+              "sargazo en miami hoy": {
+                "pos": 4.4,
+                "impressions": 58,
+                "clicks": 1
+              },
+              "sargazo miami": {
+                "pos": 5.7,
+                "impressions": 61,
+                "clicks": 0
+              }
+            }
+          },
+          "https://sargassummiami.com/es/mapa-sargazo/": {
+            "avgPos": 13.2,
+            "clicks": 3,
+            "impressions": 44,
+            "queries": {}
+          },
+          "https://sargassummiami.com/miami-beach-seaweed-map-today/": {
+            "avgPos": 30.4,
+            "clicks": 1,
+            "impressions": 73,
+            "queries": {}
+          },
+          "https://sargassummiami.com/": {
+            "avgPos": 18.9,
+            "clicks": 4,
+            "impressions": 309,
+            "queries": {}
+          },
+          "https://sargassummiami.com/seaweed-map/": {
+            "avgPos": 44,
+            "clicks": 1,
+            "impressions": 62,
+            "queries": {}
+          },
+          "https://sargassummiami.com/sargassum-forecast/": {
+            "avgPos": 45.6,
+            "clicks": 0,
+            "impressions": 46,
+            "queries": {}
+          },
+          "https://sargassummiami.com/sargassum-season-florida/": {
+            "avgPos": 21.1,
+            "clicks": 0,
+            "impressions": 89,
+            "queries": {}
+          },
+          "https://sargassummiami.com/es/temporada-sargazo-florida/": {
+            "avgPos": 7.3,
+            "clicks": 0,
+            "impressions": 49,
+            "queries": {}
+          },
+          "https://sargassummiami.com/beaches/miami-beach/": {
+            "avgPos": 44.7,
+            "clicks": 0,
+            "impressions": 76,
+            "queries": {}
+          },
+          "https://sargassummiami.com/is-there-sargassum-in-miami-today/": {
+            "avgPos": 61.2,
+            "clicks": 0,
+            "impressions": 45,
+            "queries": {}
+          }
+        },
+        "puntacana": {
+          "https://sargassumpuntacana.com/": {
+            "avgPos": 6.6,
+            "clicks": 108,
+            "impressions": 2479,
+            "queries": {
+              "sargassum punta cana today": {
+                "pos": 6,
+                "impressions": 158,
+                "clicks": 13
+              },
+              "punta cana sargassum today": {
+                "pos": 6.5,
+                "impressions": 262,
+                "clicks": 12
+              },
+              "sargassum punta cana": {
+                "pos": 7.2,
+                "impressions": 368,
+                "clicks": 8
+              },
+              "is there sargassum in punta cana right now": {
+                "pos": 5.6,
+                "impressions": 71,
+                "clicks": 5
+              },
+              "how is the seaweed in punta cana right now": {
+                "pos": 8.4,
+                "impressions": 70,
+                "clicks": 2
+              },
+              "punta cana sargassum": {
+                "pos": 7,
+                "impressions": 233,
+                "clicks": 6
+              },
+              "punta cana seaweed today live": {
+                "pos": 7.3,
+                "impressions": 283,
+                "clicks": 5
+              },
+              "sargassum seaweed in punta cana today": {
+                "pos": 9.5,
+                "impressions": 154,
+                "clicks": 3
+              },
+              "punta cana beaches right now": {
+                "pos": 6.3,
+                "impressions": 90,
+                "clicks": 1
+              },
+              "sargassum in punta cana": {
+                "pos": 5.4,
+                "impressions": 51,
+                "clicks": 2
+              },
+              "is there seaweed in punta cana right now": {
+                "pos": 9.9,
+                "impressions": 83,
+                "clicks": 0
+              }
+            }
+          },
+          "https://sargassumpuntacana.com/es/": {
+            "avgPos": 10.5,
+            "clicks": 19,
+            "impressions": 246,
+            "queries": {}
+          },
+          "https://sargassumpuntacana.com/es/temporada-sargazo-punta-cana/": {
+            "avgPos": 7.4,
+            "clicks": 9,
+            "impressions": 241,
+            "queries": {}
+          },
+          "https://sargassumpuntacana.com/sargassum-forecast/": {
+            "avgPos": 18.6,
+            "clicks": 6,
+            "impressions": 43,
+            "queries": {}
+          },
+          "https://sargassumpuntacana.com/sargassum-season-punta-cana/": {
+            "avgPos": 10.2,
+            "clicks": 6,
+            "impressions": 143,
+            "queries": {}
+          },
+          "https://sargassumpuntacana.com/es/mapa-sargazo/": {
+            "avgPos": 8.9,
+            "clicks": 5,
+            "impressions": 29,
+            "queries": {}
+          },
+          "https://sargassumpuntacana.com/best-time-to-visit-punta-cana-avoid-sargassum/": {
+            "avgPos": 7.2,
+            "clicks": 1,
+            "impressions": 51,
+            "queries": {}
+          },
+          "https://sargassumpuntacana.com/es/sargazo-bavaro-hoy/": {
+            "avgPos": 14,
+            "clicks": 1,
+            "impressions": 37,
+            "queries": {}
+          },
+          "https://sargassumpuntacana.com/es/como-saber-si-hay-sargazo-en-punta-cana/": {
+            "avgPos": 14,
+            "clicks": 1,
+            "impressions": 25,
+            "queries": {}
+          },
+          "https://sargassumpuntacana.com/es/playas/arena-gorda/": {
+            "avgPos": 10.5,
+            "clicks": 0,
+            "impressions": 22,
+            "queries": {}
+          },
+          "https://sargassumpuntacana.com/best-beaches-punta-cana-without-seaweed/": {
+            "avgPos": 7.7,
+            "clicks": 0,
+            "impressions": 21,
+            "queries": {}
+          },
+          "https://sargassumpuntacana.com/es/cuando-hay-menos-sargazo-en-punta-cana/": {
+            "avgPos": 7.7,
+            "clicks": 0,
+            "impressions": 77,
+            "queries": {}
+          }
+        },
+        "rivieramaya": {
+          "https://sargassumcancun.com/en/": {
+            "avgPos": 25.3,
+            "clicks": 2,
+            "impressions": 515,
+            "queries": {
+              "sargassum cancun": {
+                "pos": 11.1,
+                "impressions": 207,
+                "clicks": 2
+              }
+            }
+          },
+          "https://sargassumcancun.com/en/cancun-seaweed-map-2026/": {
+            "avgPos": 34.7,
+            "clicks": 3,
+            "impressions": 63,
+            "queries": {}
+          },
+          "https://sargassumcancun.com/en/seaweed-map/": {
+            "avgPos": 45.5,
+            "clicks": 1,
+            "impressions": 112,
+            "queries": {}
+          },
+          "https://sargassumcancun.com/en/beaches/playa-maroma/": {
+            "avgPos": 9.9,
+            "clicks": 1,
+            "impressions": 40,
+            "queries": {}
+          },
+          "https://sargassumcancun.com/en/sargassum-season-cancun/": {
+            "avgPos": 21.7,
+            "clicks": 3,
+            "impressions": 293,
+            "queries": {
+              "sargassum season cancun": {
+                "pos": 9.7,
+                "impressions": 86,
+                "clicks": 1
+              }
+            }
+          },
+          "https://sargassumcancun.com/": {
+            "avgPos": 34.3,
+            "clicks": 0,
+            "impressions": 69,
+            "queries": {}
+          },
+          "https://sargassumcancun.com/cuando-se-va-el-sargazo-en-cancun/": {
+            "avgPos": 54.1,
+            "clicks": 0,
+            "impressions": 26,
+            "queries": {}
+          },
+          "https://sargassumcancun.com/en/cancun-seaweed-today/": {
+            "avgPos": 48.4,
+            "clicks": 0,
+            "impressions": 114,
+            "queries": {}
+          },
+          "https://sargassumcancun.com/en/sargassum-forecast/": {
+            "avgPos": 55.2,
+            "clicks": 0,
+            "impressions": 123,
+            "queries": {}
+          },
+          "https://sargassumcancun.com/sargazo-riviera-maya/": {
+            "avgPos": 48.4,
+            "clicks": 0,
+            "impressions": 37,
+            "queries": {}
+          },
+          "https://sargassumcancun.com/temporada-sargazo-rivieramaya/": {
+            "avgPos": 14.1,
+            "clicks": 0,
+            "impressions": 75,
+            "queries": {}
+          },
+          "https://sargassumcancun.com/mapa-sargazo/": {
+            "avgPos": 18.7,
+            "clicks": 0,
+            "impressions": 45,
+            "queries": {}
+          },
+          "https://sargassumcancun.com/playas/": {
+            "avgPos": 31.2,
+            "clicks": 0,
+            "impressions": 34,
+            "queries": {}
+          },
+          "https://sargassumcancun.com/en/beaches/playa-tortugas/": {
+            "avgPos": 44.6,
+            "clicks": 0,
+            "impressions": 53,
+            "queries": {}
+          }
+        },
+        "tulum": {}
+      }
     }
   ]
 }

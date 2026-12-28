@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-21T20:28:53.174Z",
+  "generatedAt": "2026-12-28T21:44:56.267Z",
   "sites": {
     "mq": {
-      "pageCount": 368,
-      "pagesWithSchema": 161,
-      "totalBlocks": 561,
+      "pageCount": 370,
+      "pagesWithSchema": 162,
+      "totalBlocks": 540,
       "parseFailures": 0,
       "errorCount": 18,
       "warningCount": 20,
@@ -204,9 +204,9 @@
       ]
     },
     "gp": {
-      "pageCount": 407,
-      "pagesWithSchema": 200,
-      "totalBlocks": 700,
+      "pageCount": 409,
+      "pagesWithSchema": 201,
+      "totalBlocks": 666,
       "parseFailures": 0,
       "errorCount": 18,
       "warningCount": 20,

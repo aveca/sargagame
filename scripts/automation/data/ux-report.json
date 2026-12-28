@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T20:28:46.501Z",
+  "generatedAt": "2026-12-28T21:44:47.309Z",
   "sites": {
     "mq": {
       "domain": "sargasses-martinique.com",
@@ -10,8 +10,28 @@
           "page": "/carte-sargasses/",
           "target": "",
           "locatable": false,
+          "count": 5,
+          "metric": "5 rage clicks (page hotspot, element unknown) — /carte-sargasses/",
+          "recommendation": "Page-level hotspot; GA4 cannot name the element. See the first-party NAMED list (dead-click-el) for the actual culprit, or enable named tracking."
+        },
+        {
+          "type": "rage-click",
+          "severity": "warning",
+          "page": "/plages/plage-de-la-francaise/",
+          "target": "",
+          "locatable": false,
           "count": 4,
-          "metric": "4 rage clicks (page hotspot, element unknown) — /carte-sargasses/",
+          "metric": "4 rage clicks (page hotspot, element unknown) — /plages/plage-de-la-francaise/",
+          "recommendation": "Page-level hotspot; GA4 cannot name the element. See the first-party NAMED list (dead-click-el) for the actual culprit, or enable named tracking."
+        },
+        {
+          "type": "rage-click",
+          "severity": "warning",
+          "page": "/en/sargassum-season/",
+          "target": "",
+          "locatable": false,
+          "count": 3,
+          "metric": "3 rage clicks (page hotspot, element unknown) — /en/sargassum-season/",
           "recommendation": "Page-level hotspot; GA4 cannot name the element. See the first-party NAMED list (dead-click-el) for the actual culprit, or enable named tracking."
         },
         {
@@ -20,8 +40,8 @@
           "page": "/carte-sargasses/",
           "target": "",
           "locatable": false,
-          "count": 36,
-          "metric": "36 dead clicks (page hotspot, element unknown) — /carte-sargasses/",
+          "count": 42,
+          "metric": "42 dead clicks (page hotspot, element unknown) — /carte-sargasses/",
           "recommendation": "Page-level hotspot; GA4 cannot name the element. See the first-party NAMED list (dead-click-el) for the actual culprit, or enable named tracking."
         },
         {
@@ -30,8 +50,8 @@
           "page": "/",
           "target": "",
           "locatable": false,
-          "count": 27,
-          "metric": "27 dead clicks (page hotspot, element unknown) — /",
+          "count": 34,
+          "metric": "34 dead clicks (page hotspot, element unknown) — /",
           "recommendation": "Page-level hotspot; GA4 cannot name the element. See the first-party NAMED list (dead-click-el) for the actual culprit, or enable named tracking."
         },
         {
@@ -43,19 +63,29 @@
           "count": 7,
           "metric": "7 dead clicks (page hotspot, element unknown) — /sargasses-le-robert/",
           "recommendation": "Page-level hotspot; GA4 cannot name the element. See the first-party NAMED list (dead-click-el) for the actual culprit, or enable named tracking."
+        },
+        {
+          "type": "dead-click",
+          "severity": "warning",
+          "page": "/plages/plage-de-la-francaise/",
+          "target": "",
+          "locatable": false,
+          "count": 5,
+          "metric": "5 dead clicks (page hotspot, element unknown) — /plages/plage-de-la-francaise/",
+          "recommendation": "Page-level hotspot; GA4 cannot name the element. See the first-party NAMED list (dead-click-el) for the actual culprit, or enable named tracking."
         }
       ],
       "crux": {
         "formFactor": "PHONE",
-        "lcp": 1455,
-        "inp": 162,
+        "lcp": 1447,
+        "inp": 191,
         "cls": 0.01,
-        "ttfb": 602
+        "ttfb": 589
       },
       "stats": {
-        "total": 4,
+        "total": 7,
         "critical": 0,
-        "warnings": 4
+        "warnings": 7
       }
     },
     "gp": {
@@ -67,8 +97,8 @@
           "page": "/",
           "target": "",
           "locatable": false,
-          "count": 5,
-          "metric": "5 rage clicks (page hotspot, element unknown) — /",
+          "count": 4,
+          "metric": "4 rage clicks (page hotspot, element unknown) — /",
           "recommendation": "Page-level hotspot; GA4 cannot name the element. See the first-party NAMED list (dead-click-el) for the actual culprit, or enable named tracking."
         },
         {
@@ -77,8 +107,8 @@
           "page": "/",
           "target": "",
           "locatable": false,
-          "count": 96,
-          "metric": "96 dead clicks (page hotspot, element unknown) — /",
+          "count": 89,
+          "metric": "89 dead clicks (page hotspot, element unknown) — /",
           "recommendation": "Page-level hotspot; GA4 cannot name the element. See the first-party NAMED list (dead-click-el) for the actual culprit, or enable named tracking."
         },
         {
@@ -87,17 +117,17 @@
           "page": "/en/",
           "target": "",
           "locatable": false,
-          "count": 7,
-          "metric": "7 dead clicks (page hotspot, element unknown) — /en/",
+          "count": 5,
+          "metric": "5 dead clicks (page hotspot, element unknown) — /en/",
           "recommendation": "Page-level hotspot; GA4 cannot name the element. See the first-party NAMED list (dead-click-el) for the actual culprit, or enable named tracking."
         }
       ],
       "crux": {
         "formFactor": "ALL",
-        "lcp": 1328,
-        "inp": 177,
-        "cls": 0,
-        "ttfb": 476
+        "lcp": 1281,
+        "inp": 191,
+        "cls": 0.01,
+        "ttfb": 509
       },
       "stats": {
         "total": 3,
@@ -135,17 +165,17 @@
           "page": "/",
           "target": "",
           "locatable": false,
-          "count": 23,
-          "metric": "23 dead clicks (page hotspot, element unknown) — /",
+          "count": 21,
+          "metric": "21 dead clicks (page hotspot, element unknown) — /",
           "recommendation": "Page-level hotspot; GA4 cannot name the element. See the first-party NAMED list (dead-click-el) for the actual culprit, or enable named tracking."
         }
       ],
       "crux": {
-        "formFactor": "PHONE",
-        "lcp": 1354,
-        "inp": 139,
-        "cls": 0,
-        "ttfb": 576
+        "formFactor": "ALL",
+        "lcp": 1520,
+        "inp": 136,
+        "cls": 0.01,
+        "ttfb": 588
       },
       "stats": {
         "total": 1,
@@ -175,8 +205,8 @@
     }
   },
   "summary": {
-    "totalIssues": 9,
+    "totalIssues": 12,
     "critical": 0,
-    "warnings": 9
+    "warnings": 12
   }
 }

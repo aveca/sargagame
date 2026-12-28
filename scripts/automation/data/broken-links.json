@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-21T20:28:52.992Z",
+  "generatedAt": "2026-12-28T21:44:56.025Z",
   "sites": {
     "mq": {
-      "pageCount": 369,
-      "totalLinks": 6220,
-      "checkedLinks": 4864,
+      "pageCount": 371,
+      "totalLinks": 6943,
+      "checkedLinks": 5574,
       "brokenCount": 0,
       "broken": []
     },
     "gp": {
-      "pageCount": 408,
-      "totalLinks": 7866,
-      "checkedLinks": 6147,
+      "pageCount": 410,
+      "totalLinks": 8931,
+      "checkedLinks": 7199,
       "brokenCount": 0,
       "broken": []
     }
