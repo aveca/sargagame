@@ -110,7 +110,8 @@ const productionWorkflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows
 for (const file of [
   'scripts/automation/user-journey-audit.cjs',
   'tests/unit/user-journey-report.test.cjs',
-  '.github/workflows/user-journey-audit.yml'
+  '.github/workflows/user-journey-audit.yml',
+  'tests/unit/user-journey-stale-selector-contract.test.cjs'
 ]) {
   t(productionWorkflow.includes("- '" + file + "'"),
     'un changement audit-only sur ' + file + ' ne déclenche pas le déploiement financier')
