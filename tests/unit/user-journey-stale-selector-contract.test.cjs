@@ -31,4 +31,31 @@ assert.doesNotMatch(
   'journey audit must not use legacy ChasseHome selectors',
 )
 
+assert.ok(
+  worldMap.includes('data-wm-marker={b.id}'),
+  'WorldMapView marks its visible SVG beach markers for pointer journeys',
+)
+assert.equal(
+  (worldMap.match(/data-wm-marker=\{b\.id\}/g) || []).length,
+  2,
+  'both compact dots and full-size visible pins expose the same marker hook',
+)
+assert.ok(
+  audit.includes("'.sg-maplabel:visible'"),
+  'journey audit can click only visible beach labels',
+)
+assert.ok(
+  audit.includes("'g[data-wm-marker]:visible'"),
+  'journey audit targets the actual visible SVG marker as a fallback',
+)
+assert.doesNotMatch(
+  audit,
+  /button\[data-wm-pin\]|dispatchEvent\(new MouseEvent|pin\.click\(\)/,
+  'journey audit must not fake pointer interaction through the hidden keyboard control',
+)
+assert.ok(
+  audit.includes('await locator.click({ timeout: 4000 })'),
+  'journey audit uses Playwright pointer clicks on visible controls',
+)
+
 console.log('USER_JOURNEY_STALE_SELECTOR_CONTRACT=PASS')
