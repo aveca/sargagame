@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict'
-// S4 plan CEO 2026-12-20 : modale directe sans interposition, p30 présélectionné.
+// S4 plan CEO 2026-12-20 : modale directe sans interposition, trip7 présélectionné (2026-12-29).
 // Baseline modal→CTA 0,54 % ; lecture J+7 par source/langue. Prix/checkout intacts.
 const fs = require('fs'); const path = require('path')
 const ROOT = path.resolve(__dirname, '..', '..')
@@ -9,7 +9,12 @@ const storefront = modal.slice(modal.indexOf('const PassStorefront'), modal.inde
 let failures = 0
 const check = (ok, label) => { if (ok) console.log('  OK ' + label); else { failures++; console.error('  X ' + label) } }
 console.log('S4 direct modal — regression checks')
-check(storefront.includes('data-preselected="true"'), 'p30 card is marked preselected')
+check(storefront.includes('const featuredKey = "trip7"'), 'trip7 is the featured/recommended pass')
+check(storefront.includes('data-preselected="true"'), 'featured card is marked preselected')
+check(storefront.includes('const orderedPassKeys=[featuredKey,...otherPassKeys]'), 'trip7 renders first in the modal')
+check((storefront.match(/orderedPassKeys\.map/g) || []).length === 2, 'V1 rollback and V2 both render trip7 first')
+check(modal.includes('PASS_KEYS.includes(p)?resolvePass(p,PAY_CUR):"trip7"'), 'no/invalid ?pass= defaults to trip7, not p30')
+check(!modal.includes('resolvePass(p,PAY_CUR):"p30"'), 'p30 is never the modal default highlight')
 check(storefront.includes('Débloquer ${days} jours — ${price}'), 'CTA names derived duration and price (FR)')
 check(storefront.includes('Unlock ${days} days — ${price}'), 'CTA names derived duration and price (EN)')
 check(storefront.includes('Desbloquear ${days} días — ${price}'), 'CTA names derived duration and price (ES)')

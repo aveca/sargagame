@@ -175,7 +175,7 @@ const PremiumModalSkeleton=()=>(<div style={{display:"flex",flexDirection:"colum
   <div style={{height:48,borderRadius:14,border:"1.5px solid rgba(255,199,44,.25)",background:"linear-gradient(90deg,rgba(255,199,44,.06) 25%,rgba(255,199,44,.12) 50%,rgba(255,199,44,.06) 75%)",backgroundSize:"200% 100%",animation:"sg-skeleton 1.5s ease-in-out infinite"}}/>
 </div>)
 
-// ── B2C Pass storefront : les 3 passes de src/lib/pricing.js (p30 en avant) ──
+// ── B2C Pass storefront : les 3 passes de src/lib/pricing.js (trip7 en avant) ──
 // Un pass = une durée fixe = un paiement unique, SANS abonnement.
 // Le clic pose passCtxRef puis ouvre l'écran de paiement (Mollie/Stripe/PayPal).
 // Beacon de segmentation vers Apps Script (même endpoint que src/PassOffer.jsx).
@@ -184,9 +184,9 @@ function sbeacon(p) { try { const b = JSON.stringify({ type: "analytics_event", 
 
 const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "eur", source = "unknown", setPayStep, passCtxRef, highlightedKey, sargData = null, onAlready }) {
   const cur = currency === "usd" ? "usd" : "eur"
-  const featuredKey = "p30" // produit mis en avant (offre validée 2026-11-09)
+  const featuredKey = "trip7" // produit mis en avant : pass 7 jours recommandé/présélectionné (2026-12-29)
   // S4 (plan CEO 2026-12-20) : modale directe sans interposition — les 3 durées
-  // visibles d'emblée (plus de bouton « autres durées »), p30 présélectionné,
+  // visibles d'emblée (plus de bouton « autres durées »), trip7 présélectionné,
   // CTA nommant durée + prix dérivés. Baseline modal→CTA 0,54 %, lecture J+7
   // par source/langue. Rollback ?passmore=0 (repli) inchangé.
   const seg = getSegment()
@@ -210,6 +210,9 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // ?passui=0 = V1 classique. NB : PR #1722 (draft, non mergée) faisait
   // l'inverse (repli + ouverture sur ?pass=) ; cette variante la supersède.
   const otherPassKeys=PASS_KEYS.filter(k=>k!==featuredKey)
+  // Ordre modale uniquement : recommandé 7 jours d'abord, puis 30 jours/saison.
+  // PASS_KEYS (pricing.js) reste inchangé pour les autres surfaces.
+  const orderedPassKeys=[featuredKey,...otherPassKeys]
   const [showOtherPasses]=useState(()=>{try{return !/[?&]passmore=0(?:&|$)/.test(SG_QS())}catch(_){return true}})
   // ── Réponse honnête « observation en retard » (SG-CRO-PAYWALL-003) ─────────
   // Le modal s'ouvre AUSSI depuis la carte monde quand l'observation satellite
@@ -332,7 +335,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
         </h2>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }}>
-        {PASS_KEYS.map((key) => {
+        {orderedPassKeys.map((key) => {
           const base = passBaseCents(key, cur)
           const eff = passEffectiveCents(key, cur)
           const days = PASS_DAYS[key] || 30
@@ -560,7 +563,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           prouvée, baseline modal→CTA 0,54 %) — espacements resserrés, CTA
           secondaires courts, panneau 92vh. Prix/durées/aria inchangés. */}
       <div className="sg-pass-cards" style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-        {PASS_KEYS.map((key) => {
+        {orderedPassKeys.map((key) => {
           const base = passBaseCents(key, cur)
           const eff = passEffectiveCents(key, cur)
           const days = PASS_DAYS[key] || 30
@@ -2284,16 +2287,16 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
   //   • JAMAIS de centimes en dur ici (le serveur rejette un montant hors
   //     allowlist : 400 « Prix invalide ») ;
   //   • la clé serveur du pass saison est « season », PAS « saison » ;
-  //   • si le pass demandé n'est pas vendu dans la devise courante, on retombe
-  //     sur l'offre principale p30 (jamais un prix non débitable affiché).
+  //   • sans pass explicite/valide, on retombe sur le recommandé trip7
+  //     (jamais p30 surligné par défaut, jamais un prix non débitable affiché).
   // Le contexte de paiement (passCtxRef) n'est PAS-touché ici : il est posé par
   // le CTA de PassOffer (onBuy), qui transmet la clé et les centimes résolus.
   const _passFromUrl=(()=>{
     try{
       const q=new URLSearchParams(SG_QS())
       const p=q.get("pass")
-      return p?resolvePass(p,PAY_CUR):"p30"
-    }catch(_){return "p30"}
+      return p&&PASS_KEYS.includes(p)?resolvePass(p,PAY_CUR):"trip7"
+    }catch(_){return "trip7"}
   })()
   // 2026-12-20 : sg_pay_onsite_open etait allowliste (SG_FUNNEL_EVENTS +
   // FUNNEL_KEYS) mais plus aucun track() ne l'emettait depuis le retrait de
