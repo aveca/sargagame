@@ -56,7 +56,10 @@ assert.ok(es.split('<script>')[0].includes('$0.57/día — toda la estancia'), '
 // ── 3. Bouton Payer avec prix + présélection sans événement ─────────────────
 assert.ok(frStatic.includes('Payer 14,99 € — accès 30 jours'), 'bouton Payer FR avec prix absent du HTML statique')
 assert.ok(enStatic.includes('Pay $16.99 — 30 days access'), 'bouton Payer EN avec prix absent')
-assert.ok(fr.includes('selectOffer(_bestBtn, false)'), 'présélection 30 jours absente')
+// 2026-12-28 : la présélection suit le choix /offres/ (?pass= whitelist),
+// repli sur le pass mis en avant (30 jours) sans paramètre valide.
+assert.ok(fr.includes('selectOffer(_initialBtn, false)'), 'présélection initiale absente')
+assert.ok(fr.includes("['trip7', 'p30', 'season'].indexOf(_passParam)"), 'whitelist ?pass= absente')
 assert.ok(fr.includes('selectOffer(b, true)'), 'le clic utilisateur doit émettre sg_pass_cta via selectOffer(b, true)')
 const selectFn = fr.slice(fr.indexOf('function selectOffer'), fr.indexOf('function selectOffer') + 700)
 assert.ok(selectFn.includes('if (emit) sgTrack'), 'sg_pass_cta ne doit partir que sur clic (emit=true)')

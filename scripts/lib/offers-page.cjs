@@ -204,7 +204,12 @@ function buildOffersPage(region, iso) {
     // L'ancien href /api/mollie-pay ouvrait un paiement sans email ni recap,
     // en concurrence avec /premium/ (double chemin). Les CTA Pro (B2B, plus
     // bas) restent inchanges : c'est une autre offre.
-    const href = '/premium/'
+    // CHOIX CONSERVE (2026-12-28) : la carte transmet le pass choisi en
+    // ?pass= (whitelist stricte) pour que /premium/ le preselectionne et
+    // aligne le prix du bouton Payer — avant, le choix etait perdu et le
+    // pass 30 jours etait toujours preselectionne. Preselection visuelle
+    // uniquement : aucun droit, aucun prix, aucun checkout modifie.
+    const href = ['trip7', 'p30', 'season'].includes(o.pass) ? `/premium/?pass=${o.pass}` : '/premium/'
     const perDay = perDayLabel(o, lang)
     const cta = `${copy.take} ${days} — ${o.price}`
     return `<article${o.days === 30 ? ' class="is-stay"' : ''}><h3>${escapeHtml(o.price)}</h3><p>${days}</p>${perDay ? `<p class="perday">${escapeHtml(perDay)}</p>` : ''}<a class="oi-btn oi-btn--gold oi-btn--block" href="${escapeHtml(href)}">${escapeHtml(cta)}</a></article>`

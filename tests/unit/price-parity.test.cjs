@@ -255,10 +255,25 @@ check(!/(?<![\d.,])19,99/.test(offres), '/offres/ n’affiche plus 19,99 € (an
 // ⚠️ 2026-12-23 (decision fondateur « unifie ») : les CTA B2C de /offres/
 // passent par le parcours unique /premium/ (selection + email + Mollie) ;
 // plus aucun ?pass= direct vers la caisse. Prix affiches ci-dessus inchanges.
+// 2026-12-28 : le choix de la carte est transmis en /premium/?pass=
+// (whitelist trip7|p30|season, preselection visuelle uniquement) — ce
+// ?pass= la est requis, seule la caisse directe reste interdite. La page
+// servie est generee au build (write-commercial-pages), on verifie donc
+// la sortie du generateur, pas le snapshot public/ legacy.
 check((offres.match(/href="\/premium\//g) || []).length >= 3,
   '/offres/ : les 3 CTA B2C passent par le parcours unique /premium/');
-check(!/pass=(p30|trip7|season|saison)/.test(offres),
-  '/offres/ : plus aucun ?pass= direct (et aucune clé serveur invalide « saison »)');
+{
+  const { buildOffersPage } = require(path.join(__dirname, '..', '..', 'scripts/lib/offers-page.cjs'));
+  const generated = buildOffersPage(
+    { id: 'mq', name: 'Martinique', domain: 'sargasses-martinique.com', currency: 'EUR' },
+    '2026-12-28T12:00:00Z');
+  for (const pass of ['trip7', 'p30', 'season']) {
+    check(generated.includes(`href="/premium/?pass=${pass}"`),
+      `/offres/ generee : choix ${pass} transmis a /premium/?pass=${pass}`);
+  }
+  check(!/\/api\/mollie-pay\?pass=(p30|trip7|season|saison)/.test(generated),
+    '/offres/ generee : aucun ?pass= direct vers la caisse (et aucune clé invalide « saison »)');
+}
 
 const cgv = read('public/cgv.html');
 check(cgv.includes('7,99 € (zone EUR)'), 'CGV : Pass 7 jours = 7,99 € (zone EUR)');

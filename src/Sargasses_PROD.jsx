@@ -4715,18 +4715,10 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
   const hasScore=(c||d)&&typeof beach?.score==="number"
   const daypart=(()=>{try{const h=new Date().getHours();return h<12?"matin":h<18?"aprem":"soir"}catch(_){return "matin"}})()
 
-  // ── Score count-up « tally » cartoon — anime 0 → score à l'ouverture de la fiche
-  const [scoreAnim,setScoreAnim]=useState(0)
-  useEffect(()=>{
-    if(typeof beach?.score!=="number"){setScoreAnim(0);return}
-    let reduce=false;try{reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches}catch(_){}
-    const target=beach.score
-    if(reduce){setScoreAnim(target);return}
-    let raf,start=null
-    const tick=t=>{if(start==null)start=t;const p=Math.min(1,(t-start)/620);const e=1-Math.pow(1-p,3);setScoreAnim(Math.round(target*e));if(p<1)raf=requestAnimationFrame(tick)}
-    raf=requestAnimationFrame(tick)
-    return()=>{try{cancelAnimationFrame(raf)}catch(_){}}
-  },[beach?.id,beach?.score])
+  // ── Score fiche : valeur vraie immédiate dès le premier paint (avant :
+  // count-up 0→score, faux score bas lu pendant l'animation). L'animation
+  // reste sur le halo (score-blob-glow/pulse), jamais sur le chiffre.
+  const scoreAnim=typeof beach?.score==="number"?Math.round(beach.score):0
 
     // ── Fraîcheur satellite (confiance) — seule l'observation ERDDAP fait foi.
   const satAge = h
@@ -6753,23 +6745,9 @@ function HeroReco({allBeaches,sargData,island,lang,userPos,onBeachClick,communit
   const picks=sorted.slice(0,3)
   const top=picks[0]
 
-  // Count-up score animation on mount / when top changes — instant "wow, look at that number climb".
-  const[animScore,setAnimScore]=useState(0)
-  useEffect(()=>{
-    if(!top||typeof top.score!=="number"){setAnimScore(0);return}
-    let raf,start
-    const target=top.score
-    const dur=900
-    const step=ts=>{
-      if(!start)start=ts
-      const t=Math.min(1,(ts-start)/dur)
-      const eased=1-Math.pow(1-t,3)
-      setAnimScore(Math.round(target*eased))
-      if(t<1)raf=requestAnimationFrame(step)
-    }
-    raf=requestAnimationFrame(step)
-    return()=>raf&&cancelAnimationFrame(raf)
-  },[top?.id,top?.score])
+  // Score hero : valeur vraie immédiate (avant : count-up 0→score pendant
+  // 900 ms, le premier chiffre lu était faux). Anneau et chiffre alignés.
+  const animScore=top&&typeof top.score==="number"?Math.round(top.score):0
 
   // Collapsible hero — map-first layout: default to peek mode so the user's
   // first sight is the map, not a 240px card. Tap the handle to expand the
@@ -9004,17 +8982,10 @@ function GameFunnel({beach,lang,island,sargData,userPos,pickBeaches,onOpenBeach,
   const [chosenBeach,setChosenBeach]=useState(null)
   const [rm]=useState(()=>{try{return window.matchMedia("(prefers-reduced-motion: reduce)").matches}catch(_){return false}})
   useEffect(()=>{track("sg_hero_shown",{beach_id:beach.id,status:beach.status,geoloc:!!userPos,funnel:"game"})},[])
-  // Jeton-preuve : la plus PROPRE maintenant (donnée réelle, score qui monte 0→N)
+  // Jeton-preuve : la plus PROPRE maintenant (donnée réelle, valeur vraie
+  // immédiate — avant : score qui monte 0→N, premier chiffre lu faux)
   const proof=(pickBeaches&&pickBeaches[0])||beach
-  const [cnt,setCnt]=useState(()=>rm?(proof?.score??0):0)
-  useEffect(()=>{
-    if(rm)return
-    const target=proof?.score??0
-    let raf=0,start=0
-    const step=ts=>{if(!start)start=ts;const k=Math.min(1,(ts-start)/900);setCnt(Math.round(target*(1-Math.pow(1-k,3))));if(k<1)raf=requestAnimationFrame(step)}
-    raf=requestAnimationFrame(step)
-    return()=>cancelAnimationFrame(raf)
-  },[proof&&proof.id])
+  const cnt=Math.round(proof?.score??0)
   // Beat 2 LE SCAN : animations CSS pures (keyframes) déclenchées au montage de
   // la scène — JAMAIS de rAF/var pilotée (un rAF throttlé rendrait la scène
   // invisible). reduced-motion = état final statique (cf. <style>).
