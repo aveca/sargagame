@@ -617,6 +617,7 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
                         <div>
                           <h3>{selected.name}</h3>
                           {selected.commune && <p className="sg-tp__commune">{selected.commune}</p>}
+                          {Number.isFinite(selected._distanceKm) && <p className="sg-tp__commune">{t.distance(Math.max(1, Math.round(selected._distanceKm)))}</p>}
                         </div>
                         {selected.score != null && Number.isFinite(Number(selected.score)) &&
                           <div className="sg-tp__score"><strong>{Math.round(Number(selected.score))}</strong><span>/100</span><small>{t.score}</small></div>}
@@ -637,7 +638,7 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
                   {result.alt && (
                     <button type="button" className="sg-tp__planb" onClick={() => calculate(result.alt.id)}>
                       <span className="sg-tp__planb-photo"><ResultPhoto beach={result.alt} photoMap={photoMap} statusLabel={statusLabel(result.alt.status)} t={t}/></span>
-                      <span className="sg-tp__planb-copy"><small>{t.planB}</small><strong>{result.alt.name}</strong><span>{statusLabel(result.alt.status)}{result.alt.score != null ? ' · ' + Math.round(Number(result.alt.score)) + '/100' : ''}</span><em>{t.planBHint} →</em></span>
+                      <span className="sg-tp__planb-copy"><small>{t.planB}</small><strong>{result.alt.name}</strong><span>{statusLabel(result.alt.status)}{result.alt.score != null ? ' · ' + Math.round(Number(result.alt.score)) + '/100' : ''}{Number.isFinite(result.alt._distanceKm) ? ' · ' + t.distance(Math.max(1, Math.round(result.alt._distanceKm))) : ''}</span><em>{t.planBHint} →</em></span>
                     </button>
                   )}
                   <div className="sg-tp__bottom-links">
