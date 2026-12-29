@@ -122,9 +122,9 @@ export default function SargaChat({lang,allBeaches,island,sargData,onOpenBeach,o
         `Prévision satellite pour demain : ${stay} plage${stay>1?"s":""} propre${stay>1?"s":""} le reste${stay>1?"nt":""}${turn?`, ${turn} se dégrade${turn>1?"nt":""} ⚠️`:" — ça tient."}`,
         `Satellite forecast for tomorrow: ${stay} beach${stay>1?"es":""} stay${stay>1?"":"s"} clean${turn?`, ${turn} turn${turn>1?"":"s"} worse ⚠️`:" — holding."}`,
         `Pronóstico satelital para mañana: ${stay} playa${stay>1?"s":""} sigue${stay>1?"n":""} limpia${stay>1?"s":""}${turn?`, ${turn} empeora${turn>1?"n":""} ⚠️`:" — se mantiene."}`):t(
-        "La prévision de demain est en cours de calcul (4 passages satellite par jour) — repasse dans quelques heures.",
-        "Tomorrow's forecast is still computing (4 satellite passes a day) — check back in a few hours.",
-        "El pronóstico de mañana se está calculando (4 pasadas satelitales al día) — vuelve en unas horas."),
+        "La prévision de demain attend la prochaine observation satellite datée (cadence quotidienne) — repasse après sa publication.",
+        "Tomorrow's forecast is waiting for the next dated satellite observation (daily cadence) — check back after it is published.",
+        "El pronóstico de mañana espera la próxima observación satelital fechada (cadencia diaria) — vuelve tras su publicación."),
         chips:[{k:"premium",label:t("⭐ Les 7 jours, plage par plage","⭐ The full 7 days, beach by beach","⭐ Los 7 días, playa por playa")},{k:"root",label:t("← Autre question","← Another question","← Otra pregunta")}]}
     }
     if(k==="premium")return{text:t(
