@@ -17,7 +17,7 @@ function t(c, l) { n++; assert.ok(c, l); console.log('OK  ' + l) }
 
 // Liste gatée staleCtx, avant les passes, 3 langues, promesses auditées only.
 const iList = code.indexOf('data-testid="pass-stale-unlocks"')
-const iCards = code.indexOf('{PASS_KEYS.map((key) => {', code.indexOf('// ── V2 ──'))
+const iCards = code.indexOf('{orderedPassKeys.map((key) => {', code.indexOf('// ── V2 ──'))
 t(iList > 0 && iList < iCards, 'liste unlocks avant les passes')
 t(code.slice(Math.max(0, iList - 900), iList).includes('{(datedCtx || staleCtx) && ('), 'liste gatée datedCtx||staleCtx (12 h+, rollback ?pwstale=0)')
 for (const s of [

@@ -131,7 +131,7 @@ assert.ok(block.includes('data-testid="pass-stale-answer"'), 'le bloc rendu doit
 // (?pwstaleorder=0), après les passes par défaut.
 const iV2 = code.indexOf('// ── V2 ──')
 assert.ok(iV2 > 0, 'section V2 du storefront introuvable')
-const iCards = code.indexOf('{PASS_KEYS.map((key) => {', iV2)
+const iCards = code.indexOf('{orderedPassKeys.map((key) => {', iV2)
 const iAbove = code.indexOf('{staleAnswerAbove && staleAnswer}')
 const iBelow = code.indexOf('{!staleAnswerAbove && staleAnswer}')
 assert.ok(iCards > iV2, 'liste des passes V2 introuvable')
