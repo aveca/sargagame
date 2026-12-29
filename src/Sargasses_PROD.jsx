@@ -5714,7 +5714,7 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
                         <div style={{fontSize:12,fontWeight:700,color:"var(--sg-ink)",
                           whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{nb.name}</div>
                         <div style={{fontSize:10,color:"var(--sg-mid)",marginTop:2}}>
-                          {Math.round(nb.dist)} km
+                          {nb.commune||beach.commune||""}{nb.commune||beach.commune?" · ":""}{_t(lang,"à "+Math.max(1,Math.round(nb.dist))+" km de cette plage",Math.max(1,Math.round(nb.dist))+" km from this beach","a "+Math.max(1,Math.round(nb.dist))+" km de esta playa")}
                         </div>
                       </div>
                     </button>
@@ -12169,6 +12169,7 @@ export default function App(){
       if(trigger==="hidden"&&_sgCapturingPhoto)return
       const gate=gameGateRef.current
       if(gate.sheet||gate.premium||gate.hero||gate.view!=="map")return
+      try{if(document.querySelector('[role="dialog"][aria-modal="true"]'))return}catch(_){}
       // HARMONIE par intention (décision fondateur 22/06) :
       // • EXIT-INTENT (exit/hidden/scrollup) + pas encore d'email → carte Veilleur
       //   « ta semaine est prête » (feature 100%, off via ?exit_veilleur=0) : le partant
@@ -13111,7 +13112,7 @@ export default function App(){
       let hasEm=false;try{hasEm=!!localStorage.getItem("sg_email")}catch(_){}
       if(!hasEm){setCaptureGateSrc(s);setShowCaptureGate(true);track("sg_capture_gate_view",{src:s});return}
     }
-    setPremiumSource(s);setShowPremium(true);track("sg_premium_modal_open",{source:s});track("sg_paywall_view",{source:s,offer:"pass",price_p30:PAY_CUR==="usd"?"$16.99":"14,99 €",price_trip7:PAY_CUR==="usd"?"$8.99":"7,99 €",price_season:PAY_CUR==="usd"?"$27.99":"24,99 €"});track("pricing_view",{livemode:true,correlation_id:sgCorrelation(),source:s})
+    setShowExitVeilleur(false);setPremiumSource(s);setShowPremium(true);track("sg_premium_modal_open",{source:s});track("sg_paywall_view",{source:s,offer:"pass",price_p30:PAY_CUR==="usd"?"$16.99":"14,99 €",price_trip7:PAY_CUR==="usd"?"$8.99":"7,99 €",price_season:PAY_CUR==="usd"?"$27.99":"24,99 €"});track("pricing_view",{livemode:true,correlation_id:sgCorrelation(),source:s})
   },[captureGate])
 
   // ── Listener custom event sg_open_paywall (relance après paiement échoué) ───
@@ -13930,7 +13931,7 @@ export default function App(){
         )}
         {/* CARTE VEILLEUR D'INTENTION DE SORTIE — « ta semaine est prête » (A/B
             exit_veilleur). Capture email-cadeau pour les partants ; le jeu reste l'idle. */}
-        {showExitVeilleur&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&!showChat&&!showAttract&&!showExitCap&&!whatsNew&&view==="map"&&exitcapPick&&(
+        {showExitVeilleur&&!showHero&&!showPrevLanding&&!selectedBeach&&!comicBeach&&!showPremium&&!showChat&&!showAttract&&!showExitCap&&!whatsNew&&view==="map"&&exitcapPick&&(
           <ErrBound fallback={null}><Suspense fallback={null}><LazyExitVeilleurCard lang={lang} pick={exitcapPick} forecast={exitcapForecast} trigger="exit"
             onClose={reason=>{setShowExitVeilleur(false);if(reason!=="submitted"){s("sg_exitcap_snooze",Date.now()+12096e5);track("sg_exitcap_dismiss",{})}}}/></Suspense></ErrBound>
         )}

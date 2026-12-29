@@ -114,7 +114,7 @@ export default function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBea
             </div>
             <div style={{padding:"9px 11px 11px"}}>
               <div style={{fontSize:13.5,fontWeight:800,color:"var(--sg-ink)",lineHeight:1.15}}>{b.name}</div>
-              {b.commune&&<div style={{fontSize:12,color:"var(--sg-mid,#5A5A5A)",marginTop:2}}>{b.commune}</div>}
+              <div style={{fontSize:12,color:"var(--sg-mid,#5A5A5A)",marginTop:2}}>{b.commune||({mq:"Martinique",gp:"Guadeloupe",florida:"Florida","punta-cana":"Punta Cana",cancun:"Cancún","riviera-maya":"Riviera Maya",tulum:"Tulum"}[b.island]||beach.commune||"")}</div>
               <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",marginTop:8}}>
                 <span style={{fontSize:12,fontWeight:700,color:"var(--sg-mid,#5A5A5A)"}}>
                   {b._dist!=null?_t(lang,"vers "+Math.round(b._dist)+" km","~"+Math.round(b._dist)+" km away","a "+Math.round(b._dist)+" km")
