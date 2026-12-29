@@ -25,13 +25,15 @@ const ISO = '2026-12-10T00:00:00Z'
 const readRegion = (id) => JSON.parse(fs.readFileSync(path.join(ROOT, 'regions', `${id}.json`), 'utf8'))
 
 // 1+2. Pages commerciales : au moins un lien entrant ET un lien retour, localisés.
+// 2026-12-28 : le grand CTA générique dupliquait la grille et perdait le
+// choix ; l'entrée /premium/ = les 3 cartes, chacune avec son ?pass=.
 const PREMIUM_ANCHOR = {
-  mq: 'Voir les 3 passes — dès 7,99 € et payer en ligne',
-  gp: 'Voir les 3 passes — dès 7,99 € et payer en ligne',
-  florida: 'See all 3 passes — from $8.99 and pay online',
-  puntacana: 'See all 3 passes — from $8.99 and pay online',
-  rivieramaya: 'Ver los 3 pases — desde $8.99 y pagar en línea',
-  tulum: 'Ver los 3 pases — desde $8.99 y pagar en línea',
+  mq: 'Prendre 7 jours — 7,99 €',
+  gp: 'Prendre 7 jours — 7,99 €',
+  florida: 'Get 7 days — $8.99',
+  puntacana: 'Get 7 days — $8.99',
+  rivieramaya: 'Tomar 7 días — $8.99',
+  tulum: 'Tomar 7 días — $8.99',
 }
 const OFFERS_ANCHOR = {
   fr: 'Offres et tarifs',
@@ -43,8 +45,8 @@ for (const [id, anchor] of Object.entries(PREMIUM_ANCHOR)) {
   const lang = offerLang(region)
   const offers = buildOffersPage(region, ISO)
   const premium = buildPage(Object.assign({}, region, { primaryLang: lang }))
-  const inbound = (offers.match(/href="\/premium\/"/g) || []).length
-  assert.ok(inbound >= 1, `${id} : /offres/ doit lier /premium/ (mesuré : ${inbound})`)
+  const inbound = (offers.match(/href="\/premium\//g) || []).length
+  assert.ok(inbound >= 3, `${id} : /offres/ doit lier /premium/ (mesuré : ${inbound})`)
   assert.ok(offers.includes(anchor), `${id} : ancre /premium/ localisée (« ${anchor} »)`)
   assert.match(premium, /href="\/offres\/"/, `${id} : /premium/ doit lier /offres/`)
   assert.ok(premium.includes(OFFERS_ANCHOR[lang]), `${id} : ancre /offres/ localisée (${lang})`)

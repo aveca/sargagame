@@ -51,12 +51,12 @@ for (const cta of [
 
 // ── Générateurs régionaux : 6 domaines, FR/EN/ES, EUR/USD ──────────────────
 const EXPECT = {
-  mq: { buy: "Obtenir l'accès 7 jours — 7,99 €", pay: 'Payer 14,99 € — accès 30 jours', cta: 'Voir les 3 passes — dès 7,99 €', pro: '79 €/mois' },
-  gp: { buy: "Obtenir l'accès 7 jours — 7,99 €", pay: 'Payer 14,99 € — accès 30 jours', cta: 'Voir les 3 passes — dès 7,99 €', pro: '79 €/mois' },
-  florida: { buy: 'Get 7 days access — $8.99', pay: 'Pay $16.99 — 30 days access', cta: 'See all 3 passes — from $8.99', pro: '$89/month' },
-  puntacana: { buy: 'Get 7 days access — $8.99', pay: 'Pay $16.99 — 30 days access', cta: 'See all 3 passes — from $8.99', pro: '$89/month' },
-  rivieramaya: { buy: 'Obtener acceso 7 días — $8.99', pay: 'Pagar $16.99 — acceso 30 días', cta: 'Ver los 3 pases — desde $8.99', pro: '$89/mes' },
-  tulum: { buy: 'Obtener acceso 7 días — $8.99', pay: 'Pagar $16.99 — acceso 30 días', cta: 'Ver los 3 pases — desde $8.99', pro: '$89/mes' },
+  mq: { buy: "Obtenir l'accès 7 jours — 7,99 €", pay: 'Payer 14,99 € — accès 30 jours', cta: 'Prendre 7 jours — 7,99 €', pro: '79 €/mois' },
+  gp: { buy: "Obtenir l'accès 7 jours — 7,99 €", pay: 'Payer 14,99 € — accès 30 jours', cta: 'Prendre 7 jours — 7,99 €', pro: '79 €/mois' },
+  florida: { buy: 'Get 7 days access — $8.99', pay: 'Pay $16.99 — 30 days access', cta: 'Get 7 days — $8.99', pro: '$89/month' },
+  puntacana: { buy: 'Get 7 days access — $8.99', pay: 'Pay $16.99 — 30 days access', cta: 'Get 7 days — $8.99', pro: '$89/month' },
+  rivieramaya: { buy: 'Obtener acceso 7 días — $8.99', pay: 'Pagar $16.99 — acceso 30 días', cta: 'Tomar 7 días — $8.99', pro: '$89/mes' },
+  tulum: { buy: 'Obtener acceso 7 días — $8.99', pay: 'Pagar $16.99 — acceso 30 días', cta: 'Tomar 7 días — $8.99', pro: '$89/mes' },
 }
 for (const [id, exp] of Object.entries(EXPECT)) {
   const region = readRegion(id)
@@ -70,7 +70,7 @@ for (const [id, exp] of Object.entries(EXPECT)) {
     `${id} /premium/ : aria-pressed exposé et mis à jour`)
   ok(/button\.buy\.active\{[^}]*outline:3px/.test(premium),
     `${id} /premium/ : état sélectionné visible`)
-  ok(offres.includes(exp.cta), `${id} /offres/ : CTA principal avec prix d'entrée (« ${exp.cta} »)`)
+  ok(offres.includes(exp.cta), `${id} /offres/ : carte pass avec prix (« ${exp.cta} »), sans CTA dupliqué`)
   ok(offres.includes(exp.pro), `${id} /offres/ : carte Pro avec prix mensuel (« ${exp.pro} »)`)
   // Honnêteté datée 36 h intacte sur /offres/.
   ok(/36 h/.test(offres), `${id} /offres/ : mention 36 h intacte`)

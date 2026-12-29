@@ -29,6 +29,7 @@ const path = require('path');
 const { resolvePublicAccuracy } = require('./regional-track-record.cjs');
 const { oiStylesheetHref, COMMERCIAL_CSS } = require('./oi-commercial.cjs');
 const { shareMetaTags } = require('./share-metadata.cjs');
+const { formatObservationHtml } = require('./home-first.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -119,6 +120,8 @@ const T = {
     perDay: (p) => `soit ${p}/jour`,
     best: (p) => `${p}/jour — le séjour entier`,
     secure: 'Paiement sécurisé Mollie',
+    recap: (p, d) => `Pass choisi : ${d} jours — ${p} · paiement unique, sans abonnement`,
+    methods: 'Moyens de paiement acceptés',
     email: 'Ton email (pour recevoir l’accès)',
     bad: 'Entre un email valide.',
     pick: 'Choisis d’abord une offre.',
@@ -175,6 +178,8 @@ const T = {
     perDay: (p) => `that's ${p}/day`,
     best: (p) => `${p}/day — the whole stay`,
     secure: 'Secure Mollie payment',
+    recap: (p, d) => `Selected pass: ${d} days — ${p} · one-time payment, no subscription`,
+    methods: 'Accepted payment methods',
     email: 'Your email (to receive access)',
     bad: 'Enter a valid email.',
     pick: 'Choose an offer first.',
@@ -231,6 +236,8 @@ const T = {
     perDay: (p) => `es decir ${p}/día`,
     best: (p) => `${p}/día — toda la estancia`,
     secure: 'Pago seguro Mollie',
+    recap: (p, d) => `Pase elegido: ${d} días — ${p} · pago único, sin suscripción`,
+    methods: 'Métodos de pago aceptados',
     email: 'Tu email (para recibir el acceso)',
     bad: 'Ingresa un email válido.',
     pick: 'Elige primero una oferta.',
@@ -467,7 +474,11 @@ ${COMMERCIAL_CSS}
 @media (min-width:768px){.offers{grid-template-columns:repeat(3,1fr)}}
 .offer{position:relative;display:flex;flex-direction:column;gap:var(--oi-s-2);background:var(--oi-surface);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-5) var(--oi-s-4) var(--oi-s-4);box-shadow:var(--oi-shadow-1)}
 .offer.best{border-color:var(--oi-accent);box-shadow:inset 0 0 0 1px var(--oi-accent),var(--oi-shadow-1)}
-.price{font-family:var(--oi-font-mono);font-size:clamp(26px,7vw,34px);font-weight:700;line-height:1;color:var(--oi-ink)}
+.price{font-family:var(--oi-font-mono);font-size:clamp(26px,7vw,34px);font-weight:700;line-height:1;color:var(--oi-ink);white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums}
+.obs{margin:0 0 var(--oi-s-4);font-weight:700;font-size:14px;color:var(--oi-ink)}
+.recap{margin:0;padding:var(--oi-s-3);border:2px solid var(--oi-gold);border-radius:var(--oi-r-ctl);background:var(--oi-surface);font-weight:800;font-size:15px;color:var(--oi-ink);white-space:nowrap;overflow-x:auto}
+.methods{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0}
+.methods .m{border:1px solid var(--oi-line-strong);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:800;letter-spacing:.03em;color:var(--oi-ink);background:var(--oi-surface)}
 .days{color:var(--oi-ink-3);font-size:14px}
 .perday{color:var(--oi-ink-2);font-size:14px;font-weight:700}
 .badge{position:absolute;top:calc(-1 * var(--oi-s-2));right:var(--oi-s-3);background:var(--oi-gold-bg);color:var(--oi-gold-ink);border:1px solid var(--oi-gold-deep);border-radius:var(--oi-r-pill);padding:var(--oi-s-1) var(--oi-s-3);font-size:14px;font-weight:800}
@@ -533,6 +544,7 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
   <h1>${escapeHtml(Tl.h1(region.name))}</h1>
   <p class="sub">${escapeHtml(Tl.sub)}</p>
   <p class="veilleur">${escapeHtml(Tl.veilleur)}</p>
+  <div class="oi-alert oi-alert--dated" role="status"><span class="oi-alert__dot" aria-hidden="true"></span><p class="obs">${formatObservationHtml(opts.iso || null, lang)}</p></div>
   <a class="hero-cta" href="#offers">${escapeHtml(Tl.heroCta(money((region.currency === 'USD' ? USD_OFFERS : OFFERS)[0].cents, region.currency === 'USD' ? 'USD' : 'EUR', lang)))}</a>
   <section class="incl" aria-labelledby="incl-h">
     <h2 id="incl-h">${escapeHtml(Tl.inclH)}</h2>
@@ -548,10 +560,12 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
   <div class="offers" id="offers">${offersHtml(region, Tl, lang)}</div>
   <form id="payForm">
     <div id="msg" class="msg" role="status" aria-live="polite"></div>
+    <p class="recap" id="passRecap" aria-live="polite">${escapeHtml(Tl.recap(money((region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).cents, region.currency === 'USD' ? 'USD' : 'EUR', lang), (region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).days))}</p>
     <label for="email" class="oi-field__label">${escapeHtml(Tl.email)}</label>
     <input type="email" id="email" required autocomplete="email" placeholder="${escapeHtml(Tl.emailPh)}" class="oi-input" style="box-sizing:border-box;width:100%">
     <button type="button" id="payBtn" class="oi-btn oi-btn--primary oi-btn--block">${escapeHtml(Tl.pay(money((region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).cents, region.currency === 'USD' ? 'USD' : 'EUR', lang), (region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).days))}</button>
-    <p class="note" style="margin:0">${escapeHtml(Tl.secure)}</p>
+    <p class="note" style="margin:0">🔒 ${escapeHtml(Tl.secure)}</p>
+    <p class="methods" aria-label="${escapeHtml(Tl.methods)}"><span class="m">VISA</span><span class="m">Mastercard</span><span class="m">CB</span></p>
   </form>
   <div id="status"></div>
   ${proofHtml(region, lang, trackRecord)}
@@ -578,6 +592,7 @@ function money(c){ const v = c / 100; return CUR === 'usd' ? '$' + v.toFixed(2) 
 function label(o){ return o.days + (${JSON.stringify(lang)} === 'en' ? ' days' : ${JSON.stringify(lang)} === 'es' ? ' días' : ' jours'); }
 function buyLabel(o){ return ${JSON.stringify(Tl.buy('__PRICE__', '__DAYS__'))}.replace('__DAYS__', String(o.days)).replace('__PRICE__', money(o.cents)); }
 function payLabel(o){ return ${JSON.stringify(Tl.pay('__PRICE__', '__DAYS__'))}.replace('__DAYS__', String(o.days)).replace('__PRICE__', money(o.cents)); }
+function recapLabel(o){ return ${JSON.stringify(Tl.recap('__PRICE__', '__DAYS__'))}.replace('__DAYS__', String(o.days)).replace('__PRICE__', money(o.cents)); }
 function perDayLabel(o){ return ${JSON.stringify(Tl.perDay('__PRICE__'))}.replace('__PRICE__', money(Math.round(o.cents / o.days))); }
 function bestLabel(o){ return ${JSON.stringify(Tl.best('__PRICE__'))}.replace('__PRICE__', money(Math.round(o.cents / o.days))); }
 const host = document.getElementById('offers');
@@ -605,6 +620,7 @@ var _proBridge=document.getElementById('proBridge');if(_proBridge){_proBridge.ad
 const btn = document.getElementById('payBtn');
 const email = document.getElementById('email');
 const msg = document.getElementById('msg');
+const recap = document.getElementById('passRecap');
 let selected = null;
 // S3 un temps : le pass choisi sur /offres/ (ou, a defaut, le pass mis
 // en avant 30 jours) est preselectionne, le bouton Payer porte SON prix
@@ -617,7 +633,7 @@ function selectOffer(b, emit){
   b.setAttribute('aria-pressed','true');
   selected = { pass: b.dataset.pass, cents: b.dataset.cents, cur: b.dataset.cur };
   var _o = OFFERS.filter(function(o){ return o.pass === b.dataset.pass; })[0];
-  if (_o) btn.textContent = payLabel(_o);
+  if (_o) { btn.textContent = payLabel(_o); if (recap) recap.textContent = recapLabel(_o); }
   if (emit) sgTrack('sg_pass_cta', { pass: b.dataset.pass, cents: Number(b.dataset.cents), segment: 'premium_page', source: 'premium_page', onsite: 1, method: 'card' });
 }
 // Email DÉJÀ CONNU (même origine, clé écrite par l'app à la capture) : le
