@@ -312,7 +312,7 @@ ${COMMERCIAL_CSS}
 #pass article{display:flex;flex-direction:column;gap:var(--oi-s-2);background:var(--oi-surface);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-4);box-shadow:var(--oi-shadow-1)}
 #pass h3{font-family:var(--oi-font-mono);font-size:clamp(26px,6vw,32px);line-height:1;margin:0;color:var(--oi-ink);white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums}
 .methods{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:var(--oi-s-3) 0}
-.methods .m{border:1px solid var(--oi-line-strong);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:800;letter-spacing:.03em;color:var(--oi-ink);background:var(--oi-surface)}
+.methods .m{border:1px solid var(--oi-line-strong);border-radius:6px;padding:3px 8px;font-size:14px;font-weight:800;letter-spacing:.03em;color:var(--oi-ink);background:var(--oi-surface)}
 #pass p{margin:0;color:var(--oi-ink-2);font-size:14px}
 #pass .perday{font-family:var(--oi-font-mono);color:var(--oi-ink-3)}
 #pass a{margin-top:auto}

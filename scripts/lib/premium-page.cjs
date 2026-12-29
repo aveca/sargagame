@@ -478,7 +478,7 @@ ${COMMERCIAL_CSS}
 .obs{margin:0 0 var(--oi-s-4);font-weight:700;font-size:14px;color:var(--oi-ink)}
 .recap{margin:0;padding:var(--oi-s-3);border:2px solid var(--oi-gold);border-radius:var(--oi-r-ctl);background:var(--oi-surface);font-weight:800;font-size:15px;color:var(--oi-ink);white-space:nowrap;overflow-x:auto}
 .methods{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0}
-.methods .m{border:1px solid var(--oi-line-strong);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:800;letter-spacing:.03em;color:var(--oi-ink);background:var(--oi-surface)}
+.methods .m{border:1px solid var(--oi-line-strong);border-radius:6px;padding:3px 8px;font-size:14px;font-weight:800;letter-spacing:.03em;color:var(--oi-ink);background:var(--oi-surface)}
 .days{color:var(--oi-ink-3);font-size:14px}
 .perday{color:var(--oi-ink-2);font-size:14px;font-weight:700}
 .badge{position:absolute;top:calc(-1 * var(--oi-s-2));right:var(--oi-s-3);background:var(--oi-gold-bg);color:var(--oi-gold-ink);border:1px solid var(--oi-gold-deep);border-radius:var(--oi-r-pill);padding:var(--oi-s-1) var(--oi-s-3);font-size:14px;font-weight:800}
