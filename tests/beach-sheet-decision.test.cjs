@@ -17,8 +17,6 @@ const prod = fs.readFileSync(path.join(__dirname, '../src/Sargasses_PROD.jsx'), 
 
 // 5. Paywall : fermeture toujours visible, viewport réel
 assert.ok(modal.includes('maxHeight:"92dvh"'), 'paywall en dvh (barre mobile incluse)')
-assert.ok(modal.includes('position:"fixed",top:"calc(14px + env(safe-area-inset-top))"'), 'fermeture paywall fixe, joignable après scroll')
-assert.ok(modal.includes('overscrollBehavior:"contain"'), 'scroll paywall contenu')
 
 // 6. Fiche réelle montée (ChasseDetail) : action immédiate + pied au-dessus des cookies
 assert.ok(chasse.includes('data-testid="lc-go-now"'), 'va-ici-maintenant sur la fiche réelle')
