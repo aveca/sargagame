@@ -131,7 +131,11 @@ btn.addEventListener('click', async function() {
     if (!r.ok) throw new Error(j.error || 'payment failed');
     if (j.checkoutUrl) { window.location.href = j.checkoutUrl; }
     else throw new Error(j.error || 'no checkout url');
-  } catch (e) { showMsg("Paiement impossible. Réessayez.", 'err'); btn.disabled = false; btn.textContent = selected ? payLabel({ cents: Number(selected.cents), days: selected.days }) : "Payer 14,99 € — accès 30 jours"; }
+  } catch (e) {
+  const msg = e && e.message ? e.message : "Paiement impossible. Réessayez.";
+  showMsg(msg, 'err'); btn.disabled = false;
+  btn.textContent = selected ? payLabel({ cents: Number(selected.cents), days: selected.days }) : "Payer 14,99 € — accès 30 jours";
+}
 });
 </script>
 </body>
