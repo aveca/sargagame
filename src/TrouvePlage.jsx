@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { beachPageUrl } from './lib/slug-resolver.js'
 import { getBeachRecommendation, matchesRegion } from './lib/trouve-plage-recommendation.js'
 import { formatObservationTimestamp } from './lib/format-freshness.mjs'
+import { resolveBeachPhotoSet } from './lib/beach-photo.js'
 import './TrouvePlage.css'
 
 // SARG-PE2027-D2 : la recherche de plage remplace l'ancien panneau d'entrée à
@@ -17,7 +18,7 @@ const COPY = {
     title: 'Trouve ta plage idéale',
     subtitle: 'Une recommandation concrète, fondée sur la dernière observation satellite disponible.',
     useLocation: 'Trouver près de moi', manual: 'Choisir une plage', locationBusy: 'Recherche des plages à proximité…', privacy: 'La position est facultative. Elle sert uniquement à classer les plages proches dans cette session.',
-    close: 'Fermer et revenir à la carte', photoCaption: 'Photo de la plage · pas une mesure satellite',
+    close: 'Fermer et revenir à la carte', photoCaption: 'Photo de la plage · pas une mesure satellite', verdictDated: 'Verdict daté',
     resultEyebrow: 'MEILLEURE OPTION DISPONIBLE', recommendedTitle: 'La meilleure option disponible', selectedEyebrow: 'ÉTAT DE LA PLAGE CHOISIE', selectedTitle: 'Statut actuel de cette plage',
     clean: 'Propre', moderate: 'Modéré', avoid: 'À éviter', score: 'Score plage',
     observed: 'Observation satellite', why: 'Pourquoi ce choix',
@@ -55,7 +56,7 @@ const COPY = {
     title: 'Find your ideal beach',
     subtitle: 'A useful recommendation based on the latest dated satellite observation available.',
     useLocation: 'Find beaches near me', manual: 'Choose a beach', locationBusy: 'Finding nearby beaches…', privacy: 'Location is optional and is used only to rank nearby beaches in this session.',
-    close: 'Close and return to the map', photoCaption: 'Beach photo · not a satellite measurement',
+    close: 'Close and return to the map', photoCaption: 'Beach photo · not a satellite measurement', verdictDated: 'Dated verdict',
     resultEyebrow: 'BEST AVAILABLE MATCH', recommendedTitle: 'Your best available option', selectedEyebrow: 'STATUS OF YOUR SELECTED BEACH', selectedTitle: 'Current beach status',
     clean: 'Clean', moderate: 'Moderate', avoid: 'Avoid', score: 'Beach score',
     observed: 'Satellite observation', why: 'Why this beach',
@@ -92,7 +93,7 @@ const COPY = {
     title: 'Encuentra tu playa ideal',
     subtitle: 'Una recomendación útil basada en la última observación satelital fechada disponible.',
     useLocation: 'Buscar cerca de mí', manual: 'Elegir una playa', locationBusy: 'Buscando playas cercanas…', privacy: 'La ubicación es opcional y solo se usa para ordenar las playas cercanas en esta sesión.',
-    close: 'Cerrar y volver al mapa', photoCaption: 'Foto de la playa · no es una medición satelital',
+    close: 'Cerrar y volver al mapa', photoCaption: 'Foto de la playa · no es una medición satelital', verdictDated: 'Veredicto fechado',
     resultEyebrow: 'MEJOR OPCIÓN DISPONIBLE', recommendedTitle: 'La mejor opción disponible', selectedEyebrow: 'ESTADO DE LA PLAYA ELEGIDA', selectedTitle: 'Estado actual de esta playa',
     clean: 'Limpia', moderate: 'Moderada', avoid: 'Evitar', score: 'Puntuación de playa',
     observed: 'Observación satelital', why: 'Por qué esta playa',
@@ -155,22 +156,19 @@ function withinRegionBounds(position, region) {
   return true
 }
 
-function safePhotoUrl(beachId, imageMap) {
-  if (!beachId || !imageMap || typeof imageMap !== 'object') return null
-  const filename = imageMap[beachId]
-  if (typeof filename !== 'string' || filename.includes('..') || /[\\/]/.test(filename) ||
-      !/\.(?:avif|webp|png|jpe?g)$/i.test(filename)) return null
-  return '/beaches/' + encodeURIComponent(filename)
-}
-
-function ResultPhoto({ beach, photoMap, statusLabel, t }) {
-  const src = safePhotoUrl(beach && beach.id, photoMap)
+function ResultPhoto({ beach, photoMap, statusLabel, t, dated = false }) {
+  const photo = resolveBeachPhotoSet(beach && beach.id, photoMap)
+  const src = photo ? photo.src : null
+  const srcSet = photo ? photo.srcSet : undefined
   const [broken, setBroken] = useState(false)
   useEffect(() => setBroken(false), [src])
   return (
     <div className="sg-tp__photo-wrap">
       {src && !broken ? (
-        <img className="sg-tp__photo" src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />
+        <picture>
+          <source srcSet={srcSet} type="image/webp" />
+          <img className="sg-tp__photo" src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />
+        </picture>
       ) : (
         <div className="sg-tp__photo-fallback" aria-hidden="true">
           <svg viewBox="0 0 800 340" role="presentation">
@@ -194,6 +192,7 @@ function ResultPhoto({ beach, photoMap, statusLabel, t }) {
           </svg>
         </div>
       )}
+      {dated && <span className="sg-tp__photo-dated" aria-hidden="true">{t.verdictDated}</span>}
       <div className="sg-tp__photo-overlay" />
       <div className="sg-tp__photo-bottom">
         <span className={'sg-tp__status sg-tp__status--' + (beach.status || 'moderate')}>{statusLabel}</span>
@@ -612,7 +611,7 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
                     <p>{resultCopy.detail}</p>
                   </div>
                   <article className="sg-tp__beach-card" data-testid="trouve-plage-result-card">
-                    <ResultPhoto beach={selected} photoMap={photoMap} statusLabel={statusLabel(selected.status)} t={t}/>
+                    <ResultPhoto beach={selected} photoMap={photoMap} statusLabel={statusLabel(selected.status)} t={t} dated={result.state === 'stale'}/>
                     <div className="sg-tp__beach-info">
                       <div className="sg-tp__beach-name-line">
                         <div>

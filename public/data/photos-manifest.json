@@ -1,0 +1,1042 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-29T01:29:29.581Z",
+  "policy": {
+    "defaultRights": "unverified",
+    "note": "Droits non vérifiés par fichier. Aucune affirmation de licence n’est faite. Les crédits affichés se limitent à ce qui est connu."
+  },
+  "files": {
+    "Plage_Saint-Francois.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Plage_des_Raisins_Clairs.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Plage_de_la_Datcha.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Plage_d'Anse_à_la_Gourde.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp005.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Pointe_Tarare_-_Nudist_Beach.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Plage_de_Bois_Jolan_1.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Plage_la_caravelle.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Plage_De_Sainte-Anne.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp011.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Gosier_plage.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp013.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Plage_de_Bas_du_Fort.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp015.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp016.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Plage_Du_Souffleur.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp018.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp019.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp020.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Plage_de_Grande_Anse.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp023.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp024.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Grande_Anse.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp026.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp027.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp028.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp029.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Plage_de_Malendure.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp032.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Petite_Plage_Malendure.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp036.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp038.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp040.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp041.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp042.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp043.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Plage_de_Pompierre.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "Plage_du_Pain_de_Sucre.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp046.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp047.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp048.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp049.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp050.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp051.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp052.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp054.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp057.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp059.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp060.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp061.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp062.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp064.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp066.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp068.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp069.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp071.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp072.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp073.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp074.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp078.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp080.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp081.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp083.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp084.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp087.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp088.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp093.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp094.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp096.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp097.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp099.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp100.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp101.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp103.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp104.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp108.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp110.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp113.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp115.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp116.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp118.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp119.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-gp120.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq001.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq002.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq003.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq004.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq005.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq006.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq007.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq008.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq009.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq010.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq011.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq012.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq013.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq014.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq015.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq016.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq017.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq019.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq020.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq021.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq022.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq023.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq024.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq025.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq026.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq027.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq028.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq029.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq030.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq032.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq033.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq034.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq035.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq036.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq037.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq038.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq039.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq041.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq042.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq044.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq046.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq047.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq049.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq050.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq051.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq053.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq055.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq057.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq060.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq062.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq063.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq066.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-mq067.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-fl001.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-fl002.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-fl003.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-fl004.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-fl005.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-fl006.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-fl007.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-fl008.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-fl009.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-fl010.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-fl011.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-fl012.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-pc001.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-pc002.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-pc003.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-pc004.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-pc005.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-pc006.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-pc007.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-pc008.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-pc009.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-pc010.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-pc012.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-rm001.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-rm002.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-rm003.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-rm004.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-rm005.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-rm006.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-rm007.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-rm008.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-rm009.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-rm010.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-rm011.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-rm012.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    },
+    "gplace-pc011.jpg": {
+      "rights": "unverified",
+      "attribution": null,
+      "source": null,
+      "note": "Droits non vérifiés — aucun crédit spécifique affiché tant que la source n’est pas documentée."
+    }
+  }
+}
