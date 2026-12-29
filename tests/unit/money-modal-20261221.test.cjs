@@ -1,6 +1,6 @@
 // tests/unit/money-modal-20261221.test.cjs - front argent 2026-12-21
 // Frictions prouvees (390 px, baseline modal->CTA 0,54 %) :
-// 1. les 3 durees non visibles d'un coup -> panneau 92vh, espacements
+// 1. les 3 durees non visibles d'un coup -> panneau 92dvh (viewport reel, barre mobile incluse), espacements
 //    resserres, CTA secondaires courts (prix conserve, aria inchangee) ;
 // 2. ancre hero "des 7,99 EUR" vs CTA visible 14,99 EUR (30 j recommande)
 //    -> l'ancre nomme sa duree "(7 j)" en FR/EN/ES, aucun prix change ;
@@ -18,7 +18,7 @@ let n = 0;
 const check = (cond, msg) => { n++; assert.ok(cond, msg); };
 
 // 1. Modale compacte 390 px
-check(modal.includes('maxHeight:"92vh"'), 'panneau 92vh : 3 durees visibles');
+check(modal.includes('maxHeight:"92dvh"'), 'panneau 92dvh : 3 durees visibles, bas jamais coupe par la barre mobile');
 check(!modal.includes('maxHeight:"85vh"'), 'ancien plafond 85vh retire');
 check(modal.includes('flexDirection: "column", gap: 7'), 'espacement passes resserre');
 check(modal.includes('`Débloquer — ${price} →`'), 'CTA secondaire court FR, prix derive conserve');
