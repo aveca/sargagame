@@ -218,3 +218,6 @@ public/api/copernicus/_private/*.json.pending.*
 public/api/copernicus/_private/*.json.previous.*
 public/api/copernicus/*/_private/*.json.pending.*
 public/api/copernicus/*/_private/*.json.previous.*
+
+# Photos plages : variantes WebP generees au build (gen-beach-webp.cjs) - artefacts de build, JAMAIS committes. Le JPG source reste le repli universel du <picture> dans beach-photo.js / ResultPhoto / TCard / HomeHeroV2.
+public/beaches/*.webp

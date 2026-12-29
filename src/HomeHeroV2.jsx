@@ -65,6 +65,8 @@ import { rankBeachesForHero } from "./lib/hero-ranked-beaches.mjs"
 import { heroBestBeach } from "./lib/hero-best-beach.mjs"
 import { worldMapFreshness } from "./lib/world-map-freshness.mjs"
 import { vivantScene } from "./lib/veilleur-vivant.mjs"
+import beachImageMap from "../public/data/beaches-images.json"
+import { resolveBeachPhotoSet } from "./lib/beach-photo.js"
 
 const INK = "#0D0D0D"
 const PAPER = "#FDFCF7"
@@ -296,6 +298,8 @@ const HH_CSS = `
   background-image:radial-gradient(circle, rgba(13,13,13,.05) 1px, transparent 1px);
   background-size:10px 10px;pointer-events:none;
 }
+.hh-hero-photo{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.hh-hero-photo-img{width:100%;height:100%;object-fit:cover;display:block}
 .hh-rail-title{
   font-family:Anton,sans-serif;
   font-size:19px;font-weight:800;letter-spacing:.06em;color:${INK};
@@ -899,6 +903,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
   // source non live => libellé honnête de la lib ("âge inconnu", fail-closed).
   const bestAge = wmSatAge && wmSatAge !== "···" ? wmSatAge : formatFreshnessAge(sargData?.erddapTimestamp, l)
   const best = useMemo(() => heroBestBeach(ranked[0], decisionAvailable, bestAge), [ranked, decisionAvailable, bestAge])
+  const beachPhoto = best ? resolveBeachPhotoSet(best.id, beachImageMap) : null
 
   const handleCta = () => {
     try { track && track("sg_home_hero_cta_click", { section: "hero" }) } catch (_) {}
@@ -1005,6 +1010,14 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
             nombre de plages suivies. Cadre compact pour que le CTA reste
             entièrement visible dans le bandeau. */}
         <div className="hh-hero-frame hh-in">
+          {beachPhoto && (
+            <div className="hh-hero-photo">
+              <picture>
+                <source srcSet={beachPhoto.srcSet} type="image/webp" />
+                <img className="hh-hero-photo-img" src={beachPhoto.src} alt={best.name} loading="lazy" decoding="async" />
+              </picture>
+            </div>
+          )}
           <div className="hh-hero-halftone" aria-hidden="true" />
           <div className="hh-dest">
             <div className="hh-dest-name">{regionName}</div>
