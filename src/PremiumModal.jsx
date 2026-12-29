@@ -476,6 +476,13 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
         .sg-pass-secondary{padding:7px 10px!important}
         .sg-pass-sub{line-height:1.3!important}
         .sg-pass-cta{padding:11px 12px!important;font-size:15px!important}
+        /* Funnel : le bouton « Payer » reste visible sans scroll sur mobile
+           (baseline modal→CTA 2,03 %, frottement = bouton sous le pli sur 390 px).
+           Sticky bottom + padding-bottom sur le conteneur pour ne pas cacher le
+           contenu quand l'écran est court. Rollback : supprimer ces deux règles
+           et le className sg-pay-sticky. */
+        .sg-pay-sticky{position:sticky!important;bottom:12px!important;z-index:30!important;width:100%!important}
+        .sg-pay-sticky-wrap{padding-bottom:86px!important}
       }`}</style>
       <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 5 }}>
         <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#FFC72C", display: "inline-block" }} />
@@ -3634,7 +3641,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         pointerEvents:payStep?"auto":"none"}}>
         {/* padding-top safe-area : sinon en PWA standalone iOS le bouton « Retour »
             est coincé sous la barre d'état système (taps interceptés) → injoignable. */}
-        <div ref={payContentRef} style={{maxWidth:480,width:"100%",margin:"0 auto",padding:"calc(16px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))",flex:1,display:"flex",flexDirection:"column"}}>
+        <div ref={payContentRef} className="sg-pay-sticky-wrap" style={{maxWidth:480,width:"100%",margin:"0 auto",padding:"calc(16px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))",flex:1,display:"flex",flexDirection:"column"}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
             <button onClick={()=>{track("sg_pay_onsite_back",{plan:passCtxRef.current?passCtxRef.current.pass:"capture"});setPayStep(false)}}
               className="sg-payplain"
@@ -3913,7 +3920,8 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                 `${passCtxRef.current.days} días · ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"es")} · pago único · sin suscripción`)}
             </div>
           )}
-          <button onClick={()=>doSubscribe()} disabled={payBusy||(consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk)} className="gbtn sg-paygold"
+          <div className="sg-pay-sticky" style={{background:"inherit",paddingTop:8,paddingBottom:"calc(12px + env(safe-area-inset-bottom))"}}>
+            <button onClick={()=>doSubscribe()} disabled={payBusy||(consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk)} className="gbtn sg-paygold"
             style={{width:"100%",padding:15,borderRadius:14,border:"none",marginTop:16,
               cursor:payBusy?"wait":((consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk)?"not-allowed":"pointer"),fontFamily:"inherit",fontWeight:800,fontSize:15.5,
               opacity:(payBusy||(consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk))?.7:1,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
@@ -3925,6 +3933,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               ?_t(lang,`Payer ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"fr")}`,`Pay ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"en")}`,`Pagar ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"es")}`)
               :_t(lang,"Payer","Pay","Pagar")}
           </button>
+          </div>
           <div style={{textAlign:"center",marginTop:12,fontSize:14,color:"rgba(255,255,255,.4)"}}>
             {PAY_CAPTURE_ONLY
               ?_t(lang,"Offert le temps qu'on rouvre · sans carte · juste ton email","On us while we reopen · no card · just your email","Gratis mientras reabrimos · sin tarjeta · solo tu email")
