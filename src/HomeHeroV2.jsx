@@ -237,7 +237,8 @@ const HH_CSS = `
    +5px haut/bas compensés par marges négatives (boîte touchée 24px, layout
    inchangé). Rollback : retirer padding-block/margin-block. */
 .hh-foot a{color:rgba(13,13,13,.70);text-decoration:none;border-bottom:1.5px solid rgba(13,13,13,.22);padding-block:5px;margin-block:-5px}
-.hh-in{animation:hh-in .42s cubic-bezier(.22,1,.36,1) both}
+.hh-in{animation:none!important}
+/* @keyframes hh-in conservé (référencé par prefers-reduced-motion ci-dessous) : plus utilisé en entrée, le héros doit être lisible au premier paint sans attendre .42s + cascade. */
 @keyframes hh-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .hh-pulse::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid rgba(30,200,176,.5);animation:hh-ring 2.6s ease-out infinite}
 @keyframes hh-ring{0%{transform:scale(.6);opacity:.85}70%{transform:scale(1.45);opacity:0}100%{transform:scale(1.45);opacity:0}}
@@ -529,12 +530,12 @@ const HH_CSS = `
 .hh-vivant-orb.nuit{background:#155A5A;box-shadow:inset -4px 2px 0 #FDFCF7}
 @keyframes hh-rise{from{transform:translateY(3px)}to{transform:translateY(-2px)}}
 @keyframes hh-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
-/* Entrée en cascade du bandeau (storytelling : les actes arrivent en ordre). */
-.hh-inner>.hh-in:nth-child(2){animation-delay:.05s}
-.hh-inner>.hh-in:nth-child(3){animation-delay:.11s}
-.hh-inner>.hh-in:nth-child(4){animation-delay:.17s}
-.hh-inner>.hh-in:nth-child(5){animation-delay:.23s}
-.hh-inner>.hh-in:nth-child(6){animation-delay:.29s}
+/* Entrée en cascade du bandeau (storytelling : les actes arrivaient en ordre).
+   Supprimé : le héros doit être lisible au premier paint sans attendre .42s +
+   animation-delay en cascade (LCP mobile/desktop). Les délais étaient :
+   .05s/.11s/.17s/.23s/.29s sur les 6 premiers .hh-in. Rollback : restaurer
+   animation:hh-in .42s + ces délais via ?heroanim=1 (non implémenté, git revert
+   de ce commit suffit). */
 /* Micro-interactions : flèche du CTA, vague des cartes. */
 .hh-root .hh-go svg{animation:hh-nudge 2.4s ease-in-out infinite}
 @keyframes hh-nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
