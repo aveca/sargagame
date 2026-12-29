@@ -88,13 +88,13 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\
   assert.match(prod, /const socialN=__COMM/,
     'la fiche doit lire __COMM (source unique du paywall), pas un littéral')
   assert.doesNotMatch(prod, /socialN=200/, 'l\'ancien 200+ sans source est interdit')
-  assert.match(modal, /Déjà \$\{__COMM\}\+ qui suivent leurs plages/,
+  assert.match(modal, /Déjà \$\{__COMM\}\+ inscrits aux alertes par email/,
     'le paywall garde __COMM comme seule valeur de preuve sociale')
   assert.match(modal, /\{__COMM>0&&\(/, 'la preuve sociale reste conditionnée à une valeur réelle > 0')
   const vite = read('vite.config.js')
   assert.match(vite, /const _emails = _last && Number\(_last\.emails\)/,
     '__COMMUNITY__ doit venir des leads email réels (daily-metrics), pas d\'un littéral')
-  assert.match(vite, /if \(_emails && _emails >= 50\) COMMUNITY = Math\.floor\(_emails \/ 10\) \* 10/,
+  assert.match(vite, /if \(_emails && _emails >= 50 && _ageDays >= 0 && _ageDays <= 7\) COMMUNITY = Math\.floor\(_emails \/ 10\) \* 10/,
     'le plancher communautaire doit rester un arrondi INFÉRIEUR à la dizaine, 0 sous 50')
   for (const rel of ['src/Sargasses_PROD.jsx', 'src/PremiumModal.jsx']) {
     assert.doesNotMatch(read(rel), /Rejoint par 200\+|Déjà 650\+|650\+ qui suivent/,

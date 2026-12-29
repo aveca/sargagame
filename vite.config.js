@@ -124,12 +124,18 @@ try {
 // Taille communauté (preuve sociale HONNÊTE, paywall) — plancher conservateur du
 // nombre de leads email réels (daily-metrics), arrondi à la dizaine INFÉRIEURE.
 // Injecté au build via __COMMUNITY__ ; 0 si <50 (on ne montre pas une preuve faible).
+// FRAÎCHEUR (2026-12-28, preuve fantôme) : la dernière entrée daily-metrics
+// datait du 2026-12-11 et « 650+ qui suivent leurs plages » restait affiché
+// 17 jours plus tard, alors que la source compte des leads email, pas des
+// suiveurs actifs. Entrée de plus de 7 jours (ou date illisible) => 0 :
+// aucune preuve sociale périmée, et le libellé dit « inscrits par email ».
 let COMMUNITY = 0
 try {
   const _dm = JSON.parse(readFileSync(resolve(__dirname, 'scripts/automation/data/daily-metrics.json'), 'utf-8'))
   const _last = Array.isArray(_dm) ? _dm[_dm.length - 1] : null
   const _emails = _last && Number(_last.emails)
-  if (_emails && _emails >= 50) COMMUNITY = Math.floor(_emails / 10) * 10
+  const _ageDays = _last && _last.date ? (Date.now() - Date.parse(_last.date + 'T00:00:00Z')) / 86400000 : Infinity
+  if (_emails && _emails >= 50 && _ageDays >= 0 && _ageDays <= 7) COMMUNITY = Math.floor(_emails / 10) * 10
 } catch (e) {
   console.warn('vite.config.js: daily-metrics (communauté) non chargé:', e.message)
 }

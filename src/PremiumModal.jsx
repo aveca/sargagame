@@ -3676,7 +3676,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           {__COMM>0&&(
             <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,marginBottom:14,fontSize:14,fontWeight:600,color:"rgba(255,199,44,.75)"}}>
               <span style={{width:6,height:6,borderRadius:"50%",background:"#22C55E",flexShrink:0}}/>
-              {_t(lang,`Déjà ${__COMM}+ qui suivent leurs plages`,`${__COMM}+ people track their beaches`,`${__COMM}+ personas rastrean sus playas`)}
+              {_t(lang,`Déjà ${__COMM}+ inscrits aux alertes par email`,`${__COMM}+ email alert subscribers`,`${__COMM}+ suscriptores de alertas por email`)}
             </div>
           )}
           {/* Comparatif honnête sur l'étape CAPTURE (Tulum) : en capture, le

@@ -110,3 +110,32 @@ for (const file of ['src/BeachSheet.jsx', 'src/Sargasses_PROD.jsx']) {
 
 console.log('OK : tunnel offres→premium sans doublon, aperçu daté avant email, récap aligné')
 console.log('OK : moyens de paiement honnêtes, prix insécable, tuiles gatées neutres lisibles')
+
+// ── P0 confiance (2026-12-28 soir) ──────────────────────────────────────────
+// Punta Cana : vente avec donnée datée visible avant email (pas de vente
+// sur donnée retardée sans date), récap USD aligné.
+const pc = buildPage(
+  { id: 'puntacana', name: 'Punta Cana', domain: 'sargassumpuntacana.com', currency: 'USD', primaryLang: 'en' },
+  { trackRecord: null, iso: ISO }
+)
+assert.ok(pc.indexOf('datetime="2026-12-28T12:00:00Z"') < pc.indexOf('id="email"'),
+  'puntacana : date observation avant email')
+assert.ok(pc.includes('Selected pass: 30 days — $16.99'), 'puntacana : récap USD aligné')
+// Séquence confiance puis douleur : preuve (registre) avant le formulaire.
+assert.ok(mq.indexOf('class="proof"') !== -1 && mq.indexOf('class="proof"') < mq.indexOf('id="payForm"'),
+  'premium : preuve datée avant email/paiement')
+// Preuve sociale fantôme : gate fraîcheur 7 jours + libellé leads email.
+const vite = read('vite.config.js')
+assert.ok(vite.includes('_ageDays <= 7'), 'vite : preuve sociale périmée (>7 j) non affichée')
+for (const f of ['src/PremiumModal.jsx', 'src/Sargasses_PROD.jsx', 'src/PassOffer.jsx']) {
+  const src = read(f)
+  assert.ok(!src.includes('qui suivent leurs plages') && !src.includes('people track their beaches'),
+    `${f} : plus de leads email présentés comme suiveurs`)
+  assert.ok(src.includes('inscrits aux alertes par email'),
+    `${f} : libellé honnête inscrits email`)
+}
+// Offres EN/ES : lien Offers présent dans le footer régions USD/ES.
+const prod = read('src/Sargasses_PROD.jsx')
+assert.ok(prod.includes('<a href="/offres/" style={ls}>{_t(lang,"Offres","Offers","Ofertas")}</a>'),
+  'footer EN/ES : lien Offers/Ofertas présent')
+console.log('OK : Punta Cana daté avant vente, preuve avant douleur, preuve sociale non fantôme, Offers EN/ES')

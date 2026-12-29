@@ -5062,7 +5062,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
             Cible « Voir la preuve » : 39 px mesurés -> 48 px (socle cibles). */}
         {!isPremium&&<div style={{textAlign:"center",margin:"2px 8px 0"}}>
           <div style={{font:"600 12.5px/1.4 'Bricolage Grotesque'",color:COMIC.sub}}>{_t(lang,"Ne découvre plus les algues une fois sur place. Sois prévenu·e la veille.","Stop discovering the seaweed once you're there. Get warned the day before.","Deja de descubrir el sargazo al llegar. Te avisamos la víspera.")}</div>
-          {!IS_NEW_REGION&&socialN>0&&<div style={{font:"800 12px/1.3 'Bricolage Grotesque'",color:COMIC.ink,marginTop:6,display:"flex",alignItems:"center",justifyContent:"center",gap:5}}><svg width="12" height="12" viewBox="0 0 24 24" fill="#E8A800" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>{_t(lang,`Déjà ${socialN}+ qui suivent leurs plages`,`${socialN}+ people track their beaches`,`${socialN}+ personas rastrean sus playas`)}</div>}
+          {!IS_NEW_REGION&&socialN>0&&<div style={{font:"800 12px/1.3 'Bricolage Grotesque'",color:COMIC.ink,marginTop:6,display:"flex",alignItems:"center",justifyContent:"center",gap:5}}><svg width="12" height="12" viewBox="0 0 24 24" fill="#E8A800" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>{_t(lang,`Déjà ${socialN}+ inscrits aux alertes par email`,`${socialN}+ email alert subscribers`,`${socialN}+ suscriptores de alertas por email`)}</div>}
         </div>}
         <button onClick={()=>{setShowProof(v=>!v);trk("sg_beach_proof",{beach_id:beach.id,open:!showProof})}}
           style={{display:"block",margin:"4px auto 0",padding:"12px 16px",minHeight:48,background:"none",border:"none",boxShadow:"none",color:COMIC.ink,font:"800 12.5px/1.35 'Bricolage Grotesque'",textDecoration:"underline",cursor:"pointer"}}>{_t(lang,"Voir la preuve · comment on mesure","See the proof · how we measure","Ver la prueba · cómo medimos")}</button>
@@ -9974,6 +9974,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
           const ls={color:"rgba(255,255,255,.38)"}, lsd={color:"rgba(255,255,255,.3)"}
           return (
             <div style={{fontSize:11,color:"rgba(255,255,255,.3)",marginTop:9,lineHeight:1.8}}>
+              <a href="/offres/" style={ls}>{_t(lang,"Offres","Offers","Ofertas")}</a>{" · "}
               <a href={relHref||undefined} style={ls}>{_t(lang,"Fiabilité","Reliability","Fiabilidad")}</a>{" · "}
               <a href={lg.terms||undefined} style={lsd}>{_t(lang,"CGV","Terms","Términos")}</a>{" · "}
               <a href={lg.privacy||undefined} style={lsd}>{_t(lang,"Confidentialité","Privacy","Privacidad")}</a>{" · "}

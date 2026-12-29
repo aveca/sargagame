@@ -558,6 +558,7 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
     <p class="note">${escapeHtml(Tl.inclLimit)}</p>
   </section>
   <div class="offers" id="offers">${offersHtml(region, Tl, lang)}</div>
+  ${proofHtml(region, lang, trackRecord)}
   <form id="payForm">
     <div id="msg" class="msg" role="status" aria-live="polite"></div>
     <p class="recap" id="passRecap" aria-live="polite">${escapeHtml(Tl.recap(money((region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).cents, region.currency === 'USD' ? 'USD' : 'EUR', lang), (region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).days))}</p>
@@ -568,7 +569,6 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
     <p class="methods" aria-label="${escapeHtml(Tl.methods)}"><span class="m">VISA</span><span class="m">Mastercard</span><span class="m">CB</span></p>
   </form>
   <div id="status"></div>
-  ${proofHtml(region, lang, trackRecord)}
   ${compareHtml(Tl)}
   ${faqHtml(Tl)}
   <p class="legal-note">${escapeHtml(Tl.legal)}</p>

@@ -55,7 +55,7 @@ t(!prod.includes('linear-gradient(to top, ${COMIC.cream} 72%, transparent)'),
   'dégradé transparent du bas de sheet retiré')
 
 // 3c. Preuve sociale : même libellé que le paywall, source __COMM inchangée.
-t(prod.includes('Déjà ${socialN}+ qui suivent leurs plages'), '650+ : libellé aligné paywall (leads, pas vacanciers)')
+t(prod.includes('Déjà ${socialN}+ inscrits aux alertes par email'), 'preuve sociale : libellé honnête leads email, aligné paywall')
 t(!prod.includes('vacanciers`,`Joined by'), '« Rejoint par … vacanciers » retiré')
 t(prod.includes('const socialN=__COMM'), 'source unique __COMM inchangée')
 
