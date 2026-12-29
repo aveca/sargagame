@@ -21,16 +21,16 @@ const IS_WIN = os.platform() === 'win32';
 
 // Resolve local bin scripts (works cross-platform, no .cmd wrapper)
 // Returns array [node, script.js] for .js files so they can be executed directly
-function resolveLocalBin(binName) {
+function resolveLocalBin(binName, baseDir = process.cwd()) {
   // Try node_modules/<pkg>/bin/<entry>.js first (direct node execution, no .cmd)
-  const pkgBinJs = path.join(process.cwd(), 'node_modules', binName, 'bin', binName + '.js');
+  const pkgBinJs = path.join(baseDir, 'node_modules', binName, 'bin', binName + '.js');
   if (fs.existsSync(pkgBinJs)) {
     // Return array for direct node execution - works on all platforms
     return [process.execPath, pkgBinJs];
   }
-  
+
   // Try local node_modules/.bin (may be .cmd on Windows)
-  const localBin = path.join(process.cwd(), 'node_modules', '.bin', binName + (IS_WIN ? '.cmd' : ''));
+  const localBin = path.join(baseDir, 'node_modules', '.bin', binName + (IS_WIN ? '.cmd' : ''));
   if (fs.existsSync(localBin)) return localBin;
   
   // Fallback to global (may be .cmd on Windows)
@@ -274,19 +274,23 @@ async function runBounded(command, args, options = {}) {
 }
 
 async function withPreviewServer(testFn, options = {}) {
-  const { 
-    port = 4173, 
-    host = 'localhost', 
+  const {
+    port = 4173,
+    host = 'localhost',
     previewCmd = VITE_BIN,
     previewArgs = ['preview', '--port', String(port), '--host'],
-    buildTimeout = 180000
+    buildTimeout = 180000,
+    cwd = process.cwd()
   } = options;
-  
-  // Run build via npm (short-lived, bounded)
-  await runBounded(NPM_CMD, ['run', 'build'], { cwd: process.cwd(), timeout: buildTimeout });
-  
-  // Start preview server with local vite binary (no npx wrapper)
-  const server = await startServer(previewCmd, previewArgs, { port, host, name: 'vite-preview' });
+
+  // Run build via npm (short-lived, bounded) — dans le worktree validé,
+  // pas dans le checkout du runner (qui peut ne pas avoir node_modules).
+  await runBounded(NPM_CMD, ['run', 'build'], { cwd, timeout: buildTimeout });
+
+  // Start preview server with local vite binary (no npx wrapper) résolu
+  // depuis `cwd` : VITE_BIN est figé au chargement sur le cwd du runner.
+  const effectivePreviewCmd = previewCmd === VITE_BIN ? resolveLocalBin('vite', cwd) : previewCmd;
+  const server = await startServer(effectivePreviewCmd, previewArgs, { port, host, name: 'vite-preview', cwd });
   try {
     const baseUrl = `http://${host}:${port}`;
     return await testFn(baseUrl);

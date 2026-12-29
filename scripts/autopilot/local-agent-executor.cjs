@@ -215,9 +215,9 @@ async function runBeforeValidation(worktreePath, task, cfg, log) {
   const validation = await withPreviewServer(
     async (baseUrl) => {
       const { execFileSync } = require('child_process');
-      const smokeScript = path.join(ROOT, 'scripts', 'ux-smoke.mjs');
+      const smokeScript = path.join(worktreePath, 'scripts', 'ux-smoke.mjs');
       const output = execFileSync(process.execPath, [smokeScript], {
-        cwd: ROOT,
+        cwd: worktreePath,
         encoding: 'utf8',
         timeout: 180000,
         env: { ...process.env, SMOKE_BASE: baseUrl },
@@ -250,10 +250,11 @@ async function runBeforeValidation(worktreePath, task, cfg, log) {
       port: 4173,
       host: 'localhost',
       previewCmd: VITE_BIN,
-      previewArgs: ['preview', '--port', '4173', '--host']
+      previewArgs: ['preview', '--port', '4173', '--host'],
+      cwd: worktreePath
     }
   );
-  
+
   return validation;
 }
 
@@ -268,9 +269,9 @@ async function runAfterValidation(worktreePath, task, beforeResult, cfg, log) {
   const validation = await withPreviewServer(
     async (baseUrl) => {
       const { execFileSync } = require('child_process');
-      const smokeScript = path.join(ROOT, 'scripts', 'ux-smoke.mjs');
+      const smokeScript = path.join(worktreePath, 'scripts', 'ux-smoke.mjs');
       const output = execFileSync(process.execPath, [smokeScript], {
-        cwd: ROOT,
+        cwd: worktreePath,
         encoding: 'utf8',
         timeout: 180000,
         env: { ...process.env, SMOKE_BASE: baseUrl },
@@ -301,8 +302,8 @@ async function runAfterValidation(worktreePath, task, beforeResult, cfg, log) {
       
       // Check bundle budget
       try {
-        execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'check-bundle-budget.cjs')], {
-          cwd: ROOT, encoding: 'utf8', timeout: 60000, windowsHide: true
+        execFileSync(process.execPath, [path.join(worktreePath, 'scripts', 'check-bundle-budget.cjs')], {
+          cwd: worktreePath, encoding: 'utf8', timeout: 60000, windowsHide: true
         });
       } catch (e) {
         throw new Error(`Bundle budget exceeded: ${e.message}`);
@@ -319,7 +320,8 @@ async function runAfterValidation(worktreePath, task, beforeResult, cfg, log) {
       port: 4174, // Different port to avoid conflict
       host: 'localhost',
       previewCmd: VITE_BIN,
-      previewArgs: ['preview', '--port', '4174', '--host']
+      previewArgs: ['preview', '--port', '4174', '--host'],
+      cwd: worktreePath
     }
   );
   
@@ -387,6 +389,17 @@ async function executeLocalAgentTask(task, cfg, log) {
       throw new Error(`Agent failed after ${cfg.loop.maxRepairAttempts} attempts with model ${lastModel}${is429}: ${agentResult?.err || 'unknown'}`);
     }
     
+    // 4a. Restaurer les fichiers hors périmètre AVANT le policy check :
+    // le build de la BEFORE validation régénère des fichiers versionnés
+    // hors scope (public/api/**, public/data/**, public/version.json) qui
+    // feraient échouer le policy check alors que l'agent ne les a pas touchés
+    // (même défaut que PR #1374, déjà corrigé dans orchestrator.cjs).
+    const allowedFiles = (task.scope && task.scope.files) || task.files || [];
+    const restore = gitops.restoreOutOfScope(wt, allowedFiles, m => log('[scope] ' + m));
+    if (restore.failed.length) {
+      throw new Error(`restore hors périmètre échoué (fail-closed): ${restore.failed.join(' ; ')}`);
+    }
+
     // 4. Policy checks on diff
     const diff = gitops.diffStats(wt);
     const ev = policy.evaluateFiles(diff.files, cfg);
@@ -522,13 +535,13 @@ async function runGateInline(worktreePath, files, log) {
   try {
     // 1. Build
     log('Gate: Building...');
-    runSync(NPM_CMD, ['run', 'build'], { cwd: ROOT, encoding: 'utf8', timeout: 300000 });
+    runSync(NPM_CMD, ['run', 'build'], { cwd: worktreePath, encoding: 'utf8', timeout: 300000 });
     steps.push('build');
     
     // 2. Bundle budget
     log('Gate: Checking bundle budget...');
-    execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'check-bundle-budget.cjs')], { 
-      cwd: ROOT, encoding: 'utf8', timeout: 60000 
+    execFileSync(process.execPath, [path.join(worktreePath, 'scripts', 'check-bundle-budget.cjs')], {
+      cwd: worktreePath, encoding: 'utf8', timeout: 60000
     });
     steps.push('bundle-budget');
     
@@ -550,9 +563,9 @@ async function runGateInline(worktreePath, files, log) {
     log('Gate: Running smoke test...');
     await withPreviewServer(
       async (baseUrl) => {
-        const smokeScript = path.join(ROOT, 'scripts', 'ux-smoke.mjs');
+        const smokeScript = path.join(worktreePath, 'scripts', 'ux-smoke.mjs');
         const output = execFileSync(process.execPath, [smokeScript], {
-          cwd: ROOT,
+          cwd: worktreePath,
           encoding: 'utf8',
           timeout: 180000,
           env: { ...process.env, SMOKE_BASE: baseUrl },
@@ -578,7 +591,8 @@ async function runGateInline(worktreePath, files, log) {
         port: 4173,
         host: 'localhost',
         previewCmd: VITE_BIN,
-        previewArgs: ['preview', '--port', '4173', '--host']
+        previewArgs: ['preview', '--port', '4173', '--host'],
+        cwd: worktreePath
       }
     );
     

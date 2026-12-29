@@ -1004,7 +1004,7 @@ export function BeachPhotoScan({beach,lang}){
         )}
         <div style={{fontSize:9,color:"rgba(255,255,255,.3)",letterSpacing:".06em",marginTop:2,
           animation:"sgReveal .3s ease 1.05s both"}}>
-          MODIS NASA · COPERNICUS ESA
+          AFAI NOAA/AOML ERDDAP · OBSERVATION DATÉE
         </div>
       </div>
       <div style={{position:"absolute",bottom:12,right:14,fontSize:9,
@@ -1067,7 +1067,7 @@ export function ScoreReveal({beach,lang}){
         ))}
       </div>
       <div style={{fontSize:12,color:"var(--sg-mid,#999)",fontStyle:"italic"}}>
-        {T3("Mis à jour à chaque image satellite · MODIS NASA + Copernicus ESA","Updated with each satellite image · MODIS NASA + Copernicus ESA","Actualizado con cada imagen satelital · MODIS NASA + Copernicus ESA")}
+        {T3("Recalculé à chaque observation AFAI datée (NOAA/AOML ERDDAP, cadence quotidienne)","Recalculated with each dated AFAI observation (NOAA/AOML ERDDAP, daily cadence)","Recalculado con cada observación AFAI fechada (NOAA/AOML ERDDAP, cadencia diaria)")}
       </div>
     </div>
   )

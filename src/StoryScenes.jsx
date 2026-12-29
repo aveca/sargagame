@@ -115,7 +115,7 @@ function satelliteBeats(lang){
     {
       eyebrow: T("SURVEILLANCE", "SURVEILLANCE", "VIGILANCIA"),
       heading: T("On regarde d'en haut", "Looking from above", "Mirando desde arriba"),
-      sub: T("Le satellite Sentinel-3 scanne l'Atlantique en continu pour détecter la signature lumineuse des algues.", "The Sentinel-3 satellite continuously scans the Atlantic to detect the light signature of the algae.", "El satélite Sentinel-3 escanea continuamente el Atlántico para detectar la firma luminosa de las algas."),
+      sub: T("L'observation satellite AFAI datée (NOAA/AOML ERDDAP) détecte la signature lumineuse des algues, une fois par jour.", "The dated AFAI satellite observation (NOAA/AOML ERDDAP) detects the light signature of the algae, once a day.", "La observación satelital AFAI fechada (NOAA/AOML ERDDAP) detecta la firma luminosa de las algas, una vez al día."),
       scene: (
         <g>
           <rect width="800" height="600" fill="#06121A"/>
@@ -144,8 +144,8 @@ function satelliteBeats(lang){
     },
     {
       eyebrow: T("RÉSOLUTIONS & FRÉQUENCE", "RESOLUTION & FREQUENCY", "RESOLUCIÓN Y FRECUENCIA"),
-      heading: T("Scan toutes les 3 heures", "Scan every 3 hours", "Escaneo cada 3 horas"),
-      sub: T("La grille de détection a une précision de 300 mètres, actualisée plusieurs fois par jour pour anticiper les arrivées.", "The detection grid has a 300-meter precision, updated several times a day to anticipate arrivals.", "La cuadrícula de detección tiene una precisión de 300 metros, actualizada varias veces al día para anticipar llegadas."),
+      heading: T("Une observation datée par jour", "One dated observation a day", "Una observación fechada al día"),
+      sub: T("Chaque verdict affiche la date et l'âge de l'observation ; au-delà de 36 h, il est suspendu plutôt que présenté comme actuel.", "Every verdict shows the observation date and age; beyond 36 h it is suspended rather than shown as current.", "Cada veredicto muestra la fecha y la edad de la observación; pasadas 36 h se suspende en vez de presentarse como actual."),
       scene: (
         <g>
           <rect width="800" height="600" fill="#06211E"/>
