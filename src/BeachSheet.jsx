@@ -535,8 +535,11 @@ export default function BeachSheet({
               </div>
               <div style={{display:"flex",gap:5}}>
                 {fcDays.map((d,i)=>{const gated=!isPremium&&i>0;return(
-                  <div key={i} style={{flex:1,textAlign:"center",filter:gated?"blur(3px)":"none",opacity:gated?.65:1}}>
-                    <div style={{height:34,borderRadius:7,border:`2.5px solid ${COMIC.ink}`,background:comicStatusColor(d.status),animation:"bsPop .5s cubic-bezier(.16,1,.3,1) both",animationDelay:(.15+i*.05)+"s"}}/>
+                  <div key={i} style={{flex:1,textAlign:"center"}} aria-label={gated?_t(lang,"Jour verrouillé — pass","Locked day — pass","Día bloqueado — pase"):undefined}>
+                    {/* Jour gaté : tuile verrouillée NEUTRE et lisible, jamais la
+                        couleur de statut floutée (un vert flou se lisait « propre »
+                        sans rien prouver). Aucune donnée gatée ne fuit. */}
+                    <div style={{height:34,borderRadius:7,border:`2.5px solid ${COMIC.ink}`,background:gated?"repeating-linear-gradient(45deg,#EDE6D6 0 6px,#E2D9C4 6px 12px)":comicStatusColor(d.status),color:COMIC.sub,display:"flex",alignItems:"center",justifyContent:"center",animation:"bsPop .5s cubic-bezier(.16,1,.3,1) both",animationDelay:(.15+i*.05)+"s"}}>{gated&&<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>}</div>
                     <span style={{display:"block",font:"800 9px/1 'Bricolage Grotesque'",color:COMIC.sub,marginTop:4}}>{i===0?_t(lang,"Auj","Now","Hoy"):(d.day||"").slice(0,3)}</span>
                   </div>)}).slice(0,7)}
               </div>

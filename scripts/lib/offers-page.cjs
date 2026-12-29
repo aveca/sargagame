@@ -316,7 +316,9 @@ ${COMMERCIAL_CSS}
 .grid{display:grid;gap:var(--oi-s-3);margin:var(--oi-s-4) 0}
 @media (min-width:768px){.grid{grid-template-columns:repeat(3,1fr)}}
 #pass article{display:flex;flex-direction:column;gap:var(--oi-s-2);background:var(--oi-surface);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-4);box-shadow:var(--oi-shadow-1)}
-#pass h3{font-family:var(--oi-font-mono);font-size:clamp(26px,6vw,32px);line-height:1;margin:0;color:var(--oi-ink)}
+#pass h3{font-family:var(--oi-font-mono);font-size:clamp(26px,6vw,32px);line-height:1;margin:0;color:var(--oi-ink);white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums}
+.methods{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:var(--oi-s-3) 0}
+.methods .m{border:1px solid var(--oi-line-strong);border-radius:6px;padding:3px 8px;font-size:14px;font-weight:800;letter-spacing:.03em;color:var(--oi-ink);background:var(--oi-surface)}
 #pass p{margin:0;color:var(--oi-ink-2);font-size:14px}
 #pass .perday{font-family:var(--oi-font-mono);color:var(--oi-ink-3)}
 #pass a{margin-top:auto}
@@ -373,10 +375,11 @@ ${COMMERCIAL_CSS}
   <h2>${escapeHtml(copy.paidH)}</h2>
   <!-- anchor cible des liens de récupération de panier : la grille des passes B2C -->
   <div class="grid" id="pass">${cards}</div>
-  <!-- Entrée /premium/ : page d'achat des passes (sélection + email + Mollie),
-       instrumentée (sg_pass_offer_view → sg_pass_cta → sg_checkout_started).
-       Sans ce lien, /premium/ n'avait AUCUN lien entrant (link-graph in=0). -->
-  <p class="oi-cta"><a class="oi-btn oi-btn--primary oi-btn--block" href="/premium/">${escapeHtml(copy.ctaPremium(passes[0].price))}</a></p>
+  <!-- Offre unique, sans doublon (2026-12-28) : les 3 cartes ci-dessus sont
+       LA seule entrée /premium/ (chacune transmet son pass en ?pass=) ; le
+       grand CTA générique « voir les 3 passes » dupliquait la grille et
+       perdait le choix. Liens entrants /premium/ = 3 cartes + en-tête. -->
+  <p class="methods" aria-label="${lang === 'es' ? 'Métodos de pago aceptados' : lang === 'en' ? 'Accepted payment methods' : 'Moyens de paiement acceptés'}"><span aria-hidden="true">🔒</span><span class="m">Mollie</span><span class="m">VISA</span><span class="m">Mastercard</span><span class="m">CB</span></p>
   <p class="note">${escapeHtml(copy.same)}</p>
   <p class="note">${escapeHtml(reassure)}</p>
   <p class="note">${escapeHtml(copy.paidP)}</p>

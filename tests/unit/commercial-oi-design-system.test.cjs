@@ -147,17 +147,16 @@ for (const id of REGIONS) {
   const region = readRegion(id)
   const cur = currencyOf(region)
 
-  // /offres/ : prix des passes (carte + CTA nommé durée/prix), CTA d'entrée
-  // principal (qui répète le prix du premier pass), prix/jour calculés + Pro.
+  // /offres/ : prix des passes (carte + CTA nommé durée/prix), prix/jour
+  // calculés + Pro. Le grand CTA générique « dès [prix] » a été retiré le
+  // 2026-12-28 : il dupliquait la grille et perdait le pass choisi ; les
+  // 3 cartes (chacune /premium/?pass=…) sont la seule entrée.
   const expected = []
   for (const o of B2C[cur]) {
     expected.push(o.price, o.price)
     const amount = parseFloat(String(o.price).replace(',', '.').replace(/[^0-9.]/g, ''))
     expected.push(perDay(region, amount, o.days))
   }
-  // Le CTA principal « dès [prix] » répète volontairement le prix du
-  // premier pass ; il doit être compté sans autoriser un montant différent.
-  expected.push(B2C[cur][0].price)
   expected.push(PRO[cur].month, PRO[cur].year)
   assert.deepEqual(moneySet(buildOffersPage(region, ISO)), expected.sort(), `${id} : montants /offres/ exactement ceux du catalogue`)
 
@@ -205,7 +204,13 @@ for (const id of REGIONS) {
   // l'offre soit évidente dans le premier écran mobile. Format EN+EUR
   // « €7.99 » non capturé par MONEY (aucune région EN+EUR).
   const heroMoney = offerLang(region) === 'en' && cur === 'eur' ? [] : [regionOffers[0].price]
-  const expectedPremium = [...OFFERS.map((o) => o.price), ...USD_OFFERS.map((o) => o.price), metaMoney[0], metaMoney[0], metaMoney[0], ...staticPremium, ...proBridge, ...heroMoney]
+  // Front tunnel 2026-12-28 : récap du pass choisi au-dessus de l'email
+  // (défaut serveur = pass mis en avant) répète son prix catalogue, rien
+  // d'autre. Même format que money() ; EN+EUR « €14.99 » non capturé.
+  const recapMoney = offerLang(region) === 'en' && cur === 'eur'
+    ? []
+    : [regionOffers.find((o) => o.best).price]
+  const expectedPremium = [...OFFERS.map((o) => o.price), ...USD_OFFERS.map((o) => o.price), metaMoney[0], metaMoney[0], metaMoney[0], ...staticPremium, ...proBridge, ...heroMoney, ...recapMoney]
   assert.deepEqual(moneySet(premium), expectedPremium.sort(), `${id} : montants /premium/ exactement ceux du catalogue`)
 }
 assert.deepEqual(OFFERS.map((o) => [o.pass, o.cents]), [['trip7', 799], ['p30', 1499], ['season', 2499]], 'grille EUR officielle')
