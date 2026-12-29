@@ -66,7 +66,7 @@ check(brief.includes('.bm-rel a{color:#007A6E;') && brief.includes('#bm-rowPlanb
   'BriefMatin : liens AA')
 check(planb.includes('color:"#C2410C"') && planb.includes('color:"#15803D",fontSize:13'),
   'PlanBRail : kicker + score AA')
-check(planb.includes('{b.commune&&<div style={{fontSize:12,') && planb.includes('<span style={{fontSize:12,fontWeight:700,'),
+check(planb.includes('b.commune||({mq:"Martinique"') && planb.includes('<div style={{fontSize:12,') && planb.includes('<span style={{fontSize:12,fontWeight:700,'),
   'PlanBRail : commune + distance 12 px')
 check(pass.includes('fontSize: 12, fontWeight: 700, color: "rgba(234,247,244,.78)"'),
   'PassOffer : confiance paiement 12 px alpha .78')
