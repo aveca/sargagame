@@ -612,6 +612,11 @@ const T = {
     close: "Fermer",
     links: ["Notre méthode", "Comment ça marche"],
     followed: "plages suivies par satellite",
+    cleanCount: (c, n) => `${c}/${n} plages propres`,
+    cleanCountDated: (c, n) => `${c}/${n} plages propres à la dernière mesure`,
+    algae: a => a == null ? "algues satellite : —" : a < 0.15 ? "algues satellite : faible" : a < 0.40 ? "algues satellite : modérée" : "algues satellite : forte",
+    swimScore: "score baignade",
+    allCleanPain: "Tout est propre à la dernière mesure — mais un banc peut arriver demain. Prévision 7 j + alerte la veille si ça bascule.",
     offres: "Offres",
     share: "Partager",
     shareCopied: "Lien copié",
@@ -658,6 +663,11 @@ const T = {
     close: "Close",
     links: ["Our method", "How it works"],
     followed: "beaches monitored by satellite",
+    cleanCount: (c, n) => `${c}/${n} clean beaches`,
+    cleanCountDated: (c, n) => `${c}/${n} clean beaches at the last reading`,
+    algae: a => a == null ? "satellite algae: —" : a < 0.15 ? "satellite algae: low" : a < 0.40 ? "satellite algae: moderate" : "satellite algae: high",
+    swimScore: "swim score",
+    allCleanPain: "Everything is clean at the last reading — but a raft can arrive tomorrow. 7-day forecast + day-before alert if it turns.",
     offres: "Offers",
     share: "Share",
     shareCopied: "Link copied",
@@ -704,6 +714,11 @@ const T = {
     close: "Cerrar",
     links: ["Nuestro método", "Cómo funciona"],
     followed: "playas monitoreadas por satélite",
+    cleanCount: (c, n) => `${c}/${n} playas limpias`,
+    cleanCountDated: (c, n) => `${c}/${n} playas limpias en la última medición`,
+    algae: a => a == null ? "algas satélite: —" : a < 0.15 ? "algas satélite: baja" : a < 0.40 ? "algas satélite: moderada" : "algas satélite: alta",
+    swimScore: "puntaje de baño",
+    allCleanPain: "Todo limpio en la última medición — pero un banco puede llegar mañana. Pronóstico 7 días + alerta la víspera si cambia.",
     offres: "Ofertas",
     share: "Compartir",
     shareCopied: "Enlace copiado",
@@ -787,7 +802,7 @@ function HeroBeachCard({ beach: b, regionName, badge, onOpen, dated = false, lan
         <div className="name">{b.name}</div>
         <div className="commune">{b.commune} · {regionName}</div>
         <div className={`chip ${b.status}${dated ? " aged" : ""}`}>{statusChip(b.status, lang)}{estimated ? ` · ${t.estimated}` : ""}{dated ? ` · ${t.aged}` : ""}</div>
-        <div className="meta"><b title="AFAI: indice satellite, pas un %. <0,15 propre, 0,15-0,40 modere, >=0,40 a eviter">indice AFAI {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>{dated ? `${t.datedScore} ` : "score "}{Math.round(b.score)}</b></div>
+        <div className="meta"><b>{t.algae(typeof b.afai === "number" ? b.afai : null)}</b> · <b>{dated ? `${t.datedScore} ` : `${t.swimScore} `}{Math.round(b.score)}/100</b></div>
       </div>
     </article>
   )
@@ -867,6 +882,11 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
   // âge réel : jamais un statut périmé présenté comme actuel.
   const [decisionAvailable, , wmSatLbl, wmSatAge] = worldMapFreshness(sargData?.source, sargData?.erddapTimestamp, l)
   const avoidList = useMemo(() => ranked.filter(b => b.status === "avoid").slice(0, 2), [ranked])
+  // Compteur premier écran « va ici maintenant » : plages propres / total RÉEL
+  // (statuts de la même liste que les cartes, jamais un total inventé).
+  // Hors fenêtre de décision, le libellé dit « à la dernière mesure ».
+  const cleanTotal = ranked.length
+  const cleanCount = useMemo(() => ranked.filter(b => b.status === "clean").length, [ranked])
 
   // SYNTHÈSE AHA (SARG-AHA-FOR-ALL-20261214-01) : la plage la mieux notée de
   // l'île, son état et l'âge RÉEL de l'observation, visibles au premier écran
@@ -977,7 +997,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
             seule fois. <h2> et NON <h1> : la home ne rend qu'UN SEUL <h1>
             (le sr-only SEO de Sargasses_PROD). */}
         <h2 className="hh-title hh-in">{t.title}</h2>
-        <p className="hh-sub hh-in">{t.sub}</p>
+        <p className="hh-sub hh-in" data-testid={cleanTotal > 0 && cleanCount === cleanTotal ? "hh-all-clean-pain" : undefined}>{cleanTotal > 0 && cleanCount === cleanTotal ? t.allCleanPain : t.sub}</p>
 
         {/* Panneau destination (cadre teal + halftone, pas d'image : les
             médias scene-atlas ne sont pas déployés — cf. en-tête #1602).
@@ -988,7 +1008,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
           <div className="hh-hero-halftone" aria-hidden="true" />
           <div className="hh-dest">
             <div className="hh-dest-name">{regionName}</div>
-            <div className="hh-dest-sub">{nBeaches > 0 ? `${regionCountry} · ${nBeaches} ${t.followed}` : regionCountry}</div>
+            <div className="hh-dest-sub" data-testid="hh-clean-count">{cleanTotal > 0 ? `${decisionAvailable ? t.cleanCount(cleanCount, cleanTotal) : t.cleanCountDated(cleanCount, cleanTotal)}` : nBeaches > 0 ? `${regionCountry} · ${nBeaches} ${t.followed}` : regionCountry}</div>
           </div>
         </div>
 
