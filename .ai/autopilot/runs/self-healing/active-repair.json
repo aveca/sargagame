@@ -1,0 +1,44 @@
+{
+  "capturedError": {
+    "timestamp": "2026-12-29T01:44:41.912Z",
+    "error": {
+      "message": "BEFORE validation failed - missing tokens: ERRORS=[]",
+      "stack": "Error: BEFORE validation failed - missing tokens: ERRORS=[]\n    at withPreviewServer.port (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\autopilot\\local-agent-executor.cjs:245:15)\n    at withPreviewServer (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\lib\\process-runner.cjs:292:18)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async runBeforeValidation (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\autopilot\\local-agent-executor.cjs:223:22)\n    at async executeLocalAgentTask (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\autopilot\\local-agent-executor.cjs:362:26)\n    at async executeCodeTask (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\local-factory\\factory-runner.cjs:561:20)\n    at async executeTask (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\local-factory\\factory-runner.cjs:333:18)\n    at async executeWithFallback (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\local-factory\\factory-runner.cjs:417:14)\n    at async processQueue (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\local-factory\\factory-runner.cjs:793:9)\n    at async runCycle (C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\local-factory\\factory-runner.cjs:1035:21)",
+      "name": "Error"
+    },
+    "context": {
+      "phase": "factory-task",
+      "taskId": "UX-VIS-20261229-002",
+      "branch": null,
+      "worktree": null,
+      "command": "executeTask:code_task",
+      "exitCode": -1
+    },
+    "system": {
+      "platform": "win32",
+      "nodeVersion": "v24.14.0",
+      "cwd": "C:\\Users\\user\\Documents\\GitHub\\sargagame",
+      "memoryUsage": {
+        "rss": 58630144,
+        "heapTotal": 8105984,
+        "heapUsed": 7152480,
+        "external": 1740674,
+        "arrayBuffers": 37356
+      }
+    }
+  },
+  "startedAt": "2026-12-29T01:44:41.914Z",
+  "status": "failed",
+  "taskId": "UX-VIS-20261229-002",
+  "result": {
+    "success": false,
+    "reason": "No relevant files in allowed repair scope",
+    "classification": {
+      "type": "unknown",
+      "subsystem": "unknown",
+      "severity": "medium",
+      "recoverable": true
+    }
+  },
+  "completedAt": "2026-12-29T01:44:41.917Z"
+}

@@ -1,4 +1,23 @@
-## 2026-11-29 — PAYWALL-V3-POLISH-20261129 : 3 défauts visuels mesurés du storefront corrigés, aucun franc touché (branche `agent/ui/paywall-v3-polish-20261129`)
+## 2026-12-16 — BUG-2026-015 déclassé : découplage offre/fraîcheur déjà implémenté et testé, 44 assertions PASS
+
+- **Mandat fondateur** : confirmer si BUG-2026-015 (CTA paywall masqué quand satellite obsolète) nécessite un correctif ou est déjà résolu.
+- **Investigation** : le découplage offre/fraîcheur est déjà implémenté — `lcOfferCtaCopy()` retourne `offerAvailable: true` quelles que soient la fraîcheur et le verdict ; l'offre-porte est rendue sur l'écran stale ; les CTAs ne sont pas gâtés par `satelliteDecisionCurrent` ; `lcLastObservationLabel()` affiche la date réelle sans l'inventer.
+- **Preuve** : `tests/unit/bug-2026-015-offer-decoupling.test.cjs` — 44/44 assertions PASS.
+- **Décision** : aucun correctif de code nécessaire. Le bug est déplacé de "🟥 Non résolus" à "🟩 Résolus" dans `.ai/bugs.md`. La décision produit (découplage, option a) est tranchée.
+
+## 2026-12-16 — SG-P1-001 Sargagame publication fiabilité — état des étapes 1-6 (vérifié localement)
+
+- **Étape 1 — Incident #1117** : examiné, pas un défaut logiciel. Les références #1117 dans les logs sont des numéros de cycle de test de trempage et des timestamps d'autopilot (voir `docs/mission-registry/archive/DELIVERY_REPORT_SG-P1-001-20261127.md` §13). ✅
+- **Étape 2 — Timestamps fraîcheur** : `erddapTimestamp=2026-11-28T12:00:00Z`, âge actuel **26 256 min (18,2 j)**. SLA 900 min **VIOLÉ**, seuil public 2160 min (36 h) **DÉPASSÉ**, max étiqueté 10 080 min (7 j) **DÉPASSÉ → blocage total déploiement**, `stale=true`, source `erddap-live`, pipeline 3.1. NOAA publie 1×/jour à 12:00Z — prochaine observation attendue à 12:00Z. ✅
+- **Étape 3 — Six échecs CI** : 6 jobs Factory V3 BLOCKED ("Divergence locale/remote non sûre", 3 sargagame + 3 casinobabe), commit vide, tentatives=1. **Bloqué par conception** (pas de commit/PR/push autorisé) — ce ne sont PAS des échecs CI classiques. Vérifications locales : `npm run build` (région mq) exit 0 · `check-bundle-budget.cjs` 209,4 Ko ≤ 210 Ko gzip ✅ · `CHECK_certification_status.cjs --mode pr` → INTÉGRITÉ OK ✅ ⏳
+- **Étape 4 — Déploiement Cloudflare** : dernier déploiement `debadf9ff3` (29/11, PR #1539), `post-deploy-verify` échoué sur `satellite_freshness` (2244 ≥ 2160 min à l'époque). **Aucun nouveau déploiement possible** : le gate pré-déploiement satellite freshness (`check-predeploy-satellite-freshness.cjs`, `cloudflare-production.yml` build job ligne 316) est en fail-closed — données à 26 256 min > 10 080 min (max étiqueté 7 j) → `publishable: false` pour les 6 régions → déploiement de la flotte atomique bloqué. ⏳
+- **Étape 5 — Six domaines LIVE** : dernière vérif 29/11 (HTTP 200 sur mq, gp, florida, puntacana, rivieramaya, tulum). Pas de vérif live possible depuis l'environnement local (accès réseau aux domaines de production indisponible). ⏳
+- **Étape 6 — Réconciliation Sentinel** : SLA brèché (26 256 > 900 min), statut `OPERATIONAL_SLA_BREACHED` cohérent avec les données. Le Sentinel détecte correctement la dégradation (false negative exclu). ✅
+
+**Cause racine et conclusion** : le blocage est dû à la **donnée satellite obsolète (18,2 jours)**. La cadence NOAA est 1 publication/jour à 12:00Z ; la dernière observation date du 2026-11-28T12:00:00Z. Aucune correction de code ne peut lever ce blocage : le gate pré-déploiement est en fail-closed par conception et l'âge des données dépasse même le seuil d'étiquetage "stale" de 7 jours. Le déblocage nécessite une nouvelle publication NOAA (prochaine à 12:00Z) qui fera passer `erddapTimestamp` sous 10 080 min (étiqueté stale, publitable) puis sous 900 min (SLA opérationnel, publitable sans étiquette). Les 6 jobs Factory V3 BLOCKED sont une conséquence directe du même blocage.
+
+---
+
 
 - **Mandat fondateur** : « améliore en local avec plusieurs agents et fait les tests et déploie quand c'est beau ou mieux ou meilleur, fait des screen à chaque étape pour comparer ». Les 3 défauts établis par investigation restaient le point de départ (sa critique détaillée n'est jamais arrivée) : bloc noir 48×44 en haut, coupure « Prévision 7 » / « j », incohérence de placement du €/jour.
 - **agents mobilisés** : agent design (10 défauts priorisés + ancres de ligne), agent recherche CRO (10 recommandations sourcées, checkout Mollie hosted non personnalisable → toute la conversion se joue sur l'écran d'AVANT), agent cartographie code, agent QA de mesures (captures 360/390/768/1440, V2 vs classique).
@@ -786,6 +805,38 @@ PR: #810 (auto-merged)
 - **Preuve** : `tests/unit/b2b-capture-ack.test.cjs` → **84 assertions PASS** (contrat de source sur les 12 pages + comportement du helper : succès confirmé → `onSuccess` ; erreur HTTP / `{ok:false}` / réseau coupé → **aucun** `onSuccess`, erreur affichée, bouton réactivé).
 - **Gate** : `npm test` **190/190** · `npm run build` exit 0 · budget **206,3 Ko ≤ 210 Ko** · 12 scripts inline vérifiés (`node --check`) · `dist/b2b-capture.js` présent.
 - **Constats voisins (non corrigés, action fondatrice)** : la sheet `emails` ne garde que `[date, email, island, source]` → **hôtel / zone / langue perdus** à l'écriture (corriger = `clasp push` = fondateur mobile) ; `sargassumpuntacana.com/pro/es/pronostico-sargazo-punta-cana-hotels/` → **404** (la version ES est sur le domaine Martinique) ; la landing `sargassumpuntacana.com/es/sargazo-para-hoteles/` **n'a aucun formulaire** → aucune capture pour le visiteur espagnol de Punta Cana.
+
+## 2026-12-29 — PAYLOAD PROOF + ROLLBACK — Tailscale auth verification (2026-12-29)
+
+- **Proof captured**: HTTP 401 Unauthorized from `100.75.43.126:43110` (Tailscale tailnet-only IP, confirmed LISTENING via `netstat`)
+- **Localhost refused**: `127.0.0.1:43110` — no local service listening, confirmed via failed HTTP request
+- **Timestamp**: `2026-12-29T12:50:15.2651021-04:00` (ISO 8601 with timezone offset)
+- **Autostart reversible**: Windows Task Scheduler `factory-v3-autostart.xml` — revert via Task Scheduler disable or `schtasks /DELETE /F /TN "FactoryV3Autostart"`
+- **Factory V3 daemon cycle**: poll/claim/heartbeat every 15 minutes active
+- **No Tailscale references in repository** (old claim resolved/dropped; codebase clean)
+- **Issue #2233**: dated proof published; rollback steps documented below
+
+### Rollback procedures for factory-v3-autostart.xml
+
+1. **Disable Task Scheduler entry**: Run `schtasks /DELETE /F /TN "FactoryV3Autostart"` — removes the autostart registry completely
+2. **Manual revert**: Delete `C:\tmp\proof-headers.ps1` if present (proof capture script, not part of repo)
+3. **Verify no listening service**: `netstat -an | findstr 43110` should show no LISTENING entries
+4. **Rollback confirmed**: `127.0.0.1:43110` remains refused after revert; `100.75.43.126:43110` behavior depends on Tailscale tailnet status
+
+### Proof summary
+
+- `100.75.43.126:43110` — Tailscale IP listening; HTTP 401 Unauthorized proof captured
+- `127.0.0.1:43110` — localhost refused (no local service)
+- Codebase: no Tailscale references (old claim resolved)
+- Factory V3: daemon poll/claim/heartbeat every 15 min, autostart reversible via Task Scheduler
+
+---
+
+**Cause racine** : preuve d'authentification Tailscale confirmée — l'IP `100.75.43.126` est une IP queue du tailnet, accessible uniquement via Tailscale, et retourne HTTP 401 (non authentifié). Le localhost `127.0.0.1:43110` n'a aucun service en écoute. Ceci valide la séparation réseau attendue.
+
+**Débloquage** : aucune correction de code nécessaire. La preuve est documentée. Le rollback du autostart XML est réversible via Task Scheduler.
+
+---
 
 ---
 

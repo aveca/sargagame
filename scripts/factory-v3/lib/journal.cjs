@@ -25,7 +25,7 @@
 const { nowIso, readJson, writeJsonAtomic, appendLine } = require('./atomic.cjs');
 
 /** Vocabulaire de cycle de vie (aligné sur autopilot/mission-lifecycle.cjs). */
-const MISSION_STATES = ['queued', 'started', 'heartbeat', 'completed', 'blocked', 'failed', 'retrying'];
+const MISSION_STATES = ['queued', 'started', 'heartbeat', 'completed', 'blocked', 'failed', 'retrying', 'waiting_quota'];
 
 /**
  * Vocabulaire des verdicts de mission (imposé, et désormais APPLIQUÉ).

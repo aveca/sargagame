@@ -1,0 +1,30 @@
+{
+  "Gater la page /previsions/": {
+    "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+    "branch": "agent/growth/gater-la-page-previsions-20261216204405",
+    "worktree": "C:\\Users\\user\\.factory-worktrees\\mission-gater-la-page-previsions-20261216204405",
+    "at": "2026-12-16T20:44:09.298Z",
+    "priority": "P0"
+  },
+  "Gater la page /alertes/": {
+    "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+    "branch": "agent/growth/gater-la-page-alertes-20261216214423",
+    "worktree": "C:\\Users\\user\\.factory-worktrees\\mission-gater-la-page-alertes-20261216214423",
+    "at": "2026-12-16T21:44:27.244Z",
+    "priority": "P0"
+  },
+  "Bannière premium persistante": {
+    "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+    "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+    "worktree": "C:\\Users\\user\\.factory-worktrees\\mission-banniere-premium-persistante-20261216234423",
+    "at": "2026-12-16T23:44:27.766Z",
+    "priority": "P0"
+  },
+  "Réduire le modal PremiumModal": {
+    "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+    "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+    "worktree": "C:\\Users\\user\\.factory-worktrees\\mission-reduire-le-modal-premiummodal-20261217004423",
+    "at": "2026-12-17T00:44:27.130Z",
+    "priority": "P1"
+  }
+}

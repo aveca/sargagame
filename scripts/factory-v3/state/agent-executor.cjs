@@ -35,6 +35,7 @@ const repo = process.env.FACTORY_REPO || '(inconnu)';
 const branch = process.env.FACTORY_BRANCH || '(inconnu)';
 const task = process.env.FACTORY_TASK || '';
 const ctxFile = process.env.FACTORY_CTX_FILE || path.join(STATE_DIR, `${jobId}-agent-ctx.json`);
+const modelOverride = process.env.FACTORY_V3_MODEL || null;
 
 // Contrat de mission : préfixé à chaque tâche pour forcer un livrable concret
 // (code + tests + commit) au lieu d'un rapport d'exploration.
@@ -94,6 +95,10 @@ function writeStoredSessionId(sessionId) {
 function runOpencode(sessionIdOpt) {
   return new Promise((resolve) => {
     const args = ['run', '--format', 'json'];
+    if (modelOverride) {
+      args.push('--model', modelOverride);
+      console.log(`[agent-executor] modèle forcé : ${modelOverride}`);
+    }
     if (sessionIdOpt) args.push('--session', sessionIdOpt);
     args.push(fullTask);
 

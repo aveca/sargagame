@@ -500,6 +500,7 @@ async function executeAgentTask(repoPath, repo, taskType, agent, job, opts = {})
       FACTORY_BRANCH: job.branch,
       FACTORY_TASK: job.task,
       FACTORY_CTX_FILE: ctxFile,
+      ...(process.env.FACTORY_V3_MODEL ? { FACTORY_V3_MODEL: process.env.FACTORY_V3_MODEL } : {}),
     },
   });
   if (!r.ok) {
@@ -607,14 +608,17 @@ async function createPullRequest(repoPath, repo, jobId, opts = {}) {
   );
   if (!create.ok) {
     // Une PR peut déjà exister : on la lit alors au lieu d'en inventer une.
-    const view = runCmd('gh pr view --json number,url,state -q .', { cwd: repoPath, timeoutMs: 60000 });
+    // --branch + --repo sont OBLIGATOIRES : sans --branch, `gh pr view` peut
+    // retourner une PR étrangère à la branche (faux positif), ce qui fait
+    // poller ci.wait sur une branche sans PR → CI_TIMEOUT → runner figé.
+    const view = runCmd(`gh pr view --branch ${branch} --repo ${repoCfg.repo} --json number,url,state -q .`, { cwd: repoPath, timeoutMs: 60000 });
     if (view.ok && view.stdout.trim()) {
       const pr = JSON.parse(view.stdout);
-      return { ok: true, prNumber: pr.number, prUrl: pr.url, prState: pr.state, existing: true, proof: { cmd: 'gh pr view' } };
+      return { ok: true, prNumber: pr.number, prUrl: pr.url, prState: pr.state, existing: true, proof: { cmd: 'gh pr view --branch --repo' } };
     }
     return { ok: false, code: 'PR_CREATE_FAILED', reason: create.stderr.slice(0, 200) };
   }
-  const view = runCmd('gh pr view --json number,url,state -q .', { cwd: repoPath, timeoutMs: 60000 });
+  const view = runCmd(`gh pr view --branch ${branch} --repo ${repoCfg.repo} --json number,url,state -q .`, { cwd: repoPath, timeoutMs: 60000 });
   if (!view.ok || !view.stdout.trim()) {
     return { ok: false, code: 'PR_READ_FAILED', reason: view.stderr.slice(0, 200) };
   }

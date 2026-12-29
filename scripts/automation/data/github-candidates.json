@@ -1,5 +1,501 @@
 [
   {
+    "id": "DISC-1798506064720-yii5",
+    "type": "github_discovery_candidate",
+    "repo": "simstudioai/sim",
+    "score": 160,
+    "usefulFor": [
+      "ai-agents",
+      "frontend-perf",
+      "observability-testing"
+    ],
+    "priorityTopics": [
+      "agents",
+      "ai",
+      "automation",
+      "mcp",
+      "observability",
+      "react",
+      "typescript"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Review Vite/React performance patterns",
+      "Check bundle optimization techniques",
+      "Evaluate testing/observability patterns",
+      "Check Playwright/Vitest integration"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-ygmg",
+    "type": "github_discovery_candidate",
+    "repo": "Blazity/next-enterprise",
+    "score": 140,
+    "usefulFor": [
+      "ai-agents",
+      "frontend-perf",
+      "observability-testing"
+    ],
+    "priorityTopics": [
+      "coding-agents",
+      "playwright",
+      "react",
+      "typescript",
+      "vitest"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Review Vite/React performance patterns",
+      "Check bundle optimization techniques",
+      "Evaluate testing/observability patterns",
+      "Check Playwright/Vitest integration"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-4v4c",
+    "type": "github_discovery_candidate",
+    "repo": "ClickHouse/ClickStack",
+    "score": 131,
+    "usefulFor": [
+      "analytics-seo",
+      "frontend-perf",
+      "observability-testing"
+    ],
+    "priorityTopics": [
+      "analytics",
+      "monitoring",
+      "observability",
+      "react",
+      "typescript"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate GA4/Search Console automation",
+      "Check SEO tooling patterns",
+      "Review Vite/React performance patterns",
+      "Check bundle optimization techniques",
+      "Evaluate testing/observability patterns",
+      "Check Playwright/Vitest integration"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-netu",
+    "type": "github_discovery_candidate",
+    "repo": "morluto/rea",
+    "score": 130,
+    "usefulFor": [
+      "ai-agents",
+      "frontend-perf"
+    ],
+    "priorityTopics": [
+      "ai",
+      "mcp",
+      "react",
+      "typescript"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Review Vite/React performance patterns",
+      "Check bundle optimization techniques"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-arm7",
+    "type": "github_discovery_candidate",
+    "repo": "DuarteSantos8/openGym",
+    "score": 130,
+    "usefulFor": [
+      "ai-agents",
+      "frontend-perf"
+    ],
+    "priorityTopics": [
+      "mcp",
+      "pwa",
+      "react",
+      "vite"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Review Vite/React performance patterns",
+      "Check bundle optimization techniques"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-ktqd",
+    "type": "github_discovery_candidate",
+    "repo": "jackwener/OpenCLI",
+    "score": 120,
+    "usefulFor": [
+      "ai-agents",
+      "observability-testing"
+    ],
+    "priorityTopics": [
+      "automation",
+      "mcp",
+      "playwright"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Evaluate testing/observability patterns",
+      "Check Playwright/Vitest integration"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-d5m8",
+    "type": "github_discovery_candidate",
+    "repo": "ArnasDon/wacrm",
+    "score": 120,
+    "usefulFor": [
+      "ai-agents",
+      "supabase"
+    ],
+    "priorityTopics": [
+      "crm",
+      "supabase",
+      "typescript"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Evaluate for Supabase schema/migrations",
+      "Check realtime/Edge Function patterns"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-7tm5",
+    "type": "github_discovery_candidate",
+    "repo": "a2ui-project/a2ui",
+    "score": 120,
+    "usefulFor": [
+      "ai-agents",
+      "frontend-perf"
+    ],
+    "priorityTopics": [
+      "llm",
+      "mcp",
+      "react"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Review Vite/React performance patterns",
+      "Check bundle optimization techniques"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-b5bd",
+    "type": "github_discovery_candidate",
+    "repo": "appwrite/appwrite",
+    "score": 110,
+    "usefulFor": [
+      "supabase",
+      "frontend-perf"
+    ],
+    "priorityTopics": [
+      "react",
+      "supabase"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for Supabase schema/migrations",
+      "Check realtime/Edge Function patterns",
+      "Review Vite/React performance patterns",
+      "Check bundle optimization techniques"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-bfv7",
+    "type": "github_discovery_candidate",
+    "repo": "illacloud/illa-builder",
+    "score": 110,
+    "usefulFor": [
+      "ai-agents",
+      "frontend-perf"
+    ],
+    "priorityTopics": [
+      "react",
+      "typescript"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Review Vite/React performance patterns",
+      "Check bundle optimization techniques"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-hi5c",
+    "type": "github_discovery_candidate",
+    "repo": "openreplay/openreplay",
+    "score": 108,
+    "usefulFor": [
+      "analytics-seo",
+      "frontend-perf",
+      "observability-testing"
+    ],
+    "priorityTopics": [
+      "observability",
+      "web-vitals"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate GA4/Search Console automation",
+      "Check SEO tooling patterns",
+      "Review Vite/React performance patterns",
+      "Check bundle optimization techniques",
+      "Evaluate testing/observability patterns",
+      "Check Playwright/Vitest integration"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-zwz9",
+    "type": "github_discovery_candidate",
+    "repo": "coreyhaines31/marketingskills",
+    "score": 100,
+    "usefulFor": [
+      "ai-agents",
+      "analytics-seo",
+      "b2b-conversion"
+    ],
+    "priorityTopics": [
+      "seo"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Evaluate GA4/Search Console automation",
+      "Check SEO tooling patterns",
+      "Review B2B funnel/outreach patterns",
+      "Check conversion optimization"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-uxk0",
+    "type": "github_discovery_candidate",
+    "repo": "DavidHDev/react-bits",
+    "score": 100,
+    "usefulFor": [
+      "ai-agents",
+      "frontend-perf"
+    ],
+    "priorityTopics": [
+      "react"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Review Vite/React performance patterns",
+      "Check bundle optimization techniques"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-3800",
+    "type": "github_discovery_candidate",
+    "repo": "maillab/cloud-mail",
+    "score": 100,
+    "usefulFor": [
+      "ai-agents",
+      "cloudflare-workers"
+    ],
+    "priorityTopics": [
+      "cloudflare"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Test Cloudflare Workers deployment",
+      "Check Durable Objects patterns"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-lvaa",
+    "type": "github_discovery_candidate",
+    "repo": "is-a-dev/register",
+    "score": 100,
+    "usefulFor": [
+      "ai-agents",
+      "cloudflare-workers"
+    ],
+    "priorityTopics": [
+      "cloudflare"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Test Cloudflare Workers deployment",
+      "Check Durable Objects patterns"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-8lxe",
+    "type": "github_discovery_candidate",
+    "repo": "getagentseal/codeburn",
+    "score": 99,
+    "usefulFor": [
+      "ai-agents",
+      "observability-testing"
+    ],
+    "priorityTopics": [
+      "observability"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Evaluate testing/observability patterns",
+      "Check Playwright/Vitest integration"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-bwre",
+    "type": "github_discovery_candidate",
+    "repo": "dimthink/PriceAI",
+    "score": 97,
+    "usefulFor": [
+      "ai-agents",
+      "supabase"
+    ],
+    "priorityTopics": [
+      "ai",
+      "supabase"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Evaluate for Supabase schema/migrations",
+      "Check realtime/Edge Function patterns"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-g88n",
+    "type": "github_discovery_candidate",
+    "repo": "parca-dev/parca",
+    "score": 96,
+    "usefulFor": [
+      "ai-agents",
+      "frontend-perf",
+      "observability-testing"
+    ],
+    "priorityTopics": [
+      "observability",
+      "performance"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Review Vite/React performance patterns",
+      "Check bundle optimization techniques",
+      "Evaluate testing/observability patterns",
+      "Check Playwright/Vitest integration"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-qlxl",
+    "type": "github_discovery_candidate",
+    "repo": "midday-ai/midday",
+    "score": 90,
+    "usefulFor": [
+      "ai-agents",
+      "supabase"
+    ],
+    "priorityTopics": [
+      "supabase",
+      "typescript"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Evaluate for Supabase schema/migrations",
+      "Check realtime/Edge Function patterns"
+    ]
+  },
+  {
+    "id": "DISC-1798506064720-qmp0",
+    "type": "github_discovery_candidate",
+    "repo": "yoda-digital/gacli",
+    "score": 90,
+    "usefulFor": [
+      "ai-agents",
+      "analytics-seo"
+    ],
+    "priorityTopics": [
+      "ai",
+      "analytics",
+      "ga4",
+      "google-analytics",
+      "mcp",
+      "seo",
+      "typescript"
+    ],
+    "securityFlags": [],
+    "createdAt": "2026-12-29T01:01:04.720Z",
+    "status": "pending_review",
+    "suggestedActions": [
+      "Evaluate for agent orchestration / MCP integration",
+      "Test sandbox compatibility",
+      "Evaluate GA4/Search Console automation",
+      "Check SEO tooling patterns"
+    ]
+  },
+  {
     "id": "DISC-1790976391369-skvc",
     "type": "github_discovery_candidate",
     "repo": "mastra-ai/mastra",

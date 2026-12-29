@@ -1093,5 +1093,1011 @@
       "personal-knowledge-management",
       "supabase"
     ]
+  },
+  "simstudioai/sim": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 160,
+    "topics": [
+      "agent-workflow",
+      "agentic-workflow",
+      "agents",
+      "ai",
+      "aiagents",
+      "anthropic",
+      "artificial-intelligence",
+      "automation",
+      "background-agents",
+      "deepseek",
+      "gemini",
+      "mcp",
+      "nextjs",
+      "observability",
+      "openai",
+      "rag",
+      "react",
+      "typescript",
+      "workflow-automation"
+    ]
+  },
+  "Blazity/next-enterprise": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 140,
+    "topics": [
+      "agents-md",
+      "ai-agents",
+      "boilerplate",
+      "claude-code",
+      "coding-agents",
+      "enterprise",
+      "eslint",
+      "nextjs",
+      "nextjs-boilerplate",
+      "nextjs-starter",
+      "nextjs-template",
+      "opentelemetry",
+      "playwright",
+      "react",
+      "starter-kit",
+      "starter-template",
+      "storybook",
+      "tailwindcss",
+      "typescript",
+      "vitest"
+    ]
+  },
+  "ClickHouse/ClickStack": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 131,
+    "topics": [
+      "alerting",
+      "analytics",
+      "apm",
+      "application-monitoring",
+      "clickhouse",
+      "dashboard",
+      "frontend-monitoring",
+      "kubernetes",
+      "log-management",
+      "logs",
+      "metrics",
+      "monitoring",
+      "observability",
+      "opentelemetry",
+      "react",
+      "self-hosted",
+      "session-replay",
+      "traces",
+      "typescript"
+    ]
+  },
+  "morluto/rea": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 130,
+    "topics": [
+      "agent-skills",
+      "ai",
+      "android",
+      "blood",
+      "claude-code",
+      "cli",
+      "cpp",
+      "dsh-plugin",
+      "html",
+      "java",
+      "javascript",
+      "linux",
+      "mcp",
+      "nodejs",
+      "python",
+      "rea",
+      "react",
+      "rust",
+      "touhou",
+      "typescript"
+    ]
+  },
+  "eclipse-theia/theia": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 130,
+    "topics": [
+      "agent-skills",
+      "agentic-ai",
+      "ai",
+      "ai-agents",
+      "ai-harness",
+      "ai-native",
+      "cloud-ide",
+      "editor",
+      "electron",
+      "ide",
+      "ide-framework",
+      "language-server-protocol",
+      "llm",
+      "mcp",
+      "model-context-protocol",
+      "typescript"
+    ]
+  },
+  "DuarteSantos8/openGym": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 130,
+    "topics": [
+      "apple-watch",
+      "bodyweight",
+      "docker",
+      "fitness",
+      "fitness-tracker",
+      "gym",
+      "health",
+      "ios",
+      "mcp",
+      "nodejs",
+      "passkeys",
+      "progressive-web-applications",
+      "pwa",
+      "react",
+      "self-hosted",
+      "self-hosting",
+      "vite",
+      "webauthn",
+      "weightlifting",
+      "workout-tracker"
+    ]
+  },
+  "jackwener/OpenCLI": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 120,
+    "topics": [
+      "agent-browser",
+      "ai-agent",
+      "ai-agents",
+      "ai-tools",
+      "automation",
+      "browser-automation",
+      "browser-use",
+      "chrome-extension",
+      "claude-code",
+      "cli",
+      "cursor",
+      "developer-tools",
+      "mcp",
+      "opencli",
+      "playwright",
+      "web-automation"
+    ]
+  },
+  "sansan0/TrendRadar": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 120,
+    "topics": [
+      "ai",
+      "bark",
+      "data-analysis",
+      "deepseek",
+      "dingding",
+      "docker",
+      "email",
+      "feishu",
+      "hot-news",
+      "llm",
+      "mail",
+      "mcp",
+      "mcp-server",
+      "news",
+      "ntfy",
+      "python",
+      "rss",
+      "trending-topics",
+      "web-search",
+      "wechat"
+    ]
+  },
+  "gitroomhq/postiz-app": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 120,
+    "topics": [
+      "agents",
+      "ai-agents",
+      "cli",
+      "mcp",
+      "nextjs",
+      "open-source",
+      "open-source-social-media-scheduling-tool",
+      "oss",
+      "postiz-cloud",
+      "postiz-hosted",
+      "redis",
+      "scheduling-tool",
+      "social-media-scheduling-tool",
+      "typescript"
+    ]
+  },
+  "DayuanJiang/next-ai-draw-io": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 120,
+    "topics": [
+      "ai",
+      "architecture-diagram",
+      "claude-code",
+      "deepseek-harness",
+      "diagram-generator",
+      "diagrams",
+      "draw-io",
+      "drawio",
+      "dsh-plugin",
+      "electron",
+      "flowchart",
+      "gemini-cli-extension",
+      "llm",
+      "mcp",
+      "mcp-server",
+      "nextjs"
+    ]
+  },
+  "ArnasDon/wacrm": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 120,
+    "topics": [
+      "crm",
+      "crm-template",
+      "mcp-server",
+      "nextjs",
+      "no-code",
+      "open-source-crm",
+      "sales-pipeline",
+      "self-hosted",
+      "shared-inbox",
+      "supabase",
+      "team-inbox",
+      "typescript",
+      "whatsapp",
+      "whatsapp-business-api",
+      "whatsapp-cloud-api",
+      "whatsapp-crm"
+    ]
+  },
+  "kortix-ai/CompanyOS": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 120,
+    "topics": [
+      "agent-orchestration",
+      "agent-platform",
+      "agentic-ai",
+      "ai",
+      "ai-agents",
+      "ai-assistant",
+      "ai-workspace",
+      "claude-cowork-alternative",
+      "company-as-code",
+      "company-operating-system",
+      "company-os",
+      "companyos",
+      "enterprise-ai",
+      "llm",
+      "mcp",
+      "multi-agent",
+      "open-source",
+      "open-source-alternative",
+      "self-hosted",
+      "self-hosted-ai"
+    ]
+  },
+  "a2ui-project/a2ui": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 120,
+    "topics": [
+      "a2a",
+      "a2ui",
+      "agent",
+      "angular",
+      "flutter",
+      "generative-ui",
+      "jetpack-compose",
+      "lit",
+      "llm",
+      "mcp",
+      "react",
+      "swiftui"
+    ]
+  },
+  "elie222/rakazo": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 120,
+    "topics": [
+      "ai-agents",
+      "ai-assistant",
+      "autonomous-agents",
+      "chatgpt",
+      "claude",
+      "docker",
+      "electron",
+      "exact",
+      "expo",
+      "grok",
+      "grok-bot",
+      "grok-bot-alternative",
+      "hermes-agent",
+      "llm",
+      "mcp",
+      "open-source",
+      "openclaw-alternative",
+      "personal-assistant",
+      "self-hosted",
+      "typescript"
+    ]
+  },
+  "paperclipai/paperclip": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 110,
+    "topics": [
+      "acpx",
+      "agent-orchestration",
+      "agent-skills",
+      "agentic-ai",
+      "ai-agents",
+      "ai-engineering",
+      "ai-governance",
+      "ai-tools",
+      "autonomous-agents",
+      "claude",
+      "claude-code",
+      "claude-skills",
+      "codex",
+      "hermes",
+      "llm",
+      "mcp",
+      "multi-agent",
+      "openclaw",
+      "project-management",
+      "workflow-automation"
+    ]
+  },
+  "ruvnet/ruflo": {
+    "firstSeen": "2026-12-29T01:01:04.719Z",
+    "score": 110,
+    "topics": [
+      "agent-memory",
+      "agent-orchestration",
+      "agentic-ai",
+      "agentic-workflow",
+      "ai-agents",
+      "autonomous-agents",
+      "claude",
+      "claude-code",
+      "codex",
+      "hnsw",
+      "mcp",
+      "mcp-server",
+      "multi-agent",
+      "multi-agent-systems",
+      "plugins",
+      "rvf",
+      "swarm",
+      "swarm-intelligence",
+      "typescript",
+      "vector-search"
+    ]
+  },
+  "appwrite/appwrite": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 110,
+    "topics": [
+      "android",
+      "appwrite",
+      "backend",
+      "backend-as-a-service",
+      "docker",
+      "firebase",
+      "firewall",
+      "flutter",
+      "hosting",
+      "ios",
+      "javascript",
+      "nextjs",
+      "react",
+      "react-native",
+      "reactnative",
+      "self-hosted",
+      "selfhosted",
+      "supabase",
+      "swift",
+      "web"
+    ]
+  },
+  "illacloud/illa-builder": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 110,
+    "topics": [
+      "aiagent",
+      "app-builder",
+      "crud-application",
+      "developer-tool",
+      "developer-tools",
+      "gui",
+      "hacktoberfest",
+      "internal-development",
+      "internal-tool",
+      "internal-tools",
+      "low-code",
+      "low-code-development-platform",
+      "lowcode",
+      "react",
+      "self-hosted",
+      "typescript"
+    ]
+  },
+  "Portkey-AI/gateway": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 110,
+    "topics": [
+      "ai-gateway",
+      "gateway",
+      "generative-ai",
+      "hacktoberfest",
+      "langchain",
+      "llm",
+      "llm-gateway",
+      "llmops",
+      "llms",
+      "mcp",
+      "mcp-client",
+      "mcp-gateway",
+      "mcp-servers",
+      "model-router",
+      "openai"
+    ]
+  },
+  "openreplay/openreplay": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 108,
+    "topics": [
+      "android",
+      "angular",
+      "cobrowse",
+      "devtools",
+      "flutter",
+      "ios",
+      "nextjs",
+      "observability",
+      "product-analytics",
+      "react-native",
+      "reactjs",
+      "real-user-monitoring",
+      "session-replay",
+      "svelte",
+      "vuejs",
+      "web-analytics",
+      "web-vitals"
+    ]
+  },
+  "labring/laf": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 103,
+    "topics": [
+      "cloudbase",
+      "faas",
+      "firebase",
+      "kubernetes",
+      "minio",
+      "mongodb",
+      "serverless",
+      "supabase",
+      "typescript"
+    ]
+  },
+  "OneUptime/oneuptime": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 101,
+    "topics": [
+      "devops",
+      "incident-management",
+      "incident-response",
+      "monitoring",
+      "observability",
+      "on-call",
+      "status-page"
+    ]
+  },
+  "DietrichGebert/ponytail": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "agent-skills",
+      "ai-agents",
+      "claude",
+      "claude-code",
+      "claude-code-plugin",
+      "cursor-rules",
+      "developer-tools",
+      "llm",
+      "prompt-engineering",
+      "yagni"
+    ]
+  },
+  "Ebony-Vinyl/dsh-our-free-model": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "ai-agents",
+      "ai-gateway",
+      "deepseek",
+      "deepseek-harness",
+      "desktop-app",
+      "dsh",
+      "dsh-plugin",
+      "extension-marketplace",
+      "llm",
+      "llm-gateway",
+      "local-ai",
+      "local-studio",
+      "macos",
+      "model-provider",
+      "model-router",
+      "openai-compatible",
+      "self-hosted",
+      "self-update",
+      "trae",
+      "windows-desktop"
+    ]
+  },
+  "career-ops-hq/career-ops": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "agent-skills",
+      "ai-agent",
+      "ai-job-search",
+      "ats",
+      "career-ops",
+      "claude-code",
+      "claude-code-plugin",
+      "claude-plugin",
+      "cover-letter",
+      "gemini-cli-extension",
+      "good-first-issue",
+      "interview-preparation",
+      "job-application",
+      "job-board",
+      "job-hunting",
+      "job-search",
+      "job-search-tools",
+      "mcp",
+      "open-source",
+      "resume"
+    ]
+  },
+  "coreyhaines31/marketingskills": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "agent-skills",
+      "ai-agents",
+      "ai-seo",
+      "claude",
+      "claude-code",
+      "claude-code-plugin",
+      "claude-skills",
+      "codex",
+      "content-marketing",
+      "conversion-rate-optimization",
+      "copywriting",
+      "cursor",
+      "email-marketing",
+      "generative-engine-optimization",
+      "growth-marketing",
+      "marketing",
+      "marketing-automation",
+      "saas-marketing",
+      "seo",
+      "skill-md"
+    ]
+  },
+  "DavidHDev/react-bits": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "3d",
+      "animations",
+      "component-library",
+      "components",
+      "components-library",
+      "components-react",
+      "css-animations",
+      "javascript",
+      "react",
+      "react-components",
+      "reactjs",
+      "tailwind",
+      "tailwindcss",
+      "ui-components",
+      "ui-library",
+      "web"
+    ]
+  },
+  "citrolabs/ego-lite": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "agent-skills",
+      "ai-agent",
+      "automation",
+      "browser",
+      "browser-automation",
+      "claude-code",
+      "codex",
+      "hermes-agent",
+      "skills",
+      "skills-sh"
+    ]
+  },
+  "openfilm/openfilm": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "ai-video",
+      "claude-code",
+      "codex",
+      "coding-agents",
+      "html",
+      "motion-graphics",
+      "video-agent",
+      "video-editor"
+    ]
+  },
+  "cheaper-inference/OmniRoute": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "a2a",
+      "ai-agents",
+      "ai-gateway",
+      "anthropic",
+      "claude",
+      "claude-code",
+      "cline",
+      "codex",
+      "copilot",
+      "cursor",
+      "deepseek",
+      "free-ai",
+      "gemini",
+      "kimi",
+      "llm-gateway",
+      "mcp",
+      "openai",
+      "openai-proxy",
+      "qwen",
+      "token-saver"
+    ]
+  },
+  "ChromeDevTools/chrome-devtools-mcp": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "browser",
+      "chrome",
+      "chrome-devtools",
+      "debugging",
+      "devtools",
+      "mcp",
+      "mcp-server",
+      "puppeteer"
+    ]
+  },
+  "CherryHQ/cherry-studio": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "agent-skills",
+      "agent-workspace",
+      "ai-assistant",
+      "ai-automation",
+      "ai-chat",
+      "ai-workspace",
+      "browser-use",
+      "computer-use",
+      "llm-client",
+      "local-ai",
+      "mcp",
+      "mcp-client",
+      "workflow-automation"
+    ]
+  },
+  "siyuan-note/siyuan": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "ai-agent",
+      "knowledge-base",
+      "local-first",
+      "markdown",
+      "mcp",
+      "mindmap",
+      "note-taking",
+      "self-hosted",
+      "siyuan",
+      "workspace"
+    ]
+  },
+  "yonggekkk/Cloudflare-vless-trojan": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "argo",
+      "cdn",
+      "clash-meta",
+      "cloudflare",
+      "cloudflare-pages",
+      "cloudflare-workers",
+      "ech",
+      "http",
+      "nat64",
+      "reality",
+      "sing-box",
+      "socks5",
+      "trojan",
+      "vless",
+      "xray",
+      "ygkkk"
+    ]
+  },
+  "maillab/cloud-mail": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "cloudflare",
+      "cloudflare-email",
+      "cloudflare-workers",
+      "email",
+      "mail"
+    ]
+  },
+  "is-a-dev/register": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "cloudflare",
+      "dev",
+      "developer",
+      "dns",
+      "domain",
+      "foss",
+      "free",
+      "free-domain",
+      "free-for-dev",
+      "free-for-developers",
+      "github-pages",
+      "oss",
+      "subdomain",
+      "vercel",
+      "website"
+    ]
+  },
+  "elastic/kibana": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 100,
+    "topics": [
+      "dashboards",
+      "elasticsearch",
+      "hacktoberfest",
+      "kibana",
+      "metrics",
+      "observability",
+      "visualizations"
+    ]
+  },
+  "getagentseal/codeburn": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 99,
+    "topics": [
+      "ai-coding",
+      "claude-code",
+      "cli",
+      "codex",
+      "cost-tracking",
+      "cursor-ide",
+      "developer-tools",
+      "menubar",
+      "observability",
+      "terminal-ui",
+      "token-usage",
+      "web-dashboard"
+    ]
+  },
+  "codeceptjs/CodeceptJS": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 98,
+    "topics": [
+      "acceptance-testing",
+      "bdd",
+      "bdd-framework",
+      "codeceptjs",
+      "e2e-tests",
+      "end-to-end-testing",
+      "graphql-testing",
+      "hacktoberfest",
+      "javascript",
+      "nodejs",
+      "pageobject",
+      "playwright",
+      "selenium",
+      "selenium-webdriver",
+      "testing",
+      "webdriver",
+      "webdriverio"
+    ]
+  },
+  "dimthink/PriceAI": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 97,
+    "topics": [
+      "ai",
+      "ai-subscription",
+      "chatgpt",
+      "claude",
+      "gemini",
+      "grok",
+      "nextjs",
+      "price-comparison",
+      "price-tracker",
+      "supabase"
+    ]
+  },
+  "rajnandan1/kener": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 97,
+    "topics": [
+      "awesome-list",
+      "docker",
+      "monitoring",
+      "monitoring-tool",
+      "nodejs",
+      "observability",
+      "status-page",
+      "statuspage",
+      "sveltekit"
+    ]
+  },
+  "parca-dev/parca": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 96,
+    "topics": [
+      "bpf",
+      "c",
+      "containers",
+      "continuous-profiling",
+      "cpp",
+      "ebpf",
+      "ebpf-programs",
+      "golang",
+      "javascript",
+      "kubernetes",
+      "observability",
+      "performance",
+      "php",
+      "pprof",
+      "profiles",
+      "profiling",
+      "prometheus",
+      "python",
+      "ruby",
+      "rust"
+    ]
+  },
+  "Leonxlnx/taste-skill": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 90,
+    "topics": [
+      "agent-skills",
+      "ai-agents",
+      "anti-slop",
+      "claude-code",
+      "codex",
+      "cursor",
+      "design-system",
+      "frontend",
+      "landing-page",
+      "ui-design",
+      "web-design"
+    ]
+  },
+  "addyosmani/agent-skills": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 90,
+    "topics": [
+      "agent-skills",
+      "antigravity",
+      "claude-code",
+      "codex",
+      "cursor",
+      "skills"
+    ]
+  },
+  "ashishpatel26/500-AI-Agents-Projects": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 90,
+    "topics": [
+      "ai-agents",
+      "genai"
+    ]
+  },
+  "wangrongding/wechat-bot": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 90,
+    "topics": [
+      "chatgpt",
+      "openai",
+      "wechat",
+      "wechatbot",
+      "wechaty"
+    ]
+  },
+  "midday-ai/midday": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 90,
+    "topics": [
+      "finance",
+      "nextjs",
+      "supabase",
+      "tailwind",
+      "typescript"
+    ]
+  },
+  "MarSeventh/CloudFlare-ImgBed": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 90,
+    "topics": [
+      "asset-management",
+      "cloud-native",
+      "cloudflare-d1",
+      "cloudflare-r2",
+      "cloudflare-workers",
+      "edge-computing",
+      "image-gallery",
+      "image-hosting",
+      "imgbed",
+      "infra",
+      "media-server",
+      "multi-platform",
+      "serverless",
+      "uploader"
+    ]
+  },
+  "yoda-digital/gacli": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 90,
+    "topics": [
+      "admin-api",
+      "ai",
+      "analytics",
+      "claude",
+      "claude-desktop",
+      "cli",
+      "cursor",
+      "data-api",
+      "esm",
+      "ga4",
+      "google-analytics",
+      "mcp",
+      "mcp-server",
+      "model-context-protocol",
+      "nodejs",
+      "seo",
+      "typescript"
+    ]
+  },
+  "duxianwei520/react": {
+    "firstSeen": "2026-12-29T01:01:04.720Z",
+    "score": 90,
+    "topics": [
+      "ant-design-pro",
+      "antd",
+      "babel",
+      "es6",
+      "es7",
+      "react",
+      "redux",
+      "vite"
+    ]
   }
 }

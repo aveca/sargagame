@@ -1,5 +1,34 @@
 [
   {
+    "timestamp": "2026-12-29T01:01:04.722Z",
+    "rawResults": 308,
+    "filtered": 175,
+    "analyzed": 50,
+    "candidates": 20,
+    "topCandidates": [
+      {
+        "repo": "simstudioai/sim",
+        "score": 160
+      },
+      {
+        "repo": "Blazity/next-enterprise",
+        "score": 140
+      },
+      {
+        "repo": "ClickHouse/ClickStack",
+        "score": 131
+      },
+      {
+        "repo": "morluto/rea",
+        "score": 130
+      },
+      {
+        "repo": "DuarteSantos8/openGym",
+        "score": 130
+      }
+    ]
+  },
+  {
     "timestamp": "2026-10-02T21:26:31.371Z",
     "rawResults": 301,
     "filtered": 211,

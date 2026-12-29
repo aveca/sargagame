@@ -37,21 +37,6 @@
 - **Correctif appliqué (périmètre paywall uniquement)** : dans `src/PremiumModal.jsx`, la classe a été **retirée** au profit d'une div inline `width:48;height:5;borderRadius:3;margin:"0 auto 12px"` + `aria-hidden`. Pourquoi pas surcharger la classe : son `background` est en `!important` (`Themes.css:89`), donc **aucun** style inline ne peut la combattre — seul le retrait de la classe marche. La couleur suit le thème (`rgba(13,11,20,.85)` en comic non-paywall, `rgba(255,255,255,.28)` sinon). Marge compensée pour que le contenu ne descende pas sous le pli.
 - **Pourquoi pas de correctif global ici** : `src/app-runtime.css` et `src/Themes.css` ne sont pas dans l'allowlist de release Pages (`scripts/automation/verify-pages-code-only-change.cjs`) ; un correctif global aurait fait refuser la release, comme en #1537. À faire dans une tâche UI dédiée, pour les 3 feuilles.
 
-### BUG-2026-015 — Conversion B2C fermée hors fenêtre satellite : le CTA d'entrée paywall disparaît (6 domaines)
-
-- **Date** : 2026-11-10 · **Sévérité** : **P0** (la vente B2C est structurellement fermée pendant ~12 h sur 24 ; **aucun paiement n'est en cause**, c'est l'accès à l'offre qui manque)
-- **Fichiers** : `src/ChasseHome.jsx:522` (`satelliteDecisionCurrent`) · `src/ChasseHome.jsx:667` et `:764` (CTA verrouillé « VOIR LES 7 PROCHAINS JOURS → » = **entrée du paywall**) · `src/lib/format-freshness.mjs:14` (`isSatelliteFresh12h`, seuil 12 h) · `src/lib/world-map-freshness.mjs:11-19` (seuil 12 h côté carte)
-- **Description (cause prouvée dans le code ET mesurée en production)** : le CTA qui ouvre le paywall n'est rendu que si `satelliteDecisionCurrent` est vrai, ce qui exige **source `erddap-live` + `stale === false` + observation de moins de 12 h + statut connu**. Or **NOAA ne publie qu'une fois par jour (12:00Z)** : entre 12:00Z et 03:00Z l'observation ERDDAP a entre 12 h et 36 h. Dans cet intervalle, `isSatelliteFresh12h` = false → `satelliteDecisionCurrent` = false → **le CTA verrouillé n'est pas rendu** → **0 CTA paywall dans la fiche**, sur les 6 domaines. Le paywall reste atteignable **uniquement par deep-link `?paywall=1`** (copie et prix p30 14,99 € corrects). C'est un produit **honnête** (on ne fabrique pas de verdict), mais le **point d'entrée de l'offre** est conditionné à la même variable que le verdict.
-- **Mesures live (2026-11-10 ~23:00Z)** : `https://sargasses-martinique.com/api/copernicus/sargassum.json` → `erddapTimestamp = 2026-11-09T12:00:00Z`, âge **2101 min (35 h)**, `source = erddap-live`, `stale = false` → `isSatelliteFresh12h` = **false** → `satelliteDecisionCurrent` = **false**. Sonde navigateur (iPhone 12, 390×844, lecture seule) sur les 6 domaines : `labels = 0` (aucun nom de plage affiché), `lockCtaCount = 0` (aucun CTA paywall dans la fiche), **0 CTA Premium sur l'accueil** ; la fiche s'ouvre bien par le pin (`ficheOpen = true`) et le paywall s'ouvre par `?paywall=1` avec le bon prix.
-- **Corroboration indépendante** : l'audit E2E planifié sur `main` (run [42909506789](https://github.com/aveca/sargagame/actions/runs/42909506789), SHA `800667b0`) échoue avec **16 défauts bloquants**, tous de type `pick-beach` / `nav-broken` (« aucune plage cliquable/fiche non ouverte ») sur les **6 domaines** — **une seule cause racine** : la même fenêtre satellite.
-- **Incohérence de seuil à trancher** : le **SLA de déploiement** satellite est de **900 min (15 h)** (`check-predeploy-satellite-freshness.cjs`) alors que le **seuil UI** est de **720 min (12 h)** — l'interface est plus stricte que le contrat de déploiement, sur une cadence NOAA de 1 publication / 24 h. Le SLA de déploiement autorise donc des états que l'UI traite comme « pas de verdict ».
-- **Reproduction** : (1) lire `erddapTimestamp` du JSON live et calculer l'âge ; (2) `age >= 720 min` ⇒ `satelliteDecisionCurrent = false` ; (3) ouvrir une fiche plage en production : **aucun** bouton `VOIR LES 7 PROCHAINS JOURS` dans le DOM ; (4) `/?paywall=1` → le paywall s'ouvre (offre non bloquée par le gate).
-- **Plan / décision fondateur requise (AUCUN correctif produit dans ce PR)** — deux voies, toutes deux à valider :
-  1. **Découpler l'entrée paywall du verdict satellite** : la prévision 7 jours vient du pipeline de *forecast*, pas de l'observation ERDDAP ; le gate de 12 h protège le **verdict affiché**, pas l'**offre**. Afficher le CTA avec une mention honnête de fraîcheur (« prévision du 09/11 · satellite daté »).
-  2. **Aligner le seuil UI sur le SLA** (900 min) et/ou sur la cadence NOAA (1×/jour) : sinon le produit s'auto-bloque 12 h sur 24.
-  - **Pourquoi pas de correctif ici** : le moat du produit est l'honnêteté de la donnée ; on ne fabrique aucun verdict. Mais **conditionner l'accès à l'offre à la fraîcheur du verdict** est une décision **produit**, pas une correction technique. Le PR « chemin argent » (#1406) reste hors de ce périmètre.
-  - **Critère de recette** (une fois la décision prise) : sur les 6 domaines, le CTA paywall doit exister **quelle que soit l'âge de l'observation**, avec une mention de fraîcheur exacte ; l'audit E2E planifié doit repasser à 0 défaut bloquant.
-
 ### BUG-2026-014 — « Around me » : la carte recouvre le panneau, « Me localiser » est incliquable (mobile)
 
 - **Date** : 2026-11-10 · **Sévérité** : MEDIUM (fonctionnalité **flaggée** `?world_around_me=1`, donc hors funnel par défaut — mais **inutilisable** quand le flag est actif)
@@ -123,6 +108,14 @@
 ---
 
 ## 🟩 Résolus
+
+### BUG-2026-015 — Conversion B2C fermée hors fenêtre satellite : le CTA d'entrée paywall disparaît (6 domaines)
+
+- **Date** : 2026-12-16 · **Statut** : **RÉSOLU** (découplage déjà implémenté dans le code, vérifié par tests)
+- **Preuve** : `src/lib/format-freshness.mjs` — `lcOfferCtaCopy()` retourne `offerAvailable: true` quels que soient la fraîcheur et le verdict. `src/ChasseHome.jsx` : offre-porte rendue sur l'écran stale (lignes ~1566-1585), CTAs non gâtés par `satelliteDecisionCurrent` (lignes ~738, ~845).
+- **Test** : `tests/unit/bug-2026-015-offer-decoupling.test.cjs` — 44 assertions, toutes PASS (2026-12-16).
+- **Cause racine** : le découplage offre/fraîcheur était déjà présent ; `bugs.md` listait à tort le bug comme non résolu. Aucun correctif de code nécessaire — le contrat de découplage est verrouillé par le test unitaire.
+- **Fichiers concernés** : `src/lib/format-freshness.mjs`, `src/ChasseHome.jsx`, `tests/unit/bug-2026-015-offer-decoupling.test.cjs`
 
 ### BUG-2026-021 — Boucle Factory : heartbeat muet pendant les cycles longs + échec d'agent non diagnostiquable
 

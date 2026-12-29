@@ -1,0 +1,15 @@
+{
+  "takenAt": "2026-12-16T23:32:59.654Z",
+  "takenBy": 27732,
+  "why": "reprise stale (pid 16568 mort)",
+  "previous": {
+    "pid": 16568,
+    "ppid": 21412,
+    "token": "bc40c3824259bedc",
+    "label": "global",
+    "startedAt": "2026-12-16T23:29:27.394Z",
+    "heartbeatAt": "2026-12-16T23:29:48.257Z",
+    "host": "DESKTOP-HG0O76B",
+    "argv": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state\\run-cycle.cjs"
+  }
+}

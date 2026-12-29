@@ -1,0 +1,15 @@
+{
+  "takenAt": "2026-12-23T14:59:08.165Z",
+  "takenBy": 11784,
+  "why": "reprise stale (pid 20044 mort)",
+  "previous": {
+    "pid": 20044,
+    "ppid": 6740,
+    "token": "f224581aa1144483",
+    "label": "supervisor-probe",
+    "startedAt": "2026-12-23T14:59:08.061Z",
+    "heartbeatAt": "2026-12-23T14:59:08.061Z",
+    "host": "DESKTOP-HG0O76B",
+    "argv": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state\\factory-supervise.cjs --check"
+  }
+}
