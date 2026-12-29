@@ -145,7 +145,7 @@ const HH_CSS = `
 /* Une seule ligne : en deux lignes le sous-texte tombait a moitie sous la limite
    de hauteur du bandeau (mesure 2026-12-23 : 19/32 px visibles a 1440x900,
    4/23 px a 390x844). Ellipsis si une locale deborde, jamais de coupure en plein mot. */
-.hh-hint{text-align:center;font-size:12px;font-weight:700;line-height:1.35;color:rgba(13,13,13,.80);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hh-hint{text-align:center;font-size:12.5px;font-weight:700;line-height:1.35;color:rgba(13,13,13,.80);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* La regle generique .sg-screen-1-hero p (sg-ctr-responsive.css) forcait le
    hint a 21,6 px en !important (mesure 2026-12-23) : une ligne de 32 px,
    coupee par le bandeau 58svh. Plus specifique, taille du composant rendue. */
