@@ -13,6 +13,7 @@ const path = require('node:path')
 
 const sheet = fs.readFileSync(path.join(__dirname, '../src/BeachSheet.jsx'), 'utf8')
 const modal = fs.readFileSync(path.join(__dirname, '../src/PremiumModal.jsx'), 'utf8')
+const chasse = fs.readFileSync(path.join(__dirname, '../src/ChasseHome.jsx'), 'utf8')
 
 // 1. Action immédiate avant le scroll, alternative proche en premier
 assert.ok(sheet.includes('data-testid="beach-go-now"'), 'bloc action immédiate présent')
@@ -40,5 +41,12 @@ assert.ok(modal.includes('maxHeight:"92dvh"'), 'paywall en dvh (barre mobile inc
 assert.ok(modal.includes('data-testid="paywall-scroll-hint"'), 'signal de scroll paywall')
 assert.ok(modal.includes('position:"fixed",top:"calc(14px + env(safe-area-inset-top))"'), 'fermeture paywall fixe, joignable après scroll')
 assert.ok(modal.includes('overscrollBehavior:"contain"'), 'scroll paywall contenu')
+
+// 6. Fiche réelle montée (ChasseDetail) : action immédiate + pied au-dessus des cookies
+assert.ok(chasse.includes('data-testid="lc-go-now"'), 'va-ici-maintenant sur la fiche réelle')
+assert.ok(chasse.includes('data-testid="lc-alt-first"'), 'alternative proche en tête sur la fiche réelle')
+assert.ok(chasse.includes('data-testid="lc-directions"'), 'itinéraire sur la fiche réelle')
+assert.ok(chasse.includes('padding:10px 18px calc(10px + var(--sg-consent-h,0px)'), 'pied d actions au-dessus de la bannière cookies')
+assert.ok(chasse.indexOf('lc-go-now') < chasse.indexOf('lc-v2-early-cta'), 'action immédiate avant le CTA premium')
 
 console.log('beach-sheet-decision: OK')
