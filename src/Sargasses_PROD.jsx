@@ -10813,12 +10813,6 @@ export default function App(){
     try{
       if(window.location.hostname.includes("guadeloupe"))return"gp"
       if(window.location.hostname.includes("martinique"))return"mq"
-      // État GP/MQ porté par l'URL (partage/reload) : ?island=gp|mq prime sur
-      // la préférence sauvée quand le domaine ne tranche pas. Avant : un lien
-      // Guadeloupe ouvert sur domaine neutre retombait en Martinique.
-      const q=new URLSearchParams(window.location.search)
-      const fromUrl=q.get("island")||q.get("region")
-      if(fromUrl==="gp"||fromUrl==="mq")return fromUrl
     }catch{}
     // Fallback to saved preference (for localhost/dev)
     const saved=g("sg_island",null)
@@ -10826,13 +10820,6 @@ export default function App(){
     return"mq"
   })
   const[view,setView]=useState("map") // map | list | learn | premium
-  useEffect(()=>{try{
-    if(IS_NEW_REGION||(island!=="gp"&&island!=="mq"))return
-    const h=window.location.hostname
-    if(h.includes("guadeloupe")||h.includes("martinique"))return
-    const u=new URL(window.location.href)
-    if(u.searchParams.get("island")!==island){u.searchParams.set("island",island);window.history.replaceState(null,"",u)}
-  }catch(_){}},[island])
   // A/B home_hero_v2 : hero V2 PROMU à 100 % (arbitrage fondateur 2026-12-02,
   // BUG-2026-021 voie 2 — entrée AB_FREEZE_MAP "home_hero_v2":"hero"). Ex-commentaire
   // mensonger : il annonçait « 10 % » alors que le mécanisme servait 0 %.
