@@ -1,3 +1,7 @@
+# Sécurité globale : anti-clickjacking + nosniff + referrer + permissions
+# minimales (géoloc self uniquement, requise par « autour de moi » ; caméra/
+# micro coupés). CSP volontairement limitée à frame-ancestors : une CSP
+# complète casserait Mollie/GA/Leaflet sans inventaire tiers prouvé.
 # Livrable B2B embarqué : SEULES routes volontairement encadrables (iframe).
 # Anti-clickjacking global (`/*` ci-dessus) sauf /widget/embed, car le produit
 # vendu aux hôtels EST un <iframe> collé sur LEUR site (code fourni dans
@@ -9,6 +13,9 @@
 /*
   Content-Security-Policy: frame-ancestors 'none'
   X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self)
 
 /widget/embed
   ! X-Frame-Options
