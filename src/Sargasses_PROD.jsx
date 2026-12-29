@@ -13018,6 +13018,11 @@ export default function App(){
   const closeSheet=useCallback(()=>{
     const closing=selectedBeach
     setSelectedBeach(null)
+    // ÉCRAN VIDE (capture GP 2026-12-28) : onMapBeach ferme la carte
+    // (setShowArchipel(false)) et l'auto-open est one-shot (archAutoRef) →
+    // fermer la fiche retombait sur le fond beige vide (base sans Leaflet).
+    // La carte EST l'app racine : fermer une fiche la rouvre toujours.
+    if(view==="map")setShowArchipel(true)
     // Find nearest CLEAN beach different from the one just closed
     if(closing&&allBeaches.length>0){
       const islandBeaches=allBeaches.filter(b=>b.id!==closing.id&&b.island===closing.island&&b.status==="clean")
@@ -13033,7 +13038,7 @@ export default function App(){
         }
       }
     }
-  },[selectedBeach,allBeaches])
+  },[selectedBeach,allBeaches,view])
 
   // Fiche ouverte = snapshot : si elle a été ouverte avant l'hydratation des
   // données (objet BEACHES_FALLBACK sans status/afai, ou statut périmé), elle
@@ -14540,7 +14545,7 @@ export default function App(){
               <LazyComicDetail
                 beach={comicBeach} lang={lang} track={track} pool={allBeaches} isPremium={isPremium}
                 sargData={sargData}
-                onClose={()=>{setComicBeach(null);track("sg_comic_detail_close",{beach_id:comicBeach.id})}}
+                onClose={()=>{setComicBeach(null);if(view==="map")setShowArchipel(true);track("sg_comic_detail_close",{beach_id:comicBeach.id})}}
                 onPremium={(src)=>{const b=comicBeach;setComicBeach(null);openPremium(src||"comic_map")}}
                 onFull={()=>{const b=comicBeach;setComicBeach(null);track("sg_comic_detail_full",{beach_id:b&&b.id});if(b)onBeachClick(b)}}
                 onRelated={(b)=>{if(b&&b.id)setComicBeach(b)}}
