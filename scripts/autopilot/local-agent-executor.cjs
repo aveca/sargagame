@@ -128,6 +128,11 @@ async function runOpenCodeAgent(worktreePath, prompt, cfg, log, excludeModels = 
       }
       log(`Agent attempt ${attempt}/${maxRetries} with model: ${runModel}`);
 
+      // Nom nu du modèle pour les handlers exit/error et la liste d'exclusion
+      // du routeur (qui compare aux noms bruts Ollama). Sans cette définition,
+      // le handler `exit` lève ReferenceError et tue tout le runner.
+      const selectedModel = routeResult.ok ? routeResult.model : runModel;
+
       const child = spawn(process.execPath, [OPENCODE_AUTO, 'run', '--model', runModel, prompt], {
         cwd: worktreePath,
         stdio: ['ignore', 'pipe', 'pipe'],
