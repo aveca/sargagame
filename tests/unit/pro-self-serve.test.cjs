@@ -113,7 +113,7 @@ async function main() {
     for (const url of Object.values(LINKS)) t(html.includes(url), rel + ' : lien ' + url)
     t(/Après confirmation du paiement|After the payment is confirmed|Tras la confirmación del pago/.test(html), rel + ' : une ligne sur ce qui est livré et comment')
     t(html.includes('/offres/#pro-question') && !html.includes('alerte@sargasses-martinique.com'), rel + ' : contact en ligne, pas de boite morte')
-    t(!/essai 30|30-day trial|30-day free|prueba gratis|widget gratuit|free widget|widget gratuito|contactez-nous|rendez-vous/i.test(html), rel + ' : pas d\'essai, de widget offert ni de rendez-vous')
+    t(!/essai 30|30-day trial|30-day free|prueba gratis|widget gratuit|free widget|widget gratuito|contactez-nous|prendre rendez-vous|book a call|schedule a call/i.test(html), rel + ' : pas d\'essai, de widget offert ni de rendez-vous propose (la negation honnete reste permise)')
     t(html.indexOf('data-eur') < html.indexOf('data-sg-lead') || !html.includes('data-sg-lead'), rel + ' : le paiement n\'est pas derrière un formulaire')
   }
 
