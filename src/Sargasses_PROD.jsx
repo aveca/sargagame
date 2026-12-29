@@ -2439,7 +2439,7 @@ export function sgApplyPushOptin(on){
 }
 export function sgSetAlerts(on){try{localStorage.setItem("sg_alerts_off",on?"0":"1")}catch(_){};sgApplyPushOptin(on)}
 
-// ── Gating J+2→J+7 (le verdict J+0/J+1 reste 100% gratuit) ─────────────────────
+// ── Gating J+2→J+6 (le verdict J+0/J+1 reste 100% gratuit) ─────────────────────
 // Le JSON public ne sert que J+0/J+1 ; la série complète vit derrière forecast.php
 // (auth email/pass/abo/comp OU token widget Pro). Flag rollback front `?gating=0`
 // → on n'appelle pas l'endpoint (le front se contente du public, sans tenter le merge).
@@ -3095,7 +3095,7 @@ function ForecastCredibility({weeklyData,lang,sargData}){
    satellite). Panel adverse 2026-07-02 : « le SVG de notre donnée est le produit ».
    100 % data réelle : confiance (forecast[].confidence), fraîcheur satellite
    (erddapTimestamp/stale — kill-switch anti-fausse-fraîcheur), méthode, trajectoire
-   7 j avec horizon J+4-7 DÉGRADÉ visuellement (jamais lissé), fiabilité par régime
+   7 j avec horizon J+4-6 DÉGRADÉ visuellement (jamais lissé), fiabilité par régime
    hedgée → /fiabilite/. reduced-motion = plancher (rendu statique, zéro anim infinie).
    A/B « dataviz » ; rollback ?cadran=0 → barre plate ForecastCredibility.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -3153,7 +3153,7 @@ function CadranVeilleur({weeklyData,lang,sargData}){
           <g aria-hidden="true" transform={`translate(${CX-R_FRESH+2-5.5},${CY+13-5.5}) scale(.46)`} stroke="var(--sg-mid,#999)" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="6" height="6"/><path d="M7.4 9.6 5 7.2M16.6 14.4l2.4 2.4"/><rect x="1.8" y="2.4" width="5" height="3.4" rx=".8" transform="rotate(45 4.3 4.1)"/><rect x="17.2" y="17.2" width="5" height="3.4" rx=".8" transform="rotate(45 19.7 18.9)"/></g>
         </svg>
       </div>
-      {/* Trajectoire 7 j — horizon J+4-7 dégradé (pointillé + estompé) ; donnée absente = « ? » */}
+      {/* Trajectoire 7 j — horizon J+4-6 dégradé (pointillé + estompé) ; donnée absente = « ? » */}
       {days.length>0&&(
       <div style={{display:"flex",gap:5,alignItems:"flex-end",marginTop:2}}>
         {days.map((d,i)=>{
@@ -3578,7 +3578,7 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
   // Analytics : forecast chart viewed (one-shot)
   useEffect(()=>{if(forecast&&forecast.length){try{track("sg_forecast_view",{days:forecast.length,reliable_horizon:weeklyData?.reliableHorizon||3})}catch(_){}}},[])
   // PAYWALL GATE (2026-11-27 / révisé 2026-12-02) : J+0 + J+1 gratuits pour tous,
-  // J+2→J+7 verrouillés derrière le paywall pour les non-premium.
+  // J+2→J+6 verrouillés derrière le paywall pour les non-premium.
   // Rollback ?forecastgate=0 = tout gratuit (défaut désactivé).
   const forecastGateOn=(()=>{try{return !/[?&]forecastgate=0/.test(window.location.search)}catch(_){return true}})()
   if(!forecast||!forecast.length)return null
@@ -3588,7 +3588,7 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
   const reliableHorizon=weeklyData?.reliableHorizon||3
   const targetDays=Math.max(4,reliableHorizon+1)
   const visible=forecast.slice(0,targetDays)
-  // Gating J+2→J+7 : le JSON public ne porte que J+0/J+1. Pour le NON-premium on
+  // Gating J+2→J+6 : le JSON public ne porte que J+0/J+1. Pour le NON-premium on
   // complète l'aperçu jusqu'à targetDays avec des barres CADENAS NEUTRES (status
   // _loading gris, afai null — JAMAIS une valeur fabriquée). Le détail réel J+2-6
   // se débloque côté premium (forecast complet servi par forecast.php). Premium
@@ -4806,7 +4806,7 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
       .sort((a,b)=>a._d-b._d).slice(0,3)
   },[beach?.id,allBeaches,status,c,d])
   const fcDays=(forecast||[]).slice(0,7)
-  // Gating J+2→J+7 : la prévision publique ne porte que J+0/J+1. Le header annonce
+  // Gating J+2→J+6 : la prévision publique ne porte que J+0/J+1. Le header annonce
   // « 7 jours » → pour le NON-premium on complète avec des barres CADENAS NEUTRES
   // (status _loading, déjà floutées car i>0) ; jamais de couleur/valeur fabriquée.
   if(!isPremium&&fcDays.length>0&&fcDays.length<7){
@@ -10835,6 +10835,7 @@ export default function App(){
     return"mq"
   })
   const[view,setView]=useState("map") // map | list | learn | premium
+  useEffect(()=>{try{if(IS_NEW_REGION)return;if(island==="gp")document.title="Sargasses Guadeloupe : carte et observations par plage";else if(island==="mq")document.title="Sargasses Martinique : carte et observations par plage"}catch(_){}},[island])
   useEffect(()=>{try{
     if(IS_NEW_REGION||(island!=="gp"&&island!=="mq"))return
     const h=window.location.hostname
@@ -10948,7 +10949,7 @@ export default function App(){
     if(w){s("sg_premium_welcome",false)}
     return w
   })
-  // Gating J+2→J+7 : re-déclenche le fetch principal (donc fetchFullForecast +
+  // Gating J+2→J+6 : re-déclenche le fetch principal (donc fetchFullForecast +
   // recalcul de l'interpolation) quand l'utilisateur DEVIENT premium en cours de
   // session (paiement/restauration) → il voit J+2-6 sans recharger. Pas de double
   // run au mount pour un premium déjà connu (garde par ref).
@@ -11678,7 +11679,7 @@ export default function App(){
   // parent → beachList de WorldMapView recalculé à chaque fois → tiers/labels re-arbitrés
   // en boucle = reshuffle/flicker répété). Ne recalcule que quand allBeaches/sargData change.
   const mapArrivals = useMemo(()=>{const m={};try{for(const b of (allBeaches||[])){const sid=IS_NEW_REGION?b.id:BEACH_TO_SARG[b.id];const w=sid&&sargData?.weekly?.[sid];if(w&&(w.arrivalDetected||w.arrivalDay!=null))m[b.id]={s:w.arrivalStrength||0.1,d:w.arrivalDay};}}catch(_){}return m},[allBeaches,sargData])
-  const mapForecastByBeach = useMemo(()=>{const m={};try{for(const b of (allBeaches||[])){const sid=IS_NEW_REGION?b.id:BEACH_TO_SARG[b.id];const wk=(sid&&sargData?.weekly?.[sid])||sargData?._enrichedWeekly?.[`_interp_${b.id}`];const fc=wk&&wk.forecast;if(fc&&fc.length){m[b.id]={d:fc.slice(0,6).map(d=>({st:d.status,c:d.confidence,date:d.date})),drift:wk.drift||null,arrivalDay:(wk.arrivalDetected&&wk.arrivalDay!=null)?wk.arrivalDay:null};}}}catch(_){}return m},[allBeaches,sargData])
+  const mapForecastByBeach = useMemo(()=>{const m={};try{for(const b of (allBeaches||[])){const sid=IS_NEW_REGION?b.id:BEACH_TO_SARG[b.id];const wk=(sid&&sargData?.weekly?.[sid])||sargData?._enrichedWeekly?.[`_interp_${b.id}`];const fc=wk&&wk.forecast;if(fc&&fc.length){m[b.id]={d:fc.slice(0,7).map(d=>({st:d.status,c:d.confidence,date:d.date})),drift:wk.drift||null,arrivalDay:(wk.arrivalDetected&&wk.arrivalDay!=null)?wk.arrivalDay:null};}}}catch(_){}return m},[allBeaches,sargData])
 
   // Hero Verdict — home "/" uniquement (jamais les deep-links/landings SEO),
   // 1×/session (sessionStorage), jamais pendant une activation premium.
@@ -12346,7 +12347,7 @@ export default function App(){
       // pour la fraîcheur) ; fb-reports.json = signaux Facebook scrapés. On fusionne les deux.
       fetch("/api/community/app-reports.json",{signal}).then(r=>r.json()).catch(()=>null),
       fetch("/api/community/fb-reports.json",{signal}).then(r=>r.json()).catch(()=>null),
-      // Gating J+2→J+7 : si on a une credential (token widget / email payeur), on
+      // Gating J+2→J+6 : si on a une credential (token widget / email payeur), on
       // récupère la prévision COMPLÈTE EN PARALLÈLE → merge AVANT l'interpolation
       // ci-dessous (sinon les plages interpolées n'auraient pas leurs J+2-6).
       // BORNÉ 4 s : forecast.php (PHP dynamique, sans timeout natif) ne doit JAMAIS
@@ -13637,8 +13638,8 @@ export default function App(){
             </div>
           }>
             <LazyHomeHeroV2 lang={lang} sargData={sargData} island={island}
-              beachCount={(allBeaches||[]).filter(b=>IS_NEW_REGION||b.island===island).length}
-              beaches={(allBeaches||[]).filter(b=>IS_NEW_REGION||b.island===island)}
+              beachCount={dataReady?(allBeaches||[]).filter(b=>IS_NEW_REGION||b.island===island).length:0}
+              beaches={dataReady?(allBeaches||[]).filter(b=>IS_NEW_REGION||b.island===island):[]}
               onOpenBeach={(b)=>{ setSelectedBeach(b); try{track("sg_beach_open",{beach_id:b.id,status:b.status,source:"home_hero_v2"})}catch(_){} }}
               onPremium={(src)=>{try{track("sg_home_hero_cta_click",{source:src})}catch(_){};openPremium(src)}}
               onShowMap={()=>{setHeroDismissed(true);setView("map");try{track("sg_home_hero_map_click",{})}catch(_){}}}
