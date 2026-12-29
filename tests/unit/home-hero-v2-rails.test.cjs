@@ -44,7 +44,7 @@ const ROOT = path.join(__dirname, '../..')
 
   // ── 3. Parent : la prop et l'action sont câblées (même sortie que la carte) ──
   const prod = fs.readFileSync(path.join(ROOT, 'src/Sargasses_PROD.jsx'), 'utf8')
-  assert.match(prod, /<LazyHomeHeroV2[\s\S]{0,400}?beaches=\{\s*\(allBeaches/, 'le parent passe allBeaches au hero')
+  assert.match(prod, /<LazyHomeHeroV2[\s\S]{0,400}?beaches=\{dataReady\?\(allBeaches/, 'le parent passe allBeaches au hero')
   assert.match(prod, /<LazyHomeHeroV2[\s\S]{0,700}?onOpenBeach=\{\(b\)=>\{\s*setSelectedBeach\(b\)/, 'le parent ouvre la fiche sélectionnée')
 
   console.log('PASS home-hero-v2-rails')
