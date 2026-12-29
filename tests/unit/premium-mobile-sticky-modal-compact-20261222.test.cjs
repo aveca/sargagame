@@ -52,7 +52,7 @@ assert.match(modal, /@media \(max-width:767px\)\{[\s\S]*?\.sg-modal-panel\{paddi
   'modale : panneau resserré mobile')
 assert.match(modal, /\.sg-pass-badge\{white-space:nowrap/, 'modale : badge recommandation sur une ligne')
 assert.match(modal, /\.sg-pass-featured\{padding:9px 11px 10px!important\}/, 'modale : carte mise en avant compacte')
-assert.match(modal, /\.sg-pass-secondary\{padding:7px 10px!important\}/, 'modale : cartes secondaires compactes')
+assert.match(modal, /\.sg-pass-secondary\{padding:7px 10px!important;flex-wrap:wrap\}/, 'modale : cartes secondaires compactes')
 assert.match(modal, /\.sg-pass-cta\{padding:11px 12px!important;font-size:15px!important\}/, 'modale : CTA compact')
 assert.ok(modal.includes('className="sg-pass-cta"'), 'modale : CTA porte la classe compacte')
 assert.ok(modal.includes('minHeight: 44'), 'modale : cibles CTA >= 44 px conservées')
