@@ -24,7 +24,7 @@ import { beachPageUrl } from "./lib/slug-resolver.js"
 import { chasseMapCtaSummary, datedObservationView, isSatelliteFresh12h, isSatelliteShowable36h, isSatelliteStale36h, lcDetailFreshnessLabel, lcLastObservationLabel, lcOfferCtaCopy, satelliteAgeHours } from "./lib/format-freshness.mjs"
 import { lowConfidenceAlertLabel, lowConfidenceAlertText } from "./lib/forecast-alert-honesty.mjs"
 import { derivePremiumStatus } from "./lib/premium-status.mjs"
-import { resolveBeachPhoto } from "./lib/beach-photo.js"
+import { resolveBeachPhoto, resolveBeachPhotoSet } from "./lib/beach-photo.js"
 import VeilleurVintage from "./VeilleurVintage.jsx"
 
 /* ---- persistance locale (série + collection) ---- */
@@ -252,12 +252,17 @@ function mascotVintageOn(){
 /* ---- photos de plage : cache partagé, fallback illustré si image absente ---- */
 let BEACH_PHOTO_MAP = null
 let BEACH_PHOTO_MAP_PROMISE = null
+function photoSet(beachId, imageMap){
+  const p = resolveBeachPhotoSet(beachId, imageMap)
+  if(!p) return null
+  return { src: p.src, srcSet: p.srcSet, sizes: p.sizes }
+}
 function useBeachPhoto(beachId){
-  const [src,setSrc]=useState(()=>BEACH_PHOTO_MAP?resolveBeachPhoto(beachId,BEACH_PHOTO_MAP):null)
+  const [src,setSrc]=useState(()=>BEACH_PHOTO_MAP?photoSet(beachId,BEACH_PHOTO_MAP):null)
   useEffect(()=>{
     let active=true
     if(BEACH_PHOTO_MAP){
-      setSrc(resolveBeachPhoto(beachId,BEACH_PHOTO_MAP))
+      setSrc(photoSet(beachId,BEACH_PHOTO_MAP))
       return()=>{active=false}
     }
     if(!BEACH_PHOTO_MAP_PROMISE){
@@ -269,7 +274,7 @@ function useBeachPhoto(beachId){
         })
         .catch(()=>{BEACH_PHOTO_MAP={};return BEACH_PHOTO_MAP})
     }
-    BEACH_PHOTO_MAP_PROMISE.then(map=>{if(active)setSrc(resolveBeachPhoto(beachId,map))})
+    BEACH_PHOTO_MAP_PROMISE.then(map=>{if(active)setSrc(photoSet(beachId,map))})
     return()=>{active=false}
   },[beachId])
   return src
@@ -282,7 +287,10 @@ function TCard({beach,lang,onTap,rot=0,collected=true}){
   const _t=(o)=>o[lang]||o.fr
   const sc=beach.score!=null?Math.round(beach.score):null
   const pw=powers(beach,lang)
-  const photoSrc=useBeachPhoto(beach&&beach.id)
+  const photo=useBeachPhoto(beach&&beach.id)
+  const photoSrc=photo?photo.src:null
+  const photoSrcSet=photo?photo.srcSet:undefined
+  const photoSizes=photo?photo.sizes:undefined
   const [failedPhotoSrc,setFailedPhotoSrc]=useState(null)
   const hasPhoto=!!photoSrc&&failedPhotoSrc!==photoSrc
   return (
@@ -298,7 +306,12 @@ function TCard({beach,lang,onTap,rot=0,collected=true}){
         <span className="lc-hp" aria-hidden="true"><span className={`lc-hpfill s-${v.st}`} style={{width:(sc||0)+"%"}}/></span>
         <span className={"lc-illu"+(hasPhoto?" lc-illu-photo":"")}>
           {hasPhoto
-            ? <img className="lc-photo" src={photoSrc} alt="" loading="lazy" decoding="async" onError={()=>setFailedPhotoSrc(photoSrc)}/>
+            ? (
+              <picture>
+                <source srcSet={photoSrcSet} type="image/webp" sizes={photoSizes} />
+                <img className="lc-photo" src={photoSrc} alt="" loading="lazy" decoding="async" onError={()=>setFailedPhotoSrc(photoSrc)}/>
+              </picture>
+            )
             : <Illu st={v.st} score={sc||0} uid={uid}/>}
           <span className="lc-rar"><span aria-hidden="true" dangerouslySetInnerHTML={{__html:starsHtml(r.stars,7)}}/> {_t(r.lbl)}</span>
         </span>

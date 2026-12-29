@@ -176,7 +176,7 @@ check('le cadre hero encré (.hh-hero-frame) existe toujours', /\.hh-hero-frame\
 check('le halftone golden-hour du hero existe toujours', /\.hh-hero-halftone\{/.test(hero));
 check('le badge île du hero a disparu (front B : nom une fois)', !/\.hh-hero-badge\{/.test(hero));
 check('le cadre des rails (.hh-rail-card .frame) existe toujours', /\.hh-rail-card \.frame\{/.test(hero));
-check('le CSS mort des images retirées a bien disparu', !/\.hh-hero-photo\{/.test(hero) && !/\.hh-rail-card \.pic\{/.test(hero));
+check('le CSS mort des images retirées a bien disparu (rail .pic)', !/\.hh-rail-card \.pic\{/.test(hero));
 check('aucun <img> ne pointe vers scene-atlas dans le hero', !/<img[^>]*scene-atlas/i.test(hero));
 check('les cadres retirés sont marqués décoratifs (aria-hidden) — pas de doublon alt', /className="frame" aria-hidden="true"/.test(hero));
 

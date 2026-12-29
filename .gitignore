@@ -194,7 +194,7 @@ scripts/automation/data/reconcile-sales.json
 scripts/automation/data/b2c-segmentation.json
 scripts/automation/data/fulfillment-diagnosis.json
 
-# Pass B2C (Stripe test) runtime state — ephemeral, never commit
+# Pass B2C (Stripe test) runtime state â€” ephemeral, never commit
 tests/pass-stripe/state/
 
 # Autonomous factory V3 runtime state - local only (MEME regle que local-factory).
@@ -218,3 +218,6 @@ public/api/copernicus/_private/*.json.pending.*
 public/api/copernicus/_private/*.json.previous.*
 public/api/copernicus/*/_private/*.json.pending.*
 public/api/copernicus/*/_private/*.json.previous.*
+
+# Photos plages : variantes WebP generees au build (gen-beach-webp.cjs) - artefacts de build, JAMAIS committes. Le JPG source reste le repli universel du <picture> dans beach-photo.js / ResultPhoto / TCard / HomeHeroV2.
+public/beaches/*.webp
