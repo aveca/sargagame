@@ -117,8 +117,8 @@ function StorySection({children,delay=0,className="",style={}}){
   return(
     <div ref={ref} className={"bs-story-section "+(revealed?"bs-revealed":"")+" "+className}
       style={{
-        minHeight:"100svh",display:"flex",flexDirection:"column",justifyContent:"center",
-        padding:"40px 20px",boxSizing:"border-box",position:"relative",
+        display:"flex",flexDirection:"column",justifyContent:"center",
+        padding:"26px 20px",boxSizing:"border-box",position:"relative",
         opacity:0,transform:"translateY(40px)",transition:"opacity .8s cubic-bezier(.22,1,.36,1) "+(delay+.1)+"s, transform .8s cubic-bezier(.22,1,.36,1) "+(delay+.1)+"s",
         ...(revealed?{opacity:1,transform:"translateY(0)"}:{}),
         ...style
@@ -180,11 +180,11 @@ function ForecastBar({day,status,index,lang="fr"}){
   const col=forecastColor(status)
   return(
     <div ref={ref} style={{display:"flex",alignItems:"center",gap:10,width:"100%"}}>
-      <span style={{font:"700 11px/1 'Bricolage Grotesque'",color:COMIC.sub,minWidth:28,textAlign:"right"}}>{day||"·"}</span>
+      <span style={{font:"700 12.5px/1 'Bricolage Grotesque'",color:COMIC.ink,minWidth:32,textAlign:"right"}}>{day||"·"}</span>
       <div style={{flex:1,height:28,borderRadius:8,background:COMIC.ink+"0d",border:`2px solid ${COMIC.ink}`,overflow:"hidden",position:"relative"}}>
         <div style={{height:"100%",borderRadius:6,background:col,width:revealed?pct+"%":"0%",transition:"width 1s cubic-bezier(.22,1,.36,1) "+(index*.12)+"s"}}/>
       </div>
-      <span style={{font:"700 10px/1 'Bricolage Grotesque'",color:COMIC.sub,minWidth:48,textAlign:"left",opacity:.7}}>{forecastLabel(status,lang)}</span>
+      <span style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.ink,minWidth:62,textAlign:"left"}}>{forecastLabel(status,lang)}</span>
     </div>
   )
 }
@@ -217,6 +217,9 @@ export default function BeachSheet({
     :freshness.reason==="stale"
       ?_t(lang,`Observation satellite ancienne (${Math.round(satAge||0)} h)`,`Satellite observation is stale (${Math.round(satAge||0)}h)`,`Observación satelital antigua (${Math.round(satAge||0)} h)`)
       :_t(lang,"Horodatage satellite indisponible","Satellite timestamp unavailable","Marca de tiempo satelital no disponible")
+  const ficheDecisionOn=(()=>{try{return !/[?&]fichedecision=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()
+  const obsDateLabel=(()=>{try{const ts=typeof sargData?.erddapTimestamp==="number"?sargData.erddapTimestamp:Date.parse(String(sargData?.erddapTimestamp??""));if(!Number.isFinite(ts)||ts<=0)return null;return new Date(ts).toLocaleString(lang==="es"?"es-MX":lang==="en"?"en-US":"fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(_){return null}})()
+  const directionsUrl=b=>(b&&b.lat!=null&&b.lng!=null)?`https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lng}`:null
   const distKm=(()=>{try{if(!userPos||!beach)return null;return haversineKm(userPos.lat,userPos.lng,beach.lat,beach.lng)}catch(_){return null}})()
   const locLine=[beach?.commune||null,distKm!=null?_t(lang,`à ${Math.round(distKm)} km`,`${Math.round(distKm)} km away`,`a ${Math.round(distKm)} km`):null].filter(Boolean).join(" · ")
 
@@ -321,7 +324,7 @@ export default function BeachSheet({
         </button>
 
         {/* ── HERO: golden-hour scene + beach name ── */}
-        <div className={v2Enabled?"sg-v2-beach-hero":undefined} style={{position:"relative",height:"min(480px,46svh)",overflow:"hidden",borderRadius:"0 0 26px 26px",margin:"-10px -16px 0"}}>
+        <div className={v2Enabled?"sg-v2-beach-hero":undefined} style={{position:"relative",height:"min(340px,36svh)",overflow:"hidden",borderRadius:"0 0 26px 26px",margin:"-10px -16px 0"}}>
           <BeachHeroScene beach={beach}/>
           <div style={{position:"absolute",inset:0,background:"linear-gradient(180deg, rgba(0,0,0,.12) 0%, transparent 35%, transparent 50%, rgba(0,0,0,.5) 100%)"}}/>
           <div style={{position:"absolute",top:"38%",left:0,right:0,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
@@ -329,13 +332,13 @@ export default function BeachSheet({
           </div>
           <div style={{position:"absolute",bottom:20,left:20,right:20,zIndex:1}}>
             <div style={{fontFamily:"'Anton',sans-serif",fontSize:"clamp(28px,8vw,42px)",lineHeight:.92,color:"#fff",textTransform:"uppercase",letterSpacing:"-.3px",textShadow:"0 2px 16px rgba(0,0,0,.5)",wordBreak:"break-word"}}>{beach.name}</div>
-            {locLine&&<div style={{font:"700 12px/1.2 'Bricolage Grotesque'",color:"rgba(255,255,255,.75)",marginTop:6,display:"flex",alignItems:"center",gap:5,textShadow:"0 1px 8px rgba(0,0,0,.4)"}}>
+            {locLine&&<div style={{font:"700 13px/1.25 'Bricolage Grotesque'",color:"rgba(255,255,255,.96)",marginTop:6,display:"flex",alignItems:"center",gap:5,textShadow:"0 1px 8px rgba(0,0,0,.4)"}}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>{locLine}
             </div>}
           </div>
           <div style={{position:"absolute",top:16,left:16,display:"flex",alignItems:"center",gap:6,padding:"5px 11px",borderRadius:100,background:"rgba(0,0,0,.3)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)",border:"1px solid rgba(255,255,255,.12)"}}>
             <span style={{width:8,height:8,borderRadius:"50%",background:vmeta.color,flexShrink:0}}/>
-            <span style={{font:"700 11px/1 'Bricolage Grotesque'",color:"#fff",letterSpacing:".3px"}}>{stLabel(status,lang)}</span>
+            <span style={{font:"800 12.5px/1 'Bricolage Grotesque'",color:"#fff",letterSpacing:".3px"}}>{stLabel(status,lang)}</span>
           </div>
         </div>
 
@@ -345,11 +348,11 @@ export default function BeachSheet({
           <div className="bs-card" style={{maxWidth:400,margin:"0 auto",padding:"14px 16px 12px",display:"flex",alignItems:"center",gap:14}}>
             <div style={{flexShrink:0,width:58,height:58,borderRadius:"50%",border:`3px solid ${COMIC.ink}`,background:vmeta.color,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",color:COMIC.ink}}>
               <div style={{fontFamily:"'Anton',sans-serif",fontSize:24,lineHeight:1}}>{hasScore?beach.score:"–"}</div>
-              <div style={{font:"800 7px/1 'Bricolage Grotesque'",letterSpacing:".08em",marginTop:2,opacity:.85}}>SCORE</div>
+              <div style={{font:"800 10px/1 'Bricolage Grotesque'",letterSpacing:".08em",marginTop:2,opacity:.85}}>SCORE</div>
             </div>
             <div style={{flex:1,minWidth:0}}>
               <div style={{fontFamily:"'Anton',sans-serif",fontSize:"clamp(20px,5.4vw,26px)",lineHeight:1,color:COMIC.ink,textTransform:"uppercase",letterSpacing:"-.2px"}}>{vmeta.emoji} {vmeta.verb}</div>
-              <div style={{font:"700 10px/1.3 'Bricolage Grotesque'",color:COMIC.sub,marginTop:5,letterSpacing:".04em"}}>{satLabel}</div>
+              <div style={{font:"700 12.5px/1.35 'Bricolage Grotesque'",color:COMIC.ink,marginTop:5,letterSpacing:".04em"}}>{satLabel}{obsDateLabel?` · ${obsDateLabel}`:""}</div>
             </div>
             <div style={{flexShrink:0,display:"flex",gap:5,alignItems:"flex-end"}} aria-label={_t(lang,"Prévisions 7 jours","7-day forecast","Previsión 7 días")} role="img">
               {fcDays.length?fcDays.map((d,i)=>{
@@ -357,12 +360,58 @@ export default function BeachSheet({
                 try{const dt=new Date(d.date+"T12:00:00Z");L=dl[dt.getUTCDay()]}catch(_){}
                 return(<div key={i} title={forecastLabel(d.status,lang)} style={{display:"flex",flexDirection:"column",alignItems:"center",gap:3}}>
                   <span style={{width:13,height:13,borderRadius:4,background:forecastColor(d.status),border:`2px solid ${COMIC.ink}`}}/>
-                  <span style={{font:"800 8px/1 'Bricolage Grotesque'",color:COMIC.sub}}>{L}</span>
+                  <span style={{font:"800 11px/1 'Bricolage Grotesque'",color:COMIC.ink}}>{L}</span>
                 </div>)
               }):<span style={{font:"700 10px/1 'Bricolage Grotesque'",color:COMIC.sub}}>—</span>}
             </div>
           </div>
         </div>
+        )}
+
+
+        {/* ── ACTION IMMÉDIATE + CTA STICKY (rollback ?fichedecision=0) ──
+            Baseline modal→CTA 2,03 % : l'alternative proche et l'itinéraire
+            vivent ici, avant tout scroll ; le CTA reste collé au bas de la
+            fiche, AU-DESSUS de la bannière cookies (--sg-consent-h, z 1600
+            contre sheet 1050 : sans ce décalage le CTA est recouvert). */}
+        {ficheDecisionOn&&hasTrustedObservation&&(status==="clean"||planB.length>0)&&(
+          <div data-testid="beach-go-now" style={{padding:"12px 20px 0"}}>
+            <div style={{maxWidth:400,margin:"0 auto",display:"flex",gap:8,alignItems:"stretch"}}>
+              {status==="clean"?(
+                <div style={{flex:1,minWidth:0,display:"flex",alignItems:"center",gap:8,padding:"12px 14px",borderRadius:14,border:`2.5px solid ${COMIC.ink}`,background:"#fff",boxShadow:`2px 2px 0 ${COMIC.ink}`}}>
+                  <span style={{width:11,height:11,borderRadius:"50%",background:COMIC.clean,flexShrink:0}}/>
+                  <span style={{font:"800 14px/1.25 'Bricolage Grotesque'",color:COMIC.ink}}>{_t(lang,"Va ici maintenant","Go here now","Ve aquí ahora")}{distKm!=null?` · ${Math.round(distKm)} km`:""}</span>
+                </div>
+              ):(
+                <button data-testid="beach-alt-first" onClick={()=>{trk("sg_planb_pick",{from:beach.id,to:planB[0].id,rank:0,via:"decision_card"});onBeachClick&&onBeachClick(planB[0])}}
+                  style={{flex:1,minWidth:0,display:"flex",alignItems:"center",gap:8,padding:"12px 14px",borderRadius:14,border:`2.5px solid ${COMIC.ink}`,background:"#fff",boxShadow:`2px 2px 0 ${COMIC.ink}`,cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
+                  <span style={{width:11,height:11,borderRadius:"50%",background:COMIC.clean,flexShrink:0}}/>
+                  <span style={{font:"800 14px/1.25 'Bricolage Grotesque'",color:COMIC.ink,minWidth:0}}>
+                    {_t(lang,"Va plutôt ici maintenant","Go here instead, now","Mejor ve aquí ahora")} : {planB[0].name} · {Math.round(planB[0]._d)} km →
+                  </span>
+                </button>
+              )}
+              {directionsUrl(status==="clean"?beach:planB[0])&&(
+                <a data-testid="beach-directions" href={directionsUrl(status==="clean"?beach:planB[0])} target="_blank" rel="noopener noreferrer"
+                  onClick={()=>trk("sg_beach_directions",{beach_id:beach.id,to:(status==="clean"?beach:planB[0]).id,status})}
+                  style={{flexShrink:0,display:"flex",alignItems:"center",gap:6,padding:"12px 14px",borderRadius:14,border:`2.5px solid ${COMIC.ink}`,background:COMIC.ink,color:"#fff",boxShadow:`2px 2px 0 ${COMIC.ink}`,font:"800 14px/1 'Bricolage Grotesque'",textDecoration:"none"}}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                  {_t(lang,"Itinéraire","Directions","Ruta")}
+                </a>
+              )}
+            </div>
+          </div>
+        )}
+        {ficheDecisionOn&&(
+          <div data-testid="beach-sticky-cta" style={{position:"sticky",bottom:"calc(var(--sg-consent-h,0px) + env(safe-area-inset-bottom))",zIndex:5,padding:"10px 20px 12px",marginTop:12,background:`linear-gradient(to top, ${COMIC.cream} 78%, transparent)`}}>
+            <div style={{maxWidth:400,margin:"0 auto"}}>
+              <button className="bs-gobtn" onClick={onCTA} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8}}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>
+                {ctaLabel} →
+              </button>
+              {!isPremium&&<div style={{font:"700 12.5px/1.35 'Bricolage Grotesque'",color:COMIC.ink,textAlign:"center",marginTop:7}}>{_t(lang,"Pass unique · Sans abonnement · Rien à résilier","One-time pass · No subscription · Nothing to cancel","Pase único · Sin suscripción · Nada que cancelar")}</div>}
+            </div>
+          </div>
         )}
 
         {/* ── STORY SECTIONS (scroll-driven reveals) ── */}
@@ -372,7 +421,7 @@ export default function BeachSheet({
           {/* #1 — Score reveal */}
           <StorySection delay={0}>
             <div style={{textAlign:"center",maxWidth:360,margin:"0 auto"}}>
-              <div style={{font:"800 10px/1 'Bricolage Grotesque'",color:COMIC.sub,letterSpacing:".16em",textTransform:"uppercase",marginBottom:16}}>{_t(lang,"INDICE DU JOUR","TODAY'S SCORE","ÍNDICE DE HOY")}</div>
+              <div style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.ink,letterSpacing:".12em",textTransform:"uppercase",marginBottom:16}}>{_t(lang,"INDICE DU JOUR","TODAY'S SCORE","ÍNDICE DE HOY")}</div>
               {hasScore
                 ? <AnimatedScore target={beach.score}/>
                 : <div style={{width:100,height:100,borderRadius:"50%",border:`4px solid ${COMIC.ink}`,margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"center",fontSize:36,color:COMIC.sub}}>…</div>}
@@ -383,7 +432,7 @@ export default function BeachSheet({
           </StorySection>
 
           {/* #2 — Verdict reveal */}
-          <StorySection delay={.1} style={{padding:"40px 24px"}}>
+          <StorySection delay={.1} style={{padding:"26px 24px"}}>
             <div style={{
               background:vmeta.color,border:`3px solid ${COMIC.ink}`,borderRadius:20,boxShadow:`5px 5px 0 ${COMIC.ink}`,
               padding:"24px 20px",textAlign:"center",position:"relative",overflow:"hidden",maxWidth:400,margin:"0 auto",width:"100%",boxSizing:"border-box"
@@ -401,7 +450,7 @@ export default function BeachSheet({
               </div>
             </div>
             {/* Trust note */}
-            <div style={{textAlign:"center",marginTop:12,font:"600 11px/1.4 'Bricolage Grotesque'",color:COMIC.sub,maxWidth:360,margin:"12px auto 0"}}>
+            <div style={{textAlign:"center",marginTop:12,font:"600 12.5px/1.45 'Bricolage Grotesque'",color:COMIC.ink,maxWidth:360,margin:"12px auto 0"}}>
               {_t(lang,"Le verdict est 100 % data satellite. L'argent ne l'influence jamais.","The verdict is 100% satellite data. Money never touches it.","El veredicto es 100 % datos satelitales. El dinero nunca lo influye.")}
             </div>
             {statusExplainOn&&<div data-testid="status-explain" style={{textAlign:"center",marginTop:8,font:"600 12px/1.5 'Bricolage Grotesque'",color:COMIC.ink,maxWidth:360,margin:"8px auto 0"}}>{explainBeachStatus(status,lang)}</div>}
@@ -410,7 +459,7 @@ export default function BeachSheet({
           {/* #3 — Forecast 7j */}
           <StorySection delay={.2}>
             <div style={{maxWidth:420,margin:"0 auto",width:"100%",boxSizing:"border-box"}}>
-              <div style={{font:"800 10px/1 'Bricolage Grotesque'",color:COMIC.sub,letterSpacing:".16em",textTransform:"uppercase",marginBottom:20,textAlign:"center"}}>{_t(lang,"PRÉVISION 7 JOURS","7-DAY FORECAST","PRONÓSTICO 7 DÍAS")}</div>
+              <div style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.ink,letterSpacing:".12em",textTransform:"uppercase",marginBottom:20,textAlign:"center"}}>{_t(lang,"PRÉVISION 7 JOURS","7-DAY FORECAST","PRONÓSTICO 7 DÍAS")}</div>
               {fcDays.length>0
                 ? <div style={{display:"flex",flexDirection:"column",gap:10}}>
                     {fcDays.map((d,i)=>{
@@ -447,7 +496,7 @@ export default function BeachSheet({
                       <div style={{width:48,height:48,borderRadius:10,background:`linear-gradient(135deg,#155A5A,#1A5852)`,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20}}>🌊</div>
                       <div style={{flex:1,minWidth:0}}>
                         <div style={{font:"800 14px/1.2 'Bricolage Grotesque'",color:COMIC.ink}}>{b.name}</div>
-                        <div style={{font:"600 11px/1 'Bricolage Grotesque'",color:COMIC.sub,marginTop:3}}>
+                        <div style={{font:"700 12.5px/1 'Bricolage Grotesque'",color:COMIC.ink,marginTop:3}}>
                           {Math.round(b._d)} km · {stLabel("clean",lang)}
                         </div>
                       </div>
@@ -460,9 +509,9 @@ export default function BeachSheet({
           )}
 
           {/* #5 — CTA Story section */}
-          <StorySection delay={.4} style={{padding:"30px 20px 60px"}}>
+          <StorySection delay={.4} style={{padding:"26px 20px 34px"}}>
             <div style={{textAlign:"center",maxWidth:400,margin:"0 auto"}}>
-              <div style={{font:"800 10px/1 'Bricolage Grotesque'",color:COMIC.sub,letterSpacing:".16em",textTransform:"uppercase",marginBottom:12}}>
+              <div style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.ink,letterSpacing:".12em",textTransform:"uppercase",marginBottom:12}}>
                 {_t(lang,"LA SUITE","THE REST","EL RESTO")}
               </div>
               <div style={{fontFamily:"'Anton',sans-serif",fontSize:"clamp(26px,6.5vw,36px)",lineHeight:1,color:COMIC.ink,textTransform:"uppercase",letterSpacing:"-.3px"}}>
@@ -476,7 +525,7 @@ export default function BeachSheet({
                 {ctaLabel} →
               </button>
               {!isPremium&&(
-                <div style={{font:"700 11px/1.3 'Bricolage Grotesque'",color:COMIC.sub,marginTop:10}}>
+                <div style={{font:"700 12.5px/1.35 'Bricolage Grotesque'",color:COMIC.ink,marginTop:10}}>
                   {_t(lang,"Pass unique · Sans abonnement · Rien à résilier","One-time pass · No subscription · Nothing to cancel","Pase único · Sin suscripción · Nada que cancelar")}
                 </div>
               )}
@@ -486,7 +535,7 @@ export default function BeachSheet({
 
         {/* ── EXISTING DETAIL CONTENT (verdict, planB, forecast, alerts, CTA) ── */}
         <div style={{padding:"0 16px calc(20px + env(safe-area-inset-bottom))",borderTop:`2px solid ${COMIC.ink}18`,marginTop:4,position:"relative"}}>
-          <div style={{font:"800 10px/1 'Bricolage Grotesque'",color:COMIC.sub,letterSpacing:".16em",textTransform:"uppercase",textAlign:"center",padding:"16px 0 8px"}}>
+          <div style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.ink,letterSpacing:".12em",textTransform:"uppercase",textAlign:"center",padding:"16px 0 8px"}}>
             {_t(lang,"EN DÉTAIL","IN DETAIL","EN DETALLE")}
           </div>
 
@@ -509,7 +558,7 @@ export default function BeachSheet({
             <div className="bs-card" style={{display:"flex",alignItems:"center",gap:14,padding:"13px 15px",marginBottom:12}}>
               <div style={{flexShrink:0,textAlign:"center"}}>
                 <div style={{fontFamily:"'JetBrains Mono',ui-monospace,monospace",fontWeight:700,fontSize:38,lineHeight:.85,letterSpacing:"-1px",fontVariantNumeric:"tabular-nums",color:COMIC.ink}}>{beach.score}<span style={{fontSize:14,color:COMIC.sub}}>/100</span></div>
-                <div style={{font:"800 8.5px/1 'Bricolage Grotesque'",color:COMIC.sub,letterSpacing:".5px",marginTop:2}}>{_t(lang,"INDICE","SCORE","ÍNDICE")}</div>
+                <div style={{font:"800 10.5px/1 'Bricolage Grotesque'",color:COMIC.ink,letterSpacing:".5px",marginTop:2}}>{_t(lang,"INDICE","SCORE","ÍNDICE")}</div>
               </div>
               <div style={{font:"600 12px/1.4 'Bricolage Grotesque'",color:COMIC.sub}}>
                 {beach.scoreReason||_t(lang,"Conditions lues par satellite.","Conditions read by satellite.","Condiciones leídas por satélite.")}
@@ -528,7 +577,7 @@ export default function BeachSheet({
             <div style={{marginBottom:14}}>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:7}}>
                 <div style={{font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.ink,letterSpacing:".3px"}}>{_t(lang,"PRÉVISION 7 JOURS","7-DAY FORECAST","PRONÓSTICO 7 DÍAS")}</div>
-                {!isPremium&&<span style={{font:"800 9.5px/1 'Bricolage Grotesque'",color:COMIC.ink,background:COMIC.gold,border:`2px solid ${COMIC.ink}`,borderRadius:999,padding:"4px 8px",display:"inline-flex",alignItems:"center",gap:4}}>
+                {!isPremium&&<span style={{font:"800 11.5px/1 'Bricolage Grotesque'",color:COMIC.ink,background:COMIC.gold,border:`2px solid ${COMIC.ink}`,borderRadius:999,padding:"4px 8px",display:"inline-flex",alignItems:"center",gap:4}}>
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
                   {_t(lang,"PREMIUM","PREMIUM","PREMIUM")}
                 </span>}
@@ -537,7 +586,7 @@ export default function BeachSheet({
                 {fcDays.map((d,i)=>{const gated=!isPremium&&i>0;return(
                   <div key={i} style={{flex:1,textAlign:"center",filter:gated?"blur(3px)":"none",opacity:gated?.65:1}}>
                     <div style={{height:34,borderRadius:7,border:`2.5px solid ${COMIC.ink}`,background:comicStatusColor(d.status),animation:"bsPop .5s cubic-bezier(.16,1,.3,1) both",animationDelay:(.15+i*.05)+"s"}}/>
-                    <span style={{display:"block",font:"800 9px/1 'Bricolage Grotesque'",color:COMIC.sub,marginTop:4}}>{i===0?_t(lang,"Auj","Now","Hoy"):(d.day||"").slice(0,3)}</span>
+                    <span style={{display:"block",font:"800 11.5px/1 'Bricolage Grotesque'",color:COMIC.ink,marginTop:4}}>{i===0?_t(lang,"Auj","Now","Hoy"):(d.day||"").slice(0,3)}</span>
                   </div>)}).slice(0,7)}
               </div>
             </div>
@@ -554,14 +603,14 @@ export default function BeachSheet({
                 {planB.slice(0,3).map((b,i)=><button key={b.id} onClick={()=>{trk("sg_planb_pick",{from:beach.id,to:b.id,rank:i});onBeachClick&&onBeachClick(b)}}
                   style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,padding:"10px 12px",borderRadius:12,border:`2.5px solid ${COMIC.ink}`,background:"#fff",boxShadow:`2px 2px 0 ${COMIC.ink}`,cursor:"pointer",fontFamily:"inherit",font:"800 13px/1 'Bricolage Grotesque'",color:COMIC.ink,textAlign:"left",width:"100%"}}>
                   <span style={{display:"flex",alignItems:"center",gap:8,minWidth:0}}><i style={{width:9,height:9,borderRadius:"50%",background:COMIC.clean,flexShrink:0}}/><span style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{b.name}</span></span>
-                  <span style={{color:COMIC.sub,font:"700 11px/1 'Bricolage Grotesque'",whiteSpace:"nowrap"}}>{Math.round(b._d)} km →</span>
+                  <span style={{color:COMIC.ink,font:"700 12.5px/1 'Bricolage Grotesque'",whiteSpace:"nowrap"}}>{Math.round(b._d)} km →</span>
                 </button>)}
               </div>
             </div>
           )}
 
           {/* CTA collant */}
-          <div style={{position:"sticky",bottom:0,paddingTop:8,background:`linear-gradient(to top, ${COMIC.cream} 72%, transparent)`}}>
+          <div style={{position:"sticky",bottom:"calc(var(--sg-consent-h,0px) + env(safe-area-inset-bottom))",paddingTop:8,background:`linear-gradient(to top, ${COMIC.cream} 72%, transparent)`}}>
             <button className="bs-gobtn" onClick={onCTA} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8}}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>
               {ctaLabel} →
@@ -570,7 +619,7 @@ export default function BeachSheet({
               <div style={{font:"600 12px/1.4 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",margin:"9px 8px 0"}}>
                 {_t(lang,"Ne découvre plus les algues une fois sur place. Sois prévenu·e la veille.","Stop discovering the seaweed once you're there. Get warned the day before.","Deja de descubrir el sargazo al llegar. Te avisamos la víspera.")}
               </div>
-              <div style={{font:"700 11px/1.3 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",marginTop:6}}>
+              <div style={{font:"700 12.5px/1.35 'Bricolage Grotesque'",color:COMIC.ink,textAlign:"center",marginTop:6}}>
                 ≈ <PassPrice lang={lang}/> / {_t(lang,"jour","day","día")} · {_t(lang,"Pass unique, sans abonnement","One-time pass, no subscription","Pase único, sin suscripción")}
               </div>
             </>}
