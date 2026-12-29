@@ -612,6 +612,8 @@ const T = {
     close: "Fermer",
     links: ["Notre méthode", "Comment ça marche"],
     followed: "plages suivies par satellite",
+    cleanCount: (c, n) => `${c}/${n} plages propres`,
+    cleanCountDated: (c, n) => `${c}/${n} plages propres à la dernière mesure`,
     offres: "Offres",
     share: "Partager",
     shareCopied: "Lien copié",
@@ -658,6 +660,8 @@ const T = {
     close: "Close",
     links: ["Our method", "How it works"],
     followed: "beaches monitored by satellite",
+    cleanCount: (c, n) => `${c}/${n} clean beaches`,
+    cleanCountDated: (c, n) => `${c}/${n} clean beaches at the last reading`,
     offres: "Offers",
     share: "Share",
     shareCopied: "Link copied",
@@ -704,6 +708,8 @@ const T = {
     close: "Cerrar",
     links: ["Nuestro método", "Cómo funciona"],
     followed: "playas monitoreadas por satélite",
+    cleanCount: (c, n) => `${c}/${n} playas limpias`,
+    cleanCountDated: (c, n) => `${c}/${n} playas limpias en la última medición`,
     offres: "Ofertas",
     share: "Compartir",
     shareCopied: "Enlace copiado",
@@ -867,6 +873,11 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
   // âge réel : jamais un statut périmé présenté comme actuel.
   const [decisionAvailable, , wmSatLbl, wmSatAge] = worldMapFreshness(sargData?.source, sargData?.erddapTimestamp, l)
   const avoidList = useMemo(() => ranked.filter(b => b.status === "avoid").slice(0, 2), [ranked])
+  // Compteur premier écran « va ici maintenant » : plages propres / total RÉEL
+  // (statuts de la même liste que les cartes, jamais un total inventé).
+  // Hors fenêtre de décision, le libellé dit « à la dernière mesure ».
+  const cleanTotal = ranked.length
+  const cleanCount = useMemo(() => ranked.filter(b => b.status === "clean").length, [ranked])
 
   // SYNTHÈSE AHA (SARG-AHA-FOR-ALL-20261214-01) : la plage la mieux notée de
   // l'île, son état et l'âge RÉEL de l'observation, visibles au premier écran
@@ -988,7 +999,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
           <div className="hh-hero-halftone" aria-hidden="true" />
           <div className="hh-dest">
             <div className="hh-dest-name">{regionName}</div>
-            <div className="hh-dest-sub">{nBeaches > 0 ? `${regionCountry} · ${nBeaches} ${t.followed}` : regionCountry}</div>
+            <div className="hh-dest-sub" data-testid="hh-clean-count">{cleanTotal > 0 ? `${decisionAvailable ? t.cleanCount(cleanCount, cleanTotal) : t.cleanCountDated(cleanCount, cleanTotal)}` : nBeaches > 0 ? `${regionCountry} · ${nBeaches} ${t.followed}` : regionCountry}</div>
           </div>
         </div>
 

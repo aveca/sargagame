@@ -2959,23 +2959,12 @@ function beachThumbBg(beach){
 /* ═══════════════════════════════════════════════════════════════════════════
    WOW UTILITIES
    ═══════════════════════════════════════════════════════════════════════════ */
-function AnimatedNumber({value,duration=800,suffix="",prefix=""}){
-  const[display,setDisplay]=useState(0)
-  const ref=useRef(null)
-  useEffect(()=>{
-    const n=typeof value==="number"?value:parseFloat(value)||0
-    const start=performance.now()
-    const from=display
-    const step=ts=>{
-      const p=Math.min((ts-start)/duration,1)
-      const ease=1-Math.pow(1-p,3) // easeOutCubic
-      setDisplay(Math.round(from+(n-from)*ease))
-      if(p<1)ref.current=requestAnimationFrame(step)
-    }
-    ref.current=requestAnimationFrame(step)
-    return()=>cancelAnimationFrame(ref.current)
-  },[value])
-  return React.createElement("span",{className:"count-shimmer"},prefix+display+suffix)
+function AnimatedNumber({value,suffix="",prefix=""}){
+  // Valeur vraie IMMÉDIATE au premier paint : jamais de count-up 0→cible
+  // (le visiteur lisait un faux indice bas, ex. 0→93). Même règle que
+  // AnimatedScore (BeachSheet, #2189).
+  const n=typeof value==="number"?value:parseFloat(value)||0
+  return React.createElement("span",{className:"count-shimmer"},prefix+Math.round(n)+suffix)
 }
 
 function SectionReveal({children,delay=0,className=""}){
@@ -10949,6 +10938,12 @@ export default function App(){
   const frustrationEnabled=useMemo(()=>{try{return !/[?&]frustration=0(?:&|$)/.test(window.location.search)}catch(_){return true}},[])
   useFrustrationDetection((ctx)=>{
     if(!frustrationEnabled)return
+    // Assistant : auto-ouverture 1×/session MAX, jamais après fermeture
+    // manuelle (défaut prouvé « l'assistant se rouvre » : cooldown 30 s seul).
+    try{
+      if(sessionStorage.getItem("sg_chat_auto_seen")||sessionStorage.getItem("sg_chat_dismissed"))return
+      sessionStorage.setItem("sg_chat_auto_seen","1")
+    }catch(_){return}
     setFrustrationContext(ctx)
     setShowChat(true)
     track("sg_frustration_auto_open",{type:ctx.type,page:ctx.page})
@@ -12137,13 +12132,10 @@ export default function App(){
   const attractEligible=useMemo(()=>{
     try{
       const q=window.location.search||""
-      if(/[?&]idle=0/.test(q))return false
+      // Écran veille attract : OFF par défaut (défaut prouvé hijack plein
+      // écran après 40 s d'inactivité). Seul ?idle=1 (QA/kiosque) l'arme.
       if(/[?&]idle=1/.test(q))return true            // QA : force même sur un land chaud
-      if(/[?&]demo=1/.test(q))return false           // kiosk = early-return dédié
-      if(/[?&](beach|paywall|pro|premium|premium_email|nav|alertes|manage|restore|preview_beach|preview_partner)=/.test(q))return false
-      if(/[?&]utm_/.test(q))return false             // trafic campagne = intention → pas froid
-      const p=(window.location.pathname||"/").replace(/\/+$/,"")||"/"
-      return p==="/"||p==="/index.html"              // home uniquement (jamais plage/commune/SEO)
+      return false
     }catch(_){return false}
   },[])
 
@@ -13901,7 +13893,7 @@ export default function App(){
 
         {/* CAPTURE EMAIL DE SORTIE (A/B exitcap) — même position/z que le toast,
             un seul s'affiche par bras. Data-backed (exitcapPick) ou rien. */}
-        {showExitCap&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&exitcapPick&&(
+        {showExitCap&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&!showChat&&!showAttract&&!whatsNew&&view==="map"&&exitcapPick&&(
           <div style={{position:"absolute",bottom:"calc(170px + env(safe-area-inset-bottom, 0px))",left:0,right:0,zIndex:1090,display:"flex",
             justifyContent:"center",pointerEvents:"none",padding:"0 16px"}}>
             <ErrBound fallback={null}><Suspense fallback={null}><LazyExitEmailBand lang={lang} pick={exitcapPick}
@@ -13910,7 +13902,7 @@ export default function App(){
         )}
         {/* CARTE VEILLEUR D'INTENTION DE SORTIE — « ta semaine est prête » (A/B
             exit_veilleur). Capture email-cadeau pour les partants ; le jeu reste l'idle. */}
-        {showExitVeilleur&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&exitcapPick&&(
+        {showExitVeilleur&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&!showChat&&!showAttract&&!showExitCap&&!whatsNew&&view==="map"&&exitcapPick&&(
           <ErrBound fallback={null}><Suspense fallback={null}><LazyExitVeilleurCard lang={lang} pick={exitcapPick} forecast={exitcapForecast} trigger="exit"
             onClose={reason=>{setShowExitVeilleur(false);if(reason!=="submitted"){s("sg_exitcap_snooze",Date.now()+12096e5);track("sg_exitcap_dismiss",{})}}}/></Suspense></ErrBound>
         )}
@@ -13938,7 +13930,7 @@ export default function App(){
         )}
         {/* SARGACATCH TOAST — petit, coin bas, jamais bloquant (z 1090 :
             au-dessus des contrôles carte, sous le paywall z1100). */}
-        {showGameToast&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&(
+        {showGameToast&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&!showChat&&!showAttract&&!showExitCap&&!showExitVeilleur&&!whatsNew&&view==="map"&&(
           <div style={{position:"absolute",bottom:"calc(170px + env(safe-area-inset-bottom, 0px))",left:0,right:0,zIndex:1090,display:"flex",
             justifyContent:"center",pointerEvents:"none",padding:"0 16px"}}>
             <div style={{pointerEvents:"auto",display:"flex",alignItems:"center",gap:10,
@@ -14272,7 +14264,7 @@ export default function App(){
 
         {/* JOURNAL DU VEILLEUR — nouveautés pour visiteurs qui reviennent (gated wn1).
             Garde-fous : jamais par-dessus le hero/onboarding/paywall/fiche ouverte. */}
-        {whatsNew&&!showHero&&!showPrevLanding&&!showOnboarding&&!showPremium&&!showCaptureGate&&!showWelcome&&!selectedBeach&&(
+        {whatsNew&&!showHero&&!showPrevLanding&&!showOnboarding&&!showPremium&&!showCaptureGate&&!showWelcome&&!selectedBeach&&!showChat&&!showAttract&&!showExitVeilleur&&!showExitCap&&(
           <ErrBound><Suspense fallback={null}><WhatsNewJournal lang={lang} title={whatsNew.title} items={whatsNew.items}
             releaseV={whatsNew.v} releaseDate={whatsNew.date} allowDeepLinks={!IS_NEW_REGION} isPremium={isPremium}
             mood={(()=>{const[,clean,,avoid]=filterCounts;return avoid>0?(avoid>=2?"alerte":"vigilant"):clean>0?"serein":"scan"})()}
@@ -14333,7 +14325,7 @@ export default function App(){
         )}
         {showChat&&<ErrBound><Suspense fallback={null}><SargaChat lang={lang} allBeaches={allBeaches} island={island} sargData={sargData}
           onLead={(em)=>{try{submitLead(em,"chat")}catch(_){}}}
-          onOpenBeach={onBeachClick} onPremium={()=>openPremium("chat")} onClose={()=>{setShowChat(false);setFrustrationContext(null)}} frustrationContext={frustrationContext}/></Suspense></ErrBound>}
+          onOpenBeach={onBeachClick} onPremium={()=>openPremium("chat")} onClose={()=>{setShowChat(false);setFrustrationContext(null);try{sessionStorage.setItem("sg_chat_dismissed","1")}catch(_){}}} frustrationContext={frustrationContext}/></Suspense></ErrBound>}
 
         {/* DÉCOUVERTE — moteur StoryEngine (éducatif SVG). Entrée chip + overlay. */}
         {!showHero&&!showPrevLanding&&!showPremium&&!showChat&&!showDiscovery&&!selectedBeach&&view==="map"&&(
@@ -14671,7 +14663,7 @@ export default function App(){
             Accepter → grant analytics_storage via gtag consent update.
             Refuser → analytics reste denied (comportement par défaut index.html).
             Rollback ?cookiebanner=0. */}
-        {!cookieConsent&&!showHero&&!showPremium&&!showSplash&&!showArenaOnb&&(
+        {!cookieConsent&&!showHero&&!showPremium&&!showSplash&&!showArenaOnb&&!showChat&&!showAttract&&!showExitVeilleur&&(
           <div className={v2UiEnabled?"sg-cookie-banner sg-v2-cookie-banner":"sg-cookie-banner"} style={{position:"fixed",bottom:0,left:0,right:0,zIndex:1600,
             background:"linear-gradient(180deg,rgba(13,17,23,.96),rgba(13,17,23,.99))",
 borderTop:"1px solid rgba(255,199,44,.2)",padding:"10px max(12px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom))",

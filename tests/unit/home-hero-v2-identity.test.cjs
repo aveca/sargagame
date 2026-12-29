@@ -117,8 +117,8 @@ assert.ok(
 assert.ok(/\.hh-dest-name\{/.test(hero), 'la classe .hh-dest-name du panneau destination a disparu')
 assert.ok(/\.hh-dest-sub\{/.test(hero), 'la classe .hh-dest-sub du panneau destination a disparu')
 assert.ok(
-  /\{nBeaches > 0 \? `\$\{regionCountry\} · \$\{nBeaches\} \$\{t\.followed\}` : regionCountry\}/.test(bare),
-  'le panneau doit afficher « pays · N plages suivies » (compteur masqué à 0, jamais « 0 plages »)',
+  /cleanTotal > 0 \? `\$\{decisionAvailable \? t\.cleanCount\(cleanCount, cleanTotal\) : t\.cleanCountDated\(cleanCount, cleanTotal\)\}` : nBeaches > 0 \? `\$\{regionCountry\} · \$\{nBeaches\} \$\{t\.followed\}` : regionCountry/.test(bare),
+  'le panneau doit afficher « X/Y plages propres » (daté hors fenêtre), repli « pays · N plages suivies », jamais « 0 plages »',
 )
 for (const [lang, s] of [
   ['fr', 'plages suivies par satellite'],
