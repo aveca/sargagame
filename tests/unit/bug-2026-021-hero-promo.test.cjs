@@ -125,15 +125,15 @@ assert.ok(
 // 5b. Le prédicat de rendu du hero n'exclut PAS showArchipel : le bandeau doit
 //     SURVIVRE à l'ouverture de la carte (sinon il saute au premier paint).
 // Depuis SARG-HOME-FIRSTSCREEN-OVERHAUL-20261216-01, la condition de base vit
-// dans resolveHomeMessages({ hero: ... }) et le montage passe par
-// `_homeMsgs.hero` (politique de message unique) : même invariant testé.
-const policyAt = bare.indexOf('resolveHomeMessages({')
-assert.ok(policyAt > 0, 'appel resolveHomeMessages introuvable')
+// dans la politique de surface unique (prédicat _heroCandidate, entrée hero
+// de _homeMsgInputs) et le montage passe par `_homeMsgs.hero` : même invariant.
+const policyAt = bare.indexOf('const _heroCandidate =')
+assert.ok(policyAt > 0, 'prédicat _heroCandidate introuvable')
 const policyCall = policyAt > 0 ? bare.slice(policyAt, policyAt + 900) : ''
-const renderPredicate = /hero:\s*homeHeroV2\s*===\s*"hero"\s*&&\s*view\s*===\s*"map"[\s\S]{0,400}?\)/.exec(policyCall)
+const renderPredicate = /homeHeroV2\s*===\s*"hero"\s*&&\s*view\s*===\s*"map"[\s\S]{0,400}?heroDismissed/.exec(policyCall)
 assert.ok(
   renderPredicate !== null,
-  'la condition de base du hero dans resolveHomeMessages est introuvable'
+  'la condition de base du hero dans _heroCandidate est introuvable'
 )
 if (renderPredicate) {
   assert.ok(
