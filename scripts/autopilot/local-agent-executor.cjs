@@ -389,6 +389,17 @@ async function executeLocalAgentTask(task, cfg, log) {
       throw new Error(`Agent failed after ${cfg.loop.maxRepairAttempts} attempts with model ${lastModel}${is429}: ${agentResult?.err || 'unknown'}`);
     }
     
+    // 4a. Restaurer les fichiers hors périmètre AVANT le policy check :
+    // le build de la BEFORE validation régénère des fichiers versionnés
+    // hors scope (public/api/**, public/data/**, public/version.json) qui
+    // feraient échouer le policy check alors que l'agent ne les a pas touchés
+    // (même défaut que PR #1374, déjà corrigé dans orchestrator.cjs).
+    const allowedFiles = (task.scope && task.scope.files) || task.files || [];
+    const restore = gitops.restoreOutOfScope(wt, allowedFiles, m => log('[scope] ' + m));
+    if (restore.failed.length) {
+      throw new Error(`restore hors périmètre échoué (fail-closed): ${restore.failed.join(' ; ')}`);
+    }
+
     // 4. Policy checks on diff
     const diff = gitops.diffStats(wt);
     const ev = policy.evaluateFiles(diff.files, cfg);
