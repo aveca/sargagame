@@ -158,7 +158,7 @@ assert.ok(
 // 5. Le parent passe beachCount au montage
 // ---------------------------------------------------------------------------
 assert.ok(
-  /<LazyHomeHeroV2[^>]*beachCount=\{dataReady\?\(allBeaches\|\|\[\]\)\.filter\(b=>IS_NEW_REGION\|\|b\.island===island\)\.length\}/s.test(prod),
+  /<LazyHomeHeroV2[^>]*beachCount=\{dataReady\?\(allBeaches\|\|\[\]\)\.filter\(b=>IS_NEW_REGION\|\|b\.island===island\)\.length:0\}/s.test(prod),
   'Sargasses_PROD doit passer beachCount={dataReady?(allBeaches||[]).filter(b=>IS_NEW_REGION||b.island===island).length:0} (anti-flash fallback 02:13) à LazyHomeHeroV2',
 )
 
