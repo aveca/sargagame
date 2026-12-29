@@ -259,6 +259,8 @@ function money(cents, cur, lang) {
   return v.toFixed(2).replace('.', ',') + ' €';
 }
 
+
+
 // BLOCS DE PRIX EMBARQUÉS (JSON) : la page choisit son catalogue selon le
 // domaine. Le montant affiché EST le montant débité (plus de surcharge
 // saisonnière depuis le 2026-11-09).
@@ -531,7 +533,6 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
 </header>
 <main id="main" class="oi-page">
   <h1>${escapeHtml(Tl.h1(region.name))}</h1>
-  <p class="sg-pass-intro">Pass 7j — 7,99€ · 30j — 14,99€ · Saison — 24,99€</p>
   <p class="sub">${escapeHtml(Tl.sub)}</p>
   <p class="veilleur">${escapeHtml(Tl.veilleur)}</p>
   <a class="hero-cta" href="#offers">${escapeHtml(Tl.heroCta(money((region.currency === 'USD' ? USD_OFFERS : OFFERS)[0].cents, region.currency === 'USD' ? 'USD' : 'EUR', lang)))}</a>
