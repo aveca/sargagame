@@ -81,9 +81,9 @@ function wiringChecks() {
   const exitBlock = src.slice(exitStart, exitStart + 400);
   assert.ok(exitBlock.includes('if(!isSatelliteFresh12h(sargData))return null'),
     'exitcapPick doit retourner null quand isSatelliteFresh12h(sargData) est faux');
-  assert.ok(src.includes('showExitVeilleur&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&exitcapPick&&('),
+  assert.ok(src.includes('showExitVeilleur&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&exitcapPick&&_homeMsgs.exitIntent&&('),
     'la modale ExitVeilleurCard doit rester gardée par exitcapPick');
-  assert.ok(src.includes('showExitCap&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&exitcapPick&&('),
+  assert.ok(src.includes('showExitCap&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&exitcapPick&&_homeMsgs.exitIntent&&('),
     'le bandeau ExitEmailBand doit rester gardé par exitcapPick');
   // Le repli « À vérifier » de la landing existe toujours (PR #1673).
   assert.ok(src.includes('À vérifier — aucune prévision publiée pour le moment'),
