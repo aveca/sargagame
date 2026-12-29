@@ -45,8 +45,33 @@ const TELEMETRY_FILE = path.join(STATE_DIR, 'telemetry.json');
 const CIRCUIT_BREAKER_FILE = path.join(STATE_DIR, 'circuit-breakers.json');
 const WORKER_POOL_FILE = path.join(STATE_DIR, 'worker-pool.json');
 const OPENCODE_SEMAPHORE_FILE = path.join(STATE_DIR, 'opencode-semaphore.json');
+const HEARTBEAT_FILE = path.join(STATE_DIR, 'heartbeat.json');
 
 const MAX_OPENCODE_CONCURRENT = 2;
+
+const RUNNER_STARTED_AT_MS = Date.now();
+
+// Heartbeat writer — prouve au superviseur que le runner est vivant
+function writeHeartbeat(cycle, queueDepth) {
+  const heartbeat = {
+    state: 'idle',
+    startedAtMs: RUNNER_STARTED_AT_MS,
+    uptimeMs: Date.now() - RUNNER_STARTED_AT_MS,
+    cycle: cycle,
+    queueDepth: queueDepth,
+    at: new Date().toISOString(),
+    timestamp: new Date().toISOString(),
+    pid: process.pid,
+    host: os.hostname(),
+    version: 2,
+    currentTask: null
+  };
+  try {
+    fs.writeFileSync(HEARTBEAT_FILE, JSON.stringify(heartbeat, null, 2));
+  } catch (e) {
+    log('heartbeat.write_error', { error: e.message });
+  }
+}
 
 // Semaphore for OpenCode concurrency control
 function acquireOpenCodeSemaphore(taskId) {
@@ -863,6 +888,10 @@ async function runCycle() {
   telemetry.lastCycle = new Date().toISOString();
   saveTelemetry(telemetry);
   log('cycle.start', { cycle: telemetry.cycles });
+
+  // Heartbeat dès le début de cycle : un cycle long (>10 min de tâches)
+  // ne doit pas paraître mort au superviseur.
+  writeHeartbeat(telemetry.cycles, loadQueue().length);
   
   // Generate discovery tasks
   await generateDiscoveryTasks();
@@ -891,8 +920,12 @@ async function runCycle() {
   // Cleanup temp files
   await stopAllServers();
   
-  log('cycle.end', { processed, queueRemaining: loadQueue().length });
-  
+  const queueRemaining = loadQueue().length;
+  log('cycle.end', { processed, queueRemaining });
+
+  // Écrire heartbeat frais pour prouver au superviseur que le runner est vivant
+  writeHeartbeat(telemetry.cycles, queueRemaining);
+
   return processed;
 }
 
