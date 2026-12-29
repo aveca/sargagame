@@ -54,7 +54,7 @@ const RULES = parseHeaders(fs.readFileSync(path.join(ROOT, 'public', '_headers')
 const IMMUTABLE = 'public, max-age=31536000, immutable'
 
 // 1. JS/CSS hashés : immutable 1 an, exactement (pas de concaténation).
-for (const u of ['/assets/index-HczGXcma.js', '/assets/WorldMapView-Df4axtGI.js', '/assets/index-B-FC4x3k.css']) {
+for (const u of ['/assets/index-HczGXcma.js', '/assets/WorldMapView-Df4axtGI.js', '/assets/index-B-FC4x3k.css', '/fonts/anton-1Ptgg87LROyAm3Kz-C8.woff2', '/fonts/bricolagegrotesque-abc123.woff2']) {
   check(simulateHeaders(RULES, u)['Cache-Control'] === IMMUTABLE, `_headers : ${u} immutable 1 an`)
 }
 // 2. Non hashés / frais : aucun cache long.
