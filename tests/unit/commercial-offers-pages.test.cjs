@@ -97,8 +97,10 @@ for (const id of ['gp', 'florida', 'rivieramaya', 'tulum', 'puntacana']) {
       id + ' offres : le CTA ' + pass + ' ne doit PAS ouvrir la caisse directement (parcours unique /premium/)')
   }
   assert.match(html, /href="\/premium\/"/, id + ' offres : le parcours unique /premium/ est present')
-  assert.ok(html.includes(`/api/mollie-pay?plan=pro_monthly${cur === 'usd' ? '_usd' : ''}`), id + ' offres : CTA Pro mensuel via Mollie')
-  assert.ok(html.includes(`/api/mollie-pay?plan=pro_annual${cur === 'usd' ? '_usd' : ''}`), id + ' offres : CTA Pro annuel via Mollie')
+  // Pro honnete 2026-12-28 : /offres/ ne mene plus directement a la caisse
+  // (double Mollie sans recap) ; recap + perimetre, puis /pro/pricing/.
+  assert.ok(!html.includes('/api/mollie-pay?plan=pro_'), id + ' offres : aucun lien Mollie Pro direct sans recap')
+  assert.match(html, /\/pro\/(en\/|es\/)?pricing\/#plan-pro/, id + ' offres : CTA Pro unique vers le recap pricing')
 }
 
 const off = buildOffersPage(regions.florida, iso)

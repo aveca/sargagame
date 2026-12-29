@@ -93,6 +93,8 @@ function buildOffersPage(region, iso) {
     proP: `Después de la confirmación del pago, un correo envía el enlace de acceso Pro, el código del widget para pegar en el sitio y la forma de cancelar. Una pregunta: usa el formulario de abajo, confirmado solo si el servidor lo registra.`,
     ctaMonth: 'Mensual',
     ctaYear: 'Anual',
+    proRecap: (m,y)=>`Resumen antes de pagar: Mensual ${m}/mes, suscripción sin compromiso, cancelable; o Anual ${y} en un solo pago por 12 meses. Todo en línea, sin llamada ni cita. Alertas por correo (sin SMS), veredicto fechado suspendido si pasan más de 36 h sin nueva observación. Fiabilidad validada en Martinica y Guadalupe; en esta región, la lectura satelital fechada de las playas cubiertas, sin tasa local validada todavía.`,
+    proCta: 'Ver el resumen Pro y pagar en línea',
     formH: 'Una pregunta antes de pagar (opcional)',
     hotel: 'Nombre del hotel o de la actividad',
     email: 'Email',
@@ -129,6 +131,8 @@ function buildOffersPage(region, iso) {
     proP: `After the payment is confirmed, an email sends the Pro access link, the widget code to paste on the site, and how to cancel. Questions: use the form below, confirmed only after the server stores it.`,
     ctaMonth: 'Monthly',
     ctaYear: 'Annual',
+    proRecap: (m,y)=>`Summary before you pay: Monthly ${m}/month, a no-commitment subscription you can cancel; or Annual ${y} paid once for 12 months. Everything online, no call, no meeting. Email alerts (no SMS), dated verdict paused past 36 h without a new observation. Reliability validated in Martinique & Guadeloupe; in this region, the dated satellite reading for covered beaches, with no locally validated rate yet.`,
+    proCta: 'See the Pro summary and pay online',
     formH: 'A question before you pay (optional)',
     hotel: 'Hotel or activity name',
     email: 'Email',
@@ -165,6 +169,8 @@ function buildOffersPage(region, iso) {
     proP: `Après confirmation du paiement, un e-mail envoie le lien d'accès Pro, le code du widget à coller sur le site, et le moyen de résilier. Une question : utilise le formulaire ci-dessous, confirmé uniquement si le serveur l'enregistre.`,
     ctaMonth: 'Mensuel',
     ctaYear: 'Annuel',
+    proRecap: (m,y)=>`Récap avant de payer : Mensuel ${m}/mois, abonnement sans engagement, résiliable ; ou Annuel ${y} en un seul paiement pour 12 mois. Tout en ligne, sans appel ni rendez-vous. Alertes par e-mail (pas de SMS), verdict daté suspendu au-delà de 36 h sans nouvelle observation. Fiabilité validée en Martinique et en Guadeloupe ; dans cette région, la lecture satellite datée des plages couvertes, sans taux local validé pour l'instant.`,
+    proCta: 'Voir le récap Pro et payer en ligne',
     formH: 'Une question avant de payer (facultatif)',
     hotel: 'Nom de l\'hôtel ou de l\'activité',
     email: 'Email',
@@ -387,8 +393,11 @@ ${COMMERCIAL_CSS}
 <section id="pro">
   <h2>${escapeHtml(copy.proH)}</h2>
   <p>${escapeHtml(copy.proP)}</p>
-  <p><a class="oi-btn oi-btn--ghost oi-btn--block" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_monthly_usd' : 'pro_monthly'}">${escapeHtml(copy.ctaMonth)} · ${escapeHtml(pro.month)}${lang === 'en' ? '/month' : lang === 'es' ? '/mes' : '/mois'}</a></p>
-  <p><a class="oi-btn oi-btn--ghost oi-btn--block" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_annual_usd' : 'pro_annual'}">${escapeHtml(copy.ctaYear)} · ${escapeHtml(pro.year)}${lang === 'en' ? '/year' : lang === 'es' ? '/año' : '/an'}</a></p>
+  <!-- Pro honnete 2026-12-28 : recap + perimetre AVANT la caisse, un seul
+       chemin vers /pro/pricing/ (recap detaille puis Mollie). Fini le double
+       lien Mollie direct sans recap depuis /offres/. Prix/mecanisme inchanges. -->
+  <p class="note">${escapeHtml(copy.proRecap(pro.month, pro.year))}</p>
+  <p><a class="oi-btn oi-btn--ghost oi-btn--block" href="${lang === 'en' ? '/pro/en/pricing/#plan-pro' : lang === 'es' ? '/pro/es/pricing/#plan-pro' : '/pro/pricing/#plan-pro'}">${escapeHtml(copy.proCta)} · ${escapeHtml(pro.month)}${lang === 'en' ? '/month' : lang === 'es' ? '/mes' : '/mois'}</a></p>
   <h3>${escapeHtml(copy.formH)}</h3>
   <form class="lead-form" id="pro-question" data-sg-lead data-region="${escapeHtml(region.id || 'mq')}" data-lang="${lang}">
     <label>${escapeHtml(copy.hotel)}<input class="oi-input" name="organization" required maxlength="120"></label>
