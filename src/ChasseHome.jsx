@@ -812,7 +812,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
           <div className="lc-detail-score" data-testid="lc-detail-score">
             <span className="lc-detail-scnum">{sc!=null?sc:"—"}<small>/100</small></span>
             <span className="lc-hp"><span className={`lc-hpfill s-${v.st}`} style={{width:(sc||0)+"%"}}/></span>
-            <span data-testid="lc-score-plain" style={{display:"block",fontSize:13.5,fontWeight:700,lineHeight:1.4,marginTop:6}}>
+            <span data-testid="lc-score-plain" style={{display:"block",fontSize:14,fontWeight:700,lineHeight:1.4,marginTop:6}}>
               {_t({fr:"100 = eau dégagée · 0 = sargasses partout. Mesuré au satellite, pas une note de baignade.",en:"100 = clear water · 0 = sargassum everywhere. Measured by satellite, not a swimming grade.",es:"100 = agua despejada · 0 = sargazo por todas partes. Medido por satélite, no es una nota de baño."})}
             </span>
           </div>

@@ -3109,7 +3109,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             <div style={{display:"flex",gap:13,alignItems:"flex-start",background:"rgba(232,82,42,.13)",border:"1px solid rgba(232,82,42,.34)",borderRadius:15,padding:"14px 15px",marginBottom:18}}>
               <span style={{fontSize:19,lineHeight:1,flexShrink:0,marginTop:1}}>⚠️</span>
               <div style={{flex:1,minWidth:0}}>
-                <div style={{font:"800 13px/1 'Bricolage Grotesque',system-ui,sans-serif",color:"#FFB59E",marginBottom:3}}>
+                <div style={{font:"800 14px/1 'Bricolage Grotesque',system-ui,sans-serif",color:"#FFB59E",marginBottom:3}}>
                   {_t(lang,`Dégradation prévue : ${_nextDeg.when}`,`Forecast degradation: ${_nextDeg.when}`,`Desmejora prevista: ${_nextDeg.when}`)}
                 </div>
                 <div style={{font:"600 12.5px/1.45 system-ui,sans-serif",color:"rgba(234,247,244,.92)"}}>
@@ -3181,7 +3181,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             boxShadow:(pwComic&&!passOnly)?"2px 2px 0 #0d0b14":"none",forcedColorAdjust:"none",
             zIndex:1150,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
         {!pwScrolled&&<div data-testid="paywall-scroll-hint" aria-hidden="true" style={{position:"sticky",bottom:"calc(10px + env(safe-area-inset-bottom))",zIndex:40,display:"flex",justifyContent:"center",pointerEvents:"none",marginTop:-34,height:34}}>
-          <span style={{display:"inline-flex",alignItems:"center",gap:6,padding:"8px 14px",borderRadius:999,background:"rgba(13,11,20,.88)",color:"#fff",font:"800 13px/1 'Bricolage Grotesque',system-ui,sans-serif",boxShadow:"0 6px 18px rgba(0,0,0,.35)"}}>
+          <span style={{display:"inline-flex",alignItems:"center",gap:6,padding:"8px 14px",borderRadius:999,background:"rgba(13,11,20,.88)",color:"#fff",font:"800 14px/1 'Bricolage Grotesque',system-ui,sans-serif",boxShadow:"0 6px 18px rgba(0,0,0,.35)"}}>
             {_t(lang,"Fais défiler pour tout voir","Scroll to see everything","Desliza para ver todo")}
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
           </span>
