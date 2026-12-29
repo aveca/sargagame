@@ -290,9 +290,11 @@ const HH_CSS = `
      3 fois avant le bénéfice) — padding haut resserré, nom une seule fois. */
   padding:16px 18px;
 }
-.hh-dest{position:relative;z-index:1}
-.hh-dest-name{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(30px,8vw,40px);line-height:1;letter-spacing:.01em;text-transform:uppercase;color:${INK}}
-.hh-dest-sub{margin-top:7px;font-size:12px;font-weight:700;letter-spacing:.05em;color:rgba(13,13,13,.78)}
+/* Texte destination sur panneau papier opaque : jamais noir directement sur
+   photo (illisible selon le cadrage MQ/GP), jamais coupé (wrap explicite). */
+.hh-dest{position:relative;z-index:1;display:inline-block;box-sizing:border-box;max-width:100%;background:rgba(253,252,247,.95);border:2.5px solid ${INK};border-radius:12px;box-shadow:4px 4px 0 ${INK};padding:10px 12px}
+.hh-dest-name{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(26px,7vw,38px);line-height:1.02;letter-spacing:.01em;text-transform:uppercase;color:${INK};overflow-wrap:anywhere}
+.hh-dest-sub{margin-top:7px;font-size:12px;font-weight:800;line-height:1.35;letter-spacing:.03em;color:${INK};overflow-wrap:anywhere}
 .hh-hero-halftone{
   position:absolute;inset:0;
   background-image:radial-gradient(circle, rgba(13,13,13,.05) 1px, transparent 1px);
@@ -616,8 +618,8 @@ const T = {
     close: "Fermer",
     links: ["Notre méthode", "Comment ça marche"],
     followed: "plages suivies par satellite",
-    cleanCount: (c, n) => `${c}/${n} plages propres`,
-    cleanCountDated: (c, n) => `${c}/${n} plages propres à la dernière mesure`,
+    cleanCount: (c, n, dc, dn, estimated) => estimated > 0 ? `${dc}/${dn} lectures directes propres · ${c}/${n} estimées propres` : `${c}/${n} plages propres`,
+    cleanCountDated: (c, n, dc, dn, estimated) => estimated > 0 ? `${dc}/${dn} lectures directes propres à la dernière mesure · ${c}/${n} estimées propres` : `${c}/${n} plages propres à la dernière mesure`,
     algae: a => a == null ? "algues satellite : —" : a < 0.15 ? "algues satellite : faible" : a < 0.40 ? "algues satellite : modérée" : "algues satellite : forte",
     swimScore: "score baignade",
     allCleanPain: "Tout est propre à la dernière mesure — mais un banc peut arriver demain. Prévision 7 j + alerte la veille si ça bascule.",
@@ -667,8 +669,8 @@ const T = {
     close: "Close",
     links: ["Our method", "How it works"],
     followed: "beaches monitored by satellite",
-    cleanCount: (c, n) => `${c}/${n} clean beaches`,
-    cleanCountDated: (c, n) => `${c}/${n} clean beaches at the last reading`,
+    cleanCount: (c, n, dc, dn, estimated) => estimated > 0 ? `${dc}/${dn} direct readings clean · ${c}/${n} estimated clean` : `${c}/${n} clean beaches`,
+    cleanCountDated: (c, n, dc, dn, estimated) => estimated > 0 ? `${dc}/${dn} direct readings clean at the last reading · ${c}/${n} estimated clean` : `${c}/${n} clean beaches at the last reading`,
     algae: a => a == null ? "satellite algae: —" : a < 0.15 ? "satellite algae: low" : a < 0.40 ? "satellite algae: moderate" : "satellite algae: high",
     swimScore: "swim score",
     allCleanPain: "Everything is clean at the last reading — but a raft can arrive tomorrow. 7-day forecast + day-before alert if it turns.",
@@ -718,8 +720,8 @@ const T = {
     close: "Cerrar",
     links: ["Nuestro método", "Cómo funciona"],
     followed: "playas monitoreadas por satélite",
-    cleanCount: (c, n) => `${c}/${n} playas limpias`,
-    cleanCountDated: (c, n) => `${c}/${n} playas limpias en la última medición`,
+    cleanCount: (c, n, dc, dn, estimated) => estimated > 0 ? `${dc}/${dn} lecturas directas limpias · ${c}/${n} estimadas limpias` : `${c}/${n} playas limpias`,
+    cleanCountDated: (c, n, dc, dn, estimated) => estimated > 0 ? `${dc}/${dn} lecturas directas limpias en la última medición · ${c}/${n} estimadas limpias` : `${c}/${n} playas limpias en la última medición`,
     algae: a => a == null ? "algas satélite: —" : a < 0.15 ? "algas satélite: baja" : a < 0.40 ? "algas satélite: moderada" : "algas satélite: alta",
     swimScore: "puntaje de baño",
     allCleanPain: "Todo limpio en la última medición — pero un banco puede llegar mañana. Pronóstico 7 días + alerta la víspera si cambia.",
@@ -891,6 +893,13 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
   // Hors fenêtre de décision, le libellé dit « à la dernière mesure ».
   const cleanTotal = ranked.length
   const cleanCount = useMemo(() => ranked.filter(b => b.status === "clean").length, [ranked])
+  // Cohérence accueil ↔ /plages/ : le hub statique ne publie que les lectures
+  // satellite DIRECTES (sentinelles), l'app interpole les autres plages.
+  // Le compteur hero distingue donc direct vs estimé au lieu d'affirmer
+  // « 53/53 propres » sans provenance pendant que /plages/ dit « à vérifier ».
+  const directTotal = useMemo(() => ranked.filter(b => b._src === "live").length, [ranked])
+  const directClean = useMemo(() => ranked.filter(b => b._src === "live" && b.status === "clean").length, [ranked])
+  const estimatedTotal = useMemo(() => ranked.filter(b => b._src === "interpolated").length, [ranked])
 
   // SYNTHÈSE AHA (SARG-AHA-FOR-ALL-20261214-01) : la plage la mieux notée de
   // l'île, son état et l'âge RÉEL de l'observation, visibles au premier écran
@@ -1021,7 +1030,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
           <div className="hh-hero-halftone" aria-hidden="true" />
           <div className="hh-dest">
             <div className="hh-dest-name">{regionName}</div>
-            <div className="hh-dest-sub" data-testid="hh-clean-count">{cleanTotal > 0 ? `${decisionAvailable ? t.cleanCount(cleanCount, cleanTotal) : t.cleanCountDated(cleanCount, cleanTotal)}` : nBeaches > 0 ? `${regionCountry} · ${nBeaches} ${t.followed}` : regionCountry}</div>
+            <div className="hh-dest-sub" data-testid="hh-clean-count">{cleanTotal > 0 ? `${decisionAvailable ? t.cleanCount(cleanCount, cleanTotal, directClean, directTotal, estimatedTotal) : t.cleanCountDated(cleanCount, cleanTotal, directClean, directTotal, estimatedTotal)}` : nBeaches > 0 ? `${regionCountry} · ${nBeaches} ${t.followed}` : regionCountry}</div>
           </div>
         </div>
 
