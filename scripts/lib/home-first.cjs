@@ -78,7 +78,7 @@ function formatObservation(iso, lang) {
 // brut aux utilisateurs. À utiliser aux points d'injection HTML (first-paint,
 // offres) — NE PAS passer le résultat dans escapeHtml().
 function formatObservationHtml(iso, lang) {
-  if (!iso) return escapeHtml(formatObservation(iso, lang))
+  if (!iso || !Number.isFinite(Date.parse(String(iso)))) return escapeHtml(formatObservation(null, lang))
   const when = new Intl.DateTimeFormat(lang === 'es' ? 'es' : lang === 'en' ? 'en-GB' : 'fr-FR', {
     dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC',
   }).format(new Date(iso))
@@ -182,4 +182,21 @@ function injectFirstPaint(html, region, iso, langOverride) {
   return out
 }
 
-module.exports = { readObservationIso, formatObservation, formatObservationHtml, firstPaintInner, injectFirstPaint }
+// Prochaine mesure attendue, sans heure inventee : composite quotidien
+// etiquete 12:00 UTC, prochaine observation = etiquette J+1, publiee apres
+// traitement. Miroir CJS de nextObservationLine (src/lib/format-freshness.mjs)
+// pour les pages statiques premium/offres. Iso illisible => null.
+function formatNextObservationLine(iso, lang) {
+  const ts = Date.parse(String(iso || ''))
+  if (!Number.isFinite(ts) || ts <= 0) return null
+  const next = new Date(ts + 24 * 3600 * 1000)
+  const locale = lang === 'en' ? 'en-GB' : lang === 'es' ? 'es-ES' : 'fr-FR'
+  let dateLabel
+  try { dateLabel = next.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) }
+  catch (_) { dateLabel = next.toISOString().slice(0, 10) }
+  if (lang === 'en') return `Next satellite reading expected: observation dated ${dateLabel} (published after processing, no guaranteed time).`
+  if (lang === 'es') return `Próxima medición satelital esperada: observación del ${dateLabel} (publicada tras el procesamiento, sin hora garantizada).`
+  return `Prochaine mesure satellite attendue : observation du ${dateLabel} (publiée après traitement, sans heure garantie).`
+}
+
+module.exports = { readObservationIso, formatObservation, formatObservationHtml, formatNextObservationLine, firstPaintInner, injectFirstPaint }

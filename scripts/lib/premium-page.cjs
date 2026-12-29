@@ -29,7 +29,7 @@ const path = require('path');
 const { resolvePublicAccuracy } = require('./regional-track-record.cjs');
 const { oiStylesheetHref, COMMERCIAL_CSS } = require('./oi-commercial.cjs');
 const { shareMetaTags } = require('./share-metadata.cjs');
-const { formatObservationHtml } = require('./home-first.cjs');
+const { formatObservationHtml, formatNextObservationLine } = require('./home-first.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -495,6 +495,7 @@ ${COMMERCIAL_CSS}
 .offer.selected{border-color:#FFC72C;box-shadow:inset 0 0 0 2px #FFC72C,var(--oi-shadow-1)}
 .price{font-family:var(--oi-font-mono);font-size:clamp(26px,7vw,34px);font-weight:700;line-height:1;color:var(--oi-ink);white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums}
 .obs{margin:0 0 var(--oi-s-4);font-weight:700;font-size:14px;color:var(--oi-ink)}
+.obs-next{display:block;margin-top:4px;font-weight:600;color:var(--oi-ink-2)}
 .recap{margin:0;padding:var(--oi-s-3);border:2px solid var(--oi-gold);border-radius:var(--oi-r-ctl);background:var(--oi-surface);font-weight:800;font-size:15px;color:var(--oi-ink);white-space:nowrap;overflow-x:auto}
 .methods{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0}
 .methods .m{border:1px solid var(--oi-line-strong);border-radius:6px;padding:3px 8px;font-size:14px;font-weight:800;letter-spacing:.03em;color:var(--oi-ink);background:var(--oi-surface)}
@@ -564,7 +565,7 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
   <h1>${escapeHtml(Tl.h1(region.name))}</h1>
   <p class="sub">${escapeHtml(Tl.sub)}</p>
   <p class="veilleur">${escapeHtml(Tl.veilleur)}</p>
-  <div class="oi-alert oi-alert--dated" role="status"><span class="oi-alert__dot" aria-hidden="true"></span><p class="obs">${formatObservationHtml(opts.iso || null, lang)}</p></div>
+  <div class="oi-alert oi-alert--dated" role="status"><span class="oi-alert__dot" aria-hidden="true"></span><p class="obs">${formatObservationHtml(opts.iso || null, lang)}${formatNextObservationLine(opts.iso || null, lang) ? `<span class="obs-next" data-testid="premium-next-observation">${escapeHtml(formatNextObservationLine(opts.iso || null, lang))}</span>` : ''}</p></div>
   <a class="hero-cta" href="#offers">${escapeHtml(Tl.heroCta(money((region.currency === 'USD' ? USD_OFFERS : OFFERS)[0].cents, region.currency === 'USD' ? 'USD' : 'EUR', lang)))}</a>
   <section class="incl" aria-labelledby="incl-h">
     <h2 id="incl-h">${escapeHtml(Tl.inclH)}</h2>
