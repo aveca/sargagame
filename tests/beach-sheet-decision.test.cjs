@@ -30,6 +30,8 @@ assert.ok(chasse.includes('padding:10px 18px calc(10px + var(--sg-consent-h,0px)
 
 assert.ok(chasse.includes('b._d<=60'), 'alternative plafonnée 60 km')
 
+assert.ok(chasse.includes('lc-score-plain'), 'score/AFAI expliqués')
+
 // 7. P0 confiance : carte beige, URL GP, géo honnête, score/AFAI lisibles
 
 console.log('beach-sheet-decision: OK')
