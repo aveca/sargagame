@@ -24,6 +24,12 @@ assert.ok(prod.includes('q.get("island")'), 'état GP/MQ lu depuis l URL')
 assert.ok(prod.includes('u.searchParams.set("island",island)'), 'état GP/MQ synchronisé dans l URL')
 
 
+assert.ok(chasse.includes('data-testid="lc-go-now"'), 'va-ici-maintenant')
+assert.ok(chasse.includes('data-testid="lc-directions"'), 'itinéraire')
+assert.ok(chasse.includes('padding:10px 18px calc(10px + var(--sg-consent-h,0px)'), 'pied au-dessus cookies')
+
+assert.ok(chasse.includes('b._d<=60'), 'alternative plafonnée 60 km')
+
 // 7. P0 confiance : carte beige, URL GP, géo honnête, score/AFAI lisibles
 
 console.log('beach-sheet-decision: OK')
