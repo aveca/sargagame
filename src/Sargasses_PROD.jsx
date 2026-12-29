@@ -951,7 +951,7 @@ function ForecastTimeline3D({forecast,isPremium,weatherDaily,lang}){
               {fcDay(d,lang)}
             </div>
             <div style={{fontSize:9,color:"var(--sg-mid,#666)",marginTop:2}}>
-              {Math.round((d.afai||0)*100)}%
+              AFAI {(d.afai||0).toFixed(2)}
             </div>
           </div>
         ))}
@@ -2997,10 +2997,9 @@ function StatusBadge({status,lang="fr"}){
 
 function AfaiBadge({afai}){
   if(afai==null)return null
-  const pct=Math.round(afai*100)
-  const color=afai<.3?C.green:afai<.65?C.amber:C.red
+  const color=afai<.15?C.green:afai<.40?C.amber:C.red
   return(
-    <span style={{fontSize:12,fontWeight:600,color,opacity:.9}}>AFAI {pct}%</span>
+    <span title="AFAI : indice satellite, pas un pourcentage. <0,15 propre · 0,15-0,40 modere · >=0,40 a eviter" style={{fontSize:12,fontWeight:600,color,opacity:.9}}>indice AFAI {afai.toFixed(2)}</span>
   )
 }
 
@@ -3129,7 +3128,7 @@ function CadranVeilleur({weeklyData,lang,sargData}){
   // Fiabilité par régime hedgée (__REL, même source que /fiabilite/) — jamais un « 100% » nu.
   const relLine=(__REL&&typeof __REL.cleanPct==="number")
     ?(()=>{const reg=__REL.regime==="high"?_t(lang,"saison haute","high season","temporada alta"):_t(lang,"saison calme","calm season","temporada tranquila");const n=(__REL.cleanN||0).toLocaleString(lang==="fr"?"fr-FR":lang==="es"?"es-ES":"en-US");return _t(lang,`${__REL.cleanPct}% de « mer propre » vérifiées · ${reg} (${n})`,`${__REL.cleanPct}% of "clean sea" calls verified · ${reg} (${n})`,`${__REL.cleanPct}% de "mar limpio" verificadas · ${reg} (${n})`)})()
-    :_t(lang,"76 % à 79 % vérifié selon la saison","76% to 79% verified by season","76% a 79% verificado según la temporada")
+    :_t(lang,"Registre de fiabilité daté et public","Dated public reliability record","Registro de fiabilidad fechado y público")
   const days=fc.slice(0,7)
   return(
     <div style={{marginTop:10,padding:"12px 12px 10px",borderRadius:12,
@@ -5048,7 +5047,6 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
             Cible « Voir la preuve » : 39 px mesurés -> 48 px (socle cibles). */}
         {!isPremium&&<div style={{textAlign:"center",margin:"2px 8px 0"}}>
           <div style={{font:"600 12.5px/1.4 'Bricolage Grotesque'",color:COMIC.sub}}>{_t(lang,"Ne découvre plus les algues une fois sur place. Sois prévenu·e la veille.","Stop discovering the seaweed once you're there. Get warned the day before.","Deja de descubrir el sargazo al llegar. Te avisamos la víspera.")}</div>
-          {!IS_NEW_REGION&&socialN>0&&<div style={{font:"800 12px/1.3 'Bricolage Grotesque'",color:COMIC.ink,marginTop:6,display:"flex",alignItems:"center",justifyContent:"center",gap:5}}><svg width="12" height="12" viewBox="0 0 24 24" fill="#E8A800" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>{_t(lang,`Déjà ${socialN}+ qui suivent leurs plages`,`${socialN}+ people track their beaches`,`${socialN}+ personas rastrean sus playas`)}</div>}
         </div>}
         <button onClick={()=>{setShowProof(v=>!v);trk("sg_beach_proof",{beach_id:beach.id,open:!showProof})}}
           style={{display:"block",margin:"4px auto 0",padding:"12px 16px",minHeight:48,background:"none",border:"none",boxShadow:"none",color:COMIC.ink,font:"800 12.5px/1.35 'Bricolage Grotesque'",textDecoration:"underline",cursor:"pointer"}}>{_t(lang,"Voir la preuve · comment on mesure","See the proof · how we measure","Ver la prueba · cómo medimos")}</button>
@@ -5426,6 +5424,10 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
             </div>
           )}
 
+          {!beachStory&&typeof beach.score==="number"&&<div data-testid="score-afai-explain" style={{fontSize:12,lineHeight:1.5,color:"var(--sg-mid,#5A5A5A)",margin:"-6px 2px 14px"}}>{_t(lang,
+            "Score baignade /100 : sargasses 30 + houle 20 + vent 15 + eau 10 + nuages 10 + UV 10 + marée 5. Ce n'est pas une probabilité. AFAI = indice satellite (pas un %) : <0,15 propre · 0,15–0,40 modéré · ≥0,40 à éviter.",
+            "Swim score /100: sargassum 30 + swell 20 + wind 15 + water 10 + cloud 10 + UV 10 + tide 5. Not a probability. AFAI = satellite index (not a %): <0.15 clean · 0.15–0.40 moderate · ≥0.40 avoid.",
+            "Puntuación de baño /100: sargazo 30 + oleaje 20 + viento 15 + agua 10 + nubes 10 + UV 10 + marea 5. No es una probabilidad. AFAI = índice satelital (no un %): <0,15 limpia · 0,15–0,40 moderada · ≥0,40 evitar.")}</div>}
           {scoreOpen&&<ErrBound fallback={null}><Suspense fallback={null}><LazyScoreReveal beach={beach} lang={lang}/></Suspense></ErrBound>}
 
           {/* Verdict line — glanceable "can I go today?" answer (design-scout 2026-04-12).
@@ -5445,7 +5447,7 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
                   <span style={{fontSize:10.5,fontWeight:700,padding:"3px 9px",borderRadius:100,
                     background:"rgba(34,197,94,.12)",color:"#16A34A",border:"1px solid rgba(34,197,94,.25)",
                     whiteSpace:"nowrap",flexShrink:0}}>
-                    ✓ {__REL.cleanPct}% {_t(lang,"fiables","reliable","fiables")}
+                    ✓ {__REL.cleanPct}% {_t(lang,"« mer propre » vérifiées · saison calme · n=","“clean water” verified · calm season · n=","« agua limpia » verificados · temporada tranquila · n=")}{(__REL.cleanN||0).toLocaleString(lang==="fr"?"fr-FR":lang==="es"?"es-ES":"en-US")}
                   </span>
                 )}
               </div>

@@ -84,22 +84,15 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\
   assert.equal(Number(mirror[2]), PASS_BASE_CENTS.season.eur, 'fiche EUR Saison ≠ pricing.js')
   assert.equal(Number(mirror[3]), PASS_DAYS.season, 'fiche durée Saison ≠ pricing.js')
 
-  // ── 4. Preuve sociale : UNE source (leads email au build), zéro littéral ─
-  assert.match(prod, /const socialN=__COMM/,
-    'la fiche doit lire __COMM (source unique du paywall), pas un littéral')
-  assert.doesNotMatch(prod, /socialN=200/, 'l\'ancien 200+ sans source est interdit')
-  assert.match(modal, /Déjà \$\{__COMM\}\+ qui suivent leurs plages/,
-    'le paywall garde __COMM comme seule valeur de preuve sociale')
-  assert.match(modal, /\{__COMM>0&&\(/, 'la preuve sociale reste conditionnée à une valeur réelle > 0')
+  // ── 4. Preuve sociale retiree 2026-12-28 : leads email anciens != suiveurs
+  // actifs. Aucun compteur affiche, source build neutralisee.
+  assert.doesNotMatch(prod, /qui suivent leurs plages/, 'fiche sans preuve sociale fantome')
+  assert.doesNotMatch(modal, /qui suivent leurs plages/, 'paywall sans preuve sociale fantome')
   const vite = read('vite.config.js')
-  assert.match(vite, /const _emails = _last && Number\(_last\.emails\)/,
-    '__COMMUNITY__ doit venir des leads email réels (daily-metrics), pas d\'un littéral')
-  assert.match(vite, /if \(_emails && _emails >= 50\) COMMUNITY = Math\.floor\(_emails \/ 10\) \* 10/,
-    'le plancher communautaire doit rester un arrondi INFÉRIEUR à la dizaine, 0 sous 50')
+  assert.match(vite, /COMMUNITY = 0/, 'compteur communautaire neutralise au build')
   for (const rel of ['src/Sargasses_PROD.jsx', 'src/PremiumModal.jsx']) {
     assert.doesNotMatch(read(rel), /Rejoint par 200\+|Déjà 650\+|650\+ qui suivent/,
-      `littéral de communauté sans source dans ${rel}`)
-    assert.doesNotMatch(read(rel), /socialN=200|__COMM=650/, `valeur de communauté en dur dans ${rel}`)
+      `litteral de communaute sans source dans ${rel}`)
   }
 
   // ── 5. Suspension : même seuil 12 h que la fiche, copie honnête 3 langues ─
