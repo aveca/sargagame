@@ -55,7 +55,7 @@ assert.ok(es.split('<script>')[0].includes('$0.57/día — toda la estancia'), '
 
 // ── 3. Bouton Payer avec prix + présélection sans événement ─────────────────
 assert.ok(frStatic.includes('Payer 7,99 € — accès 7 jours'), 'bouton Payer FR avec prix absent du HTML statique')
-assert.ok(enStatic.includes('Pay $16.99 — 30 days access'), 'bouton Payer EN avec prix absent')
+assert.ok(enStatic.includes('Pay $8.99 — 7 days access'), 'bouton Payer EN avec prix absent')
 // 2026-12-28 : la présélection suit le choix /offres/ (?pass= whitelist),
 // repli sur le pass 7 jours sans paramètre valide.
 assert.ok(fr.includes('selectOffer(_initialBtn, false)'), 'présélection initiale absente')
