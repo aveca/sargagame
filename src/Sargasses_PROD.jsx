@@ -11310,6 +11310,10 @@ export default function App(){
   // Skipped if recently dismissed, already loaded, or iOS Safari (not standalone).
   const[showPushPrimer,setShowPushPrimer]=useState(false)
   const pushLoadedRef=useRef(false)
+  // Surface unique (home-message-policy) : porte d'admission du soft-ask,
+  // mise à jour à chaque rendu après résolution de la politique (plus bas).
+  // Fermée par défaut : différer, jamais empiler ni consommer.
+  const pushGateRef=useRef(false)
 
   const loadPushNow=useCallback((trigger)=>{
     if(pushLoadedRef.current)return
@@ -11436,6 +11440,7 @@ export default function App(){
       if(primerTimeout)return
       primerTimeout=setTimeout(()=>{
         if(pushLoadedRef.current)return
+        if(!pushGateRef.current)return // autre surface candidate : différé, pas consommé
         setShowPushPrimer(true)
         track("sg_push_primer_shown",{trigger:"beach_open"})
       },1500)
@@ -11455,6 +11460,7 @@ export default function App(){
       const favs=g("sg_fav",[])
       const hasFav=Array.isArray(favs)&&favs.length>0
       if(!opened&&!hasFav)return
+      if(!pushGateRef.current)return // autre surface candidate : différé, pas consommé
       setShowPushPrimer(true)
       track("sg_push_primer_shown",{trigger:"fallback_timer"})
     },FALLBACK_MS)
@@ -12104,6 +12110,9 @@ export default function App(){
   const gameSwipe=useSwipeClose(()=>{setShowGameFull(false);track("sg_game_full_close",{from:"swipe"})},{threshold:64})
   const[showExitCap,setShowExitCap]=useState(false)
   const[showExitVeilleur,setShowExitVeilleur]=useState(false)
+  // Toast de sortie « Ton pass t'attend » (fermeture paywall) : même
+  // surface exit_intent que la carte Veilleur pour la politique unique.
+  const[showExitNudge,setShowExitNudge]=useState(false)
   // A/B exitcap : capture email de sortie (50/50, override ?exitcap=1/0)
   const exitcapOn=useMemo(()=>{try{const q=window.location.search;if(/[?&]exitcap=1/.test(q))return true;if(/[?&]exitcap=0/.test(q))return false;return false}catch(_){return false}},[])
   // Carte Veilleur de sortie = FEATURE PRINCIPALE, pas un A/B (décision fondateur 22/06 :
@@ -12119,7 +12128,7 @@ export default function App(){
     return w.forecast.slice(0,7).map(f=>f&&f.status)
   },[exitcapPick,sargData])
   const gameGateRef=useRef({})
-  useEffect(()=>{gameGateRef.current={sheet:!!selectedBeach,premium:showPremium||isPremium,view,hero:showHero||showPrevLanding,exitcapPick,exitcapOn,exitVeilleurOn}})
+  useEffect(()=>{gameGateRef.current={sheet:!!selectedBeach,premium:showPremium||isPremium,view,hero:showHero||showPrevLanding,exitcapPick,exitcapOn,exitVeilleurOn,transientAllowed:_homeMsgs.transientAllowed}})
   // Preview/QA : ?exit_veilleur=preview force la carte Veilleur à l'écran (bypass
   // email/snooze/session/trigger). Ne nécessite que les données (exitcapPick). Permet de
   // montrer le pop-up à la demande même pour un user déjà capté (sg_email présent).
@@ -12155,6 +12164,7 @@ export default function App(){
       if(trigger==="hidden"&&_sgCapturingPhoto)return
       const gate=gameGateRef.current
       if(gate.sheet||gate.premium||gate.hero||gate.view!=="map")return
+      if(!gate.transientAllowed)return // surface unique : différer sans consommer les gardes 1×/session
       // HARMONIE par intention (décision fondateur 22/06) :
       // • EXIT-INTENT (exit/hidden/scrollup) + pas encore d'email → carte Veilleur
       //   « ta semaine est prête » (feature 100%, off via ?exit_veilleur=0) : le partant
@@ -12193,6 +12203,7 @@ export default function App(){
       if(!attractEligible)return
       const gate=gameGateRef.current
       if(gate.sheet||gate.premium||gate.hero||gate.view!=="map")return
+      if(!gate.transientAllowed)return // surface unique : différer sans consommer les gardes 1×/session
       if((window.scrollY||document.documentElement.scrollTop||0)!==0)return   // a scrollé vers le verdict → pas froid
       try{
         if(sessionStorage.getItem("sg_attract_idle_seen"))return              // 1×/session
@@ -12944,11 +12955,21 @@ export default function App(){
   },[showOnboarding])
   // Map tooltip state — « Tape une plage » hint, shown once per session
   const [mapTipDismissed,setMapTipDismissed]=useState(()=>{try{return sessionStorage.getItem("sg_map_tip")==="1"}catch(_){return true}})
-  // ── Politique de MESSAGE UNIQUE du premier écran (SARG-HOME-FIRSTSCREEN-OVERHAUL-20261216-01)
-  // Une seule incitation visible à la fois : reprise de paiement > pass expiré >
-  // renouvellement > offre persistante (hero OU bandeau premium, jamais les deux) >
-  // découverte. Rollbacks existants conservés : ?homeherov2=0, ?pbanner=0,
-  // ?mapchrome=0, ?passrenew=0 + fermeture de chaque surface.
+  // ── Politique de SURFACE UNIQUE du premier écran (SARG-HOME-FIRSTSCREEN-OVERHAUL-20261216-01,
+  // étendue 2026-12-28 après capture Guadeloupe : PushPrimer + PremiumBanner +
+  // toast de sortie + cookies empilés). Une seule incitation visible à la fois :
+  // cookies (légal, d'abord) > reprise de paiement > pass expiré > renouvellement >
+  // offre persistante (hero OU bandeau premium, jamais les deux) > exit > push >
+  // découverte. Push/exit ne s'admettent que si aucune autre surface n'est
+  // candidate (transientAllowed), sans consommer leurs gardes 1×/session.
+  // Rollbacks existants conservés : ?homeherov2=0, ?pbanner=0, ?mapchrome=0,
+  // ?passrenew=0, ?exit_veilleur=0, ?exitnudge=0 + fermeture de chaque surface.
+  // GDPR Cookie Consent — banner affiché si pas de choix enregistré.
+  // GA4 consent par défaut DENIED (index.html) ; l'acceptation grant analytics_storage.
+  // État déclaré ici (avant la politique) : le choix cookies arbitre tout le reste.
+  const[cookieConsent,setCookieConsent]=useState(()=>{
+    try{return localStorage.getItem("sg_cookie_consent")||null}catch(_){return null}
+  })
   const _premiumBannerLikely = (() => {
     if (isPremium) return false
     try {
@@ -12956,14 +12977,31 @@ export default function App(){
       return !(parseInt(localStorage.getItem("sg_premium_banner_until") || "0", 10) > Date.now())
     } catch (_) { return true }
   })()
-  const _homeMsgs = resolveHomeMessages({
+  // Bandeau premium RÉELLEMENT affichable (mêmes bloqueurs que le `blocked`
+  // du rendu) : la politique ne doit pas le croire visible quand une fiche
+  // ou une modale le bloque, sinon push/exit seraient différés à tort.
+  const _premiumBannerCandidate = premiumOpen => _premiumBannerLikely && !premiumOpen
+    && !showCaptureGate && !showOnboarding && !showHero && !showPrevLanding
+    && !showWelcome && !showWorld && !showStation && !diveBeach && !comicBeach
+    && !selectedBeach && !whatsNew && !showReferralBanner
+  const _heroCandidate = premiumOpen => homeHeroV2 === "hero" && view === "map"
+    && !selectedBeach && !premiumOpen && !showHero && !showWorld && !heroDismissed
+  // QA ?exit_veilleur=preview : la carte de sortie forcée s'isole des autres
+  // surfaces (sinon l'aperçu serait masqué par cookies/premium/hero).
+  const _exitPreview = (() => { try { return /[?&]exit_veilleur=preview/.test(window.location.search) } catch (_) { return false } })()
+  const _homeMsgInputs = {
+    cookiePending: !cookieConsent && !_exitPreview,
     recovery: showRecoveryBanner,
     passExpired: showPassExpired,
     passRenew: showPassRenew,
-    hero: homeHeroV2 === "hero" && view === "map" && !selectedBeach && !showPremium && !showHero && !showWorld && !heroDismissed,
-    premiumBanner: _premiumBannerLikely,
+    hero: _heroCandidate(showPremium) && !_exitPreview,
+    premiumBanner: _premiumBannerCandidate(showPremium) && !_exitPreview,
+    exitIntent: showExitVeilleur || showExitCap || showExitNudge,
+    pushPrimer: showPushPrimer,
     discovery: !mapTipDismissed,
-  })
+  }
+  const _homeMsgs = resolveHomeMessages(_homeMsgInputs)
+  pushGateRef.current = _homeMsgs.transientAllowed && !_homeMsgs.exitIntent
   // Handler routé aux pins de la carte/archipel : détail comic si flag ON, sinon fiche data.
   // FIX clics successifs : fermer TOUS les overlays avant d'ouvrir le détail — évite le
   // chevauchement hero+comic, discovery+beach, etc. quand l'utilisateur tape rapidement.
@@ -13353,11 +13391,6 @@ export default function App(){
     }catch(_){ return false; }
   });
 
-  // GDPR Cookie Consent — banner affiché si pas de choix enregistré.
-  // GA4 consent par défaut DENIED (index.html) ; l'acceptation grant analytics_storage.
-  const[cookieConsent,setCookieConsent]=useState(()=>{
-    try{return localStorage.getItem("sg_cookie_consent")||null}catch(_){return null}
-  })
   // Mission P0 refonte UX (2026-10-14) : la bannière cookies (~100px) recouvrait la chrome basse
   // de l'accueil (CTA compris) → --sg-consent-h remonte CTA/chat/découverte tant qu'elle est affichée.
   useEffect(()=>{try{
@@ -13504,7 +13537,7 @@ export default function App(){
       <div style={{position:"relative",width:"100%",height:"100%",overflow:"hidden",contentVisibility:showAttract?"hidden":"visible"}} className="sg-screen-1-hero">
 
         {/* CHECKOUT RECOVERY BANNER */}
-        {showRecoveryBanner&&(
+        {showRecoveryBanner&&_homeMsgs.moneyBanner&&(
           <div ref={el=>setBannerH(el?el.offsetHeight:0)} style={{position:"fixed",top:0,left:0,right:0,zIndex:1500,
             background:"linear-gradient(90deg,#0B2230 0%,#1a2f28 100%)",
             borderBottom:"1px solid rgba(232,168,0,.3)",
@@ -13536,7 +13569,7 @@ export default function App(){
         )}
 
         {/* PASS 7J EXPIRÉ — relance capture (un seul affichage, après les overlays prioritaires) */}
-        {showPassExpired&&!showRecoveryBanner&&!showHero&&!showPremium&&!showCaptureGate&&!showWelcome&&!selectedBeach&&(
+        {showPassExpired&&_homeMsgs.moneyBanner&&!showRecoveryBanner&&!showHero&&!showPremium&&!showCaptureGate&&!showWelcome&&!selectedBeach&&(
           <div ref={el=>setBannerH(el?el.offsetHeight:0)} style={{position:"fixed",top:0,left:0,right:0,zIndex:1500,
             background:"linear-gradient(90deg,#0B2230 0%,#1a2f28 100%)",
             borderBottom:"1px solid rgba(232,168,0,.3)",
@@ -13566,7 +13599,7 @@ export default function App(){
         )}
 
         {/* PASS ACTIF ~3J DE LA FIN — nudge renouvellement (positif, un seul affichage) */}
-        {showPassRenew&&!showPassExpired&&!showRecoveryBanner&&!showHero&&!showPremium&&!showCaptureGate&&!showWelcome&&!selectedBeach&&(()=>{const _d=_passRenewDays();return _d>0&&(
+        {showPassRenew&&_homeMsgs.moneyBanner&&!showPassExpired&&!showRecoveryBanner&&!showHero&&!showPremium&&!showCaptureGate&&!showWelcome&&!selectedBeach&&(()=>{const _d=_passRenewDays();return _d>0&&(
           <div ref={el=>setBannerH(el?el.offsetHeight:0)} style={{position:"fixed",top:0,left:0,right:0,zIndex:1500,
             background:"linear-gradient(90deg,#0B2230 0%,#1a2f28 100%)",
             borderBottom:"1px solid rgba(232,168,0,.3)",
@@ -13901,7 +13934,7 @@ export default function App(){
 
         {/* CAPTURE EMAIL DE SORTIE (A/B exitcap) — même position/z que le toast,
             un seul s'affiche par bras. Data-backed (exitcapPick) ou rien. */}
-        {showExitCap&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&exitcapPick&&(
+        {showExitCap&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&exitcapPick&&_homeMsgs.exitIntent&&(
           <div style={{position:"absolute",bottom:"calc(170px + env(safe-area-inset-bottom, 0px))",left:0,right:0,zIndex:1090,display:"flex",
             justifyContent:"center",pointerEvents:"none",padding:"0 16px"}}>
             <ErrBound fallback={null}><Suspense fallback={null}><LazyExitEmailBand lang={lang} pick={exitcapPick}
@@ -13910,7 +13943,7 @@ export default function App(){
         )}
         {/* CARTE VEILLEUR D'INTENTION DE SORTIE — « ta semaine est prête » (A/B
             exit_veilleur). Capture email-cadeau pour les partants ; le jeu reste l'idle. */}
-        {showExitVeilleur&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&exitcapPick&&(
+        {showExitVeilleur&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&exitcapPick&&_homeMsgs.exitIntent&&(
           <ErrBound fallback={null}><Suspense fallback={null}><LazyExitVeilleurCard lang={lang} pick={exitcapPick} forecast={exitcapForecast} trigger="exit"
             onClose={reason=>{setShowExitVeilleur(false);if(reason!=="submitted"){s("sg_exitcap_snooze",Date.now()+12096e5);track("sg_exitcap_dismiss",{})}}}/></Suspense></ErrBound>
         )}
@@ -13938,7 +13971,7 @@ export default function App(){
         )}
         {/* SARGACATCH TOAST — petit, coin bas, jamais bloquant (z 1090 :
             au-dessus des contrôles carte, sous le paywall z1100). */}
-        {showGameToast&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&(
+        {showGameToast&&_homeMsgs.transientAllowed&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&(
           <div style={{position:"absolute",bottom:"calc(170px + env(safe-area-inset-bottom, 0px))",left:0,right:0,zIndex:1090,display:"flex",
             justifyContent:"center",pointerEvents:"none",padding:"0 16px"}}>
             <div style={{pointerEvents:"auto",display:"flex",alignItems:"center",gap:10,
@@ -13971,7 +14004,7 @@ export default function App(){
             l'immersion BD au moment exact de la conversion. Réaffiché à la fermeture. */}
         <div style={{
           position:"absolute",top:0,left:0,right:0,zIndex:700,
-          padding:`${(showRecoveryBanner||showPassExpired)?((bannerH||96)+8)+"px":"calc(max(12px, env(safe-area-inset-top)) + "+(showPushPrimer?58:0)+"px)"} 16px 0`,
+          padding:`${(showRecoveryBanner||showPassExpired)?((bannerH||96)+8)+"px":"calc(max(12px, env(safe-area-inset-top)) + "+(_homeMsgs.pushPrimer?58:0)+"px)"} 16px 0`,
           pointerEvents:"none",
           transition:"padding-top .25s ease",
           /* SARG-8H-H6 : masqué aussi quand la carte-monde est montée (wrapper z700
@@ -14092,7 +14125,7 @@ export default function App(){
 
         {/* PUSH PRIMER — contextual soft prompt before native OneSignal dialog.
             Triggered 1.5s after first beach_open. Dismissable. 7-day cooldown. */}
-        {showPushPrimer&&(
+        {showPushPrimer&&_homeMsgs.pushPrimer&&(
           <ErrBound fallback={null}><Suspense fallback={null}><LazyPushPrimer lang={lang} onAccept={onPushPrimerAccept} onDismiss={onPushPrimerDismiss}/></Suspense></ErrBound>
         )}
 
@@ -14239,10 +14272,18 @@ export default function App(){
             if(localStorage.getItem("sg_premium")==="1")return
             const pe=parseInt(localStorage.getItem("sg_premium_pass_end")||"0",10)
             if(pe&&pe>Date.now())return
+            // Surface unique : le toast ne s'admet que si aucune autre
+            // surface ne sera candidate APRÈS fermeture du paywall
+            // (cookies en attente, bandeau pass, hero, bandeau premium,
+            // push ou carte de sortie déjà là). Différé sans consommer
+            // la garde 1×/session.
+            if(showPushPrimer||showExitVeilleur||showExitCap)return
+            if(!resolveHomeMessages({..._homeMsgInputs,hero:_heroCandidate(false),premiumBanner:_premiumBannerCandidate(false)}).transientAllowed)return
             if(sessionStorage.getItem("sg_exitnudge_shown"))return
             sessionStorage.setItem("sg_exitnudge_shown","1")
             track("sg_exit_nudge_view",{source:premiumSource||"unknown"})
             setTimeout(()=>{
+              setShowExitNudge(true);setTimeout(()=>setShowExitNudge(false),9000)
               sgToast({
                 tone:"info",
                 title:_t(lang,"Ton pass t'attend","Your pass is waiting","Tu pase te espera"),
@@ -14671,7 +14712,7 @@ export default function App(){
             Accepter → grant analytics_storage via gtag consent update.
             Refuser → analytics reste denied (comportement par défaut index.html).
             Rollback ?cookiebanner=0. */}
-        {!cookieConsent&&!showHero&&!showPremium&&!showSplash&&!showArenaOnb&&(
+        {_homeMsgs.cookieConsent&&!showHero&&!showPremium&&!showSplash&&!showArenaOnb&&(
           <div className={v2UiEnabled?"sg-cookie-banner sg-v2-cookie-banner":"sg-cookie-banner"} style={{position:"fixed",bottom:0,left:0,right:0,zIndex:1600,
             background:"linear-gradient(180deg,rgba(13,17,23,.96),rgba(13,17,23,.99))",
 borderTop:"1px solid rgba(255,199,44,.2)",padding:"10px max(12px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom))",
