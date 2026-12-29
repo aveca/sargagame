@@ -1,0 +1,39 @@
+#!/usr/bin/env node
+'use strict'
+
+// Micro-cycle fiches plages (2026-12-28) — baseline modal→CTA 2,03 % (KPI J+7).
+// Verrouille : verdict daté + « va ici maintenant » / alternative proche AVANT
+// le scroll, itinéraire en un tap, CTA sticky au-dessus de la bannière cookies,
+// sections story compactes (plus de 100svh), paywall fermable et scroll évident.
+// Rollback : ?fichedecision=0 (fiche) ; paywall = git revert.
+
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+
+const modal = fs.readFileSync(path.join(__dirname, '../src/PremiumModal.jsx'), 'utf8')
+const chasse = fs.readFileSync(path.join(__dirname, '../src/ChasseHome.jsx'), 'utf8')
+const prod = fs.readFileSync(path.join(__dirname, '../src/Sargasses_PROD.jsx'), 'utf8')
+
+// 5. Paywall : fermeture toujours visible, viewport réel, scroll évident
+assert.ok(modal.includes('maxHeight:"92dvh"'), 'paywall en dvh (barre mobile incluse)')
+assert.ok(modal.includes('data-testid="paywall-scroll-hint"'), 'signal de scroll paywall')
+assert.ok(modal.includes('position:"fixed",top:"calc(14px + env(safe-area-inset-top))"'), 'fermeture paywall fixe, joignable après scroll')
+assert.ok(modal.includes('overscrollBehavior:"contain"'), 'scroll paywall contenu')
+
+// 6. Fiche réelle montée (ChasseDetail) : action immédiate + pied au-dessus des cookies
+assert.ok(chasse.includes('data-testid="lc-go-now"'), 'va-ici-maintenant sur la fiche réelle')
+assert.ok(chasse.includes('data-testid="lc-alt-first"'), 'alternative proche en tête sur la fiche réelle')
+assert.ok(chasse.includes('data-testid="lc-directions"'), 'itinéraire sur la fiche réelle')
+assert.ok(chasse.includes('padding:10px 18px calc(10px + var(--sg-consent-h,0px)'), 'pied d actions au-dessus de la bannière cookies')
+assert.ok(chasse.indexOf('lc-go-now') < chasse.indexOf('lc-v2-early-cta'), 'action immédiate avant le CTA premium')
+
+// 7. P0 confiance : carte beige, URL GP, géo honnête, score/AFAI lisibles
+assert.ok(prod.includes('q.get("island")'), 'état GP/MQ lu depuis l URL')
+assert.ok(prod.includes('u.searchParams.set("island",island)'), 'état GP/MQ synchronisé dans l URL')
+assert.ok(chasse.includes('b._d<=60'), 'alternative plafonnée à 60 km')
+assert.equal(chasse.includes('slice(0,3).sort((a,b)=>(b.score||0)-(a.score||0))'), false, 'plus de re-tri par score : la plus proche en tête')
+assert.ok(chasse.includes('data-testid="lc-score-plain"'), 'score /100 expliqué en langage clair')
+assert.ok(chasse.includes('indice AFAI'), 'AFAI traduit dans Pourquoi ce verdict')
+
+console.log('beach-sheet-decision: OK')
