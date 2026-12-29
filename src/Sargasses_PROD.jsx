@@ -10824,6 +10824,12 @@ export default function App(){
     try{
       if(window.location.hostname.includes("guadeloupe"))return"gp"
       if(window.location.hostname.includes("martinique"))return"mq"
+      // État GP/MQ porté par l'URL (partage/reload) : ?island=gp|mq prime sur
+      // la préférence sauvée quand le domaine ne tranche pas. Avant : un lien
+      // Guadeloupe ouvert sur domaine neutre retombait en Martinique.
+      const q=new URLSearchParams(window.location.search)
+      const fromUrl=q.get("island")||q.get("region")
+      if(fromUrl==="gp"||fromUrl==="mq")return fromUrl
     }catch{}
     // Fallback to saved preference (for localhost/dev)
     const saved=g("sg_island",null)
@@ -10831,6 +10837,13 @@ export default function App(){
     return"mq"
   })
   const[view,setView]=useState("map") // map | list | learn | premium
+  useEffect(()=>{try{
+    if(IS_NEW_REGION||(island!=="gp"&&island!=="mq"))return
+    const h=window.location.hostname
+    if(h.includes("guadeloupe")||h.includes("martinique"))return
+    const u=new URL(window.location.href)
+    if(u.searchParams.get("island")!==island){u.searchParams.set("island",island);window.history.replaceState(null,"",u)}
+  }catch(_){}},[island])
   // A/B home_hero_v2 : hero V2 PROMU à 100 % (arbitrage fondateur 2026-12-02,
   // BUG-2026-021 voie 2 — entrée AB_FREEZE_MAP "home_hero_v2":"hero"). Ex-commentaire
   // mensonger : il annonçait « 10 % » alors que le mécanisme servait 0 %.
@@ -14227,6 +14240,11 @@ export default function App(){
         {/* PREMIUM MODAL */}
         {showPremium&&<div className="sg-screen-3-sheet"><ErrBound><Suspense fallback={null}><PremiumModal retryCtx={payRetryCtx} onClose={()=>{
           setShowPremium(false)
+          // Carte beige vide après paywall : fiche→paywall ferme la fiche et
+          // l'auto-ouverture carte (archAutoRef) est déjà consommée → retour
+          // sur le conteneur vide sg-screen-2-map. On remonte la carte.
+          // Rollback ?maprestore=0.
+          try{if(!/[?&]maprestore=0/.test(window.location.search)&&view==="map"&&!selectedBeach&&!comicBeach)setShowArchipel(true)}catch(_){}
           setPayRetryCtx(null)
           // EXIT-INTENT NUDGE — paywall fermé SANS payer → toast CTA de rattrapage.
           // Honnête (aucune pression fabriquée : le message cite les compteurs réels
@@ -14548,7 +14566,7 @@ export default function App(){
               <LazyComicDetail
                 beach={comicBeach} lang={lang} track={track} pool={allBeaches} isPremium={isPremium}
                 sargData={sargData}
-                onClose={()=>{setComicBeach(null);track("sg_comic_detail_close",{beach_id:comicBeach.id})}}
+                onClose={()=>{setComicBeach(null);track("sg_comic_detail_close",{beach_id:comicBeach.id});try{if(!/[?&]maprestore=0/.test(window.location.search)&&view==="map")setShowArchipel(true)}catch(_){}}}
                 onPremium={(src)=>{const b=comicBeach;setComicBeach(null);openPremium(src||"comic_map")}}
                 onFull={()=>{const b=comicBeach;setComicBeach(null);track("sg_comic_detail_full",{beach_id:b&&b.id});if(b)onBeachClick(b)}}
                 onRelated={(b)=>{if(b&&b.id)setComicBeach(b)}}

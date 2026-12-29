@@ -378,10 +378,12 @@ function cleanNearby(beach,pool){
   const geo=beach.lat!=null&&beach.lng!=null
   let list=(pool||[]).filter(b=>b&&b.id&&b.id!==beach.id&&b.status==="clean"&&b.score!=null
     &&(!beach.island||b.island===beach.island))
-  if(geo) list=list.filter(b=>b.lat!=null&&b.lng!=null).map(b=>({...b,_d:_havKm(beach.lat,beach.lng,b.lat,b.lng)}))
-  // 3 plus proches (ou meilleurs scores sans géo), puis meilleure note en tête du rail
+  if(geo) list=list.filter(b=>b.lat!=null&&b.lng!=null).map(b=>({...b,_d:_havKm(beach.lat,beach.lng,b.lat,b.lng)})).filter(b=>b._d<=60)
+  // La propre la PLUS PROCHE en tête (distance réelle affichée sur les chips) :
+  // recommander la meilleure note à 40 km quand une propre est à 5 km = fausse
+  // recommandation géographique. Sans géo : meilleur score, sans distance inventée.
   list.sort((a,b)=> geo ? ((a._d??1e9)-(b._d??1e9)) : ((b.score||0)-(a.score||0)))
-  return list.slice(0,3).sort((a,b)=>(b.score||0)-(a.score||0))
+  return list.slice(0,3)
 }
 
 /* APERÇU PRÉVISION 7 J (SCREENS_V2 #09) — rend la timeline RÉELLE tangible dans le
@@ -799,6 +801,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
               })()}</p>}
               {why.stale&&<p>{_t({fr:"Le satellite a du retard — on préfère te le dire : verdict à lire avec réserve.",en:"The satellite feed is running late — we'd rather tell you: read this verdict with caution.",es:"El satélite va con retraso — preferimos decírtelo: lee este veredicto con reserva."})}</p>}
               {why.interp&&<p>{_t({fr:"Trop près du rivage pour une lecture directe : estimée depuis les pixels marins voisins.",en:"Too close to shore for a direct reading: estimated from neighboring sea pixels.",es:"Demasiado cerca de la costa para una lectura directa: estimada desde los píxeles marinos vecinos."})}</p>}
+              {typeof beach?.afai==="number"&&Number.isFinite(beach.afai)&&<p>{_t({fr:`Densité de sargasses vue au satellite (indice AFAI) : ${Math.round(beach.afai*100)} %. Plus c'est bas, plus l'eau est dégagée — c'est cette mesure qui nourrit le score /100.`,en:`Sargassum density seen by satellite (AFAI index): ${Math.round(beach.afai*100)}%. The lower it is, the clearer the water — this measurement feeds the /100 score.`,es:`Densidad de sargazo vista por satélite (índice AFAI): ${Math.round(beach.afai*100)} %. Cuanto más baja, más despejada el agua — esta medición alimenta la puntuación /100.`})}</p>}
               {why.conf!=null&&<p>{_t({fr:`Confiance dans la prévision de demain : ${why.conf} %.`,en:`Confidence in tomorrow's forecast: ${why.conf}%.`,es:`Confianza en el pronóstico de mañana: ${why.conf} %.`})}</p>}
               {why.global&&<p>{_t({fr:`${why.global.pct} % de nos verdicts vérifiés a posteriori (${why.global.n} comparaisons, tous régimes confondus).`,en:`${why.global.pct}% of our verdicts verified after the fact (${why.global.n} comparisons, all regimes).`,es:`${why.global.pct} % de nuestros veredictos verificados a posteriori (${why.global.n} comparaciones, todos los regímenes).`})}</p>}
               <p><a href={why.relHref} target="_blank" rel="noopener">{_t({fr:"On publie nos erreurs — va voir ce qu'on vaut vraiment →",en:"We publish our misses — see for yourself what we're worth →",es:"Publicamos nuestros errores — comprueba lo que valemos →"})}</a></p>
@@ -809,6 +812,9 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
           <div className="lc-detail-score" data-testid="lc-detail-score">
             <span className="lc-detail-scnum">{sc!=null?sc:"—"}<small>/100</small></span>
             <span className="lc-hp"><span className={`lc-hpfill s-${v.st}`} style={{width:(sc||0)+"%"}}/></span>
+            <span data-testid="lc-score-plain" style={{display:"block",fontSize:13.5,fontWeight:700,lineHeight:1.4,marginTop:6}}>
+              {_t({fr:"100 = eau dégagée · 0 = sargasses partout. Mesuré au satellite, pas une note de baignade.",en:"100 = clear water · 0 = sargassum everywhere. Measured by satellite, not a swimming grade.",es:"100 = agua despejada · 0 = sargazo por todas partes. Medido por satélite, no es una nota de baño."})}
+            </span>
           </div>
         ) : (
           <div className="lc-detail-score-paused" data-testid="lc-detail-score-paused" role="status" style={{margin:"8px 0 14px",padding:"12px 13px",borderRadius:12,background:"#f3f1f7",fontSize:14,fontWeight:700,lineHeight:1.45}}>
@@ -881,7 +887,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
                     aria-label={b.name+" · "+_t(bv)+(b._src==="interpolated"?" · "+_t({fr:"estimé",en:"estimated",es:"estimado"}):"")+(b.score!=null?" · "+Math.round(b.score)+"/100":"")}
                     onClick={()=>{ if(track)try{track("sg_chasse_nearby_pick",{from:beach.id,to:b.id,rank:i,kind:planB.length>0?"planb":"nearby"})}catch(_){}; onRelated&&onRelated(b) }}>
                     <span className="lc-nr-dot" aria-hidden="true"/>
-                    <span className="lc-nr-name">{b.name}</span>
+                    <span className="lc-nr-name">{b.name}{b._d!=null?` · ${Math.round(b._d)} km`:""}</span>
                     {b._src==="interpolated"&&<span className="lc-nr-est">{_t({fr:"estimé",en:"estimated",es:"estimado"})}</span>}
                     {b.score!=null&&<b className="lc-nr-score">{Math.round(b.score)}</b>}
                   </button>

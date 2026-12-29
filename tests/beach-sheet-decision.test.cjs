@@ -14,6 +14,7 @@ const path = require('node:path')
 const sheet = fs.readFileSync(path.join(__dirname, '../src/BeachSheet.jsx'), 'utf8')
 const modal = fs.readFileSync(path.join(__dirname, '../src/PremiumModal.jsx'), 'utf8')
 const chasse = fs.readFileSync(path.join(__dirname, '../src/ChasseHome.jsx'), 'utf8')
+const prod = fs.readFileSync(path.join(__dirname, '../src/Sargasses_PROD.jsx'), 'utf8')
 
 // 1. Action immédiate avant le scroll, alternative proche en premier
 assert.ok(sheet.includes('data-testid="beach-go-now"'), 'bloc action immédiate présent')
@@ -48,5 +49,15 @@ assert.ok(chasse.includes('data-testid="lc-alt-first"'), 'alternative proche en 
 assert.ok(chasse.includes('data-testid="lc-directions"'), 'itinéraire sur la fiche réelle')
 assert.ok(chasse.includes('padding:10px 18px calc(10px + var(--sg-consent-h,0px)'), 'pied d actions au-dessus de la bannière cookies')
 assert.ok(chasse.indexOf('lc-go-now') < chasse.indexOf('lc-v2-early-cta'), 'action immédiate avant le CTA premium')
+
+// 7. P0 confiance : carte beige, URL GP, géo honnête, score/AFAI lisibles
+assert.ok(prod.includes('maprestore=0'), 'restauration carte après paywall/fiche (rollback)')
+assert.ok((prod.match(/setShowArchipel\(true\)/g) || []).length >= 3, 'carte remontée à la fermeture paywall et fiche')
+assert.ok(prod.includes('q.get("island")'), 'état GP/MQ lu depuis l URL')
+assert.ok(prod.includes('u.searchParams.set("island",island)'), 'état GP/MQ synchronisé dans l URL')
+assert.ok(chasse.includes('b._d<=60'), 'alternative plafonnée à 60 km')
+assert.equal(chasse.includes('slice(0,3).sort((a,b)=>(b.score||0)-(a.score||0))'), false, 'plus de re-tri par score : la plus proche en tête')
+assert.ok(chasse.includes('data-testid="lc-score-plain"'), 'score /100 expliqué en langage clair')
+assert.ok(chasse.includes('indice AFAI'), 'AFAI traduit dans Pourquoi ce verdict')
 
 console.log('beach-sheet-decision: OK')
