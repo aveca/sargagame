@@ -42,7 +42,7 @@
  *      - le titre du hero est un `<h2>` (UN SEUL `<h1>` par page — le
  *        sr-only SEO de Sargasses_PROD ; mesuré 2 h1 avant correctif) ;
  *      - `.hh-root` est un bandeau (`position:absolute;top:0`,
- *        `max-height:min(58svh,560px)`) et NON un écran plein 100svh.
+ *        `max-height:min(52svh,520px)`) et NON un écran plein 100svh.
  *
  * Ce test NE verrouille PAS (volontairement, documenté) : le rendu effectif
  * du hero V2 en production (les 6 domaines) — la preuve terrain est faite par
@@ -167,8 +167,8 @@ assert.ok(
   '`.hh-root` doit être `position:absolute;top:0` (bandeau HAUT ancré au-dessus de la carte)'
 )
 assert.ok(
-  /\.hh-root\{[^}]*max-height:min\(58svh,560px\)/.test(hero),
-  '`.hh-root` doit borner sa hauteur (`max-height:min(58svh,560px)`) : un hero plein écran enterrit la carte'
+  /\.hh-root\{[^}]*max-height:min\(52svh,520px\)/.test(hero),
+  '`.hh-root` doit borner sa hauteur (`max-height:min(52svh,520px)`) : un hero plein écran enterrit la carte'
 )
 assert.ok(
   !/100svh/.test(hero),
@@ -187,4 +187,4 @@ assert.ok(
   'l\'effet a11y neutralise de nouveau par z-index : il rendrait inutilisables au clavier des zones VISIBLES hors du bandeau (WCAG 2.4.7)'
 )
 
-console.log('OK — BUG-2026-021 verrouillé : hero V2 promu 100 % ("home_hero_v2":"hero"), bandeau non bloquant (carte auto-ouverte derrière, prédicat sans !showArchipel, premap sans exception), h1 unique, .hh-root borné 58svh, a11y géométrique, rollbacks intacts.')
+console.log('OK — BUG-2026-021 verrouillé : hero V2 promu 100 % ("home_hero_v2":"hero"), bandeau non bloquant (carte auto-ouverte derrière, prédicat sans !showArchipel, premap sans exception), h1 unique, .hh-root borné 52svh, a11y géométrique, rollbacks intacts.')

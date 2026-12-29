@@ -36,7 +36,7 @@ t(/@media \(min-width:641px\)\{[\s\S]*?\.hh-root\.hh-stale-on \.hh-sub\{display:
   'desktop daté : sous-titre générique masqué (CTA visible sans scroll)')
 t(hero.includes('.hh-root.hh-stale-on .hh-hero-frame{padding:12px 18px 10px'),
   'desktop daté : cadre destination compacté')
-t(/\.hh-root\{[^}]*max-height:min\(58svh,560px\)/.test(hero), 'bandeau toujours borné 58svh (BUG-2026-021)')
+t(/\.hh-root\{[^}]*max-height:min\(52svh,520px\)/.test(hero), 'bandeau toujours borné 52svh (BUG-2026-021)')
 
 // 3a. Verdict daté neutre : fond sable, glyphe neutre, jamais le vert clean.
 t(prod.includes('const datedNeutral=datedNoTerrain||status==="_loading"'), 'état daté/chargement = neutre')
