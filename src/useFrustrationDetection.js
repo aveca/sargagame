@@ -12,7 +12,7 @@ const CONFIG = {
   rageClick: { threshold: 3, window: 5000 }, // 3 clics en 5s = rage
   scrollFrenzy: { threshold: 5, window: 3000 }, // 5 scrolls rapides en 3s
   mouseShake: { threshold: 10, window: 2000 }, // 10 mouvements erratiques en 2s
-  hesitation: { threshold: 10000 }, // 10s sans interaction
+  hesitation: { threshold: 45000 }, // 45s : lire le verdict gratuit/plan B n'est pas de la frustration
   triggerCooldown: 30000, // 30s entre 2 triggers (pas spam)
 }
 
