@@ -5,14 +5,14 @@
  * premium-firstpaint-pass-20261229.test.cjs
  *
  * Defaut : /premium/?pass=trip7 servait un HTML initial annonçant
- * « Pass choisi : 30 jours » et un bouton Payer 30 jours sur les
+ * « Pass choisi : 7 jours » et un bouton Payer 7 jours sur les
  * 6 domaines. Le script principal corrigeait ensuite, mais le
  * premier paint contredisait le choix transmis depuis /offres/.
  *
  * Contrat : un script synchrone place immediatement apres #payBtn
  * applique, avant le premier paint, le pass whitelisté au recap,
  * au bouton Payer et a la carte serveur. Sans parametre valide,
- * repli sur le pass mis en avant existant (p30). Les libelles sont
+ * repli sur le défaut mission #2234 (trip7). Les libelles sont
  * generes depuis le catalogue regional existant (EUR/USD, FR/EN/ES) :
  * aucun prix ni mecanisme checkout modifie, aucune intro prix doublee.
  */
@@ -65,7 +65,7 @@ for (const c of cases) {
     `${c.region.id} : script premier paint avant le script principal`)
   const firstPaint = html.slice(firstPaintAt, mainScriptAt)
   assert.ok(firstPaint.includes(c.trip7), `${c.region.id} : trip7 centimes/jours premier paint`)
-  assert.ok(firstPaint.includes(c.p30), `${c.region.id} : repli p30 centimes/jours premier paint`)
+  assert.ok(firstPaint.includes(c.p30), `${c.region.id} : repli trip7 centimes/jours premier paint`)
   assert.ok(firstPaint.includes(c.season), `${c.region.id} : season centimes/jours premier paint`)
   assert.ok(firstPaint.includes(c.recapTemplate), `${c.region.id} : gabarit recap localise`)
   assert.ok(firstPaint.includes(c.payTemplate), `${c.region.id} : gabarit bouton localise`)
@@ -74,8 +74,8 @@ for (const c of cases) {
     `${c.region.id} : aucun prix litteral duplique dans le script premier paint`)
   assert.ok(firstPaint.includes("new URLSearchParams(location.search).get('pass')"),
     `${c.region.id} : lecture synchrone du parametre pass`)
-  assert.ok(firstPaint.includes("Object.prototype.hasOwnProperty.call(L,p)?p:\"p30\""),
-    `${c.region.id} : whitelist stricte, repli p30`)
+  assert.ok(firstPaint.includes("Object.prototype.hasOwnProperty.call(L,p)?p:\"trip7\""),
+    `${c.region.id} : whitelist stricte, repli trip7 (mission #2234)`)
   assert.ok(!html.includes('sg-pass-intro'),
     `${c.region.id} : aucune intro prix doublee`)
 }

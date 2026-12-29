@@ -79,13 +79,13 @@ for (const region of REGIONS) {
     `${region.id} : prix en nowrap (offres + premium)`)
 }
 
-// Récap serveur par défaut = pass mis en avant (30 jours), prix aligné.
+// Récap serveur par défaut = pass 7 jours (mission #2234), prix aligné.
 const mq = buildPage(REGIONS[0], { trackRecord: null, iso: ISO })
-assert.ok(mq.includes('Pass choisi : 30 jours — 14,99 €'),
-  'mq : récap initial 30 jours / 14,99 € (le JS le réaligne sur ?pass=)')
+assert.ok(mq.includes('Pass choisi : 7 jours — 7,99 €'),
+  'mq : récap initial 7 jours / 7,99 € (mission #2234) (le JS le réaligne sur ?pass=)')
 const miami = buildPage(REGIONS[1], { trackRecord: null, iso: ISO })
-assert.ok(miami.includes('Selected pass: 30 days — $16.99'),
-  'miami : récap initial 30 days / $16.99')
+assert.ok(miami.includes('Selected pass: 7 days — $8.99'),
+  'miami : récap initial 7 days / $8.99 (mission #2234)')
 
 // Copies statiques checked-in alignées (même tunnel, pas de perte de choix).
 const pubOffres = read('public/offres/index.html')
@@ -120,7 +120,7 @@ const pc = buildPage(
 )
 assert.ok(pc.indexOf('datetime="2026-12-28T12:00:00Z"') < pc.indexOf('id="email"'),
   'puntacana : date observation avant email')
-assert.ok(pc.includes('Selected pass: 30 days — $16.99'), 'puntacana : récap USD aligné')
+assert.ok(pc.includes('Selected pass: 7 days — $8.99'), 'puntacana : récap USD aligné (mission #2234)')
 // Séquence confiance puis douleur : preuve (registre) avant le formulaire.
 assert.ok(mq.indexOf('class="proof"') !== -1 && mq.indexOf('class="proof"') < mq.indexOf('id="payForm"'),
   'premium : preuve datée avant email/paiement')

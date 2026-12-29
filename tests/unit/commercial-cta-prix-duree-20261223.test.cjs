@@ -32,7 +32,7 @@ ok(pubPremium.includes("setAttribute('aria-pressed','true')"), 'public/premium :
 ok(/button\.buy\.active\{[^}]*outline:3px solid #FFC72C/.test(pubPremium),
   'public/premium : état sélectionné visible (contour or)')
 ok(/\.offer\.selected\{/.test(pubPremium), 'public/premium : carte sélectionnée marquée')
-ok(pubPremium.includes('Payer 14,99 € — accès 30 jours'),
+ok(pubPremium.includes('Payer 7,99 € — accès 7 jours'),
   'public/premium : bouton Mollie initial = prix + durée du pass présélectionné')
 ok(pubPremium.includes('function payLabel(o)'), 'public/premium : payLabel suit le pass choisi')
 ok(pubPremium.includes('btn.textContent = payLabel('),
@@ -51,12 +51,12 @@ for (const cta of [
 
 // ── Générateurs régionaux : 6 domaines, FR/EN/ES, EUR/USD ──────────────────
 const EXPECT = {
-  mq: { buy: "Obtenir l'accès 7 jours — 7,99 €", pay: 'Payer 14,99 € — accès 30 jours', cta: 'Prendre 7 jours — 7,99 €', pro: '79 €/mois' },
-  gp: { buy: "Obtenir l'accès 7 jours — 7,99 €", pay: 'Payer 14,99 € — accès 30 jours', cta: 'Prendre 7 jours — 7,99 €', pro: '79 €/mois' },
-  florida: { buy: 'Get 7 days access — $8.99', pay: 'Pay $16.99 — 30 days access', cta: 'Get 7 days — $8.99', pro: '$89/month' },
-  puntacana: { buy: 'Get 7 days access — $8.99', pay: 'Pay $16.99 — 30 days access', cta: 'Get 7 days — $8.99', pro: '$89/month' },
-  rivieramaya: { buy: 'Obtener acceso 7 días — $8.99', pay: 'Pagar $16.99 — acceso 30 días', cta: 'Tomar 7 días — $8.99', pro: '$89/mes' },
-  tulum: { buy: 'Obtener acceso 7 días — $8.99', pay: 'Pagar $16.99 — acceso 30 días', cta: 'Tomar 7 días — $8.99', pro: '$89/mes' },
+  mq: { buy: "Obtenir l'accès 7 jours — 7,99 €", pay: 'Payer 7,99 € — accès 7 jours', cta: 'Prendre 7 jours — 7,99 €', pro: '79 €/mois' },
+  gp: { buy: "Obtenir l'accès 7 jours — 7,99 €", pay: 'Payer 7,99 € — accès 7 jours', cta: 'Prendre 7 jours — 7,99 €', pro: '79 €/mois' },
+  florida: { buy: 'Get 7 days access — $8.99', pay: 'Pay $8.99 — 7 days access', cta: 'Get 7 days — $8.99', pro: '$89/month' },
+  puntacana: { buy: 'Get 7 days access — $8.99', pay: 'Pay $8.99 — 7 days access', cta: 'Get 7 days — $8.99', pro: '$89/month' },
+  rivieramaya: { buy: 'Obtener acceso 7 días — $8.99', pay: 'Pagar $8.99 — acceso 7 días', cta: 'Tomar 7 días — $8.99', pro: '$89/mes' },
+  tulum: { buy: 'Obtener acceso 7 días — $8.99', pay: 'Pagar $8.99 — acceso 7 días', cta: 'Tomar 7 días — $8.99', pro: '$89/mes' },
 }
 for (const [id, exp] of Object.entries(EXPECT)) {
   const region = readRegion(id)
