@@ -462,7 +462,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           sur une ligne. Texte, prix, aria et checkout inchanges ; plancher
           texte 14 px et cibles >= 44 px conserves. */}
       <style>{`@media (max-width:767px){
-        .sg-modal-panel{padding:12px 16px 14px!important}
+        .sg-modal-panel{padding:12px 16px calc(14px + env(safe-area-inset-bottom))!important}
         .sg-pass-storefront{margin-bottom:10px!important}
         .sg-pass-subtitle{font-size:14px!important;line-height:1.35!important;margin-bottom:6px!important}
         .sg-pass-unlocks{gap:2px!important;line-height:1.3!important;margin-bottom:6px!important}
@@ -3108,7 +3108,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             <div style={{display:"flex",gap:13,alignItems:"flex-start",background:"rgba(232,82,42,.13)",border:"1px solid rgba(232,82,42,.34)",borderRadius:15,padding:"14px 15px",marginBottom:18}}>
               <span style={{fontSize:19,lineHeight:1,flexShrink:0,marginTop:1}}>⚠️</span>
               <div style={{flex:1,minWidth:0}}>
-                <div style={{font:"800 13px/1 'Bricolage Grotesque',system-ui,sans-serif",color:"#FFB59E",marginBottom:3}}>
+                <div style={{font:"800 14px/1 'Bricolage Grotesque',system-ui,sans-serif",color:"#FFB59E",marginBottom:3}}>
                   {_t(lang,`Dégradation prévue : ${_nextDeg.when}`,`Forecast degradation: ${_nextDeg.when}`,`Desmejora prevista: ${_nextDeg.when}`)}
                 </div>
                 <div style={{font:"600 12.5px/1.45 system-ui,sans-serif",color:"rgba(234,247,244,.92)"}}>
@@ -3158,8 +3158,8 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           : pwComic
           ? "radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 0 0/9px 9px,radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 4.5px 4.5px/9px 9px,linear-gradient(170deg,#ff9b6b,#ff6f9d 30%,#ffb36b 68%,#ff8a3d)"
           : "radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.3px) 0 0/8px 8px,radial-gradient(rgba(255,210,90,.06) 1.2px,transparent 1.3px) 4px 4px/8px 8px,"+(pwConstel?"linear-gradient(180deg,#0B2230 0%,#123A34 20%,#08251F 52%,#061813 100%)":"linear-gradient(145deg,#08251F,#061813)"),
-        borderRadius:"24px 24px 0 0",padding:"20px 20px 18px",
-        color:(pwComic&&!passOnly)?"#0d0b14":"#e6edf3",maxHeight:"92vh",overflowX:"hidden",overflowY:"auto",
+        borderRadius:"24px 24px 0 0",padding:"20px 20px calc(18px + env(safe-area-inset-bottom))",overscrollBehavior:"contain",
+        color:(pwComic&&!passOnly)?"#0d0b14":"#e6edf3",maxHeight:"92dvh",overflowX:"hidden",overflowY:"auto",
       }}>
         {/* Fine poignée 48×5 posée EN LIGNE (plus via la classe globale) :
             .sheet-handle (app-runtime.css:95) gonfle la boîte à 48×44
@@ -3174,11 +3174,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         <button
           aria-label={_t(lang,"Fermer","Close","Cerrar")}
           onClick={()=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,via:"close_x"});onClose()}}
-          style={{position:"absolute",top:14,right:14,width:44,height:44,
+          style={{position:"fixed",top:"calc(14px + env(safe-area-inset-top))",right:14,width:44,height:44,
             borderRadius:"50%",background:(pwComic&&!passOnly)?"#ffd23f":"rgba(255,255,255,.08)",border:(pwComic&&!passOnly)?"2.5px solid #0d0b14":"none",
             color:(pwComic&&!passOnly)?"#0d0b14":"rgba(255,255,255,.7)",fontSize:18,cursor:"pointer",lineHeight:1,fontWeight:(pwComic&&!passOnly)?800:400,
             boxShadow:(pwComic&&!passOnly)?"2px 2px 0 #0d0b14":"none",forcedColorAdjust:"none",
-            zIndex:6,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
+            zIndex:1150,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
         {/* BANNIÈRE DE RELANCE (retour paiement non abouti) — contrat réparé
             2026-12-17. Visible UNIQUEMENT si un échec réel précède l'ouverture
             (retryCtx), jamais en mode capture (sans caisse), désactivable
