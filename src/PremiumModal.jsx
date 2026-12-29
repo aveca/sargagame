@@ -462,7 +462,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           sur une ligne. Texte, prix, aria et checkout inchanges ; plancher
           texte 14 px et cibles >= 44 px conserves. */}
       <style>{`@media (max-width:767px){
-        .sg-modal-panel{padding:12px 16px calc(14px + env(safe-area-inset-bottom))!important}
+        .sg-modal-panel{padding:12px 16px 14px!important}
         .sg-pass-storefront{margin-bottom:10px!important}
         .sg-pass-subtitle{font-size:14px!important;line-height:1.35!important;margin-bottom:6px!important}
         .sg-pass-unlocks{gap:2px!important;line-height:1.3!important;margin-bottom:6px!important}
@@ -2193,7 +2193,6 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
   })()
   const modalOpenedAt=useRef(Date.now())
   const panelRef=useRef(null)
-  const [pwScrolled,setPwScrolled]=useState(false)
   const startYRef=useRef(0)
   // Swipe-down to dismiss
   const onTouchStartModal=e=>{startYRef.current=e.touches[0].clientY}
@@ -3109,7 +3108,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             <div style={{display:"flex",gap:13,alignItems:"flex-start",background:"rgba(232,82,42,.13)",border:"1px solid rgba(232,82,42,.34)",borderRadius:15,padding:"14px 15px",marginBottom:18}}>
               <span style={{fontSize:19,lineHeight:1,flexShrink:0,marginTop:1}}>⚠️</span>
               <div style={{flex:1,minWidth:0}}>
-                <div style={{font:"800 14px/1 'Bricolage Grotesque',system-ui,sans-serif",color:"#FFB59E",marginBottom:3}}>
+                <div style={{font:"800 13px/1 'Bricolage Grotesque',system-ui,sans-serif",color:"#FFB59E",marginBottom:3}}>
                   {_t(lang,`Dégradation prévue : ${_nextDeg.when}`,`Forecast degradation: ${_nextDeg.when}`,`Desmejora prevista: ${_nextDeg.when}`)}
                 </div>
                 <div style={{font:"600 12.5px/1.45 system-ui,sans-serif",color:"rgba(234,247,244,.92)"}}>
@@ -3148,7 +3147,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
   return(
     <>
       <div className="backdrop" style={passOnly?{background:"rgba(6,3,14,.80)"}:undefined} onClick={(e)=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);const maxScroll=panelRef.current?Math.round((panelRef.current.scrollTop/(panelRef.current.scrollHeight-panelRef.current.clientHeight||1))*100):0;track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,scroll_depth:maxScroll,via:"backdrop"});const x=e.clientX,y=e.clientY;onClose();/* pass-through : si le clic tombe pile sur un pin de la carte (sous le backdrop), ouvrir cette plage au lieu de juste fermer — sinon le clic paraît "mort" */requestAnimationFrame(()=>{try{const el=document.elementFromPoint(x,y);const pin=el&&el.closest&&el.closest(".leaflet-marker-icon");if(pin)pin.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y}))}catch(_){}})}}/>
-      <div ref={panelRef} className={"sg-modal-panel"+(v2Enabled?(payStep?" sg-v2-checkout-panel":" sg-v2-paywall-panel"):"")} role="dialog" aria-modal="true" aria-label={_t(lang,"Prévisions premium","Premium forecast","Pronóstico premium")} onTouchStart={onTouchStartModal} onTouchMove={onTouchMoveModal} onTouchEnd={onTouchEndModal} onScroll={e=>{if(e.currentTarget.scrollTop>24&&!pwScrolled)setPwScrolled(true)}} style={{
+      <div ref={panelRef} className={"sg-modal-panel"+(v2Enabled?(payStep?" sg-v2-checkout-panel":" sg-v2-paywall-panel"):"")} role="dialog" aria-modal="true" aria-label={_t(lang,"Prévisions premium","Premium forecast","Pronóstico premium")} onTouchStart={onTouchStartModal} onTouchMove={onTouchMoveModal} onTouchEnd={onTouchEndModal} style={{
         position:"fixed",bottom:0,left:0,right:0,zIndex:1100,
         // Refonte CONTINUATION DE SCÈNE (arm constellation = défaut) : le golden-hour
         // descend à travers tout le modal (ciel → mer profonde → nuit) → la premium
@@ -3159,8 +3158,8 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           : pwComic
           ? "radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 0 0/9px 9px,radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 4.5px 4.5px/9px 9px,linear-gradient(170deg,#ff9b6b,#ff6f9d 30%,#ffb36b 68%,#ff8a3d)"
           : "radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.3px) 0 0/8px 8px,radial-gradient(rgba(255,210,90,.06) 1.2px,transparent 1.3px) 4px 4px/8px 8px,"+(pwConstel?"linear-gradient(180deg,#0B2230 0%,#123A34 20%,#08251F 52%,#061813 100%)":"linear-gradient(145deg,#08251F,#061813)"),
-        borderRadius:"24px 24px 0 0",padding:"20px 20px calc(18px + env(safe-area-inset-bottom))",overscrollBehavior:"contain",
-        color:(pwComic&&!passOnly)?"#0d0b14":"#e6edf3",maxHeight:"92dvh",overflowX:"hidden",overflowY:"auto",
+        borderRadius:"24px 24px 0 0",padding:"20px 20px 18px",
+        color:(pwComic&&!passOnly)?"#0d0b14":"#e6edf3",maxHeight:"92vh",overflowX:"hidden",overflowY:"auto",
       }}>
         {/* Fine poignée 48×5 posée EN LIGNE (plus via la classe globale) :
             .sheet-handle (app-runtime.css:95) gonfle la boîte à 48×44
@@ -3175,17 +3174,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         <button
           aria-label={_t(lang,"Fermer","Close","Cerrar")}
           onClick={()=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,via:"close_x"});onClose()}}
-          style={{position:"fixed",top:"calc(14px + env(safe-area-inset-top))",right:14,width:44,height:44,
+          style={{position:"absolute",top:14,right:14,width:44,height:44,
             borderRadius:"50%",background:(pwComic&&!passOnly)?"#ffd23f":"rgba(255,255,255,.08)",border:(pwComic&&!passOnly)?"2.5px solid #0d0b14":"none",
             color:(pwComic&&!passOnly)?"#0d0b14":"rgba(255,255,255,.7)",fontSize:18,cursor:"pointer",lineHeight:1,fontWeight:(pwComic&&!passOnly)?800:400,
             boxShadow:(pwComic&&!passOnly)?"2px 2px 0 #0d0b14":"none",forcedColorAdjust:"none",
-            zIndex:1150,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
-        {!pwScrolled&&<div data-testid="paywall-scroll-hint" aria-hidden="true" style={{position:"sticky",bottom:"calc(10px + env(safe-area-inset-bottom))",zIndex:40,display:"flex",justifyContent:"center",pointerEvents:"none",marginTop:-34,height:34}}>
-          <span style={{display:"inline-flex",alignItems:"center",gap:6,padding:"8px 14px",borderRadius:999,background:"rgba(13,11,20,.88)",color:"#fff",font:"800 14px/1 'Bricolage Grotesque',system-ui,sans-serif",boxShadow:"0 6px 18px rgba(0,0,0,.35)"}}>
-            {_t(lang,"Fais défiler pour tout voir","Scroll to see everything","Desliza para ver todo")}
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-          </span>
-        </div>}
+            zIndex:6,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
         {/* BANNIÈRE DE RELANCE (retour paiement non abouti) — contrat réparé
             2026-12-17. Visible UNIQUEMENT si un échec réel précède l'ouverture
             (retryCtx), jamais en mode capture (sans caisse), désactivable

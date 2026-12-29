@@ -11,15 +11,8 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
-const modal = fs.readFileSync(path.join(__dirname, '../src/PremiumModal.jsx'), 'utf8')
 const chasse = fs.readFileSync(path.join(__dirname, '../src/ChasseHome.jsx'), 'utf8')
 const prod = fs.readFileSync(path.join(__dirname, '../src/Sargasses_PROD.jsx'), 'utf8')
-
-// 5. Paywall : fermeture toujours visible, viewport réel, scroll évident
-assert.ok(modal.includes('maxHeight:"92dvh"'), 'paywall en dvh (barre mobile incluse)')
-assert.ok(modal.includes('data-testid="paywall-scroll-hint"'), 'signal de scroll paywall')
-assert.ok(modal.includes('position:"fixed",top:"calc(14px + env(safe-area-inset-top))"'), 'fermeture paywall fixe, joignable après scroll')
-assert.ok(modal.includes('overscrollBehavior:"contain"'), 'scroll paywall contenu')
 
 // 6. Fiche réelle montée (ChasseDetail) : action immédiate + pied au-dessus des cookies
 assert.ok(chasse.includes('data-testid="lc-go-now"'), 'va-ici-maintenant sur la fiche réelle')
