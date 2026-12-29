@@ -120,3 +120,70 @@ test("sans token et --no-device-auth: échec rapide explicite", async () => {
   assert.equal(code, 1);
   assert.match(err, /factory_token_missing/);
 });
+
+test("dédup claim authorized+queued et lease invalide rejeté sans réseau", async () => {
+  const calls = [];
+  const server = createServer((req, res) => {
+    let body = ""; req.on("data", (c) => { body += c; });
+    req.on("end", () => {
+      const msg = JSON.parse(body || "{}");
+      const reply = (result) => { res.writeHead(200, {"Content-Type":"application/json"});
+        res.end(JSON.stringify({jsonrpc:"2.0", id:msg.id, result})); };
+      if (msg.method === "initialize") return reply({protocolVersion:"2025-06-18"});
+      if (msg.method === "notifications/initialized") { res.writeHead(202); return res.end(); }
+      const {name, arguments: args} = msg.params; calls.push({name, args});
+      if (name === "list_missions") return reply({structuredContent:{missions:[mission]},
+        content:[{type:"text",text:"{}"}]});
+      // claim refusé: déjà pris
+      return reply({isError:true, content:[{type:"text",text:"mission_claimed: déjà claimée"}]});
+    });
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const poll = await runAdapter(server.address().port,
+      ["poll","--worker-id","w1","--no-device-auth"]);
+    assert.equal(poll.code, 0, poll.err);
+    assert.match(poll.out, /"claimed":false/);
+    // 2 listes, mais UN seul essai de claim malgré le doublon authorized+queued
+    assert.equal(calls.filter((c) => c.name === "update_mission_status").length, 1);
+    const bad = await runAdapter(server.address().port,
+      ["poll","--worker-id","w1","--lease-seconds","abc","--no-device-auth"]);
+    assert.equal(bad.code, 1);
+    assert.match(bad.err, /lease-seconds invalide/);
+  } finally { server.close(); }
+});
+
+test("lease perdu pendant run: enfant arrêté, ni proof ni done, exit 75", async () => {
+  const calls = [];
+  let updates = 0;
+  const server = createServer((req, res) => {
+    let body = ""; req.on("data", (c) => { body += c; });
+    req.on("end", () => {
+      const msg = JSON.parse(body || "{}");
+      const reply = (result) => { res.writeHead(200, {"Content-Type":"application/json"});
+        res.end(JSON.stringify({jsonrpc:"2.0", id:msg.id, result})); };
+      if (msg.method === "initialize") return reply({protocolVersion:"2025-06-18"});
+      if (msg.method === "notifications/initialized") { res.writeHead(202); return res.end(); }
+      const {name, arguments: args} = msg.params; calls.push({name, args});
+      const structured = (o) => reply({structuredContent:o, content:[{type:"text",text:JSON.stringify(o)}]});
+      if (name === "list_missions") return structured({missions: args.status === "queued" ? [mission] : []});
+      if (name === "update_mission_status") {
+        updates += 1;
+        if (updates === 1) return structured({mission:{...mission,status:"running",version:2}});
+        return reply({isError:true, content:[{type:"text",text:"mission_claimed: repris par w2"}]});
+      }
+      return structured({mission});
+    });
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const started = Date.now();
+    const run = await runAdapter(server.address().port,
+      ["run","--worker-id","w1","--heartbeat-seconds","1","--no-device-auth",
+       "--command","sleep 30"]);
+    assert.equal(run.code, 75, run.out + run.err);
+    assert.ok(Date.now() - started < 15000, "enfant arrêté vite, pas après 30 s");
+    assert.match(run.out, /lease_lost/);
+    assert.equal(calls.filter((c) => c.name === "add_mission_proof").length, 0);
+  } finally { server.close(); }
+});

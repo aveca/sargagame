@@ -146,6 +146,9 @@ export async function claimNext(args) {
   if (repo && !ACTIVE_REPOS.has(repo)) throw new Error(`Repo hors allowlist: ${repo}`);
   const missionId = arg(args, "--mission-id");
   const lease = Number(arg(args, "--lease-seconds") ?? "900");
+  if (!Number.isInteger(lease) || lease < 60 || lease > 86400) {
+    throw new Error(`--lease-seconds invalide: ${arg(args, "--lease-seconds")} (entier 60..86400)`);
+  }
   const candidates = [];
   for (const status of ["authorized", "queued"]) {
     const { missions } = await callTool("list_missions", {
@@ -155,6 +158,18 @@ export async function claimNext(args) {
     });
     candidates.push(...missions);
   }
+  // Dédup: une mission peut apparaître en authorized ET queued (ou deux
+  // issues même fingerprint). Sans ça, claim refusé sur la 1re occurrence
+  // puis re-tenté sur la copie = appels gaspillés, voire double exécution
+  // si le statut a bougé entre les deux listes.
+  const seen = new Set();
+  const deduped = candidates.filter((c) => {
+    const keys = [c.id, c.fingerprint].filter(Boolean);
+    if (keys.some((k) => seen.has(k))) return false;
+    keys.forEach((k) => seen.add(k));
+    return true;
+  });
+  candidates.length = 0; candidates.push(...deduped);
   for (const candidate of candidates) {
     if (missionId && candidate.id !== missionId) continue;
     try {
@@ -226,17 +241,41 @@ async function runCommand(args) {
   console.log(JSON.stringify({ claimed: true, mission_id: mission.id, repo: mission.repo, mission_file: missionFile }));
   const child = spawn(command, {
     shell: true,
+    detached: process.platform !== "win32", // groupe: tuer aussi les petits-enfants
     stdio: "inherit",
     env: { ...process.env, FACTORY_MISSION_ID: mission.id, FACTORY_MISSION_REPO: mission.repo, FACTORY_MISSION_FILE: missionFile },
   });
   let inFlight = false;
+  let leaseLost = false;
+  let hbFailures = 0;
+  const killChild = () => {
+    try {
+      if (process.platform !== "win32" && child.pid) process.kill(-child.pid, "SIGTERM");
+      else child.kill("SIGTERM");
+    } catch { try { child.kill("SIGTERM"); } catch { /* déjà mort */ } }
+    setTimeout(() => { try { child.kill("SIGKILL"); } catch { /* déjà mort */ } }, 10_000).unref();
+  };
+  const hbSeconds = Math.max(1, Number(arg(args, "--heartbeat-seconds") ?? "60") || 60);
   const timer = setInterval(() => {
-    if (inFlight) return;
+    if (inFlight || leaseLost) return;
     inFlight = true;
     heartbeat(mission.id, workerId)
-      .catch((e) => console.error(`Heartbeat échoué: ${e instanceof Error ? e.message : e}`))
+      .then(() => { hbFailures = 0; })
+      .catch((e) => {
+        const m = e instanceof Error ? e.message : String(e);
+        hbFailures += 1;
+        console.error(`Heartbeat échoué (${hbFailures}): ${m}`);
+        // Lease perdu (repris par un autre worker) ou 3 échecs de suite:
+        // continuer = double exécution garantie. On arrête l'enfant et on
+        // ne marquera ni proof ni done pour cette tentative.
+        if (/mission_claimed|version_conflict/.test(m) || hbFailures >= 3) {
+          leaseLost = true;
+          console.error("Lease perdu: arrêt de la commande pour éviter un doublon.");
+          killChild();
+        }
+      })
       .finally(() => { inFlight = false; });
-  }, 60_000);
+  }, hbSeconds * 1000);
   const timeoutSeconds = Number(arg(args, "--timeout-seconds") ?? "3600");
   const killTimer = timeoutSeconds > 0
     ? setTimeout(() => { child.kill("SIGTERM"); setTimeout(() => child.kill("SIGKILL"), 10_000).unref(); }, timeoutSeconds * 1000)
@@ -245,6 +284,11 @@ async function runCommand(args) {
     child.on("error", rej);
     child.on("close", (code) => res(code ?? 1));
   }).finally(() => { clearInterval(timer); if (killTimer) clearTimeout(killTimer); });
+  if (leaseLost) {
+    console.log(JSON.stringify({ mission_id: mission.id, status: "lease_lost", exit_code: exitCode }));
+    process.exitCode = 75;
+    return;
+  }
   if (exitCode === 0) {
     await addProof(mission.id, "test", `Commande Factory terminée exit 0 pour ${mission.id}`);
     const done = await setStatus(mission.id, "done", workerId, "Exécution Factory terminée; preuves à relire par Muse");
