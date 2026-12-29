@@ -271,7 +271,6 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   })()
   const pdCents=(k)=>passEffectiveCents(k,cur)/100/PASS_DAYS[k]
   // « Le moins cher par jour » = CALCULÉ (argmin), pas une opinion.
-  const bestRateKey=PASS_KEYS.reduce((a,b)=>pdCents(b)<pdCents(a)?b:a)
   // Économie vs le pass juste en dessous (arithmétique exacte, et vérifiable
   // à l'écran : les deux €/jour sont affichés côte à côte).
   const REF_BELOW={p30:"trip7",season:"p30"}

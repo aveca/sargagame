@@ -22,7 +22,7 @@ const path = require('node:path')
 const ROOT = path.resolve(__dirname, '..', '..')
 const src = fs.readFileSync(path.join(ROOT, 'src', 'PremiumModal.jsx'), 'utf8')
 
-for (const copy of ['Notre recommandation', 'Le moins cher par jour']) {
+for (const copy of ['Notre recommandation']) {
   // lastIndexOf : la copie peut aussi apparaître en commentaire plus haut.
   const at = src.lastIndexOf(copy)
   assert.ok(at > 0, `libellé « ${copy} » introuvable dans PremiumModal`)
@@ -34,4 +34,4 @@ for (const copy of ['Notre recommandation', 'Le moins cher par jour']) {
   assert.ok(px >= 14, `« ${copy} » rendu à ${px}px < plancher mobile 14px`)
 }
 
-console.log('PASS paywall mobile text floor (2 libellés >= 14px)')
+console.log('PASS paywall mobile text floor (1 libellé >= 14px)')

@@ -45,7 +45,7 @@ check(/passEffectiveCents\(key, cur\)/.test(storefront), 'displayed amount comes
 // ── 3. Les nouveautés V2 sont bien des calculs, pas des avis ────────────────
 check(/pdCents=\(k\)=>passEffectiveCents\(k,cur\)\/100\/PASS_DAYS\[k\]/.test(storefront),
   'price-per-day is computed from PASS_DAYS + effective cents (never hand-written)')
-check(/bestRateKey=PASS_KEYS\.reduce/.test(storefront), 'the "lowest per day" badge is an argmin over the real grid')
+check(!storefront.includes('Le moins cher par jour'), 'single recommendation only (no second best-rate badge)')
 check(/savingEur=\(k\)=>\{const r=REF_BELOW\[k\]/.test(storefront), 'the saving is arithmetic against the pass just below')
 check(pricing.includes('PASS_DAYS = Object.freeze({ p30: 30, trip7: 7, season: 210 })'),
   'pricing.js still mirrors the 3 server passes (untouched)')
