@@ -1684,7 +1684,7 @@ export const T={
     reliabilityLowDesc:"Prévision incertaine (horizon lointain ou données manquantes).",
     sourceLabel:"Source",
     sciFooter:"Copernicus · NOAA/AOML SIR v1.4 · Wang & Hu 2016",
-    sciUpdated:"Mis à jour toutes les 3h",
+    sciUpdated:"Observation datée, cadence quotidienne",
     navLearn:"Science",
     learnTitle:"Comprendre les sargasses",
     learnBack:"Retour",
@@ -1704,7 +1704,7 @@ export const T={
     learnS3Health:"Sanitaire — H₂S (hydrogène sulfuré) + ammoniaque. Maux de tête, nausées, détresse respiratoire.",
     learnS3Econ:"Économique — Recul du tourisme, pêche perturbée. Coût de nettoyage : des dizaines de millions par an.",
     learnS4Title:"Comment on détecte",
-    learnS4P1:"Satellites — MODIS (NASA) + Copernicus (ESA) mesurent l'indice AFAI par signature spectrale.",
+    learnS4P1:"Observation — le composite AFAI quotidien NOAA/AOML ERDDAP, daté, mesure la signature spectrale des algues ; verdict suspendu au-delà de 36 h.",
     learnS4P2:"Seuils NOAA — < 0.15 propre · 0.15–0.40 modéré · > 0.40 alerte.",
     learnS4P3:"Notre méthode — Interpolation IDW + forecast par bancs dérivants + signal d'arrivée.",
     learnS4Sources:"Sources : Wang & Hu 2016 · NOAA/AOML SIR · USF Optical Oceanography Lab · Copernicus Marine Service.",
@@ -1770,7 +1770,7 @@ export const T={
     learnS3Health:"Health — H₂S (hydrogen sulfide) + ammonia. Headaches, nausea, respiratory distress.",
     learnS3Econ:"Economic — Tourism decline, disrupted fishing. Cleanup costs: tens of millions per year.",
     learnS4Title:"How we detect",
-    learnS4P1:"Satellites — MODIS (NASA) + Copernicus (ESA) measure the AFAI index via spectral signature.",
+    learnS4P1:"Observation — the dated daily AFAI composite from NOAA/AOML ERDDAP measures the algae spectral signature; verdict suspended beyond 36 h.",
     learnS4P2:"NOAA thresholds — < 0.15 clean · 0.15–0.40 moderate · > 0.40 alert.",
     learnS4P3:"Our method — IDW interpolation + drifting-raft forecast + arrival signal.",
     learnS4Sources:"Sources: Wang & Hu 2016 · NOAA/AOML SIR · USF Optical Oceanography Lab · Copernicus Marine Service.",
@@ -1836,7 +1836,7 @@ export const T={
     learnS3Health:"Sanitario — H₂S (sulfuro de hidrógeno) + amoníaco. Dolores de cabeza, náuseas, dificultad respiratoria.",
     learnS3Econ:"Económico — Retroceso del turismo, pesca perturbada. Costo de limpieza: decenas de millones por año.",
     learnS4Title:"Cómo lo detectamos",
-    learnS4P1:"Satélites — MODIS (NASA) + Copernicus (ESA) miden el índice AFAI por firma espectral.",
+    learnS4P1:"Observación — el compuesto AFAI diario fechado de NOAA/AOML ERDDAP mide la firma espectral de las algas; veredicto suspendido pasadas 36 h.",
     learnS4P2:"Umbrales NOAA — < 0.15 limpia · 0.15–0.40 moderada · > 0.40 alerta.",
     learnS4P3:"Nuestro método — Interpolación IDW + pronóstico por bancos a la deriva + señal de llegada.",
     learnS4Sources:"Fuentes: Wang & Hu 2016 · NOAA/AOML SIR · USF Optical Oceanography Lab · Copernicus Marine Service.",
@@ -5064,9 +5064,9 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
         <button onClick={()=>{setShowProof(v=>!v);trk("sg_beach_proof",{beach_id:beach.id,open:!showProof})}}
           style={{display:"block",margin:"4px auto 0",padding:"12px 16px",minHeight:48,background:"none",border:"none",boxShadow:"none",color:COMIC.ink,font:"800 12.5px/1.35 'Bricolage Grotesque'",textDecoration:"underline",cursor:"pointer"}}>{_t(lang,"Voir la preuve · comment on mesure","See the proof · how we measure","Ver la prueba · cómo medimos")}</button>
         {showProof&&<div style={{font:"600 12px/1.5 'Bricolage Grotesque'",color:COMIC.sub,textAlign:"center",margin:"4px 6px 10px"}}>{_t(lang,
-          "Chaque jour, on lit les images satellite Sentinel/MODIS (algues en mer) au large de chaque plage, puis on projette la dérive sur 7 jours. C'est de la mesure, pas une estimation à la louche.",
-          "Every day we read Sentinel/MODIS satellite imagery (seaweed at sea) offshore of each beach, then project the drift over 7 days. It's measurement, not a rough guess.",
-          "Cada día leemos imágenes satelitales Sentinel/MODIS (algas en el mar) frente a cada playa, y proyectamos la deriva a 7 días. Es medición, no una estimación.")}</div>}
+          "On lit la dernière observation satellite AFAI datée (NOAA/AOML ERDDAP) au large de chaque plage, puis on projette la dérive sur 7 jours. Date et âge affichés ; au-delà de 36 h, le verdict est suspendu.",
+          "We read the latest dated AFAI satellite observation (NOAA/AOML ERDDAP) offshore of each beach, then project the drift over 7 days. Date and age shown; beyond 36 h the verdict is suspended.",
+          "Leemos la última observación satelital AFAI fechada (NOAA/AOML ERDDAP) frente a cada playa, y proyectamos la deriva a 7 días. Fecha y edad visibles; pasadas 36 h el veredicto se suspende.")}</div>}
 
         {/* CTA collant — décision unique, or. Barre opaque pleine largeur
             (QA 2026-12-21 : le dégradé transparent laissait le contenu
