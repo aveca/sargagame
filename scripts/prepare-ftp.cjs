@@ -1047,7 +1047,7 @@ function prepareNewRegion(region) {
       // L'index parent /beaches/ est une page HTML SEO, pas une photo hors-région.
       // Le préserver avant le filtre qui ne doit retirer que les fichiers média.
       if (f === 'index.html') continue
-      const m = f.match(/^gplace-([a-z]{2}\d+)\.jpg$/)
+      const m = f.match(/^gplace-([a-z]{2}\d+)(?:-\d+w)?\.(?:jpg|webp)$/)
       if (m && ownIds.has(m[1])) continue
       fs.rmSync(full)
       removedImgs++
