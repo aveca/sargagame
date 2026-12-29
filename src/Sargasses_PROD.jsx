@@ -3716,9 +3716,11 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
           {lockedDays.map((d,i)=>{
             const st=ST[d.status]||ST._loading
             return(
-              <div key={i} style={{display:"flex",alignItems:"center",gap:3,filter:"blur(3px)",opacity:.65,pointerEvents:"none"}}>
-                <div style={{width:7,height:7,borderRadius:2,background:st.c,flexShrink:0}}/>
-                <span style={{fontSize:12,fontWeight:700,color:st.text||st.c}}>{fcDay(d,lang)}</span>
+              <div key={i} style={{display:"flex",alignItems:"center",gap:3,pointerEvents:"none"}} aria-label={_t(lang,"Jour verrouillé — pass","Locked day — pass","Día bloqueado — pase")}>
+                {/* Jour verrouillé : neutre + lisible, jamais la couleur de
+                    statut floutée (vert flou = fausse promesse « propre »). */}
+                <span style={{display:"inline-flex",color:"var(--sg-mid,#5A5A5A)"}}><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+                <span style={{fontSize:12,fontWeight:700,color:"var(--sg-ink,#0D0D0D)"}}>{fcDay(d,lang)}</span>
               </div>
             )
           })}
@@ -4981,24 +4983,25 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
           </div>
           <div style={{display:"flex",gap:6,position:"relative"}}>
             {fcDays.map((d,i)=>{const gated=!isPremium&&i>0;return(
-              <div key={i} className={i===0?"forecast-card elevation-2":"forecast-card"} style={{
+              <div key={i} className={i===0?"forecast-card elevation-2":"forecast-card"} aria-label={gated?_t(lang,"Jour verrouillé — pass","Locked day — pass","Día bloqueado — pase"):undefined} style={{
                 flex:1,
                 textAlign:"center",
-                filter:gated?"blur(3px)":"none",
-                opacity:gated?.65:1,
                 padding:"6px 4px",
                 borderRadius:10,
                 background: i===0?"linear-gradient(135deg, rgba(255,199,44,0.08) 0%, rgba(255,149,0,0.05) 100%)":"transparent",
                 border: i===0?"2px solid rgba(255,199,44,0.3)":"2px solid transparent",
               }}>
+                {/* Jour gaté : tuile verrouillée NEUTRE et lisible, jamais la
+                    couleur de statut floutée (vert flou lu « propre »). */}
                 <div className="bsc-bar" style={{
                   height:36,
                   borderRadius:8,
                   border:`2.5px solid ${COMIC.ink}`,
-                  background:comicStatusColor(d.status),
+                  background:gated?"repeating-linear-gradient(45deg,#EDE6D6 0 6px,#E2D9C4 6px 12px)":comicStatusColor(d.status),
+                  color:COMIC.sub,display:"flex",alignItems:"center",justifyContent:"center",
                   animationDelay:(.32+i*.05)+"s",
                   boxShadow: i===0?`0 4px 12px ${comicStatusColor(d.status)}66`:"none",
-                }}/>
+                }}>{gated&&<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>}</div>
                 <span style={{display:"block",font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.sub,marginTop:5,textTransform:"uppercase",letterSpacing:".3px"}}>{i===0?_t(lang,"Auj","Now","Hoy"):(d.day||"").slice(0,3)}</span>
               </div>)})}
             {!isPremium&&fcDays.length>1&&<button className="bsc-fc-gate" onClick={onCTA} style={{position:"absolute",right:0,top:0,bottom:18,left:"15%",border:"none",background:"transparent",cursor:"pointer"}} aria-label={_t(lang,"Débloquer les prévisions","Unlock forecast","Desbloquear pronóstico")}/>}
@@ -9962,6 +9965,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
           const ls={color:"rgba(255,255,255,.38)"}, lsd={color:"rgba(255,255,255,.3)"}
           return (
             <div style={{fontSize:11,color:"rgba(255,255,255,.3)",marginTop:9,lineHeight:1.8}}>
+              <a href="/offres/" style={ls}>{_t(lang,"Offres","Offers","Ofertas")}</a>{" · "}
               <a href={relHref||undefined} style={ls}>{_t(lang,"Fiabilité","Reliability","Fiabilidad")}</a>{" · "}
               <a href={lg.terms||undefined} style={lsd}>{_t(lang,"CGV","Terms","Términos")}</a>{" · "}
               <a href={lg.privacy||undefined} style={lsd}>{_t(lang,"Confidentialité","Privacy","Privacidad")}</a>{" · "}
