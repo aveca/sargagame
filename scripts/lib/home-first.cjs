@@ -105,6 +105,12 @@ function firstPaintInner(region, iso, langOverride) {
   const name = (region && region.name) || 'Martinique'
   const pro = PRO[cur]
   const stay = B2C[cur].find((o) => o.pass === 'p30')
+  const trip = B2C[cur].find((o) => o.pass === 'trip7')
+  // Conversion premier peint froid (mesuré live 2026-12-28 23:35-23:49 -04) :
+  // le CTA principal était Pro (79 €) et le seul pass B2C le 30 j — le pass
+  // 7 j, entrée la moins chère, était absent du premier écran. Ordre B2C
+  // d'abord : trip7 présélectionné en principal, p30 en secondaire, Pro en
+  // lien texte. Prix inchangés, lus du catalogue commercial.
   const obs = formatObservationHtml(iso, lang)
   const place = escapeHtml(name)
   // ── CONTRAT DE PLAN DU DOCUMENT (SG-P1-002) ───────────────────────────────
@@ -116,28 +122,34 @@ function firstPaintInner(region, iso, langOverride) {
   // Test verrou : tests/unit/first-paint-document-outline.test.cjs
   if (lang === 'es') {
     return `<p style="margin:0 0 8px;font:800 26px/1.05 system-ui,sans-serif;color:#f4efe4">El estado de cada playa de ${place}, con la hora del satélite.</p>
-<p style="margin:0 0 8px;font:800 13px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#FFC72C">Hoteles y clubs de playa</p>
-<p style="margin:0 0 12px;font:600 15px/1.45 system-ui,sans-serif;color:#f4efe4">${obs} El veredicto del día es gratis cuando la observación es válida. El pronóstico de los días siguientes es un pase de pago único (${escapeHtml(stay.price)} / 30 días).</p>
+<p style="margin:0 0 8px;font:800 13px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#FFC72C">Mañana y plan B, antes de salir</p>
+<p style="margin:0 0 12px;font:600 15px/1.45 system-ui,sans-serif;color:#f4efe4">${obs} El veredicto del día es gratis cuando la observación es válida. El pronóstico de los días siguientes es un pase de pago único, desde ${escapeHtml(trip.price)} / 7 días (30 días: ${escapeHtml(stay.price)}).</p>
 <p style="margin:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
-<a href="/offres/#pro" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;background:#FFC72C;color:#1a1408;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pro ${escapeHtml(pro.month)}/mes o ${escapeHtml(pro.year)}/año</a>
-<a href="/?paywall=1&amp;pass=p30&amp;utm_source=landing_pass" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;border:2px solid #FFC72C;color:#FFC72C;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pase viajero ${escapeHtml(stay.price)}</a>
+<a href="/?paywall=1&amp;pass=trip7&amp;utm_source=landing_pass" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;background:#FFC72C;color:#1a1408;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pase 7 días ${escapeHtml(trip.price)}</a>
+<a href="/?paywall=1&amp;pass=p30&amp;utm_source=landing_pass" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;border:2px solid #FFC72C;color:#FFC72C;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pase 30 días ${escapeHtml(stay.price)}</a>
+</p>
+<p style="margin:10px 0 0;font:600 13px/1.4 system-ui,sans-serif"><a href="/offres/#pro" style="color:#FFC72C">Pro para hoteles y clubs — ${escapeHtml(pro.month)}/mes / ${escapeHtml(pro.year)}/año</a>
 </p>`
   }
   if (lang === 'en') {
     return `<p style="margin:0 0 8px;font:800 26px/1.05 system-ui,sans-serif;color:#f4efe4">Every ${place} beach, with the satellite time on it.</p>
-<p style="margin:0 0 8px;font:800 13px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#FFC72C">Hotels and beach clubs</p>
-<p style="margin:0 0 12px;font:600 15px/1.45 system-ui,sans-serif;color:#f4efe4">${obs} Today's verdict is free when the observation is valid. Later days are a one-time pass (${escapeHtml(stay.price)} / 30 days).</p>
+<p style="margin:0 0 8px;font:800 13px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#FFC72C">Tomorrow and plan B, before you leave</p>
+<p style="margin:0 0 12px;font:600 15px/1.45 system-ui,sans-serif;color:#f4efe4">${obs} Today's verdict is free when the observation is valid. Later days are a one-time pass, from ${escapeHtml(trip.price)} / 7 days (30 days: ${escapeHtml(stay.price)}).</p>
 <p style="margin:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
-<a href="/offres/#pro" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;background:#FFC72C;color:#1a1408;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pro ${escapeHtml(pro.month)}/mo or ${escapeHtml(pro.year)}/yr</a>
-<a href="/?paywall=1&amp;pass=p30&amp;utm_source=landing_pass" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;border:2px solid #FFC72C;color:#FFC72C;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Traveler pass ${escapeHtml(stay.price)}</a>
+<a href="/?paywall=1&amp;pass=trip7&amp;utm_source=landing_pass" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;background:#FFC72C;color:#1a1408;font:800 15px/1 system-ui,sans-serif;text-decoration:none">7-day pass ${escapeHtml(trip.price)}</a>
+<a href="/?paywall=1&amp;pass=p30&amp;utm_source=landing_pass" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;border:2px solid #FFC72C;color:#FFC72C;font:800 15px/1 system-ui,sans-serif;text-decoration:none">30-day pass ${escapeHtml(stay.price)}</a>
+</p>
+<p style="margin:10px 0 0;font:600 13px/1.4 system-ui,sans-serif"><a href="/offres/#pro" style="color:#FFC72C">Pro for hotels & beach clubs — ${escapeHtml(pro.month)}/mo / ${escapeHtml(pro.year)}/yr</a>
 </p>`
   }
   return `<p style="margin:0 0 8px;font:800 26px/1.05 system-ui,sans-serif;color:#f4efe4">L'état de chaque plage de ${place}, avec l'heure du satellite.</p>
-<p style="margin:0 0 8px;font:800 13px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#FFC72C">Hôtels et clubs de plage</p>
-<p style="margin:0 0 12px;font:600 15px/1.45 system-ui,sans-serif;color:#f4efe4">${obs} Le verdict du jour est gratuit quand l'observation est valide. Les jours suivants sont un pass à paiement unique (${escapeHtml(stay.price)} / 30 jours).</p>
+<p style="margin:0 0 8px;font:800 13px/1.3 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#FFC72C">Demain et plan B, avant de partir</p>
+<p style="margin:0 0 12px;font:600 15px/1.45 system-ui,sans-serif;color:#f4efe4">${obs} Le verdict du jour est gratuit quand l'observation est valide. Les jours suivants sont un pass à paiement unique, dès ${escapeHtml(trip.price)} / 7 jours (30 jours : ${escapeHtml(stay.price)}).</p>
 <p style="margin:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
-<a href="/offres/#pro" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;background:#FFC72C;color:#1a1408;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pro ${escapeHtml(pro.month)}/mois ou ${escapeHtml(pro.year)}/an</a>
-<a href="/?paywall=1&amp;pass=p30&amp;utm_source=landing_pass" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;border:2px solid #FFC72C;color:#FFC72C;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pass voyageur ${escapeHtml(stay.price)}</a>
+<a href="/?paywall=1&amp;pass=trip7&amp;utm_source=landing_pass" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;background:#FFC72C;color:#1a1408;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pass 7 jours ${escapeHtml(trip.price)}</a>
+<a href="/?paywall=1&amp;pass=p30&amp;utm_source=landing_pass" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 16px;border-radius:12px;border:2px solid #FFC72C;color:#FFC72C;font:800 15px/1 system-ui,sans-serif;text-decoration:none">Pass 30 jours ${escapeHtml(stay.price)}</a>
+</p>
+<p style="margin:10px 0 0;font:600 13px/1.4 system-ui,sans-serif"><a href="/offres/#pro" style="color:#FFC72C">Pro hôtels et clubs de plage — ${escapeHtml(pro.month)}/mois / ${escapeHtml(pro.year)}/an</a>
 </p>`
 }
 
