@@ -226,6 +226,7 @@ function paymentSensitiveInfo(root, product) {
 //   - timeout ou API muette   => REFUS fail-closed (jamais d'autorisation)
 // fetchFn/sleepFn injectables => testable sans réseau (voir tests W5/W6/W8).
 const WAIT_POLL_MS = 15000;
+const MAX_API_FAILURES_BEFORE_FAST_FAIL = 3;
 function waitForChecks(fetchFn, product, opts, reasons) {
   const o = opts || {};
   const timeoutMs = o.timeoutMs > 0 ? o.timeoutMs : 0;
@@ -233,10 +234,18 @@ function waitForChecks(fetchFn, product, opts, reasons) {
   const sleepFn = o.sleepFn || ((ms) => { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch (_) {} });
   const startedAt = Date.now();
   const short = product.slice(0, 8);
+  let apiFailures = 0;
   for (;;) {
     let runs = null;
     try { runs = fetchFn(); } catch (_) { runs = null; }
-    if (runs) {
+    if (runs === null) {
+      apiFailures += 1;
+      if (apiFailures >= MAX_API_FAILURES_BEFORE_FAST_FAIL) {
+        reasons.push(`predeploy: API GitHub inaccessible après ${apiFailures} tentatives sur ${short} — refus fail-closed (vérifier GH_TOKEN / accès réseau du job)`);
+        return { ready: false, runs: null, waitedMs: Date.now() - startedAt };
+      }
+    } else {
+      apiFailures = 0;
       const latest = new Map();
       for (const r of runs) {
         const cur = latest.get(r.name);
