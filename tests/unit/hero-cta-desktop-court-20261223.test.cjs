@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict'
 /** Garde CTA desktop court (2026-12-23 19:28 -04, navigateur reel 1365x647) :
- * les deux boutons du hero etaient coupes par le bord du bandeau 58svh.
+ * les deux boutons du hero etaient coupes par le bord du bandeau 52svh.
  * Le bloc desktop court doit compacter comme le mobile, limite inchangee. */
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -15,5 +15,5 @@ t(bloc && bloc[0].includes('.hh-vivant-on .hh-sub{display:none}'),
   'desktop court : recit remplace le sous-titre (comme mobile)')
 t(bloc && bloc[0].includes('.hh-root .hh-vivant{padding:4px 12px 6px;margin-bottom:6px}'),
   'desktop court : recit compacte')
-t(/\.hh-root\{[^}]*max-height:min\(58svh,560px\)/.test(hero), 'bandeau toujours borne 58svh')
+t(/\.hh-root\{[^}]*max-height:min\(52svh,520px\)/.test(hero), 'bandeau toujours borne 52svh')
 console.log(`\nhero CTA desktop court : ${n} assertions PASS`)
