@@ -1528,7 +1528,7 @@ async function runRegionPipeline(region, shared) {
     historyEntries = JSON.parse(fs.readFileSync(path.join(regionDir, 'history.json'), 'utf-8')).history || []
   } catch (_) {}
   const communityReports = (region.id === 'mq' || region.id === 'gp') ? (shared.communityReports || {}) : {}
-  const weekly = buildHonestForecast(levels, windForecast, historyEntries, beaches, banks, communityReports, marineData)
+  const weekly = buildHonestForecast(levels, windForecast, historyEntries, beaches, banks, communityReports, marineData, { lang: region.primaryLang || 'fr' })
 
   // 5. Weather snapshot + Beach Score (per-beach weather si dispo — ids mq###/gp###)
   const w = windForecast?.[region.id] || {}

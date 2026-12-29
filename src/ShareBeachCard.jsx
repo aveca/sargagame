@@ -199,7 +199,8 @@ function ForecastDots({weekly=[], lang="fr", cx=540, y=1380}) {
         const st = ST_COLORS[d.status] || ST_COLORS.moderate
         const dayDate = new Date(now)
         dayDate.setDate(dayDate.getDate() + i)
-        const dayLabel = d.day || DAY_ABBR[lang]?.[dayDate.getDay()] || ""
+        const FC_FR = {"Auj.":{en:"Today",es:"Hoy"},"Dem.":{en:"Tmrw",es:"Mañ."},Dim:{en:"Sun",es:"Dom"},Lun:{en:"Mon",es:"Lun"},Mar:{en:"Tue",es:"Mar"},Mer:{en:"Wed",es:"Mié"},Jeu:{en:"Thu",es:"Jue"},Ven:{en:"Fri",es:"Vie"},Sam:{en:"Sat",es:"Sáb"}}
+        const dayLabel = (lang !== "fr" && FC_FR[d.day]?.[lang]) || d.day || DAY_ABBR[lang]?.[dayDate.getDay()] || ""
         const x = startX + i * gap
         return (
           <g key={i}>
@@ -463,7 +464,7 @@ export function getShareImage(beach, lang="fr", premium=false, size="story") {
     const gap = 70, n = Math.min(weekly.length, 7)
     const sx = cx - ((n - 1) * gap) / 2
     return `<circle cx="${sx + i * gap}" cy="${forecastY}" r="18" fill="${ST_COLORS[d.status || "moderate"].c}" opacity=".85"/>
-<text x="${sx + i * gap}" y="${forecastY + 44}" text-anchor="middle" dominant-baseline="central" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-size="14" fill="rgba(255,255,255,.7)" font-weight="600">${d.day || ""}</text>`
+<text x="${sx + i * gap}" y="${forecastY + 44}" text-anchor="middle" dominant-baseline="central" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-size="14" fill="rgba(255,255,255,.7)" font-weight="600">${(lang !== "fr" && {"Auj.":{en:"Today",es:"Hoy"},"Dem.":{en:"Tmrw",es:"Mañ."},Dim:{en:"Sun",es:"Dom"},Lun:{en:"Mon",es:"Lun"},Mar:{en:"Tue",es:"Mar"},Mer:{en:"Wed",es:"Mié"},Jeu:{en:"Thu",es:"Jue"},Ven:{en:"Fri",es:"Vie"},Sam:{en:"Sat",es:"Sáb"}}[d.day]?.[lang]) || d.day || ""}</text>`
   }).join("\n  ") : ""}
   <text x="${cx}" y="${brandingY}" text-anchor="middle" dominant-baseline="central" font-family="'Anton',sans-serif" font-size="16" fill="${GOLD}" font-weight="400" letter-spacing="2" opacity=".6">S A R G A S S E S</text>
   <text x="${cx}" y="${brandingY + 34}" text-anchor="middle" dominant-baseline="central" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-size="13" fill="rgba(255,255,255,.35)" font-weight="500" font-style="italic">

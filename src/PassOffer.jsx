@@ -133,7 +133,7 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
             {community > 0 && (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <span style={{ color: "#FFC72C", fontWeight: 800 }}>★</span>
-                {_t(lang, `Déjà ${community}+ suivent leurs plages`, `${community}+ already track their beaches`, `${community}+ ya siguen sus playas`)}
+                {_t(lang, `Déjà ${community}+ inscrits aux alertes par email`, `${community}+ email alert subscribers`, `${community}+ suscriptores de alertas por email`)}
               </span>
             )}
             {freshTs && (() => {

@@ -507,6 +507,25 @@ export function cleanListShareText({ lang = 'fr', cleanBeaches = [], sargData = 
   return { state: sv.state, showVerdict: true, text: `${head} ${sv.line}.` };
 }
 
+/** Prochaine mesure attendue, sans heure inventée : le composite satellite
+ * est quotidien, étiqueté 12:00 UTC ; la prochaine observation porte donc
+ * l'étiquette J+1 12:00 UTC et n'est publiée qu'après traitement. On annonce
+ * la date d'observation attendue, jamais une heure de publication garantie.
+ * Retourne null si l'horodatage actuel est illisible. */
+export function nextObservationLine(sargData, lang = 'fr') {
+  const raw = sargData && sargData.erddapTimestamp;
+  const ts = typeof raw === 'number' ? raw : Date.parse(String(raw ?? ''));
+  if (!Number.isFinite(ts) || ts <= 0) return null;
+  const next = new Date(ts + 24 * 3600 * 1000);
+  const locale = lang === 'en' ? 'en-GB' : lang === 'es' ? 'es-ES' : 'fr-FR';
+  let dateLabel;
+  try { dateLabel = next.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+  catch (_) { dateLabel = next.toISOString().slice(0, 10); }
+  if (lang === 'en') return `Next satellite reading expected: observation dated ${dateLabel} (published after processing, no guaranteed time).`;
+  if (lang === 'es') return `Próxima medición satelital esperada: observación del ${dateLabel} (publicada tras el procesamiento, sin hora garantizada).`;
+  return `Prochaine mesure satellite attendue : observation du ${dateLabel} (publiée après traitement, sans heure garantie).`;
+}
+
 /** Lien de partage mesurable : UTM share, paramètres existants (ref…) préservés. */
 export function withShareUtm(url, variant = 'verdict') {
   if (!url || typeof url !== 'string') return url;
