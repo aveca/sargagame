@@ -73,6 +73,29 @@ function prepareWorktree(cfg, branchName, log = console.log) {
     }
   }
 
+  // Cleanup branche orpheline avant création (fix collision cycles précédents)
+  // Si la branche existe déjà, vérifier si elle a des commits uniques.
+  // Si orpheline (0 commits non mergés), la supprimer pour éviter la collision.
+  try {
+    const branchExists = gitSafe(['rev-parse', '--verify', branchName]);
+    if (branchExists) {
+      log(`branche ${branchName} existe déjà, vérification commits uniques...`);
+      const unmerged = gitSafe(['log', '--oneline', branchName, '--not', 'origin/' + cfg.git.baseBranch]) || '';
+      const unmergedCount = unmerged.split('\n').filter(Boolean).length;
+
+      if (unmergedCount === 0) {
+        log(`branche ${branchName} orpheline (0 commits non mergés), suppression...`);
+        git(['branch', '-D', branchName]);
+        log(`branche ${branchName} supprimée`);
+      } else {
+        log(`branche ${branchName} a ${unmergedCount} commits non mergés, conservation (risque collision)`);
+        // Ne pas supprimer : la branche a du travail unique
+      }
+    }
+  } catch (e) {
+    log(`cleanup branche warning: ${e.message.split('\n')[0]}`);
+  }
+
   // Créer worktree frais depuis origin/main — avec auto-réparation SÛRE :
   // si le chemin est occupé mais NON enregistré (résidu de crash / rmSync
   // partiel), mise de côté horodatée (récupérable, jamais supprimée) + UNE
