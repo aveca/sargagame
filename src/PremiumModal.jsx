@@ -1205,7 +1205,7 @@ function B2BModal({lang,onClose,sargData=null,island=null,beach=null,source=""})
           </div>
           <div style={{padding:"11px 12px",border:`2.5px solid ${I.ink}`,borderRadius:14,background:"#fff",boxShadow:`2px 2px 0 ${I.ink}`,marginBottom:12}}>
             {proofLine&&<div style={{font:"800 12.5px/1.4 'Bricolage Grotesque'",color:I.ink}}>{proofLine}</div>}
-            <div style={{font:"700 11px/1.45 'Bricolage Grotesque'",color:"#52525b",marginTop:proofLine?5:0}}>{_t(lang,"76 à 79 % tous régimes selon la saison · confiance affichée sur chaque alerte","76–79% across all regimes depending on season · confidence shown on every alert","76–79 % en todos los regímenes según la temporada · confianza visible en cada alerta")}</div>
+            <div style={{font:"700 11px/1.45 'Bricolage Grotesque'",color:"#52525b",marginTop:proofLine?5:0}}>{_t(lang,"Périmètre, fenêtre et erreurs dans le registre · confiance affichée sur chaque alerte","Scope, window and misses in the record · confidence shown on every alert","Alcance, ventana y errores en el registro · confianza en cada alerta")}</div>
             <a href={_relHref(lang)} target="_blank" rel="noopener" onClick={()=>{try{track("sg_b2b_rel_click",{step:2})}catch(_){}}} style={{display:"inline-block",font:"800 12px/1.4 'Bricolage Grotesque'",color:I.ink,textDecoration:"underline",marginTop:6}}>{_t(lang,"Vérifier le registre public →","Check the public record →","Ver el registro público →")}</a>
           </div>
           <button className="b2f-cta" onClick={()=>goStep(3)}>{_t(lang,"Voir l'offre Pro →","See the Pro offer →","Ver la oferta Pro →")}</button>
@@ -1841,7 +1841,7 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
         }
         // BEAT variant — beat panel (from PanelStoryEngine)
         if(headerVariant==="beat"){
-          const rp=recordProof||_t(lang,"76-79% fiabilité · registre public","76-79% reliability · public record","76-79% fiabilidad · registro público")
+          const rp=recordProof||_t(lang,"Registre public daté · erreurs publiées","Dated public record · misses published","Registro público fechado · errores publicados")
           const beats=[
             {eyebrow:_t(lang,"LE VEILLEUR","THE WATCHER","EL VIGÍA"),heading:_t(lang,"Ton Pass","Your Pass","Tu Pase"),sub:_t(lang,"7 jours de prévision + alerte le jour où ça bascule","7-day forecast + alert the day it flips","7 días de pronóstico + alerta el día que cambia")},
             {eyebrow:_t(lang,"HONNÊTETÉ","HONESTY","HONESTIDAD"),heading:_t(lang,"On publie nos erreurs","We publish our misses","Publicamos nuestros errores"),sub:rp},
@@ -3671,14 +3671,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               ?_t(lang,`${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"fr")} · ${passCtxRef.current.days} jours d'accès complet · paiement unique`,`${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"en")} · ${passCtxRef.current.days} days full access · one-time`,`${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"es")} · ${passCtxRef.current.days} días · pago único`)
               :_t(lang,"Paiement unique · sans abonnement","One-time payment · no subscription","Pago único · sin suscripción")}
           </div>
-          {/* Preuve sociale au moment d'imaximum d'anxiété (saisie email/carte) — levier
-              conversion. Affiche le nombre de leads communautaires (__COMM = plancher). */}
-          {__COMM>0&&(
-            <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,marginBottom:14,fontSize:14,fontWeight:600,color:"rgba(255,199,44,.75)"}}>
-              <span style={{width:6,height:6,borderRadius:"50%",background:"#22C55E",flexShrink:0}}/>
-              {_t(lang,`Déjà ${__COMM}+ qui suivent leurs plages`,`${__COMM}+ people track their beaches`,`${__COMM}+ personas rastrean sus playas`)}
-            </div>
-          )}
+          {/* Preuve sociale retiree 2026-12-28 : leads email du 2026-12-11 != suiveurs actifs. */}
           {/* Comparatif honnête sur l'étape CAPTURE (Tulum) : en capture, le
               storefront PassStorefront n'est PAS rendu → sans ce rendu,
               l'utilisateur Tulum ne verrait JAMAIS le comparatif honnête.
