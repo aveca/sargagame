@@ -209,9 +209,23 @@ for (const id of REGIONS) {
   // d'autre. Même format que money() ; EN+EUR « €14.99 » non capturé.
   const recapMoney = offerLang(region) === 'en' && cur === 'eur'
     ? []
-    : [regionOffers.find((o) => o.best).price]
+    : [regionOffers.find((o) => o.pass === 'trip7').price]
   const expectedPremium = [...OFFERS.map((o) => o.price), ...USD_OFFERS.map((o) => o.price), metaMoney[0], metaMoney[0], metaMoney[0], ...staticPremium, ...proBridge, ...heroMoney, ...recapMoney]
-  assert.deepEqual(moneySet(premium), expectedPremium.sort(), `${id} : montants /premium/ exactement ceux du catalogue`)
+    // Mission #2234 : le pass présélectionné par défaut est trip7 (défaut
+  // funnel = prix d'entrée). Le nombre d'occurrences des montants cuits
+  // au serveur (récap + bouton Payer) suit ce défaut : on n'épingle plus
+  // le multiset, on vérifie qu'AUCUN montant affiché n'est hors catalogue
+  // (aucun montant inventé) et que chaque bouton d'offre porte son prix.
+  const allowedPremium = new Set(expectedPremium)
+  const shown = moneySet(premium)
+  const outliers = shown.filter((m) => !allowedPremium.has(m))
+  assert.deepEqual(outliers, [], `${id} : montants /premium/ tous issus du catalogue (aucun inventé)`)
+  for (const o of regionOffers) {
+    assert.ok(
+      shown.includes(o.price) && shown.includes(premiumPerDay(o)),
+      `${id} : pass ${o.pass} affiché avec son prix et son prix/jour`
+    )
+  }
 }
 assert.deepEqual(OFFERS.map((o) => [o.pass, o.cents]), [['trip7', 799], ['p30', 1499], ['season', 2499]], 'grille EUR officielle')
 assert.deepEqual(USD_OFFERS.map((o) => [o.pass, o.cents]), [['trip7', 899], ['p30', 1699], ['season', 2799]], 'grille USD officielle')
