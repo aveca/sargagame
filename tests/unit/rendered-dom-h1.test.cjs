@@ -331,7 +331,7 @@ assert.match(src, /onLangToggle:toggleLang,/,
   'la langue doit être transmise aux cartes (même toggleLang que le Header)');
 assert.match(src, /onThemeToggle:toggleTheme/,
   'le thème doit être transmis aux cartes (même toggleTheme que le Header)');
-assert.match(src, /onIslandChange:IS_NEW_REGION\?undefined:\(id\)=>\{setIsland\(id\);setSelectedBeach\(null\)\}/,
+assert.match(src, /onIslandChange:IS_NEW_REGION\?undefined:switchIsland,/,
   'le segment îles doit recevoir le même handler que le rail, absent en nouvelle région (build mono-région)');
 assert.match(wmv, /const showMapIsland = rootMode && !!onIslandChange/,
   'le segment îles carte doit être gaté rootMode + prop transmise');
