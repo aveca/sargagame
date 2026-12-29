@@ -307,3 +307,21 @@
 .sg-trouve-plage .oi .sg-tp__search-result.sg-tp__search-result:hover{
   background:var(--oi-surface-2)!important;border-color:var(--oi-line-strong)!important;
 }
+
+/* Contraste recherche (2026-12-29) : le skin .oi peut servir une surface
+   claire avec une encre pâle héritée du thème sombre -> champ et résultats
+   quasi invisibles. On fige un fond sombre et une encre claire explicites,
+   contraste > 7:1 pour le texte courant. */
+.sg-trouve-plage .oi.sg-tp__search{
+  background:linear-gradient(145deg,#14333f,#0d2733)!important;color:#f1f7f4!important;
+}
+.sg-trouve-plage .oi .sg-tp__search .sg-tp__panel-title{color:#d7e8e4!important}
+.sg-trouve-plage .oi .sg-tp__search-input{color:#ffffff!important}
+.sg-trouve-plage .oi .sg-tp__search-input::placeholder{color:#c7dcd8!important;opacity:1}
+.sg-trouve-plage .oi .sg-tp__search-count{color:#d7e8e4!important}
+.sg-trouve-plage .oi .sg-tp__search-result.sg-tp__search-result{
+  background:#173a47!important;color:#f1f7f4!important;
+}
+.sg-trouve-plage .oi .sg-tp__search-result-main strong{color:#ffffff!important}
+.sg-trouve-plage .oi .sg-tp__search-result-main small{color:#d7e8e4!important}
+.sg-trouve-plage .oi .sg-tp__search-arrow{color:#d7e8e4!important}
