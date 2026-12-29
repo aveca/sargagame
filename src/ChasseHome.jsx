@@ -378,12 +378,10 @@ function cleanNearby(beach,pool){
   const geo=beach.lat!=null&&beach.lng!=null
   let list=(pool||[]).filter(b=>b&&b.id&&b.id!==beach.id&&b.status==="clean"&&b.score!=null
     &&(!beach.island||b.island===beach.island))
-  if(geo) list=list.filter(b=>b.lat!=null&&b.lng!=null).map(b=>({...b,_d:_havKm(beach.lat,beach.lng,b.lat,b.lng)})).filter(b=>b._d<=60)
-  // La propre la PLUS PROCHE en tête (distance réelle affichée sur les chips) :
-  // recommander la meilleure note à 40 km quand une propre est à 5 km = fausse
-  // recommandation géographique. Sans géo : meilleur score, sans distance inventée.
+  if(geo) list=list.filter(b=>b.lat!=null&&b.lng!=null).map(b=>({...b,_d:_havKm(beach.lat,beach.lng,b.lat,b.lng)}))
+  // 3 plus proches (ou meilleurs scores sans géo), puis meilleure note en tête du rail
   list.sort((a,b)=> geo ? ((a._d??1e9)-(b._d??1e9)) : ((b.score||0)-(a.score||0)))
-  return list.slice(0,3)
+  return list.slice(0,3).sort((a,b)=>(b.score||0)-(a.score||0))
 }
 
 /* APERÇU PRÉVISION 7 J (SCREENS_V2 #09) — rend la timeline RÉELLE tangible dans le
@@ -801,7 +799,6 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
               })()}</p>}
               {why.stale&&<p>{_t({fr:"Le satellite a du retard — on préfère te le dire : verdict à lire avec réserve.",en:"The satellite feed is running late — we'd rather tell you: read this verdict with caution.",es:"El satélite va con retraso — preferimos decírtelo: lee este veredicto con reserva."})}</p>}
               {why.interp&&<p>{_t({fr:"Trop près du rivage pour une lecture directe : estimée depuis les pixels marins voisins.",en:"Too close to shore for a direct reading: estimated from neighboring sea pixels.",es:"Demasiado cerca de la costa para una lectura directa: estimada desde los píxeles marinos vecinos."})}</p>}
-              {typeof beach?.afai==="number"&&Number.isFinite(beach.afai)&&<p>{_t({fr:`Densité de sargasses vue au satellite (indice AFAI) : ${Math.round(beach.afai*100)} %. Plus c'est bas, plus l'eau est dégagée — c'est cette mesure qui nourrit le score /100.`,en:`Sargassum density seen by satellite (AFAI index): ${Math.round(beach.afai*100)}%. The lower it is, the clearer the water — this measurement feeds the /100 score.`,es:`Densidad de sargazo vista por satélite (índice AFAI): ${Math.round(beach.afai*100)} %. Cuanto más baja, más despejada el agua — esta medición alimenta la puntuación /100.`})}</p>}
               {why.conf!=null&&<p>{_t({fr:`Confiance dans la prévision de demain : ${why.conf} %.`,en:`Confidence in tomorrow's forecast: ${why.conf}%.`,es:`Confianza en el pronóstico de mañana: ${why.conf} %.`})}</p>}
               {why.global&&<p>{_t({fr:`${why.global.pct} % de nos verdicts vérifiés a posteriori (${why.global.n} comparaisons, tous régimes confondus).`,en:`${why.global.pct}% of our verdicts verified after the fact (${why.global.n} comparisons, all regimes).`,es:`${why.global.pct} % de nuestros veredictos verificados a posteriori (${why.global.n} comparaciones, todos los regímenes).`})}</p>}
               <p><a href={why.relHref} target="_blank" rel="noopener">{_t({fr:"On publie nos erreurs — va voir ce qu'on vaut vraiment →",en:"We publish our misses — see for yourself what we're worth →",es:"Publicamos nuestros errores — comprueba lo que valemos →"})}</a></p>
@@ -812,9 +809,6 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
           <div className="lc-detail-score" data-testid="lc-detail-score">
             <span className="lc-detail-scnum">{sc!=null?sc:"—"}<small>/100</small></span>
             <span className="lc-hp"><span className={`lc-hpfill s-${v.st}`} style={{width:(sc||0)+"%"}}/></span>
-            <span data-testid="lc-score-plain" style={{display:"block",fontSize:14,fontWeight:700,lineHeight:1.4,marginTop:6}}>
-              {_t({fr:"100 = eau dégagée · 0 = sargasses partout. Mesuré au satellite, pas une note de baignade.",en:"100 = clear water · 0 = sargassum everywhere. Measured by satellite, not a swimming grade.",es:"100 = agua despejada · 0 = sargazo por todas partes. Medido por satélite, no es una nota de baño."})}
-            </span>
           </div>
         ) : (
           <div className="lc-detail-score-paused" data-testid="lc-detail-score-paused" role="status" style={{margin:"8px 0 14px",padding:"12px 13px",borderRadius:12,background:"#f3f1f7",fontSize:14,fontWeight:700,lineHeight:1.45}}>
@@ -887,7 +881,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
                     aria-label={b.name+" · "+_t(bv)+(b._src==="interpolated"?" · "+_t({fr:"estimé",en:"estimated",es:"estimado"}):"")+(b.score!=null?" · "+Math.round(b.score)+"/100":"")}
                     onClick={()=>{ if(track)try{track("sg_chasse_nearby_pick",{from:beach.id,to:b.id,rank:i,kind:planB.length>0?"planb":"nearby"})}catch(_){}; onRelated&&onRelated(b) }}>
                     <span className="lc-nr-dot" aria-hidden="true"/>
-                    <span className="lc-nr-name">{b.name}{b._d!=null?` · ${Math.round(b._d)} km`:""}</span>
+                    <span className="lc-nr-name">{b.name}</span>
                     {b._src==="interpolated"&&<span className="lc-nr-est">{_t({fr:"estimé",en:"estimated",es:"estimado"})}</span>}
                     {b.score!=null&&<b className="lc-nr-score">{Math.round(b.score)}</b>}
                   </button>
@@ -897,30 +891,6 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
         )}
 
         {/* REPÈRE SANTÉ H₂S — n'apparaît que sur les plages à éviter / à surveiller */}
-        {/* ACTION IMMÉDIATE (micro-cycle fiches 2026-12-28, baseline modal→CTA
-            2,03 %) : « va ici maintenant » si propre, alternative propre la plus
-            proche en tête si modéré/à éviter, itinéraire en un tap. Rollback
-            ?fichedecision=0. Observation non courante = aucune recommandation. */}
-        {satelliteDecisionCurrent&&!/[?&]fichedecision=0/.test(typeof window!=="undefined"?window.location.search:"")&&(beach.status==="clean"||planB.length>0)&&(
-          <div className="lc-gonow" data-testid="lc-go-now">
-            {beach.status==="clean"?(
-              <div className="lc-gonow-main"><span className="lc-gonow-dot" aria-hidden="true"/><span>{_t({fr:"Va ici maintenant",en:"Go here now",es:"Ve aquí ahora"})}</span></div>
-            ):(
-              <button type="button" className="lc-gonow-main" data-testid="lc-alt-first"
-                onClick={()=>{ if(track)try{track("sg_chasse_nearby_pick",{from:beach.id,to:planB[0].id,rank:0,kind:"planb_go_now"})}catch(_){}; onRelated&&onRelated(planB[0]) }}>
-                <span className="lc-gonow-dot" aria-hidden="true"/>
-                <span>{_t({fr:"Va plutôt ici maintenant",en:"Go here instead, now",es:"Mejor ve aquí ahora"})} : {planB[0].name}{planB[0]._d!=null?` · ${Math.round(planB[0]._d)} km`:""} →</span>
-              </button>
-            )}
-            {(()=>{const dest=beach.status==="clean"?beach:planB[0];return dest&&dest.lat!=null&&dest.lng!=null?(
-              <a className="lc-gonow-dir" data-testid="lc-directions" target="_blank" rel="noopener noreferrer"
-                href={`https://www.google.com/maps/dir/?api=1&destination=${dest.lat},${dest.lng}`}
-                onClick={()=>{ if(track)try{track("sg_beach_directions",{beach_id:beach.id,to:dest.id,status:beach.status})}catch(_){} }}>
-                {_t({fr:"Itinéraire",en:"Directions",es:"Ruta"})}
-              </a>):null})()}
-          </div>
-        )}
-
         {v2Enabled&&!isPremium&&<button type="button" className="lc-cta yel lc-v2-early-cta" onClick={()=>{ if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id,from:"early_cta"})}catch(_){}; onPremium&&onPremium("chasse_detail") }}>
           {offer.label}
         </button>}
@@ -1856,7 +1826,7 @@ function ChasseHomeFresh(props){
       const u=sargData&&sargData.erddapTimestamp; if(!u) return null
       const age=(Date.now()-new Date(u).getTime())/36e5; if(!isFinite(age)||age<0) return null
       return age<1 ? _t({fr:"il y a "+Math.max(1,Math.round(age*60))+" min",en:Math.max(1,Math.round(age*60))+" min ago",es:"hace "+Math.max(1,Math.round(age*60))+" min"})
-                   : _t({fr:"il y a "+Math.round(age)+" h",en:Math.round(age)+"h ago",es:"hace "+Math.round(age)+" h"}) }
+                   : _t({fr:"il y a "+Math.floor(age)+" h",en:Math.floor(age)+"h ago",es:"hace "+Math.floor(age)+" h"}) }
     catch(_){ return null }
   },[sargData,_t])
 
@@ -2523,7 +2493,7 @@ export const CSS=`
 .lc-detail-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
 /* Le pied est un frère en bas de la colonne : jamais superposé au contenu. */
 .lc-detail > .lc-detail-actions{flex:none;position:static;z-index:auto;margin:0}
-.sg-v2-comic-detail .lc-detail > .lc-detail-actions{margin:0;padding:10px 18px calc(10px + var(--sg-consent-h,0px) + env(safe-area-inset-bottom))}
+.sg-v2-comic-detail .lc-detail > .lc-detail-actions{margin:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom))}
 /* iOS standalone : inset:0 s'arrête au layout viewport (~852) plus court que l'écran
    réel (896) → bande en bas (le dégradé orange de la fiche ne descend pas au bord).
    On étend la fiche à la hauteur mesurée --sg-vh. (Safari : inchangé, inset:0 correct.) */
@@ -2573,7 +2543,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
    cible 44 px (WCAG 2.5.8 AA en exige 24, AAA/ergonomie tactile 44), couleur de
    statut jamais seule (point + libellé aria complet). */
 .lc-nearby-row{margin:-6px 0 16px}
-.lc-nr-cap{display:block;font-size:14px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;opacity:.88;margin-bottom:6px}
+.lc-nr-cap{display:block;font-size:14px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;opacity:.6;margin-bottom:6px}
 .lc-nr-chips{display:flex;flex-wrap:wrap;gap:7px}
 .lc-nr-chip{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;gap:6px;
   min-height:44px;padding:6px 11px;background:#fff;color:var(--ink);border:2px solid var(--ink);
@@ -2585,7 +2555,7 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-nr-chip.s-mod .lc-nr-dot{background:var(--org)}
 .lc-nr-chip.s-bad .lc-nr-dot{background:var(--red)}
 .lc-nr-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.lc-nr-est{flex:none;font-size:12px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;padding:1px 5px;background:#E7E3D8}
+.lc-nr-est{flex:none;font-size:10px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;padding:1px 5px;background:#E7E3D8}
 .lc-nr-score{flex:none;font-family:"AntonLC",system-ui,sans-serif;font-size:14px;line-height:1}
 .lc-why{margin:0 0 16px}
 .lc-why .lc-season-body a{color:inherit;font-weight:800}
@@ -2607,11 +2577,6 @@ html.sg-standalone .lc-detail{bottom:auto;height:var(--sg-vh,100dvh)}
 .lc-detail-full.lc-detail-go{background:var(--ink);color:#fff}
 .lc-detail-detailcta{margin-top:14px}
 .lc-detail-actions{display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap}
-.lc-gonow{display:flex;gap:8px;align-items:stretch;margin:12px 0 4px}
-.lc-gonow-main{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:14px;border:2.5px solid var(--ink);background:#fff;box-shadow:2px 2px 0 var(--ink);font:800 14px/1.25 "Bricolage Grotesque",system-ui,sans-serif;color:var(--ink);text-align:left}
-button.lc-gonow-main{cursor:pointer;font-family:inherit}
-.lc-gonow-dot{width:11px;height:11px;border-radius:50%;background:#22C55E;flex:none}
-.lc-gonow-dir{flex:none;display:flex;align-items:center;gap:6px;padding:12px 14px;border-radius:14px;border:2.5px solid var(--ink);background:var(--ink);color:#fff;box-shadow:2px 2px 0 var(--ink);font:800 14px/1 "Bricolage Grotesque",system-ui,sans-serif;text-decoration:none}
 .lc-detail-actions .lc-detail-full{margin-top:0}
 .lc-detail-fav.on{color:#E8522A;background:#fff}
 /* strip 7 jours (case BD) */
@@ -2705,7 +2670,7 @@ button.lc-gonow-main{cursor:pointer;font-family:inherit}
 .lc-planb-sub{font-size:12px;font-weight:700;line-height:1.25;color:var(--ink);opacity:.82;margin:4px 0 2px}
 .lc-planb-best .lc-card{outline:2.5px solid #FFC72C;outline-offset:1px}
 .lc-planb-tag{position:absolute;top:-8px;left:50%;transform:translateX(-50%);z-index:3;font-size:8.5px;font-weight:800;letter-spacing:.04em;color:#1A2B26;background:#FFC72C;border:2px solid var(--ink);border-radius:6px;padding:2px 6px;white-space:nowrap}
-.lc-planb-dist{display:block;text-align:center;font-size:12.5px;font-weight:800;color:var(--ink);opacity:.92;margin-top:4px}
+.lc-planb-dist{display:block;text-align:center;font-size:10px;font-weight:800;color:var(--ink);opacity:.66;margin-top:4px}
 /* DÉFI DU JOUR (mini-jeu plus chaud/plus froid) */
 .lc-defi{max-width:520px;margin:22px auto 0;text-align:center}
 .lc-defi-card{margin-top:10px;background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:16px 15px;box-shadow:0 5px 0 var(--ink),0 12px 22px rgba(13,11,20,.32);position:relative}
