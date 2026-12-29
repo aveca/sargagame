@@ -1,0 +1,26 @@
+{
+  "schema": "factory.automation.registry.v1",
+  "updated_at": "2026-12-29T04:00:00.000Z",
+  "automations": [
+    {
+      "id": "fmb-15min",
+      "name": "Factory Mission Bus - consommation et reprise 24/7",
+      "description": "Tick toutes les 15 min sur le Factory Mission Bus : poll/claim/heartbeat/lease/preuves/reprise. Anti-doublon par fingerprint. Missions sûres auto-exécutables, missions sensibles bloquées.",
+      "script": "C:\\\\factory\\\\automation\\\\factory-mission-bus-15min.cjs",
+      "interval_ms": 900000,
+      "interval_human": "15 min",
+      "owner": "fmb-automation-15min",
+      "bus": "C:\\\\factory\\\\core\\\\mission_bus.py",
+      "adapter": "C:\\\\factory\\\\core\\\\bus-adapter.cjs",
+      "safe_types": ["ping", "status", "audit", "repair", "deploy_check"],
+      "sensitive_keywords": ["paiement", "payment", "checkout", "secret", "clef", "key", "argent", "money", "prix", "price", "webhook", "dns", "social", "b2b", "envoi massif", "massive", "suppression", "delete"],
+      "max_attempts": 3,
+      "lease_min": 20,
+      "deliver": ["local"],
+      "status": "created",
+      "first_run": null,
+      "last_run": null,
+      "missions_consumed": []
+    }
+  ]
+}
