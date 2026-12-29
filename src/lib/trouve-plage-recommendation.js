@@ -59,8 +59,9 @@ function rankBeaches(beaches, position) {
     const statusRank = (s) => s === 'clean' ? 2 : s === 'moderate' ? 1 : 0
     const statusDiff = statusRank(b.status) - statusRank(a.status)
     if (statusDiff) return statusDiff
-    const scoreA = Number.isFinite(Number(a.score)) ? Number(a.score) : -Infinity
-    const scoreB = Number.isFinite(Number(b.score)) ? Number(b.score) : -Infinity
+    const near = (x) => position && Number.isFinite(x._distanceKm) ? Math.min(x._distanceKm, 60) * 0.15 : 0
+    const scoreA = Number.isFinite(Number(a.score)) ? Number(a.score) - near(a) : -Infinity
+    const scoreB = Number.isFinite(Number(b.score)) ? Number(b.score) - near(b) : -Infinity
     if (scoreA !== scoreB) return scoreB - scoreA
     if (Number.isFinite(a._distanceKm) && Number.isFinite(b._distanceKm)) return a._distanceKm - b._distanceKm
     return String(a.name || '').localeCompare(String(b.name || ''))

@@ -37,7 +37,8 @@ export function resolveBeachPhotoSet(beachId, imageMap) {
   const jpg = resolveBeachPhoto(beachId, imageMap)
   if (!jpg) return null
   // JPG URL: /beaches/Plage_Saint-Francois.jpg -> base "Plage_Saint-Francois"
-  const base = jpg.replace(/\/beaches\//, '').replace(/\.jpe?g$/i, '')
+  let base = jpg.replace(/\/beaches\//, '').replace(/\.jpe?g$/i, '')
+  try { base = decodeURIComponent(base) } catch (_) {} // sinon %C3%A0 -> %25C3%A0 (404 webp accents)
   const parts = []
   for (const w of WEBP_WIDTHS) {
     parts.push(`/beaches/${encodeURIComponent(base + '-' + w + 'w.webp')} ${w}w`)

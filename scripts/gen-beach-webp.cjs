@@ -21,7 +21,6 @@
 
 const fs = require('fs')
 const path = require('path')
-const sharp = require('sharp')
 
 const ROOT = path.resolve(__dirname, '..')
 const DIR = path.join(ROOT, 'public', 'beaches')
@@ -78,7 +77,7 @@ async function main() {
   console.log(`${DRY ? '[DRY] ' : ''}${files.length} images sources → ${totalWebP} WebP générés (${WIDTHS.join('/')} px), ${skipped} sans génération, ${errors} erreurs`)
   console.log(`  sources : ${(before / 1e6).toFixed(1)} Mo | webp (${WIDTHS.length} variants chacun) : ${(after / 1e6).toFixed(1)} Mo | gain estimé vs JPG×${WIDTHS.length} : −${pct} %`)
   if (!DRY && generated > 0) {
-    console.log('  → Ajoutez `public/beaches/*.webp` à .gitignore (artefacts de build, jamais committés)')
+    console.log('  → public/beaches/*.webp est gitignoré (artefacts de build, jamais committés)')
   }
 }
 main()
