@@ -892,7 +892,12 @@ async function runCycle() {
   // Heartbeat dès le début de cycle : un cycle long (>10 min de tâches)
   // ne doit pas paraître mort au superviseur.
   writeHeartbeat(telemetry.cycles, loadQueue().length);
-  
+
+  // Rafraîchir le heartbeat pendant tout le cycle (60 s) : un cycle long
+  // (>10 min, seuil du superviseur) reste prouvé vivant en continu.
+  const heartbeatTimer = setInterval(() => writeHeartbeat(telemetry.cycles, loadQueue().length), 60000);
+  try {
+
   // Generate discovery tasks
   await generateDiscoveryTasks();
   
@@ -927,6 +932,9 @@ async function runCycle() {
   writeHeartbeat(telemetry.cycles, queueRemaining);
 
   return processed;
+  } finally {
+    clearInterval(heartbeatTimer);
+  }
 }
 
 async function runContinuous(options = {}) {
