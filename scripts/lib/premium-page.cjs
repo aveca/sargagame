@@ -624,7 +624,11 @@ host.innerHTML = OFFERS.map(function(o){
     '</div>';
 }).join('');
 // Offre vue : une fois, quand le storefront est rendu (même nom que PassOffer).
-var _featured = OFFERS.filter(function(o){ return o.best; })[0] || OFFERS[0];
+// Preselection par defaut = pass 7 jours (mission #2234 : « Pass 7 jours
+// presélectionné ») — le prix d'entrée du funnel est 7,99 €, pas 14,99 €.
+// Le badge « best » reste affiché sur p30 (meilleur prix/jour) ; la valeur
+// ne change aucun montant, aucun mécanisme checkout. ?pass= reste prioritaire.
+var _featured = OFFERS.filter(function(o){ return o.pass === 'trip7'; })[0] || OFFERS[0];
 // Choix transmis depuis /offres/ (?pass=trip7|p30|season) : whitelist
 // stricte, toute autre valeur retombe sur le pass mis en avant. La
 // preselection est visuelle uniquement — aucun droit accorde, le prix
