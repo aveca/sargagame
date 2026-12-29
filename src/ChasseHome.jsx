@@ -1826,7 +1826,7 @@ function ChasseHomeFresh(props){
       const u=sargData&&sargData.erddapTimestamp; if(!u) return null
       const age=(Date.now()-new Date(u).getTime())/36e5; if(!isFinite(age)||age<0) return null
       return age<1 ? _t({fr:"il y a "+Math.max(1,Math.round(age*60))+" min",en:Math.max(1,Math.round(age*60))+" min ago",es:"hace "+Math.max(1,Math.round(age*60))+" min"})
-                   : _t({fr:"il y a "+Math.round(age)+" h",en:Math.round(age)+"h ago",es:"hace "+Math.round(age)+" h"}) }
+                   : _t({fr:"il y a "+Math.floor(age)+" h",en:Math.floor(age)+"h ago",es:"hace "+Math.floor(age)+" h"}) }
     catch(_){ return null }
   },[sargData,_t])
 
