@@ -14258,8 +14258,11 @@ export default function App(){
           setShowPremium(false)
           setPayRetryCtx(null)
           // EXIT-INTENT NUDGE — paywall fermé SANS payer → toast CTA de rattrapage.
-          // Honnête (aucune pression fabriquée : le pic saisonnier est réel), 1×/session,
-          // jamais si premium/pass actif. Rollback ?exitnudge=0.
+          // Honnête (aucune pression fabriquée : le message cite les compteurs réels
+          // de la dernière mesure, jamais un « pic » fixe qui contredit le verdict
+          // affiché — défaut vu live 2026-12-28 : « Pic sargasses en cours » sur
+          // 53 propres / 0 à éviter), 1×/session, jamais si premium/pass actif.
+          // Rollback ?exitnudge=0.
           try{
             if(/[?&]exitnudge=0/.test(window.location.search))return
             if(localStorage.getItem("sg_premium")==="1")return
@@ -14272,7 +14275,7 @@ export default function App(){
               sgToast({
                 tone:"info",
                 title:_t(lang,"Ton pass t'attend","Your pass is waiting","Tu pase te espera"),
-                msg:_t(lang,"Pic sargasses en cours — un jour sans prévision peut gâcher ta plage.","Sargassum peak is here — one day without forecast can ruin your beach day.","Pico de sargazo en curso — un día sin pronóstico puede arruinar tu playa."),
+                msg:(()=>{const[,cleanCount,,avoidCount]=filterCounts;return avoidCount>0?_t(lang,`${avoidCount} plage${avoidCount>1?"s":""} à éviter à la dernière mesure — la prévision 7 jours t'aide à choisir la bonne.`,`${avoidCount} beach${avoidCount>1?"es":""} to avoid at the last reading — the 7-day forecast helps you pick the right one.`,`${avoidCount} playa${avoidCount>1?"s":""} a evitar en la última medición — el pronóstico de 7 días te ayuda a elegir la correcta.`):cleanCount>0?_t(lang,`${cleanCount} plages propres à la dernière mesure — sois prévenu la veille si ça bascule.`,`${cleanCount} clean beaches at the last reading — get warned the day before it turns.`,`${cleanCount} playas limpias en la última medición — recibe el aviso la víspera si cambia.`):_t(lang,"La prochaine mesure peut changer le verdict — sois prévenu la veille si ça bascule.","The next reading can change the verdict — get warned the day before it turns.","La próxima medición puede cambiar el veredicto — recibe el aviso la víspera si cambia.")})(),
                 duration:9000,
                 action:{label:_t(lang,"Voir les pass →","See passes →","Ver pases →"),onClick:()=>{try{track("sg_exit_nudge_click",{source:premiumSource||"unknown"})}catch(_){};openPremium("exit_nudge")}}
               })
