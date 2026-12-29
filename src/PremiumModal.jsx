@@ -19,7 +19,7 @@ import { paymentErrorCopy } from "./lib/payment-error-copy.mjs"
 // Âge réel de l'observation satellite + libellé de date — MÊME source que le
 // bandeau de la carte monde (WorldMapView → format-freshness.mjs) : les deux
 // surfaces doivent dire la même chose, jamais une fraîcheur inventée.
-import { formatObservationTimestamp, lcOfferCtaCopy, satelliteAgeHours } from "./lib/format-freshness.mjs"
+import { formatObservationTimestamp, lcOfferCtaCopy, nextObservationLine, satelliteAgeHours } from "./lib/format-freshness.mjs"
 // Accusés serveur réels du parcours B2B (lead + essai) : le succès n'est
 // affiché qu'après confirmation de persistance. Même règle que les pages
 // statiques /pro/** (public/b2b-capture.js, PR #1412).
@@ -269,6 +269,9 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
         `Última observación satelital: ${formatObservationTimestamp(sat,"es")}`)
     }catch(_){return null}
   })()
+  // Prochaine mesure attendue (meme libelle honnete que la fiche plage) :
+  // date d'observation J+1, publiee apres traitement, sans heure garantie.
+  const nextObsLine=(()=>{try{return (staleCtx||datedCtx)?nextObservationLine(sargData,lang):null}catch(_){return null}})()
   const pdCents=(k)=>passEffectiveCents(k,cur)/100/PASS_DAYS[k]
   // Une seule recommandation affichée (pass 7 jours) ; le €/jour reste un calcul.
   // Économie vs le pass juste en dessous (arithmétique exacte, et vérifiable
@@ -444,6 +447,11 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
         <span data-testid="pass-stale-answer-last" style={{
           font: "700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.68)",
         }}>{lastObsLine}</span>
+      )}
+      {nextObsLine && (
+        <span data-testid="pass-stale-answer-next" style={{
+          font: "700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.68)",
+        }}>{nextObsLine}</span>
       )}
       <span data-testid="pass-stale-answer-offer" style={{
         font: "700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.78)",
