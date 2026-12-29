@@ -44,4 +44,4 @@ for (const rel of hotels) {
   const html = read(rel)
   assert.ok(!/Email or SMS|Email o SMS|par e-mail ou SMS/i.test(html), rel + ' : pas de promesse SMS')
 }
-console.log('OK pro-honnete-20261228')
+console.log('OK pro-honnete-20261228 (recap, perimetre, contact, SMS)')
