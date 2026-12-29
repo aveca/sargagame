@@ -476,7 +476,8 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
         .sg-pass-perday{margin-top:2px!important}
         .sg-pass-save{margin-top:4px!important}
         .sg-pass-cta-wrap{margin-top:6px!important}
-        .sg-pass-secondary{padding:7px 10px!important}
+        .sg-pass-secondary{padding:7px 10px!important;flex-wrap:wrap}
+        .sg-pass-cta{max-width:100%;white-space:normal!important}
         .sg-pass-sub{line-height:1.3!important}
         .sg-pass-cta{padding:11px 12px!important;font-size:15px!important}
         /* Funnel : le bouton « Payer » reste visible sans scroll sur mobile
@@ -574,7 +575,6 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           const perDay = perDayLabel(eff, days)
           const save = savingEur(key)
           const refDays = REF_BELOW[key] ? PASS_DAYS[REF_BELOW[key]] : null
-          const bestRate = key === bestRateKey
           const aria = _t(lang, `Débloquer ${copy.title} — ${price}`, `Unlock ${copy.title} — ${price}`, `Desbloquear ${copy.title} — ${price}`)
           {/* CTA : contrôle garde le libellé actuel ; Variant A (prix transparent)
               ajoute systématiquement la durée + le prix dans le libellé. */}
@@ -657,11 +657,6 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
                   <h3 style={{ margin: 0, font: "800 14px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff" }}>{copy.title}</h3>
-                  {bestRate && (
-                    <span style={{ font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".06em", textTransform: "uppercase", color: "#7CE0A0", border: "1px solid rgba(124,224,160,.4)", padding: "4px 8px", borderRadius: 999, whiteSpace: "nowrap" }}>
-                      {_t(lang, "Le moins cher par jour", "Lowest cost per day", "El más barato por día")}
-                    </span>
-                  )}
                 </div>
                 <p className="sg-pass-sub" style={{ margin: "3px 0 0", fontSize: 14, lineHeight: 1.35, color: "rgba(234,247,244,.68)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
                 <div className="sg-pass-perday" style={{ marginTop: 4, fontSize: 14, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay}</div>
@@ -3162,7 +3157,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           ? "radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 0 0/9px 9px,radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 4.5px 4.5px/9px 9px,linear-gradient(170deg,#ff9b6b,#ff6f9d 30%,#ffb36b 68%,#ff8a3d)"
           : "radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.3px) 0 0/8px 8px,radial-gradient(rgba(255,210,90,.06) 1.2px,transparent 1.3px) 4px 4px/8px 8px,"+(pwConstel?"linear-gradient(180deg,#0B2230 0%,#123A34 20%,#08251F 52%,#061813 100%)":"linear-gradient(145deg,#08251F,#061813)"),
         borderRadius:"24px 24px 0 0",padding:"20px 20px 18px",
-        color:(pwComic&&!passOnly)?"#0d0b14":"#e6edf3",maxHeight:"92dvh",overflowX:"hidden",overflowY:"auto",
+        color:(pwComic&&!passOnly)?"#0d0b14":"#e6edf3",maxHeight:"92dvh",overflowX:"hidden",overflowY:"auto",boxSizing:"border-box",
       }}>
         {/* Fine poignée 48×5 posée EN LIGNE (plus via la classe globale) :
             .sheet-handle (app-runtime.css:95) gonfle la boîte à 48×44
@@ -3644,7 +3639,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         pointerEvents:payStep?"auto":"none"}}>
         {/* padding-top safe-area : sinon en PWA standalone iOS le bouton « Retour »
             est coincé sous la barre d'état système (taps interceptés) → injoignable. */}
-        <div ref={payContentRef} className="sg-pay-sticky-wrap" style={{maxWidth:480,width:"100%",margin:"0 auto",padding:"calc(16px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))",flex:1,display:"flex",flexDirection:"column"}}>
+        <div ref={payContentRef} className="sg-pay-sticky-wrap" style={{maxWidth:480,width:"100%",boxSizing:"border-box",margin:"0 auto",padding:"calc(16px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))",flex:1,display:"flex",flexDirection:"column"}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
             <button onClick={()=>{track("sg_pay_onsite_back",{plan:passCtxRef.current?passCtxRef.current.pass:"capture"});setPayStep(false)}}
               className="sg-payplain"
@@ -3802,6 +3797,10 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                     "Après « Payer », tu seras redirigé vers la page Mollie pour choisir ta carte ou ton moyen de paiement. 3DS est géré automatiquement.",
                     "After “Pay”, you'll be redirected to Mollie to choose your card or payment method. 3DS is handled automatically.",
                     "Después de « Pagar », serás redirigido a Mollie para elegir tu tarjeta o medio de pago. 3DS se gestiona automáticamente.")}</div>
+                  <div data-testid="pay-email-access-steps" style={{marginTop:8,fontWeight:700,color:"rgba(255,255,255,.82)"}}>{_t(lang,
+                    "Ensuite, retour ici : on te demandera ton email, ton accès s'ouvrira tout de suite et tu recevras aussi ton accès par email. Aucun mot de passe à créer.",
+                    "Then you return here: we ask for your email, your access opens right away and you also receive it by email. No password to create.",
+                    "Después vuelves aquí: te pediremos tu email, tu acceso se abrirá al instante y también lo recibirás por email. Sin contraseña que crear.")}</div>
                 </div>
               </div>
               <div style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:12}}>
