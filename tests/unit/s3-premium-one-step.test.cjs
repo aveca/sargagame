@@ -18,8 +18,8 @@
  *   2. €/jour honnête = cents/days arrondi (1,14 / 0,50 / 0,12 € ;
  *      $1.28 / $0.57 / $0.13) et badge « 0,50 €/jour — le séjour
  *      entier » (équivalents EN/ES) ;
- *   3. bouton Payer avec prix dès l'arrivée (« Payer 14,99 € — accès
- *      30 jours »), pass 30 jours présélectionné SANS émettre
+ *   3. bouton Payer avec prix dès l'arrivée (« Payer 7,99 € — accès
+ *      7 jours »), pass 7 jours présélectionné SANS émettre
  *      sg_pass_cta (seul un clic utilisateur l'émet) ;
  *   4. formulaire sticky bas sur mobile uniquement ;
  *   5. prix/checkout inchangés : catalogue canonique, endpoint
@@ -54,10 +54,10 @@ assert.ok(enStatic.includes("$0.57/day — the whole stay"), 'badge EN manquant'
 assert.ok(es.split('<script>')[0].includes('$0.57/día — toda la estancia'), 'badge ES manquant')
 
 // ── 3. Bouton Payer avec prix + présélection sans événement ─────────────────
-assert.ok(frStatic.includes('Payer 14,99 € — accès 30 jours'), 'bouton Payer FR avec prix absent du HTML statique')
+assert.ok(frStatic.includes('Payer 7,99 € — accès 7 jours'), 'bouton Payer FR avec prix absent du HTML statique')
 assert.ok(enStatic.includes('Pay $16.99 — 30 days access'), 'bouton Payer EN avec prix absent')
 // 2026-12-28 : la présélection suit le choix /offres/ (?pass= whitelist),
-// repli sur le pass mis en avant (30 jours) sans paramètre valide.
+// repli sur le pass 7 jours sans paramètre valide.
 assert.ok(fr.includes('selectOffer(_initialBtn, false)'), 'présélection initiale absente')
 assert.ok(fr.includes("['trip7', 'p30', 'season'].indexOf(_passParam)"), 'whitelist ?pass= absente')
 assert.ok(fr.includes('selectOffer(b, true)'), 'le clic utilisateur doit émettre sg_pass_cta via selectOffer(b, true)')
