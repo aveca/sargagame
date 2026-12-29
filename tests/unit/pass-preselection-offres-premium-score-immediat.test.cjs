@@ -20,7 +20,7 @@
  *   2. /premium/ exécuté pour de vrai (DOM stub) : ?pass= valide
  *      présélectionne ce pass (aria-pressed + classe active) et le
  *      bouton Payer porte son prix ; valeur hors whitelist ou absente
- *      retombe sur le pass mis en avant (30 jours) ; aucun
+ *      retombe sur le pass 7 jours (mission #2234 : défaut funnel = prix d'entrée 7,99 €) ; aucun
  *      sg_pass_cta émis par la présélection ;
  *   3. score : valeur vraie immédiate partout, animation seulement
  *      sur anneau/halo, plus aucun count-up 0→score.
@@ -139,10 +139,10 @@ const cases = [
   ['?pass=trip7', 'trip7', '7,99 €', '7 jours'],
   ['?pass=p30', 'p30', '14,99 €', '30 jours'],
   ['?pass=season', 'season', '24,99 €', '210 jours'],
-  ['', 'p30', '14,99 €', '30 jours'],
-  ['?pass=evil', 'p30', '14,99 €', '30 jours'],
-  ['?pass=saison', 'p30', '14,99 €', '30 jours'],
-  ['?pass=', 'p30', '14,99 €', '30 jours'],
+  ['', 'trip7', '7,99 €', '7 jours'],
+  ['?pass=evil', 'trip7', '7,99 €', '7 jours'],
+  ['?pass=saison', 'trip7', '7,99 €', '7 jours'],
+  ['?pass=', 'trip7', '7,99 €', '7 jours'],
 ]
 for (const [search, expectedPass, expectedPrice, expectedDays] of cases) {
   const { buys, payBtn } = runPremium(search)
@@ -175,5 +175,5 @@ assert.ok(!prod.includes('setScoreAnim') && !prod.includes('setAnimScore') && !p
   'plus aucun setter de count-up score dans Sargasses_PROD')
 assert.ok(!sheet.includes('setValue'), 'plus aucun setter de count-up dans BeachSheet')
 
-console.log('OK : choix pass offres→premium conserve (whitelist), prix bouton aligne, repli 30 jours')
+console.log('OK : choix pass offres→premium conserve (whitelist), prix bouton aligne, repli 7 jours')
 console.log('OK : score valeur vraie immediate (fiche, hero, jeton-preuve, BeachSheet), anneau/halo animes')

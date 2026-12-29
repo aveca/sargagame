@@ -12,7 +12,7 @@
  * Contrat : un script synchrone place immediatement apres #payBtn
  * applique, avant le premier paint, le pass whitelisté au recap,
  * au bouton Payer et a la carte serveur. Sans parametre valide,
- * repli sur le pass mis en avant existant (p30). Les libelles sont
+ * repli sur le pass 7 jours (trip7), prix d’entrée du funnel. Les libelles sont
  * generes depuis le catalogue regional existant (EUR/USD, FR/EN/ES) :
  * aucun prix ni mecanisme checkout modifie, aucune intro prix doublee.
  */
@@ -65,7 +65,7 @@ for (const c of cases) {
     `${c.region.id} : script premier paint avant le script principal`)
   const firstPaint = html.slice(firstPaintAt, mainScriptAt)
   assert.ok(firstPaint.includes(c.trip7), `${c.region.id} : trip7 centimes/jours premier paint`)
-  assert.ok(firstPaint.includes(c.p30), `${c.region.id} : repli p30 centimes/jours premier paint`)
+  assert.ok(firstPaint.includes(c.p30), `${c.region.id} : p30 centimes/jours premier paint`)
   assert.ok(firstPaint.includes(c.season), `${c.region.id} : season centimes/jours premier paint`)
   assert.ok(firstPaint.includes(c.recapTemplate), `${c.region.id} : gabarit recap localise`)
   assert.ok(firstPaint.includes(c.payTemplate), `${c.region.id} : gabarit bouton localise`)
@@ -74,8 +74,8 @@ for (const c of cases) {
     `${c.region.id} : aucun prix litteral duplique dans le script premier paint`)
   assert.ok(firstPaint.includes("new URLSearchParams(location.search).get('pass')"),
     `${c.region.id} : lecture synchrone du parametre pass`)
-  assert.ok(firstPaint.includes("Object.prototype.hasOwnProperty.call(L,p)?p:\"p30\""),
-    `${c.region.id} : whitelist stricte, repli p30`)
+  assert.ok(firstPaint.includes("Object.prototype.hasOwnProperty.call(L,p)?p:\"trip7\""),
+    `${c.region.id} : whitelist stricte, repli trip7 sans parametre`)
   assert.ok(!html.includes('sg-pass-intro'),
     `${c.region.id} : aucune intro prix doublee`)
 }
@@ -87,6 +87,14 @@ assert.ok(pub.includes('"trip7":{"cents":799,"days":7}'),
   'public/premium : trip7 EUR centimes/jours present')
 assert.ok(pub.includes('Pass choisi : __DAYS__ jours — __PRICE__'),
   'public/premium : gabarit recap FR present')
+assert.ok(pub.includes('Pass choisi : 7 jours — 7,99 €'),
+  'public/premium : recap statique 7 jours sans parametre')
+assert.ok(pub.includes('Payer 7,99 € — accès 7 jours'),
+  'public/premium : bouton statique 7 jours sans parametre')
+assert.ok(pub.includes('?p:"trip7"'),
+  'public/premium : repli premier paint trip7 sans parametre')
+assert.ok(pub.includes("?_passParam:'trip7'"),
+  'public/premium : repli script principal trip7 sans parametre')
 assert.ok(!pub.includes('sg-pass-intro'),
   'public/premium : aucune intro prix doublee')
 

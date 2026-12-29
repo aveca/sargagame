@@ -426,7 +426,9 @@ function buildPage(region, options) {
   const usdDomainsJson = JSON.stringify(USD_DOMAINS);
   const analyticsJs = trackingScript(region, lang);
   const regionalOffers = region.currency === 'USD' ? USD_OFFERS : OFFERS;
-  const featuredOffer = regionalOffers.find((o) => o.best) || regionalOffers[0];
+  // Préselection serveur alignée sur le client : pass 7 jours par défaut
+  // (mission #2234) ; badge « best » inchangé ; ?pass= reste prioritaire.
+  const featuredOffer = regionalOffers.find((o) => o.pass === 'trip7') || regionalOffers[0];
   const firstPaintLabels = {};
   const firstPaintOffers = {};
   for (const o of regionalOffers) {
@@ -624,7 +626,12 @@ host.innerHTML = OFFERS.map(function(o){
     '</div>';
 }).join('');
 // Offre vue : une fois, quand le storefront est rendu (même nom que PassOffer).
-var _featured = OFFERS.filter(function(o){ return o.best; })[0] || OFFERS[0];
+// Preselection par defaut = pass 7 jours (mission #2234 : « Pass 7 jours
+// presélectionné ») — le défaut funnel présente le prix d'entrée, pas le
+// pass 30 jours. Le badge « best » reste affiché sur p30 (meilleur prix
+// par jour) ; aucun montant ni mécanisme checkout ne change. ?pass=
+// reste prioritaire sur ce défaut.
+var _featured = OFFERS.filter(function(o){ return o.pass === 'trip7'; })[0] || OFFERS[0];
 // Choix transmis depuis /offres/ (?pass=trip7|p30|season) : whitelist
 // stricte, toute autre valeur retombe sur le pass mis en avant. La
 // preselection est visuelle uniquement — aucun droit accorde, le prix

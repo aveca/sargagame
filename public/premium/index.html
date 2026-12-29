@@ -57,11 +57,11 @@ footer{margin-top:40px;padding:24px;color:var(--muted);font-size:.85rem;border-t
   <div class="offers" id="offers"></div>
   <div id="msg" class="msg"></div>
   <form id="payForm" style="margin-top:24px;">
-    <p id="passRecap" aria-live="polite" style="margin:0 0 12px;padding:12px;border:2px solid #FFC72C;border-radius:8px;font-weight:800;color:var(--ink);white-space:nowrap;overflow-x:auto;">Pass choisi : 30 jours — 14,99 € · paiement unique, sans abonnement</p>
+    <p id="passRecap" aria-live="polite" style="margin:0 0 12px;padding:12px;border:2px solid #FFC72C;border-radius:8px;font-weight:800;color:var(--ink);white-space:nowrap;overflow-x:auto;">Pass choisi : 7 jours — 7,99 € · paiement unique, sans abonnement</p>
     <label style="display:block;margin-bottom:8px;color:var(--ink);">Votre email (pour recevoir l’accès)</label>
     <input type="email" id="email" required placeholder="vous@exemple.com" style="width:100%;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#fff;font-size:1rem;">
-    <button type="button" id="payBtn" style="width:100%;padding:14px;margin-top:12px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:1rem;cursor:pointer;">Payer 14,99 € — accès 30 jours</button>
-    <script data-sg-premium-firstpaint>(function(){var L={"trip7":{"cents":799,"days":7},"p30":{"cents":1499,"days":30},"season":{"cents":2499,"days":210}};var p=null;try{p=new URLSearchParams(location.search).get('pass')}catch(_){}var k=Object.prototype.hasOwnProperty.call(L,p)?p:"p30";var v=L[k];var price=(v.cents/100).toFixed(2).replace('.',',')+' €';var r=document.getElementById('passRecap');if(r)r.textContent="Pass choisi : __DAYS__ jours — __PRICE__ · paiement unique, sans abonnement".replace('__DAYS__',String(v.days)).replace('__PRICE__',price);var b=document.getElementById('payBtn');if(b)b.textContent="Payer __PRICE__ — accès __DAYS__ jours".replace('__DAYS__',String(v.days)).replace('__PRICE__',price);var c=document.querySelector('.buy[data-pass="'+k+'"]');if(c){c.classList.add('active');c.setAttribute('aria-pressed','true');var o=c.closest&&c.closest('.offer');if(o)o.classList.add('selected');}})();</script>
+    <button type="button" id="payBtn" style="width:100%;padding:14px;margin-top:12px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:1rem;cursor:pointer;">Payer 7,99 € — accès 7 jours</button>
+    <script data-sg-premium-firstpaint>(function(){var L={"trip7":{"cents":799,"days":7},"p30":{"cents":1499,"days":30},"season":{"cents":2499,"days":210}};var p=null;try{p=new URLSearchParams(location.search).get('pass')}catch(_){}var k=Object.prototype.hasOwnProperty.call(L,p)?p:"trip7";var v=L[k];var price=(v.cents/100).toFixed(2).replace('.',',')+' €';var r=document.getElementById('passRecap');if(r)r.textContent="Pass choisi : __DAYS__ jours — __PRICE__ · paiement unique, sans abonnement".replace('__DAYS__',String(v.days)).replace('__PRICE__',price);var b=document.getElementById('payBtn');if(b)b.textContent="Payer __PRICE__ — accès __DAYS__ jours".replace('__DAYS__',String(v.days)).replace('__PRICE__',price);var c=document.querySelector('.buy[data-pass="'+k+'"]');if(c){c.classList.add('active');c.setAttribute('aria-pressed','true');var o=c.closest&&c.closest('.offer');if(o)o.classList.add('selected');}})();</script>
     <p style="margin:8px 0 0;color:var(--muted);font-size:.85rem;">🔒 Paiement sécurisé Mollie · paiement unique, sans reconduction</p>
     <p aria-label="Moyens de paiement acceptés" style="display:flex;gap:6px;margin:8px 0 0;"><span style="border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:3px 8px;font-size:.8rem;font-weight:800;">VISA</span><span style="border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:3px 8px;font-size:.8rem;font-weight:800;">Mastercard</span><span style="border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:3px 8px;font-size:.8rem;font-weight:800;">CB</span></p>
   </form>
@@ -108,7 +108,7 @@ function selectOffer(b) {
 }
 document.querySelectorAll('.buy').forEach(function(b) { b.addEventListener('click', function() { selectOffer(b); }); });
 var _passParam=null; try{_passParam=new URLSearchParams(location.search).get('pass')}catch(_){}
-var _pre=(['trip7','p30','season'].indexOf(_passParam)!==-1?_passParam:'p30');
+var _pre=(['trip7','p30','season'].indexOf(_passParam)!==-1?_passParam:'trip7');
 var _bestBtn = document.querySelector('.buy[data-pass="'+_pre+'"]');
 if (_bestBtn) selectOffer(_bestBtn);
 function showMsg(text, type) {
@@ -137,7 +137,7 @@ btn.addEventListener('click', async function() {
     if (!r.ok) throw new Error(j.error || 'payment failed');
     if (j.checkoutUrl) { window.location.href = j.checkoutUrl; }
     else throw new Error(j.error || 'no checkout url');
-  } catch (e) { showMsg("Paiement impossible. Réessayez.", 'err'); btn.disabled = false; btn.textContent = selected ? payLabel({ cents: Number(selected.cents), days: selected.days }) : "Payer 14,99 € — accès 30 jours"; }
+  } catch (e) { showMsg("Paiement impossible. Réessayez.", 'err'); btn.disabled = false; btn.textContent = selected ? payLabel({ cents: Number(selected.cents), days: selected.days }) : "Payer 7,99 € — accès 7 jours"; }
 });
 </script>
 </body>
