@@ -16,9 +16,7 @@ ok(gate.validateChangedFiles(['.gitignore', 'src/ChasseHome.jsx']).ok, '.gitigno
 const { buildPage } = require(path.join(R, 'scripts/lib/premium-page.cjs'));
 const fr = buildPage({ id: 'mq', name: 'Martinique', currency: 'EUR', primaryLang: 'fr' });
 const us = buildPage({ id: 'florida', name: 'Miami', currency: 'USD', primaryLang: 'en' });
-ok(fr.includes('7 jours — 7,99 €') && fr.includes('210 jours — 24,99 €'), 'intro pass FR depuis catalogue');
-const usIntro = (us.match(/<p class="sg-pass-intro">([^<]*)/) || [])[1] || '';
-ok(usIntro.includes('7 days — $8.99') && !usIntro.includes('€'), 'intro pass USD sans EUR en dur (#2201 corrige)');
+ok(!fr.includes('sg-pass-intro') && !us.includes('sg-pass-intro'), 'pas intro prix doublon (#2201 ecarte, doctrine #2205 sans doublon)');
 ok(fr.includes('.offer.selected{') && fr.includes("closest('.offer').classList.add('selected')"), 'preselection visuelle carte + bouton');
 ok(read('src/TrouvePlage.jsx').includes('t.distance(Math.max(1, Math.round(selected._distanceKm)))'), 'distance choix affichee');
 ok(read('src/TrouvePlage.jsx').includes('result.alt._distanceKm'), 'distance plan B affichee');

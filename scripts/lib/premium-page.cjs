@@ -475,7 +475,6 @@ ${COMMERCIAL_CSS}
 .offer{position:relative;display:flex;flex-direction:column;gap:var(--oi-s-2);background:var(--oi-surface);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-5) var(--oi-s-4) var(--oi-s-4);box-shadow:var(--oi-shadow-1)}
 .offer.best{border-color:var(--oi-accent);box-shadow:inset 0 0 0 1px var(--oi-accent),var(--oi-shadow-1)}
 .offer.selected{border-color:#FFC72C;box-shadow:inset 0 0 0 2px #FFC72C,var(--oi-shadow-1)}
-.sg-pass-intro{font-size:15px;font-weight:800;color:var(--oi-ink);margin:0 0 var(--oi-s-2)}
 .price{font-family:var(--oi-font-mono);font-size:clamp(26px,7vw,34px);font-weight:700;line-height:1;color:var(--oi-ink);white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums}
 .obs{margin:0 0 var(--oi-s-4);font-weight:700;font-size:14px;color:var(--oi-ink)}
 .recap{margin:0;padding:var(--oi-s-3);border:2px solid var(--oi-gold);border-radius:var(--oi-r-ctl);background:var(--oi-surface);font-weight:800;font-size:15px;color:var(--oi-ink);white-space:nowrap;overflow-x:auto}
@@ -545,7 +544,6 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
 </header>
 <main id="main" class="oi-page">
   <h1>${escapeHtml(Tl.h1(region.name))}</h1>
-  <p class="sg-pass-intro">${(region.currency === 'USD' ? USD_OFFERS : OFFERS).map((o) => escapeHtml(o.days + (lang === 'en' ? ' days' : lang === 'es' ? ' días' : ' jours') + ' — ' + money(o.cents, region.currency === 'USD' ? 'USD' : 'EUR', lang))).join(' · ')}</p>
   <p class="sub">${escapeHtml(Tl.sub)}</p>
   <p class="veilleur">${escapeHtml(Tl.veilleur)}</p>
   <div class="oi-alert oi-alert--dated" role="status"><span class="oi-alert__dot" aria-hidden="true"></span><p class="obs">${formatObservationHtml(opts.iso || null, lang)}</p></div>
@@ -632,8 +630,8 @@ let selected = null;
 // preselection n'emet AUCUN sg_pass_cta (seul un clic utilisateur
 // l'emet, mesure inchangee).
 function selectOffer(b, emit){
-  document.querySelectorAll('.buy').forEach(function(b2){ b2.classList.remove('active'); b2.setAttribute('aria-pressed','false'); if (b2.closest('.offer')) b2.closest('.offer').classList.remove('selected'); });
-  b.classList.add('active'); if (b.closest('.offer')) b.closest('.offer').classList.add('selected');
+  document.querySelectorAll('.buy').forEach(function(b2){ b2.classList.remove('active'); b2.setAttribute('aria-pressed','false'); if (b2.closest && b2.closest('.offer')) b2.closest('.offer').classList.remove('selected'); });
+  b.classList.add('active'); if (b.closest && b.closest('.offer')) b.closest('.offer').classList.add('selected');
   b.setAttribute('aria-pressed','true');
   selected = { pass: b.dataset.pass, cents: b.dataset.cents, cur: b.dataset.cur };
   var _o = OFFERS.filter(function(o){ return o.pass === b.dataset.pass; })[0];
