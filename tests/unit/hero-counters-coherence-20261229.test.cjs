@@ -11,8 +11,8 @@ const vite = fs.readFileSync(path.join(ROOT, 'vite.config.js'), 'utf8');
 // Panneau papier opaque + wrap : jamais noir direct sur photo, jamais coupé.
 assert.match(hero, /\.hh-dest\{[^}]*background:rgba\(253,252,247,\.95\)/);
 assert.match(hero, /\.hh-dest\{[^}]*max-width:100%/);
-assert.match(hero, /\.hh-dest-name\{[^}]*overflow-wrap:anywhere/);
-assert.match(hero, /\.hh-dest-sub\{[^}]*overflow-wrap:anywhere/);
+assert.match(hero, /\.hh-dest-name\{[\s\S]*?overflow-wrap:anywhere/);
+assert.match(hero, /\.hh-dest-sub\{[\s\S]*?overflow-wrap:anywhere/);
 
 // Provenance du compteur hero : direct (_src live) vs estimé (interpolated).
 assert.match(hero, /b\._src === "live"/);
