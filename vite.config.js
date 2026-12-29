@@ -2468,17 +2468,23 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
           const indexObservationLabel = legacyIndexStatus.observationTimestamp
             ? `Dernière observation satellite : ${new Date(legacyIndexStatus.observationTimestamp).toISOString().replace('T', ' ').slice(0, 16)} UTC`
             : 'Horodatage satellite indisponible'
-          const indexStatusSummary = legacyIndexStatus.available
-            ? (legacyIndexStatus.dated
-              ? `${legacyIndexStatus.validCount} statuts datés sur la dernière observation (verdict daté, pas en direct) ; les autres plages restent à vérifier.`
-              : `${legacyIndexStatus.validCount} statuts validés sur la dernière observation ; les autres plages restent à vérifier.`)
-            : 'Statuts et scores suspendus : observation satellite absente, invalide ou de plus de 36 h.'
+          // Résumé PAR ÎLE : validCount global additionnait MQ+GP (21) et
+          // s'affichait tel quel sur chaque hub, pendant que l'accueil
+          // comptait les statuts interpolés de l'île (53/53). Ici : lectures
+          // satellite directes de CETTE île seulement, estimées nommées.
+          const indexStatusSummaryFor = (islandBeaches) => {
+            if (!legacyIndexStatus.available) return 'Statuts et scores suspendus : observation satellite absente, invalide ou de plus de 36 h.'
+            const direct = islandBeaches.filter(b => ['clean', 'moderate', 'avoid'].includes(statusById[b.id]))
+            const directClean = direct.filter(b => statusById[b.id] === 'clean').length
+            return `${direct.length} statuts satellite directs${legacyIndexStatus.dated ? ' datés' : ''} sur ${islandBeaches.length} plages (${directClean} propres, verdict daté, pas en direct) ; les autres sont estimées dans l'app et restent à vérifier sur cette liste.`
+          }
 
           for (const islandCode of ['gp', 'mq']) {
             const isMQ = islandCode === 'mq'
             const island = isMQ ? 'Martinique' : 'Guadeloupe'
             const domain = isMQ ? domainMQ : domainGP
             const islandBeaches = beaches.filter(b => b.island === islandCode)
+            const indexStatusSummary = indexStatusSummaryFor(islandBeaches)
             // Group by commune
             const communes = {}
             for (const b of islandBeaches) {

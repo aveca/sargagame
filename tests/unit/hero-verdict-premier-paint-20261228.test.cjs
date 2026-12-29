@@ -11,8 +11,8 @@ const prod = fs.readFileSync(path.join(ROOT, 'src/Sargasses_PROD.jsx'), 'utf8')
 
 // Compteur propres/total réel, daté hors fenêtre de décision, au premier écran
 assert.ok(hero.includes('data-testid="hh-clean-count"'), 'compteur hero présent')
-assert.ok(hero.includes('t.cleanCount(cleanCount, cleanTotal)'), 'compteur actuel')
-assert.ok(hero.includes('t.cleanCountDated(cleanCount, cleanTotal)'), 'compteur daté honnête')
+assert.ok(hero.includes('t.cleanCount(cleanCount, cleanTotal, directClean, directTotal, estimatedTotal)'), 'compteur actuel direct vs estimé')
+assert.ok(hero.includes('t.cleanCountDated(cleanCount, cleanTotal, directClean, directTotal, estimatedTotal)'), 'compteur daté honnête direct vs estimé')
 assert.ok(hero.indexOf('hh-clean-count') < hero.indexOf('className="hh-acts'), 'compteur avant CTA')
 for (const s of ['plages propres', 'clean beaches', 'playas limpias'])
   assert.ok(hero.includes(s), 'i18n compteur: ' + s)
