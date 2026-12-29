@@ -76,7 +76,6 @@ function buildOffersPage(region, iso) {
   const passes = B2C[cur]
   const pro = PRO[cur]
   const obs = formatObservationHtml(iso, lang)
-  const support = (region.emails && region.emails.support) || `support@${domain}`
   const copy = lang === 'es' ? {
     title: `Pase de sargazo en ${name}: pronóstico 7 días y alertas`,
     desc: `Qué es gratis y qué es de pago en ${name}. Pases de un solo pago y Pro para hoteles, con la hora de la observación satelital.`,
@@ -91,9 +90,11 @@ function buildOffersPage(region, iso) {
     paidH: 'De pago — viajeros',
     paidP: 'Un pase es un pago único, sin renovación. Abre el pronóstico de los días siguientes y las alertas en las playas cubiertas de esta región.',
     proH: 'Hoteles, alquileres, clubs de playa',
-    proP: `Después de la confirmación del pago, un correo envía el enlace de acceso Pro, el código del widget para pegar en el sitio y la forma de cancelar. Soporte solo por correo.`,
+    proP: `Después de la confirmación del pago, un correo envía el enlace de acceso Pro, el código del widget para pegar en el sitio y la forma de cancelar. Una pregunta: usa el formulario de abajo, confirmado solo si el servidor lo registra.`,
     ctaMonth: 'Mensual',
     ctaYear: 'Anual',
+    proRecap: (m,y)=>`Resumen antes de pagar: Mensual sin compromiso (precio en el botón), suscripción sin compromiso, cancelable; o Anual ${y} en un solo pago por 12 meses. Todo en línea, sin llamada ni cita. Alertas por correo (sin SMS), veredicto fechado suspendido si pasan más de 36 h sin nueva observación. Fiabilidad validada en Martinica y Guadalupe; en esta región, la lectura satelital fechada de las playas cubiertas, sin tasa local validada todavía.`,
+    proCta: 'Ver el resumen Pro y pagar en línea',
     formH: 'Una pregunta antes de pagar (opcional)',
     hotel: 'Nombre del hotel o de la actividad',
     email: 'Email',
@@ -127,9 +128,11 @@ function buildOffersPage(region, iso) {
     paidH: 'Paid — travelers',
     paidP: 'A pass is a one-time payment, with no renewal. It opens the forecast for the following days and alerts for the beaches covered in this region.',
     proH: 'Hotels, rentals, beach clubs',
-    proP: `After the payment is confirmed, an email sends the Pro access link, the widget code to paste on the site, and how to cancel. Support is by email only.`,
+    proP: `After the payment is confirmed, an email sends the Pro access link, the widget code to paste on the site, and how to cancel. Questions: use the form below, confirmed only after the server stores it.`,
     ctaMonth: 'Monthly',
     ctaYear: 'Annual',
+    proRecap: (m,y)=>`Summary before you pay: Monthly, no commitment (price on the button), a subscription you can cancel; or Annual ${y} paid once for 12 months. Everything online, no call, no meeting. Email alerts (no SMS), dated verdict paused past 36 h without a new observation. Reliability validated in Martinique & Guadeloupe; in this region, the dated satellite reading for covered beaches, with no locally validated rate yet.`,
+    proCta: 'See the Pro summary and pay online',
     formH: 'A question before you pay (optional)',
     hotel: 'Hotel or activity name',
     email: 'Email',
@@ -163,9 +166,11 @@ function buildOffersPage(region, iso) {
     paidH: 'Payant — voyageurs',
     paidP: 'Un pass est un paiement unique, sans reconduction. Il ouvre la prévision des jours suivants et les alertes sur les plages couvertes de cette région.',
     proH: 'Hôtels, locations, clubs de plage',
-    proP: `Après confirmation du paiement, un e-mail envoie le lien d'accès Pro, le code du widget à coller sur le site, et le moyen de résilier. Support uniquement par e-mail.`,
+    proP: `Après confirmation du paiement, un e-mail envoie le lien d'accès Pro, le code du widget à coller sur le site, et le moyen de résilier. Une question : utilise le formulaire ci-dessous, confirmé uniquement si le serveur l'enregistre.`,
     ctaMonth: 'Mensuel',
     ctaYear: 'Annuel',
+    proRecap: (m,y)=>`Récap avant de payer : Mensuel sans engagement (prix sur le bouton), abonnement sans engagement, résiliable ; ou Annuel ${y} en un seul paiement pour 12 mois. Tout en ligne, sans appel ni rendez-vous. Alertes par e-mail (pas de SMS), verdict daté suspendu au-delà de 36 h sans nouvelle observation. Fiabilité validée en Martinique et en Guadeloupe ; dans cette région, la lecture satellite datée des plages couvertes, sans taux local validé pour l'instant.`,
+    proCta: 'Voir le récap Pro et payer en ligne',
     formH: 'Une question avant de payer (facultatif)',
     hotel: 'Nom de l\'hôtel ou de l\'activité',
     email: 'Email',
@@ -204,7 +209,12 @@ function buildOffersPage(region, iso) {
     // L'ancien href /api/mollie-pay ouvrait un paiement sans email ni recap,
     // en concurrence avec /premium/ (double chemin). Les CTA Pro (B2B, plus
     // bas) restent inchanges : c'est une autre offre.
-    const href = '/premium/'
+    // CHOIX CONSERVE (2026-12-28) : la carte transmet le pass choisi en
+    // ?pass= (whitelist stricte) pour que /premium/ le preselectionne et
+    // aligne le prix du bouton Payer — avant, le choix etait perdu et le
+    // pass 30 jours etait toujours preselectionne. Preselection visuelle
+    // uniquement : aucun droit, aucun prix, aucun checkout modifie.
+    const href = ['trip7', 'p30', 'season'].includes(o.pass) ? `/premium/?pass=${o.pass}` : '/premium/'
     const perDay = perDayLabel(o, lang)
     const cta = `${copy.take} ${days} — ${o.price}`
     return `<article${o.days === 30 ? ' class="is-stay"' : ''}><h3>${escapeHtml(o.price)}</h3><p>${days}</p>${perDay ? `<p class="perday">${escapeHtml(perDay)}</p>` : ''}<a class="oi-btn oi-btn--gold oi-btn--block" href="${escapeHtml(href)}">${escapeHtml(cta)}</a></article>`
@@ -306,7 +316,9 @@ ${COMMERCIAL_CSS}
 .grid{display:grid;gap:var(--oi-s-3);margin:var(--oi-s-4) 0}
 @media (min-width:768px){.grid{grid-template-columns:repeat(3,1fr)}}
 #pass article{display:flex;flex-direction:column;gap:var(--oi-s-2);background:var(--oi-surface);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-4);box-shadow:var(--oi-shadow-1)}
-#pass h3{font-family:var(--oi-font-mono);font-size:clamp(26px,6vw,32px);line-height:1;margin:0;color:var(--oi-ink)}
+#pass h3{font-family:var(--oi-font-mono);font-size:clamp(26px,6vw,32px);line-height:1;margin:0;color:var(--oi-ink);white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums}
+.methods{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:var(--oi-s-3) 0}
+.methods .m{border:1px solid var(--oi-line-strong);border-radius:6px;padding:3px 8px;font-size:14px;font-weight:800;letter-spacing:.03em;color:var(--oi-ink);background:var(--oi-surface)}
 #pass p{margin:0;color:var(--oi-ink-2);font-size:14px}
 #pass .perday{font-family:var(--oi-font-mono);color:var(--oi-ink-3)}
 #pass a{margin-top:auto}
@@ -323,7 +335,7 @@ ${COMMERCIAL_CSS}
 @media (max-width:767px){.story{padding:var(--oi-s-3);margin:var(--oi-s-3) 0}.story p{font-size:15px}.cmp{gap:var(--oi-s-1);margin:var(--oi-s-3) 0}.cmp article{padding:var(--oi-s-2) var(--oi-s-3)}.oi-section{margin:var(--oi-s-3) 0}.grid{margin:var(--oi-s-3) 0}#pass article{padding:var(--oi-s-3)}}
 .note{font-size:14px;color:var(--oi-ink-2);margin:var(--oi-s-2) 0}
 .oi-header .oi-brand{min-height:44px}
-.note a[href^="mailto:"]{display:inline-flex;align-items:center;min-height:44px}
+.note a[href^="#"]{display:inline-flex;align-items:center;min-height:44px}
 #pass{scroll-margin-top:132px}
 #how{margin-top:var(--oi-s-5)}
 #how h3{margin:0 0 var(--oi-s-2)}
@@ -363,10 +375,11 @@ ${COMMERCIAL_CSS}
   <h2>${escapeHtml(copy.paidH)}</h2>
   <!-- anchor cible des liens de récupération de panier : la grille des passes B2C -->
   <div class="grid" id="pass">${cards}</div>
-  <!-- Entrée /premium/ : page d'achat des passes (sélection + email + Mollie),
-       instrumentée (sg_pass_offer_view → sg_pass_cta → sg_checkout_started).
-       Sans ce lien, /premium/ n'avait AUCUN lien entrant (link-graph in=0). -->
-  <p class="oi-cta"><a class="oi-btn oi-btn--primary oi-btn--block" href="/premium/">${escapeHtml(copy.ctaPremium(passes[0].price))}</a></p>
+  <!-- Offre unique, sans doublon (2026-12-28) : les 3 cartes ci-dessus sont
+       LA seule entrée /premium/ (chacune transmet son pass en ?pass=) ; le
+       grand CTA générique « voir les 3 passes » dupliquait la grille et
+       perdait le choix. Liens entrants /premium/ = 3 cartes + en-tête. -->
+  <p class="methods" aria-label="${lang === 'es' ? 'Métodos de pago aceptados' : lang === 'en' ? 'Accepted payment methods' : 'Moyens de paiement acceptés'}"><span aria-hidden="true">🔒</span><span class="m">Mollie</span><span class="m">VISA</span><span class="m">Mastercard</span><span class="m">CB</span></p>
   <p class="note">${escapeHtml(copy.same)}</p>
   <p class="note">${escapeHtml(reassure)}</p>
   <p class="note">${escapeHtml(copy.paidP)}</p>
@@ -383,16 +396,19 @@ ${COMMERCIAL_CSS}
 <section id="pro">
   <h2>${escapeHtml(copy.proH)}</h2>
   <p>${escapeHtml(copy.proP)}</p>
-  <p><a class="oi-btn oi-btn--ghost oi-btn--block" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_monthly_usd' : 'pro_monthly'}">${escapeHtml(copy.ctaMonth)} · ${escapeHtml(pro.month)}${lang === 'en' ? '/month' : lang === 'es' ? '/mes' : '/mois'}</a></p>
-  <p><a class="oi-btn oi-btn--ghost oi-btn--block" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_annual_usd' : 'pro_annual'}">${escapeHtml(copy.ctaYear)} · ${escapeHtml(pro.year)}${lang === 'en' ? '/year' : lang === 'es' ? '/año' : '/an'}</a></p>
+  <!-- Pro honnete 2026-12-28 : recap + perimetre AVANT la caisse, un seul
+       chemin vers /pro/pricing/ (recap detaille puis Mollie). Fini le double
+       lien Mollie direct sans recap depuis /offres/. Prix/mecanisme inchanges. -->
+  <p class="note">${escapeHtml(copy.proRecap(pro.month, pro.year))}</p>
+  <p><a class="oi-btn oi-btn--ghost oi-btn--block" href="${lang === 'en' ? '/pro/en/pricing/#plan-pro' : lang === 'es' ? '/pro/es/pricing/#plan-pro' : '/pro/pricing/#plan-pro'}">${escapeHtml(copy.proCta)} · ${escapeHtml(pro.month)}${lang === 'en' ? '/month' : lang === 'es' ? '/mes' : '/mois'}</a></p>
   <h3>${escapeHtml(copy.formH)}</h3>
-  <form class="lead-form" data-sg-lead data-region="${escapeHtml(region.id || 'mq')}" data-lang="${lang}">
+  <form class="lead-form" id="pro-question" data-sg-lead data-region="${escapeHtml(region.id || 'mq')}" data-lang="${lang}">
     <label>${escapeHtml(copy.hotel)}<input class="oi-input" name="organization" required maxlength="120"></label>
     <label>${escapeHtml(copy.email)}<input class="oi-input" name="email" type="email" required></label>
     <label>${escapeHtml(copy.beach)}<input class="oi-input" name="beach" maxlength="80"></label>
     <button class="oi-btn oi-btn--primary oi-btn--block" type="submit">${escapeHtml(copy.send)}</button>
   </form>
-  <p class="note">${escapeHtml(copy.legal)} <a href="mailto:${escapeHtml(support)}">${escapeHtml(support)}</a></p>
+  <p class="note">${escapeHtml(copy.legal)} <a href="#pro-question">${escapeHtml(copy.formH)}</a></p>
 </section>
 ${affiliateHtml(lang)}
 </main>

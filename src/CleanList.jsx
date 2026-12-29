@@ -36,13 +36,13 @@ const CL_CSS = `
 #planb>*{pointer-events:auto}
 
 .pb-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:10px}
-.pb-kicker{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#156a96;
+.pb-kicker{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#8FD8F5;
   display:flex;align-items:center;gap:7px}
 .pb-title{margin:2px 0 0;font-size:clamp(20px,5.2vw,26px);line-height:1.02;color:#fff}
 .pb-title em{font-style:normal;color:#FFC72C}
 .pb-sub{font-size:12px;color:rgba(255,255,255,.62);margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.pb-live{display:inline-flex;align-items:center;gap:5px;color:#1c7fb0;font-weight:700}
-.pb-live b{width:6px;height:6px;border-radius:50%;background:#1c7fb0;display:inline-block}
+.pb-live{display:inline-flex;align-items:center;gap:5px;color:#8FD8F5;font-weight:700}
+.pb-live b{width:6px;height:6px;border-radius:50%;background:#8FD8F5;display:inline-block}
 
 .pb-share{flex:0 0 auto;min-height:44px;padding:10px 16px;border-radius:999px;cursor:pointer;
   border:1.5px solid rgba(255,255,255,.55);background:rgba(11,34,48,.55);color:#fff;
@@ -81,15 +81,15 @@ const CL_CSS = `
 .body{padding:9px 11px 11px}
 .bname{font-size:14px;font-weight:800;color:#0D0D0D;line-height:1.1;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bplace{font-size:11px;color:#686868;margin-top:1px;
+.bplace{font-size:12px;color:#686868;margin-top:1px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brow{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
-.bdist{font-size:11px;font-weight:700;color:#156a96;display:flex;align-items:center;gap:4px}
-.bdist.nodist{color:#B87A00}
+.bdist{font-size:12px;font-weight:700;color:#156a96;display:flex;align-items:center;gap:4px}
+.bdist.nodist{color:#8A5A00}
 .bscore{display:flex;align-items:baseline;gap:2px}
 .bscore .n{font-size:17px;font-weight:800;color:#0D0D0D}
 .bscore .d{font-size:10px;color:#686868}
-.conf{font-size:10px;color:#686868;margin-top:6px;display:flex;align-items:center;gap:5px}
+.conf{font-size:12px;color:#686868;margin-top:6px;display:flex;align-items:center;gap:5px}
 .conf .bar{flex:1;height:3px;border-radius:2px;background:rgba(13,13,13,.10);overflow:hidden}
 .conf .bar>i{display:block;height:100%;background:#156a96;border-radius:2px}
 
@@ -99,7 +99,7 @@ const CL_CSS = `
 .card.more:hover{background:rgba(255,255,255,.12)}
 .card.more .mi{width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);
   display:flex;align-items:center;justify-content:center;font-size:16px}
-.card.more span{font-size:11px;font-weight:700;text-align:center;line-height:1.15}
+.card.more span{font-size:12px;font-weight:700;text-align:center;line-height:1.15}
 
 @media (prefers-reduced-motion: reduce){
   .card{transition:none}

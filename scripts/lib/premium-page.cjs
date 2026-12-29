@@ -29,6 +29,7 @@ const path = require('path');
 const { resolvePublicAccuracy } = require('./regional-track-record.cjs');
 const { oiStylesheetHref, COMMERCIAL_CSS } = require('./oi-commercial.cjs');
 const { shareMetaTags } = require('./share-metadata.cjs');
+const { formatObservationHtml, formatNextObservationLine } = require('./home-first.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -119,6 +120,8 @@ const T = {
     perDay: (p) => `soit ${p}/jour`,
     best: (p) => `${p}/jour — le séjour entier`,
     secure: 'Paiement sécurisé Mollie',
+    recap: (p, d) => `Pass choisi : ${d} jours — ${p} · paiement unique, sans abonnement`,
+    methods: 'Moyens de paiement acceptés',
     email: 'Ton email (pour recevoir l’accès)',
     bad: 'Entre un email valide.',
     pick: 'Choisis d’abord une offre.',
@@ -175,6 +178,8 @@ const T = {
     perDay: (p) => `that's ${p}/day`,
     best: (p) => `${p}/day — the whole stay`,
     secure: 'Secure Mollie payment',
+    recap: (p, d) => `Selected pass: ${d} days — ${p} · one-time payment, no subscription`,
+    methods: 'Accepted payment methods',
     email: 'Your email (to receive access)',
     bad: 'Enter a valid email.',
     pick: 'Choose an offer first.',
@@ -231,6 +236,8 @@ const T = {
     perDay: (p) => `es decir ${p}/día`,
     best: (p) => `${p}/día — toda la estancia`,
     secure: 'Pago seguro Mollie',
+    recap: (p, d) => `Pase elegido: ${d} días — ${p} · pago único, sin suscripción`,
+    methods: 'Métodos de pago aceptados',
     email: 'Tu email (para recibir el acceso)',
     bad: 'Ingresa un email válido.',
     pick: 'Elige primero una oferta.',
@@ -420,6 +427,24 @@ function buildPage(region, options) {
   const catalogueJson = JSON.stringify(CATALOGUE);
   const usdDomainsJson = JSON.stringify(USD_DOMAINS);
   const analyticsJs = trackingScript(region, lang);
+  const regionalOffers = region.currency === 'USD' ? USD_OFFERS : OFFERS;
+  // Préselection serveur alignée sur le client : pass 7 jours par défaut
+  // (mission #2234) ; badge « best » inchangé ; ?pass= reste prioritaire.
+  const featuredOffer = regionalOffers.find((o) => o.pass === 'trip7') || regionalOffers[0];
+  const firstPaintLabels = {};
+  const firstPaintOffers = {};
+  for (const o of regionalOffers) {
+    firstPaintLabels[o.pass] = {
+      recap: Tl.recap(money(o.cents, o.cur, lang), o.days),
+      pay: Tl.pay(money(o.cents, o.cur, lang), o.days),
+    };
+    firstPaintOffers[o.pass] = { cents: o.cents, days: o.days };
+  }
+  const firstPaintJson = JSON.stringify(firstPaintOffers).replace(/</g, '\\u003c');
+  const firstPaintRecapTemplate = JSON.stringify(Tl.recap('__PRICE__', '__DAYS__'));
+  const firstPaintPayTemplate = JSON.stringify(Tl.pay('__PRICE__', '__DAYS__'));
+  const firstPaintCurrency = JSON.stringify(region.currency === 'USD' ? 'USD' : 'EUR');
+  const firstPaintLang = JSON.stringify(lang);
 
   return `<!DOCTYPE html>
 <html lang="${Tl.lang}" data-oi-theme="light">
@@ -469,7 +494,13 @@ ${COMMERCIAL_CSS}
 @media (min-width:768px){.offers{grid-template-columns:repeat(3,1fr)}}
 .offer{position:relative;display:flex;flex-direction:column;gap:var(--oi-s-2);background:var(--oi-surface);border:1px solid var(--oi-line);border-radius:var(--oi-r-card);padding:var(--oi-s-5) var(--oi-s-4) var(--oi-s-4);box-shadow:var(--oi-shadow-1)}
 .offer.best{border-color:var(--oi-accent);box-shadow:inset 0 0 0 1px var(--oi-accent),var(--oi-shadow-1)}
-.price{font-family:var(--oi-font-mono);font-size:clamp(26px,7vw,34px);font-weight:700;line-height:1;color:var(--oi-ink)}
+.offer.selected{border-color:#FFC72C;box-shadow:inset 0 0 0 2px #FFC72C,var(--oi-shadow-1)}
+.price{font-family:var(--oi-font-mono);font-size:clamp(26px,7vw,34px);font-weight:700;line-height:1;color:var(--oi-ink);white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums}
+.obs{margin:0 0 var(--oi-s-4);font-weight:700;font-size:14px;color:var(--oi-ink)}
+.obs-next{display:block;margin-top:4px;font-weight:600;color:var(--oi-ink-2)}
+.recap{margin:0;padding:var(--oi-s-3);border:2px solid var(--oi-gold);border-radius:var(--oi-r-ctl);background:var(--oi-surface);font-weight:800;font-size:15px;color:var(--oi-ink);white-space:nowrap;overflow-x:auto}
+.methods{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0}
+.methods .m{border:1px solid var(--oi-line-strong);border-radius:6px;padding:3px 8px;font-size:14px;font-weight:800;letter-spacing:.03em;color:var(--oi-ink);background:var(--oi-surface)}
 .days{color:var(--oi-ink-3);font-size:14px}
 .perday{color:var(--oi-ink-2);font-size:14px;font-weight:700}
 .badge{position:absolute;top:calc(-1 * var(--oi-s-2));right:var(--oi-s-3);background:var(--oi-gold-bg);color:var(--oi-gold-ink);border:1px solid var(--oi-gold-deep);border-radius:var(--oi-r-pill);padding:var(--oi-s-1) var(--oi-s-3);font-size:14px;font-weight:800}
@@ -486,6 +517,7 @@ ${COMMERCIAL_CSS}
    du pass preselectionne ecrase le fond accent par accent-dim et le texte
    blanc devient illisible (capture live 2026-12-22, Miami 390 px). */
 .oi button.buy.active{outline:3px solid #FFC72C;outline-offset:2px;background:var(--oi-accent);color:var(--oi-ink-invert)}
+.oi button.buy.active::before{content:'✓ '}
 .oi button.buy.active:hover{background:var(--oi-accent);color:var(--oi-ink-invert)}
 button.buy:disabled{opacity:.6;cursor:not-allowed}
 /* #msg vit DANS #payForm (sticky mobile) : mesure 2026-12-21, 390x844,
@@ -535,6 +567,7 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
   <h1>${escapeHtml(Tl.h1(region.name))}</h1>
   <p class="sub">${escapeHtml(Tl.sub)}</p>
   <p class="veilleur">${escapeHtml(Tl.veilleur)}</p>
+  <div class="oi-alert oi-alert--dated" role="status"><span class="oi-alert__dot" aria-hidden="true"></span><p class="obs">${formatObservationHtml(opts.iso || null, lang)}${formatNextObservationLine(opts.iso || null, lang) ? `<span class="obs-next" data-testid="premium-next-observation">${escapeHtml(formatNextObservationLine(opts.iso || null, lang))}</span>` : ''}</p></div>
   <a class="hero-cta" href="#offers">${escapeHtml(Tl.heroCta(money((region.currency === 'USD' ? USD_OFFERS : OFFERS)[0].cents, region.currency === 'USD' ? 'USD' : 'EUR', lang)))}</a>
   <section class="incl" aria-labelledby="incl-h">
     <h2 id="incl-h">${escapeHtml(Tl.inclH)}</h2>
@@ -548,15 +581,18 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
     <p class="note">${escapeHtml(Tl.inclLimit)}</p>
   </section>
   <div class="offers" id="offers">${offersHtml(region, Tl, lang)}</div>
+  ${proofHtml(region, lang, trackRecord)}
   <form id="payForm">
     <div id="msg" class="msg" role="status" aria-live="polite"></div>
+    <p class="recap" id="passRecap" aria-live="polite">${escapeHtml(firstPaintLabels[featuredOffer.pass].recap)}</p>
     <label for="email" class="oi-field__label">${escapeHtml(Tl.email)}</label>
     <input type="email" id="email" required autocomplete="email" placeholder="${escapeHtml(Tl.emailPh)}" class="oi-input" style="box-sizing:border-box;width:100%">
-    <button type="button" id="payBtn" class="oi-btn oi-btn--primary oi-btn--block">${escapeHtml(Tl.pay(money((region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).cents, region.currency === 'USD' ? 'USD' : 'EUR', lang), (region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).days))}</button>
-    <p class="note" style="margin:0">${escapeHtml(Tl.secure)}</p>
+    <button type="button" id="payBtn" class="oi-btn oi-btn--primary oi-btn--block">${escapeHtml(firstPaintLabels[featuredOffer.pass].pay)}</button>
+    <script data-sg-premium-firstpaint>(function(){var L=${firstPaintJson};var p=null;try{p=new URLSearchParams(location.search).get('pass')}catch(_){}var k=Object.prototype.hasOwnProperty.call(L,p)?p:${JSON.stringify(featuredOffer.pass)};var v=L[k];var m=(v.cents/100).toFixed(2);var price=${firstPaintCurrency}==='USD'?'$'+m:(${firstPaintLang}==='en'?'€'+m:m.replace('.',',')+' €');var r=document.getElementById('passRecap');if(r)r.textContent=${firstPaintRecapTemplate}.replace('__DAYS__',String(v.days)).replace('__PRICE__',price);var b=document.getElementById('payBtn');if(b)b.textContent=${firstPaintPayTemplate}.replace('__DAYS__',String(v.days)).replace('__PRICE__',price);var c=document.querySelector('.buy[data-pass="'+k+'"]');if(c){c.classList.add('active');c.setAttribute('aria-pressed','true');var o=c.closest&&c.closest('.offer');if(o)o.classList.add('selected');}})();</script>
+    <p class="note" style="margin:0">🔒 ${escapeHtml(Tl.secure)}</p>
+    <p class="methods" aria-label="${escapeHtml(Tl.methods)}"><span class="m">VISA</span><span class="m">Mastercard</span><span class="m">CB</span></p>
   </form>
   <div id="status"></div>
-  ${proofHtml(region, lang, trackRecord)}
   ${compareHtml(Tl)}
   ${faqHtml(Tl)}
   <p class="legal-note">${escapeHtml(Tl.legal)}</p>
@@ -580,6 +616,7 @@ function money(c){ const v = c / 100; return CUR === 'usd' ? '$' + v.toFixed(2) 
 function label(o){ return o.days + (${JSON.stringify(lang)} === 'en' ? ' days' : ${JSON.stringify(lang)} === 'es' ? ' días' : ' jours'); }
 function buyLabel(o){ return ${JSON.stringify(Tl.buy('__PRICE__', '__DAYS__'))}.replace('__DAYS__', String(o.days)).replace('__PRICE__', money(o.cents)); }
 function payLabel(o){ return ${JSON.stringify(Tl.pay('__PRICE__', '__DAYS__'))}.replace('__DAYS__', String(o.days)).replace('__PRICE__', money(o.cents)); }
+function recapLabel(o){ return ${JSON.stringify(Tl.recap('__PRICE__', '__DAYS__'))}.replace('__DAYS__', String(o.days)).replace('__PRICE__', money(o.cents)); }
 function perDayLabel(o){ return ${JSON.stringify(Tl.perDay('__PRICE__'))}.replace('__PRICE__', money(Math.round(o.cents / o.days))); }
 function bestLabel(o){ return ${JSON.stringify(Tl.best('__PRICE__'))}.replace('__PRICE__', money(Math.round(o.cents / o.days))); }
 const host = document.getElementById('offers');
@@ -592,24 +629,40 @@ host.innerHTML = OFFERS.map(function(o){
     '</div>';
 }).join('');
 // Offre vue : une fois, quand le storefront est rendu (même nom que PassOffer).
-var _featured = OFFERS.filter(function(o){ return o.best; })[0] || OFFERS[0];
-sgTrack('sg_pass_offer_view', { segment: 'premium_page', model: 'oneprice', pass: _featured.pass, cents: _featured.cents, cur: _featured.cur });
+// Preselection par defaut = pass 7 jours (mission #2234 : « Pass 7 jours
+// presélectionné ») — le défaut funnel présente le prix d'entrée, pas le
+// pass 30 jours. Le badge « best » reste affiché sur p30 (meilleur prix
+// par jour) ; aucun montant ni mécanisme checkout ne change. ?pass=
+// reste prioritaire sur ce défaut.
+var _featured = OFFERS.filter(function(o){ return o.pass === 'trip7'; })[0] || OFFERS[0];
+// Choix transmis depuis /offres/ (?pass=trip7|p30|season) : whitelist
+// stricte, toute autre valeur retombe sur le pass mis en avant. La
+// preselection est visuelle uniquement — aucun droit accorde, le prix
+// du bouton Payer suit le pass preselectionne (selectOffer ci-dessous).
+var _passParam = null;
+try { _passParam = new URLSearchParams(location.search).get('pass'); } catch (_) {}
+var _preselected = (['trip7', 'p30', 'season'].indexOf(_passParam) !== -1
+  ? OFFERS.filter(function(o){ return o.pass === _passParam; })[0]
+  : null) || _featured;
+sgTrack('sg_pass_offer_view', { segment: 'premium_page', model: 'oneprice', pass: _preselected.pass, cents: _preselected.cents, cur: _preselected.cur });
 var _proBridge=document.getElementById('proBridge');if(_proBridge){_proBridge.addEventListener('click',function(){sgTrack('sg_b2b_open',{source:'premium_page',from:'premium_page_pro'})});}
 const btn = document.getElementById('payBtn');
 const email = document.getElementById('email');
 const msg = document.getElementById('msg');
+const recap = document.getElementById('passRecap');
 let selected = null;
-// S3 un temps : le pass mis en avant (30 jours) est preselectionne, le
-// bouton Payer porte son prix des l'arrivee — aucun clic d'offre impose
-// avant l'email. La preselection n'emet AUCUN sg_pass_cta (seul un clic
-// utilisateur l'emet, mesure inchangee).
+// S3 un temps : le pass choisi sur /offres/ (ou, a defaut, le pass mis
+// en avant 30 jours) est preselectionne, le bouton Payer porte SON prix
+// des l'arrivee — aucun clic d'offre impose avant l'email. La
+// preselection n'emet AUCUN sg_pass_cta (seul un clic utilisateur
+// l'emet, mesure inchangee).
 function selectOffer(b, emit){
-  document.querySelectorAll('.buy').forEach(function(b2){ b2.classList.remove('active'); b2.setAttribute('aria-pressed','false'); });
-  b.classList.add('active');
+  document.querySelectorAll('.buy').forEach(function(b2){ b2.classList.remove('active'); b2.setAttribute('aria-pressed','false'); if (b2.closest && b2.closest('.offer')) b2.closest('.offer').classList.remove('selected'); });
+  b.classList.add('active'); if (b.closest && b.closest('.offer')) b.closest('.offer').classList.add('selected');
   b.setAttribute('aria-pressed','true');
   selected = { pass: b.dataset.pass, cents: b.dataset.cents, cur: b.dataset.cur };
   var _o = OFFERS.filter(function(o){ return o.pass === b.dataset.pass; })[0];
-  if (_o) btn.textContent = payLabel(_o);
+  if (_o) { btn.textContent = payLabel(_o); if (recap) recap.textContent = recapLabel(_o); }
   if (emit) sgTrack('sg_pass_cta', { pass: b.dataset.pass, cents: Number(b.dataset.cents), segment: 'premium_page', source: 'premium_page', onsite: 1, method: 'card' });
 }
 // Email DÉJÀ CONNU (même origine, clé écrite par l'app à la capture) : le
@@ -621,8 +674,8 @@ document.querySelectorAll('.buy').forEach(function(b) { b.addEventListener('clic
   // Offre choisie : même événement que le CTA pass de l'app (intent + valeur).
   selectOffer(b, true);
 }); });
-var _bestBtn = document.querySelector('.buy[data-pass="' + _featured.pass + '"]');
-if (_bestBtn) selectOffer(_bestBtn, false);
+var _initialBtn = document.querySelector('.buy[data-pass="' + _preselected.pass + '"]');
+if (_initialBtn) selectOffer(_initialBtn, false);
 // Barre de paiement mobile : masquee tant que les cartes n'ont pas ete vues
 // (voir .paybar-wait). Reveal permanent des que #offers entre dans le
 // viewport (scroll, ancre hero, arrivee #offers) ou qu'un pass est choisi.
@@ -632,6 +685,9 @@ if (_bestBtn) selectOffer(_bestBtn, false);
   var form = document.getElementById('payForm');
   if (!form || !window.matchMedia || !window.matchMedia('(max-width:767px)').matches) return;
   if (!('IntersectionObserver' in window)) return;
+  // Arrivee avec un pass deja choisi sur /offres/ : le prix du bouton est
+  // celui du choix du visiteur, la barre n'attend pas le scroll.
+  if (_passParam && _preselected.pass === _passParam) return;
   form.classList.add('paybar-wait');
   var shown = false;
   function reveal(){ if (shown) return; shown = true; form.classList.remove('paybar-wait'); }

@@ -111,4 +111,27 @@ function parseLegacyHtaccessBeachRedirects(text, validCanonicals) {
   return entries
 }
 
-module.exports = { shortSlug, buildAliasRedirects, beachAliasEntries, parseLegacyHtaccessBeachRedirects }
+
+/** Alias confiance : formes courtes / cross-domaine qui renvoyaient 404 live
+ * (mesure 2026-12-28 : /methode/ et /bulletin/ 404 sur les 6 domaines,
+ * /methode-carte/ 404 sur les domaines USD, bulletin de l'autre ile 404).
+ * 301 vers la page canonique reelle du domaine, jamais de page dupliquee. */
+function trustAliasEntries(regionId, primaryLang) {
+  if (regionId === 'mq') return [
+    { canonical: '/methode-carte/', aliases: ['/methode/', '/methodology/', '/metodologia/'] },
+    { canonical: '/bulletin-sargasses-martinique/', aliases: ['/bulletin/'] },
+    { canonical: 'https://sargasses-guadeloupe.com/bulletin-sargasses-guadeloupe/', aliases: ['/bulletin-sargasses-guadeloupe/'] },
+  ]
+  if (regionId === 'gp') return [
+    { canonical: '/methode-carte/', aliases: ['/methode/', '/methodology/', '/metodologia/'] },
+    { canonical: '/bulletin-sargasses-guadeloupe/', aliases: ['/bulletin/'] },
+    { canonical: 'https://sargasses-martinique.com/bulletin-sargasses-martinique/', aliases: ['/bulletin-sargasses-martinique/'] },
+  ]
+  const method = primaryLang === 'es' ? '/metodologia/' : '/methodology/'
+  return [
+    { canonical: method, aliases: ['/methode/', '/methode-carte/', '/previsions-methode/'] },
+    { canonical: '/', aliases: ['/bulletin/'] },
+  ]
+}
+
+module.exports = { shortSlug, buildAliasRedirects, beachAliasEntries, parseLegacyHtaccessBeachRedirects, trustAliasEntries }

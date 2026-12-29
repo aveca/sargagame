@@ -19,7 +19,7 @@ import { paymentErrorCopy } from "./lib/payment-error-copy.mjs"
 // Âge réel de l'observation satellite + libellé de date — MÊME source que le
 // bandeau de la carte monde (WorldMapView → format-freshness.mjs) : les deux
 // surfaces doivent dire la même chose, jamais une fraîcheur inventée.
-import { formatObservationTimestamp, lcOfferCtaCopy, satelliteAgeHours } from "./lib/format-freshness.mjs"
+import { formatObservationTimestamp, lcOfferCtaCopy, nextObservationLine, satelliteAgeHours } from "./lib/format-freshness.mjs"
 // Accusés serveur réels du parcours B2B (lead + essai) : le succès n'est
 // affiché qu'après confirmation de persistance. Même règle que les pages
 // statiques /pro/** (public/b2b-capture.js, PR #1412).
@@ -175,7 +175,7 @@ const PremiumModalSkeleton=()=>(<div style={{display:"flex",flexDirection:"colum
   <div style={{height:48,borderRadius:14,border:"1.5px solid rgba(255,199,44,.25)",background:"linear-gradient(90deg,rgba(255,199,44,.06) 25%,rgba(255,199,44,.12) 50%,rgba(255,199,44,.06) 75%)",backgroundSize:"200% 100%",animation:"sg-skeleton 1.5s ease-in-out infinite"}}/>
 </div>)
 
-// ── B2C Pass storefront : les 3 passes de src/lib/pricing.js (p30 en avant) ──
+// ── B2C Pass storefront : les 3 passes de src/lib/pricing.js (trip7 en avant) ──
 // Un pass = une durée fixe = un paiement unique, SANS abonnement.
 // Le clic pose passCtxRef puis ouvre l'écran de paiement (Mollie/Stripe/PayPal).
 // Beacon de segmentation vers Apps Script (même endpoint que src/PassOffer.jsx).
@@ -184,9 +184,9 @@ function sbeacon(p) { try { const b = JSON.stringify({ type: "analytics_event", 
 
 const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "eur", source = "unknown", setPayStep, passCtxRef, highlightedKey, sargData = null, onAlready }) {
   const cur = currency === "usd" ? "usd" : "eur"
-  const featuredKey = "p30" // produit mis en avant (offre validée 2026-11-09)
+  const featuredKey = "trip7" // produit mis en avant : pass 7 jours recommandé/présélectionné (2026-12-29)
   // S4 (plan CEO 2026-12-20) : modale directe sans interposition — les 3 durées
-  // visibles d'emblée (plus de bouton « autres durées »), p30 présélectionné,
+  // visibles d'emblée (plus de bouton « autres durées »), trip7 présélectionné,
   // CTA nommant durée + prix dérivés. Baseline modal→CTA 0,54 %, lecture J+7
   // par source/langue. Rollback ?passmore=0 (repli) inchangé.
   const seg = getSegment()
@@ -210,6 +210,9 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // ?passui=0 = V1 classique. NB : PR #1722 (draft, non mergée) faisait
   // l'inverse (repli + ouverture sur ?pass=) ; cette variante la supersède.
   const otherPassKeys=PASS_KEYS.filter(k=>k!==featuredKey)
+  // Ordre modale uniquement : recommandé 7 jours d'abord, puis 30 jours/saison.
+  // PASS_KEYS (pricing.js) reste inchangé pour les autres surfaces.
+  const orderedPassKeys=[featuredKey,...otherPassKeys]
   const [showOtherPasses]=useState(()=>{try{return !/[?&]passmore=0(?:&|$)/.test(SG_QS())}catch(_){return true}})
   // ── Réponse honnête « observation en retard » (SG-CRO-PAYWALL-003) ─────────
   // Le modal s'ouvre AUSSI depuis la carte monde quand l'observation satellite
@@ -266,9 +269,11 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
         `Última observación satelital: ${formatObservationTimestamp(sat,"es")}`)
     }catch(_){return null}
   })()
+  // Prochaine mesure attendue (meme libelle honnete que la fiche plage) :
+  // date d'observation J+1, publiee apres traitement, sans heure garantie.
+  const nextObsLine=(()=>{try{return (staleCtx||datedCtx)?nextObservationLine(sargData,lang):null}catch(_){return null}})()
   const pdCents=(k)=>passEffectiveCents(k,cur)/100/PASS_DAYS[k]
-  // « Le moins cher par jour » = CALCULÉ (argmin), pas une opinion.
-  const bestRateKey=PASS_KEYS.reduce((a,b)=>pdCents(b)<pdCents(a)?b:a)
+  // Une seule recommandation affichée (pass 7 jours) ; le €/jour reste un calcul.
   // Économie vs le pass juste en dessous (arithmétique exacte, et vérifiable
   // à l'écran : les deux €/jour sont affichés côte à côte).
   const REF_BELOW={p30:"trip7",season:"p30"}
@@ -332,7 +337,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
         </h2>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }}>
-        {PASS_KEYS.map((key) => {
+        {orderedPassKeys.map((key) => {
           const base = passBaseCents(key, cur)
           const eff = passEffectiveCents(key, cur)
           const days = PASS_DAYS[key] || 30
@@ -443,6 +448,11 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           font: "700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.68)",
         }}>{lastObsLine}</span>
       )}
+      {nextObsLine && (
+        <span data-testid="pass-stale-answer-next" style={{
+          font: "700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.68)",
+        }}>{nextObsLine}</span>
+      )}
       <span data-testid="pass-stale-answer-offer" style={{
         font: "700 14px/1.35 'Bricolage Grotesque',system-ui,sans-serif", color: "rgba(234,247,244,.78)",
       }}>
@@ -473,9 +483,17 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
         .sg-pass-perday{margin-top:2px!important}
         .sg-pass-save{margin-top:4px!important}
         .sg-pass-cta-wrap{margin-top:6px!important}
-        .sg-pass-secondary{padding:7px 10px!important}
+        .sg-pass-secondary{padding:7px 10px!important;flex-wrap:wrap}
+        .sg-pass-cta{max-width:100%;white-space:normal!important}
         .sg-pass-sub{line-height:1.3!important}
         .sg-pass-cta{padding:11px 12px!important;font-size:15px!important}
+        /* Funnel : le bouton « Payer » reste visible sans scroll sur mobile
+           (baseline modal→CTA 2,03 %, frottement = bouton sous le pli sur 390 px).
+           Sticky bottom + padding-bottom sur le conteneur pour ne pas cacher le
+           contenu quand l'écran est court. Rollback : supprimer ces deux règles
+           et le className sg-pay-sticky. */
+        .sg-pay-sticky{position:sticky!important;bottom:12px!important;z-index:30!important;width:100%!important}
+        .sg-pay-sticky-wrap{padding-bottom:86px!important}
       }`}</style>
       <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 5 }}>
         <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#FFC72C", display: "inline-block" }} />
@@ -553,7 +571,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           prouvée, baseline modal→CTA 0,54 %) — espacements resserrés, CTA
           secondaires courts, panneau 92vh. Prix/durées/aria inchangés. */}
       <div className="sg-pass-cards" style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-        {PASS_KEYS.map((key) => {
+        {orderedPassKeys.map((key) => {
           const base = passBaseCents(key, cur)
           const eff = passEffectiveCents(key, cur)
           const days = PASS_DAYS[key] || 30
@@ -564,7 +582,6 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           const perDay = perDayLabel(eff, days)
           const save = savingEur(key)
           const refDays = REF_BELOW[key] ? PASS_DAYS[REF_BELOW[key]] : null
-          const bestRate = key === bestRateKey
           const aria = _t(lang, `Débloquer ${copy.title} — ${price}`, `Unlock ${copy.title} — ${price}`, `Desbloquear ${copy.title} — ${price}`)
           {/* CTA : contrôle garde le libellé actuel ; Variant A (prix transparent)
               ajoute systématiquement la durée + le prix dans le libellé. */}
@@ -647,11 +664,6 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
                   <h3 style={{ margin: 0, font: "800 14px/1.15 'Bricolage Grotesque',system-ui,sans-serif", color: "#fff" }}>{copy.title}</h3>
-                  {bestRate && (
-                    <span style={{ font: "800 14px/1 'Bricolage Grotesque',system-ui,sans-serif", letterSpacing: ".06em", textTransform: "uppercase", color: "#7CE0A0", border: "1px solid rgba(124,224,160,.4)", padding: "4px 8px", borderRadius: 999, whiteSpace: "nowrap" }}>
-                      {_t(lang, "Le moins cher par jour", "Lowest cost per day", "El más barato por día")}
-                    </span>
-                  )}
                 </div>
                 <p className="sg-pass-sub" style={{ margin: "3px 0 0", fontSize: 14, lineHeight: 1.35, color: "rgba(234,247,244,.68)", textWrap: "balance" }}>{nbUnit(copy.sub)}</p>
                 <div className="sg-pass-perday" style={{ marginTop: 4, fontSize: 14, fontWeight: 800, color: "rgba(234,247,244,.78)" }}>{perDay}</div>
@@ -1198,7 +1210,7 @@ function B2BModal({lang,onClose,sargData=null,island=null,beach=null,source=""})
           </div>
           <div style={{padding:"11px 12px",border:`2.5px solid ${I.ink}`,borderRadius:14,background:"#fff",boxShadow:`2px 2px 0 ${I.ink}`,marginBottom:12}}>
             {proofLine&&<div style={{font:"800 12.5px/1.4 'Bricolage Grotesque'",color:I.ink}}>{proofLine}</div>}
-            <div style={{font:"700 11px/1.45 'Bricolage Grotesque'",color:"#52525b",marginTop:proofLine?5:0}}>{_t(lang,"76 à 79 % tous régimes selon la saison · confiance affichée sur chaque alerte","76–79% across all regimes depending on season · confidence shown on every alert","76–79 % en todos los regímenes según la temporada · confianza visible en cada alerta")}</div>
+            <div style={{font:"700 11px/1.45 'Bricolage Grotesque'",color:"#52525b",marginTop:proofLine?5:0}}>{_t(lang,"Périmètre, fenêtre et erreurs dans le registre · confiance affichée sur chaque alerte","Scope, window and misses in the record · confidence shown on every alert","Alcance, ventana y errores en el registro · confianza en cada alerta")}</div>
             <a href={_relHref(lang)} target="_blank" rel="noopener" onClick={()=>{try{track("sg_b2b_rel_click",{step:2})}catch(_){}}} style={{display:"inline-block",font:"800 12px/1.4 'Bricolage Grotesque'",color:I.ink,textDecoration:"underline",marginTop:6}}>{_t(lang,"Vérifier le registre public →","Check the public record →","Ver el registro público →")}</a>
           </div>
           <button className="b2f-cta" onClick={()=>goStep(3)}>{_t(lang,"Voir l'offre Pro →","See the Pro offer →","Ver la oferta Pro →")}</button>
@@ -1834,7 +1846,7 @@ function ComicPaywall({lang,beach,topName,topScore,exSwitch,wkend,ctxName,ctxSta
         }
         // BEAT variant — beat panel (from PanelStoryEngine)
         if(headerVariant==="beat"){
-          const rp=recordProof||_t(lang,"76-79% fiabilité · registre public","76-79% reliability · public record","76-79% fiabilidad · registro público")
+          const rp=recordProof||_t(lang,"Registre public daté · erreurs publiées","Dated public record · misses published","Registro público fechado · errores publicados")
           const beats=[
             {eyebrow:_t(lang,"LE VEILLEUR","THE WATCHER","EL VIGÍA"),heading:_t(lang,"Ton Pass","Your Pass","Tu Pase"),sub:_t(lang,"7 jours de prévision + alerte le jour où ça bascule","7-day forecast + alert the day it flips","7 días de pronóstico + alerta el día que cambia")},
             {eyebrow:_t(lang,"HONNÊTETÉ","HONESTY","HONESTIDAD"),heading:_t(lang,"On publie nos erreurs","We publish our misses","Publicamos nuestros errores"),sub:rp},
@@ -2277,16 +2289,16 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
   //   • JAMAIS de centimes en dur ici (le serveur rejette un montant hors
   //     allowlist : 400 « Prix invalide ») ;
   //   • la clé serveur du pass saison est « season », PAS « saison » ;
-  //   • si le pass demandé n'est pas vendu dans la devise courante, on retombe
-  //     sur l'offre principale p30 (jamais un prix non débitable affiché).
+  //   • sans pass explicite/valide, on retombe sur le recommandé trip7
+  //     (jamais p30 surligné par défaut, jamais un prix non débitable affiché).
   // Le contexte de paiement (passCtxRef) n'est PAS-touché ici : il est posé par
   // le CTA de PassOffer (onBuy), qui transmet la clé et les centimes résolus.
   const _passFromUrl=(()=>{
     try{
       const q=new URLSearchParams(SG_QS())
       const p=q.get("pass")
-      return p?resolvePass(p,PAY_CUR):"p30"
-    }catch(_){return "p30"}
+      return p&&PASS_KEYS.includes(p)?resolvePass(p,PAY_CUR):"trip7"
+    }catch(_){return "trip7"}
   })()
   // 2026-12-20 : sg_pay_onsite_open etait allowliste (SG_FUNNEL_EVENTS +
   // FUNNEL_KEYS) mais plus aucun track() ne l'emettait depuis le retrait de
@@ -3101,7 +3113,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             <div style={{display:"flex",gap:13,alignItems:"flex-start",background:"rgba(232,82,42,.13)",border:"1px solid rgba(232,82,42,.34)",borderRadius:15,padding:"14px 15px",marginBottom:18}}>
               <span style={{fontSize:19,lineHeight:1,flexShrink:0,marginTop:1}}>⚠️</span>
               <div style={{flex:1,minWidth:0}}>
-                <div style={{font:"800 13px/1 'Bricolage Grotesque',system-ui,sans-serif",color:"#FFB59E",marginBottom:3}}>
+                <div style={{font:"800 14px/1 'Bricolage Grotesque',system-ui,sans-serif",color:"#FFB59E",marginBottom:3}}>
                   {_t(lang,`Dégradation prévue : ${_nextDeg.when}`,`Forecast degradation: ${_nextDeg.when}`,`Desmejora prevista: ${_nextDeg.when}`)}
                 </div>
                 <div style={{font:"600 12.5px/1.45 system-ui,sans-serif",color:"rgba(234,247,244,.92)"}}>
@@ -3152,7 +3164,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           ? "radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 0 0/9px 9px,radial-gradient(rgba(13,11,20,.12) 1.4px,transparent 1.5px) 4.5px 4.5px/9px 9px,linear-gradient(170deg,#ff9b6b,#ff6f9d 30%,#ffb36b 68%,#ff8a3d)"
           : "radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.3px) 0 0/8px 8px,radial-gradient(rgba(255,210,90,.06) 1.2px,transparent 1.3px) 4px 4px/8px 8px,"+(pwConstel?"linear-gradient(180deg,#0B2230 0%,#123A34 20%,#08251F 52%,#061813 100%)":"linear-gradient(145deg,#08251F,#061813)"),
         borderRadius:"24px 24px 0 0",padding:"20px 20px 18px",
-        color:(pwComic&&!passOnly)?"#0d0b14":"#e6edf3",maxHeight:"92vh",overflowX:"hidden",overflowY:"auto",
+        color:(pwComic&&!passOnly)?"#0d0b14":"#e6edf3",maxHeight:"92dvh",overflowX:"hidden",overflowY:"auto",boxSizing:"border-box",
       }}>
         {/* Fine poignée 48×5 posée EN LIGNE (plus via la classe globale) :
             .sheet-handle (app-runtime.css:95) gonfle la boîte à 48×44
@@ -3167,11 +3179,11 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         <button
           aria-label={_t(lang,"Fermer","Close","Cerrar")}
           onClick={()=>{const ts=Math.round((Date.now()-modalOpenedAt.current)/1000);track("sg_premium_modal_close",{source:source||"unknown",time_spent:ts,via:"close_x"});onClose()}}
-          style={{position:"absolute",top:14,right:14,width:44,height:44,
+          style={{position:"fixed",top:"calc(14px + env(safe-area-inset-top))",right:14,width:44,height:44,
             borderRadius:"50%",background:(pwComic&&!passOnly)?"#ffd23f":"rgba(255,255,255,.08)",border:(pwComic&&!passOnly)?"2.5px solid #0d0b14":"none",
             color:(pwComic&&!passOnly)?"#0d0b14":"rgba(255,255,255,.7)",fontSize:18,cursor:"pointer",lineHeight:1,fontWeight:(pwComic&&!passOnly)?800:400,
             boxShadow:(pwComic&&!passOnly)?"2px 2px 0 #0d0b14":"none",forcedColorAdjust:"none",
-            zIndex:6,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
+            zIndex:1150,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
         {/* BANNIÈRE DE RELANCE (retour paiement non abouti) — contrat réparé
             2026-12-17. Visible UNIQUEMENT si un échec réel précède l'ouverture
             (retryCtx), jamais en mode capture (sans caisse), désactivable
@@ -3438,7 +3450,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         <div style={{textAlign:"center",fontSize:12,color:"rgba(255,255,255,.4)",marginBottom:16}}>
           {_cleanCount>0
             ?_t(lang,`${_cleanCount}/${_totalCount} plages propres en ce moment · satellite 24/7`,`${_cleanCount}/${_totalCount} beaches clean right now · satellite 24/7`,`${_cleanCount}/${_totalCount} playas limpias ahora mismo · satélite 24/7`)
-            :_t(lang,`Copernicus Sentinel · 4 analyses satellite/jour · ${_totalCount} plages suivies · prévisions 7 jours`,`Copernicus Sentinel · 4 satellite updates a day · ${_totalCount} beaches tracked · 7-day forecast`,`Copernicus Sentinel · 4 análisis satelitales al día · ${_totalCount} playas monitoreadas · pronóstico de 7 días`)}
+            :_t(lang,`Observation AFAI datée, cadence quotidienne · ${_totalCount} plages suivies · prévisions 7 jours`,`Dated AFAI observation, daily cadence · ${_totalCount} beaches tracked · 7-day forecast`,`Observación AFAI fechada, cadencia diaria · ${_totalCount} playas monitoreadas · pronóstico de 7 días`)}
         </div>
         )}
 
@@ -3634,7 +3646,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         pointerEvents:payStep?"auto":"none"}}>
         {/* padding-top safe-area : sinon en PWA standalone iOS le bouton « Retour »
             est coincé sous la barre d'état système (taps interceptés) → injoignable. */}
-        <div ref={payContentRef} style={{maxWidth:480,width:"100%",margin:"0 auto",padding:"calc(16px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))",flex:1,display:"flex",flexDirection:"column"}}>
+        <div ref={payContentRef} className="sg-pay-sticky-wrap" style={{maxWidth:480,width:"100%",boxSizing:"border-box",margin:"0 auto",padding:"calc(16px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))",flex:1,display:"flex",flexDirection:"column"}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
             <button onClick={()=>{track("sg_pay_onsite_back",{plan:passCtxRef.current?passCtxRef.current.pass:"capture"});setPayStep(false)}}
               className="sg-payplain"
@@ -3664,14 +3676,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               ?_t(lang,`${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"fr")} · ${passCtxRef.current.days} jours d'accès complet · paiement unique`,`${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"en")} · ${passCtxRef.current.days} days full access · one-time`,`${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"es")} · ${passCtxRef.current.days} días · pago único`)
               :_t(lang,"Paiement unique · sans abonnement","One-time payment · no subscription","Pago único · sin suscripción")}
           </div>
-          {/* Preuve sociale au moment d'imaximum d'anxiété (saisie email/carte) — levier
-              conversion. Affiche le nombre de leads communautaires (__COMM = plancher). */}
-          {__COMM>0&&(
-            <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,marginBottom:14,fontSize:14,fontWeight:600,color:"rgba(255,199,44,.75)"}}>
-              <span style={{width:6,height:6,borderRadius:"50%",background:"#22C55E",flexShrink:0}}/>
-              {_t(lang,`Déjà ${__COMM}+ qui suivent leurs plages`,`${__COMM}+ people track their beaches`,`${__COMM}+ personas rastrean sus playas`)}
-            </div>
-          )}
+          {/* Preuve sociale retiree 2026-12-28 : leads email du 2026-12-11 != suiveurs actifs. */}
           {/* Comparatif honnête sur l'étape CAPTURE (Tulum) : en capture, le
               storefront PassStorefront n'est PAS rendu → sans ce rendu,
               l'utilisateur Tulum ne verrait JAMAIS le comparatif honnête.
@@ -3799,6 +3804,10 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                     "Après « Payer », tu seras redirigé vers la page Mollie pour choisir ta carte ou ton moyen de paiement. 3DS est géré automatiquement.",
                     "After “Pay”, you'll be redirected to Mollie to choose your card or payment method. 3DS is handled automatically.",
                     "Después de « Pagar », serás redirigido a Mollie para elegir tu tarjeta o medio de pago. 3DS se gestiona automáticamente.")}</div>
+                  <div data-testid="pay-email-access-steps" style={{marginTop:8,fontWeight:700,color:"rgba(255,255,255,.82)"}}>{_t(lang,
+                    "Ensuite, retour ici : on te demandera ton email, ton accès s'ouvrira tout de suite et tu recevras aussi ton accès par email. Aucun mot de passe à créer.",
+                    "Then you return here: we ask for your email, your access opens right away and you also receive it by email. No password to create.",
+                    "Después vuelves aquí: te pediremos tu email, tu acceso se abrirá al instante y también lo recibirás por email. Sin contraseña que crear.")}</div>
                 </div>
               </div>
               <div style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:12}}>
@@ -3913,7 +3922,8 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
                 `${passCtxRef.current.days} días · ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"es")} · pago único · sin suscripción`)}
             </div>
           )}
-          <button onClick={()=>doSubscribe()} disabled={payBusy||(consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk)} className="gbtn sg-paygold"
+          <div className="sg-pay-sticky" style={{background:"inherit",paddingTop:8,paddingBottom:"calc(12px + env(safe-area-inset-bottom))"}}>
+            <button onClick={()=>doSubscribe()} disabled={payBusy||(consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk)} className="gbtn sg-paygold"
             style={{width:"100%",padding:15,borderRadius:14,border:"none",marginTop:16,
               cursor:payBusy?"wait":((consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk)?"not-allowed":"pointer"),fontFamily:"inherit",fontWeight:800,fontSize:15.5,
               opacity:(payBusy||(consentFlag&&!PAY_CAPTURE_ONLY&&passCtxRef.current&&!consentOk))?.7:1,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
@@ -3925,6 +3935,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
               ?_t(lang,`Payer ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"fr")}`,`Pay ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"en")}`,`Pagar ${fmtPassPrice(passCtxRef.current.cents,passCtxRef.current.cur,"es")}`)
               :_t(lang,"Payer","Pay","Pagar")}
           </button>
+          </div>
           <div style={{textAlign:"center",marginTop:12,fontSize:14,color:"rgba(255,255,255,.4)"}}>
             {PAY_CAPTURE_ONLY
               ?_t(lang,"Offert le temps qu'on rouvre · sans carte · juste ton email","On us while we reopen · no card · just your email","Gratis mientras reabrimos · sin tarjeta · solo tu email")

@@ -107,4 +107,21 @@ for (const domain of DOMAINS) {
 assert.ok(!llms.includes('sargassummiami.com/offers/'), 'llms.txt must not link the Miami /offers/ stub')
 assert.ok(!llms.includes('sargazotulum.com/ofertas/'), 'llms.txt must not link the Tulum /ofertas/ stub')
 
+// Parité de la liste régionale (2026-12-29) : la première section doit
+// exposer offres + Pro pour les 6 domaines, dans la langue du domaine.
+// Baseline live : Martinique et Tulum n'y avaient que la home, et Cancún
+// y était libellé en français — un assistant lisant le haut du fichier
+// pouvait conclure à tort qu'il n'y a pas d'offre pass/Pro là-bas.
+const regionalSection = llms.split('## Pages clés')[0]
+for (const domain of DOMAINS) {
+  for (const page of ['offres', 'pro']) {
+    assert.ok(regionalSection.includes(`(https://${domain}/${page}/)`),
+      `llms.txt regional section must link https://${domain}/${page}/`)
+  }
+}
+assert.ok(!regionalSection.includes('[Offres Cancún]'),
+  'llms.txt regional section must label Cancún offers in Spanish')
+assert.ok(!llms.includes('[Passes and offers Martinique]'),
+  'llms.txt must label Martinique offers in French')
+
 console.log('llms-discovery: OK (6 domaines, 18 pages intent, offres/pro/faq canoniques 6/6, honnêteté 36 h, aucun prix figé, aucune exclusion de copie)')

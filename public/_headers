@@ -1,3 +1,7 @@
+# Sécurité globale : anti-clickjacking + nosniff + referrer + permissions
+# minimales (géoloc self uniquement, requise par « autour de moi » ; caméra/
+# micro coupés). CSP volontairement limitée à frame-ancestors : une CSP
+# complète casserait Mollie/GA/Leaflet sans inventaire tiers prouvé.
 # Livrable B2B embarqué : SEULES routes volontairement encadrables (iframe).
 # Anti-clickjacking global (`/*` ci-dessus) sauf /widget/embed, car le produit
 # vendu aux hôtels EST un <iframe> collé sur LEUR site (code fourni dans
@@ -9,6 +13,9 @@
 /*
   Content-Security-Policy: frame-ancestors 'none'
   X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self)
 
 /widget/embed
   ! X-Frame-Options
@@ -41,4 +48,14 @@
   Cache-Control: public, max-age=31536000, immutable
 
 /assets/*.css
+  Cache-Control: public, max-age=31536000, immutable
+
+# Polices auto-hébergées hashées (/fonts/<nom>-<hash>.woff2, preloadées en
+# home) : même logique que les assets Vite. Mesuré 2026-12-29 sur
+# sargasses-martinique.com : anton-*.woff2 (18,6 Ko) servi
+# `max-age=0, must-revalidate` → revalidation à chaque visite alors que le
+# nom change dès que le contenu change. fonts.css (nom non hashé) reste
+# revalidable : c'est lui qui pointe vers les nouveaux noms.
+# Garde : tests/unit/headers-immutable-assets.test.cjs
+/fonts/*.woff2
   Cache-Control: public, max-age=31536000, immutable

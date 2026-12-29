@@ -65,6 +65,8 @@ import { rankBeachesForHero } from "./lib/hero-ranked-beaches.mjs"
 import { heroBestBeach } from "./lib/hero-best-beach.mjs"
 import { worldMapFreshness } from "./lib/world-map-freshness.mjs"
 import { vivantScene } from "./lib/veilleur-vivant.mjs"
+import beachImageMap from "../public/data/beaches-images.json"
+import { resolveBeachPhotoSet } from "./lib/beach-photo.js"
 
 const INK = "#0D0D0D"
 const PAPER = "#FDFCF7"
@@ -288,14 +290,18 @@ const HH_CSS = `
      3 fois avant le bénéfice) — padding haut resserré, nom une seule fois. */
   padding:16px 18px;
 }
-.hh-dest{position:relative;z-index:1}
-.hh-dest-name{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(30px,8vw,40px);line-height:1;letter-spacing:.01em;text-transform:uppercase;color:${INK}}
-.hh-dest-sub{margin-top:7px;font-size:12px;font-weight:700;letter-spacing:.05em;color:rgba(13,13,13,.78)}
+/* Texte destination sur panneau papier opaque : jamais noir directement sur
+   photo (illisible selon le cadrage MQ/GP), jamais coupé (wrap explicite). */
+.hh-dest{position:relative;z-index:1;display:inline-block;box-sizing:border-box;max-width:100%;background:rgba(253,252,247,.95);border:2.5px solid ${INK};border-radius:12px;box-shadow:4px 4px 0 ${INK};padding:10px 12px}
+.hh-dest-name{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(26px,7vw,38px);line-height:1.02;letter-spacing:.01em;text-transform:uppercase;color:${INK};overflow-wrap:anywhere}
+.hh-dest-sub{margin-top:7px;font-size:12px;font-weight:800;line-height:1.35;letter-spacing:.03em;color:${INK};overflow-wrap:anywhere}
 .hh-hero-halftone{
   position:absolute;inset:0;
   background-image:radial-gradient(circle, rgba(13,13,13,.05) 1px, transparent 1px);
   background-size:10px 10px;pointer-events:none;
 }
+.hh-hero-photo{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.hh-hero-photo-img{width:100%;height:100%;object-fit:cover;display:block}
 .hh-rail-title{
   font-family:Anton,sans-serif;
   font-size:19px;font-weight:800;letter-spacing:.06em;color:${INK};
@@ -612,6 +618,11 @@ const T = {
     close: "Fermer",
     links: ["Notre méthode", "Comment ça marche"],
     followed: "plages suivies par satellite",
+    cleanCount: (c, n, dc, dn, estimated) => estimated > 0 && dn > 0 ? `${dc}/${dn} lectures directes propres · ${c}/${n} estimées propres` : estimated > 0 ? `${c}/${n} estimées propres` : `${c}/${n} plages propres`,
+    cleanCountDated: (c, n, dc, dn, estimated) => estimated > 0 && dn > 0 ? `${dc}/${dn} lectures directes propres à la dernière mesure · ${c}/${n} estimées propres` : estimated > 0 ? `${c}/${n} estimées propres à la dernière mesure` : `${c}/${n} plages propres à la dernière mesure`,
+    algae: a => a == null ? "algues satellite : —" : a < 0.15 ? "algues satellite : faible" : a < 0.40 ? "algues satellite : modérée" : "algues satellite : forte",
+    swimScore: "score baignade",
+    allCleanPain: "Tout est propre à la dernière mesure — mais un banc peut arriver demain. Prévision 7 j + alerte la veille si ça bascule.",
     offres: "Offres",
     share: "Partager",
     shareCopied: "Lien copié",
@@ -658,6 +669,11 @@ const T = {
     close: "Close",
     links: ["Our method", "How it works"],
     followed: "beaches monitored by satellite",
+    cleanCount: (c, n, dc, dn, estimated) => estimated > 0 && dn > 0 ? `${dc}/${dn} direct readings clean · ${c}/${n} estimated clean` : estimated > 0 ? `${c}/${n} estimated clean` : `${c}/${n} clean beaches`,
+    cleanCountDated: (c, n, dc, dn, estimated) => estimated > 0 && dn > 0 ? `${dc}/${dn} direct readings clean at the last reading · ${c}/${n} estimated clean` : estimated > 0 ? `${c}/${n} estimated clean at the last reading` : `${c}/${n} clean beaches at the last reading`,
+    algae: a => a == null ? "satellite algae: —" : a < 0.15 ? "satellite algae: low" : a < 0.40 ? "satellite algae: moderate" : "satellite algae: high",
+    swimScore: "swim score",
+    allCleanPain: "Everything is clean at the last reading — but a raft can arrive tomorrow. 7-day forecast + day-before alert if it turns.",
     offres: "Offers",
     share: "Share",
     shareCopied: "Link copied",
@@ -704,6 +720,11 @@ const T = {
     close: "Cerrar",
     links: ["Nuestro método", "Cómo funciona"],
     followed: "playas monitoreadas por satélite",
+    cleanCount: (c, n, dc, dn, estimated) => estimated > 0 && dn > 0 ? `${dc}/${dn} lecturas directas limpias · ${c}/${n} estimadas limpias` : estimated > 0 ? `${c}/${n} estimadas limpias` : `${c}/${n} playas limpias`,
+    cleanCountDated: (c, n, dc, dn, estimated) => estimated > 0 && dn > 0 ? `${dc}/${dn} lecturas directas limpias en la última medición · ${c}/${n} estimadas limpias` : estimated > 0 ? `${c}/${n} estimadas limpias en la última medición` : `${c}/${n} playas limpias en la última medición`,
+    algae: a => a == null ? "algas satélite: —" : a < 0.15 ? "algas satélite: baja" : a < 0.40 ? "algas satélite: moderada" : "algas satélite: alta",
+    swimScore: "puntaje de baño",
+    allCleanPain: "Todo limpio en la última medición — pero un banco puede llegar mañana. Pronóstico 7 días + alerta la víspera si cambia.",
     offres: "Ofertas",
     share: "Compartir",
     shareCopied: "Enlace copiado",
@@ -787,7 +808,7 @@ function HeroBeachCard({ beach: b, regionName, badge, onOpen, dated = false, lan
         <div className="name">{b.name}</div>
         <div className="commune">{b.commune} · {regionName}</div>
         <div className={`chip ${b.status}${dated ? " aged" : ""}`}>{statusChip(b.status, lang)}{estimated ? ` · ${t.estimated}` : ""}{dated ? ` · ${t.aged}` : ""}</div>
-        <div className="meta"><b>afai {b.afai?.toFixed?.(2) ?? "—"}</b> · <b>{dated ? `${t.datedScore} ` : "score "}{Math.round(b.score)}</b></div>
+        <div className="meta"><b>{t.algae(typeof b.afai === "number" ? b.afai : null)}</b> · <b>{dated ? `${t.datedScore} ` : `${t.swimScore} `}{Math.round(b.score)}/100</b></div>
       </div>
     </article>
   )
@@ -867,6 +888,18 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
   // âge réel : jamais un statut périmé présenté comme actuel.
   const [decisionAvailable, , wmSatLbl, wmSatAge] = worldMapFreshness(sargData?.source, sargData?.erddapTimestamp, l)
   const avoidList = useMemo(() => ranked.filter(b => b.status === "avoid").slice(0, 2), [ranked])
+  // Compteur premier écran « va ici maintenant » : plages propres / total RÉEL
+  // (statuts de la même liste que les cartes, jamais un total inventé).
+  // Hors fenêtre de décision, le libellé dit « à la dernière mesure ».
+  const cleanTotal = ranked.length
+  const cleanCount = useMemo(() => ranked.filter(b => b.status === "clean").length, [ranked])
+  // Cohérence accueil ↔ /plages/ : le hub statique ne publie que les lectures
+  // satellite DIRECTES (sentinelles), l'app interpole les autres plages.
+  // Le compteur hero distingue donc direct vs estimé au lieu d'affirmer
+  // « 53/53 propres » sans provenance pendant que /plages/ dit « à vérifier ».
+  const directTotal = useMemo(() => ranked.filter(b => b._src === "live").length, [ranked])
+  const directClean = useMemo(() => ranked.filter(b => b._src === "live" && b.status === "clean").length, [ranked])
+  const estimatedTotal = useMemo(() => ranked.filter(b => b._src === "interpolated").length, [ranked])
 
   // SYNTHÈSE AHA (SARG-AHA-FOR-ALL-20261214-01) : la plage la mieux notée de
   // l'île, son état et l'âge RÉEL de l'observation, visibles au premier écran
@@ -879,6 +912,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
   // source non live => libellé honnête de la lib ("âge inconnu", fail-closed).
   const bestAge = wmSatAge && wmSatAge !== "···" ? wmSatAge : formatFreshnessAge(sargData?.erddapTimestamp, l)
   const best = useMemo(() => heroBestBeach(ranked[0], decisionAvailable, bestAge), [ranked, decisionAvailable, bestAge])
+  const beachPhoto = best ? resolveBeachPhotoSet(best.id, beachImageMap) : null
 
   const handleCta = () => {
     try { track && track("sg_home_hero_cta_click", { section: "hero" }) } catch (_) {}
@@ -977,7 +1011,7 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
             seule fois. <h2> et NON <h1> : la home ne rend qu'UN SEUL <h1>
             (le sr-only SEO de Sargasses_PROD). */}
         <h2 className="hh-title hh-in">{t.title}</h2>
-        <p className="hh-sub hh-in">{t.sub}</p>
+        <p className="hh-sub hh-in" data-testid={cleanTotal > 0 && cleanCount === cleanTotal ? "hh-all-clean-pain" : undefined}>{cleanTotal > 0 && cleanCount === cleanTotal ? t.allCleanPain : t.sub}</p>
 
         {/* Panneau destination (cadre teal + halftone, pas d'image : les
             médias scene-atlas ne sont pas déployés — cf. en-tête #1602).
@@ -985,10 +1019,18 @@ export default function HomeHeroV2({ lang, sargData, island, beachCount, beaches
             nombre de plages suivies. Cadre compact pour que le CTA reste
             entièrement visible dans le bandeau. */}
         <div className="hh-hero-frame hh-in">
+          {beachPhoto && (
+            <div className="hh-hero-photo">
+              <picture>
+                <source srcSet={beachPhoto.srcSet} type="image/webp" />
+                <img className="hh-hero-photo-img" src={beachPhoto.src} alt={best.name} loading="lazy" decoding="async" />
+              </picture>
+            </div>
+          )}
           <div className="hh-hero-halftone" aria-hidden="true" />
           <div className="hh-dest">
             <div className="hh-dest-name">{regionName}</div>
-            <div className="hh-dest-sub">{nBeaches > 0 ? `${regionCountry} · ${nBeaches} ${t.followed}` : regionCountry}</div>
+            <div className="hh-dest-sub" data-testid="hh-clean-count">{cleanTotal > 0 ? `${decisionAvailable ? t.cleanCount(cleanCount, cleanTotal, directClean, directTotal, estimatedTotal) : t.cleanCountDated(cleanCount, cleanTotal, directClean, directTotal, estimatedTotal)}` : nBeaches > 0 ? `${regionCountry} · ${nBeaches} ${t.followed}` : regionCountry}</div>
           </div>
         </div>
 

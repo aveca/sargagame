@@ -37,6 +37,42 @@ const {
 } = require('./confidence.cjs')
 
 const DAYS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']
+// Payload i18n (2026-12-28) : les libellés humains du JSON régional suivent la
+// langue primaire de la région (Tulum/Riviera Maya = es, Punta Cana/Florida =
+// en). Sans opts.lang, FR historique inchangé (MQ/GP, backtests). Les clés
+// machine (status/type/forecastMethod/drift) ne changent jamais.
+const FC_I18N = {
+  fr: { days: DAYS, today: 'Auj.', tomorrow: 'Dem.',
+    memory: 'Donnees reconstruites (event passe). Prevision = decay naturel seulement.',
+    arrival: 'Banc de sargasses detecte a proximite — arrivee possible dans 1-3 jours.',
+    banks: 'Persistance + bancs satellite + vent. Fiabilite decroit apres J+3.',
+    wind: 'Persistance + vent Open-Meteo. Pas de banc detecte a proximite.',
+    simple: (h) => `Persistance simple (half-life ${h}j). Pas de signal externe.`,
+    beached: 'Sargasses probablement echouees : sans ramassage/barrage, la dispersion marine seule ne les enleve pas — persistance probable quelques jours.',
+    driftArrival: 'Arrivee imminente (banc detecte)',
+    driftBeached: 'Sargasses probablement encore la quelques jours',
+    driftUp: 'Derive possible vers la cote', driftDown: 'Dispersion attendue', driftStable: 'Stable' },
+  en: { days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], today: 'Today', tomorrow: 'Tmrw',
+    memory: 'Reconstructed data (past event). Forecast = natural decay only.',
+    arrival: 'Sargassum mat detected nearby — possible arrival within 1-3 days.',
+    banks: 'Persistence + satellite mats + wind. Reliability drops after day 3.',
+    wind: 'Persistence + Open-Meteo wind. No mat detected nearby.',
+    simple: (h) => `Simple persistence (${h}-day half-life). No external signal.`,
+    beached: 'Sargassum likely beached: without cleanup or barriers, sea dispersion alone will not remove it — likely to persist a few days.',
+    driftArrival: 'Arrival imminent (mat detected)',
+    driftBeached: 'Sargassum likely still there for a few days',
+    driftUp: 'Possible drift toward shore', driftDown: 'Dispersion expected', driftStable: 'Stable' },
+  es: { days: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], today: 'Hoy', tomorrow: 'Mañ.',
+    memory: 'Datos reconstruidos (evento pasado). Pronóstico = solo disipación natural.',
+    arrival: 'Banco de sargazo detectado cerca — posible llegada en 1-3 días.',
+    banks: 'Persistencia + bancos satelitales + viento. La fiabilidad baja después del día 3.',
+    wind: 'Persistencia + viento de Open-Meteo. Ningún banco detectado cerca.',
+    simple: (h) => `Persistencia simple (vida media de ${h} días). Sin señal externa.`,
+    beached: 'Sargazo probablemente varado: sin limpieza ni barreras, la dispersión marina sola no lo retira — probable persistencia algunos días.',
+    driftArrival: 'Llegada inminente (banco detectado)',
+    driftBeached: 'Sargazo probablemente presente algunos días más',
+    driftUp: 'Posible deriva hacia la costa', driftDown: 'Dispersión esperada', driftStable: 'Estable' },
+}
 const CLEAN_BASELINE = 0.05 // AFAI baseline for a quiet beach
 
 // Beached-persistence ratchet — kill-switch + tunable (adversarial panel 2026-07-01).
@@ -432,6 +468,7 @@ function buildHonestForecast(levels, windForecast, history, beaches, banks, comm
   // calibration JSON > prior). opts.beachedHalfLifeDays lets the calibration
   // sweep test candidates without reloading the module.
   const beachedLambda = resolveBeachedLambda(opts && opts.beachedHalfLifeDays)
+  const L = FC_I18N[(opts && opts.lang) || 'fr'] || FC_I18N.fr
   // Generique multi-regions: windForecast est cle par island/region (mq, gp, puntacana, ...)
   const hasWind = !!(windForecast && Object.values(windForecast).some(w => w?.hourly?.length))
   const hasBanks = Array.isArray(banks) && banks.length > 0
@@ -574,7 +611,7 @@ function buildHonestForecast(levels, windForecast, history, beaches, banks, comm
       confidence = regimeAdjustedConfidence(confidence, regime, dayStatus, i, { allowFloor: !isMemory, baseConf })
 
       series.push({
-        day: i === 0 ? 'Auj.' : i === 1 ? 'Dem.' : DAYS[d.getDay()],
+        day: i === 0 ? L.today : i === 1 ? L.tomorrow : L.days[d.getDay()],
         date: d.toISOString().slice(0, 10),
         afai,
         status: dayStatus,
@@ -616,19 +653,19 @@ function buildHonestForecast(levels, windForecast, history, beaches, banks, comm
     let forecastMethod, forecastDisclaimer
     if (isMemory) {
       forecastMethod = 'memory-decay'
-      forecastDisclaimer = 'Donnees reconstruites (event passe). Prevision = decay naturel seulement.'
+      forecastDisclaimer = L.memory
     } else if (arrivalDetected) {
       forecastMethod = 'arrival-banks'
-      forecastDisclaimer = 'Banc de sargasses detecte a proximite — arrivee possible dans 1-3 jours.'
+      forecastDisclaimer = L.arrival
     } else if (hasBanks && hasArrival) {
       forecastMethod = 'banks-persistence'
-      forecastDisclaimer = 'Persistance + bancs satellite + vent. Fiabilite decroit apres J+3.'
+      forecastDisclaimer = L.banks
     } else if (hasWind) {
       forecastMethod = 'persistence-wind'
-      forecastDisclaimer = 'Persistance + vent Open-Meteo. Pas de banc detecte a proximite.'
+      forecastDisclaimer = L.wind
     } else {
       forecastMethod = 'persistence'
-      forecastDisclaimer = `Persistance simple (half-life ${HALF_LIFE_DAYS}j). Pas de signal externe.`
+      forecastDisclaimer = L.simple(HALF_LIFE_DAYS)
     }
 
     // Beach held by the beached ratchet (loaded today, no clearing evidence, no
@@ -643,13 +680,13 @@ function buildHonestForecast(levels, windForecast, history, beaches, banks, comm
       : meaningfulTrend > 0.05 ? 'up'
       : meaningfulTrend < -0.05 ? 'down'
       : 'stable'
-    const driftLbl = arrivalDetected ? 'Arrivee imminente (banc detecte)'
-      : beachedPersist ? 'Sargasses probablement encore la quelques jours'
-      : meaningfulTrend > 0.05 ? 'Derive possible vers la cote'
-      : meaningfulTrend < -0.05 ? 'Dispersion attendue'
-      : 'Stable'
+    const driftLbl = arrivalDetected ? L.driftArrival
+      : beachedPersist ? L.driftBeached
+      : meaningfulTrend > 0.05 ? L.driftUp
+      : meaningfulTrend < -0.05 ? L.driftDown
+      : L.driftStable
     if (beachedPersist) {
-      forecastDisclaimer = 'Sargasses probablement echouees : sans ramassage/barrage, la dispersion marine seule ne les enleve pas — persistance probable quelques jours.'
+      forecastDisclaimer = L.beached
     }
 
     weekly[level.id] = {

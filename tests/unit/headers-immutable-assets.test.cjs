@@ -54,7 +54,7 @@ const RULES = parseHeaders(fs.readFileSync(path.join(ROOT, 'public', '_headers')
 const IMMUTABLE = 'public, max-age=31536000, immutable'
 
 // 1. JS/CSS hashés : immutable 1 an, exactement (pas de concaténation).
-for (const u of ['/assets/index-HczGXcma.js', '/assets/WorldMapView-Df4axtGI.js', '/assets/index-B-FC4x3k.css']) {
+for (const u of ['/assets/index-HczGXcma.js', '/assets/WorldMapView-Df4axtGI.js', '/assets/index-B-FC4x3k.css', '/fonts/anton-1Ptgg87LROyAm3Kz-C8.woff2', '/fonts/bricolagegrotesque-abc123.woff2']) {
   check(simulateHeaders(RULES, u)['Cache-Control'] === IMMUTABLE, `_headers : ${u} immutable 1 an`)
 }
 // 2. Non hashés / frais : aucun cache long.
@@ -69,6 +69,17 @@ for (const u of ['/sw.js', '/version.json']) {
 // 4. Anti-clickjacking global intact, widget toujours encadrable.
 check(simulateHeaders(RULES, '/assets/index-HczGXcma.js')['X-Frame-Options'] === 'DENY', '_headers : DENY conservé sur les assets')
 check(!simulateHeaders(RULES, '/widget/embed/')['X-Frame-Options'], '_headers : widget toujours sans DENY')
+// 5. Headers sécurité globaux (mesurés absents en live 2026-12-28 sur les
+// 6 domaines : ni Referrer-Policy ni Permissions-Policy ; nosniff seulement
+// via Cloudflare, pas dans le fichier source).
+for (const u of ['/', '/assets/index-HczGXcma.js']) {
+  const hd = simulateHeaders(RULES, u)
+  check(hd['X-Content-Type-Options'] === 'nosniff', `_headers : ${u} nosniff`)
+  check(hd['Referrer-Policy'] === 'strict-origin-when-cross-origin', `_headers : ${u} referrer-policy`)
+  check(hd['Permissions-Policy'] === 'camera=(), microphone=(), geolocation=(self)', `_headers : ${u} permissions-policy (géoloc self, caméra/micro coupés)`)
+  check(hd['Content-Security-Policy'] === "frame-ancestors 'none'", `_headers : ${u} CSP frame-ancestors inchangée`)
+}
+check(!simulateHeaders(RULES, '/widget/embed/')['Content-Security-Policy'], '_headers : widget toujours sans CSP frame-ancestors')
 
 if (fail) { console.error(`${fail} échec(s)`); process.exit(1) }
 console.log('headers-immutable-assets : OK')

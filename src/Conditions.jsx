@@ -28,8 +28,8 @@ const COND_CSS = `
 .pb-title{margin:2px 0 0;font-size:clamp(18px,4.8vw,24px);line-height:1.05;color:#fff}
 .pb-title em{font-style:normal;color:#FFC72C}
 .pb-sub{font-size:12px;color:rgba(255,255,255,.62);margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.pb-live{display:inline-flex;align-items:center;gap:5px;color:#1c7fb0;font-weight:700}
-.pb-live b{width:6px;height:6px;border-radius:50%;background:#1c7fb0;display:inline-block}
+.pb-live{display:inline-flex;align-items:center;gap:5px;color:#8FD8F5;font-weight:700}
+.pb-live b{width:6px;height:6px;border-radius:50%;background:#8FD8F5;display:inline-block}
 
 .pb-rail{display:flex;gap:11px;overflow-x:auto;scroll-snap-type:x mandatory;
   padding:2px 2px 4px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
@@ -56,15 +56,15 @@ const COND_CSS = `
 .body{padding:9px 11px 11px}
 .bname{font-size:14px;font-weight:800;color:#0D0D0D;line-height:1.1;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bplace{font-size:11px;color:#686868;margin-top:1px;
+.bplace{font-size:12px;color:#686868;margin-top:1px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brow{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
-.bdist{font-size:11px;font-weight:700;color:#156a96;display:flex;align-items:center;gap:4px}
-.bdist.nodist{color:#B87A00}
+.bdist{font-size:12px;font-weight:700;color:#156a96;display:flex;align-items:center;gap:4px}
+.bdist.nodist{color:#8A5A00}
 .bscore{display:flex;align-items:baseline;gap:2px}
 .bscore .n{font-size:17px;font-weight:800;color:#0D0D0D}
 .bscore .d{font-size:10px;color:#686868}
-.bweather{font-size:10.5px;color:#555;margin-top:6px;font-weight:500;
+.bweather{font-size:12px;color:#555;margin-top:6px;font-weight:500;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .card.more{width:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -73,7 +73,7 @@ const COND_CSS = `
 .card.more:hover{background:rgba(255,255,255,.12)}
 .card.more .mi{width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);
   display:flex;align-items:center;justify-content:center;font-size:16px}
-.card.more span{font-size:11px;font-weight:700;text-align:center;line-height:1.15}
+.card.more span{font-size:12px;font-weight:700;text-align:center;line-height:1.15}
 
 .back-btn{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.12);
   border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;
@@ -195,8 +195,8 @@ function thumbSVG(seed) {
 
 function fmtFreshness(ts, lang) {
   var h = (Date.now() - ts) / 3.6e6;
-  if (h < 12) return _t(lang, "Observation du jour · il y a " + Math.max(1, Math.round(h)) + " h · " + (lang==="fr"?"GO":lang==="en"?"GO":"IR A PLAYA"), "Today's observation · " + Math.max(1, Math.round(h)) + "h ago · GO", "Observación del día · hace " + Math.max(1, Math.round(h)) + " h · IR A PLAYA");
-  if (h < 36) return _t(lang, "Dernière mesure satellite il y a " + Math.round(h) + " h · verdict daté, pas en retard", "Last satellite reading " + Math.round(h) + "h ago · dated verdict, not delayed", "Última medición satelital hace " + Math.round(h) + " h · veredicto fechado, sin retraso");
+  if (h < 12) return _t(lang, "Observation du jour · il y a " + Math.max(1, Math.floor(h)) + " h · " + (lang==="fr"?"GO":lang==="en"?"GO":"IR A PLAYA"), "Today's observation · " + Math.max(1, Math.floor(h)) + "h ago · GO", "Observación del día · hace " + Math.max(1, Math.floor(h)) + " h · IR A PLAYA");
+  if (h < 36) return _t(lang, "Dernière mesure satellite il y a " + Math.floor(h) + " h · verdict daté, pas en retard", "Last satellite reading " + Math.floor(h) + "h ago · dated verdict, not delayed", "Última medición satelital hace " + Math.floor(h) + " h · veredicto fechado, sin retraso");
   return _t(lang, "DONNÉES EN RETARD - 36 h ou plus - vérification nécessaire", "STALE DATA - 36h or older - verification needed", "DATOS ATRASADOS - 36 h o más - verificaci\u00f3n necesaria")
 }
 

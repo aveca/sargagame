@@ -17,6 +17,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from "react"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { _t, Veilleur, COMIC, moodFromStatus } from "./Sargasses_PROD.jsx"
 import { getObservationFreshness } from "./observation-freshness.js"
+import { nextObservationLine } from "./lib/format-freshness.mjs"
 
 /* ── Inline helpers (mirrors from Sargasses_PROD to avoid circular dep) ── */
 function moodFromScore(score){return typeof score!=="number"?"scan":score>=70?"serein":score>=40?"vigilant":"alerte"}
@@ -30,7 +31,7 @@ function verdictMeta(status,lang){
 }
 function comicStatusColor(st){return st==="clean"?COMIC.clean:st==="moderate"?COMIC.moderate:st==="avoid"?COMIC.avoid:COMIC.loading}
 function stLabel(status,lang){const S={clean:{fr:"PROPRE",en:"CLEAN",es:"LIMPIA"},moderate:{fr:"MODÉRÉ",en:"MODERATE",es:"MODERADA"},avoid:{fr:"À ÉVITER",en:"AVOID",es:"EVITAR"}};return (S[status]||{fr:"…",en:"…",es:"…"})[lang]||(S[status]||{fr:"…"})["fr"]}
-function stLabelLong(status,lang){const S={clean:{fr:"GO - Baignade OK",en:"GO - Safe to swim",es:"IR A PLAYA - Baño OK"},moderate:{fr:"ATTENTION - À vérifier",en:"ATTENTION - Check first",es:"ATTENTION - A verificar"},avoid:{fr:"ÉVITER - Évite l'eau",en:"ÉVITER - Skip the swim",es:"ÉVITER - Evita el agua"}};return (S[status]||{fr:"…",en:"…",es:"…"})[lang]||(S[status]||{fr:"…"})["fr"]}
+function stLabelLong(status,lang){const S={clean:{fr:"GO - Baignade OK",en:"GO - Safe to swim",es:"IR A PLAYA - Baño OK"},moderate:{fr:"ATTENTION - À vérifier",en:"ATTENTION - Check first",es:"ATTENTION - A verificar"},avoid:{fr:"ÉVITER - Évite l'eau",en:"AVOID - Skip the swim",es:"EVITAR - Evita el agua"}};return (S[status]||{fr:"…",en:"…",es:"…"})[lang]||(S[status]||{fr:"…"})["fr"]}
 export function explainBeachStatus(status,lang){const M={clean:{fr:"Eau dégagée au satellite — tu peux y aller.",en:"Clear water on satellite — good to go.",es:"Agua despejada en satélite — puedes ir."},moderate:{fr:"Dépôts possibles — jette un œil avant de teposer.",en:"Some deposits possible — look before settling in.",es:"Posibles restos — mira antes de instalarte."},avoid:{fr:"Sargasses vues au satellite — vise une plage propre à côté.",en:"Sargassum seen on satellite — try a clean beach nearby.",es:"Sargazo visto por satélite — prueba una playa limpia cercana."}};const e=M[status]||{fr:"Statut en vérification — reviens dans un moment.",en:"Status being checked — come back shortly.",es:"Estado en verificación — vuelve en un momento."};return e[lang]||e.fr}
 export function isStatusExplainOn(search){try{const s=typeof search==="string"?search:window.location.search;return !/[?&]statusexplain=0(?:&|$)/.test(s)}catch(_){return true}}
 function haversineKm(lat1,lon1,lat2,lon2){
@@ -45,6 +46,10 @@ function nearestCleanAlt(beach,allBeaches){
   return best
 }
 function forecastColor(status){return status==="clean"?"#22C55E":status==="moderate"?"#F59E0B":status==="avoid"?"#E8522A":"#5A5A5A"}
+/* Jours du payload : anciens JSON en FR ('Auj.','Dem.','Ven'…) remappés au
+   rendu ; les nouveaux payloads régionaux arrivent déjà localisés. */
+const FC_DAY_I18N={en:{"Auj.":"Today","Dem.":"Tmrw",Dim:"Sun",Lun:"Mon",Mar:"Tue",Mer:"Wed",Jeu:"Thu",Ven:"Fri",Sam:"Sat"},es:{"Auj.":"Hoy","Dem.":"Mañ.",Dim:"Dom",Lun:"Lun",Mar:"Mar",Mer:"Mié",Jeu:"Jue",Ven:"Vie",Sam:"Sáb"}}
+function fcDayLabel(d,lang){const raw=(d&&d.day)||"";if(lang==="fr")return raw.slice(0,3);return ((FC_DAY_I18N[lang]||{})[raw]||raw).slice(0,4)}
 function forecastLabel(status,lang){return status==="clean"?_t(lang,"GO","GO","IR A PLAYA"):status==="moderate"?_t(lang,"ATTENTION","ATTENTION","ATTENTION"):status==="avoid"?_t(lang,"ÉVITER","AVOID","EVITAR"):"-"}
 
 /* ── Golden-hour tokens (subset of SCENE_TOKENS) ── */
@@ -128,30 +133,26 @@ function StorySection({children,delay=0,className="",style={}}){
   )
 }
 
-/* ── AnimatedScore — count-up 0→target on reveal ── */
-function AnimatedScore({target,duration=1500,size=64}){
+/* ── AnimatedScore — valeur vraie immédiate, anneau animé ──
+   Le chiffre affiché est le score réel dès le premier paint (avant :
+   count-up 0→target, le visiteur lisait un faux score bas pendant
+   1,5 s). Seul l'anneau s'anime à la révélation. */
+function AnimatedScore({target,size=64}){
   const ref=useRef(null)
   const [revealed,setRevealed]=useState(false)
-  const [value,setValue]=useState(0)
+  const value=Math.round(target)
   useEffect(()=>{
     const el=ref.current
     if(!el)return
     let reduce=false
     try{reduce=window.matchMedia("(prefers-reduced-motion:reduce)").matches}catch(_){}
-    if(reduce){setRevealed(true);setValue(target);return}
+    if(reduce){setRevealed(true);return}
     const obs=new IntersectionObserver(([entry])=>{
       if(entry.isIntersecting){setRevealed(true);obs.unobserve(el)}
     },{threshold:0.3})
     obs.observe(el)
     return()=>obs.disconnect()
   },[target])
-  useEffect(()=>{
-    if(!revealed||!target)return
-    let raf,start=null
-    const tick=t=>{if(start==null)start=t;const p=Math.min(1,(t-start)/duration);const e=1-Math.pow(1-p,3);setValue(Math.round(target*e));if(p<1)raf=requestAnimationFrame(tick)}
-    raf=requestAnimationFrame(tick)
-    return()=>{try{cancelAnimationFrame(raf)}catch(_){}}
-  },[revealed,target,duration])
   const vm=verdictMeta(target>=70?"clean":target>=40?"moderate":"avoid","fr")
   const circumference=2*Math.PI*44
   const pct=Math.min(100,value)
@@ -418,7 +419,7 @@ export default function BeachSheet({
               {fcDays.length>0
                 ? <div style={{display:"flex",flexDirection:"column",gap:10}}>
                     {fcDays.map((d,i)=>{
-                      const dayLabel=i===0?_t(lang,"Auj","Now","Hoy"):(d.day||"").slice(0,3)||"·"
+                      const dayLabel=i===0?_t(lang,"Auj","Now","Hoy"):fcDayLabel(d,lang)||"·"
                       return <ForecastBar key={i} day={dayLabel} status={d.status||"_loading"} index={i} lang={lang}/>
                     })}
                   </div>
@@ -539,9 +540,12 @@ export default function BeachSheet({
               </div>
               <div style={{display:"flex",gap:5}}>
                 {fcDays.map((d,i)=>{const gated=!isPremium&&i>0;return(
-                  <div key={i} style={{flex:1,textAlign:"center",filter:gated?"blur(3px)":"none",opacity:gated?.65:1}}>
-                    <div style={{height:34,borderRadius:7,border:`2.5px solid ${COMIC.ink}`,background:comicStatusColor(d.status),animation:"bsPop .5s cubic-bezier(.16,1,.3,1) both",animationDelay:(.15+i*.05)+"s"}}/>
-                    <span style={{display:"block",font:"800 9px/1 'Bricolage Grotesque'",color:COMIC.sub,marginTop:4}}>{i===0?_t(lang,"Auj","Now","Hoy"):(d.day||"").slice(0,3)}</span>
+                  <div key={i} style={{flex:1,textAlign:"center"}} aria-label={gated?_t(lang,"Jour verrouillé — pass","Locked day — pass","Día bloqueado — pase"):undefined}>
+                    {/* Jour gaté : tuile verrouillée NEUTRE et lisible, jamais la
+                        couleur de statut floutée (un vert flou se lisait « propre »
+                        sans rien prouver). Aucune donnée gatée ne fuit. */}
+                    <div style={{height:34,borderRadius:7,border:`2.5px solid ${COMIC.ink}`,background:gated?"repeating-linear-gradient(45deg,#EDE6D6 0 6px,#E2D9C4 6px 12px)":comicStatusColor(d.status),color:COMIC.sub,display:"flex",alignItems:"center",justifyContent:"center",animation:"bsPop .5s cubic-bezier(.16,1,.3,1) both",animationDelay:(.15+i*.05)+"s"}}>{gated&&<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>}</div>
+                    <span style={{display:"block",font:"800 9px/1 'Bricolage Grotesque'",color:COMIC.sub,marginTop:4}}>{i===0?_t(lang,"Auj","Now","Hoy"):fcDayLabel(d,lang)}</span>
                   </div>)}).slice(0,7)}
               </div>
             </div>
@@ -561,6 +565,19 @@ export default function BeachSheet({
                   <span style={{color:COMIC.sub,font:"700 11px/1 'Bricolage Grotesque'",whiteSpace:"nowrap"}}>{Math.round(b._d)} km →</span>
                 </button>)}
               </div>
+            </div>
+          )}
+
+          {/* Douleur concrète avant le CTA : demain sur CETTE plage (verrouillé
+              sans pass, jamais inventé), plan B propre + distance, prochaine
+              mesure datée. Rien si l'observation n'est pas de confiance. */}
+          {hasTrustedObservation&&fcDays.length>1&&(
+            <div style={{font:"700 12px/1.5 'Bricolage Grotesque'",color:COMIC.ink,textAlign:"center",margin:"0 8px 10px"}}>
+              {isPremium
+                ? _t(lang,`Demain à ${beach.name} : ${stLabel(fcDays[1].status,lang)}.`,`Tomorrow at ${beach.name}: ${stLabel(fcDays[1].status,lang)}.`,`Mañana en ${beach.name}: ${stLabel(fcDays[1].status,lang)}.`)
+                : _t(lang,`Demain à ${beach.name} : déjà calculé, verrouillé sans pass — sache avant de partir.`,`Tomorrow at ${beach.name}: already computed, locked without a pass — know before you go.`,`Mañana en ${beach.name}: ya calculado, bloqueado sin pase — entérate antes de salir.`)}
+              {planB.length>0&&<> {_t(lang,`Plan B propre : ${planB[0].name} à ${Math.round(planB[0]._d)} km.`,`Clean plan B: ${planB[0].name}, ${Math.round(planB[0]._d)} km away.`,`Plan B limpio: ${planB[0].name} a ${Math.round(planB[0]._d)} km.`)}</>}
+              {nextObservationLine(sargData,lang)&&<div style={{fontWeight:600,color:COMIC.sub,marginTop:2}}>{nextObservationLine(sargData,lang)}</div>}
             </div>
           )}
 

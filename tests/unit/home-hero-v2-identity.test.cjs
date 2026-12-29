@@ -117,8 +117,8 @@ assert.ok(
 assert.ok(/\.hh-dest-name\{/.test(hero), 'la classe .hh-dest-name du panneau destination a disparu')
 assert.ok(/\.hh-dest-sub\{/.test(hero), 'la classe .hh-dest-sub du panneau destination a disparu')
 assert.ok(
-  /\{nBeaches > 0 \? `\$\{regionCountry\} · \$\{nBeaches\} \$\{t\.followed\}` : regionCountry\}/.test(bare),
-  'le panneau doit afficher « pays · N plages suivies » (compteur masqué à 0, jamais « 0 plages »)',
+  /cleanTotal > 0 \? `\$\{decisionAvailable \? t\.cleanCount\(cleanCount, cleanTotal, directClean, directTotal, estimatedTotal\) : t\.cleanCountDated\(cleanCount, cleanTotal, directClean, directTotal, estimatedTotal\)\}` : nBeaches > 0 \? `\$\{regionCountry\} · \$\{nBeaches\} \$\{t\.followed\}` : regionCountry/.test(bare),
+  'le panneau doit afficher lectures directes vs estimées (daté hors fenêtre), repli « pays · N plages suivies », jamais « 0 plages »',
 )
 for (const [lang, s] of [
   ['fr', 'plages suivies par satellite'],
@@ -158,8 +158,8 @@ assert.ok(
 // 5. Le parent passe beachCount au montage
 // ---------------------------------------------------------------------------
 assert.ok(
-  /<LazyHomeHeroV2[^>]*beachCount=\{\(allBeaches\|\|\[\]\)\.filter\(b=>IS_NEW_REGION\|\|b\.island===island\)\.length\}/s.test(prod),
-  'Sargasses_PROD doit passer beachCount={(allBeaches||[]).filter(b=>IS_NEW_REGION||b.island===island).length} à LazyHomeHeroV2',
+  /<LazyHomeHeroV2[^>]*beachCount=\{dataReady\?\(allBeaches\|\|\[\]\)\.filter\(b=>IS_NEW_REGION\|\|b\.island===island\)\.length:0\}/s.test(prod),
+  'Sargasses_PROD doit passer beachCount={dataReady?(allBeaches||[]).filter(b=>IS_NEW_REGION||b.island===island).length:0} (anti-flash fallback 02:13) à LazyHomeHeroV2',
 )
 
 // ---------------------------------------------------------------------------

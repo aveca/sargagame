@@ -35,7 +35,7 @@ const FORBIDDEN_SCOPE_PREFIXES = Object.freeze([
 // Meme doctrine que `cloudflare-production.yml` (`paths-ignore`). Un push 100%
 // memoire ne rebuild rien (ok=false) mais ne doit JAMAIS bloquer une release.
 const DOC_ONLY_PREFIXES = Object.freeze(['.ai/', 'docs/'])
-const DOC_ONLY_EXACT = Object.freeze(['AGENTS.md', 'CLAUDE.md', 'NEXT_SESSION.md', 'README.md'])
+const DOC_ONLY_EXACT = Object.freeze(['AGENTS.md', 'CLAUDE.md', 'NEXT_SESSION.md', 'README.md', '.gitignore']) // .gitignore: aucun effet sur l'artefact servi, ne doit pas refuser la release (#2188)
 
 // Chemins explicitement publies, conserves pour la compatibilite des consommateurs
 // existants (tests de non-regression, outillage). Ne sert PLUS de cloture : un

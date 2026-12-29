@@ -1,7 +1,9 @@
 (function () {
   var host = String(location.hostname || "").replace(/^www\./, "");
-  // SARG-SINGLE-EMAIL-20261209 : une seule adresse publique, toutes régions.
-  var support = "alerte@sargasses-martinique.com";
+  // Pro honnete 2026-12-28 : alerte@sargasses-martinique.com est une boite
+  // morte (courrier perdu) — ne plus reecrire les contacts vers elle.
+  // Le contact Pro passe par le formulaire /offres/#pro-question, confirme
+  // uniquement si le serveur l'enregistre. Aucun canal invente.
   // Devise par domaine : EUR par défaut, USD sur ces marchés.
   var CURRENCY_BY_HOST = {
     "sargasses-martinique.com": "eur", "sargasses-guadeloupe.com": "eur",
@@ -12,10 +14,6 @@
   document.querySelectorAll("[data-eur][data-usd]").forEach(function (link) {
     link.href = usd ? link.getAttribute("data-usd") : link.getAttribute("data-eur");
     link.setAttribute("data-price-key", usd ? link.getAttribute("data-key-usd") : link.getAttribute("data-key-eur"));
-  });
-  document.querySelectorAll("[data-support]").forEach(function (link) {
-    link.href = "mailto:" + support;
-    link.textContent = support;
   });
   var corr = "";
   try {

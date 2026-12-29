@@ -87,7 +87,7 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
                 <span style={{ display: "block", fontSize: 19, fontWeight: 800, color: "#fff", lineHeight: 1.05 }}>
                   {copy.title}
                 </span>
-                <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: "rgba(234,247,244,.6)", marginTop: 4 }}>
+                <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: "rgba(234,247,244,.75)", marginTop: 4 }}>
                   {copy.sub}
                 </span>
               </span>
@@ -118,7 +118,7 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
             }}>
               {benefitCopy ? _t(lang, "Débloquer la prévision 7 jours →", "Unlock the 7-day forecast →", "Desbloquear el pronóstico de 7 días →") : _t(lang, "Commencer maintenant →", "Start now →", "Empezar ahora →")}
             </span>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 10, fontSize: 11, fontWeight: 700, color: "rgba(234,247,244,.55)" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 10, fontSize: 12, fontWeight: 700, color: "rgba(234,247,244,.78)" }}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
                 <rect x="4" y="10" width="16" height="10" rx="2" stroke="rgba(124,224,176,.85)" strokeWidth="2"/>
                 <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="rgba(124,224,176,.85)" strokeWidth="2"/>
@@ -133,7 +133,7 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
             {community > 0 && (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <span style={{ color: "#FFC72C", fontWeight: 800 }}>★</span>
-                {_t(lang, `Déjà ${community}+ suivent leurs plages`, `${community}+ already track their beaches`, `${community}+ ya siguen sus playas`)}
+                {_t(lang, `Déjà ${community}+ inscrits aux alertes par email`, `${community}+ email alert subscribers`, `${community}+ suscriptores de alertas por email`)}
               </span>
             )}
             {freshTs && (() => {

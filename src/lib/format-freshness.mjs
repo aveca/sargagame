@@ -110,7 +110,7 @@ export function lcDetailFreshnessLabel(sargData, lang = 'fr', now = Date.now()) 
       : lang === 'en' ? 'Unvalidated observation — status to check.'
       : 'Observation non validée — statut à vérifier.';
   }
-  const h = Math.round(ageH);
+  const h = Math.floor(ageH); // heures complètes, même horloge partout (jamais 13 vs 14)
   if (ageH < 36) {
     return lang === 'es' ? `Observación hace ${h} h: veredicto fechado, no en directo.`
       : lang === 'en' ? `Observation ${h}h ago: dated verdict, not live.`
@@ -200,13 +200,13 @@ export function cleanListFreshnessLabel(ts, lang = "fr", now = Date.now()) {
   const locale = lang === "en" ? "en" : lang === "es" ? "es" : "fr";
   const h = (now - ts) / 3.6e6;
   if (h < 12) {
-    const age = Math.max(1, Math.round(h));
+    const age = Math.max(1, Math.floor(h));
     return locale === "en" ? "MEASURED - " + age + "h ago"
       : locale === "es" ? "MEDIDO - hace " + age + " h"
         : "MESURÉ - il y a " + age + " h";
   }
   if (h < 36) {
-    const age = Math.round(h);
+    const age = Math.floor(h);
     return locale === "en" ? "measured " + age + "h ago"
       : locale === "es" ? "medido hace " + age + " h"
         : "mesuré il y a " + age + " h";
@@ -505,6 +505,25 @@ export function cleanListShareText({ lang = 'fr', cleanBeaches = [], sargData = 
     ? (locale === 'en' ? `Clean beaches: ${names}.` : locale === 'es' ? `Playas limpias: ${names}.` : `Plages propres : ${names}.`)
     : (locale === 'en' ? `Clean at that measurement: ${names}.` : locale === 'es' ? `Limpias en esa medición: ${names}.` : `Propres à cette mesure : ${names}.`);
   return { state: sv.state, showVerdict: true, text: `${head} ${sv.line}.` };
+}
+
+/** Prochaine mesure attendue, sans heure inventée : le composite satellite
+ * est quotidien, étiqueté 12:00 UTC ; la prochaine observation porte donc
+ * l'étiquette J+1 12:00 UTC et n'est publiée qu'après traitement. On annonce
+ * la date d'observation attendue, jamais une heure de publication garantie.
+ * Retourne null si l'horodatage actuel est illisible. */
+export function nextObservationLine(sargData, lang = 'fr') {
+  const raw = sargData && sargData.erddapTimestamp;
+  const ts = typeof raw === 'number' ? raw : Date.parse(String(raw ?? ''));
+  if (!Number.isFinite(ts) || ts <= 0) return null;
+  const next = new Date(ts + 24 * 3600 * 1000);
+  const locale = lang === 'en' ? 'en-GB' : lang === 'es' ? 'es-ES' : 'fr-FR';
+  let dateLabel;
+  try { dateLabel = next.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+  catch (_) { dateLabel = next.toISOString().slice(0, 10); }
+  if (lang === 'en') return `Next satellite reading expected: observation dated ${dateLabel} (published after processing, no guaranteed time).`;
+  if (lang === 'es') return `Próxima medición satelital esperada: observación del ${dateLabel} (publicada tras el procesamiento, sin hora garantizada).`;
+  return `Prochaine mesure satellite attendue : observation du ${dateLabel} (publiée après traitement, sans heure garantie).`;
 }
 
 /** Lien de partage mesurable : UTM share, paramètres existants (ref…) préservés. */

@@ -88,7 +88,7 @@
   <div class="wrap">
     <p class="eyebrow">Le Veilleur · Pro</p>
     <h1>Quel est votre enjeu, ce matin, sur votre littoral ?</h1>
-    <p class="lede">Une plage envahie un matin, c'est des clients déçus, des avis qui tombent, parfois des remboursements — et vous l'apprenez souvent en même temps qu'eux. Le même satellite qui veille pour le voyageur peut veiller votre rivage : vous prévenez avant l'arrivée des algues. Vous payez en ligne, sans appel. L'accès part par e-mail une fois le paiement confirmé.</p>
+    <p class="lede">Une plage envahie un matin, c'est des clients déçus, des avis qui tombent, parfois des remboursements — et vous l'apprenez souvent en même temps qu'eux. Le même satellite qui veille pour le voyageur peut veiller votre rivage : vous suivez la lecture satellite datée de votre rivage. Vous payez en ligne, sans appel ni rendez-vous. L'accès part par e-mail une fois le paiement confirmé.</p>
     <p id="sat-notice"></p>
     <p class="proofline"><b id="tr-clean">—</b> <span id="tr-line" role="status" aria-live="polite" aria-atomic="true">Taux global du palmarès public, affiché uniquement si le record est frais et couvre la région.</span> <a href="https://sargasses-martinique.com/fiabilite/" target="_blank" rel="noopener">Voir le palmarès auditable →</a></p>
   </div>
@@ -99,7 +99,7 @@
   <h2>Dites-nous votre enjeu — on vous oriente.</h2>
   <p class="sub">Deux boutons suffisent : Mensuel ou Annuel. 79 €/mois ou 690 €/an. Aucun formulaire n'est demandé pour payer.</p>
   <div class="matrix" style="display:grid;grid-template-columns:1fr;gap:12px;margin:0 0 30px">
-    <a href="#plan-pro" style="text-decoration:none;display:flex;gap:14px;align-items:flex-start;background:var(--sg-card);border:1px solid var(--sg-border-m);border-radius:var(--sg-r-xl);padding:16px 18px;box-shadow:var(--sg-shadow-sm)"><span aria-hidden="true" style="font-size:22px">🛟</span><span><b style="display:block;color:var(--sg-ink);font-size:15px">« Je perds des réservations quand la plage tourne. »</b><span style="font-size:13px;color:var(--sg-mid)">→ Vous voulez l'alerte « le matin où ça bascule », par plage, avant vos clients. <b style="color:var(--sg-ink)">Voir Pro Alertes ↓</b></span></span></a>
+    <a href="#plan-pro" style="text-decoration:none;display:flex;gap:14px;align-items:flex-start;background:var(--sg-card);border:1px solid var(--sg-border-m);border-radius:var(--sg-r-xl);padding:16px 18px;box-shadow:var(--sg-shadow-sm)"><span aria-hidden="true" style="font-size:22px">🛟</span><span><b style="display:block;color:var(--sg-ink);font-size:15px">« Je perds des réservations quand la plage tourne. »</b><span style="font-size:13px;color:var(--sg-mid)">→ Vous voulez l'alerte e-mail « le matin où ça bascule », par plage (pas de SMS). <b style="color:var(--sg-ink)">Voir Pro Alertes ↓</b></span></span></a>
     <a href="#plan-territoire" style="text-decoration:none;display:flex;gap:14px;align-items:flex-start;background:var(--sg-card);border:1px solid var(--sg-border-m);border-radius:var(--sg-r-xl);padding:16px 18px;box-shadow:var(--sg-shadow-sm)"><span aria-hidden="true" style="font-size:22px">📊</span><span><b style="display:block;color:var(--sg-ink);font-size:15px">« Je dois piloter un budget et des moyens de ramassage. »</b><span style="font-size:13px;color:var(--sg-mid)">→ Vous voulez anticiper J+1→J+7 sur tout un littoral, données à l'appui. <b style="color:var(--sg-ink)">Voir Territoire ↓</b></span></span></a>
     <a href="#plan-pro" style="text-decoration:none;display:flex;gap:14px;align-items:flex-start;background:var(--sg-card);border:1px solid var(--sg-border-m);border-radius:var(--sg-r-xl);padding:16px 18px;box-shadow:var(--sg-shadow-sm)"><span aria-hidden="true" style="font-size:22px">🤝</span><span><b style="display:block;color:var(--sg-ink);font-size:15px">« Je veux le code du widget sur mon site. »</b><span style="font-size:13px;color:var(--sg-mid)">→ Il est envoyé par e-mail après le paiement Pro, avec le lien d'accès. <b style="color:var(--sg-ink)">Choisir Mensuel ou Annuel ↓</b></span></span></a>
   </div>
@@ -125,16 +125,17 @@
       <div class="price">79 €/mois</div>
       <p class="pnote">ou 690 €/an pour 12 mois, en un seul paiement</p>
       <ul>
-        <li>L'alerte « le matin où ça bascule » : vous savez <b>avant</b> vos clients (email)</li>
+        <li>L'alerte e-mail « le matin où ça bascule », par plage — pas de SMS, aucune arrivée garantie en avance</li>
         <li>Prévision 7 jours (J+1→J+7) par plage de votre front de mer</li>
         <li>Le code d'intégration du widget, dans l'e-mail de confirmation</li>
         <li>Palmarès daté, périmètre et fraîcheur affichés — alertes de saison calme étiquetées faible confiance</li>
       </ul>
+      <p class="delivery"><strong>Récap avant de payer :</strong> Mensuel 79 €/mois, abonnement sans engagement, résiliable ; ou Annuel 690 € en un seul paiement pour 12 mois. Tout en ligne, sans appel ni rendez-vous. Périmètre : fiabilité validée en Martinique et en Guadeloupe ; ailleurs, lecture satellite datée des plages couvertes, sans taux local validé pour l'instant. Verdict suspendu au-delà de 36 h sans nouvelle observation.</p>
       <div class="payrow">
         <a class="cta gold" data-eur="/api/mollie-pay?plan=pro_monthly" data-usd="/api/mollie-pay?plan=pro_monthly_usd" data-key-eur="pro_monthly_eur" data-key-usd="pro_monthly_usd" href="/api/mollie-pay?plan=pro_monthly">Mensuel</a>
         <a class="cta gold" data-eur="/api/mollie-pay?plan=pro_annual" data-usd="/api/mollie-pay?plan=pro_annual_usd" data-key-eur="pro_annual_eur" data-key-usd="pro_annual_usd" href="/api/mollie-pay?plan=pro_annual">Annuel</a>
       </div>
-      <p class="delivery">Après confirmation du paiement, un e-mail envoie le lien d'accès Pro, le code du widget à coller sur le site, et le moyen de résilier. Support uniquement par e-mail : <a data-support href="mailto:support@sargasses-martinique.com">support@sargasses-martinique.com</a>.</p>
+      <p class="delivery">Après confirmation du paiement, un e-mail envoie le lien d'accès Pro, le code du widget à coller sur le site, et le moyen de résilier. Une question : <a href="/offres/#pro-question">formulaire en ligne</a>, confirmé uniquement si le serveur l'enregistre — aucun appel, aucun rendez-vous.</p>
     </div>
 
     <div class="plan" id="plan-territoire">
@@ -146,9 +147,9 @@
         <li>Suivi baie par baie de toutes les plages de votre territoire</li>
         <li>Anticipation J+1→J+7 des moyens de ramassage</li>
         <li>Données publiques et auditables pour piloter et communiquer juste</li>
-        <li>Accompagnement dédié</li>
+        <li>Échanges en ligne uniquement, sans appel ni rendez-vous</li>
       </ul>
-      <a class="cta ghost" data-support href="mailto:support@sargasses-martinique.com">Écrire au support</a>
+      <a class="cta ghost" href="/offres/#pro-question">Poser une question en ligne</a>
     </div>
 
   </div>
@@ -158,7 +159,7 @@
   <p class="sec-eyebrow">Questions fréquentes</p>
   <h2>Avant de nous écrire.</h2>
   <h3>Combien ça coûte ?</h3>
-  <p>Le Pro est à 79 €/mois, ou 690 €/an pour 12 mois en un seul paiement. Le paiement se fait en ligne, sans appel. L'accès, le code du widget et le moyen de résilier arrivent par e-mail après confirmation. Un littoral entier n'a pas de prix affiché : écrivez à <a data-support href="mailto:support@sargasses-martinique.com">support@sargasses-martinique.com</a>.</p>
+  <p>Le Pro est à 79 €/mois, ou 690 €/an pour 12 mois en un seul paiement. Le paiement se fait en ligne, sans appel. L'accès, le code du widget et le moyen de résilier arrivent par e-mail après confirmation. Un littoral entier n'a pas de prix affiché : utilisez le <a href="/offres/#pro-question">formulaire en ligne</a>.</p>
   <h3>En combien de temps c'est en place ?</h3>
   <p>Dès que le paiement est confirmé : l'e-mail part avec le lien d'accès et le code du widget.</p>
   <h3>Sur quelles zones ?</h3>
@@ -172,7 +173,7 @@
 
 <footer>
   <a href="https://sargasses-martinique.com/pro/">Sargasses Pro</a> ·
-  <a data-support href="mailto:support@sargasses-martinique.com">support@sargasses-martinique.com</a> ·
+  <a href="/offres/#pro-question">Question en ligne</a> ·
   <a href="https://sargasses-martinique.com/fiabilite/">Fiabilité</a> ·
   <a href="https://sargasses-martinique.com/a-propos/">À propos</a> ·
   <a href="https://sargasses-martinique.com/">Carte en direct</a>

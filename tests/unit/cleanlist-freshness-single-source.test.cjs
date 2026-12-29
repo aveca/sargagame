@@ -25,10 +25,10 @@ const CLEANLIST_PATH = path.join(ROOT, 'src/CleanList.jsx');
   assert.equal(cleanListFreshnessLabel(at(5), 'fr', now), 'MESURÉ - il y a 5 h');
   assert.equal(cleanListFreshnessLabel(at(5), 'en', now), 'MEASURED - 5h ago');
   assert.equal(cleanListFreshnessLabel(at(5), 'es', now), 'MEDIDO - hace 5 h');
-  assert.equal(cleanListFreshnessLabel(at(11.99), 'fr', now), 'MESURÉ - il y a 12 h');
+  assert.equal(cleanListFreshnessLabel(at(11.99), 'fr', now), 'MESURÉ - il y a 11 h'); // heures complètes, horloge unique
   assert.equal(cleanListFreshnessLabel(at(12), 'fr', now), 'mesuré il y a 12 h');
   assert.equal(cleanListFreshnessLabel(at(23.4), 'en', now), 'measured 23h ago');
-  assert.equal(cleanListFreshnessLabel(at(35.99), 'es', now), 'medido hace 36 h');
+  assert.equal(cleanListFreshnessLabel(at(35.99), 'es', now), 'medido hace 35 h');
   assert.equal(cleanListFreshnessLabel(at(36), 'fr', now), 'donnée en retard (2 j)');
   assert.equal(cleanListFreshnessLabel(at(49), 'en', now), 'data delayed (2d)');
   assert.equal(cleanListFreshnessLabel(at(49), 'es', now), 'dato en retraso (2 d)');

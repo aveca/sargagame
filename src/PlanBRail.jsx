@@ -63,15 +63,18 @@ export default function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBea
     const geo=!!(userPos&&beach.lat)
     let list=allBeaches
       .filter(b=>b.id!==beach.id&&b.island===beach.island&&b.status==="clean"&&b.lat&&b.lng)
-      .map(b=>({...b,_dist:geo?haversine(userPos.lat,userPos.lng,b.lat,b.lng):null}))
-    list.sort((a,b)=> geo ? (a._dist-b._dist) : ((b.score||0)-(a.score||0)))
+      .map(b=>({...b,_dist:geo?haversine(userPos.lat,userPos.lng,b.lat,b.lng):null,_distBeach:beach.lat?haversine(beach.lat,beach.lng,b.lat,b.lng):null}))
+      // Reco géographique honnête : jamais au-delà de 60 km de la plage
+      // concernée (avant : autre bout de l'île/État présenté « près de toi »).
+      .filter(b=>b._distBeach==null||b._distBeach<=60)
+    list.sort((a,b)=> geo ? (a._dist-b._dist) : ((a._distBeach??1e9)-(b._distBeach??1e9)))
     list=list.slice(0,3)
     list.sort((a,b)=>(b.score||0)-(a.score||0)) // best-first dans le rail
     return list
   },[beach?.id,allBeaches,userPos])
   if(!clean.length)return null
   // Observation satellite SEULE pour le badge EN DIRECT du rail (jamais updatedAt).
-  const fresh=(()=>{try{const ts=sargData?.erddapTimestamp;if(!ts)return null;const h=(Date.now()-new Date(ts).getTime())/3.6e6;if(!isSatelliteShowable36h(sargData))return null;return _t(lang,"Observation satellite · il y a "+Math.max(1,Math.round(h))+" h","Satellite observation · "+Math.max(1,Math.round(h))+"h ago","Observación satelital · hace "+Math.max(1,Math.round(h))+" h")}catch(_){return null}})()
+  const fresh=(()=>{try{const ts=sargData?.erddapTimestamp;if(!ts)return null;const h=(Date.now()-new Date(ts).getTime())/3.6e6;if(!isSatelliteShowable36h(sargData))return null;return _t(lang,"Observation satellite · il y a "+Math.max(1,Math.floor(h))+" h","Satellite observation · "+Math.max(1,Math.floor(h))+"h ago","Observación satelital · hace "+Math.max(1,Math.floor(h))+" h")}catch(_){return null}})()
   const card={scrollSnapAlign:"start",flex:"0 0 158px",borderRadius:14,overflow:"hidden",cursor:"pointer",
     background:"var(--sg-card,#fff)",border:"1px solid var(--sg-border,rgba(13,13,13,.10))",
     padding:0,textAlign:"left",fontFamily:"inherit",position:"relative",
@@ -81,14 +84,14 @@ export default function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBea
       background:"linear-gradient(180deg,rgba(232,82,42,.07),rgba(232,82,42,.02))",
       border:"1px solid rgba(232,82,42,.18)"}}>
       <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:6,
-        fontSize:11,fontWeight:800,letterSpacing:".12em",textTransform:"uppercase",color:"#E8522A"}}>
+        fontSize:11,fontWeight:800,letterSpacing:".12em",textTransform:"uppercase",color:"#C2410C"}}>
         <span style={{width:8,height:8,borderRadius:4,background:"#E8522A",animation:"pulse 2.6s ease-out infinite"}}/>
         {_t(lang,"Sargasses sur ta plage aujourd'hui","Sargassum on your beach today","Sargazo en tu playa hoy")}
       </div>
       <h3 className="anton" style={{margin:"0 0 2px",fontSize:"clamp(19px,5vw,23px)",lineHeight:1.05,color:"var(--sg-ink)"}}>
         {_t(lang,"Pas grave — ","It's ok — ","Tranquilo — ")}
         <span style={{color:"#E8A800"}}>{_t(lang,clean.length+" plages propres",clean.length+" clean beaches",clean.length+" playas limpias")}</span>
-        {_t(lang," près de toi"," near you"," cerca de ti")}
+        {userPos?_t(lang," près de toi"," near you"," cerca de ti"):_t(lang," à portée de ta plage"," within reach of your beach"," cerca de tu playa")}
       </h3>
       {fresh&&<div style={{fontSize:12,fontWeight:700,color:"var(--sg-mid,#5A5A5A)",margin:"0 0 10px"}}>{fresh}</div>}
       {/* Soft-ask géoloc : sans position, le rail est trié par score → on propose de
@@ -111,13 +114,14 @@ export default function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBea
             </div>
             <div style={{padding:"9px 11px 11px"}}>
               <div style={{fontSize:13.5,fontWeight:800,color:"var(--sg-ink)",lineHeight:1.15}}>{b.name}</div>
-              {b.commune&&<div style={{fontSize:11,color:"var(--sg-mid,#5A5A5A)",marginTop:2}}>{b.commune}</div>}
+              <div style={{fontSize:12,color:"var(--sg-mid,#5A5A5A)",marginTop:2}}>{b.commune||({mq:"Martinique",gp:"Guadeloupe",florida:"Florida","punta-cana":"Punta Cana",cancun:"Cancún","riviera-maya":"Riviera Maya",tulum:"Tulum"}[b.island]||beach.commune||"")}</div>
               <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",marginTop:8}}>
-                <span style={{fontSize:11,fontWeight:700,color:"var(--sg-mid,#5A5A5A)"}}>
+                <span style={{fontSize:12,fontWeight:700,color:"var(--sg-mid,#5A5A5A)"}}>
                   {b._dist!=null?_t(lang,"vers "+Math.round(b._dist)+" km","~"+Math.round(b._dist)+" km away","a "+Math.round(b._dist)+" km")
-                    :(typeof b.drive==="number"?_t(lang,"env. "+b.drive+" min","~"+b.drive+" min","~"+b.drive+" min"):"")}
+                    :(b._distBeach!=null?_t(lang,"à "+Math.max(1,Math.round(b._distBeach))+" km de ta plage",Math.max(1,Math.round(b._distBeach))+" km from your beach","a "+Math.max(1,Math.round(b._distBeach))+" km de tu playa")
+                    :(typeof b.drive==="number"?_t(lang,"env. "+b.drive+" min","~"+b.drive+" min","~"+b.drive+" min"):""))}
                 </span>
-                {typeof b.score==="number"&&<span style={{fontWeight:800,color:"#22C55E",fontSize:13}}>{b.score}<span style={{fontSize:10,opacity:.7,fontWeight:700}}>/100</span></span>}
+                {typeof b.score==="number"&&<span style={{fontWeight:800,color:"#15803D",fontSize:13}}>{b.score}<span style={{fontSize:10,opacity:.7,fontWeight:700}}>/100</span></span>}
               </div>
               <div style={{marginTop:9,fontSize:12,fontWeight:800,color:"#156a96"}}>{_t(lang,"M'y emmener","Take me there","Llévame")} →</div>
             </div>

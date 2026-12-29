@@ -29,9 +29,9 @@ const ROOT = path.resolve(__dirname, '../..')
 const iso = '2026-12-15T12:00:00.000Z'
 const mq = JSON.parse(fs.readFileSync(path.join(ROOT, 'regions', 'mq.json'), 'utf8'))
 
-const FR_MARKERS = ['Hôtels et clubs de plage', "L'état de chaque plage de", 'Dernière observation satellite']
-const EN_MARKERS = ['Hotels and beach clubs', 'Every Martinique beach', 'Latest satellite observation']
-const ES_MARKERS = ['Hoteles y clubs de playa', 'El estado de cada playa de', 'Última observación satelital']
+const FR_MARKERS = ['Demain et plan B, avant de partir', "L'état de chaque plage de", 'Dernière observation satellite']
+const EN_MARKERS = ['Tomorrow and plan B, before you leave', 'Every Martinique beach', 'Latest satellite observation']
+const ES_MARKERS = ['Mañana y plan B, antes de salir', 'El estado de cada playa de', 'Última observación satelital']
 
 // (1) EN
 {
@@ -52,12 +52,12 @@ const ES_MARKERS = ['Hoteles y clubs de playa', 'El estado de cada playa de', '�
   const shell = '<div id="root"><div id="sg-first">FR</div><div id="sg-boot">x</div></div>'
   const out = injectFirstPaint(shell, mq, iso, 'en')
   assert.equal((out.match(/id="sg-first"/g) || []).length, 1, 'un seul bloc #sg-first après injection')
-  assert.ok(out.includes('Hotels and beach clubs'), 'EN : le bloc remplacé parle anglais')
+  assert.ok(out.includes('Tomorrow and plan B, before you leave'), 'EN : le bloc remplacé parle anglais')
   assert.ok(!out.includes('>FR<'), 'EN : l’ancien contenu du bloc est remplacé')
 }
 
 // (3) sans override : la langue de la région reste la source
 {
   const html = firstPaintInner(mq, iso)
-  assert.ok(html.includes('Hôtels et clubs de plage'), 'défaut : la langue de la région (fr) est conservée')
+  assert.ok(html.includes('Demain et plan B, avant de partir'), 'défaut : la langue de la région (fr) est conservée')
 }

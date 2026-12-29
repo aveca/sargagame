@@ -2,6 +2,8 @@
 .sg-trouve-plage{
   --tp-ink:#f1f7f4;--tp-muted:#b4c9c6;--tp-sea:#0b2631;--tp-deep:#07171f;
   --tp-teal:#69ddca;--tp-gold:#ffd27c;--tp-line:rgba(224,247,241,.15);
+  --tp-search-bg:#14333f;--tp-search-bg-2:#0d2733;--tp-search-result:#173a47;
+  --tp-search-ink:#ffffff;--tp-search-muted:#d7e8e4;--tp-search-placeholder:#c7dcd8;
   position:fixed;inset:0;z-index:12000;overflow-y:auto;overscroll-behavior:contain;
   color:var(--tp-ink);background:var(--tp-deep);
   font-family:inherit;-webkit-font-smoothing:antialiased;
@@ -73,6 +75,7 @@
 .sg-tp__photo{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
 .sg-tp__photo-fallback,.sg-tp__photo-fallback svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sg-tp__photo-overlay{position:absolute;inset:0;background:linear-gradient(180deg,transparent 42%,rgba(6,24,29,.78) 100%);pointer-events:none}
+.sg-tp__photo-dated{position:absolute;top:10px;right:10px;z-index:2;font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:4px;text-shadow:0 1px 3px #000}
 .sg-tp__photo-bottom{position:absolute;left:16px;right:16px;bottom:16px;display:flex;flex-wrap:wrap;align-items:end;gap:9px}
 .sg-tp__status{display:inline-flex;align-items:center;padding:7px 10px;border-radius:999px;font-size:14px;
   font-weight:900;letter-spacing:.08em;text-transform:uppercase}
@@ -306,3 +309,21 @@
 .sg-trouve-plage .oi .sg-tp__search-result.sg-tp__search-result:hover{
   background:var(--oi-surface-2)!important;border-color:var(--oi-line-strong)!important;
 }
+
+/* Contraste recherche (2026-12-29) : le skin .oi peut servir une surface
+   claire avec une encre pâle héritée du thème sombre -> champ et résultats
+   quasi invisibles. On fige un fond sombre et une encre claire explicites,
+   contraste > 7:1 pour le texte courant. */
+.sg-trouve-plage .oi.sg-tp__search{
+  background:linear-gradient(145deg,var(--tp-search-bg),var(--tp-search-bg-2))!important;color:var(--tp-ink)!important;
+}
+.sg-trouve-plage .oi .sg-tp__search .sg-tp__panel-title{color:var(--tp-search-muted)!important}
+.sg-trouve-plage .oi .sg-tp__search-input{color:var(--tp-search-ink)!important}
+.sg-trouve-plage .oi .sg-tp__search-input::placeholder{color:var(--tp-search-placeholder)!important;opacity:1}
+.sg-trouve-plage .oi .sg-tp__search-count{color:var(--tp-search-muted)!important}
+.sg-trouve-plage .oi .sg-tp__search-result.sg-tp__search-result{
+  background:var(--tp-search-result)!important;color:var(--tp-ink)!important;
+}
+.sg-trouve-plage .oi .sg-tp__search-result-main strong{color:var(--tp-search-ink)!important}
+.sg-trouve-plage .oi .sg-tp__search-result-main small{color:var(--tp-search-muted)!important}
+.sg-trouve-plage .oi .sg-tp__search-arrow{color:var(--tp-search-muted)!important}

@@ -49,21 +49,21 @@ function VerdictForm({status}){
 const STR={
   fr:{live:"OBSERVATION DU JOUR",eb:"LE BRIEF DU MATIN",today:"AUJOURD'HUI",best:"TON MEILLEUR JOUR",h2s:"SANTÉ · H₂S",
       planb:"PLUTÔT, AUJOURD'HUI",hedge:"Indice dérivé — pas une mesure de gaz, aucun capteur.",
-      rel:"Fiabilité « mer propre » 76 % à 79 % selon la saison. ",relL:"On publie nos erreurs →",
+      rel:"Fiabilité mesurée, registre daté et public. ",relL:"On publie nos erreurs →",
       cta:"Réveille-moi quand ça change →",ctaDone:"tu seras prévenu·e le premier",remind:"Rappel gratuit chaque matin 7 h — ajouter au calendrier",remindDone:"✓ Rappel ajouté — à demain 7 h",
       fresh:h=>"Mesuré au satellite il y a "+h+" h",checking:"vérification en cours",close:"Fermer",
       verd:{clean:"PROPRE",moderate:"MODÉRÉ",avoid:"À ÉVITER"},
       say:{clean:"Mer propre — vas-y l'esprit tranquille.",moderate:"Quelques dépôts possibles — regarde avant de poser la serviette.",avoid:"Sargasses attendues — mieux vaut une autre crique."}},
   en:{live:"TODAY'S OBSERVATION",eb:"THE MORNING BRIEF",today:"TODAY",best:"YOUR BEST DAY",h2s:"HEALTH · H₂S",
       planb:"BETTER, TODAY",hedge:"Derived index — not a gas reading, no sensor.",
-      rel:"“Clean sea” reliability 76% to 79% by season. ",relL:"We publish our misses →",
+      rel:"Measured reliability, dated public record. ",relL:"We publish our misses →",
       cta:"Wake me when it changes →",ctaDone:"you'll be the first to know",remind:"Free reminder every morning at 7 — add to calendar",remindDone:"✓ Reminder added — see you tomorrow at 7",
       fresh:h=>"Satellite-measured "+h+" h ago",checking:"data check in progress",close:"Close",
       verd:{clean:"CLEAN",moderate:"MODERATE",avoid:"AVOID"},
       say:{clean:"Clean sea — go with peace of mind.",moderate:"Some deposits possible — check before you settle in.",avoid:"Sargassum expected — pick another cove."}},
   es:{live:"OBSERVACIÓN DEL DÍA",eb:"EL PARTE DE LA MAÑANA",today:"HOY",best:"TU MEJOR DÍA",h2s:"SALUD · H₂S",
       planb:"MEJOR, HOY",hedge:"Índice derivado — no es una medición de gas, sin sensor.",
-      rel:"Fiabilidad “mar limpio” 76% a 79% según la temporada. ",relL:"Publicamos nuestros errores →",
+      rel:"Fiabilidad medida, registro fechado y público. ",relL:"Publicamos nuestros errores →",
       cta:"Avísame cuando cambie →",ctaDone:"serás el primero en saberlo",remind:"Recordatorio gratis cada mañana a las 7 — añadir al calendario",remindDone:"✓ Recordatorio añadido — hasta mañana a las 7",
       fresh:h=>"Medido por satélite hace "+h+" h",checking:"verificación en curso",close:"Cerrar",
       verd:{clean:"LIMPIO",moderate:"MODERADO",avoid:"EVITAR"},
@@ -256,7 +256,7 @@ export default function BriefMatin({data,lang="fr",onClose,onPremium,onReliabili
 
   /* date locale — jamais un timestamp figé */
   const todayStr=(()=>{try{const loc=lang==="en"?"en-US":lang==="es"?"es-ES":"fr-FR";return new Date().toLocaleDateString(loc,{weekday:"short",day:"numeric",month:"short"})}catch(_){return""}})()
-  const freshTxt=(ageH==null)?"—":(ageH>=36?L.checking:L.fresh(Math.round(ageH)))
+  const freshTxt=(ageH==null)?"—":(ageH>=36?L.checking:L.fresh(Math.floor(ageH)))
 
   const onCta=()=>{
     emit("sg_brief_cta",{lang,status:st})
@@ -503,7 +503,7 @@ const BM_CSS=`
   border:2.5px solid #0D0D0D;border-radius:18px;box-shadow:4px 4px 0 #0D0D0D;padding:15px 16px 16px;position:relative}
 .bm-brief::before{content:"";position:absolute;left:-2.5px;right:-2.5px;top:-2.5px;height:6px;border-radius:18px 18px 0 0;background:var(--verdict)}
 .bm-eyebrow{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.14em;color:#5A5A5A;text-transform:uppercase;margin:4px 0 2px}
-.bm-datel{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#5A5A5A;letter-spacing:.02em}
+.bm-datel{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#5A5A5A;letter-spacing:.02em}
 .bm-btitle{font-family:"Anton","Haettenschweiler","Arial Narrow Bold","Impact",system-ui,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:-.01em;line-height:.94;font-size:clamp(26px,7.6vw,36px);margin:2px 0 0;color:#0D0D0D}
 .bm-verdrow{display:flex;align-items:center;gap:10px;margin:11px 0 6px}
 .bm-vchip{display:inline-flex;align-items:center;gap:7px;color:#fff;border:2px solid #0D0D0D;border-radius:100px;padding:6px 12px;font-weight:800;font-size:14px;box-shadow:2px 2px 0 #0D0D0D}
@@ -515,16 +515,16 @@ const BM_CSS=`
 .bm-row{display:flex;align-items:flex-start;gap:10px;padding:5px 0}
 .bm-row .bm-ic{flex:0 0 26px;height:26px;display:grid;place-items:center;color:#0D0D0D}
 .bm-row .bm-tx{flex:1;min-width:0}
-.bm-row .bm-k{font-size:11px;font-weight:800;letter-spacing:.06em;color:#5A5A5A;text-transform:uppercase}
+.bm-row .bm-k{font-size:12px;font-weight:800;letter-spacing:.06em;color:#5A5A5A;text-transform:uppercase}
 .bm-row .bm-v{font-size:15px;line-height:1.35;font-weight:600;color:#0D0D0D}
 .bm-row .bm-v em{font-style:normal;font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700}
 .bm-hedge{font-size:12px;color:#5A5A5A;line-height:1.3;margin-top:1px}
-#bm-rowPlanb .bm-v em{color:#009E8E}
+#bm-rowPlanb .bm-v em{color:#007A6E}
 .bm-footline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px;padding-top:9px;border-top:1.5px dashed rgba(13,13,13,.18)}
-.bm-fresh{display:inline-flex;align-items:center;gap:6px;font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#5A5A5A}
+.bm-fresh{display:inline-flex;align-items:center;gap:6px;font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#5A5A5A}
 .bm-fresh i{width:7px;height:7px;border-radius:50%;background:#009E8E}
-.bm-rel{font-size:11px;color:#5A5A5A;line-height:1.3;flex:1;min-width:150px}
-.bm-rel a{color:#009E8E;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.bm-rel{font-size:12px;color:#5A5A5A;line-height:1.3;flex:1;min-width:150px}
+.bm-rel a{color:#007A6E;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .bm-root a.bm-rel,.bm-rel a{cursor:pointer}
 .bm-root button.bm-cta.bm-cta{display:block;width:100%;margin-top:12px;border:2.5px solid #0D0D0D!important;cursor:pointer;
   font-family:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;font-weight:800;font-size:16px;color:#1a1300!important;min-height:48px;padding:12px 18px;border-radius:100px;

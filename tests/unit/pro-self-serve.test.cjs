@@ -112,14 +112,14 @@ async function main() {
     t(!html.includes('buy.stripe.com'), rel + ' : aucun Payment Link Stripe')
     for (const url of Object.values(LINKS)) t(html.includes(url), rel + ' : lien ' + url)
     t(/Après confirmation du paiement|After the payment is confirmed|Tras la confirmación del pago/.test(html), rel + ' : une ligne sur ce qui est livré et comment')
-    t(html.includes('data-support') && html.includes('mailto:'), rel + ' : support par e-mail')
-    t(!/essai 30|30-day trial|30-day free|prueba gratis|widget gratuit|free widget|widget gratuito|contactez-nous|rendez-vous/i.test(html), rel + ' : pas d\'essai, de widget offert ni de rendez-vous')
+    t(html.includes('/offres/#pro-question') && !html.includes('alerte@sargasses-martinique.com'), rel + ' : contact en ligne, pas de boite morte')
+    t(!/essai 30|30-day trial|30-day free|prueba gratis|widget gratuit|free widget|widget gratuito|contactez-nous|prendre rendez-vous|book a call|schedule a call/i.test(html), rel + ' : pas d\'essai, de widget offert ni de rendez-vous propose (la negation honnete reste permise)')
     t(html.indexOf('data-eur') < html.indexOf('data-sg-lead') || !html.includes('data-sg-lead'), rel + ' : le paiement n\'est pas derrière un formulaire')
   }
 
   const offers = buildOffersPage(JSON.parse(fs.readFileSync(path.join(ROOT, 'regions/mq.json'), 'utf8')), '2026-11-09T12:00:00Z')
-  t(offers.indexOf('Mensuel') < offers.indexOf('data-sg-lead'), 'le formulaire B2B reste après les deux boutons')
-  t(offers.includes('/api/mollie-pay?plan=pro_monthly') && offers.includes('/api/mollie-pay?plan=pro_annual'), 'la page offres EUR mène aux deux plans Pro Mollie')
+  t(offers.indexOf('Récap avant de payer') < offers.indexOf('data-sg-lead'), 'le recap Pro reste avant le formulaire B2B')
+  t(!offers.includes('/api/mollie-pay?plan=pro_') && offers.includes('/pro/pricing/#plan-pro'), 'la page offres EUR mene au recap Pro, pas directement a la caisse')
   t(!/essai|trial|prueba gratis|widget gratuit|widget gratuito|free widget/i.test(offers), 'la page offres ne promet pas un essai ni un widget offert')
 
   const { default: worker } = await import(pathToFileURL(path.join(ROOT, 'workers/sg-payments/index.js')).href)
