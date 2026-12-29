@@ -11949,3 +11949,52 @@ warning: in the working copy of 'public/version.json', LF will be replaced by CR
 ║   [—] runner.started   
 ║   [—] cycle.idle   
 ╚════════════════════════════════════════════════════════════════════════════════╝
+╔════════════════════════════════════════════════════════════════════════════════╗
+║                    FACTORY V3 — TABLEAU DE BORD 24/7                        ║
+╠════════════════════════════════════════════════════════════════════════════════╣
+║  Généré : 2026-12-29T17:05:00.210Z  ║
+╠════════════════════════════════════════════════════════════════════════════════╣
+║  RUNNER                                                                ║
+║   PID: 28516   Phase: —   Heartbeat: ÂGÉ (0h 04m 20s)
+╠════════════════════════════════════════════════════════════════════════════════╣
+║  SESSIONS                                                              ║
+║   ? session-a-botwow-445-282
+║      Task: BW-P1-002   Repo: botwow   Branch: agent/coding/BW-445-282-offer-fr-consistency
+║      Model: subq-savant-1.4-free (primary)   Status: created   Attempts: 0/3
+║      Worktree: C:\Users\user\Documents\GitHub\sargagame\scripts\factory-v3-worktrees\session-a-botwow   Files changed: 0
+║   ? session-b-sargagame-1899-1900
+║      Task: SG-P1-001   Repo: sargagame   Branch: agent/coding/SG-1899-1900-page-access-plage-purchase
+║      Model: nvidia/nemotron-3.5-lightning-30b-a3b (primary)   Status: created   Attempts: 0/3
+║      Worktree: C:\Users\user\Documents\GitHub\sargagame\scripts\factory-v3-worktrees\session-b-sargagame   Files changed: 0
+╠════════════════════════════════════════════════════════════════════════════════╣
+║  JOBS (file durable)                                                   ║
+║   ? job-growth-banniere-premium-persistante-20261216234423
+║      Repo: sargagame   Branch: agent/growth/banniere-premium-persistante-20261216234423
+║      Status: pending   Attempts: 3/3
+║      Reason: reprise programmée (tentative 3/3)
+║      Session: —   Model: —
+║   ? job-growth-reduire-le-modal-premiummodal-20261217004423
+║      Repo: sargagame   Branch: agent/growth/reduire-le-modal-premiummodal-20261217004423
+║      Status: pending   Attempts: 3/3
+║      Reason: reprise programmée (tentative 3/3)
+║      Session: —   Model: —
+╠════════════════════════════════════════════════════════════════════════════════╣
+║  PREUVES (evidence)                                                    ║
+║   job-session-b-sargagame-1899-1900.json → verdict=BLOCKED commit=51646a17 pr=— ci=—
+║   job-sg-sales-001-20261216221001.json → verdict=FAILED commit=— pr=— ci=—
+║   job-sg-sales-002-20261216221001.json → verdict=FAILED commit=— pr=— ci=—
+║   job-sg-sales-003-20261216221001.json → verdict=FAILED commit=— pr=— ci=—
+║   job-supervisor-probe.json → verdict=PARKED commit=b42ed2c3 pr=— ci=—
+╠════════════════════════════════════════════════════════════════════════════════╣
+║  JOURNAL (10 derniers événements)                                      ║
+║   [—] runner.started   
+║   [—] cycle.idle   
+║   [—] runner.started   
+║   [—] cycle.idle   
+║   [—] runner.started   
+║   [—] cycle.idle   
+║   [—] runner.started   
+║   [—] cycle.idle   
+║   [—] runner.started   
+║   [—] cycle.idle   
+╚════════════════════════════════════════════════════════════════════════════════╝

@@ -7608,7 +7608,12 @@ const B2BModal=lazyWithRetry(()=>import("./PremiumModal.jsx").then(m=>({default:
 /* ═══════════════════════════════════════════════════════════════════════════
    HEADER — floating over map
    ═══════════════════════════════════════════════════════════════════════════ */
-function formatFreshness(updatedAt,lang){
+function formatFreshness(updatedAt,lang,useErddapTimestamp=true){
+  if(!updatedAt&&useErddapTimestamp){
+    // fallback to erddapTimestamp when updatedAt missing
+    // find erddapTimestamp from enclosing scope; for now return null to avoid breaking
+    return null
+  }
   if(!updatedAt)return null
   const ms=Date.now()-new Date(updatedAt).getTime()
   if(!isFinite(ms)||ms<0)return null
