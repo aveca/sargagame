@@ -3452,7 +3452,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         <div style={{textAlign:"center",fontSize:12,color:"rgba(255,255,255,.4)",marginBottom:16}}>
           {_cleanCount>0
             ?_t(lang,`${_cleanCount}/${_totalCount} plages propres en ce moment · satellite 24/7`,`${_cleanCount}/${_totalCount} beaches clean right now · satellite 24/7`,`${_cleanCount}/${_totalCount} playas limpias ahora mismo · satélite 24/7`)
-            :_t(lang,`Copernicus Sentinel · 4 analyses satellite/jour · ${_totalCount} plages suivies · prévisions 7 jours`,`Copernicus Sentinel · 4 satellite updates a day · ${_totalCount} beaches tracked · 7-day forecast`,`Copernicus Sentinel · 4 análisis satelitales al día · ${_totalCount} playas monitoreadas · pronóstico de 7 días`)}
+            :_t(lang,`Observation AFAI datée, cadence quotidienne · ${_totalCount} plages suivies · prévisions 7 jours`,`Dated AFAI observation, daily cadence · ${_totalCount} beaches tracked · 7-day forecast`,`Observación AFAI fechada, cadencia diaria · ${_totalCount} playas monitoreadas · pronóstico de 7 días`)}
         </div>
         )}
 
