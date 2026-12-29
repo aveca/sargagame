@@ -49,7 +49,10 @@ assert.match(miami, /\$790/)
 assert.match(miami, /data-sg-lead/)
 assert.match(miami, /2026/)
 assert.doesNotMatch(miami, /219/)
-assert.doesNotMatch(miami, /Martinique/)
+// Perimetre honnete 2026-12-28 : la seule mention Martinique permise sur
+// Miami est le perimetre valide du recap Pro, jamais une copie MQ.
+assert.match(miami, /Reliability validated in Martinique/)
+assert.doesNotMatch(miami, /Prévisions sargasses Martinique|Martinique beaches/)
 
 for (const id of ['rivieramaya', 'tulum']) {
   const html = buildOffersPage(regions[id], iso)
@@ -97,8 +100,10 @@ for (const id of ['gp', 'florida', 'rivieramaya', 'tulum', 'puntacana']) {
       id + ' offres : le CTA ' + pass + ' ne doit PAS ouvrir la caisse directement (parcours unique /premium/)')
   }
   assert.match(html, /href="\/premium\/"/, id + ' offres : le parcours unique /premium/ est present')
-  assert.ok(html.includes(`/api/mollie-pay?plan=pro_monthly${cur === 'usd' ? '_usd' : ''}`), id + ' offres : CTA Pro mensuel via Mollie')
-  assert.ok(html.includes(`/api/mollie-pay?plan=pro_annual${cur === 'usd' ? '_usd' : ''}`), id + ' offres : CTA Pro annuel via Mollie')
+  // Pro honnete 2026-12-28 : /offres/ ne mene plus directement a la caisse
+  // (double Mollie sans recap) ; recap + perimetre, puis /pro/pricing/.
+  assert.ok(!html.includes('/api/mollie-pay?plan=pro_'), id + ' offres : aucun lien Mollie Pro direct sans recap')
+  assert.match(html, /\/pro\/(en\/|es\/)?pricing\/#plan-pro/, id + ' offres : CTA Pro unique vers le recap pricing')
 }
 
 const off = buildOffersPage(regions.florida, iso)
