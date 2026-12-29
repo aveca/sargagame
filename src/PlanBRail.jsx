@@ -84,7 +84,7 @@ export default function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBea
       background:"linear-gradient(180deg,rgba(232,82,42,.07),rgba(232,82,42,.02))",
       border:"1px solid rgba(232,82,42,.18)"}}>
       <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:6,
-        fontSize:11,fontWeight:800,letterSpacing:".12em",textTransform:"uppercase",color:"#E8522A"}}>
+        fontSize:11,fontWeight:800,letterSpacing:".12em",textTransform:"uppercase",color:"#C2410C"}}>
         <span style={{width:8,height:8,borderRadius:4,background:"#E8522A",animation:"pulse 2.6s ease-out infinite"}}/>
         {_t(lang,"Sargasses sur ta plage aujourd'hui","Sargassum on your beach today","Sargazo en tu playa hoy")}
       </div>
@@ -114,13 +114,13 @@ export default function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBea
             </div>
             <div style={{padding:"9px 11px 11px"}}>
               <div style={{fontSize:13.5,fontWeight:800,color:"var(--sg-ink)",lineHeight:1.15}}>{b.name}</div>
-              {b.commune&&<div style={{fontSize:11,color:"var(--sg-mid,#5A5A5A)",marginTop:2}}>{b.commune}</div>}
+              {b.commune&&<div style={{fontSize:12,color:"var(--sg-mid,#5A5A5A)",marginTop:2}}>{b.commune}</div>}
               <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",marginTop:8}}>
-                <span style={{fontSize:11,fontWeight:700,color:"var(--sg-mid,#5A5A5A)"}}>
+                <span style={{fontSize:12,fontWeight:700,color:"var(--sg-mid,#5A5A5A)"}}>
                   {b._dist!=null?_t(lang,"vers "+Math.round(b._dist)+" km","~"+Math.round(b._dist)+" km away","a "+Math.round(b._dist)+" km")
                     :(typeof b.drive==="number"?_t(lang,"env. "+b.drive+" min","~"+b.drive+" min","~"+b.drive+" min"):"")}
                 </span>
-                {typeof b.score==="number"&&<span style={{fontWeight:800,color:"#22C55E",fontSize:13}}>{b.score}<span style={{fontSize:10,opacity:.7,fontWeight:700}}>/100</span></span>}
+                {typeof b.score==="number"&&<span style={{fontWeight:800,color:"#15803D",fontSize:13}}>{b.score}<span style={{fontSize:10,opacity:.7,fontWeight:700}}>/100</span></span>}
               </div>
               <div style={{marginTop:9,fontSize:12,fontWeight:800,color:"#156a96"}}>{_t(lang,"M'y emmener","Take me there","Llévame")} →</div>
             </div>
