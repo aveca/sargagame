@@ -49,7 +49,10 @@ assert.match(miami, /\$790/)
 assert.match(miami, /data-sg-lead/)
 assert.match(miami, /2026/)
 assert.doesNotMatch(miami, /219/)
-assert.doesNotMatch(miami, /Martinique/)
+// Perimetre honnete 2026-12-28 : la seule mention Martinique permise sur
+// Miami est le perimetre valide du recap Pro, jamais une copie MQ.
+assert.match(miami, /Reliability validated in Martinique/)
+assert.doesNotMatch(miami, /Prévisions sargasses Martinique|Martinique beaches/)
 
 for (const id of ['rivieramaya', 'tulum']) {
   const html = buildOffersPage(regions[id], iso)

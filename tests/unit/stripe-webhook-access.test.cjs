@@ -161,10 +161,10 @@ async function main() {
       t(!html.includes('/api/mollie-pay?plan=' + pass), domain + ' : pass ' + pass + ' ne va plus directement a la caisse')
     }
     t(html.includes('href="/premium/"'), domain + ' : parcours unique /premium/ present')
-    for (const plan of ['pro_monthly', 'pro_annual']) {
-      const key = cur === 'usd' ? plan + '_usd' : plan
-      t(html.includes('/api/mollie-pay?plan=' + key), domain + ' : ' + key + ' via Mollie')
-    }
+    // Pro honnete 2026-12-28 : /offres/ ne mene plus directement a la
+    // caisse Pro (double Mollie sans recap) ; recap puis /pro/pricing/.
+    t(!html.includes('/api/mollie-pay?plan=pro_'), domain + ' : aucun lien Mollie Pro direct sans recap')
+    t(/\/pro\/(en\/|es\/)?pricing\/#plan-pro/.test(html), domain + ' : CTA Pro unique vers le recap pricing')
     t(!html.includes('buy.stripe.com'), domain + ' : aucun Payment Link Stripe en CTA commercial')
     t(html.includes('pricing_view') && html.includes('checkout_started') && html.includes('livemode:true'), domain + ' : événements pricing sans service tiers')
     t(!html.includes('api.mollie.com') && !html.includes('sk_test'), domain + ' : pas de repli Mollie ou TEST')
