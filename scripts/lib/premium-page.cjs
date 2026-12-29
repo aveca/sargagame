@@ -591,16 +591,26 @@ host.innerHTML = OFFERS.map(function(o){
 }).join('');
 // Offre vue : une fois, quand le storefront est rendu (même nom que PassOffer).
 var _featured = OFFERS.filter(function(o){ return o.best; })[0] || OFFERS[0];
-sgTrack('sg_pass_offer_view', { segment: 'premium_page', model: 'oneprice', pass: _featured.pass, cents: _featured.cents, cur: _featured.cur });
+// Choix transmis depuis /offres/ (?pass=trip7|p30|season) : whitelist
+// stricte, toute autre valeur retombe sur le pass mis en avant. La
+// preselection est visuelle uniquement — aucun droit accorde, le prix
+// du bouton Payer suit le pass preselectionne (selectOffer ci-dessous).
+var _passParam = null;
+try { _passParam = new URLSearchParams(location.search).get('pass'); } catch (_) {}
+var _preselected = (['trip7', 'p30', 'season'].indexOf(_passParam) !== -1
+  ? OFFERS.filter(function(o){ return o.pass === _passParam; })[0]
+  : null) || _featured;
+sgTrack('sg_pass_offer_view', { segment: 'premium_page', model: 'oneprice', pass: _preselected.pass, cents: _preselected.cents, cur: _preselected.cur });
 var _proBridge=document.getElementById('proBridge');if(_proBridge){_proBridge.addEventListener('click',function(){sgTrack('sg_b2b_open',{source:'premium_page',from:'premium_page_pro'})});}
 const btn = document.getElementById('payBtn');
 const email = document.getElementById('email');
 const msg = document.getElementById('msg');
 let selected = null;
-// S3 un temps : le pass mis en avant (30 jours) est preselectionne, le
-// bouton Payer porte son prix des l'arrivee — aucun clic d'offre impose
-// avant l'email. La preselection n'emet AUCUN sg_pass_cta (seul un clic
-// utilisateur l'emet, mesure inchangee).
+// S3 un temps : le pass choisi sur /offres/ (ou, a defaut, le pass mis
+// en avant 30 jours) est preselectionne, le bouton Payer porte SON prix
+// des l'arrivee — aucun clic d'offre impose avant l'email. La
+// preselection n'emet AUCUN sg_pass_cta (seul un clic utilisateur
+// l'emet, mesure inchangee).
 function selectOffer(b, emit){
   document.querySelectorAll('.buy').forEach(function(b2){ b2.classList.remove('active'); b2.setAttribute('aria-pressed','false'); });
   b.classList.add('active');
@@ -619,8 +629,8 @@ document.querySelectorAll('.buy').forEach(function(b) { b.addEventListener('clic
   // Offre choisie : même événement que le CTA pass de l'app (intent + valeur).
   selectOffer(b, true);
 }); });
-var _bestBtn = document.querySelector('.buy[data-pass="' + _featured.pass + '"]');
-if (_bestBtn) selectOffer(_bestBtn, false);
+var _initialBtn = document.querySelector('.buy[data-pass="' + _preselected.pass + '"]');
+if (_initialBtn) selectOffer(_initialBtn, false);
 // Barre de paiement mobile : masquee tant que les cartes n'ont pas ete vues
 // (voir .paybar-wait). Reveal permanent des que #offers entre dans le
 // viewport (scroll, ancre hero, arrivee #offers) ou qu'un pass est choisi.
@@ -630,6 +640,9 @@ if (_bestBtn) selectOffer(_bestBtn, false);
   var form = document.getElementById('payForm');
   if (!form || !window.matchMedia || !window.matchMedia('(max-width:767px)').matches) return;
   if (!('IntersectionObserver' in window)) return;
+  // Arrivee avec un pass deja choisi sur /offres/ : le prix du bouton est
+  // celui du choix du visiteur, la barre n'attend pas le scroll.
+  if (_passParam && _preselected.pass === _passParam) return;
   form.classList.add('paybar-wait');
   var shown = false;
   function reveal(){ if (shown) return; shown = true; form.classList.remove('paybar-wait'); }

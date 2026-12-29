@@ -128,30 +128,26 @@ function StorySection({children,delay=0,className="",style={}}){
   )
 }
 
-/* ── AnimatedScore — count-up 0→target on reveal ── */
-function AnimatedScore({target,duration=1500,size=64}){
+/* ── AnimatedScore — valeur vraie immédiate, anneau animé ──
+   Le chiffre affiché est le score réel dès le premier paint (avant :
+   count-up 0→target, le visiteur lisait un faux score bas pendant
+   1,5 s). Seul l'anneau s'anime à la révélation. */
+function AnimatedScore({target,size=64}){
   const ref=useRef(null)
   const [revealed,setRevealed]=useState(false)
-  const [value,setValue]=useState(0)
+  const value=Math.round(target)
   useEffect(()=>{
     const el=ref.current
     if(!el)return
     let reduce=false
     try{reduce=window.matchMedia("(prefers-reduced-motion:reduce)").matches}catch(_){}
-    if(reduce){setRevealed(true);setValue(target);return}
+    if(reduce){setRevealed(true);return}
     const obs=new IntersectionObserver(([entry])=>{
       if(entry.isIntersecting){setRevealed(true);obs.unobserve(el)}
     },{threshold:0.3})
     obs.observe(el)
     return()=>obs.disconnect()
   },[target])
-  useEffect(()=>{
-    if(!revealed||!target)return
-    let raf,start=null
-    const tick=t=>{if(start==null)start=t;const p=Math.min(1,(t-start)/duration);const e=1-Math.pow(1-p,3);setValue(Math.round(target*e));if(p<1)raf=requestAnimationFrame(tick)}
-    raf=requestAnimationFrame(tick)
-    return()=>{try{cancelAnimationFrame(raf)}catch(_){}}
-  },[revealed,target,duration])
   const vm=verdictMeta(target>=70?"clean":target>=40?"moderate":"avoid","fr")
   const circumference=2*Math.PI*44
   const pct=Math.min(100,value)
