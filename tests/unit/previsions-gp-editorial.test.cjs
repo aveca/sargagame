@@ -46,10 +46,11 @@ assert.match(gpArticle, /<h2>Que signifient les niveaux \?<\/h2>/, 'GP: section 
 assert.match(gpArticle, /<h2>Fiabilité des prévisions<\/h2>/, 'GP: section fiabilité');
 assert.match(gpArticle, /href="\/meilleures-plages-guadeloupe-sargasses\//, 'GP: lien meilleures plages GP');
 assert.match(gpArticle, /href="\/previsions-methode\//, 'GP: lien méthode');
-// Fiabilité : chiffre publié pour la Guadeloupe (80 % à J+1, cf. FAQPage de
-// l'overlay homepage prepare-ftp.cjs), pas le 76-79 % martiniquais.
-assert.match(gpArticle, /80 ?% à J\+1/, 'GP: fiabilité 80 % à J+1 (chiffre publié GP)');
-assert.doesNotMatch(gpArticle, /76% à 79%/, 'GP: pas le taux martiniquais 76-79 %');
+// Fiabilité : aucun taux figé contradictoire (80 % GP vs 76-79 % MQ) dans
+// l'éditorial ; renvoi au registre daté /fiabilite/ (échantillon + fenêtre).
+assert.match(gpArticle, /Aucun taux figé/, 'GP: aucun taux de fiabilité figé promis');
+assert.match(gpArticle, /registre|page fiabilité/, 'GP: renvoi au registre fiabilité daté');
+assert.doesNotMatch(gpArticle, /80 ?% à J\+1|76% à 79%/, 'GP: pas de taux figé contradictoire');
 
 // --- 4. L'article MQ est inchangé -----------------------------------------
 const mqStart = vite.indexOf("'previsions': `<article><h1>Prévisions sargasses Martinique et Guadeloupe");
