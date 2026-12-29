@@ -11,8 +11,9 @@
  *      (scroll-margin-top:72px insuffisant, header mobile ~110 px) ;
  *   2. /premium/ EN/ES : placeholder email français « email@exemple.com »
  *      et marque « SARGASSES » sur les pages anglaise/espagnole ;
- *   3. /offres/ : lien marque header 34 px de haut et lien mailto support
- *      17-39 px (< 44 px tactile) sur les 6 domaines ;
+ *   3. /offres/ : lien marque header 34 px de haut et lien contact
+ *      17-39 px (< 44 px tactile) sur les 6 domaines ; le contact est le
+ *      formulaire confirmé serveur (la boîte alerte@ est morte, 2026-12-28) ;
  *   4. /offres/ EN/ES : JSON-LD en français (« Pass 7 jours »,
  *      « jours d acces ») et marque « Sargasses » ;
  *   5. /offres/#pass (ancre récupération panier) sans scroll-margin :
@@ -56,7 +57,9 @@ for (const id of ['mq', 'gp', 'florida', 'puntacana', 'rivieramaya', 'tulum']) {
 
   const offres = buildOffersPage(region, iso)
   assert.match(offres, /\.oi-header \.oi-brand\{min-height:44px\}/, id + ' : marque offres >= 44 px')
-  assert.match(offres, /\.note a\[href\^="mailto:"\]\{[^}]*min-height:44px\}/, id + ' : mailto support >= 44 px')
+  assert.match(offres, /\.note a\[href\^="#"\]\{[^}]*min-height:44px\}/, id + ' : lien contact formulaire >= 44 px')
+  assert.ok(offres.includes('id="pro-question"'), id + ' : formulaire contact offres présent')
+  assert.ok(!offres.includes('mailto:alerte@sargasses-martinique.com'), id + ' : plus de boîte morte alerte@ sur /offres/')
   assert.match(offres, /#pass\{scroll-margin-top:132px\}/, id + ' : ancre #pass dégagée du header')
   assert.ok(offres.includes('oi-brand__name">' + exp.brand + ' '), id + ' : marque offres [' + lang + ']')
   if (lang === 'en') {

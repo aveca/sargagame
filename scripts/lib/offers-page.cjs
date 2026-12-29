@@ -76,7 +76,6 @@ function buildOffersPage(region, iso) {
   const passes = B2C[cur]
   const pro = PRO[cur]
   const obs = formatObservationHtml(iso, lang)
-  const support = (region.emails && region.emails.support) || `support@${domain}`
   const copy = lang === 'es' ? {
     title: `Pase de sargazo en ${name}: pronóstico 7 días y alertas`,
     desc: `Qué es gratis y qué es de pago en ${name}. Pases de un solo pago y Pro para hoteles, con la hora de la observación satelital.`,
@@ -91,7 +90,7 @@ function buildOffersPage(region, iso) {
     paidH: 'De pago — viajeros',
     paidP: 'Un pase es un pago único, sin renovación. Abre el pronóstico de los días siguientes y las alertas en las playas cubiertas de esta región.',
     proH: 'Hoteles, alquileres, clubs de playa',
-    proP: `Después de la confirmación del pago, un correo envía el enlace de acceso Pro, el código del widget para pegar en el sitio y la forma de cancelar. Soporte solo por correo.`,
+    proP: `Después de la confirmación del pago, un correo envía el enlace de acceso Pro, el código del widget para pegar en el sitio y la forma de cancelar. Una pregunta: usa el formulario de abajo, confirmado solo si el servidor lo registra.`,
     ctaMonth: 'Mensual',
     ctaYear: 'Anual',
     formH: 'Una pregunta antes de pagar (opcional)',
@@ -127,7 +126,7 @@ function buildOffersPage(region, iso) {
     paidH: 'Paid — travelers',
     paidP: 'A pass is a one-time payment, with no renewal. It opens the forecast for the following days and alerts for the beaches covered in this region.',
     proH: 'Hotels, rentals, beach clubs',
-    proP: `After the payment is confirmed, an email sends the Pro access link, the widget code to paste on the site, and how to cancel. Support is by email only.`,
+    proP: `After the payment is confirmed, an email sends the Pro access link, the widget code to paste on the site, and how to cancel. Questions: use the form below, confirmed only after the server stores it.`,
     ctaMonth: 'Monthly',
     ctaYear: 'Annual',
     formH: 'A question before you pay (optional)',
@@ -163,7 +162,7 @@ function buildOffersPage(region, iso) {
     paidH: 'Payant — voyageurs',
     paidP: 'Un pass est un paiement unique, sans reconduction. Il ouvre la prévision des jours suivants et les alertes sur les plages couvertes de cette région.',
     proH: 'Hôtels, locations, clubs de plage',
-    proP: `Après confirmation du paiement, un e-mail envoie le lien d'accès Pro, le code du widget à coller sur le site, et le moyen de résilier. Support uniquement par e-mail.`,
+    proP: `Après confirmation du paiement, un e-mail envoie le lien d'accès Pro, le code du widget à coller sur le site, et le moyen de résilier. Une question : utilise le formulaire ci-dessous, confirmé uniquement si le serveur l'enregistre.`,
     ctaMonth: 'Mensuel',
     ctaYear: 'Annuel',
     formH: 'Une question avant de payer (facultatif)',
@@ -328,7 +327,7 @@ ${COMMERCIAL_CSS}
 @media (max-width:767px){.story{padding:var(--oi-s-3);margin:var(--oi-s-3) 0}.story p{font-size:15px}.cmp{gap:var(--oi-s-1);margin:var(--oi-s-3) 0}.cmp article{padding:var(--oi-s-2) var(--oi-s-3)}.oi-section{margin:var(--oi-s-3) 0}.grid{margin:var(--oi-s-3) 0}#pass article{padding:var(--oi-s-3)}}
 .note{font-size:14px;color:var(--oi-ink-2);margin:var(--oi-s-2) 0}
 .oi-header .oi-brand{min-height:44px}
-.note a[href^="mailto:"]{display:inline-flex;align-items:center;min-height:44px}
+.note a[href^="#"]{display:inline-flex;align-items:center;min-height:44px}
 #pass{scroll-margin-top:132px}
 #how{margin-top:var(--oi-s-5)}
 #how h3{margin:0 0 var(--oi-s-2)}
@@ -391,13 +390,13 @@ ${COMMERCIAL_CSS}
   <p><a class="oi-btn oi-btn--ghost oi-btn--block" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_monthly_usd' : 'pro_monthly'}">${escapeHtml(copy.ctaMonth)} · ${escapeHtml(pro.month)}${lang === 'en' ? '/month' : lang === 'es' ? '/mes' : '/mois'}</a></p>
   <p><a class="oi-btn oi-btn--ghost oi-btn--block" href="/api/mollie-pay?plan=${cur === 'usd' ? 'pro_annual_usd' : 'pro_annual'}">${escapeHtml(copy.ctaYear)} · ${escapeHtml(pro.year)}${lang === 'en' ? '/year' : lang === 'es' ? '/año' : '/an'}</a></p>
   <h3>${escapeHtml(copy.formH)}</h3>
-  <form class="lead-form" data-sg-lead data-region="${escapeHtml(region.id || 'mq')}" data-lang="${lang}">
+  <form class="lead-form" id="pro-question" data-sg-lead data-region="${escapeHtml(region.id || 'mq')}" data-lang="${lang}">
     <label>${escapeHtml(copy.hotel)}<input class="oi-input" name="organization" required maxlength="120"></label>
     <label>${escapeHtml(copy.email)}<input class="oi-input" name="email" type="email" required></label>
     <label>${escapeHtml(copy.beach)}<input class="oi-input" name="beach" maxlength="80"></label>
     <button class="oi-btn oi-btn--primary oi-btn--block" type="submit">${escapeHtml(copy.send)}</button>
   </form>
-  <p class="note">${escapeHtml(copy.legal)} <a href="mailto:${escapeHtml(support)}">${escapeHtml(support)}</a></p>
+  <p class="note">${escapeHtml(copy.legal)} <a href="#pro-question">${escapeHtml(copy.formH)}</a></p>
 </section>
 ${affiliateHtml(lang)}
 </main>
