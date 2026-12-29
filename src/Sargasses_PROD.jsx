@@ -951,7 +951,7 @@ function ForecastTimeline3D({forecast,isPremium,weatherDaily,lang}){
               {fcDay(d,lang)}
             </div>
             <div style={{fontSize:9,color:"var(--sg-mid,#666)",marginTop:2}}>
-              {Math.round((d.afai||0)*100)}%
+              AFAI {(d.afai||0).toFixed(2)}
             </div>
           </div>
         ))}
@@ -2997,10 +2997,9 @@ function StatusBadge({status,lang="fr"}){
 
 function AfaiBadge({afai}){
   if(afai==null)return null
-  const pct=Math.round(afai*100)
-  const color=afai<.3?C.green:afai<.65?C.amber:C.red
+  const color=afai<.15?C.green:afai<.40?C.amber:C.red
   return(
-    <span style={{fontSize:12,fontWeight:600,color,opacity:.9}}>AFAI {pct}%</span>
+    <span title="AFAI : indice satellite, pas un pourcentage. <0,15 propre · 0,15-0,40 modere · >=0,40 a eviter" style={{fontSize:12,fontWeight:600,color,opacity:.9}}>indice AFAI {afai.toFixed(2)}</span>
   )
 }
 
@@ -3129,7 +3128,7 @@ function CadranVeilleur({weeklyData,lang,sargData}){
   // Fiabilité par régime hedgée (__REL, même source que /fiabilite/) — jamais un « 100% » nu.
   const relLine=(__REL&&typeof __REL.cleanPct==="number")
     ?(()=>{const reg=__REL.regime==="high"?_t(lang,"saison haute","high season","temporada alta"):_t(lang,"saison calme","calm season","temporada tranquila");const n=(__REL.cleanN||0).toLocaleString(lang==="fr"?"fr-FR":lang==="es"?"es-ES":"en-US");return _t(lang,`${__REL.cleanPct}% de « mer propre » vérifiées · ${reg} (${n})`,`${__REL.cleanPct}% of "clean sea" calls verified · ${reg} (${n})`,`${__REL.cleanPct}% de "mar limpio" verificadas · ${reg} (${n})`)})()
-    :_t(lang,"76 % à 79 % vérifié selon la saison","76% to 79% verified by season","76% a 79% verificado según la temporada")
+    :_t(lang,"Registre de fiabilité daté et public","Dated public reliability record","Registro de fiabilidad fechado y público")
   const days=fc.slice(0,7)
   return(
     <div style={{marginTop:10,padding:"12px 12px 10px",borderRadius:12,
@@ -3137,9 +3136,9 @@ function CadranVeilleur({weeklyData,lang,sargData}){
       <div style={{display:"flex",justifyContent:"center"}}>
         <svg viewBox="0 0 240 120" width="100%" style={{maxWidth:240,height:"auto",display:"block"}} role="img"
           aria-label={_t(lang,
-            `Confiance ${avgConf} %, ${freshOk?`satellite il y a ${Math.round(ageH)} h`:"satellite en cours de vérification"}`,
-            `Confidence ${avgConf}%, ${freshOk?`satellite ${Math.round(ageH)}h ago`:"satellite being verified"}`,
-            `Confianza ${avgConf}%, ${freshOk?`satélite hace ${Math.round(ageH)} h`:"satélite en verificación"}`)}>
+            `Confiance ${avgConf} %, ${freshOk?`satellite il y a ${Math.floor(ageH)} h`:"satellite en cours de vérification"}`,
+            `Confidence ${avgConf}%, ${freshOk?`satellite ${Math.floor(ageH)}h ago`:"satellite being verified"}`,
+            `Confianza ${avgConf}%, ${freshOk?`satélite hace ${Math.floor(ageH)} h`:"satélite en verificación"}`)}>
           {/* Anneau de fraîcheur (rim) : or si frais, gris si stale/>12 h */}
           <path d={arcTop(R_FRESH)} fill="none" stroke={freshOk?"#FFC72C":"#C9BFA4"} strokeWidth="5" strokeLinecap="round" opacity={freshOk?1:.5}/>
           {/* Jauge de confiance : piste + valeur remplie de gauche→droite */}
@@ -3717,9 +3716,11 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
           {lockedDays.map((d,i)=>{
             const st=ST[d.status]||ST._loading
             return(
-              <div key={i} style={{display:"flex",alignItems:"center",gap:3,filter:"blur(3px)",opacity:.65,pointerEvents:"none"}}>
-                <div style={{width:7,height:7,borderRadius:2,background:st.c,flexShrink:0}}/>
-                <span style={{fontSize:12,fontWeight:700,color:st.text||st.c}}>{fcDay(d,lang)}</span>
+              <div key={i} style={{display:"flex",alignItems:"center",gap:3,pointerEvents:"none"}} aria-label={_t(lang,"Jour verrouillé — pass","Locked day — pass","Día bloqueado — pase")}>
+                {/* Jour verrouillé : neutre + lisible, jamais la couleur de
+                    statut floutée (vert flou = fausse promesse « propre »). */}
+                <span style={{display:"inline-flex",color:"var(--sg-mid,#5A5A5A)"}}><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+                <span style={{fontSize:12,fontWeight:700,color:"var(--sg-ink,#0D0D0D)"}}>{fcDay(d,lang)}</span>
               </div>
             )
           })}
@@ -4982,24 +4983,25 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
           </div>
           <div style={{display:"flex",gap:6,position:"relative"}}>
             {fcDays.map((d,i)=>{const gated=!isPremium&&i>0;return(
-              <div key={i} className={i===0?"forecast-card elevation-2":"forecast-card"} style={{
+              <div key={i} className={i===0?"forecast-card elevation-2":"forecast-card"} aria-label={gated?_t(lang,"Jour verrouillé — pass","Locked day — pass","Día bloqueado — pase"):undefined} style={{
                 flex:1,
                 textAlign:"center",
-                filter:gated?"blur(3px)":"none",
-                opacity:gated?.65:1,
                 padding:"6px 4px",
                 borderRadius:10,
                 background: i===0?"linear-gradient(135deg, rgba(255,199,44,0.08) 0%, rgba(255,149,0,0.05) 100%)":"transparent",
                 border: i===0?"2px solid rgba(255,199,44,0.3)":"2px solid transparent",
               }}>
+                {/* Jour gaté : tuile verrouillée NEUTRE et lisible, jamais la
+                    couleur de statut floutée (vert flou lu « propre »). */}
                 <div className="bsc-bar" style={{
                   height:36,
                   borderRadius:8,
                   border:`2.5px solid ${COMIC.ink}`,
-                  background:comicStatusColor(d.status),
+                  background:gated?"repeating-linear-gradient(45deg,#EDE6D6 0 6px,#E2D9C4 6px 12px)":comicStatusColor(d.status),
+                  color:COMIC.sub,display:"flex",alignItems:"center",justifyContent:"center",
                   animationDelay:(.32+i*.05)+"s",
                   boxShadow: i===0?`0 4px 12px ${comicStatusColor(d.status)}66`:"none",
-                }}/>
+                }}>{gated&&<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>}</div>
                 <span style={{display:"block",font:"800 12px/1 'Bricolage Grotesque'",color:COMIC.sub,marginTop:5,textTransform:"uppercase",letterSpacing:".3px"}}>{i===0?_t(lang,"Auj","Now","Hoy"):(d.day||"").slice(0,3)}</span>
               </div>)})}
             {!isPremium&&fcDays.length>1&&<button className="bsc-fc-gate" onClick={onCTA} style={{position:"absolute",right:0,top:0,bottom:18,left:"15%",border:"none",background:"transparent",cursor:"pointer"}} aria-label={_t(lang,"Débloquer les prévisions","Unlock forecast","Desbloquear pronóstico")}/>}
@@ -5048,7 +5050,6 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
             Cible « Voir la preuve » : 39 px mesurés -> 48 px (socle cibles). */}
         {!isPremium&&<div style={{textAlign:"center",margin:"2px 8px 0"}}>
           <div style={{font:"600 12.5px/1.4 'Bricolage Grotesque'",color:COMIC.sub}}>{_t(lang,"Ne découvre plus les algues une fois sur place. Sois prévenu·e la veille.","Stop discovering the seaweed once you're there. Get warned the day before.","Deja de descubrir el sargazo al llegar. Te avisamos la víspera.")}</div>
-          {!IS_NEW_REGION&&socialN>0&&<div style={{font:"800 12px/1.3 'Bricolage Grotesque'",color:COMIC.ink,marginTop:6,display:"flex",alignItems:"center",justifyContent:"center",gap:5}}><svg width="12" height="12" viewBox="0 0 24 24" fill="#E8A800" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>{_t(lang,`Déjà ${socialN}+ qui suivent leurs plages`,`${socialN}+ people track their beaches`,`${socialN}+ personas rastrean sus playas`)}</div>}
         </div>}
         <button onClick={()=>{setShowProof(v=>!v);trk("sg_beach_proof",{beach_id:beach.id,open:!showProof})}}
           style={{display:"block",margin:"4px auto 0",padding:"12px 16px",minHeight:48,background:"none",border:"none",boxShadow:"none",color:COMIC.ink,font:"800 12.5px/1.35 'Bricolage Grotesque'",textDecoration:"underline",cursor:"pointer"}}>{_t(lang,"Voir la preuve · comment on mesure","See the proof · how we measure","Ver la prueba · cómo medimos")}</button>
@@ -5426,6 +5427,10 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
             </div>
           )}
 
+          {!beachStory&&typeof beach.score==="number"&&<div data-testid="score-afai-explain" style={{fontSize:12,lineHeight:1.5,color:"var(--sg-mid,#5A5A5A)",margin:"-6px 2px 14px"}}>{_t(lang,
+            "Score baignade /100 : sargasses 30 + houle 20 + vent 15 + eau 10 + nuages 10 + UV 10 + marée 5. Ce n'est pas une probabilité. AFAI = indice satellite (pas un %) : <0,15 propre · 0,15–0,40 modéré · ≥0,40 à éviter.",
+            "Swim score /100: sargassum 30 + swell 20 + wind 15 + water 10 + cloud 10 + UV 10 + tide 5. Not a probability. AFAI = satellite index (not a %): <0.15 clean · 0.15–0.40 moderate · ≥0.40 avoid.",
+            "Puntuación de baño /100: sargazo 30 + oleaje 20 + viento 15 + agua 10 + nubes 10 + UV 10 + marea 5. No es una probabilidad. AFAI = índice satelital (no un %): <0,15 limpia · 0,15–0,40 moderada · ≥0,40 evitar.")}</div>}
           {scoreOpen&&<ErrBound fallback={null}><Suspense fallback={null}><LazyScoreReveal beach={beach} lang={lang}/></Suspense></ErrBound>}
 
           {/* Verdict line — glanceable "can I go today?" answer (design-scout 2026-04-12).
@@ -5445,7 +5450,7 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
                   <span style={{fontSize:10.5,fontWeight:700,padding:"3px 9px",borderRadius:100,
                     background:"rgba(34,197,94,.12)",color:"#16A34A",border:"1px solid rgba(34,197,94,.25)",
                     whiteSpace:"nowrap",flexShrink:0}}>
-                    ✓ {__REL.cleanPct}% {_t(lang,"fiables","reliable","fiables")}
+                    ✓ {__REL.cleanPct}% {_t(lang,"« mer propre » vérifiées · saison calme · n=","“clean water” verified · calm season · n=","« agua limpia » verificados · temporada tranquila · n=")}{(__REL.cleanN||0).toLocaleString(lang==="fr"?"fr-FR":lang==="es"?"es-ES":"en-US")}
                   </span>
                 )}
               </div>
@@ -5453,7 +5458,7 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
           })()}
           {(()=>{try{return !/[?&]statusexplain=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()&&<div data-testid="status-explain" style={{fontSize:12,fontWeight:600,opacity:.85,margin:"-6px 0 14px"}}>{beach.status==="clean"?_t(lang,"Eau dégagée au satellite — tu peux y aller.","Clear water on satellite — good to go.","Agua despejada en satélite — puedes ir."):beach.status==="avoid"?_t(lang,"Sargasses vues au satellite — vise une plage propre à côté.","Sargassum seen on satellite — try a clean beach nearby.","Sargazo visto por satélite — prueba una playa limpia cercana."):beach.status==="moderate"?_t(lang,"Dépôts possibles — jette un œil avant de te poser.","Some deposits possible — look before settling in.","Posibles restos — mira antes de instalarte."):_t(lang,"Statut en vérification — reviens dans un moment.","Status being checked — come back shortly.","Estado en verificación — vuelve en un momento.")}</div>}
           {/* Freshness chip — satellite timestamp sous le verdict (erddap SEUL) */}
-          {!beachStory&&(()=>{try{const ts=sargData?.erddapTimestamp;if(!ts)return null;const h=satelliteAgeHours(sargData);if(h==null||!(h>=0&&h<72))return null;const label=h<1?_t(lang,"À l'instant","Just now","Ahora mismo"):h<12?_t(lang,"il y a "+Math.round(h)+" h",Math.round(h)+"h ago","hace "+Math.round(h)+" h"):_t(lang,"vérif. en cours","checking","verificando");return(<div style={{display:"flex",alignItems:"center",gap:5,margin:"-10px 0 14px",opacity:.72}}><span style={{fontSize:11}}>🛰️</span><span style={{fontSize:10.5,fontWeight:600,color:"var(--sg-mid,#5A5A5A)",letterSpacing:".02em"}}>{_t(lang,"Satellite","Satellite","Satélite")} · {label}</span></div>)}catch(_){return null}})()}
+          {!beachStory&&(()=>{try{const ts=sargData?.erddapTimestamp;if(!ts)return null;const h=satelliteAgeHours(sargData);if(h==null||!(h>=0&&h<72))return null;const label=h<1?_t(lang,"À l'instant","Just now","Ahora mismo"):h<12?_t(lang,"il y a "+Math.floor(h)+" h",Math.floor(h)+"h ago","hace "+Math.floor(h)+" h"):_t(lang,"vérif. en cours","checking","verificando");return(<div style={{display:"flex",alignItems:"center",gap:5,margin:"-10px 0 14px",opacity:.72}}><span style={{fontSize:11}}>🛰️</span><span style={{fontSize:10.5,fontWeight:600,color:"var(--sg-mid,#5A5A5A)",letterSpacing:".02em"}}>{_t(lang,"Satellite","Satellite","Satélite")} · {label}</span></div>)}catch(_){return null}})()}
           {/* Verdict du Jour — Devine-puis-Révèle (A/B pw_verdict_guess). Rendu
               dans LES DEUX bras (additif) quand le vrai statut est connu. */}
           {verdictGuess&&ST[beach.status]&&<VerdictDuJourCard beach={beach} lang={lang}/>}
@@ -9960,6 +9965,7 @@ function HeroVerdict({beach,lang,island,sargData,userPos,onOpen,onShowMap,onPrem
           const ls={color:"rgba(255,255,255,.38)"}, lsd={color:"rgba(255,255,255,.3)"}
           return (
             <div style={{fontSize:11,color:"rgba(255,255,255,.3)",marginTop:9,lineHeight:1.8}}>
+              <a href="/offres/" style={ls}>{_t(lang,"Offres","Offers","Ofertas")}</a>{" · "}
               <a href={relHref||undefined} style={ls}>{_t(lang,"Fiabilité","Reliability","Fiabilidad")}</a>{" · "}
               <a href={lg.terms||undefined} style={lsd}>{_t(lang,"CGV","Terms","Términos")}</a>{" · "}
               <a href={lg.privacy||undefined} style={lsd}>{_t(lang,"Confidentialité","Privacy","Privacidad")}</a>{" · "}
@@ -10809,6 +10815,9 @@ export default function App(){
   const[theme,setTheme]=useState(()=>g("sg_theme","light"))
   const[island,setIsland]=useState(()=>{
     if(IS_NEW_REGION)return REGION.id   // build dédié : la région est fixe
+    // État île dans l'URL (?ile=gp|mq) : prioritaire, partageable, survit au
+    // refresh (défaut GP : switch sur domaine MQ perdu au rechargement).
+    try{const q=new URLSearchParams(window.location.search).get("ile");if(q==="gp"||q==="mq")return q}catch{}
     // Domain detection takes priority over saved preference
     try{
       if(window.location.hostname.includes("guadeloupe"))return"gp"
@@ -12772,6 +12781,7 @@ export default function App(){
 
   // Island
   useEffect(()=>{s("sg_island",island)},[island])
+  const switchIsland=useCallback((id)=>{setIsland(id);setSelectedBeach(null);try{const u=new URL(window.location.href);u.searchParams.set("ile",id);window.history.replaceState({},"",u.pathname+"?"+u.searchParams.toString()+u.hash)}catch(_){}},[])
 
   // Favorites
   useEffect(()=>{s("sg_fav",favorites)},[favorites])
@@ -12867,7 +12877,7 @@ export default function App(){
   // eager gzip et budget 210 Ko dépassé à 210,9). Rollback ?mapchrome=0 →
   // objet vide (les deux cartes retombent sur leurs défauts null).
   const mapChromeProps=MAPCHROME_OFF?{}:{
-    onIslandChange:IS_NEW_REGION?undefined:(id)=>{setIsland(id);setSelectedBeach(null)},
+    onIslandChange:IS_NEW_REGION?undefined:switchIsland,
     onLangToggle:toggleLang,
     langNext:IS_NEW_REGION?(lang===REGION.primaryLang?(REGION.secondaryLangs?.[0]||"en"):REGION.primaryLang):(lang==="fr"?"en":lang==="en"?"es":"fr"),
     theme,onThemeToggle:toggleTheme,isPremium,
@@ -13998,7 +14008,7 @@ export default function App(){
               in that band unclickable on both mobile and desktop. */}
           <div className="sg-header-chrome" style={{maxWidth:460,margin:"0 auto",pointerEvents:"none"}}>
             <style>{`.sg-header-chrome .sg-header-row{pointer-events:none}.sg-header-chrome .sg-header-row > *{pointer-events:auto}`}</style>
-            <Header key={island} island={island} onIslandChange={(id)=>{setIsland(id);setSelectedBeach(null)}}
+            <Header key={island} island={island} onIslandChange={switchIsland}
               lang={lang} onLangToggle={toggleLang}
               theme={theme} onThemeToggle={toggleTheme}
               beachCount={allBeaches.length} dataSource={dataSource}
@@ -14237,6 +14247,10 @@ export default function App(){
         {/* PREMIUM MODAL */}
         {showPremium&&<div className="sg-screen-3-sheet"><ErrBound><Suspense fallback={null}><PremiumModal retryCtx={payRetryCtx} onClose={()=>{
           setShowPremium(false)
+          // Carte beige vide après paywall (P0 2026-12-28) : si la carte n'est
+          // pas montée (auto-open gaté showPremium, ou fermée avant), la
+          // fermeture du paywall la rouvre — jamais un fond papier vide.
+          if(view==="map"&&!showArchipel){archAutoRef.current=true;setShowArchipel(true)}
           setPayRetryCtx(null)
           // EXIT-INTENT NUDGE — paywall fermé SANS payer → toast CTA de rattrapage.
           // Honnête (aucune pression fabriquée : le message cite les compteurs réels

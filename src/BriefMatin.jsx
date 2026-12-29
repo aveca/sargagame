@@ -49,21 +49,21 @@ function VerdictForm({status}){
 const STR={
   fr:{live:"OBSERVATION DU JOUR",eb:"LE BRIEF DU MATIN",today:"AUJOURD'HUI",best:"TON MEILLEUR JOUR",h2s:"SANTÉ · H₂S",
       planb:"PLUTÔT, AUJOURD'HUI",hedge:"Indice dérivé — pas une mesure de gaz, aucun capteur.",
-      rel:"Fiabilité « mer propre » 76 % à 79 % selon la saison. ",relL:"On publie nos erreurs →",
+      rel:"Fiabilité mesurée, registre daté et public. ",relL:"On publie nos erreurs →",
       cta:"Réveille-moi quand ça change →",ctaDone:"tu seras prévenu·e le premier",remind:"Rappel gratuit chaque matin 7 h — ajouter au calendrier",remindDone:"✓ Rappel ajouté — à demain 7 h",
       fresh:h=>"Mesuré au satellite il y a "+h+" h",checking:"vérification en cours",close:"Fermer",
       verd:{clean:"PROPRE",moderate:"MODÉRÉ",avoid:"À ÉVITER"},
       say:{clean:"Mer propre — vas-y l'esprit tranquille.",moderate:"Quelques dépôts possibles — regarde avant de poser la serviette.",avoid:"Sargasses attendues — mieux vaut une autre crique."}},
   en:{live:"TODAY'S OBSERVATION",eb:"THE MORNING BRIEF",today:"TODAY",best:"YOUR BEST DAY",h2s:"HEALTH · H₂S",
       planb:"BETTER, TODAY",hedge:"Derived index — not a gas reading, no sensor.",
-      rel:"“Clean sea” reliability 76% to 79% by season. ",relL:"We publish our misses →",
+      rel:"Measured reliability, dated public record. ",relL:"We publish our misses →",
       cta:"Wake me when it changes →",ctaDone:"you'll be the first to know",remind:"Free reminder every morning at 7 — add to calendar",remindDone:"✓ Reminder added — see you tomorrow at 7",
       fresh:h=>"Satellite-measured "+h+" h ago",checking:"data check in progress",close:"Close",
       verd:{clean:"CLEAN",moderate:"MODERATE",avoid:"AVOID"},
       say:{clean:"Clean sea — go with peace of mind.",moderate:"Some deposits possible — check before you settle in.",avoid:"Sargassum expected — pick another cove."}},
   es:{live:"OBSERVACIÓN DEL DÍA",eb:"EL PARTE DE LA MAÑANA",today:"HOY",best:"TU MEJOR DÍA",h2s:"SALUD · H₂S",
       planb:"MEJOR, HOY",hedge:"Índice derivado — no es una medición de gas, sin sensor.",
-      rel:"Fiabilidad “mar limpio” 76% a 79% según la temporada. ",relL:"Publicamos nuestros errores →",
+      rel:"Fiabilidad medida, registro fechado y público. ",relL:"Publicamos nuestros errores →",
       cta:"Avísame cuando cambie →",ctaDone:"serás el primero en saberlo",remind:"Recordatorio gratis cada mañana a las 7 — añadir al calendario",remindDone:"✓ Recordatorio añadido — hasta mañana a las 7",
       fresh:h=>"Medido por satélite hace "+h+" h",checking:"verificación en curso",close:"Cerrar",
       verd:{clean:"LIMPIO",moderate:"MODERADO",avoid:"EVITAR"},
@@ -256,7 +256,7 @@ export default function BriefMatin({data,lang="fr",onClose,onPremium,onReliabili
 
   /* date locale — jamais un timestamp figé */
   const todayStr=(()=>{try{const loc=lang==="en"?"en-US":lang==="es"?"es-ES":"fr-FR";return new Date().toLocaleDateString(loc,{weekday:"short",day:"numeric",month:"short"})}catch(_){return""}})()
-  const freshTxt=(ageH==null)?"—":(ageH>=36?L.checking:L.fresh(Math.round(ageH)))
+  const freshTxt=(ageH==null)?"—":(ageH>=36?L.checking:L.fresh(Math.floor(ageH)))
 
   const onCta=()=>{
     emit("sg_brief_cta",{lang,status:st})

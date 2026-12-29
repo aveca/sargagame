@@ -313,8 +313,8 @@ export default function DemoReel({ lang = "fr", src = "lobby", partner = null, a
           <div className="sgd-scene sgd-registre">
             <div className="sgd-stamp">{t("REGISTRE PUBLIC", "PUBLIC RECORD", "REGISTRO PÚBLICO")}</div>
             <h2 className="sgd-h2" style={{ color: PAPER }}>{t("On publie nos erreurs.", "We publish our misses.", "Publicamos nuestros errores.")}</h2>
-            <div className="sgd-floor">{t("76 % à 79 % de justesse", "76% to 79% accurate", "76 % a 79 % de acierto")}</div>
-            <div className="sgd-floor-sub">{t("selon la saison, tous régimes confondus", "depending on season, across all regimes", "según la temporada, en todos los regímenes")}</div>
+            <div className="sgd-floor">{proof.pct} %</div>
+            <div className="sgd-floor-sub">{t("prévisions « mer propre » vérifiées, périmètre ci-dessous", "clean-water forecasts verified, scope below", "pronósticos agua limpia verificados, alcance abajo")}</div>
             <p className="sgd-proof">{(() => {
               const win = proof.win.days
                 ? t(`sur les ${proof.win.days} derniers jours`, `over the last ${proof.win.days} days`, `en los últimos ${proof.win.days} días`)

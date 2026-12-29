@@ -129,7 +129,8 @@ try {
   const _dm = JSON.parse(readFileSync(resolve(__dirname, 'scripts/automation/data/daily-metrics.json'), 'utf-8'))
   const _last = Array.isArray(_dm) ? _dm[_dm.length - 1] : null
   const _emails = _last && Number(_last.emails)
-  if (_emails && _emails >= 50) COMMUNITY = Math.floor(_emails / 10) * 10
+  // Retire 2026-12-28 : leads email anciens != suiveurs actifs. Aucune preuve sociale compteur.
+  COMMUNITY = 0
 } catch (e) {
   console.warn('vite.config.js: daily-metrics (communauté) non chargé:', e.message)
 }
@@ -528,7 +529,7 @@ export default defineConfig({
           // /beach/<slug>/, /playa/<slug>/ et formes courtes → canonical unique.
           // .htaccess est inerte sur Cloudflare Pages (mesuré live 2026-12-19).
           try {
-            const { beachAliasEntries, buildAliasRedirects } = _require('./scripts/lib/beach-alias-redirects.cjs')
+            const { beachAliasEntries, buildAliasRedirects, trustAliasEntries } = _require('./scripts/lib/beach-alias-redirects.cjs')
             const RL = _require('./scripts/lib/region-langs.cjs')
             const dirs = RL.emittedLangs(REGION).map(l => ({
               prefix: RL.langPrefix(REGION, l),
@@ -536,7 +537,7 @@ export default defineConfig({
               singular: l === 'es' ? 'playa' : 'beach',
             }))
             const regionBeaches = (REGION.beaches || []).map(b => ({ slug: b.slug || slugify(b.name) }))
-            const redirects = buildAliasRedirects(beachAliasEntries(regionBeaches, dirs))
+            const redirects = buildAliasRedirects([...beachAliasEntries(regionBeaches, dirs), ...trustAliasEntries(REGION.id, REGION.primaryLang)])
             if (redirects) writeFileSync(resolve(outDir, '_redirects'), redirects, 'utf-8')
             console.log(`   → _redirects alias fiches (${REGION.id}) : ${redirects ? redirects.trim().split('\n').length : 0} règles 301`)
           } catch (e) { console.warn('   ⚠ _redirects alias fiches région:', e.message) }
@@ -2779,7 +2780,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
           // MQ → dist/_redirects ; GP → dist/_gp/_redirects (overlay
           // prepare-ftp sur guadeloupe-ftp/, comme les autres miroirs _gp).
           try {
-            const { beachAliasEntries, buildAliasRedirects, parseLegacyHtaccessBeachRedirects } = _require('./scripts/lib/beach-alias-redirects.cjs')
+            const { beachAliasEntries, buildAliasRedirects, parseLegacyHtaccessBeachRedirects, trustAliasEntries } = _require('./scripts/lib/beach-alias-redirects.cjs')
             const { COAST_ZONES: _CZ } = _require('./scripts/lib/coast-zones.cjs')
             const htaccess = readFileSync(resolve(__dirname, 'public/.htaccess'), 'utf-8')
             for (const island of ['mq', 'gp']) {
@@ -2787,7 +2788,7 @@ ${isGP ? `  <url><loc>${d}/bulletin-sargasses-guadeloupe/</loc><lastmod>${today}
               const entries = beachAliasEntries(islandBeaches, [{ prefix: '', plural: 'plages', singular: 'plage' }])
               const legacy = parseLegacyHtaccessBeachRedirects(htaccess, entries.map(e => e.canonical))
               const reserved = ['/plages/', ...(_CZ[island] || []).map(z => `/plages/${z.slug}/`)]
-              const redirects = buildAliasRedirects([...entries, ...legacy], reserved)
+              const redirects = buildAliasRedirects([...entries, ...legacy, ...trustAliasEntries(island, 'fr')], reserved)
               const target = island === 'gp' ? resolve(outDir, '_gp', '_redirects') : resolve(outDir, '_redirects')
               mkdirSync(resolve(target, '..'), { recursive: true })
               writeFileSync(target, redirects, 'utf-8')
