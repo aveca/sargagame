@@ -2,6 +2,8 @@
 .sg-trouve-plage{
   --tp-ink:#f1f7f4;--tp-muted:#b4c9c6;--tp-sea:#0b2631;--tp-deep:#07171f;
   --tp-teal:#69ddca;--tp-gold:#ffd27c;--tp-line:rgba(224,247,241,.15);
+  --tp-search-bg:#14333f;--tp-search-bg-2:#0d2733;--tp-search-result:#173a47;
+  --tp-search-ink:#ffffff;--tp-search-muted:#d7e8e4;--tp-search-placeholder:#c7dcd8;
   position:fixed;inset:0;z-index:12000;overflow-y:auto;overscroll-behavior:contain;
   color:var(--tp-ink);background:var(--tp-deep);
   font-family:inherit;-webkit-font-smoothing:antialiased;
@@ -313,15 +315,15 @@
    quasi invisibles. On fige un fond sombre et une encre claire explicites,
    contraste > 7:1 pour le texte courant. */
 .sg-trouve-plage .oi.sg-tp__search{
-  background:linear-gradient(145deg,#14333f,#0d2733)!important;color:#f1f7f4!important;
+  background:linear-gradient(145deg,var(--tp-search-bg),var(--tp-search-bg-2))!important;color:var(--tp-ink)!important;
 }
-.sg-trouve-plage .oi .sg-tp__search .sg-tp__panel-title{color:#d7e8e4!important}
-.sg-trouve-plage .oi .sg-tp__search-input{color:#ffffff!important}
-.sg-trouve-plage .oi .sg-tp__search-input::placeholder{color:#c7dcd8!important;opacity:1}
-.sg-trouve-plage .oi .sg-tp__search-count{color:#d7e8e4!important}
+.sg-trouve-plage .oi .sg-tp__search .sg-tp__panel-title{color:var(--tp-search-muted)!important}
+.sg-trouve-plage .oi .sg-tp__search-input{color:var(--tp-search-ink)!important}
+.sg-trouve-plage .oi .sg-tp__search-input::placeholder{color:var(--tp-search-placeholder)!important;opacity:1}
+.sg-trouve-plage .oi .sg-tp__search-count{color:var(--tp-search-muted)!important}
 .sg-trouve-plage .oi .sg-tp__search-result.sg-tp__search-result{
-  background:#173a47!important;color:#f1f7f4!important;
+  background:var(--tp-search-result)!important;color:var(--tp-ink)!important;
 }
-.sg-trouve-plage .oi .sg-tp__search-result-main strong{color:#ffffff!important}
-.sg-trouve-plage .oi .sg-tp__search-result-main small{color:#d7e8e4!important}
-.sg-trouve-plage .oi .sg-tp__search-arrow{color:#d7e8e4!important}
+.sg-trouve-plage .oi .sg-tp__search-result-main strong{color:var(--tp-search-ink)!important}
+.sg-trouve-plage .oi .sg-tp__search-result-main small{color:var(--tp-search-muted)!important}
+.sg-trouve-plage .oi .sg-tp__search-arrow{color:var(--tp-search-muted)!important}

@@ -17,6 +17,6 @@ assert.ok(trouve.includes('matchesRegion(b, regionId)'), 'filtre régional conse
 assert.ok(planb.includes('b._distBeach!=null'), 'fallback distance _distBeach rendu')
 assert.ok(planb.includes('km de ta plage'), 'distance depuis la plage libellée')
 assert.ok(planb.includes('b._distBeach<=60'), 'plafond 60 km conservé')
-assert.ok(css.includes('.sg-trouve-plage .oi .sg-tp__search-input{color:#ffffff!important}'), 'encre recherche explicite')
-assert.ok(css.includes('background:#173a47!important'), 'fond résultats explicite')
+assert.ok(css.includes('.sg-trouve-plage .oi .sg-tp__search-input{color:var(--tp-search-ink)!important}'), 'encre recherche explicite')
+assert.ok(css.includes('background:var(--tp-search-result)!important'), 'fond résultats explicite')
 console.log('region-ile-planb-distance: OK')
