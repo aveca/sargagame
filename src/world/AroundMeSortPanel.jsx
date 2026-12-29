@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react"
 
 const INK = "#0d0b14"
-const MUTE = "rgba(255,255,255,.62)"
+const MUTE = "rgba(255,255,255,.78)"
 const CARD_BG = "rgba(255,255,255,.04)"
 const CARD_HOVER = "rgba(255,255,255,.08)"
 const BORDER = "rgba(255,255,255,.12)"
@@ -62,7 +62,7 @@ export function AroundMeSortPanel({ beaches, onBeachClick, lang = "fr", limit = 
             color: sort === "distance" ? INK : "#fff",
             borderRadius: 8,
             padding: "8px 6px",
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 700,
             cursor: "pointer",
             fontFamily: "'Bricolage Grotesque',system-ui,sans-serif",
@@ -84,7 +84,7 @@ export function AroundMeSortPanel({ beaches, onBeachClick, lang = "fr", limit = 
             color: sort === "score" ? INK : "#fff",
             borderRadius: 8,
             padding: "8px 6px",
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 700,
             cursor: "pointer",
             fontFamily: "'Bricolage Grotesque',system-ui,sans-serif",
@@ -135,7 +135,7 @@ export function AroundMeSortPanel({ beaches, onBeachClick, lang = "fr", limit = 
               <div style={{ fontWeight: 600, fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                 {beach.name}
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: MUTE, marginTop: 2 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: MUTE, marginTop: 2 }}>
                 <span>{beach.distanceKm != null ? `${beach.distanceKm.toFixed(1)} km` : "—"}</span>
                 {beach.score != null && (
                   <>
@@ -146,7 +146,7 @@ export function AroundMeSortPanel({ beaches, onBeachClick, lang = "fr", limit = 
                 <span>{statusLabels[beach.status] || "—"}</span>
               </div>
             </div>
-            <span style={{ fontSize: 11, color: MUTE, fontWeight: 600 }}>▸</span>
+            <span style={{ fontSize: 12, color: MUTE, fontWeight: 600 }}>▸</span>
           </button>
         ))}
       </div>
