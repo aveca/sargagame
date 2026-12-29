@@ -35,7 +35,7 @@ assert.ok(prod.includes('sg_chat_dismissed'), 'respect fermeture')
 // Popups non empilées : chaque surface cède devant chat/attract/exit/whatsnew
 for (const gate of [
   'showExitCap&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&!showChat&&!showAttract&&!whatsNew',
-  'showExitVeilleur&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&!showChat&&!showAttract&&!showExitCap&&!whatsNew',
+  'showExitVeilleur&&!showHero&&!showPrevLanding&&!selectedBeach&&!comicBeach&&!showPremium&&!showChat&&!showAttract&&!showExitCap&&!whatsNew',
   'showGameToast&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&!showChat&&!showAttract&&!showExitCap&&!showExitVeilleur&&!whatsNew',
   'whatsNew&&!showHero&&!showPrevLanding&&!showOnboarding&&!showPremium&&!showCaptureGate&&!showWelcome&&!selectedBeach&&!showChat&&!showAttract',
   '!cookieConsent&&!showHero&&!showPremium&&!showSplash&&!showArenaOnb&&!showChat&&!showAttract',
