@@ -897,6 +897,30 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
         )}
 
         {/* REPÈRE SANTÉ H₂S — n'apparaît que sur les plages à éviter / à surveiller */}
+        {/* ACTION IMMÉDIATE (micro-cycle fiches 2026-12-28, baseline modal→CTA
+            2,03 %) : « va ici maintenant » si propre, alternative propre la plus
+            proche en tête si modéré/à éviter, itinéraire en un tap. Rollback
+            ?fichedecision=0. Observation non courante = aucune recommandation. */}
+        {satelliteDecisionCurrent&&!/[?&]fichedecision=0/.test(typeof window!=="undefined"?window.location.search:"")&&(beach.status==="clean"||planB.length>0)&&(
+          <div className="lc-gonow" data-testid="lc-go-now">
+            {beach.status==="clean"?(
+              <div className="lc-gonow-main"><span className="lc-gonow-dot" aria-hidden="true"/><span>{_t({fr:"Va ici maintenant",en:"Go here now",es:"Ve aquí ahora"})}</span></div>
+            ):(
+              <button type="button" className="lc-gonow-main" data-testid="lc-alt-first"
+                onClick={()=>{ if(track)try{track("sg_chasse_nearby_pick",{from:beach.id,to:planB[0].id,rank:0,kind:"planb_go_now"})}catch(_){}; onRelated&&onRelated(planB[0]) }}>
+                <span className="lc-gonow-dot" aria-hidden="true"/>
+                <span>{_t({fr:"Va plutôt ici maintenant",en:"Go here instead, now",es:"Mejor ve aquí ahora"})} : {planB[0].name}{planB[0]._d!=null?` · ${Math.round(planB[0]._d)} km`:""} →</span>
+              </button>
+            )}
+            {(()=>{const dest=beach.status==="clean"?beach:planB[0];return dest&&dest.lat!=null&&dest.lng!=null?(
+              <a className="lc-gonow-dir" data-testid="lc-directions" target="_blank" rel="noopener noreferrer"
+                href={`https://www.google.com/maps/dir/?api=1&destination=${dest.lat},${dest.lng}`}
+                onClick={()=>{ if(track)try{track("sg_beach_directions",{beach_id:beach.id,to:dest.id,status:beach.status})}catch(_){} }}>
+                {_t({fr:"Itinéraire",en:"Directions",es:"Ruta"})}
+              </a>):null})()}
+          </div>
+        )}
+
         {v2Enabled&&!isPremium&&<button type="button" className="lc-cta yel lc-v2-early-cta" onClick={()=>{ if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id,from:"early_cta"})}catch(_){}; onPremium&&onPremium("chasse_detail") }}>
           {offer.label}
         </button>}
@@ -1832,7 +1856,7 @@ function ChasseHomeFresh(props){
       const u=sargData&&sargData.erddapTimestamp; if(!u) return null
       const age=(Date.now()-new Date(u).getTime())/36e5; if(!isFinite(age)||age<0) return null
       return age<1 ? _t({fr:"il y a "+Math.max(1,Math.round(age*60))+" min",en:Math.max(1,Math.round(age*60))+" min ago",es:"hace "+Math.max(1,Math.round(age*60))+" min"})
-                   : _t({fr:"il y a "+Math.floor(age)+" h",en:Math.floor(age)+"h ago",es:"hace "+Math.floor(age)+" h"}) }
+                   : _t({fr:"il y a "+Math.round(age)+" h",en:Math.round(age)+"h ago",es:"hace "+Math.round(age)+" h"}) }
     catch(_){ return null }
   },[sargData,_t])
 
