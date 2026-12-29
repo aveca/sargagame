@@ -38,8 +38,8 @@ t(hero.includes('.hh-root button,.hh-root a{pointer-events:auto}'), 'mobile : li
 
 // 4. Desktop rangée CTA.
 t(/@media \(min-width:641px\)\{\.hh-root \.hh-acts\{display:grid;grid-template-columns:minmax\(0,1fr\) auto/.test(hero),
-  'desktop : primaire + secondaire alignés dans le bandeau 52svh')
-t(/\.hh-root\{[^}]*max-height:min\(52svh,520px\)/.test(hero), 'bandeau toujours borné 52svh (BUG-2026-021)')
+  'desktop : primaire + secondaire alignés dans le bandeau 58svh')
+t(/\.hh-root\{[^}]*max-height:min\(58svh,560px\)/.test(hero), 'bandeau toujours borné 58svh (BUG-2026-021)')
 
 // 5. Focus visible.
 for (const sel of ['.hh-go:focus-visible', '.hh-ghost:focus-visible', '.hh-close:focus-visible', '.hh-offres:focus-visible']) {

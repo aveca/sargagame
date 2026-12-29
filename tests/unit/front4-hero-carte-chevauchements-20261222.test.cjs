@@ -40,8 +40,8 @@ t(/top:calc\(114px \+ env\(safe-area-inset-top\)\);/.test(hero),
   'mobile : hero sous les deux rangées de nav (top:114px)')
 t(/left:8px;right:8px;width:auto;/.test(hero),
   'mobile : hero carte flottante inset 8px, nav visible au-dessus')
-t(/\.hh-root\{[^}]*max-height:min\(52svh,520px\)/.test(hero),
-  'bandeau toujours borné 52svh (BUG-2026-021)')
+t(/\.hh-root\{[^}]*max-height:min\(58svh,560px\)/.test(hero),
+  'bandeau toujours borné 58svh (BUG-2026-021)')
 
 // 2. Offre slim sous la pile carte
 t(/bottom:"calc\(12px \+ var\(--sg-consent-h,0px\) \+ env\(safe-area-inset-bottom\)\)"/.test(banner),

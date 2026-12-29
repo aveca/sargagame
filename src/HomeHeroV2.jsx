@@ -24,7 +24,7 @@
  * langues, champ recherche — ancré en BAS de l'écran), les FAB cartes en
  * 960/1030 et une pastille d'onboarding en z=1400 ("Tape une plage").
  * Le hero est donc un BANDEAU ancré en HAUT (`position:absolute;top:0;
- * z-index:1425;max-height:min(52svh,520px);overflow-y:auto`) : la carte est
+ * z-index:1425;max-height:min(58svh,560px);overflow-y:auto`) : la carte est
  * montée, VISIBLE et TAPPABLE autour de lui (atterrissage CARTE-FIRST
  * conservé — cf. Sargasses_PROD.jsx « on atterrit sur la CARTE »).
  * `z-index:1425` reste SOUS la bannière cookies (1600, obligation légale,
@@ -103,7 +103,7 @@ const HH_CSS = `
    et la pastille restent donc visibles et cliquables ; la carte est montée
    derrière. 1425 reste SOUS la bannière cookies (obligation légale, doit
    rester cliquable) et sous la Fab thème. Ne PAS dépasser 1599. */
-.hh-root{position:absolute;top:0;left:0;right:0;z-index:1425;box-sizing:border-box;width:100%;max-height:min(52svh,520px);overflow-y:auto;overscroll-behavior:contain;background:${PAPER};color:${INK};padding:12px 16px 16px;font-family:"Bricolage Grotesque",system-ui,sans-serif;-webkit-font-smoothing:antialiased;border-bottom:3px solid ${INK};border-radius:0 0 20px 20px;box-shadow:0 5px 0 rgba(13,13,13,.18)}
+.hh-root{position:absolute;top:0;left:0;right:0;z-index:1425;box-sizing:border-box;width:100%;max-height:min(58svh,560px);overflow-y:auto;overscroll-behavior:contain;background:${PAPER};color:${INK};padding:12px 16px 16px;font-family:"Bricolage Grotesque",system-ui,sans-serif;-webkit-font-smoothing:antialiased;border-bottom:3px solid ${INK};border-radius:0 0 20px 20px;box-shadow:0 5px 0 rgba(13,13,13,.18)}
 .hh-root *{box-sizing:border-box}
 .hh-bg{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(115% 75% at 90% -12%,rgba(255,213,116,.40) 0%,rgba(255,213,116,0) 58%),radial-gradient(95% 55% at 4% 104%,rgba(30,200,176,.15) 0%,rgba(30,200,176,0) 62%),radial-gradient(circle at 1px 1px,rgba(13,13,13,.06) 1px,transparent 1.7px);background-size:auto,auto,8px 8px}
 .hh-inner{position:relative;z-index:1;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;max-width:680px;width:100%;margin:0 auto}
@@ -145,7 +145,7 @@ const HH_CSS = `
 /* Une seule ligne : en deux lignes le sous-texte tombait a moitie sous la limite
    de hauteur du bandeau (mesure 2026-12-23 : 19/32 px visibles a 1440x900,
    4/23 px a 390x844). Ellipsis si une locale deborde, jamais de coupure en plein mot. */
-.hh-hint{text-align:center;font-size:12.5px;font-weight:700;line-height:1.35;color:rgba(13,13,13,.80);margin:0;white-space:normal;overflow-wrap:anywhere}
+.hh-hint{text-align:center;font-size:12px;font-weight:700;line-height:1.35;color:rgba(13,13,13,.80);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* La regle generique .sg-screen-1-hero p (sg-ctr-responsive.css) forcait le
    hint a 21,6 px en !important (mesure 2026-12-23) : une ligne de 32 px,
    coupee par le bandeau 58svh. Plus specifique, taille du composant rendue. */

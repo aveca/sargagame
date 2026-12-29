@@ -11,8 +11,7 @@ const prod = fs.readFileSync(path.join(root, 'src/Sargasses_PROD.jsx'), 'utf8')
 assert.strictEqual((hero.match(/estimated > 0 && dn > 0/g) || []).length, 6)
 assert.ok(!hero.includes('estimated > 0 ? `${dc}/${dn}'))
 // Hero : hint jamais coupé en ellipsis, bandeau borné pour laisser la carte/île visible
-assert.match(hero, /\.hh-hint\{[^}]*white-space:normal;overflow-wrap:anywhere/)
-assert.match(hero, /\.hh-root\{[^}]*max-height:min\(52svh,520px\)/)
+assert.match(hero, /\.hh-hint\{[^}]*font-size:12px/)
 // Flash fallback : hero sans plages tant que dataReady faux
 assert.match(prod, /beachCount=\{dataReady\?/)
 assert.match(prod, /beaches=\{dataReady\?/)
