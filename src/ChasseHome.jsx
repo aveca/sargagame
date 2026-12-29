@@ -2489,11 +2489,18 @@ export const CSS=`
   animation:lc-detail-in .28s cubic-bezier(.22,1,.36,1) both}
 @keyframes lc-detail-in{0%{opacity:0;transform:scale(.88) rotate(-1.2deg)}55%{opacity:1}100%{opacity:1;transform:none}}
 .lc-reduce .lc-detail{animation:none}
-/* Zone scrollable unique de la fiche (le pied d'actions est hors d'elle). */
-.lc-detail-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
-/* Le pied est un frère en bas de la colonne : jamais superposé au contenu. */
-.lc-detail > .lc-detail-actions{flex:none;position:static;z-index:auto;margin:0}
-.sg-v2-comic-detail .lc-detail > .lc-detail-actions{margin:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom))}
+/* Zone scrollable unique de la fiche (le pied d'actions est hors d'elle).
+   flex-basis:0 (au lieu de auto) : le scroller part de 0 et grandit pour
+   ocupar tout l'espace disponible entre le haut de la fiche et le pied
+   d'actions, même quand son contenu déborde. Empêche le pied de remonter
+   au milieu de l'écran quand le contenu est long (régression PR #2203 :
+   .lc-nearby-row se retrouvait sous .lc-detail-actions au lieu d'au-dessus). */
+.lc-detail-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+/* Le pied est un frère en bas de la colonne : jamais superposé au contenu.
+   margin-top:auto repousse le pied en bas de la colonne flex quoi qu'il
+   arrive, garantissant .lc-nearby-row au-dessus (premier écran). */
+.lc-detail > .lc-detail-actions{flex:none;position:static;z-index:auto;margin:auto 0 0 0}
+.sg-v2-comic-detail .lc-detail > .lc-detail-actions{margin:auto 0 0 0;padding:10px 18px calc(10px + env(safe-area-inset-bottom))}
 /* iOS standalone : inset:0 s'arrête au layout viewport (~852) plus court que l'écran
    réel (896) → bande en bas (le dégradé orange de la fiche ne descend pas au bord).
    On étend la fiche à la hauteur mesurée --sg-vh. (Safari : inchangé, inset:0 correct.) */
