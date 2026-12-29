@@ -5,7 +5,7 @@ import { AroundMeSortPanel } from "./AroundMeSortPanel"
 const INK = "#0d0b14"
 const GLASS = { background: "rgba(20,11,32,.46)", border: "1px solid rgba(255,255,255,.22)", boxShadow: "0 8px 26px rgba(0,0,0,.42)", backdropFilter: "blur(11px)", WebkitBackdropFilter: "blur(11px)" }
 const GOLD = { background: "linear-gradient(180deg,#ffe07a,#ffb338)", border: "1px solid rgba(0,0,0,.18)", boxShadow: "0 8px 22px rgba(255,150,60,.45)" }
-const MUTE = "rgba(255,255,255,.62)"
+const MUTE = "rgba(255,255,255,.78)"
 const STATUS_C = { clean: "#22C55E", moderate: "#B87A00", avoid: "#E8522A" }
 
 function _t(lang, fr, en, es) {
@@ -32,14 +32,14 @@ function InfoBanner({ lang, onAccept, onDismiss }) {
         <button
           type="button"
           onClick={onAccept}
-          style={{ ...GOLD, color: INK, border: "none", borderRadius: 8, padding: "6px 12px", fontSize: 11, fontWeight: 700, fontFamily: "'Bricolage Grotesque',sans-serif", cursor: "pointer", textTransform: "uppercase", flex: 1 }}
+          style={{ ...GOLD, color: INK, border: "none", borderRadius: 8, padding: "8px 12px", fontSize: 12, fontWeight: 700, fontFamily: "'Bricolage Grotesque',sans-serif", cursor: "pointer", textTransform: "uppercase", flex: 1 }}
         >
           {_t(lang, "Autoriser", "Allow", "Permitir")}
         </button>
         <button
           type="button"
           onClick={onDismiss}
-          style={{ background: "transparent", color: MUTE, border: "1px solid rgba(255,255,255,.2)", borderRadius: 8, padding: "6px 12px", fontSize: 11, fontWeight: 700, fontFamily: "'Bricolage Grotesque',sans-serif", cursor: "pointer", textTransform: "uppercase", flex: 1 }}
+          style={{ background: "transparent", color: MUTE, border: "1px solid rgba(255,255,255,.2)", borderRadius: 8, padding: "8px 12px", fontSize: 12, fontWeight: 700, fontFamily: "'Bricolage Grotesque',sans-serif", cursor: "pointer", textTransform: "uppercase", flex: 1 }}
         >
           {_t(lang, "Refuser", "Decline", "Rechazar")}
         </button>
@@ -150,13 +150,13 @@ export function AroundMeController({ beaches, region, island, lang = "fr", onOpe
       </div>
 
       {geoError && (
-        <div style={{ fontSize: 11, color: "#F4845F", marginBottom: 8 }}>
+        <div style={{ fontSize: 12, color: "#F4845F", marginBottom: 8 }}>
           ⚠ {geoError}
         </div>
       )}
 
       {showFallback && (
-        <div style={{ fontSize: 11, color: MUTE, marginBottom: 8 }}>
+        <div style={{ fontSize: 12, color: MUTE, marginBottom: 8 }}>
           {_t(lang,
             "Vous êtes hors zone de couverture ({region}). Affichage des plages à moins de 250 km.",
             "You're outside coverage area ({region}). Showing beaches within 250 km.",
