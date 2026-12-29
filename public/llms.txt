@@ -9,6 +9,8 @@
 ## Sites régionaux / Regional sites / Sitios regionales
 
 - [Sargasses Martinique](https://sargasses-martinique.com/): verdict du jour, carte et fiches plages de Martinique (français).
+- [Offres Martinique](https://sargasses-martinique.com/offres/): pass 7 jours, 30 jours et saison, prix affichés sur la page.
+- [Offre Pro Martinique](https://sargasses-martinique.com/pro/): suivi sargasses pour hôtels et professionnels, en ligne.
 - [Sargasses Guadeloupe](https://sargasses-guadeloupe.com/): verdict du jour, carte et fiches plages de Guadeloupe (français).
 - [Offres Guadeloupe](https://sargasses-guadeloupe.com/offres/): pass 7 jours, 30 jours et saison, prix affichés sur la page.
 - [Offre Pro Guadeloupe](https://sargasses-guadeloupe.com/pro/): suivi sargasses pour hôtels et professionnels, en ligne.
@@ -19,15 +21,17 @@
 - [Offres Miami](https://sargassummiami.com/offres/): 7-day, 30-day and season passes, prices shown on the page.
 - [Pro Miami](https://sargassummiami.com/pro/): sargassum monitoring for hotels and professionals, online.
 - [Sargassum Cancún](https://sargassumcancun.com/): veredicto de hoy, mapa y fichas de playas de Cancún (español / English).
-- [Offres Cancún](https://sargassumcancun.com/offres/): pass 7 jours, 30 jours et saison, prix affichés sur la page.
-- [Pro Cancún](https://sargassumcancun.com/pro/): suivi sargasses pour hôtels et professionnels, en ligne.
+- [Pases y ofertas Cancún](https://sargassumcancun.com/offres/): pases de 7 días, 30 días y temporada, precios mostrados en la página.
+- [Oferta Pro Cancún](https://sargassumcancun.com/pro/): seguimiento de sargazo para hoteles y profesionales, en línea.
 - [Sargazo Tulum](https://sargazotulum.com/): veredicto de hoy, mapa y fichas de playas de Tulum (español).
+- [Pases y ofertas Tulum](https://sargazotulum.com/offres/): pases de 7 días, 30 días y temporada, precios mostrados en la página.
+- [Oferta Pro Tulum](https://sargazotulum.com/pro/): seguimiento de sargazo para hoteles y profesionales, en línea.
 
 ## Pages clés / Key pages / Páginas clave
 
 - [Verdict et carte Martinique](https://sargasses-martinique.com/carte-sargasses/): carte des plages et verdict daté.
 - [Prévisions Martinique](https://sargasses-martinique.com/previsions/): prévisions d'échouage par plage.
-- [Passes and offers Martinique](https://sargasses-martinique.com/offres/): pass 7 jours, 30 jours et saison, prix affichés sur la page.
+- [Pass et offres Martinique](https://sargasses-martinique.com/offres/): pass 7 jours, 30 jours et saison, prix affichés sur la page.
 - [FAQ Martinique](https://sargasses-martinique.com/faq/): méthode, fraîcheur des données et questions fréquentes.
 - [Offre Pro Martinique](https://sargasses-martinique.com/pro/): suivi sargasses pour hôtels et professionnels, en ligne.
 - [Pass et offres Guadeloupe](https://sargasses-guadeloupe.com/offres/): pass 7 jours, 30 jours et saison (210 jours) et offre Pro, prix et données structurées (JSON-LD) sur la page canonique.
