@@ -3636,6 +3636,24 @@ function ForecastLanding({beach,lang,island,sargData,isPremium,onPremium,onOpenB
     }catch(_){}
   },[beach?.id,beach?.status,trackFn])
   const vm=verdictMeta(beach?.status,lang)
+  // PAYWALL GATE (2026-11-27) : les non-premium ne voient PAS le forecast complet.
+  // Ils voient un CTA premium à la place. Rollback ?previsionsgate=0.
+  const previsionsGateOn=(()=>{try{return !/[?&]previsionsgate=0/.test(window.location.search)}catch(_){return true}})()
+  if(!isPremium&&provisionsGateOn){
+    return(
+      <div style={{padding:"16px",borderRadius:12,background:"rgba(255,199,44,.08)",border:"1px solid rgba(255,199,44,.25)",textAlign:"center",margin:"10px 0"}}>
+        <div style={{fontSize:13,fontWeight:700,color:"var(--sg-ink,#13241F)",marginBottom:8}}>
+          {_t(lang,"Prévisions 7 jours — Premium","7-day forecast — Premium","Pronóstico 7 jours — Premium")}
+        </div>
+        <div style={{fontSize:11.5,color:"var(--sg-mid,#5A5A5A)",marginBottom:12,lineHeight:1.4}}>
+          {_t(lang,"Débloque la prévision complète, plage par plage, pour savoir où sera la mer propre demain.","Unlock the full forecast, beach by beach, to know where the sea will be clean tomorrow.","Desbloquea el pronóstico completo, playa por playa, para saber dónde estará el mar limpio mañana.")}
+        </div>
+        <button onClick={()=>onPremiumClick&&onPremiumClick("previsions_landing")} style={{background:"#FFC72C",color:"#0D0D0D",border:"none",borderRadius:10,padding:"10px 20px",fontSize:13,fontWeight:800,cursor:"pointer",fontFamily:"inherit",minHeight:40}}>
+          {_t(lang,"Découvrir Premium →","Discover Premium →","Descubrir Premium →")}
+        </button>
+      </div>
+    )
+  }
   return(
     <div style={{position:"fixed",inset:0,zIndex:1050,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch",
       background:"var(--sg-bg,#FDFCF7)",opacity:exiting?0:1,transform:exiting?"scale(.98)":"scale(1)",
@@ -3678,15 +3696,15 @@ function ForecastLanding({beach,lang,island,sargData,isPremium,onPremium,onOpenB
               {_t(lang,"Plage modèle","Sample beach","Playa modelo")}
             </div>
             <button onClick={()=>onOpenBeach(beach)} style={{background:"none",border:"none",padding:0,cursor:"pointer",textAlign:"left"}}>
-              <div style={{fontFamily:"'Anton',sans-serif",fontSize:22,color:"var(--sg-ink,#0D0D0D)",marginTop:2}}>{beach?.name}</div>
+              <div style={{fontFamily:"'Anton',sans-serif",fontSize:22,color:"var(--sg-ink,#0D0D0D)",marginTop:2}>{beach ? beach.name : ''}</div>
               <div style={{fontSize:13,fontWeight:600,color:vm.color,marginTop:2}}>{vm.emoji} {vm.verb}{typeof beach?.score==="number"?` · ${beach.score}/100`:""}</div>
             </button>
           </div>
         </div>
         {forecast?.length
           ?<ForecastChart forecast={forecast} lang={lang}
-              onPremiumClick={src=>onPremium(src||"previsions_landing")}
-              isPremium={isPremium} weatherDaily={weather?.daily||null} weeklyData={activeWeekly}/>
+            onPremiumClick={src=>onPremium(src||"previsions_landing")}
+            isPremium={isPremium} weatherDaily={weather?.daily||null} weeklyData={activeWeekly}/>
           :<div style={{padding:16,borderRadius:14,background:"var(--sg-bgD,#F7F5EF)",fontSize:13,color:"var(--sg-mid,#5A5A5A)"}}>
               {_t(lang,"Vérification en cours, reviens demain.","Verification in progress, check back tomorrow.","Verificación en curso, vuelve mañana.")}
             </div>}
