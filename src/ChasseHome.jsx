@@ -844,7 +844,6 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
             ) : _t({fr:"Score masqué : observation non validée.",en:"Score hidden: observation not validated.",es:"Puntuación oculta: observación no validada."})}
           </div>
         )}
-        {satelliteDecisionCurrent&&<p data-testid="lc-score-plain" style={{fontSize:14,fontWeight:700,lineHeight:1.4,margin:"6px 0 10px"}}>{_t({fr:"Score /100 : 100 = eau dégagée, 0 = sargasses partout. Mesuré au satellite (densité AFAI), pas une note de baignade.",en:"Score /100: 100 = clear water, 0 = sargassum everywhere. Measured by satellite (AFAI density), not a swimming grade.",es:"Puntuación /100: 100 = agua despejada, 0 = sargazo por todas partes. Medido por satélite (densidad AFAI), no es una nota de baño."})}</p>}
         {dated&&datedRel.length>0&&(
           <div className="lc-nearby-row" data-testid="lc-nearby-row-dated">
             <span className="lc-nr-cap">{_t({fr:"À côté · même mesure",en:"Nearby · same reading",es:"Cerca · misma medición"})} · {dated.dateLabel}</span>
@@ -921,6 +920,7 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
         {v2Enabled&&!isPremium&&<button type="button" className="lc-cta yel lc-v2-early-cta" onClick={()=>{ if(track)try{track("sg_chasse_detail_premium",{beach_id:beach.id,from:"early_cta"})}catch(_){}; onPremium&&onPremium("chasse_detail") }}>
           {offer.label}
         </button>}
+        {satelliteDecisionCurrent&&<p data-testid="lc-score-plain" style={{fontSize:14,fontWeight:700,lineHeight:1.4,margin:"6px 0 10px"}}>{_t({fr:"Score /100 : 100 = eau dégagée, 0 = sargasses partout. Mesuré au satellite (densité AFAI), pas une note de baignade.",en:"Score /100: 100 = clear water, 0 = sargassum everywhere. Measured by satellite (AFAI density), not a swimming grade.",es:"Puntuación /100: 100 = agua despejada, 0 = sargazo por todas partes. Medido por satélite (densidad AFAI), no es una nota de baño."})}</p>}
         {satelliteDecisionCurrent&&<H2sNote status={beach.status} lang={lang}/>}
 
         {/* 7 PROCHAINS JOURS — J0 réel ; le reste = aperçu honnête de la prévision RÉELLE
