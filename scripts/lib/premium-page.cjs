@@ -425,6 +425,22 @@ function buildPage(region, options) {
   const catalogueJson = JSON.stringify(CATALOGUE);
   const usdDomainsJson = JSON.stringify(USD_DOMAINS);
   const analyticsJs = trackingScript(region, lang);
+  const regionalOffers = region.currency === 'USD' ? USD_OFFERS : OFFERS;
+  const featuredOffer = regionalOffers.find((o) => o.best) || regionalOffers[0];
+  const firstPaintLabels = {};
+  const firstPaintOffers = {};
+  for (const o of regionalOffers) {
+    firstPaintLabels[o.pass] = {
+      recap: Tl.recap(money(o.cents, o.cur, lang), o.days),
+      pay: Tl.pay(money(o.cents, o.cur, lang), o.days),
+    };
+    firstPaintOffers[o.pass] = { cents: o.cents, days: o.days };
+  }
+  const firstPaintJson = JSON.stringify(firstPaintOffers).replace(/</g, '\\u003c');
+  const firstPaintRecapTemplate = JSON.stringify(Tl.recap('__PRICE__', '__DAYS__'));
+  const firstPaintPayTemplate = JSON.stringify(Tl.pay('__PRICE__', '__DAYS__'));
+  const firstPaintCurrency = JSON.stringify(region.currency === 'USD' ? 'USD' : 'EUR');
+  const firstPaintLang = JSON.stringify(lang);
 
   return `<!DOCTYPE html>
 <html lang="${Tl.lang}" data-oi-theme="light">
@@ -563,10 +579,11 @@ button.buy:disabled{opacity:.6;cursor:not-allowed}
   ${proofHtml(region, lang, trackRecord)}
   <form id="payForm">
     <div id="msg" class="msg" role="status" aria-live="polite"></div>
-    <p class="recap" id="passRecap" aria-live="polite">${escapeHtml(Tl.recap(money((region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).cents, region.currency === 'USD' ? 'USD' : 'EUR', lang), (region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).days))}</p>
+    <p class="recap" id="passRecap" aria-live="polite">${escapeHtml(firstPaintLabels[featuredOffer.pass].recap)}</p>
     <label for="email" class="oi-field__label">${escapeHtml(Tl.email)}</label>
     <input type="email" id="email" required autocomplete="email" placeholder="${escapeHtml(Tl.emailPh)}" class="oi-input" style="box-sizing:border-box;width:100%">
-    <button type="button" id="payBtn" class="oi-btn oi-btn--primary oi-btn--block">${escapeHtml(Tl.pay(money((region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).cents, region.currency === 'USD' ? 'USD' : 'EUR', lang), (region.currency === 'USD' ? USD_OFFERS : OFFERS).find((o) => o.best).days))}</button>
+    <button type="button" id="payBtn" class="oi-btn oi-btn--primary oi-btn--block">${escapeHtml(firstPaintLabels[featuredOffer.pass].pay)}</button>
+    <script data-sg-premium-firstpaint>(function(){var L=${firstPaintJson};var p=null;try{p=new URLSearchParams(location.search).get('pass')}catch(_){}var k=Object.prototype.hasOwnProperty.call(L,p)?p:${JSON.stringify(featuredOffer.pass)};var v=L[k];var m=(v.cents/100).toFixed(2);var price=${firstPaintCurrency}==='USD'?'$'+m:(${firstPaintLang}==='en'?'€'+m:m.replace('.',',')+' €');var r=document.getElementById('passRecap');if(r)r.textContent=${firstPaintRecapTemplate}.replace('__DAYS__',String(v.days)).replace('__PRICE__',price);var b=document.getElementById('payBtn');if(b)b.textContent=${firstPaintPayTemplate}.replace('__DAYS__',String(v.days)).replace('__PRICE__',price);var c=document.querySelector('.buy[data-pass="'+k+'"]');if(c){c.classList.add('active');c.setAttribute('aria-pressed','true');var o=c.closest&&c.closest('.offer');if(o)o.classList.add('selected');}})();</script>
     <p class="note" style="margin:0">🔒 ${escapeHtml(Tl.secure)}</p>
     <p class="methods" aria-label="${escapeHtml(Tl.methods)}"><span class="m">VISA</span><span class="m">Mastercard</span><span class="m">CB</span></p>
   </form>
