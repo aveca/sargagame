@@ -18,7 +18,7 @@ function writeCommercialPages(outDir, region, root) {
   fs.mkdirSync(path.join(outDir, 'offres'), { recursive: true })
   // Feuille Ocean Intelligence une fois par sortie (source unique src/design-system).
   writeOiAssets(outDir)
-  fs.writeFileSync(path.join(outDir, 'premium', 'index.html'), buildPage(premiumRegion, { iso }), 'utf8')
+  fs.writeFileSync(path.join(outDir, 'premium', 'index.html'), buildPage(premiumRegion), 'utf8')
   fs.writeFileSync(path.join(outDir, 'offres', 'index.html'), buildOffersPage(region, iso), 'utf8')
   // Comparatif honnête à intent d'achat (slug localisé racine, 6 domaines).
   const cmpSlug = COMPARATIF_SLUG[offerLang(region)]
