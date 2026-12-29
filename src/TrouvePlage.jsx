@@ -217,7 +217,22 @@ function copyForState(state, t, selectedIsAvoid = false) {
 
 export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr', onClose = null, onExplore = null }) {
   const t = COPY[lang] || COPY.fr
-  const regionId = region && region.id
+  // ?ile=gp|mq est l'état île prioritaire de l'app (App island), mais l'appelant
+  // dérivait la région du seul hostname : sur le domaine Martinique, ?ile=gp
+  // affichait la liste Martinique (53) dans « Trouve ta plage ». On honore
+  // donc le paramètre ici, uniquement pour le build partagé MQ/GP.
+  const urlIsland = (() => {
+    try {
+      if (typeof window === 'undefined') return null
+      const q = new URLSearchParams(window.location.search)
+      const v = q.get('ile') || q.get('island') || q.get('region')
+      return v === 'gp' || v === 'mq' ? v : null
+    } catch (_) { return null }
+  })()
+  const effectiveRegion = region && (region.id === 'mq' || region.id === 'gp') && urlIsland && urlIsland !== region.id
+    ? { ...region, id: urlIsland, name: urlIsland === 'gp' ? 'Guadeloupe' : 'Martinique' }
+    : region
+  const regionId = effectiveRegion && effectiveRegion.id
   const regionalBeaches = useMemo(
     () => (Array.isArray(beaches) ? beaches : []).filter(b => matchesRegion(b, regionId)),
     [beaches, regionId]
@@ -397,7 +412,7 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
     setStep('locating')
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       const pos = { latitude: coords.latitude, longitude: coords.longitude }
-      if (!withinRegionBounds(pos, region)) {
+      if (!withinRegionBounds(pos, effectiveRegion)) {
         setGeoError(t.outsideRegion)
         setStep('manual')
         return
@@ -500,7 +515,7 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
               </div>
             </aside>
             <div className="sg-tp__hero-copy">
-              <span className="sg-tp__eyebrow">{t.eyebrow}{region && region.name ? ' · ' + region.name : ''}<span className="sg-tp__hero-tag">{t.heroTag}</span></span>
+              <span className="sg-tp__eyebrow">{t.eyebrow}{effectiveRegion && effectiveRegion.name ? ' · ' + effectiveRegion.name : ''}<span className="sg-tp__hero-tag">{t.heroTag}</span></span>
               <h1 id="sg-tp-title">{t.title}</h1>
               <p>{t.subtitle}</p>
               <div className="sg-tp__trust-line">

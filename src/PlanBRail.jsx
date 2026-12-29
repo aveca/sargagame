@@ -118,7 +118,8 @@ export default function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBea
               <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",marginTop:8}}>
                 <span style={{fontSize:12,fontWeight:700,color:"var(--sg-mid,#5A5A5A)"}}>
                   {b._dist!=null?_t(lang,"vers "+Math.round(b._dist)+" km","~"+Math.round(b._dist)+" km away","a "+Math.round(b._dist)+" km")
-                    :(typeof b.drive==="number"?_t(lang,"env. "+b.drive+" min","~"+b.drive+" min","~"+b.drive+" min"):"")}
+                    :(b._distBeach!=null?_t(lang,"à "+Math.max(1,Math.round(b._distBeach))+" km de ta plage",Math.max(1,Math.round(b._distBeach))+" km from your beach","a "+Math.max(1,Math.round(b._distBeach))+" km de tu playa")
+                    :(typeof b.drive==="number"?_t(lang,"env. "+b.drive+" min","~"+b.drive+" min","~"+b.drive+" min"):""))}
                 </span>
                 {typeof b.score==="number"&&<span style={{fontWeight:800,color:"#15803D",fontSize:13}}>{b.score}<span style={{fontSize:10,opacity:.7,fontWeight:700}}>/100</span></span>}
               </div>
