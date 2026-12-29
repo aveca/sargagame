@@ -2959,23 +2959,12 @@ function beachThumbBg(beach){
 /* ═══════════════════════════════════════════════════════════════════════════
    WOW UTILITIES
    ═══════════════════════════════════════════════════════════════════════════ */
-function AnimatedNumber({value,duration=800,suffix="",prefix=""}){
-  const[display,setDisplay]=useState(0)
-  const ref=useRef(null)
-  useEffect(()=>{
-    const n=typeof value==="number"?value:parseFloat(value)||0
-    const start=performance.now()
-    const from=display
-    const step=ts=>{
-      const p=Math.min((ts-start)/duration,1)
-      const ease=1-Math.pow(1-p,3) // easeOutCubic
-      setDisplay(Math.round(from+(n-from)*ease))
-      if(p<1)ref.current=requestAnimationFrame(step)
-    }
-    ref.current=requestAnimationFrame(step)
-    return()=>cancelAnimationFrame(ref.current)
-  },[value])
-  return React.createElement("span",{className:"count-shimmer"},prefix+display+suffix)
+function AnimatedNumber({value,suffix="",prefix=""}){
+  // Valeur vraie IMMÉDIATE au premier paint : jamais de count-up 0→cible
+  // (le visiteur lisait un faux indice bas, ex. 0→93). Même règle que
+  // AnimatedScore (BeachSheet, #2189).
+  const n=typeof value==="number"?value:parseFloat(value)||0
+  return React.createElement("span",{className:"count-shimmer"},prefix+Math.round(n)+suffix)
 }
 
 function SectionReveal({children,delay=0,className=""}){
@@ -3147,9 +3136,9 @@ function CadranVeilleur({weeklyData,lang,sargData}){
       <div style={{display:"flex",justifyContent:"center"}}>
         <svg viewBox="0 0 240 120" width="100%" style={{maxWidth:240,height:"auto",display:"block"}} role="img"
           aria-label={_t(lang,
-            `Confiance ${avgConf} %, ${freshOk?`satellite il y a ${Math.round(ageH)} h`:"satellite en cours de vérification"}`,
-            `Confidence ${avgConf}%, ${freshOk?`satellite ${Math.round(ageH)}h ago`:"satellite being verified"}`,
-            `Confianza ${avgConf}%, ${freshOk?`satélite hace ${Math.round(ageH)} h`:"satélite en verificación"}`)}>
+            `Confiance ${avgConf} %, ${freshOk?`satellite il y a ${Math.floor(ageH)} h`:"satellite en cours de vérification"}`,
+            `Confidence ${avgConf}%, ${freshOk?`satellite ${Math.floor(ageH)}h ago`:"satellite being verified"}`,
+            `Confianza ${avgConf}%, ${freshOk?`satélite hace ${Math.floor(ageH)} h`:"satélite en verificación"}`)}>
           {/* Anneau de fraîcheur (rim) : or si frais, gris si stale/>12 h */}
           <path d={arcTop(R_FRESH)} fill="none" stroke={freshOk?"#FFC72C":"#C9BFA4"} strokeWidth="5" strokeLinecap="round" opacity={freshOk?1:.5}/>
           {/* Jauge de confiance : piste + valeur remplie de gauche→droite */}
@@ -5466,7 +5455,7 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
           })()}
           {(()=>{try{return !/[?&]statusexplain=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()&&<div data-testid="status-explain" style={{fontSize:12,fontWeight:600,opacity:.85,margin:"-6px 0 14px"}}>{beach.status==="clean"?_t(lang,"Eau dégagée au satellite — tu peux y aller.","Clear water on satellite — good to go.","Agua despejada en satélite — puedes ir."):beach.status==="avoid"?_t(lang,"Sargasses vues au satellite — vise une plage propre à côté.","Sargassum seen on satellite — try a clean beach nearby.","Sargazo visto por satélite — prueba una playa limpia cercana."):beach.status==="moderate"?_t(lang,"Dépôts possibles — jette un œil avant de te poser.","Some deposits possible — look before settling in.","Posibles restos — mira antes de instalarte."):_t(lang,"Statut en vérification — reviens dans un moment.","Status being checked — come back shortly.","Estado en verificación — vuelve en un momento.")}</div>}
           {/* Freshness chip — satellite timestamp sous le verdict (erddap SEUL) */}
-          {!beachStory&&(()=>{try{const ts=sargData?.erddapTimestamp;if(!ts)return null;const h=satelliteAgeHours(sargData);if(h==null||!(h>=0&&h<72))return null;const label=h<1?_t(lang,"À l'instant","Just now","Ahora mismo"):h<12?_t(lang,"il y a "+Math.round(h)+" h",Math.round(h)+"h ago","hace "+Math.round(h)+" h"):_t(lang,"vérif. en cours","checking","verificando");return(<div style={{display:"flex",alignItems:"center",gap:5,margin:"-10px 0 14px",opacity:.72}}><span style={{fontSize:11}}>🛰️</span><span style={{fontSize:10.5,fontWeight:600,color:"var(--sg-mid,#5A5A5A)",letterSpacing:".02em"}}>{_t(lang,"Satellite","Satellite","Satélite")} · {label}</span></div>)}catch(_){return null}})()}
+          {!beachStory&&(()=>{try{const ts=sargData?.erddapTimestamp;if(!ts)return null;const h=satelliteAgeHours(sargData);if(h==null||!(h>=0&&h<72))return null;const label=h<1?_t(lang,"À l'instant","Just now","Ahora mismo"):h<12?_t(lang,"il y a "+Math.floor(h)+" h",Math.floor(h)+"h ago","hace "+Math.floor(h)+" h"):_t(lang,"vérif. en cours","checking","verificando");return(<div style={{display:"flex",alignItems:"center",gap:5,margin:"-10px 0 14px",opacity:.72}}><span style={{fontSize:11}}>🛰️</span><span style={{fontSize:10.5,fontWeight:600,color:"var(--sg-mid,#5A5A5A)",letterSpacing:".02em"}}>{_t(lang,"Satellite","Satellite","Satélite")} · {label}</span></div>)}catch(_){return null}})()}
           {/* Verdict du Jour — Devine-puis-Révèle (A/B pw_verdict_guess). Rendu
               dans LES DEUX bras (additif) quand le vrai statut est connu. */}
           {verdictGuess&&ST[beach.status]&&<VerdictDuJourCard beach={beach} lang={lang}/>}
@@ -10822,6 +10811,9 @@ export default function App(){
   const[theme,setTheme]=useState(()=>g("sg_theme","light"))
   const[island,setIsland]=useState(()=>{
     if(IS_NEW_REGION)return REGION.id   // build dédié : la région est fixe
+    // État île dans l'URL (?ile=gp|mq) : prioritaire, partageable, survit au
+    // refresh (défaut GP : switch sur domaine MQ perdu au rechargement).
+    try{const q=new URLSearchParams(window.location.search).get("ile");if(q==="gp"||q==="mq")return q}catch{}
     // Domain detection takes priority over saved preference
     try{
       if(window.location.hostname.includes("guadeloupe"))return"gp"
@@ -10951,6 +10943,12 @@ export default function App(){
   const frustrationEnabled=useMemo(()=>{try{return !/[?&]frustration=0(?:&|$)/.test(window.location.search)}catch(_){return true}},[])
   useFrustrationDetection((ctx)=>{
     if(!frustrationEnabled)return
+    // Assistant : auto-ouverture 1×/session MAX, jamais après fermeture
+    // manuelle (défaut prouvé « l'assistant se rouvre » : cooldown 30 s seul).
+    try{
+      if(sessionStorage.getItem("sg_chat_auto_seen")||sessionStorage.getItem("sg_chat_dismissed"))return
+      sessionStorage.setItem("sg_chat_auto_seen","1")
+    }catch(_){return}
     setFrustrationContext(ctx)
     setShowChat(true)
     track("sg_frustration_auto_open",{type:ctx.type,page:ctx.page})
@@ -12139,13 +12137,10 @@ export default function App(){
   const attractEligible=useMemo(()=>{
     try{
       const q=window.location.search||""
-      if(/[?&]idle=0/.test(q))return false
+      // Écran veille attract : OFF par défaut (défaut prouvé hijack plein
+      // écran après 40 s d'inactivité). Seul ?idle=1 (QA/kiosque) l'arme.
       if(/[?&]idle=1/.test(q))return true            // QA : force même sur un land chaud
-      if(/[?&]demo=1/.test(q))return false           // kiosk = early-return dédié
-      if(/[?&](beach|paywall|pro|premium|premium_email|nav|alertes|manage|restore|preview_beach|preview_partner)=/.test(q))return false
-      if(/[?&]utm_/.test(q))return false             // trafic campagne = intention → pas froid
-      const p=(window.location.pathname||"/").replace(/\/+$/,"")||"/"
-      return p==="/"||p==="/index.html"              // home uniquement (jamais plage/commune/SEO)
+      return false
     }catch(_){return false}
   },[])
 
@@ -12769,6 +12764,7 @@ export default function App(){
 
   // Island
   useEffect(()=>{s("sg_island",island)},[island])
+  const switchIsland=useCallback((id)=>{setIsland(id);setSelectedBeach(null);try{const u=new URL(window.location.href);u.searchParams.set("ile",id);window.history.replaceState({},"",u.pathname+"?"+u.searchParams.toString()+u.hash)}catch(_){}},[])
 
   // Favorites
   useEffect(()=>{s("sg_fav",favorites)},[favorites])
@@ -12864,7 +12860,7 @@ export default function App(){
   // eager gzip et budget 210 Ko dépassé à 210,9). Rollback ?mapchrome=0 →
   // objet vide (les deux cartes retombent sur leurs défauts null).
   const mapChromeProps=MAPCHROME_OFF?{}:{
-    onIslandChange:IS_NEW_REGION?undefined:(id)=>{setIsland(id);setSelectedBeach(null)},
+    onIslandChange:IS_NEW_REGION?undefined:switchIsland,
     onLangToggle:toggleLang,
     langNext:IS_NEW_REGION?(lang===REGION.primaryLang?(REGION.secondaryLangs?.[0]||"en"):REGION.primaryLang):(lang==="fr"?"en":lang==="en"?"es":"fr"),
     theme,onThemeToggle:toggleTheme,isPremium,
@@ -13028,6 +13024,11 @@ export default function App(){
   const closeSheet=useCallback(()=>{
     const closing=selectedBeach
     setSelectedBeach(null)
+    // ÉCRAN VIDE (capture GP 2026-12-28) : onMapBeach ferme la carte
+    // (setShowArchipel(false)) et l'auto-open est one-shot (archAutoRef) →
+    // fermer la fiche retombait sur le fond beige vide (base sans Leaflet).
+    // La carte EST l'app racine : fermer une fiche la rouvre toujours.
+    if(view==="map")setShowArchipel(true)
     // Find nearest CLEAN beach different from the one just closed
     if(closing&&allBeaches.length>0){
       const islandBeaches=allBeaches.filter(b=>b.id!==closing.id&&b.island===closing.island&&b.status==="clean")
@@ -13043,7 +13044,7 @@ export default function App(){
         }
       }
     }
-  },[selectedBeach,allBeaches])
+  },[selectedBeach,allBeaches,view])
 
   // Fiche ouverte = snapshot : si elle a été ouverte avant l'hydratation des
   // données (objet BEACHES_FALLBACK sans status/afai, ou statut périmé), elle
@@ -13903,7 +13904,7 @@ export default function App(){
 
         {/* CAPTURE EMAIL DE SORTIE (A/B exitcap) — même position/z que le toast,
             un seul s'affiche par bras. Data-backed (exitcapPick) ou rien. */}
-        {showExitCap&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&exitcapPick&&(
+        {showExitCap&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&!showChat&&!showAttract&&!whatsNew&&view==="map"&&exitcapPick&&(
           <div style={{position:"absolute",bottom:"calc(170px + env(safe-area-inset-bottom, 0px))",left:0,right:0,zIndex:1090,display:"flex",
             justifyContent:"center",pointerEvents:"none",padding:"0 16px"}}>
             <ErrBound fallback={null}><Suspense fallback={null}><LazyExitEmailBand lang={lang} pick={exitcapPick}
@@ -13912,7 +13913,7 @@ export default function App(){
         )}
         {/* CARTE VEILLEUR D'INTENTION DE SORTIE — « ta semaine est prête » (A/B
             exit_veilleur). Capture email-cadeau pour les partants ; le jeu reste l'idle. */}
-        {showExitVeilleur&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&exitcapPick&&(
+        {showExitVeilleur&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&!showChat&&!showAttract&&!showExitCap&&!whatsNew&&view==="map"&&exitcapPick&&(
           <ErrBound fallback={null}><Suspense fallback={null}><LazyExitVeilleurCard lang={lang} pick={exitcapPick} forecast={exitcapForecast} trigger="exit"
             onClose={reason=>{setShowExitVeilleur(false);if(reason!=="submitted"){s("sg_exitcap_snooze",Date.now()+12096e5);track("sg_exitcap_dismiss",{})}}}/></Suspense></ErrBound>
         )}
@@ -13940,7 +13941,7 @@ export default function App(){
         )}
         {/* SARGACATCH TOAST — petit, coin bas, jamais bloquant (z 1090 :
             au-dessus des contrôles carte, sous le paywall z1100). */}
-        {showGameToast&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&view==="map"&&(
+        {showGameToast&&!showHero&&!showPrevLanding&&!selectedBeach&&!showPremium&&!showChat&&!showAttract&&!showExitCap&&!showExitVeilleur&&!whatsNew&&view==="map"&&(
           <div style={{position:"absolute",bottom:"calc(170px + env(safe-area-inset-bottom, 0px))",left:0,right:0,zIndex:1090,display:"flex",
             justifyContent:"center",pointerEvents:"none",padding:"0 16px"}}>
             <div style={{pointerEvents:"auto",display:"flex",alignItems:"center",gap:10,
@@ -13990,7 +13991,7 @@ export default function App(){
               in that band unclickable on both mobile and desktop. */}
           <div className="sg-header-chrome" style={{maxWidth:460,margin:"0 auto",pointerEvents:"none"}}>
             <style>{`.sg-header-chrome .sg-header-row{pointer-events:none}.sg-header-chrome .sg-header-row > *{pointer-events:auto}`}</style>
-            <Header key={island} island={island} onIslandChange={(id)=>{setIsland(id);setSelectedBeach(null)}}
+            <Header key={island} island={island} onIslandChange={switchIsland}
               lang={lang} onLangToggle={toggleLang}
               theme={theme} onThemeToggle={toggleTheme}
               beachCount={allBeaches.length} dataSource={dataSource}
@@ -14229,6 +14230,10 @@ export default function App(){
         {/* PREMIUM MODAL */}
         {showPremium&&<div className="sg-screen-3-sheet"><ErrBound><Suspense fallback={null}><PremiumModal retryCtx={payRetryCtx} onClose={()=>{
           setShowPremium(false)
+          // Carte beige vide après paywall (P0 2026-12-28) : si la carte n'est
+          // pas montée (auto-open gaté showPremium, ou fermée avant), la
+          // fermeture du paywall la rouvre — jamais un fond papier vide.
+          if(view==="map"&&!showArchipel){archAutoRef.current=true;setShowArchipel(true)}
           setPayRetryCtx(null)
           // EXIT-INTENT NUDGE — paywall fermé SANS payer → toast CTA de rattrapage.
           // Honnête (aucune pression fabriquée : le message cite les compteurs réels
@@ -14274,7 +14279,7 @@ export default function App(){
 
         {/* JOURNAL DU VEILLEUR — nouveautés pour visiteurs qui reviennent (gated wn1).
             Garde-fous : jamais par-dessus le hero/onboarding/paywall/fiche ouverte. */}
-        {whatsNew&&!showHero&&!showPrevLanding&&!showOnboarding&&!showPremium&&!showCaptureGate&&!showWelcome&&!selectedBeach&&(
+        {whatsNew&&!showHero&&!showPrevLanding&&!showOnboarding&&!showPremium&&!showCaptureGate&&!showWelcome&&!selectedBeach&&!showChat&&!showAttract&&!showExitVeilleur&&!showExitCap&&(
           <ErrBound><Suspense fallback={null}><WhatsNewJournal lang={lang} title={whatsNew.title} items={whatsNew.items}
             releaseV={whatsNew.v} releaseDate={whatsNew.date} allowDeepLinks={!IS_NEW_REGION} isPremium={isPremium}
             mood={(()=>{const[,clean,,avoid]=filterCounts;return avoid>0?(avoid>=2?"alerte":"vigilant"):clean>0?"serein":"scan"})()}
@@ -14335,7 +14340,7 @@ export default function App(){
         )}
         {showChat&&<ErrBound><Suspense fallback={null}><SargaChat lang={lang} allBeaches={allBeaches} island={island} sargData={sargData}
           onLead={(em)=>{try{submitLead(em,"chat")}catch(_){}}}
-          onOpenBeach={onBeachClick} onPremium={()=>openPremium("chat")} onClose={()=>{setShowChat(false);setFrustrationContext(null)}} frustrationContext={frustrationContext}/></Suspense></ErrBound>}
+          onOpenBeach={onBeachClick} onPremium={()=>openPremium("chat")} onClose={()=>{setShowChat(false);setFrustrationContext(null);try{sessionStorage.setItem("sg_chat_dismissed","1")}catch(_){}}} frustrationContext={frustrationContext}/></Suspense></ErrBound>}
 
         {/* DÉCOUVERTE — moteur StoryEngine (éducatif SVG). Entrée chip + overlay. */}
         {!showHero&&!showPrevLanding&&!showPremium&&!showChat&&!showDiscovery&&!selectedBeach&&view==="map"&&(
@@ -14550,7 +14555,7 @@ export default function App(){
               <LazyComicDetail
                 beach={comicBeach} lang={lang} track={track} pool={allBeaches} isPremium={isPremium}
                 sargData={sargData}
-                onClose={()=>{setComicBeach(null);track("sg_comic_detail_close",{beach_id:comicBeach.id})}}
+                onClose={()=>{setComicBeach(null);if(view==="map")setShowArchipel(true);track("sg_comic_detail_close",{beach_id:comicBeach.id})}}
                 onPremium={(src)=>{const b=comicBeach;setComicBeach(null);openPremium(src||"comic_map")}}
                 onFull={()=>{const b=comicBeach;setComicBeach(null);track("sg_comic_detail_full",{beach_id:b&&b.id});if(b)onBeachClick(b)}}
                 onRelated={(b)=>{if(b&&b.id)setComicBeach(b)}}
@@ -14673,7 +14678,7 @@ export default function App(){
             Accepter → grant analytics_storage via gtag consent update.
             Refuser → analytics reste denied (comportement par défaut index.html).
             Rollback ?cookiebanner=0. */}
-        {!cookieConsent&&!showHero&&!showPremium&&!showSplash&&!showArenaOnb&&(
+        {!cookieConsent&&!showHero&&!showPremium&&!showSplash&&!showArenaOnb&&!showChat&&!showAttract&&!showExitVeilleur&&(
           <div className={v2UiEnabled?"sg-cookie-banner sg-v2-cookie-banner":"sg-cookie-banner"} style={{position:"fixed",bottom:0,left:0,right:0,zIndex:1600,
             background:"linear-gradient(180deg,rgba(13,17,23,.96),rgba(13,17,23,.99))",
 borderTop:"1px solid rgba(255,199,44,.2)",padding:"10px max(12px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom))",

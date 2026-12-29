@@ -67,7 +67,7 @@ function freshLabel(updatedAt, lang){
   try{ const h=(Date.now()-new Date(updatedAt).getTime())/3.6e6
     if(!(h>=0)) return null
     if(h<1.5) return _t(lang,"mesuré à l'instant","measured just now","medido ahora")
-    return _t(lang,`mesuré il y a ${Math.round(h)} h`,`measured ${Math.round(h)}h ago`,`medido hace ${Math.round(h)} h`)
+    return _t(lang,`mesuré il y a ${Math.floor(h)} h`,`measured ${Math.floor(h)}h ago`,`medido hace ${Math.floor(h)} h`)
   }catch(_){ return null }
 }
 
