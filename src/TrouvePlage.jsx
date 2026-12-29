@@ -256,7 +256,7 @@ export default function TrouvePlage({ region, beaches = [], sargData, lang = 'fr
   const observationDate = formattedObservation(observationMs, lang)
   const freshnessLabel = ageHours == null ? null
     : ageHours < 1 ? t.freshnessMinutes(Math.max(1, Math.round(ageHours * 60)))
-      : t.freshnessHours(Math.round(ageHours))
+      : t.freshnessHours(Math.floor(ageHours))
   const dataIsFresh = ageHours != null && ageHours >= 0 && ageHours < 36 // montrable daté <36h, suspension >=36h
   const freshnessPercent = ageHours == null || ageHours < 0 ? 0 : Math.max(0, Math.min(100, Math.round((1 - ageHours / 36) * 100)))
 

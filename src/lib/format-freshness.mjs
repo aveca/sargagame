@@ -110,7 +110,7 @@ export function lcDetailFreshnessLabel(sargData, lang = 'fr', now = Date.now()) 
       : lang === 'en' ? 'Unvalidated observation — status to check.'
       : 'Observation non validée — statut à vérifier.';
   }
-  const h = Math.round(ageH);
+  const h = Math.floor(ageH); // heures complètes, même horloge partout (jamais 13 vs 14)
   if (ageH < 36) {
     return lang === 'es' ? `Observación hace ${h} h: veredicto fechado, no en directo.`
       : lang === 'en' ? `Observation ${h}h ago: dated verdict, not live.`
@@ -200,13 +200,13 @@ export function cleanListFreshnessLabel(ts, lang = "fr", now = Date.now()) {
   const locale = lang === "en" ? "en" : lang === "es" ? "es" : "fr";
   const h = (now - ts) / 3.6e6;
   if (h < 12) {
-    const age = Math.max(1, Math.round(h));
+    const age = Math.max(1, Math.floor(h));
     return locale === "en" ? "MEASURED - " + age + "h ago"
       : locale === "es" ? "MEDIDO - hace " + age + " h"
         : "MESURÉ - il y a " + age + " h";
   }
   if (h < 36) {
-    const age = Math.round(h);
+    const age = Math.floor(h);
     return locale === "en" ? "measured " + age + "h ago"
       : locale === "es" ? "medido hace " + age + " h"
         : "mesuré il y a " + age + " h";

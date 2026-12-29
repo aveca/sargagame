@@ -63,15 +63,18 @@ export default function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBea
     const geo=!!(userPos&&beach.lat)
     let list=allBeaches
       .filter(b=>b.id!==beach.id&&b.island===beach.island&&b.status==="clean"&&b.lat&&b.lng)
-      .map(b=>({...b,_dist:geo?haversine(userPos.lat,userPos.lng,b.lat,b.lng):null}))
-    list.sort((a,b)=> geo ? (a._dist-b._dist) : ((b.score||0)-(a.score||0)))
+      .map(b=>({...b,_dist:geo?haversine(userPos.lat,userPos.lng,b.lat,b.lng):null,_distBeach:beach.lat?haversine(beach.lat,beach.lng,b.lat,b.lng):null}))
+      // Reco géographique honnête : jamais au-delà de 60 km de la plage
+      // concernée (avant : autre bout de l'île/État présenté « près de toi »).
+      .filter(b=>b._distBeach==null||b._distBeach<=60)
+    list.sort((a,b)=> geo ? (a._dist-b._dist) : ((a._distBeach??1e9)-(b._distBeach??1e9)))
     list=list.slice(0,3)
     list.sort((a,b)=>(b.score||0)-(a.score||0)) // best-first dans le rail
     return list
   },[beach?.id,allBeaches,userPos])
   if(!clean.length)return null
   // Observation satellite SEULE pour le badge EN DIRECT du rail (jamais updatedAt).
-  const fresh=(()=>{try{const ts=sargData?.erddapTimestamp;if(!ts)return null;const h=(Date.now()-new Date(ts).getTime())/3.6e6;if(!isSatelliteShowable36h(sargData))return null;return _t(lang,"Observation satellite · il y a "+Math.max(1,Math.round(h))+" h","Satellite observation · "+Math.max(1,Math.round(h))+"h ago","Observación satelital · hace "+Math.max(1,Math.round(h))+" h")}catch(_){return null}})()
+  const fresh=(()=>{try{const ts=sargData?.erddapTimestamp;if(!ts)return null;const h=(Date.now()-new Date(ts).getTime())/3.6e6;if(!isSatelliteShowable36h(sargData))return null;return _t(lang,"Observation satellite · il y a "+Math.max(1,Math.floor(h))+" h","Satellite observation · "+Math.max(1,Math.floor(h))+"h ago","Observación satelital · hace "+Math.max(1,Math.floor(h))+" h")}catch(_){return null}})()
   const card={scrollSnapAlign:"start",flex:"0 0 158px",borderRadius:14,overflow:"hidden",cursor:"pointer",
     background:"var(--sg-card,#fff)",border:"1px solid var(--sg-border,rgba(13,13,13,.10))",
     padding:0,textAlign:"left",fontFamily:"inherit",position:"relative",
@@ -88,7 +91,7 @@ export default function PlanBPanel({beach,allBeaches,userPos,lang,sargData,onBea
       <h3 className="anton" style={{margin:"0 0 2px",fontSize:"clamp(19px,5vw,23px)",lineHeight:1.05,color:"var(--sg-ink)"}}>
         {_t(lang,"Pas grave — ","It's ok — ","Tranquilo — ")}
         <span style={{color:"#E8A800"}}>{_t(lang,clean.length+" plages propres",clean.length+" clean beaches",clean.length+" playas limpias")}</span>
-        {_t(lang," près de toi"," near you"," cerca de ti")}
+        {userPos?_t(lang," près de toi"," near you"," cerca de ti"):_t(lang," à portée de ta plage"," within reach of your beach"," cerca de tu playa")}
       </h3>
       {fresh&&<div style={{fontSize:12,fontWeight:700,color:"var(--sg-mid,#5A5A5A)",margin:"0 0 10px"}}>{fresh}</div>}
       {/* Soft-ask géoloc : sans position, le rail est trié par score → on propose de
