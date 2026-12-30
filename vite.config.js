@@ -76,7 +76,8 @@ try {
 }
 // Nouvelle région (≠ mq/gp) → build dédié mono-région (SPA + meta). MQ/GP maintenant inclus
 // pour la génération SEO pages + 404 localisation (dé-nylistées explicitement).
-const IS_NEW_REGION = true
+// Derivé de REGION : faux pour mq/gp (chemin historique préservé), vrai pour toute autre région.
+const IS_NEW_REGION = !!(REGION && REGION.id !== 'mq' && REGION.id !== 'gp')
 
 // TABLE DES PAGES LÉGALES RÉELLEMENT LIVRÉES (runtime __LEGAL_LINKS__).
 // Miroir EXACT du générateur : mêmes slugs (SLUGS de legal-pages.cjs) et mêmes
