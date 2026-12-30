@@ -2,6 +2,33 @@
 
 ---
 
+> **🎯 2026-12-30 — MACHINE À VENTES DÉPLOYÉE ✅**
+>
+> **Worker sg-payments déployé en production** (branche `feat/sales-mvp`, commit `9fead6400`) :
+> - Version ID : `375d6dd4-23f2-4bd5-aa95-58ed42cad130`
+> - URL : `https://sg-payments.m4ngo.workers.dev`
+> - Routes actives sur les 6 domaines : `/api/mollie-webhook`, `/api/stripe-webhook`, `/api/mollie-pay`, `/api/mollie-return`, `/api/stripe-status`, `/api/stripe-track` (toutes HTTP 200 vérifiées)
+> - `mollie-health` : `{"ok":true,"routes":48}`
+>
+> **Assets de vente créés** (dossier `sales/`) :
+> - `sales/pages/` : 6 pages de vente statiques (7j 7,99€ / 30j 14,99€ / Saison 24,99€ + CTA Premium/Pro) — à déployer sur chaque domaine
+> - `sales/emails/` : templates confirmation-pass.html, confirmation-pro.html (sans envoi réel sans clés)
+> - `sales/webhooks/` : handlers Stripe + Mollie (structure, clés via env uniquement)
+> - `sales/sales-orchestrator.cjs` : rapport lecture seule des canaux
+> - `scripts/deploy-sales.mjs` : script unifié (`--check` / `--prepare` / `--deploy`)
+> - `STRATEGIE_VENTES.md` + `SALES_CROSS_PROJECT.md` : stratégie et synergie BOT-WOW × Sargagame
+>
+> **Garde-fous respectés** : aucun secret en dur (wrangler secrets/dashboard), SLA 900 min et stale 2160 min inchangés, aucun schtasks, déploiement manuel après validation.
+>
+> **Prochaines actions** :
+> 1. Déployer les 6 pages `sales/pages/sales-<domaine>.html` sur chaque domaine (copie statique / FTP / hébergement domaine)
+> 2. Tester un vrai paiement Mollie (mode test → live) sur un domaine, vérifier `/merci/` et l'email de confirmation
+> 3. Merger `feat/sales-mvp` sur `main` après validation humaine
+> 4. Déployer BOT-WOW (buy.html déjà en production avec Stripe Payment Links Planner 9€ / Studio 29€)
+
+---
+
+
 > **🎯 2026-12-18 — ALERTE ÉCHECS DE PAIEMENT (traçés, jamais lus → email fondateur) ✅**
 >
 > **Les 14 échecs de paiement du 2026-12-09 (HTTP 400 Mollie) étaient écrits dans `analytics_events` et lus par PERSONNE.** Livré : `scripts/automation/payment-failure-watch.cjs` + étape dans `daily-copernicus.yml` (4 runs/jour, fenêtre 12 h, `--send` en planifié, DRY-RUN sur dispatch) + verrou `tests/unit/payment-failure-watch.test.cjs` (80 assertions).
