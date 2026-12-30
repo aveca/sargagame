@@ -1,0 +1,8 @@
+{
+  "$schema":"./node_modules/wrangler/config-schema.json",
+  "name":"sargagame",
+  "main":"workers/sargagame/index.js",
+  "compatibility_date":"2026-10-02",
+  "workers_dev":true,
+  "vars":{"SUPABASE_URL":"https://rswdmjtdzrucqzzukfmd.supabase.co"}
+}
