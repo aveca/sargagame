@@ -67,7 +67,7 @@ Ne devient actionnable **que** quand un backtest HAB honnête (vs ground-truth F
 ## Queue action fondateur (creds — non bloquant pour le wedge présent)
 
 L'expansion géo à plein régime (passer de 3 à ~12-15 marchés USD) suppose de **nouveaux domaines** → chacun = DNS + compte FTP + produits Mollie/Stripe = action fondateur. Candidats à fort trafic « sargassum » non encore couverts par un domaine dédié (à provisionner quand tu veux ; le `regions/<id>.json` se frappe en minutes ensuite) :
-- **Tulum** (sargassumtulum.com) — aujourd'hui sous `rivieramaya`, mais trafic propre énorme.
+- **Tulum** (sargazotulum.com) — aujourd'hui sous `rivieramaya`, mais trafic propre énorme.
 - **Playa del Carmen** (dédié) — idem.
 - **Barbados** — déjà PRÉPARÉ (résidus Stripe à purger + câbler Mollie, cf. bloc maître CLAUDE.md).
 - Côtes US Atlantique hors Floride (ex. **Texas Gulf**, selon couverture AFAI ERDDAP à vérifier).
