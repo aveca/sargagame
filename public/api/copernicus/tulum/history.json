@@ -1,36 +1,6 @@
 {
   "history": [
     {
-      "date": "2026-11-28",
-      "levels": [
-        {
-          "id": "tu001",
-          "afai": 0.15,
-          "status": "moderate"
-        },
-        {
-          "id": "tu002",
-          "afai": 0.15,
-          "status": "moderate"
-        },
-        {
-          "id": "tu003",
-          "afai": 0.15,
-          "status": "moderate"
-        },
-        {
-          "id": "tu004",
-          "afai": 0.15,
-          "status": "moderate"
-        },
-        {
-          "id": "tu005",
-          "afai": 0.15,
-          "status": "moderate"
-        }
-      ]
-    },
-    {
       "date": "2026-11-29",
       "levels": [
         {
@@ -869,16 +839,39 @@
           "status": "clean"
         }
       ]
+    },
+    {
+      "date": "2026-12-29",
+      "levels": [
+        {
+          "id": "tu001",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "tu002",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "tu003",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "tu004",
+          "afai": 0.05,
+          "status": "clean"
+        },
+        {
+          "id": "tu005",
+          "afai": 0.05,
+          "status": "clean"
+        }
+      ]
     }
   ],
   "changes": [
-    {
-      "date": "2026-11-28",
-      "beach": "tu005",
-      "from": "clean",
-      "to": "moderate",
-      "afai": 0.15
-    },
     {
       "date": "2026-11-29",
       "beach": "tu001",
