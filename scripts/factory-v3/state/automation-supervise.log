@@ -5654,3 +5654,251 @@
 [2026-12-29T17:44:07.250Z] Verrou global périmé nettoyé (détenteur mort)
 [2026-12-29T17:44:07.250Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 28952))
 [2026-12-29T17:44:07.250Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T17:54:07.277Z] CRITIQUE: Runner PID 27460 mort
+[2026-12-29T17:54:07.282Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T17:54:07.282Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 27460))
+[2026-12-29T17:54:07.282Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T18:04:07.262Z] CRITIQUE: Runner PID 24156 mort
+[2026-12-29T18:04:07.267Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T18:04:07.268Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 24156))
+[2026-12-29T18:04:07.268Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T18:14:07.264Z] CRITIQUE: Runner PID 26224 mort
+[2026-12-29T18:14:07.269Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T18:14:07.269Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 26224))
+[2026-12-29T18:14:07.269Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T18:24:07.240Z] CRITIQUE: Runner PID 24672 mort
+[2026-12-29T18:24:07.245Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T18:24:07.245Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 24672))
+[2026-12-29T18:24:07.245Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T18:34:07.251Z] CRITIQUE: Runner PID 15564 mort
+[2026-12-29T18:34:07.257Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T18:34:07.257Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 15564))
+[2026-12-29T18:34:07.257Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T18:44:07.236Z] CRITIQUE: Runner PID 25940 mort
+[2026-12-29T18:44:07.241Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T18:44:07.242Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 25940))
+[2026-12-29T18:44:07.242Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T18:54:07.250Z] CRITIQUE: Runner PID 8644 mort
+[2026-12-29T18:54:07.256Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T18:54:07.256Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 8644))
+[2026-12-29T18:54:07.256Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T19:04:07.267Z] CRITIQUE: Runner PID 28092 mort
+[2026-12-29T19:04:07.273Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T19:04:07.273Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 28092))
+[2026-12-29T19:04:07.273Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T19:14:07.238Z] CRITIQUE: Runner PID 22756 mort
+[2026-12-29T19:14:07.243Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T19:14:07.244Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 22756))
+[2026-12-29T19:14:07.244Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T19:24:07.251Z] CRITIQUE: Runner PID 26104 mort
+[2026-12-29T19:24:07.257Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T19:24:07.257Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 26104))
+[2026-12-29T19:24:07.257Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T19:34:07.258Z] CRITIQUE: Runner PID 23692 mort
+[2026-12-29T19:34:07.264Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T19:34:07.264Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 23692))
+[2026-12-29T19:34:07.264Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T19:44:07.252Z] CRITIQUE: Runner PID 17960 mort
+[2026-12-29T19:44:07.258Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T19:44:07.258Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 17960))
+[2026-12-29T19:44:07.258Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T19:54:07.261Z] CRITIQUE: Runner PID 3624 mort
+[2026-12-29T19:54:07.267Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T19:54:07.267Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 3624))
+[2026-12-29T19:54:07.267Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T20:04:07.244Z] CRITIQUE: Runner PID 14856 mort
+[2026-12-29T20:04:07.249Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T20:04:07.249Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 14856))
+[2026-12-29T20:04:07.250Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T20:14:07.251Z] CRITIQUE: Runner PID 24080 mort
+[2026-12-29T20:14:07.257Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T20:14:07.257Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 24080))
+[2026-12-29T20:14:07.257Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T20:24:07.254Z] CRITIQUE: Runner PID 17468 mort
+[2026-12-29T20:24:07.260Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T20:24:07.260Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 17468))
+[2026-12-29T20:24:07.260Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T20:34:07.267Z] CRITIQUE: Runner PID 2976 mort
+[2026-12-29T20:34:07.273Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T20:34:07.273Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 2976))
+[2026-12-29T20:34:07.273Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T20:44:07.271Z] CRITIQUE: Runner PID 17412 mort
+[2026-12-29T20:44:07.278Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T20:44:07.278Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 17412))
+[2026-12-29T20:44:07.278Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T20:54:07.237Z] CRITIQUE: Runner PID 26440 mort
+[2026-12-29T20:54:07.242Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T20:54:07.242Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 26440))
+[2026-12-29T20:54:07.242Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T21:04:07.251Z] CRITIQUE: Runner PID 24920 mort
+[2026-12-29T21:04:07.256Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T21:04:07.256Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 24920))
+[2026-12-29T21:04:07.256Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T21:14:07.252Z] CRITIQUE: Runner PID 14244 mort
+[2026-12-29T21:14:07.257Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T21:14:07.257Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 14244))
+[2026-12-29T21:14:07.257Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T21:24:07.263Z] CRITIQUE: Runner PID 20924 mort
+[2026-12-29T21:24:07.268Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T21:24:07.269Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 20924))
+[2026-12-29T21:24:07.269Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T21:34:07.269Z] CRITIQUE: Runner PID 10676 mort
+[2026-12-29T21:34:07.274Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T21:34:07.274Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 10676))
+[2026-12-29T21:34:07.274Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T21:44:07.277Z] CRITIQUE: Runner PID 1960 mort
+[2026-12-29T21:44:07.283Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T21:44:07.283Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 1960))
+[2026-12-29T21:44:07.283Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T21:54:07.253Z] CRITIQUE: Runner PID 9300 mort
+[2026-12-29T21:54:07.259Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T21:54:07.259Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 9300))
+[2026-12-29T21:54:07.259Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T22:04:07.252Z] CRITIQUE: Runner PID 15732 mort
+[2026-12-29T22:04:07.258Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T22:04:07.258Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 15732))
+[2026-12-29T22:04:07.258Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T22:14:07.247Z] CRITIQUE: Runner PID 26492 mort
+[2026-12-29T22:14:07.253Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T22:14:07.253Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 26492))
+[2026-12-29T22:14:07.253Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T22:24:07.258Z] CRITIQUE: Runner PID 8784 mort
+[2026-12-29T22:24:07.264Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T22:24:07.264Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 8784))
+[2026-12-29T22:24:07.264Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T22:34:07.270Z] CRITIQUE: Runner PID 23024 mort
+[2026-12-29T22:34:07.275Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T22:34:07.275Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 23024))
+[2026-12-29T22:34:07.275Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T22:44:07.266Z] CRITIQUE: Runner PID 15628 mort
+[2026-12-29T22:44:07.272Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T22:44:07.272Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 15628))
+[2026-12-29T22:44:07.272Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T22:54:07.261Z] CRITIQUE: Runner PID 5908 mort
+[2026-12-29T22:54:07.266Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T22:54:07.267Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 5908))
+[2026-12-29T22:54:07.267Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T23:04:07.260Z] CRITIQUE: Runner PID 2628 mort
+[2026-12-29T23:04:07.265Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T23:04:07.265Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 2628))
+[2026-12-29T23:04:07.265Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T23:14:07.280Z] CRITIQUE: Runner PID 22064 mort
+[2026-12-29T23:14:07.286Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T23:14:07.286Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 22064))
+[2026-12-29T23:14:07.286Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T23:24:07.260Z] CRITIQUE: Runner PID 28740 mort
+[2026-12-29T23:24:07.266Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T23:24:07.266Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 28740))
+[2026-12-29T23:24:07.266Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T23:34:07.248Z] CRITIQUE: Runner PID 16680 mort
+[2026-12-29T23:34:07.253Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T23:34:07.253Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 16680))
+[2026-12-29T23:34:07.253Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T23:44:07.249Z] CRITIQUE: Runner PID 23984 mort
+[2026-12-29T23:44:07.255Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T23:44:07.255Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 23984))
+[2026-12-29T23:44:07.255Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-29T23:54:07.235Z] CRITIQUE: Runner PID 16144 mort
+[2026-12-29T23:54:07.240Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-29T23:54:07.240Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 16144))
+[2026-12-29T23:54:07.240Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T00:04:07.268Z] CRITIQUE: Runner PID 1636 mort
+[2026-12-30T00:04:07.274Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T00:04:07.274Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 1636))
+[2026-12-30T00:04:07.274Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T00:14:07.247Z] CRITIQUE: Runner PID 5916 mort
+[2026-12-30T00:14:07.252Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T00:14:07.252Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 5916))
+[2026-12-30T00:14:07.252Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T00:24:07.240Z] CRITIQUE: Runner PID 2896 mort
+[2026-12-30T00:24:07.246Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T00:24:07.246Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 2896))
+[2026-12-30T00:24:07.246Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T00:34:07.260Z] CRITIQUE: Runner PID 29700 mort
+[2026-12-30T00:34:07.265Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T00:34:07.266Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 29700))
+[2026-12-30T00:34:07.266Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T00:44:07.280Z] CRITIQUE: Runner PID 23164 mort
+[2026-12-30T00:44:07.286Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T00:44:07.286Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 23164))
+[2026-12-30T00:44:07.286Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T00:54:07.242Z] CRITIQUE: Runner PID 17920 mort
+[2026-12-30T00:54:07.248Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T00:54:07.248Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 17920))
+[2026-12-30T00:54:07.248Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T01:04:07.242Z] CRITIQUE: Runner PID 9800 mort
+[2026-12-30T01:04:07.248Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T01:04:07.248Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 9800))
+[2026-12-30T01:04:07.248Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T01:14:07.266Z] CRITIQUE: Runner PID 11116 mort
+[2026-12-30T01:14:07.272Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T01:14:07.272Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 11116))
+[2026-12-30T01:14:07.272Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T01:24:07.250Z] CRITIQUE: Runner PID 30424 mort
+[2026-12-30T01:24:07.255Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T01:24:07.255Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 30424))
+[2026-12-30T01:24:07.255Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T01:34:07.252Z] CRITIQUE: Runner PID 4292 mort
+[2026-12-30T01:34:07.257Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T01:34:07.258Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 4292))
+[2026-12-30T01:34:07.258Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T01:44:07.258Z] CRITIQUE: Runner PID 29492 mort
+[2026-12-30T01:44:07.263Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T01:44:07.264Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 29492))
+[2026-12-30T01:44:07.264Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T01:54:07.259Z] CRITIQUE: Runner PID 28088 mort
+[2026-12-30T01:54:07.264Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T01:54:07.265Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 28088))
+[2026-12-30T01:54:07.265Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T02:04:07.256Z] CRITIQUE: Runner PID 21056 mort
+[2026-12-30T02:04:07.261Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T02:04:07.262Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 21056))
+[2026-12-30T02:04:07.262Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T02:14:07.274Z] CRITIQUE: Runner PID 24548 mort
+[2026-12-30T02:14:07.279Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T02:14:07.280Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 24548))
+[2026-12-30T02:14:07.280Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T02:24:07.254Z] CRITIQUE: Runner PID 240 mort
+[2026-12-30T02:24:07.260Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T02:24:07.260Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 240))
+[2026-12-30T02:24:07.260Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T02:34:07.253Z] CRITIQUE: Runner PID 19332 mort
+[2026-12-30T02:34:07.259Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T02:34:07.259Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 19332))
+[2026-12-30T02:34:07.260Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T02:44:07.255Z] CRITIQUE: Runner PID 17556 mort
+[2026-12-30T02:44:07.261Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T02:44:07.261Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 17556))
+[2026-12-30T02:44:07.261Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T02:54:07.258Z] CRITIQUE: Runner PID 3952 mort
+[2026-12-30T02:54:07.264Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T02:54:07.264Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 3952))
+[2026-12-30T02:54:07.264Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T03:04:07.258Z] CRITIQUE: Runner PID 4024 mort
+[2026-12-30T03:04:07.264Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T03:04:07.264Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 4024))
+[2026-12-30T03:04:07.264Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T03:14:07.249Z] CRITIQUE: Runner PID 28260 mort
+[2026-12-30T03:14:07.255Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T03:14:07.255Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 28260))
+[2026-12-30T03:14:07.255Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T03:24:07.232Z] CRITIQUE: Runner PID 21468 mort
+[2026-12-30T03:24:07.237Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T03:24:07.237Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 21468))
+[2026-12-30T03:24:07.237Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T03:34:07.284Z] CRITIQUE: Runner PID 25340 mort
+[2026-12-30T03:34:07.291Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T03:34:07.291Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 25340))
+[2026-12-30T03:34:07.291Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T03:44:07.263Z] CRITIQUE: Runner PID 16628 mort
+[2026-12-30T03:44:07.269Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T03:44:07.269Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 16628))
+[2026-12-30T03:44:07.269Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T03:54:07.269Z] CRITIQUE: Runner PID 16768 mort
+[2026-12-30T03:54:07.275Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T03:54:07.275Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 16768))
+[2026-12-30T03:54:07.275Z] Résumé: 2 jobs, 1 problème(s)
+[2026-12-30T04:04:07.287Z] CRITIQUE: Runner PID 17292 mort
+[2026-12-30T04:04:07.294Z] Verrou global périmé nettoyé (détenteur mort)
+[2026-12-30T04:04:07.294Z] Aucun job actionnable — pas de redémarrage (runner mort (PID 17292))
+[2026-12-30T04:04:07.294Z] Résumé: 2 jobs, 1 problème(s)

@@ -74,8 +74,9 @@ try {
 } catch (e) {
   console.warn('vite.config.js: région non chargée:', e.message)
 }
-// Nouvelle région (≠ mq/gp) → build dédié mono-région (SPA + meta), sans la génération SEO MQ/GP historique.
-const IS_NEW_REGION = !!(REGION && REGION.id !== 'mq' && REGION.id !== 'gp')
+// Nouvelle région (≠ mq/gp) → build dédié mono-région (SPA + meta). MQ/GP maintenant inclus
+// pour la génération SEO pages + 404 localisation (dé-nylistées explicitement).
+const IS_NEW_REGION = true
 
 // TABLE DES PAGES LÉGALES RÉELLEMENT LIVRÉES (runtime __LEGAL_LINKS__).
 // Miroir EXACT du générateur : mêmes slugs (SLUGS de legal-pages.cjs) et mêmes

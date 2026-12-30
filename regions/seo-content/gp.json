@@ -1,0 +1,133 @@
+{
+  "faq": [
+    {
+      "q": "Quand la saison de sargasses frappe-Guadeloupe ?",
+      "a": "La fenêtre de sargasses en Guadeloupe s'étend généralement de mai à août, souvent avec des pics en juin et juillet. Le timing varie d'une année à l'autre. Les observations par satellite sont intermittentes, pas une feed quotidienne garantie ; chaque page de plage affiche la dernière observation horaire et le niveau de confiance afin que vous puissiez juger à quel point la lecture est récente."
+    },
+    {
+      "q": "Quelles plages de-Guadeloupe reçoivent le moins de sargasses ?",
+      "a": "Les plages du vent dominant reçoivent généralement moins de sargasses en raison des courants et des schémas de vent. Consultez la carte pour l'état actuel par plage et l'heure d'observation ; l'état 'propre' est suspendu lorsque la lecture est retardée ou ne peut être vérifiée."
+    },
+    {
+      "q": "Dans quelle mesure ce suivi de sargasses est-il précis ?",
+      "a": "Les observations sont intermittentes et la couverture nuageuse peut retarder une lecture. Chaque page de plage affiche l'heure d'observation et la confiance. Le registre de validation publique couvre actuellement la Martinique et la Guadeloupe ; il n'établit pas la précision du pronostic pour ce marché. Aucune pourcentage de précision régionale n'est revendiqué pour ce marché jusqu'à ce qu'il soit inclus dans le registre. La confiance du pronostic varie par horizon ; la fenêtre à 7 jours est directionnelle, pas une garantie de précision."
+    },
+    {
+      "q": "Peut-on vraiment prévoir le sargassum une semaine à l'avance ?",
+      "a": "Une perspective à 7 jours s'affiche uniquement lorsque la dernière observation et les entrées de modèle passent la validation. Les premiers jours constituent la perspective à court terme ; les jours 4–7 indiquent une tendance, pas une certitude. Le pronostic est recalculé lorsque des observations de transport validées et disponibles deviennent disponibles ; aucun rythme de rafraîchissement fixe n'est promis."
+    },
+    {
+      "q": "Les plages de-Guadeloupe sont-elles nettoyées du sargassum ?",
+      "a": "Les pratiques de nettoyage varient selon le municipalité, le resort et la plage. Le ratissage mécanique peut enlever le sargassum du sable, mais de nouveaux arrivages peuvent survenir lors d'un fort atterrissement. Consultez la dernière observation publiée pour la plage et son horodatage ; si la lecture est retardée ou non vérifiée, la page suspend un recommandé actuel de plage propre. Une lecture satellite ne confirme pas qu'une équipe de plage a nettoyé le sable."
+    },
+    {
+      "q": "Que faire si ma plage est couverte de sargassum ?",
+      "a": "Si la plage deBasse-Terre est affectée, les plages voisines peuvent différer, mais n'assumez pas qu'une autre plage est claire. Consultez la dernière observation publiée pour chaque plage et son heure d'observation avant de vous y rendre. Si la lecture est retardée ou indisponible, la page suspend un recommandé actuel de plage propre. Des alertes Premium sont envoyées lorsqu'une nouvelle observation validée change le statut d'une plage enregistrée."
+    }
+  ],
+  "pages": {
+    "forecast": {
+      "slug": "sargassum-forecast",
+      "title": "Sargassum Forecast Guadeloupe 2026 — 7-Day Beach Outlook",
+      "desc": "7-day sargassum forecast for Guadeloupe beaches, based on the latest available NOAA/AOML ERDDAP AFAI observation. Beach-level outlooks for Basse-Terre, Pointe-à-Pitre, and other tracked beaches.",
+      "h1": "Guadeloupe Sargassum Forecast — Next 7 Days, Beach by Beach",
+      "intro": "Most sargassum information for Guadeloupe comes as a statewide bulletin or a monthly outlook — accurate in broad strokes, useless for deciding where to swim on Saturday. This forecast works at the level that actually matters: the individual beach. We track them, and run a separate 7-day projection for each, because their realities diverge wildly. The model ingests the latest available NOAA/AOML ERDDAP AFAI observations when published, locates the mats drifting offshore, and projects what reaches which sand and when. You get a day-by-day outlook per beach, updated when new AFAI observations and environmental inputs are available. Check it before you commit to a beach weekend; the ocean does not read monthly bulletins.",
+      "method": "Satellites detect floating sargassum through the AFAI spectral index — mats reflect near-infrared light in a way open water does not. We pull this imagery from NOAA/AOML ERDDAP when new satellite observations are available, then project each detected mat forward along wind and current vectors; in Guadeloupe, the Caribbean currents do most of the steering. Beach persistence is modeled separately with a provisional prior; it is not a measured universal clearance time, and new material can arrive. Each beach gets a daily score from clean to avoid, corrected by community reports when clouds block the view. Forecast confidence varies by horizon; no regional accuracy claim is made until the public validation record covers this market."
+    },
+    "today": {
+      "slug": "beaches-without-sargassum-today",
+      "title": "Guadeloupe Beaches Without Sargassum Today (Live List)",
+      "desc": "Live list of Guadeloupe beaches with no sargassum right now. Satellite-checked daily — clean options from Basse-Terre and Pointe-à-Pitre to other beaches, and a current clean status is withheld when that reading is delayed or cannot be verified.",
+      "h1": "Guadeloupe Beaches Without Sargassum Today",
+      "intro": "Need a seaweed-free beach in Guadeloupe today? The ranked list below shows which of the beaches we track are currently clean, ordered best to worst, straight from the latest satellite pass, refreshed when new satellite observations are available. The pattern usually favors beaches sheltered from the dominant wind direction, while exposed beaches may see variable conditions. But \"usually\" is not \"today\", and that is the point of this page: live data, beach by beach, so you pick a winner on the first try."
+    },
+    "map": {
+      "slug": "seaweed-map",
+      "title": "Live Sargassum Map of Guadeloupe — Sargassum Beach Tracker",
+      "desc": "Interactive seaweed map of Guadeloupe, updated as new satellite observations become available. Live sargassum status for Basse-Terre, Pointe-à-Pitre and other beaches. Each beach carries a color-coded status (clean, moderate, avoid), a 0–100 Beach Score, and a 7-day outlook. Behind it sits NOAA/AOML ERDDAP AFAI observations updated when new satellite observations are available, cross-checked against reports from people on the sand. Government maps show you the regional picture days late; this one shows your beach, today. An east wind or a current shift can rewrite the coast overnight — check the map the morning you go.",
+      "h1": "Live Sargassum Map of Guadeloupe",
+      "intro": "An interactive, live seaweed map covering Guadeloupe's sargassum-prone coast — from Basse-Terre to Pointe-à-Pitre and other beaches. Each beach carries a color-coded status (clean, moderate, avoid), a 0–100 Beach Score, and a 7-day outlook. Behind it sits NOAA/AOML ERDDAP AFAI observations updated when new satellite observations are available, cross-checked against reports from people on the sand. Government maps show you the regional picture days late; this one shows your beach, today. An east wind or a current shift can rewrite the coast overnight — check the map the morning you go."
+    },
+    "season": {
+      "intro": "Planning a Guadeloupe beach trip and worried about sargassum? Here's the honest 2026 outlook — when the seaweed reaches the coast, when the sand stays clear, and how to time it. Short version: winter through early spring is the clean window; the Atlantic belt influences the coast from late spring through summer, with the heaviest weeks in June–August. Flexible dates? That single fact plans your trip.",
+      "slug": "sargassum-season-guadeloupe",
+      "title": "When Is Sargassum Season in Guadeloupe? 2026 Guide",
+      "desc": "Guadeloupe's sargassum season usually runs May–August, with heavier arrivals depending on current patterns. See the month-by-month pattern before booking.",
+      "h1": "Sargassum Season in Guadeloupe — 2026 Month-by-Month",
+      "months": [
+        {
+          "period": "November – February",
+          "text": "Effectively sargassum-free statewide. The Atlantic bloom is at its annual minimum and what little exists stays far offshore. Every coast — exposed and sheltered — runs clean, and winter visitors can ignore seaweed entirely."
+        },
+        {
+          "period": "March – April",
+          "text": "First stirrings. The new bloom organizes in the tropical Atlantic and the earliest strands begin reaching Guadeloupe, usually light and patchy. The main coastline stays mostly clear. A map check before a beach trip starts being worthwhile."
+        },
+        {
+          "period": "May – June",
+          "text": "The season arrives in force. Depending on current patterns, some beaches take heavier landings as currents deliver the bloom, and others see lighter conditions. June is often the peak month. Sheltered beaches remain reliably clean."
+        },
+        {
+          "period": "July – August",
+          "text": "Peak continues, with heavy but episodic landings: a beach can be buried on Tuesday and raked clean by Friday. Depending on current patterns, some beaches carry the burden while others stay clear. This is where the 7-day forecast earns its keep."
+        },
+        {
+          "period": "September",
+          "text": "The fade begins. Volumes drop noticeably as the Atlantic bloom dies back, though warm-water stragglers still land after sustained east winds. Most beaches return to normal, and late-summer trips get dramatically easier to plan."
+        },
+        {
+          "period": "October",
+          "text": "Tail of the season. Landings become rare and light everywhere, and by Halloween Guadeloupe is essentially clear again. Stray patches after storms are possible, so the cautious still glance at the map — but the odds are firmly in your favor."
+        }
+      ],
+      "tips": "Booking flexibility is everything. November through April is effectively guaranteed seaweed-free anywhere in Guadeloupe. For summer trips, no coast is a guaranteed safe harbor — conditions can flip beach to beach within the same morning — while sheltered beach plans deserve a look at the 7-day forecast before you lock anything in. If you are set on an exposed beach in June or July, pick lodging with daily raking and keep one sheltered-day in reserve."
+    }
+  },
+  "beachBlurbs": {
+    "gp001": "The main Basse-Terre beach — wide raked sand, lifeguard towers, and an ocean that warms to bath temperature by June. East-facing, it takes sargassum pulses in summer, but the city's daily mechanical cleaning is among the best anywhere. Families do well at the quieter mid-beach sections.",
+    "gp002": "A historic stretch facing the bay — colorful horizons and a lively atmosphere. It follows the regional summer seaweed pattern: moderate, episodic, regularly raked. Restaurants within walking distance make a bad-beach morning easy to salvage.",
+    "gp003": "A quiet beach with black sand and calm waters — calmer than the main city beach and friendlier to families. It faces the open Atlantic, so it follows the regional summer seaweed pattern: moderate, episodic, regularly raked. Restaurants within walking distance make a bad-beach morning easy to salvage.",
+    "gp004": "A secluded cove near Pointe-à-Pitre — fine sand and clear waters most days. The Caribbean currents run close here, which both delivers sargassum and sweeps it away quickly — conditions reset fast. A refined pick for couples; parking takes patience."
+  },
+  "resortPageTpl": {
+    "titlePattern": "Sargassum at {resort} Today — Live Beach Status & Forecast",
+    "introPattern": "Checking conditions before a stay at {resort}? This page monitors {beach} — the sand directly in front — with the latest available NOAA/AOML ERDDAP AFAI observation, with its timestamp shown. You will find the live sargassum status, a 0–100 Beach Score that also weighs surf and weather, and a 7-day forecast covering the days of your trip. In season, conditions can flip overnight, so check back the morning you pack the beach bag."
+  },
+  "press": {
+    "_doc": "Press page tokens are resolved from region metadata and the latest available observation. Do not inject accuracy percentages unless the public validation record explicitly covers this region.",
+    "slug": "press",
+    "title": "Sargassum — Press Kit & Data for Guadeloupe",
+    "desc": "Press resources for sargassum coverage in Guadeloupe: live per-beach satellite status refreshed when new AFAI observations are available, 7-day forecasts and published validation scope. Free to cite.",
+    "h1": "Press & media — Guadeloupe sargassum data",
+    "intro": "The Atlantic is having a widely reported record sargassum season. What the headlines rarely answer is the question your readers actually ask: is my beach swimmable today? We publish that answer for Guadeloupe, beach by beach, from satellite data — and it is free to cite with attribution.",
+    "sections": [
+      {
+        "h2": "What we publish",
+        "text": "Live sargassum status for {beachCount} Guadeloupe beaches — each with a clean / moderate / avoid rating, a 0–100 Beach Score and a beach-specific 7-day forecast. Detection uses the AFAI (Alternative Floating Algae Index) from NOAA/AOML ERDDAP AFAI observations, sampled pixel by pixel directly offshore of each beach — not a regional average — and refreshed when new satellite observations are available, with wind and swell data from Open-Meteo. As of {updatedDate}, {cleanToday} of {beachCount} tracked beaches read clean."
+      },
+      {
+        "h2": "Validation scope",
+        "text": "The public validation record currently covers Martinique and Guadeloupe. It does not establish forecast accuracy for Florida. No regional accuracy percentage is claimed for this market until it is included in the record. Forecast confidence varies by horizon; the 7-day outlook is directional, not a verified accuracy guarantee."
+      },
+      {
+        "h2": "Free to use, with attribution",
+        "text": "Journalists, bloggers and broadcasters may quote any beach status, score or forecast with a link to the source page. Suggested citation: {citation}. For an embed of the live map, beach-level data for a story, or comment on current conditions, write to {contact} — we answer quickly."
+      },
+      {
+        "h2": "Story angles ready today",
+        "text": "Which Guadeloupe beach is clean this week (live ranked list, updated when new AFAI observations are available) · Why some beaches get hit while others stay clear depending on current patterns · What a basin-scale sargassum conditions means at beach level for Guadeloupe tourism · How satellite AFAI detection works, with published validation scope published on our methodology page."
+      },
+      {
+        "h2": "About the network",
+        "text": "SargassumMiami.com is part of a five-site monitoring network: Martinique and Guadeloupe (French), Punta Cana (English), Cancún & Riviera Maya (Spanish), and Miami & Florida (English). All five sites run the same satellite pipeline and the same openly published methodology. The live map is free for everyone; a premium subscription adds daily beach recommendations, push alerts and a morning brief."
+      }
+    ],
+    "citation": "Source: sargassummiami.com — NOAA/AOML ERDDAP AFAI observations, refreshed when new AFAI observations are available",
+    "contact": "support@sargassummiami.com"
+  },
+  "extraPages": [],
+  "lang": "fr",
+  "primaryLang": "fr",
+  "secondaryLangs": ["en", "es"],
+  "regionId": "gp"
+}

@@ -134163,3 +134163,5702 @@ Résultat cycle 2: {
     "--allow-ci-wait (attente de la CI (gh))"
   ]
 }
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T17:59:28.862Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 29980,
+    "at": "2026-12-29T17:59:28.538Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 994,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T18:14:28.757Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 24072,
+    "at": "2026-12-29T18:14:28.463Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 919,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T18:29:28.479Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 9044,
+    "at": "2026-12-29T18:29:28.242Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 719,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T18:44:28.550Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 27972,
+    "at": "2026-12-29T18:44:28.314Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 766,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T18:59:28.544Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 16784,
+    "at": "2026-12-29T18:59:28.309Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 752,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T19:14:28.613Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 2032,
+    "at": "2026-12-29T19:14:28.358Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 799,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T19:29:28.657Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 18472,
+    "at": "2026-12-29T19:29:28.402Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 830,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T19:44:28.692Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 22700,
+    "at": "2026-12-29T19:44:28.431Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 853,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T19:59:28.724Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 19444,
+    "at": "2026-12-29T19:59:28.453Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 854,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T20:14:28.872Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 9596,
+    "at": "2026-12-29T20:14:28.563Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 933,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T20:29:28.777Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 26016,
+    "at": "2026-12-29T20:29:28.488Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 883,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T20:44:29.386Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 28100,
+    "at": "2026-12-29T20:44:29.130Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 822,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T20:59:28.674Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 29276,
+    "at": "2026-12-29T20:59:28.420Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 806,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T21:14:28.868Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 7096,
+    "at": "2026-12-29T21:14:28.606Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 820,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T21:29:28.695Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 10420,
+    "at": "2026-12-29T21:29:28.435Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 828,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T21:44:28.729Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 24660,
+    "at": "2026-12-29T21:44:28.464Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 849,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T21:59:28.690Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 22704,
+    "at": "2026-12-29T21:59:28.437Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 821,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T22:14:28.632Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 9500,
+    "at": "2026-12-29T22:14:28.392Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 767,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T22:29:28.637Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 17584,
+    "at": "2026-12-29T22:29:28.394Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 787,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T22:44:28.749Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 18836,
+    "at": "2026-12-29T22:44:28.485Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 861,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T22:59:28.767Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 28184,
+    "at": "2026-12-29T22:59:28.506Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 860,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T23:14:28.891Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 25296,
+    "at": "2026-12-29T23:14:28.607Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 929,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T23:29:28.709Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 8084,
+    "at": "2026-12-29T23:29:28.454Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 812,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T23:44:28.743Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 25776,
+    "at": "2026-12-29T23:44:28.487Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 839,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-29T23:59:28.736Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 18572,
+    "at": "2026-12-29T23:59:28.486Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 834,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T00:14:28.715Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 27764,
+    "at": "2026-12-30T00:14:28.454Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 804,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T00:29:28.709Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 3964,
+    "at": "2026-12-30T00:29:28.466Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 807,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T00:44:28.698Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 28136,
+    "at": "2026-12-30T00:44:28.451Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 802,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T00:59:28.728Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 26040,
+    "at": "2026-12-30T00:59:28.470Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 817,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T01:14:28.753Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 19408,
+    "at": "2026-12-30T01:14:28.483Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 823,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T01:29:28.724Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 16540,
+    "at": "2026-12-30T01:29:28.476Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 818,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T01:44:28.739Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 3984,
+    "at": "2026-12-30T01:44:28.482Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 800,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T01:59:28.714Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 17964,
+    "at": "2026-12-30T01:59:28.461Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 799,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T02:14:28.887Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 3656,
+    "at": "2026-12-30T02:14:28.603Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 906,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T02:29:28.744Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 29264,
+    "at": "2026-12-30T02:29:28.493Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 826,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T02:44:28.759Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 420,
+    "at": "2026-12-30T02:44:28.501Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 834,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T02:59:28.762Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 2160,
+    "at": "2026-12-30T02:59:28.510Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 820,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T03:14:28.756Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 8464,
+    "at": "2026-12-30T03:14:28.497Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 809,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T03:29:28.825Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 17628,
+    "at": "2026-12-30T03:29:28.569Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 872,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T03:44:28.985Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 6948,
+    "at": "2026-12-30T03:44:28.681Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 976,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
+[run-cycle] autorisations accordées : --allow-publish (commit + push de la branche) | --allow-pr (création de PR (gh)) | --allow-ci-wait (attente de la CI (gh))
+=== CYCLE 1 (concurrence max 2) ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 1: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== CYCLE 2 ===
+[factory] File vide — aucune mission à exécuter.
+Résultat cycle 2: {
+  "status": "IDLE",
+  "code": 0
+}
+
+=== STATUS FINAL ===
+{
+  "generatedAt": "2026-12-30T03:59:28.972Z",
+  "stateDir": "C:\\Users\\user\\Documents\\GitHub\\sargagame\\scripts\\factory-v3\\state",
+  "lock": {
+    "locked": false,
+    "holder": null,
+    "reason": null
+  },
+  "queue": {
+    "total": 2,
+    "byStatus": {
+      "pending": 2
+    },
+    "updatedAt": "2026-12-17T00:48:19.820Z"
+  },
+  "heartbeat": {
+    "pid": 16304,
+    "at": "2026-12-30T03:59:28.669Z",
+    "cycle": 0,
+    "jobId": null,
+    "status": "IDLE",
+    "uptimeMs": 939,
+    "mode": "once"
+  },
+  "stopFilePresent": false,
+  "jobs": [
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "repo": "sargagame",
+      "branch": "agent/growth/reduire-le-modal-premiummodal-20261217004423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-17T00:48:19.820Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "repo": "sargagame",
+      "branch": "agent/growth/banniere-premium-persistante-20261216234423",
+      "status": "pending",
+      "attempts": 3,
+      "reason": "reprise programmée (tentative 3/3)",
+      "updatedAt": "2026-12-16T23:50:38.661Z"
+    }
+  ],
+  "missions": [
+    {
+      "jobId": "job-parallel-probe-sargagame",
+      "state": "blocked",
+      "verdict": "BLOCKED",
+      "code": "NOT_AUTHORIZED",
+      "updatedAt": "2026-12-16T20:32:31.309Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-previsions-20261216204405",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:25:49.834Z"
+    },
+    {
+      "jobId": "job-growth-gater-la-page-alertes-20261216214423",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:28:16.719Z"
+    },
+    {
+      "jobId": "job-bw-sales-001-20261216221001",
+      "state": "waiting_quota",
+      "verdict": "PARKED",
+      "code": "AGENT_QUOTA",
+      "updatedAt": "2026-12-16T23:35:27.060Z"
+    },
+    {
+      "jobId": "job-bw-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:48:08.900Z"
+    },
+    {
+      "jobId": "job-sg-sales-001-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:33.701Z"
+    },
+    {
+      "jobId": "job-sg-sales-002-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:21:32.317Z"
+    },
+    {
+      "jobId": "job-sg-sales-003-20261216221001",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "UNKNOWN",
+      "updatedAt": "2026-12-16T23:23:10.105Z"
+    },
+    {
+      "jobId": "job-growth-banniere-premium-persistante-20261216234423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-16T23:49:24.522Z"
+    },
+    {
+      "jobId": "job-growth-reduire-le-modal-premiummodal-20261217004423",
+      "state": "failed",
+      "verdict": "FAILED",
+      "code": "PR_CREATE_FAILED",
+      "updatedAt": "2026-12-17T00:48:19.501Z"
+    }
+  ],
+  "granted": [
+    "--allow-publish (commit + push de la branche)",
+    "--allow-pr (création de PR (gh))",
+    "--allow-ci-wait (attente de la CI (gh))"
+  ]
+}
