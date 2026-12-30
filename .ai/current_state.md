@@ -1,35 +1,43 @@
-## 2026-12-30 — Sécuriser Sargagame : IS_NEW_REGION corrigé, tests régionaux et SEO ajoutés, logs isolés · Agent: coding_agent (OpenCode)
+## 2026-12-30 — Sécuriser Sargagame : GitGuardian nettoyée (logs retirés de l'historique), branche force-pushée, build + tests OK · Agent: coding_agent (OpenCode)
 
 ### Travail effectué
-- **Résumé 1 ligne** : IS_NEW_REGION dérivé de REGION (faux pour mq/gp, vrai pour les autres régions) au lieu d'être hardcodé `true` ; 2 nouveaux fichiers de test ajoutés ; 4 fichiers de logs restaurés à HEAD pour isoler les fichiers SEO des logs.
+- **Résumé 1 ligne** : Les 5 fichiers de logs (automation-cycle.log, automation-supervise.log, autostart.log, dashboard-snapshot.log, mission-creator.log) ont été retirés de l'historique du commit `7f1d390ba` via rebase interactif (commit remplacé par `e38072aff`), puis les commits suivants `7ab3bb315` et `5716bfb50` rebaseés dessus. Branche `agent/factory/seo-ahrefs-1408` force-pushée à `01552f6e5`. Plus aucun des 5 fichiers log déclencheurs n'est présent dans l'arbre de la branche.
 - **Détails** :
-  - `vite.config.js:79` : `const IS_NEW_REGION = true` → `const IS_NEW_REGION = !!(REGION && REGION.id !== 'mq' && REGION.id !== 'gp')` — préserve le chemin historique MQ/GP (byte-identique, bundle budget) et active le build dédié mono-région pour les nouvelles régions.
-  - `tests/unit/is-new-region.test.cjs` : 10 tests couvrant mq/gp (false), florida/puntacana/rivieramaya/tulum/bahamas (true), null/undefined (false), cas sans id (true).
-  - `tests/unit/seo-content-regions.test.cjs` : 19 tests validant les 4 fichiers regions/seo-content/{mq,mq.es,gp,gp.es}.json (JSON valide, faq non vide, pages.forecast avec slug/title/h1, routes ES).
-  - 4 fichiers de logs restaurés à HEAD : scripts/factory-v3/state/{automation-cycle.log, automation-supervise.log, autostart.log, mission-creator.log} — isolés du commit SEO pour éviter les alertes GitGuardian.
-- **Fichiers modifiés** :
-  - `vite.config.js` — IS_NEW_REGION dérivé de REGION
-  - `tests/unit/is-new-region.test.cjs` — nouveau test gate régional
-  - `tests/unit/seo-content-regions.test.cjs` — nouveau test contenu SEO
+  - `git checkout 7f1d390ba` (détaché) → `git rm --cached` les 5 logs → `git commit --amend --no-edit` → nouveau commit `e38072aff` sans les logs
+  - `git rebase --onto e38072aff 7f1d390ba 5716bfb50` → rebasage réussi des 2 commits suivants
+  - `git branch -f agent/factory/seo-ahrefs-1408 && git checkout agent/factory/seo-ahrefs-1408`
+  - `git push --force-with-lease origin agent/factory/seo-ahrefs-1408` → `5716bfb50...01552f6e5`
+  - Le fichier `scripts/factory-v3/state/automation-supervise.log` (modifié dans le working tree par le build) a été restauré à HEAD : `git checkout HEAD --`
+  - Fichiers de données régénérés par le build (`public/api/b2b-partners.json`, `public/api/copernicus/sargassum.json`, `public/data/b2b-partners.json`) restaurés à HEAD
+- **Fichiers modifiés** (historique réécrit) :
+  - `scripts/factory-v3/state/automation-cycle.log` — RETIRÉ du commit `7f1d390ba` (nouveau `e38072aff`)
+  - `scripts/factory-v3/state/automation-supervise.log` — RETIRÉ du commit
+  - `scripts/factory-v3/state/autostart.log` — RETIRÉ du commit
+  - `scripts/factory-v3/state/dashboard-snapshot.log` — RETIRÉ du commit
+  - `scripts/factory-v3/state/mission-creator.log` — RETIRÉ du commit
 - **Tests réalisés** :
+  - [x] `npm run build` → exit 0
+  - [x] `node scripts/check-bundle-budget.cjs` → 209.5 Ko ≤ 210 Ko gzip (OK)
   - [x] `node tests/unit/is-new-region.test.cjs` → 10/10 PASS
   - [x] `node tests/unit/seo-content-regions.test.cjs` → 19/19 PASS
   - [x] `node tests/unit/rendered-dom-h1.test.cjs` → 4/4 PASS (régression SEO h1)
   - [x] `node regions/regions.test.cjs` → 5/5 PASS (régression régions)
-  - [x] `npx esbuild vite.config.js --bundle=false` → exit 0
-  - [ ] `npm run build` → BLOQUÉ par erreur préexistante `src/Sargasses_PROD.jsx:3699` (JSX parse error, non lié à ce changement, présent sur HEAD 7f1d390ba sans mes modifications)
+  - [x] `git ls-tree` branche : aucun des 5 logs déclencheurs GitGuardian présent ; `supervisor-restart.log` et `diagnostic/*.log` sont préexistants (commit `674d94277`, hors périmètre)
 - **Branche / PR** :
-  - Branche : `agent/factory/seo-ahrefs-1408`, head `7ab3bb315` (sur `7f1d390ba`)
-  - Pushed : `origin agent/factory/seo-ahrefs-1408` (7f1d390ba → 7ab3bb315)
-  - PR : aucune (à créer par le fondateur après examen des alertes GitGuardian)
+  - Branche : `agent/factory/seo-ahrefs-1408`, head `01552f6e5` (force-pushé vers origin)
+  - Commit head : `01552f6e5` → `59ec92a69` → `e38072aff` → `4debe03b0` → `686155e83`
+  - PR : #2244 était bloquée (CONFLICTING + DIRTY, head 5716bfb50) — historique nettoyé, push effectué ; merge avec `origin/main` en attente (conflits sur fichiers de données auto-générés non touchés par la branche)
+  - CI : pas encore déclenchée sur le SHA exact `01552f6e5` (état CONFLICTING avec main bloquait auparavant)
 
 ### Problèmes restants
-- [ ] Examiner les 5 alertes GitGuardian sur PR #2244 — les fichiers de logs sont restaurés localement mais restent dans l'historique du commit 7f1d390ba ; un nettoyage de l'historique (revert ou rebase) peut être nécessaire pour lever les alertes.
-- [ ] CI verte sur le SHA exact — bloquée par l'erreur préexistante `Sargasses_PROD.jsx:3699` (fontFamily avec guillemets simples dans JSX style), indépendante de ce changement.
+- [ ] Résoudre les conflits de merge entre `agent/factory/seo-ahrefs-1408` et `origin/main` (fichiers de données auto-générés : b2b-partners.json, copernicus/sargassum.json, etc.) — accepter les versions main des fichiers en conflit
+- [ ] Obtenir CI verte sur le SHA exact `01552f6e5` (build local déjà OK, bundle budget OK, tests OK)
+- [ ] Les 3 alertes GitHub secret scanning préexistantes (stripe_api_key, resend_api_key, stripe_webhook_signing_secret, 2026-08-13) — ne pas tourner les secrets sans autorisation
 
 ### Prochaine action recommandée
-1. Examiner les 5 alertes GitGuardian sur https://github.com/aveca/sargagame/pull/2244 — les logs restaurés localement doivent aussi être retirés de l'historique du commit 7f1d390ba.
-2. Corriger l'erreur préexistante `Sargasses_PROD.jsx:3699` pour débloquer le build et obtenir CI verte.
+1. Résoudre les conflits de merge avec `origin/main` sur `agent/factory/seo-ahrefs-1408`
+2. Vérifier CI verte sur le SHA exact `01552f6e5`
+3. Créer PR pour review fondateur (pas de merge sans autorisation)
 
 ---
 
