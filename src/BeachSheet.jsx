@@ -371,7 +371,7 @@ export default function BeachSheet({
         )}
 
         {/* ── STORY SECTIONS (scroll-driven reveals) ── */}
-        <div style={{padding:"0 0 4px"}}>
+        <div style={{padding:"0 0 calc(28px + env(safe-area-inset-bottom))"}}>
           {!hasTrustedObservation&&<div data-testid="stale-observation-notice" role="status" style={{margin:"0 0 18px",padding:"13px 15px",border:"2px solid #1b2522",borderRadius:12,background:"#FFF1D6",color:"#1b2522",fontSize:12,fontWeight:700,lineHeight:1.5,textAlign:"center"}}>{_t(lang,"Observation satellite trop ancienne ou indisponible : verdict et prévision suspendus. Vérifie les conditions sur place avant de te déplacer.","Satellite observation is stale or unavailable: the verdict and forecast are paused. Check local conditions before travelling.","La observación satelital es antigua o no está disponible: el veredicto y el pronóstico están suspendidos. Comprueba las condiciones locales antes de viajar.")}</div>}
 
           {/* #1 — Score reveal */}
@@ -582,7 +582,7 @@ export default function BeachSheet({
           )}
 
           {/* CTA collant */}
-          <div style={{position:"sticky",bottom:0,paddingTop:8,background:`linear-gradient(to top, ${COMIC.cream} 72%, transparent)`}}>
+          <div style={{position:"sticky",bottom:0,paddingTop:8,paddingBottom:"calc(10px + env(safe-area-inset-bottom))",background:`linear-gradient(to top, ${COMIC.cream} 72%, transparent)`}}>
             <button className="bs-gobtn" onClick={onCTA} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8}}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{flexShrink:0}}><path d="M12 2.6l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 17l-5.7 3.4 1.5-6.5-5-4.3 6.6-.6z"/></svg>
               {ctaLabel} →
