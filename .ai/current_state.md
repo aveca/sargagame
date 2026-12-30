@@ -1,3 +1,38 @@
+## 2026-12-30 — Sécuriser Sargagame : IS_NEW_REGION corrigé, tests régionaux et SEO ajoutés, logs isolés · Agent: coding_agent (OpenCode)
+
+### Travail effectué
+- **Résumé 1 ligne** : IS_NEW_REGION dérivé de REGION (faux pour mq/gp, vrai pour les autres régions) au lieu d'être hardcodé `true` ; 2 nouveaux fichiers de test ajoutés ; 4 fichiers de logs restaurés à HEAD pour isoler les fichiers SEO des logs.
+- **Détails** :
+  - `vite.config.js:79` : `const IS_NEW_REGION = true` → `const IS_NEW_REGION = !!(REGION && REGION.id !== 'mq' && REGION.id !== 'gp')` — préserve le chemin historique MQ/GP (byte-identique, bundle budget) et active le build dédié mono-région pour les nouvelles régions.
+  - `tests/unit/is-new-region.test.cjs` : 10 tests couvrant mq/gp (false), florida/puntacana/rivieramaya/tulum/bahamas (true), null/undefined (false), cas sans id (true).
+  - `tests/unit/seo-content-regions.test.cjs` : 19 tests validant les 4 fichiers regions/seo-content/{mq,mq.es,gp,gp.es}.json (JSON valide, faq non vide, pages.forecast avec slug/title/h1, routes ES).
+  - 4 fichiers de logs restaurés à HEAD : scripts/factory-v3/state/{automation-cycle.log, automation-supervise.log, autostart.log, mission-creator.log} — isolés du commit SEO pour éviter les alertes GitGuardian.
+- **Fichiers modifiés** :
+  - `vite.config.js` — IS_NEW_REGION dérivé de REGION
+  - `tests/unit/is-new-region.test.cjs` — nouveau test gate régional
+  - `tests/unit/seo-content-regions.test.cjs` — nouveau test contenu SEO
+- **Tests réalisés** :
+  - [x] `node tests/unit/is-new-region.test.cjs` → 10/10 PASS
+  - [x] `node tests/unit/seo-content-regions.test.cjs` → 19/19 PASS
+  - [x] `node tests/unit/rendered-dom-h1.test.cjs` → 4/4 PASS (régression SEO h1)
+  - [x] `node regions/regions.test.cjs` → 5/5 PASS (régression régions)
+  - [x] `npx esbuild vite.config.js --bundle=false` → exit 0
+  - [ ] `npm run build` → BLOQUÉ par erreur préexistante `src/Sargasses_PROD.jsx:3699` (JSX parse error, non lié à ce changement, présent sur HEAD 7f1d390ba sans mes modifications)
+- **Branche / PR** :
+  - Branche : `agent/factory/seo-ahrefs-1408`, head `7ab3bb315` (sur `7f1d390ba`)
+  - Pushed : `origin agent/factory/seo-ahrefs-1408` (7f1d390ba → 7ab3bb315)
+  - PR : aucune (à créer par le fondateur après examen des alertes GitGuardian)
+
+### Problèmes restants
+- [ ] Examiner les 5 alertes GitGuardian sur PR #2244 — les fichiers de logs sont restaurés localement mais restent dans l'historique du commit 7f1d390ba ; un nettoyage de l'historique (revert ou rebase) peut être nécessaire pour lever les alertes.
+- [ ] CI verte sur le SHA exact — bloquée par l'erreur préexistante `Sargasses_PROD.jsx:3699` (fontFamily avec guillemets simples dans JSX style), indépendante de ce changement.
+
+### Prochaine action recommandée
+1. Examiner les 5 alertes GitGuardian sur https://github.com/aveca/sargagame/pull/2244 — les logs restaurés localement doivent aussi être retirés de l'historique du commit 7f1d390ba.
+2. Corriger l'erreur préexistante `Sargasses_PROD.jsx:3699` pour débloquer le build et obtenir CI verte.
+
+---
+
 ## 2026-12-16 — BUG-2026-015 déclassé : découplage offre/fraîcheur déjà implémenté et testé, 44 assertions PASS · Agent: coding_agent (OpenCode)
 
 ### Travail effectué

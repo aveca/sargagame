@@ -3696,7 +3696,7 @@ function ForecastLanding({beach,lang,island,sargData,isPremium,onPremium,onOpenB
               {_t(lang,"Plage modèle","Sample beach","Playa modelo")}
             </div>
             <button onClick={()=>onOpenBeach(beach)} style={{background:"none",border:"none",padding:0,cursor:"pointer",textAlign:"left"}}>
-              <div style={{fontFamily:"'Anton',sans-serif",fontSize:22,color:"var(--sg-ink,#0D0D0D)",marginTop:2}>{beach ? beach.name : ''}</div>
+              <div style={{fontFamily:"Anton,sans-serif",fontSize:22,color:"var(--sg-ink,#0D0D0D)",marginTop:2}}>{beach && beach.name}</div>
               <div style={{fontSize:13,fontWeight:600,color:vm.color,marginTop:2}}>{vm.emoji} {vm.verb}{typeof beach?.score==="number"?` · ${beach.score}/100`:""}</div>
             </button>
           </div>
