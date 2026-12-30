@@ -33,6 +33,25 @@
 
 **Check-list avant merge money-path** : (1) **additif only** ; (2) **`php -l`** sur chaque `.php` touché ; (3) **revue panel adverse** (outil Workflow, voir mandat) **uniquement pour un NOUVEAU mécanisme de charge** — tu ne testes pas l'API live en local ; (4) **paiement test = SEULEMENT pour un NOUVEAU mécanisme de charge.** Mollie est **déjà prouvé** (paiements test + un vrai client a payé) → une modif **additive d'un flux déjà validé NE nécessite PAS de re-test** (ne le redemande pas à chaque fois). Si un mécanisme vraiment neuf est introduit (ex. checkout hébergé récurrent), un coup d'œil au 1er paiement réel suffit = action fondateur (dashboard Mollie), tu prépares + signales ; (5) **L'argent ne touche JAMAIS le verdict** (encart Partenaire = `sponsored` ; verdict 100 % data ERDDAP). Si un paiement échoue : revert additif (le commit précédent reste déployable), ne « répare » pas à l'aveugle.
 
+### MACHINE À VENTES — état MVP (2026-12-30)
+
+Infrastructure de vente cross-projets Sargagame × BOT-WOW, branches `feat/sales-mvp` sur les deux dépôts (pas de push `main` sans validation humaine).
+
+**Sargagame** (Mollie UE / Stripe US) — `C:\Users\user\.factory-worktrees\mission-sarga-banniere-premium-20261216221001\` :
+- `STRATEGIE_VENTES.md` — offres MVP (Pass 7j 7,99€ / 30j 14,99€ / Saison 24,99€ ; Premium 9,99€/mo ; Pro 79€/mo ou 690€/an), 6 domaines LIVE, tunnel /offres/ → paiement → /merci/ → email.
+- `SALES_CROSS_PROJECT.md` — synergie BOT-WOW × Sargagame (cross-sell, email commun, monitoring partagé).
+- `scripts/deploy-sales.mjs` — préparation + déploiement des assets de vente (lecture seule par défaut, `--deploy` uniquement après validation humaine). Aucun secret en dur.
+- `sales/emails/` — templates confirmation-pass.html, confirmation-pro.html (placeholders `__AMOUNT__`, `__DOMAIN__`, etc.).
+- `sales/pages/` — 6 pages `sales-<domaine>.html` (offres 7j/30j/Saison + CTA Premium/Pro).
+- `sales/webhooks/` — stripe-webhook.handler.js + mollie-webhook.handler.js (structure, clés via wrangler env uniquement).
+- `sales/sales-orchestrator.cjs` — rapport lecture seule des canaux de vente.
+
+**BOT-WOW** (Stripe, existant) — `C:\Users\user\botwow\` :
+- `STRATEGIE_VENTES.md` — Planner 9,00€ / Studio 29,00€ (Payment Links déjà intégrés sur `buy.html`).
+- `sales-emails/` — confirmation-planner.html, confirmation-studio.html, README.md.
+
+**Garde-fous** : aucun secret/API key en dur (variables d'environnement uniquement, wrangler secrets / .env) ; SLA 900 min et stale 2160 min inchangés ; aucun schtasks/droit admin ; déploiement de production = validation humaine explicite ; Blood (anomalyco/blood) rejeté.
+
 ### MANDAT FONDATEUR — autonomie totale
 
 Le projet tourne en autonomie via Claude Code. Le fondateur est **100 % mobile** : **fais TOUT toi-même, agis puis rends compte, ne demande JAMAIS direction / priorité / avis pricing / « ai-je accès à X ».** Décisions ambiguës (pricing, stratégie, produit, design, copy) → **panel d'agents adverses (outil Workflow)** qui tranche ; **tu suis LEUR verdict, pas l'humain.** Précédents : encart vs annuaire ; Pro 79 €/690 € + essai 30 j (panels 2026-06-29).
@@ -354,6 +373,14 @@ Tout **NOUVEL état serveur → Supabase** (REST HTTP, pilotable au mobile ; pro
 | `docs/B2C_NARRATIVE.md` | Colonne vertébrale storytelling B2C (panel 2026-06-29). |
 | `GROWTH-SEO-STRATEGY.md` | Stratégie SEO réseau 5 domaines (maillage, netlinking, clusters). |
 | `US_SEO_DIAGNOSIS.md` | Diagnostic « 0 trafic US » + plan de correction. |
+
+### Ventes / machine à ventes
+| Doc | Rôle |
+|---|---|
+| `STRATEGIE_VENTES.md` | Offres MVP, choix processeur (Mollie UE / Stripe US), canaux, tunnel, métriques, plan 3 semaines. |
+| `SALES_CROSS_PROJECT.md` | Synergie BOT-WOW × Sargagame (cross-sell, email commun, monitoring partagé). |
+| `scripts/deploy-sales.mjs` | Préparation + déploiement des assets de vente (clés via env uniquement, déploiement manuel après validation). |
+| `sales/` | Templates email, pages de vente par domaine, handlers webhook, orchestrateur de vente (lecture seule). |
 
 ### Produit / UX
 | Doc | Rôle |
