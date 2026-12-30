@@ -1,0 +1,18 @@
+{
+  "name": "Sargagame — domaines de production LIVE",
+  "version": 1,
+  "updatedAt": null,
+  "note": "Liste canonique des 6 domaines surveillés par le Sentinel et vérifiés par scripts/verify-live-domains.cjs. Source de vérité unique : pas de divergence autorisée entre ce fichier, le Sentinel et toute check-list d'exploitation. Lecture seule — aucun déploiement implicite.",
+  "domains": [
+    { "domain": "sargasses-martinique.com", "region": "mq", "label": "Martinique" },
+    { "domain": "sargasses-guadeloupe.com", "region": "gp", "label": "Guadeloupe" },
+    { "domain": "sargassummiami.com", "region": "florida", "label": "Miami / Floride" },
+    { "domain": "sargassumpuntacana.com", "region": "puntacana", "label": "Punta Cana" },
+    { "domain": "sargassumcancun.com", "region": "rivieramaya", "label": "Cancun / Riviera Maya" },
+    { "domain": "sargazotulum.com", "region": "tulum", "label": "Tulum" }
+  ],
+  "endpoint": "/api/copernicus/sargassum.json",
+  "slaMinutes": 900,
+  "staleHours": 36,
+  "sourceCadenceNote": "NOAA AOML publie 1 composite AFAI/jour à (N-1)T12:00Z, lisible peu après 00:00Z. L'âge > 900 min est structurel (pas d'incident) tant que la publication est prouvée en ligne et < 2160 min (pas périmé)."
+}

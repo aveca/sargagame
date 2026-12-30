@@ -1,0 +1,204 @@
+{
+  "project": "sargagame",
+  "mode": "once",
+  "startedAt": "2026-12-30T19:10:08.731Z",
+  "endedAt": "2026-12-30T19:10:09.041Z",
+  "config": "C:\\Users\\user\\.factory-worktrees\\mission-sarga-banniere-premium-20261216221001\\config\\live-domains.json",
+  "slaMinutes": 900,
+  "staleMinutes": 2160,
+  "total": 6,
+  "liveOk": 0,
+  "structuralBreaches": 6,
+  "stale": 0,
+  "failed": 0,
+  "overall": "SLA_STRUCTURAL",
+  "summary": "SLA_STRUCTURAL_ONLY",
+  "domains": [
+    {
+      "domain": "sargasses-martinique.com",
+      "region": "mq",
+      "label": "Martinique",
+      "url": "https://sargasses-martinique.com/api/copernicus/sargassum.json",
+      "checkedAtIso": "2026-12-30T19:10:08.731Z",
+      "dns": {
+        "ok": true,
+        "address": "172.67.159.31",
+        "error": null
+      },
+      "http": {
+        "status": 200,
+        "ok": true,
+        "error": null,
+        "contentType": "application/json",
+        "ms": 280.567
+      },
+      "freshness": {
+        "erddapTimestamp": "2026-12-29T12:00:00Z",
+        "updatedAt": "2026-12-30T01:51:02.463Z",
+        "dataAgeMinutes": 1684,
+        "liveAgeMinutes": 1870,
+        "pipelineVersion": "3.1",
+        "levelCount": 11,
+        "stale": false
+      },
+      "status": "SLA_BREACH_STRUCTURAL",
+      "cause": "STRUCTURAL_CADENCE",
+      "errors": []
+    },
+    {
+      "domain": "sargasses-guadeloupe.com",
+      "region": "gp",
+      "label": "Guadeloupe",
+      "url": "https://sargasses-guadeloupe.com/api/copernicus/sargassum.json",
+      "checkedAtIso": "2026-12-30T19:10:08.731Z",
+      "dns": {
+        "ok": true,
+        "address": "172.67.199.242",
+        "error": null
+      },
+      "http": {
+        "status": 200,
+        "ok": true,
+        "error": null,
+        "contentType": "application/json",
+        "ms": 269.4697
+      },
+      "freshness": {
+        "erddapTimestamp": "2026-12-29T12:00:00Z",
+        "updatedAt": "2026-12-30T01:51:02.463Z",
+        "dataAgeMinutes": 1684,
+        "liveAgeMinutes": 1870,
+        "pipelineVersion": "3.1",
+        "levelCount": 10,
+        "stale": false
+      },
+      "status": "SLA_BREACH_STRUCTURAL",
+      "cause": "STRUCTURAL_CADENCE",
+      "errors": []
+    },
+    {
+      "domain": "sargassummiami.com",
+      "region": "florida",
+      "label": "Miami / Floride",
+      "url": "https://sargassummiami.com/api/copernicus/sargassum.json",
+      "checkedAtIso": "2026-12-30T19:10:08.731Z",
+      "dns": {
+        "ok": true,
+        "address": "172.67.221.148",
+        "error": null
+      },
+      "http": {
+        "status": 200,
+        "ok": true,
+        "error": null,
+        "contentType": "application/json",
+        "ms": 241.8621
+      },
+      "freshness": {
+        "erddapTimestamp": "2026-12-29T12:00:00Z",
+        "updatedAt": "2026-12-30T01:51:04.126Z",
+        "dataAgeMinutes": 1686,
+        "liveAgeMinutes": 1870,
+        "pipelineVersion": "3.1",
+        "levelCount": 20,
+        "stale": false
+      },
+      "status": "SLA_BREACH_STRUCTURAL",
+      "cause": "STRUCTURAL_CADENCE",
+      "errors": []
+    },
+    {
+      "domain": "sargassumpuntacana.com",
+      "region": "puntacana",
+      "label": "Punta Cana",
+      "url": "https://sargassumpuntacana.com/api/copernicus/sargassum.json",
+      "checkedAtIso": "2026-12-30T19:10:08.731Z",
+      "dns": {
+        "ok": true,
+        "address": "172.67.205.139",
+        "error": null
+      },
+      "http": {
+        "status": 200,
+        "ok": true,
+        "error": null,
+        "contentType": "application/json",
+        "ms": 264.9062
+      },
+      "freshness": {
+        "erddapTimestamp": "2026-12-29T12:00:00Z",
+        "updatedAt": "2026-12-30T01:51:04.911Z",
+        "dataAgeMinutes": 1686,
+        "liveAgeMinutes": 1870,
+        "pipelineVersion": "3.1",
+        "levelCount": 12,
+        "stale": false
+      },
+      "status": "SLA_BREACH_STRUCTURAL",
+      "cause": "STRUCTURAL_CADENCE",
+      "errors": []
+    },
+    {
+      "domain": "sargassumcancun.com",
+      "region": "rivieramaya",
+      "label": "Cancun / Riviera Maya",
+      "url": "https://sargassumcancun.com/api/copernicus/sargassum.json",
+      "checkedAtIso": "2026-12-30T19:10:08.731Z",
+      "dns": {
+        "ok": true,
+        "address": "104.21.84.67",
+        "error": null
+      },
+      "http": {
+        "status": 200,
+        "ok": true,
+        "error": null,
+        "contentType": "application/json",
+        "ms": 241.2734
+      },
+      "freshness": {
+        "erddapTimestamp": "2026-12-29T12:00:00Z",
+        "updatedAt": "2026-12-30T01:51:05.604Z",
+        "dataAgeMinutes": 1686,
+        "liveAgeMinutes": 1870,
+        "pipelineVersion": "3.1",
+        "levelCount": 20,
+        "stale": false
+      },
+      "status": "SLA_BREACH_STRUCTURAL",
+      "cause": "STRUCTURAL_CADENCE",
+      "errors": []
+    },
+    {
+      "domain": "sargazotulum.com",
+      "region": "tulum",
+      "label": "Tulum",
+      "url": "https://sargazotulum.com/api/copernicus/sargassum.json",
+      "checkedAtIso": "2026-12-30T19:10:08.731Z",
+      "dns": {
+        "ok": true,
+        "address": "104.21.59.16",
+        "error": null
+      },
+      "http": {
+        "status": 200,
+        "ok": true,
+        "error": null,
+        "contentType": "application/json",
+        "ms": 174.3706
+      },
+      "freshness": {
+        "erddapTimestamp": "2026-12-29T12:00:00Z",
+        "updatedAt": "2026-12-30T01:51:06.690Z",
+        "dataAgeMinutes": 1686,
+        "liveAgeMinutes": 1870,
+        "pipelineVersion": "3.1",
+        "levelCount": 5,
+        "stale": false
+      },
+      "status": "SLA_BREACH_STRUCTURAL",
+      "cause": "STRUCTURAL_CADENCE",
+      "errors": []
+    }
+  ]
+}
