@@ -1,0 +1,142 @@
+{
+  "_note": "Contenu SEO en ES (langue secondaire) pour Martinique (sargassummiami.com). Le primaire FR vit dans regions/seo-content/mq.json — mêmes faits, écrits nativement en espagnol neutro/LatAm pour la audiencia hispanohablante de Martinique (no traducción literal). ES SEO content for Martinique (secondary language).",
+  "home": {
+    "title": "Sargazo en Martinica — Últimas observaciones satelitales",
+    "desc": "Últimas observaciones satelitales por playa en Martinica. Revisa la fecha y la confianza; el estado actual se suspende si los datos están retrasados."
+  },
+  "routes": {
+    "best": "mejores-playas-sin-sargazo-martinica",
+    "weekly": "sargazo-martinica-esta-semana"
+  },
+  "faq": [
+    {
+      "q": "¿Cuándo es la temporada de sargazo en Martinica?",
+      "a": "La temporada de sargazo en Martinica suele ir de mayo a agosto, con picos en junio y julio, pero cambia de un año a l'autre. Las observaciones satelitales son intermitentes; no prometemos una frecuencia fija de actualización. Cada playa muestra la fecha de la última lectura y su nivel de confianza para que puedas valorar qué tan reciente es."
+    },
+    {
+      "q": "¿Qué playas de-Martinica tienen menos sargazo?",
+      "a": "Las playas del viento dominante reciben generalmente menos sargazo debido a las corrientes y los patrones de viento. Consulte el mapa para el estado actual por playa y la hora de observación ; el estado 'limpio' se suspende cuando la lectura está retrasada o no puede ser validada."
+    },
+    {
+      "q": "¿Qué tan preciso es este rastreador de sargazo?",
+      "a": "Usamos el índice satelital AFAI en imágenes publiques de Copernicus/NOAA. Les observaciones útiles son intermitentes y las nubes pueden retrasar una lectura. Cada playa muestra la hora de observación y la confianza ; el estado actual solo se publica cuando la observación supera los controles de frescura. Los reportes de bañistas pueden aportar contexto cuando están disponibles, pero no sustituyen una nueva observación satelital."
+    },
+    {
+      "q": "¿De verdad se puede pronosticar el sargazo con una semana de anticipación?",
+      "a": "El pronóstico de siete días solo se muestra cuando la última observation y los datos del modelo superan la validación. Los primeros jours sont la fenêtre la plus utile ; los jours 4–7 indiquent une tendance, no certeza. Se recalcula cuando hay observations et données de transporte validadas ; no se promete un ritmo de refrescargement fixe."
+    },
+    {
+      "q": "¿Limpian las playas de-Martinica le sargazo ?",
+      "a": "Las prácticas de nettoyage varient selon le municipalité, le resort et la plage. Le ratissage mécanique peut enlever le sargazo du sable, mais de nouveaux arrivages peuvent survenir lors d'un fort atterrissement. Consultez la dernière observation publiée pour la plage et son horodatage ; si la lecture est retardée ou non validée, la page suspend un recommandé actuel de plage propre. Une lecture satellite ne confirme pas que le personnel a nettoyé le sable."
+    },
+    {
+      "q": "¿Que hacer si ma plage est couverte de sargazo ?",
+      "a": "Si la plage deFort-de-France est affectée, les plages voisines peuvent présenter des conditions différentes, mais n'assumez pas qu'une autre plage est claire. Consultez la dernière observation publiée pour chaque plage et son heure d'observation avant de vous y rendre. Si la lecture est retardée ou indisponible, la page suspend un recommandé actuel de plage propre. Des alertes Premium sont envoyées lorsqu'une nouvelle observation validée change le statut d'une plage enregistrée."
+    }
+  ],
+  "pages": {
+    "forecast": {
+      "slug": "pronostico-sargazo",
+      "title": "Pronóstico de Sargazo Martinica 2026 — 7 Días por Playa",
+      "desc": "Pronóstico de sargazo a 7 días para las playas de Martinica, actualizado a diario con datos satelitales. Pronóstico por playa para Fort-de-France y otras playas seguimiento.",
+      "h1": "Pronóstico de Sargazo en Martinica — Próximos 7 Días, Playa por Playa",
+      "intro": "Casi toda la información sobre sargazo en Martinica llega como un boletín para todo el estado o un pronóstico mensual — acertado a grandes rasgos, inútil para decidir dónde nadar el sábado. Este pronóstico funciona al nivel que de verdad importa: la playa individual. Seguimos las playas, y corremos una proyección independiente a 7 días para cada una, porque sus realidades difieren muchísimo. El modelo procesa imágenes frescas del satélite Copernicus a diario, ubica las manchas que derivan mar adentro y projeta qué llega a qué arena y cuándo. Obtienes un pronóstico día por día para cada playa, actualizado cada mañana. Revísalo antes de comprometerte con un fin de semana de playa; el océano no lee boletines mensuales.",
+      "method": "Los satélites detectan el sargazo flotante mediante el índice espectral AFAI — las manchas reflejan la luz del infrarrojo cercano de una forma que el agua abierta no. Tomamos esas imágenes de Copernicus y la NOAA cuatro fois al día, y luego proyectamos cada mancha detectada a lo largo de los vectores de viento y corriente ; en Martinique, las corrientes caribéennes hacen casi toda la conducción. El alga ya varada se degrada en una curva exponencial con vida media de 3.5 jours sauf que llegue material nuevo. Cada playa recibe una calificación diaria de limpia a evitar, corregida por los reportes de la comunidad cuando les nubes tapan la vista. Los días 1 a 3 son los de mayor confiance, y tout le pronostic se recalcule a diario."
+    },
+    "today": {
+      "slug": "playas-sin-sargazo-hoy",
+      "title": "Playas sin Sargazo Hoy en Martinica (Lista en Vivo)",
+      "desc": "Lista en vivo de playas de Martinica sin sargazo ahora mismo. Verificada por satélite a diario — opciones limpias de Fort-de-France et Saint-Pierre et d'autres playas.",
+      "h1": "Playas sin Sargazo Hoy en Martinica",
+      "intro": "¿Necesitas una playa limpia de algas en Martinica hoy mismo? La lista ordenada de abajo muestra cuáles de las playas que seguimos están limpias en ce momento, de la mejor a la peor, directo de la última pasada satelital — actualisée quatre fois par jour. Le pattern usuallement favorece les plages à l'abri de la direction du vent dominant, tandis que les plages exposées peuvent voir des conditions variables. Mais \"usuallement\" n'est pas \"aujourd'hui\", et c'est le point de cette page : données en vivo, plage par plage, pour que tu puisses choisir au premier essai."
+    },
+    "map": {
+      "slug": "mapa-sargazo",
+      "title": "Mapa del Sargazo en Martinica (En Vivo) — Rastreador por Playa",
+      "desc": "Mapa interactivo del sargazo en Martinica, actualizado 4 fois al día avec images satelitales. Estado del sargazo en vivo para Fort-de-France, Saint-Pierre et d'autres playas.",
+      "h1": "Mapa del Sargazo en Vivo de Martinica",
+      "intro": "Un mapa interactivo y en vivo de las algas que cubre la costa de Martinica más propensa al sargazo — de Fort-de-France à Saint-Pierre et autres plages. Cada playa lleva un estado en colores (limpia, moderada, evitar), una calificación de 0 a 100 y un pronóstico a 7 días. Detrás hay imágenes satelitales de Copernicus actualisées quatre fois par jour, contrastées avec reportes de gente que está en la arena. Los mapas oficiales te muestran la imagen regional avec jours de retard ; ce mapa te muestra tu playa, aujourd'hui. Un viento del este ou un movimiento des courants peuvent reescribir la costa de la nuit au matin — revisa el mapa la mañana que vayas."
+    },
+    "season": {
+      "intro": "¿Planeas un viaje de playa a Martinica y te preocupa el sargazo? Esta es la imagen honesta de 2026 — cuándo llega el alga a la costa, cuándo la arena sigue despejada y cómo planificarlo. En corto: del invierno al inicio de la primavera es la ventana limpia ; el cinturón del Atlántico influye en la costa desde finales de primavera hasta el verano, avec les semaines les plus chargées en juin–agosto. ¿Fechas flexibles ? Ese único dato planifica tu viaje.",
+      "slug": "temporada-sargazo-martinica",
+      "title": "Temporada de sargazo en Martinica: meses y zonas (2026)",
+      "desc": "¿Cuándo suele llegar el sargazo a Martinica ? Meses de mayor actividad, diferencias entre playas exposées et abritées, y cómo consultar la última observación.",
+      "h1": "Temporada de Sargazo en Martinica — Mes por Mes 2026",
+      "months": [
+        {
+          "period": "Noviembre – Febrero",
+          "text": "Práctiquement sans sargazo en tout l'état. La floración del Atlántico está en su mínimo anual et lo poco que existe se queda muy mar adentro. Toute la côte — exposées et abritées — tourne limpia, et quienes visitent en hiver peuvent ignorer les algas por completo."
+        },
+        {
+          "period": "Marzo – Abril",
+          "text": "Los primeros movimientos. La nouvelle floración se organise dans l'Atlantique tropical et les premiers fils commencent à atteindre Martinica, por lo général ligeros et dispersos. La côte principale reste principalement claire. Revisar el mapa avant un voyage de plage déjà commence à valer la peine."
+        },
+        {
+          "period": "Mayo – Junio",
+          "text": "La temporada llega con force. Dépendant des patterns de courants, certaines plages prennent des atterrissages plus lourds que les courants livrent la floraison, et d'autres voient des conditions plus légères. Junio suele ser el mes pico. Les plages abritées restent fiablement propres."
+        },
+        {
+          "period": "Julio – Agosto",
+          "text": "El pico continúa, avec atterrisseurs lourds mais episódios : une playa puede estar cubierta le mardi et rasée propre le vendredi. Dépendant des patterns de courants, certaines plages portent le fardeau tandis que d'autres restent claires. C'est ici que le pronostic de 7 jours se gagne son lieu."
+        },
+        {
+          "period": "Septiembre",
+          "text": "Comienza el descenso. Les volumes baissent notablement que la floración del Atlántico se apaga, aunque rezagados d'eaux chaudes continuent d'atterrir aprés des vents est soutenus. La plupart des plages reviennent à la normale, et les voyages de fin d'été deviennent beaucoup plus faciles à planifier."
+        },
+        {
+          "period": "Octubre",
+          "text": "La cola de la saison. Les atterrisseurs deviennent rares et légers en tout l'état, et pour Halloween Martinique est pratiquement claire de nouveau. Des taches isolées après les tempêtes sont possibles, así que los precavidos continuent jeter un œil au mapa — mais las probabilités déjà sont fermement de votre côté."
+        }
+      ],
+      "tips": "La flexibilité pour réserver lo es tout. De novembre à avril l'état est pratiquement à preuve de algas partout. Pour les voyages d'été, aucune côte n'est un havre sûr garanti — les conditions peuvent basculer plage par plage au sein du même matin — tandis que les plans de plages abritées méritent une regarde au pronostic de 7 jours avant de fermer rien. Si tu t'obstines sur une plage exposée en juin ou juillet, choisis un hébergement avec rasillage quotidien et garde un jour à l'abri en réserve."
+    }
+  },
+  "beachBlurbs": {
+    "mq001": "La plage principale de Fort-de-France — sable large et ratissé, tours de sauveteur, et un océan qui se réchauffe à température de bain pour juin. Tournée à l'est, elle reçoit des pulsations de sargazo en été, mais le ratissage mécanique quotidien de la ville est parmi les meilleurs qui soient. Les familles s'en sortent bien aux sections moyennes plus tranquilles de la plage.",
+    "mq002": "Un stretch historique facing la baie — horizons colorés et une atmosphère animée. Il suit le pattern régional d'été d'algues : modéré, épisodique, ratissé avec régularité. Les restaurants à pied font easy un matin de mauvaise plage à sauver.",
+    "mq003": "Une plage tranquille avec sable noir et eaux calmes — plus tranquille que la plage principale de la ville et plus amie des familles. Elle fait face à l'Atlantique ouvert, donc elle suit le pattern régional d'été d'algues : modéré, épisodique, ratissé avec régularité. Les restaurants à pied font easy un matin de mauvaise plage à sauver.",
+    "mq004": "Un cove isolé près de Saint-Pierre — sable fin et eaux claires la plupart des jours. Les courants caribéens passent proches d'ici, qui à la fois apporte le sargazo et s'en débarrasse rapidement — les conditions se réinitialisent rapidement. Une option affinée pour les couples ; le stationnement demande de la patience."
+  },
+  "resortPageTpl": {
+    "titlePattern": "Sargazo en {resort} Aujourd'hui — État en Vivo et Pronostic de Playa",
+    "introPattern": "¿Revisas las condiciones avant une estancia en {resort} ? Cette page monitore {beach} — le sable directement devant — avec les dernières images satelitales de Copernicus actualisées quatre fois par jour. Encontrarás el estado del sargazo en vivo, una calificación de playa de 0 à 100 qui aussi pondere les vagues et le temps, et un pronostic à 7 jours qui couvre les jours de votre voyage. En saison, les conditions peuvent changer de la nuit au matin, así que vuelve a reviser la mañana que prepares la malle de plage."
+  },
+  "press": {
+    "_doc": "Page de presse renderée en /es/ par region-seo-pages.cjs. Tokens resueltos en build depuis données réelles — jamais inventés : {beachCount}=region.beaches.length, {cleanToday}=conteo de niveaux avec status==='clean', {updatedDate}=fmtDate(lang), {accuracyJ1Pct}/{accuracyJ3Pct}=backtest J+1/J+3 statusHitRate, {contact}=this.contact, {citation}=this.citation. Miirror du contrat press de mq.json/puntacana.json.",
+    "slug": "press",
+    "title": "Sargazo en Martinica — Kit de Prensa y Datos para Medios",
+    "desc": "Ressources de presse sur le sargazo en Martinica : état satelital par plage mis à jour 4× par jour, pronostic de 7 jours et portée de validation publiée. Libre de citer.",
+    "h1": "Prensa et médias — données de sargazo de Martinique",
+    "intro": "L'Atlantique vit une saison de sargazo de niveaux largement rapportés, What the headlines rarement answer la question que votre audience actually ask : is my beach swimmable today? Nous publions cette réponse pour Martinique, plage par plage, à partir de données satelitales — et c'est libre de citer avec attribution.",
+    "sections": [
+      {
+        "h2": "Qué publicamos",
+        "text": "État du sargazo en vivo pour {beachCount} plages de Martinique — chacune avec une classification propre / modérée / éviter, un Beach Score de 0 à 100 et un pronostic de 7 jours spécifique par plage. La détection utilise l'indice AFAI (Alternative Floating Algae Index) de NOAA/AOML ERDDAP AFAI observations, échantillonné pixel par pixel juste devant chaque plage — pas un moyenne régionale — et mis à jour quatre fois par jour, avec des données de vent et de swell d'Open-Meteo. Au {updatedDate}, {cleanToday} de {beachCount} plages surveillées sont propres."
+      },
+      {
+        "h2": "Précision, publiée ouvertement",
+        "text": "Nous comparons le pronostic avec ce que les satellites ont observé après, et nous publions les résultats : dans tout notre réseau, l'état de la plage à un jour se vérifie le {accuracyJ1Pct}% du temps, et à trois jours le {accuracyJ3Pct}%. Les jours 1 à 3 sont les plus fiables ; les jours 4 à 7 montrent la tendance — et nous le disons sur chaque page. Les données ne sont jamais éditées à la main, jamais filtrées pour les hôtels, jamais supprimées."
+      },
+      {
+        "h2": "Libre d'utiliser, avec attribution",
+        "text": "Journalistes, blogueurs et diffuseurs peuvent citer n'importe quel état de plage, score ou pronostic avec un lien vers la page source. Citation suggérée : {citation}. Pour un insert du mapa en vivo, obtenir données par plage pour un reportage ou un commentaire sur les conditions actuelles, écrivez à {contact} — nous répondons rapidement."
+      },
+      {
+        "h2": "Angles d'histoire prêts aujourd'hui",
+        "text": "Quelle plage de Martinique est propre cette semaine (liste classée en vivo, mise à jour 4× par jour) · Pourquoi certaines plages reçoivent le coup tandis que d'autres restent claires selon les patterns de courants · Que signifie unrecord de conditions de sargazo à niveau de plage pour le tourisme de Martinique · Comment fonctionne la détection satelitaire AFAI, avec la portée du pronostic mesurée et publiée sur notre page de méthodologie."
+      },
+      {
+        "h2": "À propos du réseau",
+        "text": "SargassumMiami.com fait partie d'un réseau de cinq sites de surveillance : Martinique et Guadeloupe (français), Punta Cana (anglais), Cancún & Riviera Maya (espagnol), et Miami & Florida (anglais). Les cinq sites utilisent le même pipeline satelital et la même méthodologie publiée ouvertement. Le mapa en vivo est gratuit pour tous ; la souscription premium ajoute des recommandations quotidiennes de plage, des alertes push et un résumé matinal."
+      }
+    ],
+    "citation": "Source: sargassummiami.com — données satelitales Copernicus/NOAA, actualisées 4× par jour",
+    "contact": "support@sargassummiami.com"
+  },
+  "extraPages": [],
+  "lang": "es",
+  "primaryLang": "fr",
+  "secondaryLangs": ["en", "es"],
+  "regionId": "mq"
+}
