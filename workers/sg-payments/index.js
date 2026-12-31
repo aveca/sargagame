@@ -2012,7 +2012,14 @@ async function handleMollie(request, env) {
       // retente l'adresse EXACTE telle que saisie (jamais une seconde famille
       // de droits, seulement la meme ligne autrement cassee).
       if ((!rows || !rows.length) && rawEmail && rawEmail !== email) rows = await lookup(rawEmail);
-      const b2cEnd = rows?.length ? new Date(rows[0].expires_at).getTime() : 0;
+      let b2cEnd = rows?.length ? new Date(rows[0].expires_at).getTime() : 0;
+      // Grant créé en panne satellite + donnée fraîche revenue : prolongation
+      // unique avant de rendre la fin d'accès (cf. maybeExtendStaleGrant).
+      if (rows?.length && rows[0].payment_id) {
+        const extended = await maybeExtendStaleGrant(env, String(rows[0].payment_id));
+        const extMs = Date.parse(String(extended || ""));
+        if (Number.isFinite(extMs)) b2cEnd = extMs;
+      }
       if (rows?.length && b2cEnd && b2cEnd > Date.now()) {
         const grantUserId = rows[0].metadata?.user_id || null;
         return new Response(JSON.stringify({ active: true, kind: "pass", pass: rows[0].pass, passEnd: b2cEnd, status: "paid", user_id: grantUserId }), { headers: h });
@@ -2676,7 +2683,12 @@ function validatePaymentForFulfillment(payment, metadata) {
       const amt = validateMollieAmount(payment, pass);
       if (!amt.ok) problems.push(amt.reason);
     }
-    if (!EMAIL_RE.test(email)) problems.push("invalid_email");
+    // P0 (2026-12-31) : email ABSENT = grant quand meme cree (email vide),
+    // rattache ensuite sur la page de retour / payment_status. Avant : le
+    // webhook repondait awaiting_email sans RIEN accorder — onglet ferme =
+    // argent pris, acces jamais livre (paid_no_grant). Email PRESENT mais
+    // malforme = rejet (metadonnees forgees possibles).
+    if (email && !EMAIL_RE.test(email)) problems.push("invalid_email");
   } else if (kind === "b2b_annual" || kind === "b2b_first") {
     // Le DROIT (durée) est dérivé du CATALOGUE du plan, jamais d'un indicateur
     // choisi par le client. Un `offer_kind` « annuel » sur un plan MENSUEL
@@ -3805,11 +3817,11 @@ async function handleWebhook(request, env, ctx) {
 
       const check = validatePaymentForFulfillment(payment, metadata);
       if (!check.ok && paymentAwaitingEmail(check)) {
-        // Payé mais aucun email disponible : on n'accorde RIEN ici (le grant
-        // et l'email d'accès naîtront quand le client fournira son adresse sur
-        // la page de retour, après confirmation serveur). Réponse 200 : ne pas
-        // faire rejouer Mollie en boucle pour une information que le webhook
-        // ne peut pas obtenir.
+        // Email présent mais MALFORMÉ (métadonnées forgées possibles) : aucun
+        // grant ici, réponse 200 pour ne pas faire rejouer Mollie en boucle.
+        // Cas email ABSENT : traité par le fulfillment ci-dessous — le grant
+        // est créé immédiatement (email vide, rattaché ensuite), plus jamais
+        // de paid_no_grant (P0 2026-12-31).
         console.log("[sg] mollie payment paid awaiting email " + parsed.entityId);
         return new Response(JSON.stringify({ received: true, type: "payment", status, event, processed: false, granted: false, awaiting_email: true }), { status: 200 });
       }
@@ -4137,6 +4149,59 @@ async function deliverPassAccessEmail(env, options) {
   return { sent: false, reason: "provider_delivery_unconfirmed", provider: result?.provider || null };
 }
 __name(deliverPassAccessEmail, "deliverPassAccessEmail");
+// ── Fraîcheur satellite (P0 produit 2026-12-31) : un pass vendu pendant une
+// panne de donnée ne doit pas consommer sa durée pendant la panne. Le Worker
+// lit l'horodatage public de la dernière mesure (même seuil public que le
+// front : 36 h, cf. scripts/lib/satellite-freshness.cjs). Fail-open : toute
+// erreur de lecture = comportement historique (aucune extension), jamais de
+// blocage du grant.
+var STALE_THRESHOLD_MS = 36 * 3600 * 1e3;
+var _freshnessCache = null;
+async function fetchFreshnessTs(env) {
+  const url = String(env.FRESHNESS_URL || "https://sargasses-martinique.com/api/copernicus/sargassum.json");
+  if (_freshnessCache && _freshnessCache.url === url && Date.now() - _freshnessCache.at < 300 * 1e3) return _freshnessCache.ts;
+  try {
+    const r = await fetch(url, { headers: { Accept: "application/json" } });
+    if (!r.ok) return 0;
+    const j = await r.json();
+    const ts = Date.parse(String(j.erddapTimestamp || j.updatedAt || ""));
+    if (Number.isFinite(ts)) {
+      _freshnessCache = { at: Date.now(), ts, url };
+      return ts;
+    }
+  } catch (_) {
+  }
+  return 0;
+}
+__name(fetchFreshnessTs, "fetchFreshnessTs");
+// Au premier contrôle APRÈS reprise d'une donnée fraîche, prolonge le grant
+// créé pendant la panne jusqu'à (reprise + durée du pass). Une seule fois
+// (metadata.stale_extended_at). extension = (freshTs - granted_at) - âge
+// déjà compensé à la création. Retourne l'expiration ISO (éventuellement
+// nouvelle) ou null si rien à faire.
+async function maybeExtendStaleGrant(env, paymentId) {
+  try {
+    const read = await supaGetChecked(env, "payment_grants", `?payment_id=eq.${encodeURIComponent(paymentId)}&select=payment_id,expires_at,granted_at,metadata&limit=1`);
+    if (!read.ok || !read.rows[0]) return null;
+    const row = read.rows[0];
+    const meta = row.metadata && typeof row.metadata === "object" ? row.metadata : {};
+    const staleTs = Date.parse(String(meta.stale_at_grant || ""));
+    if (!Number.isFinite(staleTs) || meta.stale_extended_at) return String(row.expires_at || "");
+    const freshTs = await fetchFreshnessTs(env);
+    if (!freshTs || Date.now() - freshTs > STALE_THRESHOLD_MS) return String(row.expires_at || "");
+    const grantedAt = Date.parse(String(row.granted_at || ""));
+    const age0 = Number(meta.stale_age_ms || 0);
+    if (!Number.isFinite(grantedAt)) return String(row.expires_at || "");
+    const additional = Math.max(0, freshTs - grantedAt - age0);
+    if (additional <= 0 || !Number.isFinite(Date.parse(String(row.expires_at || "")))) return String(row.expires_at || "");
+    const newExp = new Date(Date.parse(String(row.expires_at)) + additional).toISOString();
+    const patch = await supaExec(env, "payment_grants", "PATCH", { expires_at: newExp, metadata: { ...meta, stale_extended_at: new Date(freshTs).toISOString() } }, `?payment_id=eq.${encodeURIComponent(paymentId)}&type=eq.b2c_pass`);
+    return patch.ok ? newExp : String(row.expires_at || "");
+  } catch (_) {
+    return null;
+  }
+}
+__name(maybeExtendStaleGrant, "maybeExtendStaleGrant");
 async function grantB2C(env, paymentId, pass, email, meta, currency) {
   const k = `mol_b2c_pass_${paymentId}`;
   const existingRaw = await kv(env).get(k);
@@ -4145,19 +4210,47 @@ async function grantB2C(env, paymentId, pass, email, meta, currency) {
     // nouvelle date calculee depuis maintenant, sinon chaque rejeu repousse
     // la fin du pass affichee au client).
     let existingExpiresAt = "";
+    let prev = null;
     try {
-      const prev = JSON.parse(existingRaw);
+      prev = JSON.parse(existingRaw);
       if (prev && prev.expires_at_iso) existingExpiresAt = String(prev.expires_at_iso);
       else if (prev && prev.expires_at) existingExpiresAt = new Date(Number(prev.expires_at) * 1e3).toISOString();
     } catch (_) {
     }
+    // Grant créé sans email (webhook avant claim) : rattachement tardif,
+    // uniquement si la ligne durable n'a encore AUCUN email (jamais
+    // d'écrasement d'un propriétaire existant).
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    if (prev && EMAIL_RE.test(cleanEmail) && !String(prev.email || "")) {
+      const patch = await supaExec(env, "payment_grants", "PATCH", { email: cleanEmail }, `?payment_id=eq.${encodeURIComponent(paymentId)}&type=eq.b2c_pass&or=(email.is.null,email.eq.)`);
+      if (patch.ok) {
+        prev = { ...prev, email: cleanEmail };
+        const ttl = Math.max(86400, Math.ceil((Date.parse(existingExpiresAt || "") - Date.now()) / 1e3) + 3600);
+        await kv(env).put(k, JSON.stringify(prev), { expirationTtl: ttl }).catch(() => {});
+      }
+    }
+    // Reprise de donnée fraîche après une création en panne : prolongation
+    // unique (cf. maybeExtendStaleGrant). Invisible si rien à prolonger.
+    const extended = await maybeExtendStaleGrant(env, paymentId);
+    if (extended && Number.isFinite(Date.parse(extended)) && extended !== existingExpiresAt) {
+      existingExpiresAt = extended;
+      if (prev) {
+        const ttl2 = Math.max(86400, Math.ceil((Date.parse(extended) - Date.now()) / 1e3) + 3600);
+        await kv(env).put(k, JSON.stringify({ ...prev, expires_at_iso: extended, expires_at: Math.floor(Date.parse(extended) / 1e3) }), { expirationTtl: ttl2 }).catch(() => {});
+      }
+    }
     return { ok: true, already: true, expiresAt: existingExpiresAt };
   }
   const days = PASS_DURATIONS[pass] || 30;
-  const exp = Math.floor(Date.now() / 1e3) + days * 86400;
+  // Panne satellite au moment du grant : l'âge déjà écoulé ne consomme pas
+  // le pass (compensation immédiate + prolongation à la reprise).
+  const freshTs0 = await fetchFreshnessTs(env);
+  const staleAgeMs = freshTs0 && Date.now() - freshTs0 > STALE_THRESHOLD_MS ? Date.now() - freshTs0 : 0;
+  const exp = Math.floor(Date.now() / 1e3) + days * 86400 + Math.floor(staleAgeMs / 1e3);
   const expiresAt = new Date(exp * 1e3).toISOString();
   const grantedAt = (/* @__PURE__ */ new Date()).toISOString();
   const cur = String(currency || meta?.currency || "").toUpperCase() || "EUR";
+  const grantMeta = staleAgeMs ? { ...(meta || {}), stale_at_grant: new Date(freshTs0).toISOString(), stale_age_ms: staleAgeMs } : meta || {};
 
   // P0.118 §7 — le grant durable passe par la fonction SQL
   // public.sg_upsert_payment_grant(...) : idempotente et atomique
@@ -4173,7 +4266,7 @@ async function grantB2C(env, paymentId, pass, email, meta, currency) {
     currency: cur,
     expiresAt,
     grantedAt,
-    metadata: meta || {}
+    metadata: grantMeta
   });
   if (!rpc.ok) throw new Error(`b2c_grant_rpc_failed:${rpc.error}`);
 
@@ -4191,7 +4284,7 @@ async function grantB2C(env, paymentId, pass, email, meta, currency) {
   // conserve en plus des secondes historiques pour que l'expiration affichee
   // garde la precision du grant durable.
   const durableExpiresAt = String(row.expires_at || expiresAt);
-  await kv(env).put(k, JSON.stringify({ pass, email, expires_at: exp, expires_at_iso: durableExpiresAt }), { expirationTtl: (days + 1) * 86400 });
+  await kv(env).put(k, JSON.stringify({ pass, email, expires_at: exp, expires_at_iso: durableExpiresAt }), { expirationTtl: (days + 1 + Math.ceil(staleAgeMs / 86400000)) * 86400 });
   // L'expiration DURABLE (lue ci-dessus) est rendue a l'appelant : c'est elle
   // qui doit etre affichee au client, jamais une date recalculee.
   return { ok: true, expiresAt: durableExpiresAt };
