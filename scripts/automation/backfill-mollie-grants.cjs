@@ -66,12 +66,22 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const DAYS_TABLE = Object.freeze({ p30: 30, trip7: 7, season: 210, sos: 1 });
 const LEGACY_PASS_ALIASES = Object.freeze({ p7: 'trip7' });
 const LEGACY_PRICES = Object.freeze({ trip7: { EUR: [7.99], USD: [5.99] } });
+// Catalogue PRODUCTION (aligné workers/sg-payments PASS_PRICES, corrigé
+// 2026-12-31 : l'ancien tableau du script datait les ventes courantes en
+// amount_mismatch). Montants historiques acceptés uniquement pour des
+// paiements créés avant la coupure d'offre du 2026-11-09 (miroir Worker).
 const PASS_PRICES = Object.freeze({
-  p30: { EUR: 14.99, USD: 11.99 },
-  trip7: { EUR: 4.99, USD: null },
-  season: { EUR: 19.99, USD: null },
+  p30: { EUR: 14.99, USD: 16.99 },
+  trip7: { EUR: 7.99, USD: 8.99 },
+  season: { EUR: 24.99, USD: 27.99 },
   sos: { EUR: 1.00, USD: null },
 });
+const HISTORICAL_PRICES = Object.freeze({
+  p30: { EUR: [14.99], USD: [11.99] },
+  trip7: { EUR: [4.99], USD: [5.99] },
+  season: { EUR: [19.99], USD: [] },
+});
+const OFFER_CUTOFF_DATE = '2026-11-09T00:00:00Z';
 // Date de coupure UNIQUE pour l'ancien pass p7.
 const LEGACY_CUTOFF_DATE = '2026-08-01T00:00:00Z';
 
@@ -305,7 +315,15 @@ function validatePayment(payment) {
     }
   } else {
     const acceptable = [Math.round(expected * 100)];
-    if (currency === 'USD' && pass !== 'trip7') acceptable.push(Math.round(acceptable[0] * 1.15));
+    // Ancienne offre : acceptée uniquement si le paiement a été CRÉÉ avant
+    // la coupure du 2026-11-09 (même règle que validateMollieAmount Worker).
+    const historical = HISTORICAL_PRICES[pass] || {};
+    if (Object.prototype.hasOwnProperty.call(historical, currency)) {
+      const createdHist = parseCreatedAt(payment.createdAt);
+      if (Number.isFinite(createdHist) && createdHist < Date.parse(OFFER_CUTOFF_DATE)) {
+        for (const n of historical[currency]) acceptable.push(Math.round(n * 100));
+      }
+    }
     if (!acceptable.some((n) => Math.abs(cents - n) <= 2)) {
       out.reason = 'amount_mismatch';
       return out;
@@ -747,6 +765,8 @@ module.exports = {
   CONFIRM_TOKEN,
   LEGACY_CUTOFF_DATE,
   PASS_PRICES,
+  HISTORICAL_PRICES,
+  OFFER_CUTOFF_DATE,
   LEGACY_PRICES,
   DAYS_TABLE,
 };

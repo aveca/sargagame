@@ -337,6 +337,32 @@ const BEFORE_CUTOFF = '2026-07-15T10:00:00Z';
       assert.equal(report.rows[0].reason, 'legacy_expired');
     });
 
+    await test('catalogue actuel p30 USD 16.99 -> eligible (grille prod 2026-12-31)', async () => {
+      const state = makeState({ payment: currentPayment({ amount: { currency: 'USD', value: '16.99' } }) });
+      const report = await run(state, ['tr_current001']);
+      assert.equal(report.rows[0].eligible, true);
+      assert.equal(report.rows[0].reason, 'eligible');
+    });
+
+    await test('catalogue actuel trip7 USD 8.99 -> eligible', async () => {
+      const state = makeState({ payment: currentPayment({ amount: { currency: 'USD', value: '8.99' }, metadata: { pass: 'trip7', email: 'buyer2@example.com', source: 'web' } }) });
+      const report = await run(state, ['tr_current001']);
+      assert.equal(report.rows[0].eligible, true);
+    });
+
+    await test('historique p30 USD 11.99 avant la coupure 2026-11-09 -> eligible', async () => {
+      const state = makeState({ payment: currentPayment({ amount: { currency: 'USD', value: '11.99' } }) });
+      const report = await run(state, ['tr_current001']);
+      assert.equal(report.rows[0].eligible, true);
+    });
+
+    await test('historique p30 USD 11.99 apres la coupure -> bloque amount_mismatch', async () => {
+      const state = makeState({ payment: currentPayment({ amount: { currency: 'USD', value: '11.99' }, createdAt: '2026-11-20T10:00:00Z' }) });
+      const report = await run(state, ['tr_current001']);
+      assert.equal(report.rows[0].eligible, false);
+      assert.equal(report.rows[0].reason, 'amount_mismatch');
+    });
+
     await test('montant incorrect -> bloque amount_mismatch', async () => {
       const state = makeState({ payment: legacyPayment({ amount: { currency: 'EUR', value: '4.99' } }) });
       const report = await run(state);

@@ -46,7 +46,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await step('0-paywall');
 
   // Clic sur le CTA du pass recommandé (30 jours).
-  const cta = page.locator('button:has-text("Débloquer 30 jours")').first();
+  const cta = page.locator('button:has-text("Débloquer 30 j")').first();
   if (await cta.isVisible().catch(() => false)) { await cta.click(); await step('1-apres-cta'); }
   else { log('journey', 'CTA 30 jours non visible'); }
 

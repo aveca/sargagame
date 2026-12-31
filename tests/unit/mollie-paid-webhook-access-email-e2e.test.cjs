@@ -200,7 +200,7 @@ async function main() {
       check(w.kv.store.get('mollie_b2c_access_' + payment.id) === 'sent', 'marqueur anti-doublon email = sent')
       check(w.kv.store.has('mollie_event_fixture1'), 'marqueur idempotence webhook pose')
       const hosts = [...new Set(w.fetchMock.calls.map((c) => new URL(c.url).hostname))].sort()
-      check(JSON.stringify(hosts) === JSON.stringify(['api.mollie.com', 'api.resend.com', 'supabase.test']),
+      check(JSON.stringify(hosts) === JSON.stringify(['api.mollie.com', 'api.resend.com', 'sargasses-martinique.com', 'supabase.test']),
         'zero reseau production: seuls hotes simules contactes (' + hosts.join(', ') + ')')
 
       // Le lien de l email active reellement l acces (verify_subscription).
@@ -252,8 +252,8 @@ async function main() {
 
   // ------------------------------------------------------------------
   // 4. Parcours reel actuel (email APRES paiement) : webhook sans email
-  //    -> awaiting_email, aucun grant; claim sur la page de retour ->
-  //    grant + email; second claim autre email -> refuse.
+  //    -> grant immediat (email vide, P0 2026-12-31); claim sur la page de
+  //    retour -> email rattache + livraison; second claim autre email -> refuse.
   // ------------------------------------------------------------------
   {
     const payment = paidPayment({ id: 'tr_fixtureclaim', metadata: { pass: 'trip7', days: 7 } })
@@ -261,10 +261,11 @@ async function main() {
     try {
       await w.env.TRANSIENTS.put('mol_return_refclaim', JSON.stringify({ paymentId: payment.id }))
       const r = await call(worker, webhookRequest('sargasses-martinique.com', payment.id, 'event_claim1'), w.env)
-      check(r.status === 200 && r.json.awaiting_email === true && r.json.granted === false,
-        'sans email: webhook awaiting_email, pas de grant')
-      check(w.state.rpcCalls.length === 0 && w.state.emails.length === 0, 'sans email: ni RPC ni email')
-      check(!w.kv.store.has('mollie_event_claim1'), 'sans email: aucun marqueur traite (rejouable)')
+      check(r.status === 200 && r.json.granted === true,
+        'sans email: webhook accorde le droit des le paiement (plus de paid_no_grant)')
+      check(w.state.rpcCalls.length === 1 && w.state.emails.length === 0, 'sans email: UN grant durable (email vide), aucun email d acces')
+      check(w.state.grants.get(payment.id).email === '', 'sans email: grant cree avec email vide, rattache ensuite')
+      check(w.kv.store.has('mollie_event_claim1'), 'sans email: evenement marque traite')
 
       const claim = await call(worker, new Request('https://sargasses-martinique.com/api/mollie-return?ref=refclaim', {
         method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -282,7 +283,7 @@ async function main() {
       }), w.env)
       check(steal.text.includes('déjà rattaché à une autre adresse'), 'claim autre email: refuse (proprietaire deja inscrit)')
       check(w.state.rpcCalls.length === 1 && w.state.emails.length === 1, 'claim autre email: aucun doublon')
-      scenario('parcours actuel: webhook sans email -> awaiting_email; claim retour -> grant + email; reattribution refusee')
+      scenario('parcours actuel: webhook sans email -> grant immediat; claim retour -> email rattache + livraison; reattribution refusee')
     } finally { w.fetchMock.restore() }
   }
 

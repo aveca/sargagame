@@ -8,7 +8,9 @@
  * l'email AVANT le paiement ; il est demande APRES, sur la page de retour.
  *
  * CONTRAINTE DURE : ne JAMAIS encaisser sans un moyen de livrer l'acces.
- *   - aucun grant n'est cree sans email ;
+ *   - P0 (2026-12-31) : le grant est cree immediatement AU PAIEMENT, email
+ *     vide si inconnu, rattache ensuite sur la page de retour (jamais de
+ *     paid_no_grant : onglet ferme apres paiement = acces conserve) ;
  *   - l'email n'est jamais une preuve de paiement (statut relu chez Mollie) ;
  *   - idempotence : un paiement = un grant, un email = au plus un envoi ;
  *   - jamais de reattribution d'un paiement deja rattache a une autre adresse.
@@ -103,8 +105,11 @@ function buildBackend(state = {}) {
         const updated = []
         for (const g of grants) {
           if (pid && g.payment_id !== pid) continue
-          if (g.email != null && g.email !== '') continue // filtre email vide uniquement
-          g.email = row.email
+          // Filtre "email vide uniquement" seulement quand le patch vise l'email.
+          if ('email' in row && g.email != null && g.email !== '') continue
+          if ('email' in row) g.email = row.email
+          if ('expires_at' in row) g.expires_at = row.expires_at
+          if ('metadata' in row) g.metadata = row.metadata
           updated.push(g)
         }
         return jsonResponse(updated)
@@ -113,6 +118,10 @@ function buildBackend(state = {}) {
     }
     if (url.startsWith('https://supabase.test/rest/v1/analytics_events')) {
       return new Response(null, { status: 204 })
+    }
+    if (url.includes('/api/copernicus/sargassum.json')) {
+      const ts = state.freshnessTs || new Date().toISOString()
+      return jsonResponse({ erddapTimestamp: ts, updatedAt: ts })
     }
     if (url.includes('/send-email.php')) {
       emails.push(JSON.parse(body || '{}'))
@@ -176,21 +185,22 @@ async function main() {
     t([...kv.store.keys()].some((k) => k.startsWith('mol_return_')), 'T1 reference de retour serveur posee en KV')
   }
 
-  // ── T2 : webhook paye SANS email -> ni grant ni email, 200 acquitte ─────
+  // ── T2 : webhook paye SANS email -> grant immediat (email vide) ─────────
   {
     const payment = paidPass()
     const state = { payments: { [payment.id]: payment } }
-    const { backend, rpcCalls, emails } = buildBackend(state)
+    const { backend, rpcCalls, emails, grants } = buildBackend(state)
     const { env, kv } = createEnv()
     const res = await runWebhook(worker, mkWebhookRequest({ body: webhookBody('evt_postpay_1', payment.id) }), env)
     backend.restore()
     eq(res.status, 200, 'T2 webhook paye sans email : 200 (pas de rejeu en boucle)')
-    eq(res.json && res.json.awaiting_email, true, 'T2 webhook paye sans email : awaiting_email=true')
-    eq(res.json && res.json.granted, false, 'T2 webhook paye sans email : aucun droit accorde')
-    eq(rpcCalls.length, 0, 'T2 webhook paye sans email : AUCUN grant durable')
-    eq(emails.length, 0, 'T2 webhook paye sans email : AUCUN email')
-    t(!kv.has(`mol_b2c_pass_${payment.id}`), 'T2 webhook paye sans email : aucun marqueur de pass')
-    t(!kv.has('mollie_evt_postpay_1'), 'T2 webhook paye sans email : aucun marqueur de traite')
+    eq(res.json && res.json.granted, true, 'T2 webhook paye sans email : droit accorde des le paiement')
+    eq(rpcCalls.length, 1, 'T2 webhook paye sans email : UN grant durable cree immediatement')
+    eq(rpcCalls[0].p_email, '', 'T2 webhook paye sans email : email vide (rattache ensuite)')
+    eq(grants.length, 1, 'T2 webhook paye sans email : une ligne durable')
+    eq(emails.length, 0, 'T2 webhook paye sans email : AUCUN email d acces (pas d adresse)')
+    t(kv.has(`mol_b2c_pass_${payment.id}`), 'T2 webhook paye sans email : marqueur de pass pose')
+    t(kv.has('mollie_evt_postpay_1'), 'T2 webhook paye sans email : evenement marque traite')
   }
 
   // ── T3 : page de retour SANS email -> formulaire, aucun grant ────────────
@@ -314,6 +324,54 @@ async function main() {
     eq(res.json && res.json.granted, true, 'T9 regression email connu : droit accorde')
     eq(rpcCalls.length, 1, 'T9 regression email connu : un grant')
     eq(emails.length, 1, 'T9 regression email connu : un email')
+  }
+
+  // ── T10 : webhook sans email PUIS claim -> email rattache, acces livre ───
+  {
+    const payment = paidPass({ id: 'tr_PostPay009' })
+    const state = { payments: { [payment.id]: payment } }
+    const { backend, rpcCalls, emails, grants } = buildBackend(state)
+    const { env, kv } = createEnv()
+    await kv.namespace.put('mol_return_ref_claim', JSON.stringify({ paymentId: payment.id }))
+    await runWebhook(worker, mkWebhookRequest({ body: webhookBody('evt_postpay_009', payment.id) }), env)
+    eq(grants.length, 1, 'T10 webhook sans email : grant cree')
+    eq(grants[0].email, '', 'T10 webhook sans email : email vide avant claim')
+    const out = await returnPage(worker, env, 'ref_claim', { post: true, email: CUSTOMER_EMAIL })
+    backend.restore()
+    eq(rpcCalls.length, 1, 'T10 claim apres webhook : aucun second grant')
+    eq(grants[0].email, CUSTOMER_EMAIL, 'T10 claim : email rattache a la ligne durable')
+    eq(emails.length, 1, 'T10 claim : UN email de livraison')
+    eq(emails[0].to, CUSTOMER_EMAIL, 'T10 claim : email adresse au client')
+    t(out.html.includes('isGranted=true'), 'T10 claim : page succes')
+  }
+
+  // ── T11 : grant en panne satellite -> extension unique a la reprise ───────
+  {
+    const t0 = Date.now()
+    const payment = paidPass({ id: 'tr_PostPay010', metadata: { pass: 'p30', days: 30, email: 'wallet@example.com' } })
+    const state = {
+      payments: { [payment.id]: payment },
+      freshnessTs: new Date(t0 - 2 * 86400000).toISOString(),
+    }
+    const { backend, rpcCalls, grants } = buildBackend(state)
+    const { env } = createEnv()
+    env.FRESHNESS_URL = 'https://sargasses-martinique.com/api/copernicus/sargassum.json?sc=stale'
+    await runWebhook(worker, mkWebhookRequest({ body: webhookBody('evt_postpay_010', payment.id) }), env)
+    eq(rpcCalls.length, 1, 'T11 grant en panne : un grant durable')
+    const initialExp = Date.parse(rpcCalls[0].p_expires_at)
+    t(Number.isFinite(initialExp) && initialExp > t0 + 31 * 86400000, 'T11 grant en panne : compensation initiale de l age stale (~+2 j)')
+    t(rpcCalls[0].p_metadata && rpcCalls[0].p_metadata.stale_at_grant, 'T11 grant en panne : stale_at_grant trace en metadata')
+    // Reprise : mesure fraiche "3 j apres le paiement" (horodatage grille).
+    state.freshnessTs = new Date(t0 + 3 * 86400000).toISOString()
+    env.FRESHNESS_URL = 'https://sargasses-martinique.com/api/copernicus/sargassum.json?sc=fresh'
+    const st = await callMollie(worker, env, { action: 'payment_status', paymentId: payment.id, email: 'wallet@example.com' })
+    eq(st.json && st.json.granted, true, 'T11 reprise : payment_status granted')
+    const ext = Number(st.json && st.json.passEnd)
+    t(Number.isFinite(ext) && ext > initialExp + 12 * 3600000, 'T11 reprise : expiration prolongee au-dela de la compensation initiale (~+1 j)')
+    t(grants[0].metadata && grants[0].metadata.stale_extended_at, 'T11 reprise : extension tracee une seule fois')
+    const st2 = await callMollie(worker, env, { action: 'payment_status', paymentId: payment.id, email: 'wallet@example.com' })
+    backend.restore()
+    eq(Number(st2.json && st2.json.passEnd), ext, 'T11 reprise : second controle idempotent (aucune double extension)')
   }
 
   console.log(`\nMOLLIE_POSTPAY_EMAIL_TESTS PASS (${n} assertions)`)

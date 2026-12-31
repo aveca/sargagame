@@ -125,3 +125,17 @@
 - Guadeloupe ✅ fast deploy — build v218
 - Florida / Punta Cana / Riviera Maya — FTP fallback (slow, incomplete)
 - Barbados — no FTP credentials configured
+
+### 2026-12-31 — P0 money-path (gate humain en attente)
+PR `fix/p0-grant-without-email-stale-clock` (non mergée, Worker NON déployé) :
+grant B2C créé dès le webhook même sans email (rattaché ensuite, plus de
+`paid_no_grant`), horloge du pass compensée/prolongée pendant les pannes
+satellite ≥36 h, catalogue backfill aligné prod + historique borné 2026-11-09.
+Tests verts : mollie-postpay-email (67), backfill-failclosed (46),
+durable-fulfillment (59), offer-resolution (107), price-parity, adapters (52),
+customer-space (63), paid-webhook-e2e (95).
+**Décision attendue du fondateur** : (1) relire/merger la PR, (2) déployer
+sg-payments via workflow_dispatch `deploy-sg-payments` (--keep-vars, rollback
+documenté), (3) exécuter le runbook premier paiement réel LIVE (`.ai/runbooks/
+b2c-first-real-payment-verification.md`) pour passer la certification de
+NOT_PROVEN à prouvé. Aucun prix modifié par cette PR.
