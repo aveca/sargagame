@@ -815,12 +815,12 @@
       "levels": [
         {
           "id": "tu001",
-          "afai": 0.09,
+          "afai": 0.08,
           "status": "clean"
         },
         {
           "id": "tu002",
-          "afai": 0.09,
+          "afai": 0.08,
           "status": "clean"
         },
         {
