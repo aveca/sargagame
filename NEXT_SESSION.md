@@ -2,6 +2,20 @@
 
 ---
 
+> **🎯 2026-01-01 (soir) — FUNNEL PAYMENT DÉBLOQUÉ + VAGUE GROWTH 5 PR MERGÉES ✅**
+>
+> **Root cause 13 CTA → 0 conversion trouvée et corrigée** : le worker `sg-payments` redirigeait le retour Mollie B2C vers `/` sans `?mollie_return=1` → `sg_conversion` structurellement jamais émis sur les domaines fleet. **Worker redéployé main (`126ba336-40b5-49ff-8aa7-98955268a6b5`, `--keep-vars`, routes intactes)** → prochain paiement réel doit émettre `sg_conversion` + `sg_payment_created`/`sg_payment_webhook` (instrumentation serveur ajoutée).
+>
+> **PRs mergées (auto-merge, CI verte)** : #2265 (GAS check_inbox/whoami, dormant), #2266 (events paiement serveur), #2267 (fix retour conversion ci-dessus), #2268 (lead-nurture J+1 Supabase leads → email verdict plage, dry-run-safe), #2269 (prop `cta_copy` events + funnel par bras), #2270 (docs/B2B_REPLY_PLAYBOOK.md).
+>
+> **Outbound** : 75 cold emails B2B envoyés via Apps Script/Gmail (quota 80/j atteint) ; ~15 restants en file pour demain ; liste dédupliquée 1 email/domaine (`data/b2b-contacts-unified.json`, local non commité). MPS = campagne séparée (projet Apps Script `1_jlxCycy…`), **quota Google ~100/j partagé** avec send_email — surveiller les `daily_quota`.
+>
+> **En attente fondateur** : (1) ré-autoriser Apps Script une fois (gmail.readonly + userinfo.email) pour activer `check_inbox`/`whoami` — sinon inbound invisible ; (2) RGPD `public.leads` (rétention/purge) ; (3) PAT contents:write pour que les workflows persistent `data/*-sent.json` sur main (échecs silencieux depuis août → risque doublons) ; (4) preuve paiement LIVE Mollie.
+>
+> **Factory** : 2 missions BOT-WOW encore en file (#131 audit HTTP running, #134 R2 queued) — reprendront au prochain boot PC.
+>
+---
+
 > **🎯 2026-12-18 — ALERTE ÉCHECS DE PAIEMENT (traçés, jamais lus → email fondateur) ✅**
 >
 > **Les 14 échecs de paiement du 2026-12-09 (HTTP 400 Mollie) étaient écrits dans `analytics_events` et lus par PERSONNE.** Livré : `scripts/automation/payment-failure-watch.cjs` + étape dans `daily-copernicus.yml` (4 runs/jour, fenêtre 12 h, `--send` en planifié, DRY-RUN sur dispatch) + verrou `tests/unit/payment-failure-watch.test.cjs` (80 assertions).
