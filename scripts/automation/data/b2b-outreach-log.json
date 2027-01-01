@@ -619,8 +619,48 @@
       "island": "florida",
       "status": "failed",
       "error": "Invalid login: 535 Incorrect authentication data"
+    },
+    "delano.com": {
+      "date": "2027-01-01T21:19:06.659Z",
+      "status": "no-email"
+    },
+    "nationalhotel.com": {
+      "date": "2027-01-01T21:19:13.494Z",
+      "status": "no-email"
+    },
+    "shelborne.com": {
+      "date": "2027-01-01T21:19:13.877Z",
+      "status": "no-email"
+    },
+    "sagamorehotel.com": {
+      "date": "2027-01-01T21:19:21.215Z",
+      "emailHash": "0497737d718485c85490cef80bfdb749",
+      "emailDomain": "sagamorehotel.com",
+      "island": "florida",
+      "status": "failed",
+      "error": "SMTP: Invalid login: 535 Incorrect authentication data | GAS: GAS send_email: {\"ok\":false,\"error\":\"daily_quota\",\"count\":80}"
+    },
+    "thepalmshotel.com": {
+      "date": "2027-01-01T21:19:22.002Z",
+      "status": "no-email"
+    },
+    "kimptonhotels.com": {
+      "date": "2027-01-01T21:19:22.486Z",
+      "status": "no-email"
+    },
+    "faena.com": {
+      "date": "2027-01-01T21:19:25.324Z",
+      "emailHash": "97af051a28d9808c72ba34c39e22223d",
+      "emailDomain": "email.com",
+      "island": "florida",
+      "status": "failed",
+      "error": "SMTP: Invalid login: 535 Incorrect authentication data | GAS: GAS send_email: {\"ok\":false,\"error\":\"daily_quota\",\"count\":80}"
+    },
+    "miamiandbeaches.com": {
+      "date": "2027-01-01T21:19:27.553Z",
+      "status": "no-email"
     }
   },
-  "lastRun": "2026-12-08T21:57:18.368Z",
+  "lastRun": "2027-01-01T21:19:27.553Z",
   "totalSent": 11
 }
