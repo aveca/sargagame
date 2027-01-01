@@ -153,11 +153,14 @@ function injectTracking(html, trackingId) {
  * Signatures supportées (back-compat) :
  *   sendEmail(opts)                 ← nouveau
  *   sendEmail(legacyResend, opts)   ← ancien (1er arg ignoré)
- * opts = { from, to, subject, html, preheader, unsubUrl, text?, replyTo?, headers?, trackingId? }
+ * opts = { from, to, subject, html, preheader, unsubUrl, text?, replyTo?, headers?, trackingId?, esp?, espTag? }
  * headers = en-têtes SMTP additionnels (ex. Auto-Submitted pour un accusé auto,
  * RFC 3834 : un auto-répondeur conforme ne répond pas à un mail ainsi marqué).
  * Mergés avec List-Unsubscribe (unsubUrl garde le dernier mot sur ses 2 clés).
  * trackingId = identifiant unique pour pixel/track (si omis = pas de tracking).
+ * esp = true → envoi via ESP_ENDPOINT/ESP_API_KEY (domaine dédié, volume cold) ;
+ *       si l'ESP échoue, l'erreur est remontée SANS fallback SMTP (protection
+ *       réputation du domaine principal). espTag = tag de campagne pour l'ESP.
  */
 // Fallback Apps Script (send_email) — utilisé quand SMTP est HS (535 auth) ou
 // SMTP_PASS absent. La clé vit dans Script Properties côté GAS + secret GH
@@ -184,10 +187,72 @@ async function sendViaAppsScript(opts) {
   }
 }
 
+// ─── ESP générique (volume cold outreach) ────────────────────────────────────
+// Endpoint HTTP JSON unique, opt-in PAR APPEL via opts.esp=true — jamais
+// global : les emails transactionnels (reçus, drip, relances) restent sur
+// SMTP/GAS. Pensé pour un domaine d'envoi DÉDIÉ (ex. lookalike) : contrairement
+// au chemin SMTP, le `from` passé par l'appelant est conservé tel quel (pas de
+// normalisation sur alerte@), ce qui permet SPF/DKIM sur le domaine dédié.
+//
+// Env requis : ESP_ENDPOINT (URL POST), ESP_API_KEY (envoyée en Bearer).
+// Env optionnels : ESP_FROM (override global du from), ESP_TAG (tag de campagne
+// propagé dans le payload pour le reporting ESP).
+// Contrat payload (JSON) :
+//   { from, to, subject, html, text, reply_to, headers, unsub_url, tag }
+// Un mini-proxy (Cloudflare Worker / GAS) peut adapter ce contrat à n'importe
+// quel ESP (SendGrid, Brevo, SES, Instanty…) sans toucher au code métier.
+function espCfg() {
+  return {
+    endpoint: process.env.ESP_ENDPOINT || '',
+    key: process.env.ESP_API_KEY || '',
+    from: process.env.ESP_FROM || '',
+    tag: process.env.ESP_TAG || '',
+  }
+}
+function espReady() { const c = espCfg(); return !!(c.endpoint && c.key) }
+
+async function sendViaEsp(opts) {
+  const { to, subject, html, text, replyTo, unsubUrl, headers, espTag } = opts || {}
+  const c = espCfg()
+  try {
+    const r = await fetch(c.endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${c.key}`,
+      },
+      body: JSON.stringify({
+        from: c.from || opts.from || '',
+        to, subject,
+        html: String(html || ''),
+        text: text || htmlToText(html),
+        reply_to: replyTo || '',
+        headers: headers || {},
+        unsub_url: unsubUrl || '',
+        tag: espTag || c.tag || '',
+      }),
+    })
+    const d = await r.json().catch(() => ({}))
+    if (r.ok && !(d && d.error)) return { data: { id: (d && (d.id || d.message_id)) || 'esp-' + Date.now() }, error: null }
+    return { data: null, error: new Error('ESP send: HTTP ' + r.status + ' ' + JSON.stringify(d).slice(0, 160)) }
+  } catch (e) {
+    return { data: null, error: e }
+  }
+}
+
 async function sendEmail(a, b) {
   const opts = (b === undefined) ? a : b
-  const { from, to, subject, html, preheader, unsubUrl, text, replyTo, headers, trackingId } = opts || {}
+  const { from, to, subject, html, preheader, unsubUrl, text, replyTo, headers, trackingId, esp, espTag } = opts || {}
   const processedHtml = injectTracking(applyBrand(injectPreheader(html, preheader)), trackingId)
+  // Chemin ESP (volume cold, domaine dédié) — opt-in par appel, seulement si
+  // configuré ; sinon on continue sur la chaîne SMTP → GAS habituelle.
+  if (esp && espReady()) {
+    const r = await sendViaEsp({ from, to, subject, html: processedHtml, text, replyTo, unsubUrl, headers, espTag })
+    if (!r.error) return r
+    // Échec ESP → on NE bascule PAS silencieusement sur le domaine principal :
+    // un cold email de volume ne doit jamais partir de alerte@sargasses-*.
+    return r
+  }
   // Chemin principal : SMTP. Si indisponible ou en échec → fallback Apps Script.
   if (mailReady()) {
     const message = {
@@ -220,7 +285,7 @@ async function sendEmail(a, b) {
 }
 
 module.exports = {
-  sendEmail, mailReady, gasReady, getTransport, normalizeFrom,
+  sendEmail, mailReady, gasReady, espReady, getTransport, normalizeFrom,
   htmlToText, injectPreheader, applyBrand, brandHeader, injectTracking, makeTrackingId,
   FONT_LINK, FONT_SANS, FONT_DISPLAY, TRACKING_URL,
 }

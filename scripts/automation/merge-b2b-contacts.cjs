@@ -24,6 +24,7 @@ const { createHash } = require('crypto')
 const DATA_DIR = path.join(__dirname, 'data')
 const MQ_PATH = path.join(DATA_DIR, 'b2b-enriched.json')
 const US_PATH = path.join(DATA_DIR, 'b2b-us-enriched.json')
+const HARVEST_PATH = path.join(DATA_DIR, 'b2b-harvest.json')
 const DEFAULT_OUT = path.join(DATA_DIR, 'b2b-contacts-unified.json')
 
 function emailHash(e) { return createHash('sha256').update(String(e).trim().toLowerCase()).digest('hex').slice(0, 32) }
@@ -38,15 +39,17 @@ function main() {
 
   const mq = loadJSON(MQ_PATH, { contacts: [] })
   const us = loadJSON(US_PATH, { contacts: [] })
+  const harvest = loadJSON(HARVEST_PATH, { contacts: [] })
 
   const mqContacts = (mq.contacts || []).map(c => ({ ...c, _sourceFile: 'b2b-enriched.json' }))
   const usContacts = (us.contacts || []).map(c => ({ ...c, _sourceFile: 'b2b-us-enriched.json' }))
+  const harvestContacts = (harvest.contacts || []).map(c => ({ ...c, _sourceFile: 'b2b-harvest.json' }))
 
   // Dedup by email hash across both sources
   const seen = new Set()
   const merged = []
 
-  for (const c of [...mqContacts, ...usContacts]) {
+  for (const c of [...mqContacts, ...usContacts, ...harvestContacts]) {
     const key = emailHash(c.email || '')
     if (seen.has(key)) continue
     seen.add(key)
@@ -75,7 +78,8 @@ function main() {
   }
   console.log(`  MQ/GP contacts: ${mqContacts.length}`)
   console.log(`  US contacts: ${usContacts.length}`)
-  console.log(`  Duplicates removed: ${mqContacts.length + usContacts.length - merged.length}`)
+  console.log(`  Harvest contacts: ${harvestContacts.length}`)
+  console.log(`  Duplicates removed: ${mqContacts.length + usContacts.length + harvestContacts.length - merged.length}`)
   console.log(`  Total unified: ${merged.length}`)
   Object.entries(byIsland).sort().forEach(([i, n]) => console.log(`  ${i}: ${n}`))
   console.log(`\nTo use with b2b-cold-outreach.cjs:`)

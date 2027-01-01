@@ -18,11 +18,18 @@
  *   node scripts/automation/b2b-cold-outreach.cjs           # dry-run
  *   node scripts/automation/b2b-cold-outreach.cjs --send    # envoie
  *   CAP_NEW=8 node scripts/automation/b2b-cold-outreach.cjs --send
+ *
+ * Volume (campagne 10k, ~1k/j) : nécessite un domaine d'envoi DÉDIÉ + ESP.
+ *   B2B_ESP=1 B2B_FROM='Le Veilleur <bonjour@domaine-dedie>' \
+ *   B2B_REPLY_TO='bonjour@domaine-dedie' \
+ *   ESP_ENDPOINT=https://... ESP_API_KEY=... \
+ *   node scripts/automation/b2b-cold-outreach.cjs --send
+ * Sans B2B_ESP=1, comportement inchangé (SMTP domaine principal → GAS 80/j).
  */
 const fs = require('fs')
 const path = require('path')
 const { emailHash, logId } = require('./lib/email-hash.cjs')
-const { sendEmail, mailReady, brandHeader } = require('./lib/email-send.cjs')
+const { sendEmail, mailReady, espReady, brandHeader } = require('./lib/email-send.cjs')
 const { inferType, dataHook, liveProof, regionOf } = require('./lib/b2b-segment.cjs')
 
 const UNIFIED_PATH = path.join(__dirname, 'data', 'b2b-contacts-unified.json')
@@ -256,8 +263,14 @@ function buildC4(c, key) {
 
 async function main() {
   console.log('=== B2B cold outreach (warmup) ===')
-  const ready = SEND && mailReady()
-  if (!ready) console.log(SEND ? 'SMTP_PASS manquant — dry-run.' : 'Dry-run (pas de --send).')
+  // Envoi réel si SMTP/GAS prêts, OU si le chemin ESP dédié est configuré.
+  // B2B_ESP=1 sans ESP_ENDPOINT/ESP_API_KEY → JAMAIS de repli SMTP : un cold
+  // email de volume ne doit pas partir du domaine principal par erreur de config.
+  const espRequested = process.env.B2B_ESP === '1'
+  const espOn = espRequested && espReady()
+  if (espRequested && !espOn) console.log('B2B_ESP=1 demandé mais ESP_ENDPOINT/ESP_API_KEY absents — envoi bloqué.')
+  const ready = SEND && (espRequested ? espOn : mailReady())
+  if (!ready) console.log(SEND ? 'Aucun transport configuré — dry-run.' : 'Dry-run (pas de --send).')
   const src = loadJSON(SRC_PATH, { contacts: [] })
   const contacts = src.contacts || []
   const sent = loadJSON(SENT_PATH, {})
@@ -288,7 +301,9 @@ async function main() {
     } else continue
 
     if (!ready) { console.log(`  ~ [${step}] ${logId(c.email)} ${c.name} — "${built.subject}"`); continue }
-    const { data, error } = await sendEmail({ from: FROM, to: c.email, subject: built.subject, html: built.html, preheader: built.preheader, unsubUrl: built.unsub, replyTo: REPLY_TO })
+    // B2B_ESP=1 → envoi via ESP_ENDPOINT/ESP_API_KEY (domaine dédié, campagne
+    // volume). Sans ça : SMTP alerte@ → fallback GAS (cap 80/j partagé MPS).
+    const { data, error } = await sendEmail({ from: FROM, to: c.email, subject: built.subject, html: built.html, preheader: built.preheader, unsubUrl: built.unsub, replyTo: REPLY_TO, esp: espOn, espTag: 'b2b_cold' })
     if (error) { console.log(`  x [${step}] ${logId(c.email)}: ${error.message}`); continue }
     console.log(`  + [${step}] ${logId(c.email)} ${c.name}`)
     rec[step] = new Date().toISOString()

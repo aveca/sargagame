@@ -86,6 +86,24 @@ jobs:
           SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/b2b-outreach.cjs
 
+      # ── 1c. Prospection B2B FROIDE (séquence c0/c4, warmup ramp auto) ──
+      #   Source = data/b2b-contacts-unified.json si présent, sinon
+      #   data/b2b-enriched.json (commité). Dédup committée via
+      #   b2b-cold-sent.json (récupérée par "Commit outreach logs" ci-dessous).
+      #   QUOTA : le fallback Apps Script partage le cap GAS de 80 envois/jour
+      #   avec MPS — CAP_NEW=50/run hebdo = max du ramp warmup du script, reste
+      #   sous le cap journalier tout en drainant la liste unifiée (394
+      #   contacts commités) en ~8 semaines. SMTP_PASS/SG_MAIL_KEY déjà
+      #   injectés ; aucun nouveau secret.
+      - name: B2B cold outreach (warmup, séquence c0/c4)
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
+          CAP_NEW: '50'
+        run: node scripts/automation/b2b-cold-outreach.cjs --send
+
       # ── 2. Commit outreach logs ─────────────────────────────
       - name: Commit outreach logs
         run: |
