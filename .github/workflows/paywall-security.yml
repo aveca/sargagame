@@ -1,0 +1,59 @@
+name: Paywall Security Regression
+
+# Garde continue du chemin argent : toute PR qui touche au paywall, aux droits
+# Premium, au pricing ou au backend Mollie rejoue la régression E2E qui prouve
+# qu'aucun paramètre d'URL n'accorde le Premium et que le retour Mollie VÉRIFIÉ
+# le restaure. La CI générale (ci-tests.yml) n'exécute pas cette spec : sans ce
+# workflow, le correctif de contournement (PR #1697) peut régresser sans qu'aucun
+# check ne rougisse.
+#
+# Preuve locale du 2026-12-08 : 9/9 tests PASS sur le build exact de la spec,
+# et le contournement était encore reproductible en production avant le
+# déploiement de #1697 (2/2 échecs), puis fermé après (2/2 succès).
+#
+# Ce workflow ne modifie ni prix, ni checkout, ni paiement : il exécute des
+# tests Playwright contre une preview locale du build, avec le backend Mollie
+# simulé par interception de route (aucune transaction réelle).
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'src/Sargasses_PROD.jsx'
+      - 'src/PremiumModal.jsx'
+      - 'src/lib/pricing.js'
+      - 'public/api/mollie.php'
+      - 'public/api/mollie-lib.php'
+      - 'tests/e2e/paywall-bypass-regression.spec.ts'
+      - '.github/workflows/paywall-security.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: paywall-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  paywall-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - run: npm ci
+      - name: Build (preview serves dist/)
+        run: npm run build
+      - name: Install Playwright browsers (Chromium + WebKit)
+        # Le projet `mobile-chromium` utilise le profil `devices['iPhone 12']`,
+        # donc le moteur réel est WebKit (defaultBrowserType du device). Les deux
+        # sont installés pour rester fidèle au profil mobile ET robuste.
+        run: npx playwright install --with-deps chromium webkit
+      # playwright.config.ts démarre lui-même `vite preview --port 4173` en CI
+      # (webServer) : ne pas pré-démarrer un serveur, la porte vérifie le build.
+      - name: Run paywall bypass regression (no URL may grant Premium)
+        run: npx playwright test tests/e2e/paywall-bypass-regression.spec.ts --reporter=line
