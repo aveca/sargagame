@@ -23,7 +23,7 @@ import { communityFreshConsensus, communityRecentCount } from "./lib/community-c
 import { derivePremiumStatus } from "./lib/premium-status.mjs"
 import { withPageAttribution } from "./lib/page-attribution.mjs"
 import { resolveHomeMessages } from "./lib/home-message-policy.mjs"
-import { submitBeachReport, fetchApprovedReports, supabaseConfigured, logAnalyticsEvent, isRemoteAnalyticsEnabled } from "./supabasePhotos.js"
+import { submitBeachReport, fetchApprovedReports, supabaseConfigured, logAnalyticsEvent, isRemoteAnalyticsEnabled, saveLead } from "./supabasePhotos.js"
 import "./Themes.css"
 import "./app-runtime.css"
 import "./sg-ux-2026.css"
@@ -2318,6 +2318,16 @@ export function submitLead(email,source){
   }catch{}
   // Always record the non-PII lead event in Supabase, whether sendBeacon queued or fetch fell back.
   try{logAnalyticsEvent("sg_email_submit",{source,island},island)}catch(_){}
+  // Persistance Supabase du lead (table `leads`, RLS insert-only) — email en
+  // clair, même convention PII que planner_alerts/payment_grants ; jamais dans
+  // analytics_events. Additive : Apps Script reste la voie nominale, ce sink
+  // rattrape le lead si Apps Script échoue. Rollback : ?leads_supabase=0.
+  // Jamais bloquant, jamais de retry.
+  try{
+    let _leadsOn=true
+    try{_leadsOn=!/[?&]leads_supabase=0(?:&|$)/.test(window.location.search||"")}catch(_){}
+    if(_leadsOn&&isRemoteAnalyticsEnabled()&&supabaseConfigured())saveLead({email,island,source})
+  }catch(_){}
 }
 
 // ── ENGAGEMENT CONTINU — le produit "se voit penser" : on mesure l'ENNUI/le BLOCAGE, pas

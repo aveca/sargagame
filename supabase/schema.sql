@@ -184,6 +184,37 @@ create index if not exists analytics_events_ts_idx on public.analytics_events (t
 create index if not exists analytics_events_event_idx on public.analytics_events (event);
 
 -- =====================================================================
+-- leads — leads email B2C/opt-in (mission revenue P0 G1, 2026-12-31).
+-- submitLead() (src/Sargasses_PROD.jsx) écrit ici email+island+source à chaque
+-- capture, EN PARALLÈLE d'Apps Script : si Apps Script échoue, le lead n'est
+-- plus perdu. Même convention PII que planner_alerts / payment_grants : email
+-- en clair, RLS insert-only anon, AUCUNE policy SELECT → lecture = service_role
+-- uniquement (dashboard / scripts serveur). Pas de PII dans analytics_events.
+-- Idempotent → safe à (re)coller ; appliqué auto au push main via
+-- .github/workflows/apply-supabase-schema.yml. Rollback front = ?leads_supabase=0.
+-- =====================================================================
+
+create table if not exists public.leads (
+  id         bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  email      text not null,
+  island     text,            -- MQ | GP | FLORIDA | TULUM | … (région d'origine)
+  source     text,            -- point de capture (map_world, pay_intent, chat…)
+  domain     text             -- hostname d'origine (région multi-domaines)
+);
+
+create index if not exists leads_created_idx on public.leads (created_at desc);
+
+alter table public.leads enable row level security;
+
+-- anon INSERT uniquement (write-only). AUCUNE policy SELECT anon → non lisible
+-- côté client ; seule la service_role lit (PII : email).
+drop policy if exists "anon insert lead" on public.leads;
+create policy "anon insert lead" on public.leads
+  for insert to anon
+  with check (true);
+
+-- =====================================================================
 -- payment_grants — MIRROR des grants B2C/B2B (migration file-based → Supabase).
 -- Rempli par mol_supabase_mirror() dans mollie-lib.php (webhook Mollie).
 -- But : survie aux restarts/déploys (le file-based /tmp est volatil).

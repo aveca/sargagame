@@ -229,6 +229,41 @@ export async function fetchApprovedReports(beachId, limit = 20) {
 }
 
 /**
+ * saveLead — persiste un lead email dans `public.leads` (RLS insert-only,
+ * lecture service_role). Appelé par submitLead() EN PARALLÈLE d'Apps Script :
+ * si Apps Script échoue, le lead survit dans Supabase. Email en clair = même
+ * convention PII que planner_alerts / payment_grants (jamais dans
+ * analytics_events, qui reste non-PII).
+ *
+ * Transport : fetch keepalive (comme logAnalyticsEvent). NB : sendBeacon est
+ * impossible ici — PostgREST exige les headers apikey/Authorization, qu'un
+ * beacon ne peut pas porter. Le sendBeacon du tunnel Apps Script (submitLead)
+ * reste inchangé et couvre déjà le cas unload.
+ * Fire-and-forget, ne throw JAMAIS, no-op si Supabase non configuré.
+ * Rollback : l'appelant (submitLead) honore ?leads_supabase=0.
+ */
+export function saveLead({ email, island, source } = {}) {
+  if (!supabaseConfigured()) return
+  const em = String(email || "").trim().toLowerCase().slice(0, 200)
+  if (!em) return
+  try {
+    let domain = ""
+    try { domain = (location.hostname || "").replace(/^www\./, "") } catch (_) {}
+    fetch(`${SUPABASE_URL}/rest/v1/leads`, {
+      method: "POST",
+      keepalive: true,
+      headers: headers({ "Content-Type": "application/json", Prefer: "return=minimal" }),
+      body: JSON.stringify({
+        email: em,
+        island: island || null,
+        source: source ? String(source).slice(0, 80) : null,
+        domain: domain || null,
+      }),
+    }).catch(() => {})
+  } catch (_) {}
+}
+
+/**
  * Dépose une intention de séjour « planner » (hub premium La Vigie) → table
  * `planner_alerts` (RLS insert-only, la lecture reste privée côté service). Le cron
  * scripts/automation/planner-alerts.cjs enverra le rappel J-7. Fire-and-forget,
