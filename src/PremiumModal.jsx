@@ -194,6 +194,9 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   const copyVariant = (() => { try { const assigned = abVariant("pass_copy", ["control", "benefit"], [0.15, 0.85]); const q = typeof window !== "undefined" ? SG_QS() : ""; if (/[?&]passcopy=1(?:&|$)/.test(q)) return "benefit"; if (/[?&]passcopy=0(?:&|$)/.test(q)) return "control"; return assigned } catch (_) { return "control" } })()
   // CRO CTA prix transparent (Variant A) — 50/50 control / price_in_cta. Rollback ?crocta=0.
   const ctaVariant = (() => { try { const q = typeof window !== "undefined" ? SG_QS() : ""; if (/[?&]crocta=0(?:&|$)/.test(q)) return "control"; const assigned = abVariant("cro_cta_price", ["control", "price_in_cta"], [0.5, 0.5]); return assigned } catch (_) { return "control" } })()
+  // E1 — CTA spécifique (durée + prix réels) sur TOUTES les cartes pass.
+  // ?cta_copy=0 = repli sur l'ancien libellé court (rollback documenté).
+  const ctaCopyOff = (() => { try { const q = typeof window !== "undefined" ? SG_QS() : ""; return /[?&]cta_copy=0(?:&|$)/.test(q) } catch (_) { return false } })()
   const money = (c) => formatCents(c, cur, lang)
   // ── V2 (2026-11-28) : dérivés UNIQUEMENT de src/lib/pricing.js ─────────────
   // €/jour et économie chiffrée ne sont JAMAIS écrits en dur : si la grille
@@ -410,7 +413,9 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
                 color: highlighted ? "#0D0D0D" : "#fff", boxShadow: highlighted ? "0 2px 0 0 rgba(0,0,0,.20)" : "1px 1px 0 rgba(255,255,255,.09)",
                 border: highlighted ? "none" : "1px solid rgba(255,255,255,.12)"
               }}>
-                {_t(lang, "Débloquer →", "Unlock →", "Desbloquear →")}
+                {ctaCopyOff
+                  ? _t(lang, "Débloquer →", "Unlock →", "Desbloquear →")
+                  : _t(lang, `Débloquer ${days} j — ${price} →`, `Unlock ${days} d — ${price} →`, `Desbloquear ${days} d — ${price} →`)}
               </button>
               <div style={{ marginTop: "auto", fontSize: 12, color: "rgba(234,247,244,.6)", lineHeight: 1.4 }}>
                 {_t(lang, "Paiement unique · sans engagement", "One-time · no commitment", "Pago único · sin compromiso")}
@@ -641,7 +646,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
             if (datedCtx || staleCtx) {
               return _t(lang, `${days} jours — ${price} →`, `${days} days — ${price} →`, `${days} días — ${price} →`)
             }
-            if (forceDuration) {
+            if (forceDuration||!ctaCopyOff) {
               return _t(lang, `Débloquer ${days} j — ${price} →`, `Unlock ${days} d — ${price} →`, `Desbloquear ${days} d — ${price} →`)
             }
             return _t(lang, `Débloquer — ${price} →`, `Unlock — ${price} →`, `Desbloquear — ${price} →`)
