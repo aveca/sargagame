@@ -216,3 +216,78 @@ Toute mise en production suppose :
    et l'ancien code honorait les paiements de test) ;
 5. relecture du diff `live ↔ dépôt` (la source live du 2026-11-09 est
    l'archive de référence : SHA-256 `C478F188…CFA1A`).
+
+
+## §9 — Vérification live et déploiement KV (2026-12-28)
+
+**Cette section supersède les états de déploiement et de migrations décrits dans
+les sections historiques ci-dessus.** Les sections §1–§8 restent un journal
+historique de l'état constaté en novembre 2026.
+
+### Source live constatée avant correction
+
+- Worker : `sg-payments`
+- Version Cloudflare : **934**
+- Déployée à : `2026-12-23T05:11:45Z`
+- SHA-256 du module live `index.js` : `8277debe06bee38efd54c43a2f410e11e666a5d9eb182870b899c3f5382465a8`
+- Taille du module : **217 107 octets**
+- La source live contenait déjà les garde-fous de paiement décrits plus haut
+  (normalisation de signature Mollie, parsing Classic/Next-gen, validation
+  d'état/montant, RPC durable, traitement des remboursements et fail-closed
+  Namecheap). Le bundle live et le fichier du dépôt ne sont pas byte-identiques.
+
+### Correctif KV déployé
+
+- Version Cloudflare : **935**
+- Version ID : `cac8d216-2bc8-4fbd-b4d9-2d42ffec89f2`
+- Déploiement : `8afb6a6f-42d5-4c3e-9adc-82dd7a2fd84c`
+- Date : `2026-12-28T07:37:22Z`
+- Répartition : **100 %** du trafic
+- SHA-256 du module déployé : `127197ad968cb9aed3bcc8299e0292d7837836d3c9a36c31008bbd5711f1bc94`
+- Taille : **218 207 octets**
+- Seules les deux vérifications de rate-limit de `/collect.php` ont été
+  remplacées par un limiteur mémoire local à l'isolate, borné à 2 000 clés.
+  Le rate-limit KV des endpoints paiement, onboarding et partenaires est
+  inchangé.
+- Tous les bindings existants ont été conservés : six secrets
+  (`MOLLIE_API_KEY`, `MOLLIE_PROFILE_ID`, `MOLLIE_WEBHOOK_SECRET`,
+  `RESEND_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `SUPABASE_SERVICE_KEY`),
+  `SUPABASE_URL` et le namespace KV `TRANSIENTS`.
+- Version **934** conservée pour rollback.
+
+### Vérifications post-déploiement
+
+- Version 935 présente dans la liste des versions et déployée à 100 %.
+- GET `/api/mollie-webhook` sur la preview et en production : `{"ok":true}`.
+- GET `/collect.php` : HTTP **405** attendu (route POST-only).
+- GET `/api/stripe-webhook` : HTTP **405** attendu (route POST-only).
+- Le module live contient `collectRateLimit` et ne contient plus les deux
+  appels KV `collect:global` et `collect:<visitor>`.
+- Aucun paiement réel n'a été créé ni exécuté pendant les tests.
+
+### État Supabase vérifié
+
+Les migrations ci-dessous sont **déjà appliquées en production** (elles ne
+sont donc pas à rejouer) :
+
+| Migration | Version distante |
+|---|---|
+| `sg_002_payment_grant_search_path` | `20261107160243` |
+| `sg_003_b2b_leads_least_privilege` | `20261107160254` |
+| `sg_004_b2b_lead_drip_claims` | `20261107160305` |
+
+Contrôles SQL en lecture seule : `b2b_leads` a RLS activée, aucune policy,
+aucun privilège anon/authenticated, colonnes et index de claim présents,
+contrainte `contact_attempts >= 0` validée. La fonction
+`sg_upsert_payment_grant` existe avec `search_path = ''` et l'exécution
+accordée à `service_role`.
+
+### Suivi obligatoire
+
+- Le limiteur mémoire est **par isolate**, pas une limite globale stricte.
+  Une règle Cloudflare edge/WAF reste à étudier si une protection globale est
+  nécessaire ; ne pas supposer qu'elle est incluse ou sans coût.
+- Le dépôt et le bundle live restent à réconcilier avant toute future livraison
+  de `sg-payments`. Ne jamais redéployer aveuglément le fichier du dépôt.
+- La PR #2162 documente le correctif source ; elle reste en brouillon jusqu'à
+  validation CI du dernier commit et réconciliation du bundle source/live.

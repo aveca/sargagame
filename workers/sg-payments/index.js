@@ -398,6 +398,36 @@ async function rateLimit(env, key, limit, windowSec = 86400) {
   return true;
 }
 __name(rateLimit, "rateLimit");
+var COLLECT_RATE_LIMIT_CACHE = new Map();
+function collectRateLimit(key, limit, windowMs = 864e5) {
+  const now = Date.now();
+  let entry = COLLECT_RATE_LIMIT_CACHE.get(key);
+  if (!entry || now - entry.startedAt >= windowMs) {
+    if (entry) COLLECT_RATE_LIMIT_CACHE.delete(key);
+    // Hard cap prevents attacker-controlled visitor keys from growing isolate memory.
+    if (COLLECT_RATE_LIMIT_CACHE.size >= 2000) {
+      for (const [cacheKey, cached] of COLLECT_RATE_LIMIT_CACHE) {
+        if (now - cached.startedAt >= windowMs) COLLECT_RATE_LIMIT_CACHE.delete(cacheKey);
+      }
+      while (COLLECT_RATE_LIMIT_CACHE.size >= 2000) {
+        const oldestKey = COLLECT_RATE_LIMIT_CACHE.keys().next().value;
+        if (oldestKey === undefined) break;
+        COLLECT_RATE_LIMIT_CACHE.delete(oldestKey);
+      }
+    }
+    entry = { count: 0, startedAt: now };
+    COLLECT_RATE_LIMIT_CACHE.set(key, entry);
+  } else {
+    // Refresh insertion order so eviction prefers the least recently used key.
+    COLLECT_RATE_LIMIT_CACHE.delete(key);
+    COLLECT_RATE_LIMIT_CACHE.set(key, entry);
+  }
+  if (entry.count >= limit) return false;
+  entry.count++;
+  return true;
+}
+__name(collectRateLimit, "collectRateLimit");
+
 function cleanupRateLimitCache() {
   const now = Date.now();
   const day = Math.floor(now / 864e5);
@@ -1752,8 +1782,8 @@ async function handleCollect(request, env, ctx) {
   const ua = (request.headers.get("User-Agent") || "").slice(0, 120);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${day}|${ip}|${ua}`));
   const vh = Array.from(new Uint8Array(digest)).slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
-  if (!await rateLimit(env, `collect:global`, 5e3)) return new Response(null, { status: 204, headers: noSniff });
-  if (!await rateLimit(env, `collect:${vh}`, 100)) return new Response(null, { status: 204, headers: noSniff });
+  if (!collectRateLimit(`collect:global`, 5e3)) return new Response(null, { status: 204, headers: noSniff });
+  if (!collectRateLimit(`collect:${vh}`, 100)) return new Response(null, { status: 204, headers: noSniff });
   const region = typeof data.region === "string" ? data.region.slice(0, 20) : "";
   ctx.waitUntil(supa(env, "analytics_events", "POST", {
     event: "sg_session",
