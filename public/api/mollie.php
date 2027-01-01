@@ -203,6 +203,21 @@ try {
 
         $payment = $mollie->payments->create($paymentData);
 
+        // TÉLÉMÉTRIE (funnel) : comble la zone sombre entre sg_checkout_started
+        // (émis côté client AVANT cet appel) et sg_conversion (webhook). La
+        // page hébergée Mollie ne peut émettre aucun event client.
+        // Idempotent par identifiant de paiement — fire-and-forget, n'affecte
+        // jamais le flux de paiement.
+        if (function_exists('sg_emit_once')) {
+            sg_emit_once('mol_created_' . $payment->id, 'sg_payment_created', [
+                'payment_id' => $payment->id,
+                'source'     => $metadata['source'] ?? 'unknown',
+                'amount'     => $amount['value'],
+                'currency'   => $amount['currency'],
+                'pass'       => $pass,
+            ]);
+        }
+
         echo json_encode([
             'checkoutUrl' => $payment->getCheckoutUrl(),
             'paymentId' => $payment->id,
