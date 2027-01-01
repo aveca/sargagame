@@ -63,6 +63,7 @@ jobs:
       - name: Send daily verdict (SMTP alerte@)
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/drip-email.cjs --daily-only
 
       # Persiste la dédup. Push via GITHUB_TOKEN → ne re-déclenche pas les workflows
@@ -100,6 +101,7 @@ jobs:
       - name: Send failure alert email
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
           WORKFLOW_NAME: 'Daily Brief (Verdict du matin)'
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/automation/notify-failure.cjs

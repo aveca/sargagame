@@ -159,36 +159,68 @@ function injectTracking(html, trackingId) {
  * Mergés avec List-Unsubscribe (unsubUrl garde le dernier mot sur ses 2 clés).
  * trackingId = identifiant unique pour pixel/track (si omis = pas de tracking).
  */
-async function sendEmail(a, b) {
-  const opts = (b === undefined) ? a : b
-  const { from, to, subject, html, preheader, unsubUrl, text, replyTo, headers, trackingId } = opts || {}
-  if (!mailReady()) {
-    return { data: null, error: new Error('SMTP non configuré (SMTP_PASS manquant)') }
-  }
-  const processedHtml = injectTracking(applyBrand(injectPreheader(html, preheader)), trackingId)
-  const message = {
-    from: normalizeFrom(from),
-    to, subject,
-    html: processedHtml,
-    text: text || htmlToText(html),
-  }
-  if (replyTo) message.replyTo = replyTo
-  const extraHeaders = { ...(headers || {}) }
-  if (unsubUrl) {
-    extraHeaders['List-Unsubscribe'] = `<${unsubUrl}>`
-    extraHeaders['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click'
-  }
-  if (Object.keys(extraHeaders).length) message.headers = extraHeaders
+// Fallback Apps Script (send_email) — utilisé quand SMTP est HS (535 auth) ou
+// SMTP_PASS absent. La clé vit dans Script Properties côté GAS + secret GH
+// SG_MAIL_KEY ; jamais dans git. Quota GAS : 80/j.
+const GAS_WEBHOOK = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbwkV1tQSEmrZ_zFPcIHBXh1EidFy16z72lx6ztABtVp4Ae3AikFHeGwN6JFMccbpoU07w/exec'
+function gasReady() { return !!(process.env.SG_MAIL_KEY && GAS_WEBHOOK) }
+
+async function sendViaAppsScript(opts) {
+  const { to, subject, html, from_name } = opts
   try {
-    const info = await getTransport().sendMail(message)
-    return { data: { id: info.messageId }, error: null }
-  } catch (error) {
-    return { data: null, error }
+    const r = await fetch(GAS_WEBHOOK, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'send_email', key: process.env.SG_MAIL_KEY,
+        to, subject, html: String(html || '').substring(0, 200000),
+        from_name: from_name || 'Sargasses',
+      }),
+    })
+    const d = await r.json().catch(() => ({}))
+    if (d && d.ok) return { data: { id: 'gas-' + Date.now() }, error: null }
+    return { data: null, error: new Error('GAS send_email: ' + JSON.stringify(d).slice(0, 160)) }
+  } catch (e) {
+    return { data: null, error: e }
   }
 }
 
+async function sendEmail(a, b) {
+  const opts = (b === undefined) ? a : b
+  const { from, to, subject, html, preheader, unsubUrl, text, replyTo, headers, trackingId } = opts || {}
+  const processedHtml = injectTracking(applyBrand(injectPreheader(html, preheader)), trackingId)
+  // Chemin principal : SMTP. Si indisponible ou en échec → fallback Apps Script.
+  if (mailReady()) {
+    const message = {
+      from: normalizeFrom(from),
+      to, subject,
+      html: processedHtml,
+      text: text || htmlToText(html),
+    }
+    if (replyTo) message.replyTo = replyTo
+    const extraHeaders = { ...(headers || {}) }
+    if (unsubUrl) {
+      extraHeaders['List-Unsubscribe'] = `<${unsubUrl}>`
+      extraHeaders['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click'
+    }
+    if (Object.keys(extraHeaders).length) message.headers = extraHeaders
+    try {
+      const info = await getTransport().sendMail(message)
+      return { data: { id: info.messageId }, error: null }
+    } catch (error) {
+      if (!gasReady()) return { data: null, error }
+      const fb = await sendViaAppsScript({ to, subject, html: processedHtml, from_name: String(from || 'Sargasses').replace(/<[^>]*>/g, '').replace(/"/g, '') })
+      if (!fb.error) return fb
+      return { data: null, error: new Error('SMTP: ' + String(error && error.message || error).slice(0, 120) + ' | GAS: ' + String(fb.error && fb.error.message || fb.error).slice(0, 120)) }
+    }
+  }
+  if (gasReady()) {
+    return sendViaAppsScript({ to, subject, html: processedHtml, from_name: String(from || 'Sargasses').replace(/<[^>]*>/g, '').replace(/"/g, '') })
+  }
+  return { data: null, error: new Error('SMTP non configuré (SMTP_PASS manquant) et SG_MAIL_KEY absent') }
+}
+
 module.exports = {
-  sendEmail, mailReady, getTransport, normalizeFrom,
+  sendEmail, mailReady, gasReady, getTransport, normalizeFrom,
   htmlToText, injectPreheader, applyBrand, brandHeader, injectTracking, makeTrackingId,
   FONT_LINK, FONT_SANS, FONT_DISPLAY, TRACKING_URL,
 }

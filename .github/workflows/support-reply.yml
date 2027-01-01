@@ -57,6 +57,7 @@ jobs:
       - name: Send support reply
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
           TO: ${{ inputs.to }}
           NAME: ${{ inputs.name }}
           KIND: ${{ inputs.kind }}

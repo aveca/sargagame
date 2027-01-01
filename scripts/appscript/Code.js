@@ -48,6 +48,52 @@ function doPost(e) {
 
     const type = payload.type || ''
 
+    // 0. Transactional send (cold outreach fallback — SMTP cPanel HS).
+    //    Auth = Script Property SG_MAIL_KEY (jamais dans git). Quota journalier
+    //    via PropertiesService. Audit = email_log sheet. Additif : ne change
+    //    aucun action existante.
+    if (type === 'send_email') {
+      const props = PropertiesService.getScriptProperties()
+      const expected = props.getProperty('SG_MAIL_KEY') || ''
+      if (!expected || payload.key !== expected) {
+        return jsonResponse({ ok: false, error: 'unauthorized' })
+      }
+      const to = String(payload.to || '').trim()
+      const subject = String(payload.subject || '').trim().substring(0, 200)
+      const html = String(payload.html || '')
+      const from_name = String(payload.from_name || 'Sargasses').substring(0, 60)
+      if (!to || to.indexOf('@') < 0 || !subject || !html) {
+        return jsonResponse({ ok: false, error: 'missing to/subject/html' })
+      }
+      // Quota : 80/j (Gmail consumer = 100/j, marge pour les drips existants)
+      const today = Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd')
+      if (props.getProperty('SG_MAIL_DAY') !== today) {
+        props.setProperty('SG_MAIL_DAY', today)
+        props.setProperty('SG_MAIL_COUNT', '0')
+      }
+      const count = parseInt(props.getProperty('SG_MAIL_COUNT') || '0', 10)
+      if (count >= 80) {
+        return jsonResponse({ ok: false, error: 'daily_quota', count: count })
+      }
+      try {
+        MailApp.sendEmail({
+          to: to,
+          subject: subject,
+          htmlBody: html.substring(0, 200000),
+          name: from_name,
+          replyTo: 'alerte@sargasses-martinique.com'
+        })
+        props.setProperty('SG_MAIL_COUNT', String(count + 1))
+        try {
+          const logSheet = getOrCreateSheet('email_log', ['date', 'island', 'subject', 'sent', 'total_subscribers'])
+          logSheet.appendRow([new Date().toISOString(), 'OUTREACH', subject.substring(0, 120), 1, 'apps-script-send'])
+        } catch (le) { Logger.log('send_email log err: ' + le) }
+        return jsonResponse({ ok: true, action: 'sent', to: to, count: count + 1 })
+      } catch (err) {
+        return jsonResponse({ ok: false, error: String(err && err.message || err).substring(0, 200) })
+      }
+    }
+
     // 1. Email signup
     if (type === 'email_signup' || (!type && payload.email && payload.source)) {
       const sheet = getOrCreateSheet('emails', ['date', 'email', 'island', 'source'])

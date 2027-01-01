@@ -145,6 +145,7 @@ jobs:
         continue-on-error: true
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/beached-calibrate.cjs --send
 
       - name: "[Wednesday] Health check both sites + staleness"
@@ -152,6 +153,7 @@ jobs:
         continue-on-error: true
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/health-check.cjs
 
       - name: "[Wednesday] Daily stats + trend detection"
@@ -214,6 +216,7 @@ jobs:
         continue-on-error: true
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/health-check.cjs
 
       - name: "[Thursday] Commit A/B data"
@@ -264,6 +267,7 @@ jobs:
         continue-on-error: true
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/health-check.cjs
 
       - name: "[Saturday] Backtest forecast accuracy"
@@ -316,6 +320,7 @@ jobs:
         continue-on-error: true
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/health-check.cjs
 
       - name: "[Sunday] Daily stats snapshot (pre-Monday baseline)"
@@ -460,6 +465,7 @@ jobs:
       - name: Send failure alert email
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
           WORKFLOW_NAME: 'Weekly Optimization'
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/automation/notify-failure.cjs

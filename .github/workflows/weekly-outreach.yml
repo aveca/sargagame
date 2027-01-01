@@ -52,6 +52,7 @@ jobs:
         timeout-minutes: 10
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
           # International outreach (US/MX/DR) pitches the /press/ kit and sends
           # from each region's own domain — those domains must be verified as
           # Resend senders. Set to '1' to enable; intl sends that fail (e.g.
@@ -69,6 +70,7 @@ jobs:
         timeout-minutes: 10
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
           OUTREACH_INTL: '1'
           CURATED_MAX: '2'
         run: node scripts/automation/seo-outreach-curated.cjs
@@ -81,6 +83,7 @@ jobs:
         timeout-minutes: 10
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/b2b-outreach.cjs
 
       # ── 2. Commit outreach logs ─────────────────────────────
@@ -106,6 +109,7 @@ jobs:
       - name: Send failure alert
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
           WORKFLOW_NAME: 'Weekly Outreach'
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/automation/notify-failure.cjs

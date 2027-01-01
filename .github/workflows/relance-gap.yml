@@ -68,6 +68,7 @@ jobs:
           SMTP_PORT: '465'
           SMTP_USER: alerte@sargasses-martinique.com
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: |
           FLAGS="--max=${{ inputs.max }}"
           if [ "${{ inputs.send }}" = "true" ]; then FLAGS="$FLAGS --send"; fi
