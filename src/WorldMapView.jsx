@@ -567,8 +567,9 @@ export default function WorldMapView({
   const beachList = useMemo(()=>{
     if(!toVB) return []
     const isEUR = island==="mq"||island==="gp"
+    const islandPrefix = isEUR?island:""
     return(beaches||[])
-      .filter(b=>b&&b.lat!=null&&b.lng!=null&&(isEUR?b.island===island:true))
+      .filter(b=>b&&b.lat!=null&&b.lng!=null&&(isEUR?b.island.startsWith(island):true))
       .map(b=>{
         const[vx,vy]=toVB(b.lat,b.lng)
         const entry=wmShowable&&forecastByBeach&&forecastByBeach[b.id]

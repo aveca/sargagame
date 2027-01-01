@@ -50,9 +50,9 @@ async function main() {
   check('S1 .lc-detail est une colonne flex non scrollable',
     /\.lc-detail\{position:fixed;inset:0;z-index:1430;overflow:hidden;display:flex;flex-direction:column;/.test(source))
   check('S1 .lc-detail-scroll est la zone scrollable',
-    /\.lc-detail-scroll\{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;/.test(source))
+    /\.lc-detail-scroll\{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;/.test(source))
   check('S1 le pied n\'est plus sticky',
-    /\.lc-detail > \.lc-detail-actions\{flex:none;position:static;z-index:auto;margin:0\}/.test(source))
+    /\.lc-detail > \.lc-detail-actions\{flex:none;position:static;z-index:auto;margin:auto 0 0 0\}/.test(source))
 
   // S2. Rendu REEL du composant exporte.
   const esbuild = require(path.join(ROOT, 'node_modules', 'esbuild'))

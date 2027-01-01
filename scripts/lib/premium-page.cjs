@@ -266,6 +266,8 @@ function money(cents, cur, lang) {
   return v.toFixed(2).replace('.', ',') + ' €';
 }
 
+
+
 // BLOCS DE PRIX EMBARQUÉS (JSON) : la page choisit son catalogue selon le
 // domaine. Le montant affiché EST le montant débité (plus de surcharge
 // saisonnière depuis le 2026-11-09).
