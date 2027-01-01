@@ -197,6 +197,13 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   // E1 — CTA spécifique (durée + prix réels) sur TOUTES les cartes pass.
   // ?cta_copy=0 = repli sur l'ancien libellé court (rollback documenté).
   const ctaCopyOff = (() => { try { const q = typeof window !== "undefined" ? SG_QS() : ""; return /[?&]cta_copy=0(?:&|$)/.test(q) } catch (_) { return false } })()
+  // E1 analytics (2026-12-31, PR #2261) : prop `cta_copy` sur les events du
+  // storefront — 1 = libellé « Débloquer X j — prix » (défaut), 0 = repli
+  // legacy (?cta_copy=0). Instrumentation additive, aucun libellé modifié.
+  // NB : les contextes featured/deeplink/stale et l'A/B cro_cta_price
+  // affichent aussi durée+prix sous ?cta_copy=0 — le prop porte l'état du
+  // flag E1 (bras de l'expérience), pas le libellé exact de chaque carte.
+  const ctaCopyArm = ctaCopyOff ? 0 : 1
   const money = (c) => formatCents(c, cur, lang)
   // ── V2 (2026-11-28) : dérivés UNIQUEMENT de src/lib/pricing.js ─────────────
   // €/jour et économie chiffrée ne sont JAMAIS écrits en dur : si la grille
@@ -292,8 +299,8 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
   const nbUnit=(s)=>String(s).replace(/(\d)\s+(j|d|jours?|days?|d[ií]as?)\b/gi,"$1 $2")
   // Exposition du storefront : sg_pass_offer_view + sbeacon view (mesure d'impression).
   useEffect(() => {
-    try { sbeacon({ stage: "view", segment: seg, model: "oneprice", pass: featuredKey, copy_variant: copyVariant }) } catch (_) {}
-    try { track("sg_pass_offer_view", { segment: seg, model: "oneprice", pass: featuredKey, cents: passEffectiveCents(featuredKey, cur), copy_variant: copyVariant }) } catch (_) {}
+    try { sbeacon({ stage: "view", segment: seg, model: "oneprice", pass: featuredKey, copy_variant: copyVariant, cta_copy: ctaCopyArm }) } catch (_) {}
+    try { track("sg_pass_offer_view", { segment: seg, model: "oneprice", pass: featuredKey, cents: passEffectiveCents(featuredKey, cur), copy_variant: copyVariant, cta_copy: ctaCopyArm }) } catch (_) {}
   }, [])
   // A1 — capture email AVANT le CTA pass (surface par défaut) : l'user peut
   // laisser son email sans choisir de pass → lead enrôlé (submitLead
@@ -340,10 +347,10 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
     const eff = passEffectiveCents(key, cur)
     const days = PASS_DAYS[key] || 30
     passCtxRef.current = { pass: key, cents: base, eff, days, cur }
-    try { sbeacon({ stage: "cta", segment: seg, pass: key, cents: eff, base_cents: base, copy_variant: copyVariant }) } catch (_) {}
+    try { sbeacon({ stage: "cta", segment: seg, pass: key, cents: eff, base_cents: base, copy_variant: copyVariant, cta_copy: ctaCopyArm }) } catch (_) {}
     // UNE seule émission sg_pass_cta par clic, avec l'attribution COMPLÈTE
-    // (copy_variant + segment + source). Jamais de doublon depuis PremiumModal.
-    try { track("sg_pass_cta", { pass: key, cents: eff, base_cents: base, segment: seg, copy_variant: copyVariant, cta_variant: ctaVariant, source, onsite: 1, method: "card" }) } catch (_) {}
+    // (copy_variant + segment + source + bras E1 cta_copy). Jamais de doublon depuis PremiumModal.
+    try { track("sg_pass_cta", { pass: key, cents: eff, base_cents: base, segment: seg, copy_variant: copyVariant, cta_variant: ctaVariant, cta_copy: ctaCopyArm, source, onsite: 1, method: "card" }) } catch (_) {}
     try { track("CTA_click", { livemode: true, correlation_id: (typeof crypto !== "undefined" && crypto.randomUUID && crypto.randomUUID()) || String(Date.now()), pass: key }) } catch (_) {}
     try { localStorage.setItem("sg_checkout_abandoned", JSON.stringify({ email: localStorage.getItem("sg_email") || "", ts: Date.now() })) } catch (_) {}
     setPayStep(true)

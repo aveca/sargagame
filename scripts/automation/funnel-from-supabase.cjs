@@ -145,6 +145,12 @@ function computeFunnel(rows) {
   const byRegion = {}
   const byHost = {}
   const bySourceModal = {}
+  // E1 (2026-12-31, CTA « Débloquer X j — prix », PR #2261, rollback ?cta_copy=0) :
+  // les events pass_offer_view / pass_cta portent params.cta_copy = 1 (nouveau
+  // libellé durée+prix, défaut) ou 0 (legacy). Ventilation additive pour mesurer
+  // l'impact du nouveau CTA ; '(none)' = lignes antérieures à l'instrumentation
+  // ou surfaces sans le flag.
+  const byCtaCopy = {}
   const unverifiedByRegion = {}
   const sessionsByRegion = {}
   const observedSessionsByRegion = {}
@@ -209,6 +215,15 @@ function computeFunnel(rows) {
         bySourceModal[srcKey] = bySourceModal[srcKey] || { opens: 0, cta: 0 }
         if (name === 'premium_modal_open') bySourceModal[srcKey].opens++
         else bySourceModal[srcKey].cta++
+      }
+      // Même gate production que counts (recordEvent ne passe ce bloc que pour
+      // les lignes production). Clé normalisée '0'/'1'/'(none)'.
+      if (name === 'pass_cta' || name === 'pass_offer_view') {
+        const rawCopy = params.cta_copy
+        const copyKey = rawCopy === 0 || rawCopy === '0' ? '0'
+          : rawCopy === 1 || rawCopy === '1' ? '1' : '(none)'
+        byCtaCopy[copyKey] = byCtaCopy[copyKey] || {}
+        byCtaCopy[copyKey][name] = (byCtaCopy[copyKey][name] || 0) + 1
       }
     }
 
@@ -296,6 +311,13 @@ function computeFunnel(rows) {
     by_source_modal: Object.fromEntries(
       Object.entries(bySourceModal).map(([s, v]) => [s, { opens: v.opens, cta: v.cta, modal_to_cta: v.opens > 0 ? pct(v.cta, v.opens) : null }])
     ),
+    // E1 cta_copy : compteurs par bras + taux offre vue → CTA par bras.
+    by_cta_copy: Object.fromEntries(
+      Object.entries(byCtaCopy).map(([k, v]) => [k, {
+        ...v,
+        offer_view_to_cta: pct(v.pass_cta || 0, v.pass_offer_view || 0),
+      }])
+    ),
     unverified_by_region: unverifiedByRegion,
     unverified_by_island: unverifiedByIsland,
     distinct_sessions_by_region: distinctSessionsByRegion,
@@ -328,6 +350,9 @@ async function main() {
   console.log('[funnel] rates :', JSON.stringify(funnel.rates))
   for (const [s, v] of Object.entries(funnel.by_source_modal || {}).sort((a, b) => b[1].opens - a[1].opens)) {
     console.log(`[funnel] modal source=${s} opens=${v.opens} cta=${v.cta} modal_to_cta=${v.modal_to_cta}`)
+  }
+  for (const [k, v] of Object.entries(funnel.by_cta_copy || {})) {
+    console.log(`[funnel] cta_copy=${k} offer_view=${v.pass_offer_view || 0} cta=${v.pass_cta || 0} offer_view_to_cta=${v.offer_view_to_cta}`)
   }
 }
 
