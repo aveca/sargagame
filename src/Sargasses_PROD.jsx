@@ -248,8 +248,8 @@ const LazyAccountSheet=lazyWithRetry(()=>import("./AccountSheet"))
 const LazyPremiumBanner=lazyWithRetry(()=>import("./PremiumBanner.jsx"))
 const ACCOUNT_OFF=(()=>{try{return /[?&]account=0/.test(window.location.search)}catch(_){return false}})()
 // PRÉVISION J+1 GRATUITE (mission revenue A13) : la fiche plage dévoile la prévision
-// de DEMAIN (J+1) aux non-abonnés — « aha moment » gratuit qui pousse Premium ; J+2→J+7
-// restent verrouillés. Rollback : ?j1_free=0 → retour au verrou J+1 historique.
+// de DEMAIN (J+1) aux non-abonnés — « aha moment » gratuit qui pousse Premium ; les
+// jours suivants restent verrouillés. Rollback : ?j1_free=0 → retour au verrou J+1 historique.
 const J1_FREE_ON=(()=>{try{const q=window.location.search;if(/[?&]j1_free=0/.test(q))return false;return true}catch(_){return true}})()
 // CleanList — /plages-sans-sargasses/ A/B `clean_list` (port proto-planb-clean-nearby)
 const LazyCleanList=lazyWithRetry(()=>import("./CleanList"))

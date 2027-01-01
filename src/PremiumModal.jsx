@@ -308,7 +308,9 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       try{localStorage.setItem("sg_email",email)}catch(_){}
       try{submitLead(email,"paywall_lead")}catch(_){}
       try{localStorage.setItem("sg_checkout_abandoned",JSON.stringify({email,ts:Date.now()}))}catch(_){}
-      try{track("sg_paywall_email_captured",{source:source||"unknown",surface:"pass_storefront"})}catch(_){}
+      // Mesure : submitLead(email,"paywall_lead") émet déjà sg_email_submit avec
+      // source=paywall_lead (Supabase + Apps Script) — aucun event sg_paywall_*
+      // nouveau (contrat funnel : tests/unit/paywall-stale-answer.test.cjs).
     }catch(_){}
   },[source])
   const onPaywallEmailInput=useCallback(()=>{
@@ -325,7 +327,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
         style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,
           fontSize:16,fontFamily:"inherit",outline:"none",
           border:"1px solid rgba(255,255,255,.16)",background:"#13261F",color:"#e6edf3"}}/>
-      <div style={{fontSize:11,color:"rgba(255,255,255,.4)",marginTop:6}}>
+      <div style={{fontSize:12,color:"rgba(255,255,255,.4)",marginTop:6}}>
         {_t(lang,"Laisse ton email — on te prévient si tes plages changent, même sans payer.","Leave your email — we'll ping you when your beaches change, even without paying.","Deja tu email — te avisamos si cambian tus playas, aunque no pagues.")}
       </div>
     </div>
@@ -2572,7 +2574,7 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
       try{localStorage.setItem("sg_email",email)}catch(_){}
       try{submitLead(email,"paywall_lead")}catch(_){}
       try{localStorage.setItem("sg_checkout_abandoned",JSON.stringify({email,ts:Date.now()}))}catch(_){}
-      try{track("sg_paywall_email_captured",{source:source||"unknown"})}catch(_){}
+      // Mesure via submitLead("paywall_lead") → sg_email_submit ; pas d'event sg_paywall_* (contrat funnel).
     }catch(_){}
   },[source])
   const onPaywallEmailInput=useCallback(()=>{
@@ -3537,7 +3539,7 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
             style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,
               fontSize:16,fontFamily:"inherit",outline:"none",
               border:"1px solid rgba(255,255,255,.16)",background:"#13261F",color:"#e6edf3"}}/>
-          <div style={{fontSize:11,color:"rgba(255,255,255,.4)",marginTop:6}}>
+          <div style={{fontSize:12,color:"rgba(255,255,255,.4)",marginTop:6}}>
             {_t(lang,"Laisse ton email — on te prévient si tes plages changent, même sans payer.","Leave your email — we'll ping you when your beaches change, even without paying.","Deja tu email — te avisamos si cambian tus playas, aunque no pagues.")}
           </div>
         </div>
