@@ -33,6 +33,9 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
   // CTA spécifique (durée + prix réels du pass affiché). ?cta_copy=0 = repli
   // sur l'ancien libellé générique / l'expérience pass_copy.
   const ctaCopyOff=(()=>{try{return /[?&]cta_copy=0(?:&|$)/.test(window.location.search)}catch(_){return false}})()
+  // E1 analytics (2026-12-31, PR #2261) : bras du flag CTA durée+prix —
+  // 1 = nouveau libellé (défaut), 0 = repli legacy (?cta_copy=0). Additif.
+  const ctaCopyArm=ctaCopyOff?0:1
   // Pass affiché : celui demandé par l'URL (?pass=) s'il est VENDU dans cette
   // devise, sinon l'offre principale p30. On n'affiche jamais un prix non
   // débitable (ex. Pass Saison n'existe pas en USD côté serveur).
@@ -41,9 +44,9 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
   const effCents = passEffectiveCents(key, cur)
   const days = PASS_DAYS[key] || 30
   const copy = passCopy(key, lang)
-  useEffect(()=>{sbeacon({stage:"view",segment:seg,model:"oneprice",pass:key,copy_variant:copyVariant});try{track("sg_pass_offer_view",{segment:seg,model:"oneprice",pass:key,cents:effCents,copy_variant:copyVariant})}catch(_){}},[])
+  useEffect(()=>{sbeacon({stage:"view",segment:seg,model:"oneprice",pass:key,copy_variant:copyVariant,cta_copy:ctaCopyArm});try{track("sg_pass_offer_view",{segment:seg,model:"oneprice",pass:key,cents:effCents,copy_variant:copyVariant,cta_copy:ctaCopyArm})}catch(_){}},[])
   const buy=()=>{
-    sbeacon({stage:"cta",segment:seg,pass:key,cents:effCents,base_cents:baseCents,copy_variant:copyVariant})
+    sbeacon({stage:"cta",segment:seg,pass:key,cents:effCents,base_cents:baseCents,copy_variant:copyVariant,cta_copy:ctaCopyArm})
     // UNE seule émission `sg_pass_cta` par clic réel, avec l'attribution COMPLÈTE
     // (variante de copy + source d'ouverture du paywall). ⚠️ 2026-11-26 : ce même
     // événement était AUSSI émis par le `onBuy` de PremiumModal, avec d'autres
@@ -53,7 +56,7 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
     // arrive par la prop `ctaSource` (renseignée par PremiumModal ; null = usage
     // autonome, aucun champ inventé). `method` reste "card" : PassOffer n'expose
     // aucun bouton wallet, le paiement carte est le seul chemin réel.
-    try{track("sg_pass_cta",{cents:effCents,base_cents:baseCents,pass:key,segment:seg,copy_variant:copyVariant,...(ctaSource?{source:ctaSource}:{}),onsite:1,method:"card"})}catch(_){}
+    try{track("sg_pass_cta",{cents:effCents,base_cents:baseCents,pass:key,segment:seg,copy_variant:copyVariant,cta_copy:ctaCopyArm,...(ctaSource?{source:ctaSource}:{}),onsite:1,method:"card"})}catch(_){}
     try{track("CTA_click",{livemode:true,correlation_id:(typeof crypto!=="undefined"&&crypto.randomUUID&&crypto.randomUUID())||String(Date.now()),pass:key})}catch(_){}
     localStorage.setItem('sg_checkout_started_at', Date.now())
     // c = centimes de BASE (ce que le serveur attend) ; cents = montant effectif.
