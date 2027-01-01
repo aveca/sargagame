@@ -154,6 +154,24 @@ jobs:
           FLAG=""
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.send }}" = "true" ]; then FLAG="--send"; fi
           node scripts/automation/planner-alerts.cjs $FLAG
+      # Filet de sécurité lead-nurture : public.leads (Supabase) est le sink
+      # parallèle d'Apps Script — les leads que la Sheet n'a pas couverts
+      # (welcome/drip déjà exclus par les fichiers d'état commités) reçoivent
+      # UN email J+1 « verdict plage ». Dry-run par défaut comme les autres.
+      - name: Lead nurture J+1 (Supabase leads non couverts)
+        id: leadnurture
+        continue-on-error: true
+        env:
+          SMTP_HOST: premium115.web-hosting.com
+          SMTP_PORT: '465'
+          SMTP_USER: alerte@sargasses-martinique.com
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          FLAG=""
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.send }}" = "true" ]; then FLAG="--send"; fi
+          node scripts/automation/lead-nurture-j1.cjs $FLAG
       - name: Fail if a customer email step failed
         if: steps.cart.outcome == 'failure' || steps.expiry.outcome == 'failure' || steps.welcome.outcome == 'failure' || steps.planner.outcome == 'failure'
         run: |
@@ -165,7 +183,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          for f in scripts/automation/data/cart-recovery-sent.json scripts/automation/data/pass-expiry-winback-sent.json scripts/automation/data/welcome-paid-mollie-sent.json; do
+          for f in scripts/automation/data/cart-recovery-sent.json scripts/automation/data/pass-expiry-winback-sent.json scripts/automation/data/welcome-paid-mollie-sent.json scripts/automation/data/lead-nurture-sent.json; do
             [ -f "$f" ] && git add "$f"
           done
           if git diff --cached --quiet; then echo "Email state unchanged."; exit 0; fi
