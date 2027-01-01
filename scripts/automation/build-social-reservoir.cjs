@@ -3,8 +3,10 @@
  * build-social-reservoir.cjs — Réservoir d'assets sociaux STAGÉS (jamais publiés).
  *
  * Génère les cartes honnêtes du jour (verdict / saga / wordle) pour chaque région
- * LIVE, les BANQUE dans une GitHub Release `social-reservoir` (⇒ zéro binaire
- * committé, pas de bloat d'historique git) et indexe chaque asset dans
+ * LIVE, les BANQUE dans une GitHub Release DATÉE `social-reservoir-AAAA-MM-JJ`
+ * (une release par jour : l'ancien tag unique a atteint le cap GitHub de
+ * 1000 assets/release → HTTP 422, cf. issue #2253 ; zéro binaire committé,
+ * pas de bloat d'historique git) et indexe chaque asset dans
  * scripts/automation/data/social-outbox.json avec l'état "staged".
  *
  * ⚠️ AUCUNE PUBLICATION ICI. Le lock social reste fermé jusqu'au valve manuel
@@ -35,10 +37,13 @@ const OUTBOX = path.join(HERE, 'data', 'social-outbox.json');
 // élargira le réservoir sans toucher ce wrapper (data-driven). Toute région ici
 // dont le générateur sort exit≠0 est simplement SAUTÉE (jamais fabriquée).
 const REGIONS = ['mq', 'gp'];
-const TAG = 'social-reservoir';
 const KEEP_DAYS = 30;
 const LOCAL = process.env.RESERVOIR_LOCAL === '1';
 const today = new Date().toISOString().slice(0, 10);
+// Tag daté par jour (issue #2253) : un tag unique accumule >1000 assets
+// (~6/jour) et GitHub rejette l'upload (422). Chaque entrée d'outbox porte
+// déjà son `releaseTag`, donc l'aval (release-from-outbox) est inchangé.
+const TAG = `social-reservoir-${today}`;
 
 const GENS = [
   { type: 'verdict', script: 'gen-verdict-veilleur.cjs' },
@@ -74,13 +79,22 @@ console.log(`Cartes générées aujourd'hui : ${files.length} (skipped ${skipped
 if (!LOCAL && files.length) {
   const exists = sh('gh', ['release', 'view', TAG]).status === 0;
   if (!exists) {
-    sh('gh', ['release', 'create', TAG,
-      '--title', 'Réservoir social (stagé, non publié)',
+    const created = sh('gh', ['release', 'create', TAG,
+      '--title', `Réservoir social ${today} (stagé, non publié)`,
       '--notes', 'Assets sociaux stagés générés quotidiennement. STAGÉS uniquement — la publication passe par le valve manuel (release-from-outbox).']);
+    if (created.status !== 0) {
+      console.error('❌ gh release create a échoué :', (created.stderr || '').slice(0, 300));
+      process.exit(1);
+    }
   }
   const up = sh('gh', ['release', 'upload', TAG, ...files.map(f => path.join(OUT, f)), '--clobber']);
-  if (up.status !== 0) console.log('⚠️ gh release upload a échoué :', (up.stderr || '').slice(0, 300));
-  else console.log(`↑ ${files.length} assets uploadés sur la Release ${TAG}`);
+  if (up.status !== 0) {
+    // Ne jamais indexer en « staged » des assets absents de la Release :
+    // échec bruyant AVANT l'écriture de l'outbox (issue #2253).
+    console.error('❌ gh release upload a échoué :', (up.stderr || '').slice(0, 300));
+    process.exit(1);
+  }
+  console.log(`↑ ${files.length} assets uploadés sur la Release ${TAG}`);
 } else if (LOCAL) {
   console.log('RESERVOIR_LOCAL=1 → upload Release sauté (vérif locale).');
 }

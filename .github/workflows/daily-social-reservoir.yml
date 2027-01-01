@@ -1,13 +1,15 @@
 name: Daily Social Reservoir
 
 # Génère quotidiennement les cartes sociales HONNÊTES (verdict / saga / wordle)
-# pour chaque région LIVE et les BANQUE dans une GitHub Release `social-reservoir`
-# (zéro binaire committé → pas de bloat d'historique git). Index dans
-# scripts/automation/data/social-outbox.json (état "staged").
+# pour chaque région LIVE et les BANQUE dans une GitHub Release datée
+# `social-reservoir-AAAA-MM-JJ` (zéro binaire committé → pas de bloat git).
+# Index dans scripts/automation/data/social-outbox.json (état "staged").
 #
 # ⚠️ ZÉRO PUBLICATION. Le lock social reste fermé jusqu'au valve manuel
-#    (release-social-reservoir.yml). Le commit de l'index porte [skip ci] pour
-#    ne PAS déclencher le deploy prod de daily-copernicus (push→build+FTP).
+#    (release-social-reservoir.yml).
+# Publication de l'index par branche + PR (issue #2253) : le push direct sur
+# main protégée est rejeté (GH006, checks requis). Aucun auto-merge : la PR
+# quotidienne est relue/mergeée comme les PR data (#2254).
 
 on:
   schedule:
@@ -46,15 +48,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/automation/build-social-reservoir.cjs
 
-      - name: Commit outbox index ([skip ci] — no deploy)
+      - name: Publish outbox index via branch + PR (protected main, issue #2253)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add scripts/automation/data/social-outbox.json
           if git diff --cached --quiet; then
             echo "Rien à committer."
+            exit 0
+          fi
+          DAY=$(date -u +'%Y-%m-%d')
+          BRANCH="reservoir/${DAY}"
+          git commit -m "reservoir: stage cards ${DAY} [skip ci]"
+          # Branche du jour : créée ou réutilisée (run manuel rejoue la même journée).
+          git push origin "HEAD:${BRANCH}" --force-with-lease || git push origin "HEAD:${BRANCH}"
+          if gh pr list --head "${BRANCH}" --state open --json number --jq 'length' | grep -qv '^0$'; then
+            echo "PR déjà ouverte pour ${BRANCH}."
           else
-            git commit -m "reservoir: stage cards $(date -u +'%Y-%m-%d') [skip ci]"
-            git pull --rebase --autostash -X theirs origin main || true
-            git push || (git pull --rebase --autostash -X theirs origin main && git push)
+            gh pr create --base main --head "${BRANCH}" \
+              --title "reservoir: stage cards ${DAY} [skip ci]" \
+              --body "Index social-outbox du ${DAY} (assets stagés, zéro publication — valve manuel inchangé). Publié via branche + PR car main est protégée (GH006, issue #2253). Merge manuel, aucun auto-merge."
           fi
