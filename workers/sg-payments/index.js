@@ -367,44 +367,66 @@ function isRevokingWebhookEvent(event) {
 }
 __name(isRevokingWebhookEvent, "isRevokingWebhookEvent");
 var RATE_LIMIT_CACHE = /* @__PURE__ */ new Map();
-var FLUSH_INTERVAL_MS = 6e4;
-var FLUSH_THRESHOLD = 100;
+var RATE_LIMIT_INIT = /* @__PURE__ */ new Map();
+var FLUSH_THRESHOLD = 1000;
+var RATE_LIMIT_CACHE_MAX_ENTRIES = 10000;
 async function rateLimit(env, key, limit, windowSec = 86400) {
   const day = Math.floor(Date.now() / 864e5);
   const bucketKey = `ratelimit:${key}:${day}`;
   let entry = RATE_LIMIT_CACHE.get(bucketKey);
   if (!entry || entry.day !== day) {
-    try {
-      const kvVal = await kv(env).get(bucketKey);
-      const count = kvVal ? parseInt(kvVal, 10) : 0;
-      entry = { count, lastFlush: Date.now(), day };
-      RATE_LIMIT_CACHE.set(bucketKey, entry);
-    } catch (e) {
-      console.log("rateLimit KV init KO \u2014 fail-open:", e?.message);
-      entry = { count: 0, lastFlush: Date.now(), day };
-      RATE_LIMIT_CACHE.set(bucketKey, entry);
+    cleanupRateLimitCache();
+    if (RATE_LIMIT_CACHE.size >= RATE_LIMIT_CACHE_MAX_ENTRIES && !RATE_LIMIT_CACHE.has(bucketKey)) {
+      console.log("rateLimit local cache capacity reached — fail-closed");
+      return false;
     }
+    let pending = RATE_LIMIT_INIT.get(bucketKey);
+    if (!pending) {
+      pending = (async () => {
+        const kvVal = await kv(env).get(bucketKey);
+        const parsed = kvVal == null ? 0 : Number(kvVal);
+        if (!Number.isSafeInteger(parsed) || parsed < 0) {
+          throw new Error("invalid stored rate-limit counter");
+        }
+        return { count: parsed, lastFlushedCount: parsed, day };
+      })();
+      RATE_LIMIT_INIT.set(bucketKey, pending);
+    }
+    try {
+      entry = await pending;
+    } catch (e) {
+      console.log("rateLimit KV init KO — fail-closed:", e?.message);
+      return false;
+    } finally {
+      if (RATE_LIMIT_INIT.get(bucketKey) === pending) RATE_LIMIT_INIT.delete(bucketKey);
+    }
+    RATE_LIMIT_CACHE.set(bucketKey, entry);
   }
   if (entry.count >= limit) return false;
   entry.count++;
-  const now = Date.now();
-  const shouldFlush = entry.count % FLUSH_THRESHOLD === 0 || now - entry.lastFlush > FLUSH_INTERVAL_MS;
-  if (shouldFlush) {
-    entry.lastFlush = now;
-    kv(env).put(bucketKey, String(entry.count), { expirationTtl: 86400 * 2 }).catch((e) => {
-      console.log("rateLimit KV flush KO:", e?.message);
-    });
+  const flushThreshold = Math.min(FLUSH_THRESHOLD, Math.max(1, limit));
+  if (entry.count - entry.lastFlushedCount >= flushThreshold || entry.count >= limit) {
+    try {
+      while (entry.flushPromise) await entry.flushPromise;
+      if (entry.count - entry.lastFlushedCount >= flushThreshold || entry.count >= limit) {
+        const snapshotCount = entry.count;
+        entry.flushPromise = kv(env).put(bucketKey, String(snapshotCount), { expirationTtl: 86400 * 2 })
+          .then(() => { entry.lastFlushedCount = snapshotCount; })
+          .finally(() => { entry.flushPromise = null; });
+        await entry.flushPromise;
+      }
+    } catch (e) {
+      console.log("rateLimit KV flush KO — fail-closed:", e?.message);
+      return false;
+    }
   }
   return true;
 }
 __name(rateLimit, "rateLimit");
 function cleanupRateLimitCache() {
-  const now = Date.now();
-  const day = Math.floor(now / 864e5);
+  const day = Math.floor(Date.now() / 864e5);
   for (const [key, entry] of RATE_LIMIT_CACHE.entries()) {
-    if (entry.day !== day || now - entry.lastFlush > 3e5) {
-      RATE_LIMIT_CACHE.delete(key);
-    }
+    if (entry.day !== day) RATE_LIMIT_CACHE.delete(key);
   }
 }
 __name(cleanupRateLimitCache, "cleanupRateLimitCache");

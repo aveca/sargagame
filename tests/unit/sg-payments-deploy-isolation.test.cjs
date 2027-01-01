@@ -12,7 +12,7 @@
  * ARCHITECTURE VERROUILLEE ICI :
  *   - cloudflare-production.yml ne contient plus AUCUN deploiement sg-payments ;
  *   - .github/workflows/sg-payments.yml isole le Worker :
- *       push workers/sg-payments/** -> dry-run seulement (aucun deploiement) ;
+ *       push / pull_request workers/sg-payments/** -> dry-run seulement (aucun deploiement) ;
  *       deploiement reel -> workflow_dispatch + confirmation explicite.
  *
  * Les 8 scenarios exiges par la mission sont chacun vérifiés ci-dessous.
@@ -50,13 +50,21 @@ assert.ok(!/needs:[^\n]*deploy-sg-payments/.test(productionCode),
 const paymentTrigger = payment.slice(payment.indexOf('on:'), payment.indexOf('permissions:'));
 assert.match(paymentTrigger, /push:[\s\S]*?paths:\s*\n(\s*-\s*'[^']+'\s*\n)+/,
   'sg-payments.yml doit declarer push.paths');
-const pushPaths = Array.from(paymentTrigger.matchAll(/^\s*-\s*'([^']+)'\s*$/gm), (m) => m[1]);
+const pushBlock = paymentTrigger.match(/push:[\s\S]*?(?=\n  pull_request:|$)/)?.[0] || '';
+const pushPaths = Array.from(pushBlock.matchAll(/^\s*-\s*'([^']+)'\s*$/gm), (m) => m[1]);
 assert.deepEqual(pushPaths, ['workers/sg-payments/**'],
   'push.paths doit etre EXACTEMENT workers/sg-payments/** : aucun autre chemin ne doit pouvoir declencher ce workflow');
 
-// Ce workflow ne doit JAMAIS partir d'un evenement front indirect.
-assert.doesNotMatch(paymentTrigger, /^\s*(pull_request|schedule|workflow_run):/m,
-  'sg-payments.yml ne doit pas etre declenche par pull_request, schedule ou workflow_run');
+// Une PR ne lance que le dry-run isole, jamais le job deploiement.
+const pullRequestBlock = paymentTrigger.match(/pull_request:[\s\S]*?(?=\n  workflow_dispatch:|$)/)?.[0] || '';
+assert.match(pullRequestBlock, /branches:\s*\[main\]/,
+  'les PR vers main doivent valider le Worker paiement');
+assert.deepEqual(
+  Array.from(pullRequestBlock.matchAll(/^\s*-\s*'([^']+)'\s*$/gm), (m) => m[1]),
+  ['workers/sg-payments/**'],
+  'pull_request.paths doit rester limite au Worker paiement');
+assert.doesNotMatch(paymentTrigger, /^\s*(schedule|workflow_run):/m,
+  'sg-payments.yml ne doit pas etre declenche par schedule ou workflow_run');
 
 // ── 6. Declenchement manuel front -> aucun deploiement paiement : deja prouve
 // ci-dessus (plus de job paiement dans le workflow front, meme dispatche). ───
