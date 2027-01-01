@@ -471,6 +471,7 @@ jobs:
       - name: Send incident apologies (if any pending)
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/incident-apology.cjs
 
       - name: Health check (uptime monitoring + staleness alerts)
@@ -478,6 +479,7 @@ jobs:
         continue-on-error: true
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/health-check.cjs
 
       - name: Aggregate observed climatology (honest season trend)
@@ -507,6 +509,7 @@ jobs:
         continue-on-error: true
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/revenue-watch.cjs --send
 
       - name: UX watch (alerte criticals rage/dead-click)
@@ -514,6 +517,7 @@ jobs:
         continue-on-error: true
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/ux-watch.cjs --send
 
       - name: Deliverability watch (alerte pic de rebonds)
@@ -521,6 +525,7 @@ jobs:
         continue-on-error: true
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/deliverability-watch.cjs --send
 
       - name: Factory heartbeat watch (alerte usine locale silencieuse)
@@ -528,6 +533,7 @@ jobs:
         continue-on-error: true
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: node scripts/automation/factory-heartbeat-watch.cjs --send
 
@@ -542,6 +548,7 @@ jobs:
         continue-on-error: true
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
@@ -593,6 +600,7 @@ jobs:
           SG_STATS_KEY_RIVIERAMAYA: ${{ secrets.SG_STATS_KEY_RIVIERAMAYA }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/ux-daily.cjs --send
 
       - name: Publish daily metrics snapshot
@@ -809,6 +817,7 @@ jobs:
       - name: Send failure alert email
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
           WORKFLOW_NAME: 'Daily Copernicus + Deploy'
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/automation/notify-failure.cjs

@@ -44,6 +44,7 @@ jobs:
       - name: Read inbox via IMAP and forward to Gmail (counts only in logs)
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
           FORWARD_TO: ${{ secrets.FORWARD_TO }}
           IMAP_HOST: ${{ secrets.IMAP_HOST }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}

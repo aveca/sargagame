@@ -29,5 +29,6 @@ jobs:
       - name: Send SMTP test email
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
           TEST_TO: ${{ github.event.inputs.to }}
         run: node scripts/automation/smtp-selftest.cjs

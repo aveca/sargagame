@@ -81,6 +81,7 @@ jobs:
           SMTP_PORT: '465'
           SMTP_USER: alerte@sargasses-martinique.com
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/email-weekend.cjs
 
       # Persiste le marqueur anti-doublon. Push via GITHUB_TOKEN → ne re-déclenche
@@ -122,6 +123,7 @@ jobs:
       - name: Send failure alert email
         env:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
           WORKFLOW_NAME: 'Weekend Email Bulletin'
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/automation/notify-failure.cjs

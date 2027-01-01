@@ -46,6 +46,7 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           MODERATE_TOKEN: ${{ secrets.MODERATE_TOKEN }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/notify-new-photos.cjs
       # Signalements terrain (beach_reports) : AUTO-modération sans fondateur (panel 2026-07-01).
       # Consensus ≥3 empreintes distinctes (≥2 « sur place »), garde-fous déterministes
@@ -65,4 +66,5 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           MODERATE_TOKEN: ${{ secrets.MODERATE_TOKEN }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SG_MAIL_KEY: ${{ secrets.SG_MAIL_KEY }}
         run: node scripts/automation/notify-new-reports.cjs
