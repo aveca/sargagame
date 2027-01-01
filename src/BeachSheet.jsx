@@ -203,6 +203,8 @@ export default function BeachSheet({
   track:trackProp,communityReports={},onRequestGeo,onEnsureAlerts
 }){
   const v2Enabled=(()=>{try{return !/[?&]sguxv2=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()
+  // J+1 gratuit (mission A13, même flag que ForecastChart) : demain visible, J+2→ floutés.
+  const j1FreeOn=(()=>{try{return !/[?&]j1_free=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()
   const statusExplainOn=isStatusExplainOn()
   const trk=(n,p)=>{try{(trackProp||window.track||console.log)(n,p)}catch(_){}}
   const swipe=useSwipeClose(()=>onClose&&onClose(),{threshold:70,guardInput:true})
@@ -539,7 +541,7 @@ export default function BeachSheet({
                 </span>}
               </div>
               <div style={{display:"flex",gap:5}}>
-                {fcDays.map((d,i)=>{const gated=!isPremium&&i>0;return(
+                {fcDays.map((d,i)=>{const gated=!isPremium&&i>(j1FreeOn?1:0);return(
                   <div key={i} style={{flex:1,textAlign:"center"}} aria-label={gated?_t(lang,"Jour verrouillé — pass","Locked day — pass","Día bloqueado — pase"):undefined}>
                     {/* Jour gaté : tuile verrouillée NEUTRE et lisible, jamais la
                         couleur de statut floutée (un vert flou se lisait « propre »
@@ -573,7 +575,7 @@ export default function BeachSheet({
               mesure datée. Rien si l'observation n'est pas de confiance. */}
           {hasTrustedObservation&&fcDays.length>1&&(
             <div style={{font:"700 12px/1.5 'Bricolage Grotesque'",color:COMIC.ink,textAlign:"center",margin:"0 8px 10px"}}>
-              {isPremium
+              {isPremium||j1FreeOn
                 ? _t(lang,`Demain à ${beach.name} : ${stLabel(fcDays[1].status,lang)}.`,`Tomorrow at ${beach.name}: ${stLabel(fcDays[1].status,lang)}.`,`Mañana en ${beach.name}: ${stLabel(fcDays[1].status,lang)}.`)
                 : _t(lang,`Demain à ${beach.name} : déjà calculé, verrouillé sans pass — sache avant de partir.`,`Tomorrow at ${beach.name}: already computed, locked without a pass — know before you go.`,`Mañana en ${beach.name}: ya calculado, bloqueado sin pase — entérate antes de salir.`)}
               {planB.length>0&&<> {_t(lang,`Plan B propre : ${planB[0].name} à ${Math.round(planB[0]._d)} km.`,`Clean plan B: ${planB[0].name}, ${Math.round(planB[0]._d)} km away.`,`Plan B limpio: ${planB[0].name} a ${Math.round(planB[0]._d)} km.`)}</>}

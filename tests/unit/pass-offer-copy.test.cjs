@@ -21,6 +21,8 @@ check(offer.includes('Desbloquear el pronóstico de 7 días →'), 'Spanish vari
 check(offer.includes('Méthode, précision mesurée et limites →'), 'trust link is framed transparently, not as an error catalogue')
 check(offer.includes('Before you pay, see our errors →') && offer.includes('Commencer maintenant →'), 'control copy remains available for valid comparison')
 check(offer.includes('passcopy=1') && offer.includes('passcopy=0'), 'URL overrides force the experiment arm for QA/rollback')
+check(offer.includes('cta_copy=0'), '?cta_copy=0 rollback flag exists for the specific CTA')
+check(offer.includes('Activer mon accès') && offer.includes('Activate my') && offer.includes('Activar mi acceso de'), 'CTA names the pass duration and real price by default')
 check(app.includes('"pass_copy": null'), 'experiment is enabled in the A/B freeze map')
 check(offer.includes('track("sg_pass_offer_view"') && offer.includes('copy_variant:copyVariant'), 'variant attribution is included on offer view')
 check(offer.includes('track("sg_pass_cta"') && offer.includes('copy_variant:copyVariant'), 'variant attribution is included on CTA click')

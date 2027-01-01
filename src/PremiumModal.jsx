@@ -292,6 +292,46 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
     try { sbeacon({ stage: "view", segment: seg, model: "oneprice", pass: featuredKey, copy_variant: copyVariant }) } catch (_) {}
     try { track("sg_pass_offer_view", { segment: seg, model: "oneprice", pass: featuredKey, cents: passEffectiveCents(featuredKey, cur), copy_variant: copyVariant }) } catch (_) {}
   }, [])
+  // A1 — capture email AVANT le CTA pass (surface par défaut) : l'user peut
+  // laisser son email sans choisir de pass → lead enrôlé (submitLead
+  // "paywall_lead") + panier abandonné armé, même sans achat. Dédup par email
+  // via sg_email ; le checkout pré-remplit depuis ce même localStorage.
+  const paywallEmailRef=useRef(null)
+  const paywallEmailDebounceRef=useRef(null)
+  const paywallEmailCapturedRef=useRef("")
+  const capturePaywallEmail=useCallback(()=>{
+    try{
+      const email=(paywallEmailRef.current?.value||"").trim()
+      if(!email||!email.includes("@")||!email.includes("."))return
+      if(paywallEmailCapturedRef.current===email)return
+      paywallEmailCapturedRef.current=email
+      try{localStorage.setItem("sg_email",email)}catch(_){}
+      try{submitLead(email,"paywall_lead")}catch(_){}
+      try{localStorage.setItem("sg_checkout_abandoned",JSON.stringify({email,ts:Date.now()}))}catch(_){}
+      // Mesure : submitLead(email,"paywall_lead") émet déjà sg_email_submit avec
+      // source=paywall_lead (Supabase + Apps Script) — aucun event sg_paywall_*
+      // nouveau (contrat funnel : tests/unit/paywall-stale-answer.test.cjs).
+    }catch(_){}
+  },[source])
+  const onPaywallEmailInput=useCallback(()=>{
+    clearTimeout(paywallEmailDebounceRef.current)
+    paywallEmailDebounceRef.current=setTimeout(()=>{capturePaywallEmail()},800)
+  },[capturePaywallEmail])
+  const paywallEmailBlock=(
+    <div style={{margin:"0 0 12px"}}>
+      <input ref={paywallEmailRef} type="email" inputMode="email" autoComplete="email"
+        onBlur={capturePaywallEmail} onChange={onPaywallEmailInput}
+        defaultValue={typeof localStorage!=="undefined"?(localStorage.getItem("sg_email")||""):""}
+        placeholder={_t(lang,"ton@email.com","you@email.com","tu@email.com")}
+        aria-label={_t(lang,"Ton email — on te prévient si ça change","Your email — we'll ping you if it changes","Tu email — te avisamos si cambia")}
+        style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,
+          fontSize:16,fontFamily:"inherit",outline:"none",
+          border:"1px solid rgba(255,255,255,.16)",background:"#13261F",color:"#e6edf3"}}/>
+      <div style={{fontSize:12,color:"rgba(255,255,255,.4)",marginTop:6}}>
+        {_t(lang,"Laisse ton email — on te prévient si tes plages changent, même sans payer.","Leave your email — we'll ping you when your beaches change, even without paying.","Deja tu email — te avisamos si cambian tus playas, aunque no pagues.")}
+      </div>
+    </div>
+  )
   const onBuy = (key) => {
     const base = passBaseCents(key, cur)
     const eff = passEffectiveCents(key, cur)
@@ -336,6 +376,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
           {_t(lang, "Choisis ton pass", "Choose your pass", "Elige tu pase")}
         </h2>
       </div>
+      {paywallEmailBlock}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }}>
         {orderedPassKeys.map((key) => {
           const base = passBaseCents(key, cur)
@@ -570,6 +611,7 @@ const PassStorefront = memo(function PassStorefront({ lang = "fr", currency = "e
       {/* 2026-12-21 : les 3 durées visibles d'un coup en 390 px (friction
           prouvée, baseline modal→CTA 0,54 %) — espacements resserrés, CTA
           secondaires courts, panneau 92vh. Prix/durées/aria inchangés. */}
+      {paywallEmailBlock}
       <div className="sg-pass-cards" style={{ display: "flex", flexDirection: "column", gap: 7 }}>
         {orderedPassKeys.map((key) => {
           const base = passBaseCents(key, cur)
@@ -2373,6 +2415,8 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
   const payMountedRef=useRef(false)
   const payReadyRef=useRef(false)
   const payEmailRef=useRef(null)
+  const paywallEmailRef=useRef(null) // champ email AVANT le CTA du paywall (capture lead sans achat)
+  const paywallEmailDebounceRef=useRef(null)
   const payEmailCapturedRef=useRef("") // dernière valeur d'email déjà enrôlée au blur (pré-Stripe), évite les doublons
   const payEmailDebounceRef=useRef(null) // debounce timer pour capture email sur input (pas juste blur)
   const payDivRef=useRef(null)
@@ -2517,6 +2561,26 @@ function PremiumModalBody({onClose,lang,source,onActivated,sargData,island,beach
     clearTimeout(payEmailDebounceRef.current)
     payEmailDebounceRef.current=setTimeout(()=>{capturePayEmail()},800)
   },[capturePayEmail])
+  // Capture email AVANT le CTA du paywall : l'user peut laisser son email sans
+  // cliquer « payer » → lead enrôlé dans le drip + panier abandonné armé, même
+  // sans achat. Même pipeline que capturePayEmail (localStorage + submitLead +
+  // abandon + event) ; dédup partagé via payEmailCapturedRef. Purement additif.
+  const capturePaywallEmail=useCallback(()=>{
+    try{
+      const email=(paywallEmailRef.current?.value||"").trim()
+      if(!email||!email.includes("@")||!email.includes("."))return
+      if(payEmailCapturedRef.current===email)return
+      payEmailCapturedRef.current=email
+      try{localStorage.setItem("sg_email",email)}catch(_){}
+      try{submitLead(email,"paywall_lead")}catch(_){}
+      try{localStorage.setItem("sg_checkout_abandoned",JSON.stringify({email,ts:Date.now()}))}catch(_){}
+      // Mesure via submitLead("paywall_lead") → sg_email_submit ; pas d'event sg_paywall_* (contrat funnel).
+    }catch(_){}
+  },[source])
+  const onPaywallEmailInput=useCallback(()=>{
+    clearTimeout(paywallEmailDebounceRef.current)
+    paywallEmailDebounceRef.current=setTimeout(()=>{capturePaywallEmail()},800)
+  },[capturePaywallEmail])
   const doSubscribe=useCallback(async()=>{
     const plan=passCtxRef.current?passCtxRef.current.pass:"capture"
     if(payBusy)return
@@ -3461,6 +3525,24 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         <div style={{position:"sticky",bottom:0,background:"#0B2230",
           paddingTop:12,paddingBottom:12,marginLeft:-24,marginRight:-24,paddingLeft:24,paddingRight:24,
           boxShadow:"0 -12px 16px -8px rgba(10,23,20,.85)"}}>
+
+        {/* Capture email AVANT le CTA payant (mission revenu A1) : l'user peut
+            laisser son email sans cliquer « payer » → lead enrôlé + panier
+            abandonné armé, même sans achat. Même style que le champ de l'écran
+            paiement ; pré-rempli depuis sg_email. */}
+        <div style={{marginBottom:12}}>
+          <input ref={paywallEmailRef} type="email" inputMode="email" autoComplete="email"
+            onBlur={capturePaywallEmail} onChange={onPaywallEmailInput}
+            defaultValue={typeof localStorage!=="undefined"?(localStorage.getItem("sg_email")||""):""}
+            placeholder={_t(lang,"ton@email.com","you@email.com","tu@email.com")}
+            aria-label={_t(lang,"Ton email — on te prévient si ça change","Your email — we'll ping you if it changes","Tu email — te avisamos si cambia")}
+            style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,
+              fontSize:16,fontFamily:"inherit",outline:"none",
+              border:"1px solid rgba(255,255,255,.16)",background:"#13261F",color:"#e6edf3"}}/>
+          <div style={{fontSize:12,color:"rgba(255,255,255,.4)",marginTop:6}}>
+            {_t(lang,"Laisse ton email — on te prévient si tes plages changent, même sans payer.","Leave your email — we'll ping you when your beaches change, even without paying.","Deja tu email — te avisamos si cambian tus playas, aunque no pagues.")}
+          </div>
+        </div>
 
         {/* CTA — paiement unique (2026-12-08) : en capture, l'étape email
             offerte ; sinon, le CTA révèle le storefront des passes (le skin
