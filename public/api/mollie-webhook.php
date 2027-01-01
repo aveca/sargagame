@@ -152,6 +152,19 @@ try {
         $status = $payment->status ?? '';
         $metadata = (array)($payment->metadata ?? []);
 
+        // TÉLÉMÉTRIE (funnel) : chaque statut de paiement reçu et traité est
+        // journalisé — succès (paid/settled) ET échec (canceled/expired/failed/
+        // refunded) — car aucun event client ne peut tirer pendant la page
+        // hébergée Mollie. Clé = paiement+event+statut : un rejeu du même
+        // webhook ne recompte pas, une transition de statut si.
+        if (function_exists('sg_emit_once')) {
+            sg_emit_once('mol_wh_' . md5($id . '|' . $event . '|' . $status), 'sg_payment_webhook', [
+                'payment_id' => $id,
+                'status'     => $status,
+                'event'      => $event,
+            ]);
+        }
+
         // ── États terminaux négatifs : on RETIRE l'accès ────────────────────
         // (avant toute délivrance). `settled` = payé + viré : traité comme payé.
         if (in_array($status, ['canceled', 'expired', 'failed'], true)) {
