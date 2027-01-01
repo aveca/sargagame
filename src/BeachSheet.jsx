@@ -202,6 +202,8 @@ export default function BeachSheet({
   track:trackProp,communityReports={},onRequestGeo,onEnsureAlerts
 }){
   const v2Enabled=(()=>{try{return !/[?&]sguxv2=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()
+  // J+1 gratuit (mission A13, même flag que ForecastChart) : demain visible, J+2→ floutés.
+  const j1FreeOn=(()=>{try{return !/[?&]j1_free=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()
   const statusExplainOn=isStatusExplainOn()
   const trk=(n,p)=>{try{(trackProp||window.track||console.log)(n,p)}catch(_){}}
   const swipe=useSwipeClose(()=>onClose&&onClose(),{threshold:70,guardInput:true})
@@ -510,7 +512,7 @@ export default function BeachSheet({
                 </span>}
               </div>
               <div style={{display:"flex",gap:5}}>
-                {fcDays.map((d,i)=>{const gated=!isPremium&&i>0;return(
+                {fcDays.map((d,i)=>{const gated=!isPremium&&i>(j1FreeOn?1:0);return(
                   <div key={i} style={{flex:1,textAlign:"center",filter:gated?"blur(3px)":"none",opacity:gated?.65:1}}>
                     <div style={{height:34,borderRadius:7,border:`2.5px solid ${COMIC.ink}`,background:comicStatusColor(d.status),animation:"bsPop .5s cubic-bezier(.16,1,.3,1) both",animationDelay:(.15+i*.05)+"s"}}/>
                     <span style={{display:"block",font:"800 9px/1 'Bricolage Grotesque'",color:COMIC.sub,marginTop:4}}>{i===0?_t(lang,"Auj","Now","Hoy"):(d.day||"").slice(0,3)}</span>

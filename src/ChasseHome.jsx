@@ -23,6 +23,7 @@ import { useSwipeClose } from "./useSwipeClose.js"
 import { beachPageUrl } from "./lib/slug-resolver.js"
 import { chasseMapCtaSummary, isSatelliteFresh12h, isSatelliteStale36h, lcDetailFreshnessLabel, lcLastObservationLabel, lcOfferCtaCopy, satelliteAgeHours } from "./lib/format-freshness.mjs"
 import { resolveBeachPhoto } from "./lib/beach-photo.js"
+import { trackFirstVerdictView } from "./lib/first-verdict.js"
 
 /* ---- persistance locale (série + collection) ---- */
 const LS_KEY="sg_chasse"
@@ -314,6 +315,9 @@ function cleanNearby(beach,pool){
    cf. circuit-breaker fiche-dive). Additif, in-world, ZÉRO logique paiement (tap →
    onPremium, inchangé). Réversible : ?fc7=0 → ancien strip plat. */
 function fc7On(){ try{ return !/[?&]fc7=0(?:&|$)/.test(window.location.search) }catch(_){ return true } }
+/* J+1 GRATUIT (mission A13) : même flag que ForecastChart/BeachSheet — demain réel
+   visible aux non-abonnés, J+2→ restent des teasers 🔒. Rollback ?j1_free=0. */
+function j1FreeOn(){ try{ return !/[?&]j1_free=0(?:&|$)/.test(window.location.search) }catch(_){ return true } }
 /* Inverse de SARG_TO_BEACH (SOURCE DE VÉRITÉ = src/Sargasses_PROD.jsx) : beach.id →
    id de zone sentinelle dans weekly{}. Carte stable (20 zones MQ/GP) — garder synchro. */
 const SARG_BY_BEACH={mq014:"grande-anse",mq011:"anse-mitan",mq012:"anse-noire",mq034:"tartane",mq024:"anse-madame",mq016:"diamant",mq008:"pt-marin",mq004:"sainte-anne",mq001:"les-salines",mq044:"vauclin",mq033:"precheur",gp021:"gp-grande-anse",gp031:"gp-malendure",gp010:"gp-sainte-anne",gp005:"gp-pt-chateaux",gp012:"gp-gosier",gp009:"gp-caravelle",gp014:"gp-bas-du-fort",gp024:"gp-deshaies",gp080:"gp-moule",gp042:"gp-vieux-fort"}
@@ -520,6 +524,14 @@ function SeasonRepere({beach,sargData,lang,followed,onFollow,track}){
 export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool=[],track,sargData,isPremium=false,favorites=[],onToggleFav,ReportComp,HeroVideoComp,communityReports={}}){
   const v2Enabled=(()=>{try{return !/[?&]sguxv2=0(?:&|$)/.test(window.location.search)}catch(_){return true}})()
   const satelliteDecisionCurrent=sargData?.source==="erddap-live"&&sargData?.stale===false&&isSatelliteFresh12h(sargData)&&["clean","moderate","avoid"].includes(beach?.status)
+  /* A2 — « premier aha moment » : 1re vue d'un verdict réel dans la fiche
+     détail (1×/navigateur via localStorage, reset ?reset_analytics=1 —
+     cf. src/lib/first-verdict.js). Uniquement si un verdict est réellement
+     affiché (satelliteDecisionCurrent) — jamais sur l'état « À VÉRIFIER ». */
+  useEffect(()=>{
+    if(!beach||!beach.id||!satelliteDecisionCurrent)return
+    try{trackFirstVerdictView(track,{id:beach.id,island:beach.island,status:beach.status},"chasse_detail")}catch(_){}
+  },[beach&&beach.id,satelliteDecisionCurrent,beach&&beach.status,track])  // eslint-disable-line react-hooks/exhaustive-deps -- one-shot analytics: le helper dedoublonne, deps intentionnellement étroites
   /* BUG-2026-015 — l'OFFRE commerciale est découplée de la FRAÎCHEUR satellite :
      le CTA d'achat reste disponible même quand le verdict est suspendu, avec un
      libellé honnête (pas de promesse de prévision quand la prévision est en pause). */
@@ -698,7 +710,9 @@ export function ChasseDetail({beach,lang,onClose,onPremium,onFull,onRelated,pool
                 )
                 const dv=vof(d.status), far=d.type==="horizon"
                 const conf=d.confidence!=null?Math.round(d.confidence):null
-                if(isPremium) return (
+                // J+1 gratuit (?j1_free, défaut ON) : la cellule « demain » affiche le
+                // statut réel comme pour un premium — données réelles, jamais fabriquées.
+                if(isPremium||(i===1&&j1FreeOn())) return (
                   /* PREMIUM : jour débloqué — statut réel coloré, plus de cadenas */
                   <div key={i} className={`lc-fc-cell s-${dv.st} now${far?" far":""}`}>
                     <span className="lc-fc-day">{fcLetter(d,lang)}</span>

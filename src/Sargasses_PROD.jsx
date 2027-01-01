@@ -11,6 +11,7 @@ import { COAST_ZONES } from "../scripts/lib/coast-zones.js"
 import { getCanonicalSlug, beachPageUrl } from "./lib/slug-resolver.js"
 import { legalHref, legalLinks } from "./lib/legal-links.js"
 import { isSatelliteFresh12h, isSatelliteStale36h, satelliteAgeHours } from "./lib/format-freshness.mjs"
+import { trackFirstVerdictView } from "./lib/first-verdict.js"
 import { useSwipeClose } from "./useSwipeClose.js"
 import { useFrustrationDetection } from "./useFrustrationDetection.js"
 // ⚠️ NE PAS réimporter PassOffer ici : l'import était MORT (aucun `<PassOffer` dans
@@ -108,6 +109,10 @@ const POSTE_OFF=(()=>{try{return /[?&]poste=0/.test(window.location.search)}catc
 // Rollback ?account=0 → retombe sur le toast/prompt d'avant + cloche toujours visible.
 const LazyAccountSheet=lazyWithRetry(()=>import("./AccountSheet"))
 const ACCOUNT_OFF=(()=>{try{return /[?&]account=0/.test(window.location.search)}catch(_){return false}})()
+// PRÉVISION J+1 GRATUITE (mission revenue A13) : la fiche plage dévoile la prévision
+// de DEMAIN (J+1) aux non-abonnés — « aha moment » gratuit qui pousse Premium ; J+2→J+7
+// restent verrouillés. Rollback : ?j1_free=0 → retour au verrou J+1 historique.
+const J1_FREE_ON=(()=>{try{const q=window.location.search;if(/[?&]j1_free=0/.test(q))return false;return true}catch(_){return true}})()
 // CleanList — /plages-sans-sargasses/ A/B `clean_list` (port proto-planb-clean-nearby)
 const LazyCleanList=lazyWithRetry(()=>import("./CleanList"))
 // Conditions — /conditions/<slug>/ A/B `pw_conditions`
@@ -1967,7 +1972,7 @@ const APPS_SCRIPT_URL="https://script.google.com/macros/s/AKfycbwkV1tQSEmrZ_zFPc
 // par scripts/automation/funnel-from-supabase.cjs. Allowlist volontaire (pas TOUT
 // track() → volume maîtrisé). Noms exacts émis par le front (cf. PremiumModal).
 // Funnel complet : map_open → beach_open → verdict → paywall → cta → checkout → conversion
-const SG_FUNNEL_EVENTS=new Set(["sg_session_start","sg_forecast_lock_click","sg_map_open","sg_beach_open","sg_verdict_scan_view",  // Funnel B2C haut de漏 (top-funnel, 2026-08-04) : map→beach→verdict.
+const SG_FUNNEL_EVENTS=new Set(["sg_session_start","sg_forecast_lock_click","sg_map_open","sg_beach_open","sg_verdict_scan_view","sg_first_verdict_view",  // Funnel B2C haut de漏 (top-funnel, 2026-08-04) : map→beach→verdict. sg_first_verdict_view (A2) = 1re vue d'un verdict reel, 1x/navigateur (localStorage sg_first_verdict_fired, reset ?reset_analytics=1).
   // Funnel B2C bas (existant) : paywall→cta→checkout→conversion.
   "sg_premium_modal_open","sg_premium_modal_cta","sg_pass_cta","sg_conversion","sg_email_submit","sg_checkout_redirect",
   // P0.7 (2026-10-22) : checkout 100% on-site — l'ancien funnel ne comptait que
@@ -3393,7 +3398,8 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
   // Guard: a single NaN/undefined afai would poison max → NaN heights (React warning)
   const max=Math.max(...visible.map(d=>d.afai).filter(Number.isFinite),.1)
   // free1 A/B test ended: control (1 free day) 3.29% vs two_free 2.99% — 1 free day wins.
-  const freeThreshold=1
+  // J+1 GRATUIT (mission A13, ?j1_free=0 rollback) : J0+J1 visibles, J+2→ restent cadenassés.
+  const freeThreshold=J1_FREE_ON?2:1
   const lockedCount=visibleDays-freeThreshold
   // lock1 A/B test ended: control (simple CTA) 3.66% vs loss framing 2.35% — simple CTA wins.
   const inSeason=SARGASSES_SEASON==="high"
@@ -3402,9 +3408,10 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
     ?_t(lang,"+ brief matin & alertes","+ morning brief & alerts","+ brief matutino y alertas")
     :_t(lang,"+ brief matin & alertes · 7j gratuit","+ morning brief & alerts · 7 days free","+ brief matutino y alertas · 7 días gratis")
   const firstConf=visible[1]?.confidence||40
-  // Direction J+0→J+1 (flèche honnête, sans révéler le statut) — gap de curiosité.
+  // Direction dernier jour libre → 1er jour cadenassé (flèche honnête, sans révéler le
+  // statut) — gap de curiosité. Suit freeThreshold : J0→J+1 par défaut, J+1→J+2 si J+1 libre.
   const _RK={clean:0,moderate:1,avoid:2}
-  const _dir=(()=>{const r0=_RK[visible[0]?.status]??0,r1=_RK[visible[1]?.status];return r1==null?"→":r1>r0?"↘":r1<r0?"↗":"→"})()
+  const _dir=(()=>{const r0=_RK[visible[freeThreshold-1]?.status]??0,r1=_RK[visible[freeThreshold]?.status];return r1==null?"→":r1>r0?"↘":r1<r0?"↗":"→"})()
   // Compute locked-day status colors for teaser strip
   const lockedDays=!isPremium&&lockedCount>0?visible.slice(freeThreshold):[]
   return(
@@ -3417,7 +3424,9 @@ function ForecastChart({forecast,lang,onPremiumClick,isPremium,weatherDaily,week
           const afai=Number.isFinite(d.afai)?d.afai:0
           const h=Math.max(10,(afai/max)*74)
           const st=ST[d.status]||ST._loading
-          const isLocked=!isPremium&&i>=freeThreshold
+          // _ph = jour placeholder (forecast réel < targetDays) → toujours estompé,
+          // jamais de « 0 % » fabriqué présenté comme une vraie lecture J+1.
+          const isLocked=!isPremium&&(i>=freeThreshold||!!d._ph)
           const hasDaily=weatherDaily&&weatherDaily.tempMax&&i<weatherDaily.tempMax.length
           const dayPrecip=hasDaily?weatherDaily.precipSum[i]:0
           const dayCloud=hasDaily?weatherDaily.cloudMean[i]:0
@@ -4567,6 +4576,13 @@ function BeachSheetComic({beach,onClose,favorites,onToggleFav,lang,allBeaches,on
     return()=>{try{cancelAnimationFrame(raf)}catch(_){}}
   },[beach?.id,beach?.score])
 
+  // A2 — « premier aha moment » : 1re vue d'un verdict réel dans la fiche
+  // (1×/navigateur via localStorage, reset ?reset_analytics=1 — cf. first-verdict.js).
+  useEffect(()=>{
+    if(!beach||!beach.id||status==="_loading")return
+    try{trackFirstVerdictView(trackProp||track,{id:beach.id,island:beach.island,status},"beach_sheet")}catch(_){}
+  },[beach&&beach.id,status])  // eslint-disable-line react-hooks/exhaustive-deps -- one-shot analytics: le helper dedoublonne, deps intentionnellement étroites
+
     // ── Fraîcheur satellite (confiance) — seule l'observation ERDDAP fait foi.
   const satAge = satelliteAgeHours(sargData)
   const satFresh = satelliteDecisionCurrent
@@ -4937,6 +4953,13 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
   useEffect(()=>{
     if(sheetRef.current)sheetRef.current.scrollTop=0
   },[beach?.id])
+
+  // A2 — « premier aha moment » : 1re vue d'un verdict réel dans la fiche
+  // (1×/navigateur via localStorage, reset ?reset_analytics=1 — cf. first-verdict.js).
+  useEffect(()=>{
+    if(!beach||!beach.id)return
+    try{trackFirstVerdictView(track,{id:beach.id,island:beach.island,status:beach.status},"beach_sheet")}catch(_){}
+  },[beach&&beach.id,beach&&beach.status])  // eslint-disable-line react-hooks/exhaustive-deps -- one-shot analytics: le helper dedoublonne, deps intentionnellement étroites
 
   // Nearby beaches: same COMMUNE first (SEO internal linking), then by distance
   const nearby=useMemo(()=>{
@@ -5355,8 +5378,10 @@ function BeachSheet({beach,onClose,favorites,onToggleFav,lang,allBeaches,imageMa
           {/* Email capture — above the fold, before forecast teaser */}
           <InlineEmailCapture lang={lang} beachName={beach.name}/>
 
-          {/* Forecast teaser — masqué en fc_position=top (ForecastChart déjà visible) */}
-          {!isPremium&&!fcUp&&forecast&&forecast[1]&&(
+          {/* Forecast teaser — masqué en fc_position=top (ForecastChart déjà visible).
+              Masqué aussi quand J+1 est gratuit (?j1_free, défaut ON) : le chart montre
+              déjà demain en clair, un teaser flouté « Prévision demain » serait contradictoire. */}
+          {!J1_FREE_ON&&!isPremium&&!fcUp&&forecast&&forecast[1]&&(
             <div onClick={e=>{e.stopPropagation();track("sg_forecast_teaser_click",{beach_id:beach.id,tomorrow:forecast[1].status});onPremiumClick("forecast_teaser")}}
               onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();track("sg_forecast_teaser_click",{beach_id:beach.id,tomorrow:forecast[1].status});onPremiumClick("forecast_teaser")}}}
               role="button" tabIndex={0}

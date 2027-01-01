@@ -1827,6 +1827,8 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
   const payPlanRef=useRef("monthly")
   const payReadyRef=useRef(false)
   const payEmailRef=useRef(null)
+  const paywallEmailRef=useRef(null) // champ email AVANT le CTA du paywall (capture lead sans achat)
+  const paywallEmailDebounceRef=useRef(null)
   const payEmailCapturedRef=useRef("") // dernière valeur d'email déjà enrôlée au blur (pré-Stripe), évite les doublons
   const payEmailDebounceRef=useRef(null) // debounce timer pour capture email sur input (pas juste blur)
   const paypalBtnRef=useRef(null) // pont PayPal : conteneur du bouton d'abo
@@ -2006,6 +2008,26 @@ function PremiumModal({onClose,lang,source,onActivated,sargData,island,beach}){
     clearTimeout(payEmailDebounceRef.current)
     payEmailDebounceRef.current=setTimeout(()=>{capturePayEmail()},800)
   },[capturePayEmail])
+  // Capture email AVANT le CTA du paywall : l'user peut laisser son email sans
+  // cliquer « payer » → lead enrôlé dans le drip + panier abandonné armé, même
+  // sans achat. Même pipeline que capturePayEmail (localStorage + submitLead +
+  // abandon + event) ; dédup partagé via payEmailCapturedRef. Purement additif.
+  const capturePaywallEmail=useCallback(()=>{
+    try{
+      const email=(paywallEmailRef.current?.value||"").trim()
+      if(!email||!email.includes("@")||!email.includes("."))return
+      if(payEmailCapturedRef.current===email)return
+      payEmailCapturedRef.current=email
+      try{localStorage.setItem("sg_email",email)}catch(_){}
+      try{submitLead(email,"paywall_lead")}catch(_){}
+      try{localStorage.setItem("sg_checkout_abandoned",JSON.stringify({email,ts:Date.now()}))}catch(_){}
+      try{track("sg_paywall_email_captured",{source:source||"unknown"})}catch(_){}
+    }catch(_){}
+  },[source])
+  const onPaywallEmailInput=useCallback(()=>{
+    clearTimeout(paywallEmailDebounceRef.current)
+    paywallEmailDebounceRef.current=setTimeout(()=>{capturePaywallEmail()},800)
+  },[capturePaywallEmail])
   const doSubscribe=useCallback(async()=>{
     const plan=payPlanRef.current
     if(payBusy)return
@@ -3214,6 +3236,27 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
         </div>
         )}
 
+        {/* Capture email AVANT le CTA payant (mission revenu A1) : l'user peut
+            laisser son email sans cliquer « payer » → lead enrôlé + panier
+            abandonné armé, même sans achat. Même style que le champ de l'écran
+            paiement ; pré-rempli depuis sg_email ; valeur reprise à l'ouverture
+            du checkout (sync dans payEmailRef au clic CTA). */}
+        {PAYWALL_READY&&(
+        <div style={{marginBottom:12}}>
+          <input ref={paywallEmailRef} type="email" inputMode="email" autoComplete="email"
+            onBlur={capturePaywallEmail} onChange={onPaywallEmailInput}
+            defaultValue={typeof localStorage!=="undefined"?(localStorage.getItem("sg_email")||""):""}
+            placeholder={_t(lang,"ton@email.com","you@email.com","tu@email.com")}
+            aria-label={_t(lang,"Ton email — on te prévient si ça change","Your email — we'll ping you if it changes","Tu email — te avisamos si cambia")}
+            style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,
+              fontSize:16,fontFamily:"inherit",outline:"none",
+              border:"1px solid rgba(255,255,255,.16)",background:"#13261F",color:"#e6edf3"}}/>
+          <div style={{fontSize:11,color:"rgba(255,255,255,.4)",marginTop:6}}>
+            {_t(lang,"Laisse ton email — on te prévient si tes plages changent, même sans payer.","Leave your email — we'll ping you when your beaches change, even without paying.","Deja tu email — te avisamos si cambian tus playas, aunque no pagues.")}
+          </div>
+        </div>
+        )}
+
         {/* Paid CTA — seul chemin de conversion (sample retiré, A/B pw_cta_order killed). */}
         {(() => {
           // Nouvelle région sans Payment Links → pas de CTA payant (jamais de redirect EUR).
@@ -3225,6 +3268,10 @@ const r=await fetch("/api/mollie.php",{method:"POST",headers:{"Content-Type":"ap
           )
           const paidCTA = (
             <button key="paid" onClick={()=>{
+              // Email saisi AVANT le CTA → pré-remplit le champ de l'écran
+              // paiement (sinon doSubscribe refuserait un checkout sans email
+              // dans SON champ). Le blur du champ paywall a déjà enrôlé le lead.
+              try{const v=(paywallEmailRef.current?.value||"").trim();if(v&&payEmailRef.current&&!payEmailRef.current.value)payEmailRef.current.value=v}catch(_){}
               track("sg_premium_modal_cta",{plan:effectivePlan,source:source||"unknown",prelude_variant:preludeVariant})
               if(preludeVariant==="prelude"){
                 // Stripe Prelude variant — show interstitial summary BEFORE redirect.

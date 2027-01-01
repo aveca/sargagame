@@ -30,6 +30,10 @@ function svcHeaders(extra) {
 // Étapes comptées (clé = nom event sans le préfixe sg_, comme Code.js).
 const FUNNEL_KEYS = [
   'session_start', 'forecast_lock_click', 'premium_modal_open', 'premium_modal_cta',
+  // A2 (2026-12-31) — « premier aha moment » : 1re vue d'un verdict réel,
+  // 1×/navigateur (localStorage sg_first_verdict_fired). Miroir de
+  // SG_FUNNEL_EVENTS (src/Sargasses_PROD.jsx).
+  'first_verdict_view',
   'pass_cta', 'conversion', 'email_submit', 'checkout_started', 'checkout_redirect',
   'payment_failed', 'sos_checkout_start', 'sos_checkout_error',
   // Funnel B2B séquentiel (2026-07-02) — miroir de SG_FUNNEL_EVENTS.

@@ -30,6 +30,9 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
     return assigned
   }catch(_){return "control"}})()
   const benefitCopy=copyVariant==="benefit"
+  // CTA spécifique (durée + prix réels du pass affiché). ?cta_copy=0 = repli
+  // sur l'ancien libellé générique / l'expérience pass_copy.
+  const ctaCopyOff=(()=>{try{return /[?&]cta_copy=0(?:&|$)/.test(window.location.search)}catch(_){return false}})()
   // Pass affiché : celui demandé par l'URL (?pass=) s'il est VENDU dans cette
   // devise, sinon l'offre principale p30. On n'affiche jamais un prix non
   // débitable (ex. Pass Saison n'existe pas en USD côté serveur).
@@ -116,7 +119,12 @@ const PassOffer = memo(function PassOffer({ lang = "fr", currency = "eur", commu
               boxShadow: "0 4px 0 0 rgba(0,0,0,.30),0 8px 24px rgba(232,168,0,.28)",
               border: "none",
             }}>
-              {benefitCopy ? _t(lang, "Débloquer la prévision 7 jours →", "Unlock the 7-day forecast →", "Desbloquear el pronóstico de 7 días →") : _t(lang, "Commencer maintenant →", "Start now →", "Empezar ahora →")}
+              {ctaCopyOff
+                ? (benefitCopy ? _t(lang, "Débloquer la prévision 7 jours →", "Unlock the 7-day forecast →", "Desbloquear el pronóstico de 7 días →") : _t(lang, "Commencer maintenant →", "Start now →", "Empezar ahora →"))
+                : _t(lang,
+                    `Activer mon accès ${copy.days} · ${money(effCents, cur, lang)} →`,
+                    `Activate my ${days}-day access · ${money(effCents, cur, lang)} →`,
+                    `Activar mi acceso de ${days} días · ${money(effCents, cur, lang)} →`)}
             </span>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 10, fontSize: 11, fontWeight: 700, color: "rgba(234,247,244,.55)" }}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
