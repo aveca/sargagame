@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="__LANG__">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirmation de votre achat — SargaGame</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0D1E1C;color:#f4efe4;margin:0;padding:24px}
+  .card{max-width:560px;margin:0 auto;background:#1a2724;border:1px solid #2d4038;border-radius:16px;padding:32px}
+  h1{color:#FFC72C;margin:0 0 8px;font-size:24px}
+  .badge{display:inline-block;background:#16a34a;color:#fff;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;margin-bottom:16px}
+  p{line-height:1.6;color:#d8d4c8;margin:0 0 16px}
+  .amount{font-size:20px;font-weight:800;color:#fff}
+  .btn{display:inline-block;background:#FFC72C;color:#0D1E1C;font-weight:800;padding:14px 24px;border-radius:12px;text-decoration:none;margin:16px 0}
+  .muted{font-size:13px;color:#8c8578;margin-top:24px}
+  a{color:#FFC72C}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">Paiement confirmé · SargaGame</div>
+    <h1>Votre accès est activé</h1>
+    <p>Bonjour,</p>
+    <p>Votre paiement de <span class="amount">__AMOUNT__ __CURRENCY__</span> a été confirmé. L'accès aux prévisions sargasses est ouvert sur <strong>__DOMAIN__</strong>.</p>
+    <p>Pass : <strong>__PASS__</strong> · Durée : <strong>__DAYS__ jours</strong> · Paiement unique, aucun abonnement.</p>
+    <a href="https://__DOMAIN__/?restore=__EMAIL__" class="btn">Ouvrir mon accès</a>
+    <p class="muted">Conservez cet email : il contient votre preuve d'achat. Aucun renouvellement automatique ne sera prélevé.<br>
+    Besoin d'aide ? répondez à ce message ou écrivez à alerte@sargasses-martinique.com</p>
+  </div>
+</body>
+</html>
