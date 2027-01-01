@@ -3495,7 +3495,17 @@ async function handleMollieReturn(request, env, ctx) {
   // (avant ce correctif, revenir par cette page donnait un Premium a vie pour
   // un pass de 7 jours). Les abonnements recurrents gardent le flag.
   const oneOffPass = !!PASS_DURATIONS[pass] && !(B2C_SUB_PLANS[pass] && B2C_SUB_PLANS[pass].interval);
-  const home = `https://${host}/`;
+  // Audit conversion (2027-01-01) : le VRAI retour de production est cette
+  // page (/api/mollie-return), jamais `/?mollie_return=1` — la SPA n'emit
+  // donc AUCUN sg_conversion (12 sg_checkout_started / 30 j, 0 conversion
+  // mesuree). Le CTA « Retour au site » d'un paiement B2C repasse desormais
+  // par la SPA avec ?mollie_return=1 : le handler existant (payment_status
+  // + track + anti-replay sg_mollie_done_<id>) emet l'event sur le bon
+  // chemin, et un paiement non finalise reboucle sur ?payment_failed=1.
+  // B2B (pro_*/brief_*) et SKU non identifiable gardent la home nue :
+  // aucun premium B2C a y restaurer.
+  const isB2cReturn = oneOffPass || !!(B2C_SUB_PLANS[pass] || B2C_SUB_PLANS[plan]);
+  const home = isB2cReturn ? `https://${host}/?mollie_return=1` : `https://${host}/`;
   const espace = `https://${host}/pro/espace/`;
   // LIVRAISON : le lien jeton est porte par la page de retour (2e canal de
   // livraison, en plus de l'email). AVANT, le bouton « Espace Pro » menait a
