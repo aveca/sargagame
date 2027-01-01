@@ -20,6 +20,10 @@ on:
 
 permissions:
   contents: write
+  # gh pr create avec le GITHUB_TOKEN : sans pull-requests: write, GraphQL
+  # répond « Resource not accessible by integration (createPullRequest) »
+  # (run 53178269525, issue #2253).
+  pull-requests: write
 
 concurrency:
   group: social-reservoir
@@ -63,7 +67,10 @@ jobs:
           BRANCH="reservoir/${DAY}"
           git commit -m "reservoir: stage cards ${DAY} [skip ci]"
           # Branche du jour : créée ou réutilisée (run manuel rejoue la même journée).
-          git push origin "HEAD:${BRANCH}" --force-with-lease || git push origin "HEAD:${BRANCH}"
+          # Le fetch met à jour le remote-tracking ref → --force-with-lease accepte
+          # de réaligner la branche bot du jour sur le commit frais (idempotent).
+          git fetch origin "${BRANCH}" 2>/dev/null || true
+          git push origin "HEAD:${BRANCH}" --force-with-lease
           if gh pr list --head "${BRANCH}" --state open --json number --jq 'length' | grep -qv '^0$'; then
             echo "PR déjà ouverte pour ${BRANCH}."
           else
