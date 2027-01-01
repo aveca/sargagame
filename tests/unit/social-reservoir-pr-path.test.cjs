@@ -17,6 +17,9 @@
  *  C. Le workflow publie l'index via branche `reservoir/<jour>` + PR ;
  *     aucun `git push` direct vers main ne subsiste.
  *  D. Aucun auto-merge n'est armé dans le workflow (merge manuel).
+ *  E. Le workflow accorde `pull-requests: write` (sinon gh pr create échoue
+ *     « Resource not accessible by integration » — run 53178269525) et
+ *     réaligne la branche du jour via fetch + --force-with-lease (rejeu même jour).
  */
 
 const assert = require('node:assert/strict')
@@ -48,5 +51,9 @@ ok(!/git push origin main/.test(workflow) && !/git push \n/.test(workflow + '\n'
 
 // D. Pas d'auto-merge armé
 ok(!/gh pr merge/.test(workflow) && !/--auto\b/.test(workflow), 'aucun auto-merge dans le workflow')
+
+// E. Permission PR + réalignement idempotent de la branche du jour
+ok(/^\s*pull-requests:\s*write\s*$/m.test(workflow), 'pull-requests: write requis pour gh pr create')
+ok(/git fetch origin "\$\{BRANCH\}"/.test(workflow) && /--force-with-lease/.test(workflow), 'fetch + force-with-lease attendus')
 
 console.log(`social-reservoir-pr-path: ${checks}/${checks} invariants OK`)
