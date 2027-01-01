@@ -94,6 +94,51 @@ function doPost(e) {
       }
     }
 
+    // 0a. Whoami — adresse du compte executant (pour replyTo inbound).
+    if (type === 'whoami') {
+      const props = PropertiesService.getScriptProperties()
+      const expected = props.getProperty('SG_MAIL_KEY') || ''
+      if (!expected || payload.key !== expected) {
+        return jsonResponse({ ok: false, error: 'unauthorized' })
+      }
+      return jsonResponse({
+        ok: true,
+        effective: Session.getEffectiveUser().getEmail() || '',
+        active: Session.getActiveUser().getEmail() || ''
+      })
+    }
+
+    // 0b. Inbox check ( inbound cold replies — read-only metadata, no body ).
+    //     Auth = SG_MAIL_KEY. Retourne expediteur/objet/date des derniers
+    //     messages INBOX non lus ou recents, pour detecter les reponses B2B.
+    if (type === 'check_inbox') {
+      const props = PropertiesService.getScriptProperties()
+      const expected = props.getProperty('SG_MAIL_KEY') || ''
+      if (!expected || payload.key !== expected) {
+        return jsonResponse({ ok: false, error: 'unauthorized' })
+      }
+      try {
+        const max = Math.min(parseInt(payload.max || '15', 10) || 15, 30)
+        const q = payload.unread_only
+          ? 'in:inbox is:unread'
+          : 'in:inbox newer_than:3d -from:me'
+        const threads = GmailApp.search(q, 0, max)
+        const out = threads.map(function (t) {
+          const m = t.getMessages()[t.getMessageCount() - 1]
+          return {
+            id: t.getId(),
+            from: m.getFrom().substring(0, 120),
+            subject: m.getSubject().substring(0, 150),
+            date: m.getDate().toISOString(),
+            unread: m.isUnread()
+          }
+        })
+        return jsonResponse({ ok: true, action: 'check_inbox', count: out.length, messages: out })
+      } catch (err) {
+        return jsonResponse({ ok: false, error: String(err && err.message || err).substring(0, 200) })
+      }
+    }
+
     // 1. Email signup
     if (type === 'email_signup' || (!type && payload.email && payload.source)) {
       const sheet = getOrCreateSheet('emails', ['date', 'email', 'island', 'source'])
